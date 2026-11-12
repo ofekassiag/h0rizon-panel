@@ -128,7 +128,7 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 | D-007 | Default self-serve quota is **0 servers** until the owner approves a user. Implemented in v0.2: no `h0_quotas` row = 0, and the whole feature is off until switched on. | 2026-11-09 | [0005](decisions/0005-self-serve-creation.md) |
 | D-015 | Self-serve idempotency uses `servers.external_id = h0rizon:<user>:<key>` plus a per-user in-process lock (core's `external_id` isn't unique); the quota counts only those servers. No `h0_provision_jobs` table. | 2026-11-12 | [0005](decisions/0005-self-serve-creation.md) |
 | D-008 | Existing server `a4ed0a21` **stays single-instance**; conversion only through an explicit, backed-up action. | 2026-11-09 | [0004](decisions/0004-multi-instance-symlink.md) |
-| D-010 | **No git commits, ever** (owner instruction). | 2026-11-09 | n/a |
+| D-010 | **Commit and push to the private GitHub repo `ofekassiag/h0rizon-panel` when a task is complete.** Supersedes the 2026-11-09 "no commits" instruction. | 2026-11-12 | n/a |
 | D-011 | Cutover to the SPA happened early (owner: "I want it to be on the domain"), before Phase 10. Unbuilt sections link to old. | 2026-11-09 | [0002](decisions/0002-domain-split.md) |
 | D-012 | Server **Overview and Console merged** into one page (owner request). | 2026-11-09 | n/a |
 | D-013 | Uploads use Wings multipart `POST <signed url>&directory=…&total_size=…`, one fresh URL per file (JWT reuse limit). The stock UI uses the resumable PATCH protocol; we may adopt it later for >1 GB files. | 2026-11-09 | n/a |

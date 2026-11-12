@@ -1,9 +1,12 @@
 # H0rizon Panel changelog
 
-Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Nothing is committed (owner rule).
+Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-12
+
+### Docs
+- `CLAUDE.md` slimmed to general knowledge plus links; the pitfall list moved to [PITFALLS.md](PITFALLS.md). The no-commit rule was replaced by commit-and-push per completed task (D-010). Test counts refreshed (480).
 
 ### New
 - **Instances** (Phase 5): server → Instances lists, creates, switches, reinstalls and deletes Minecraft setups that

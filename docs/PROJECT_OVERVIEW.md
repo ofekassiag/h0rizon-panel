@@ -65,13 +65,14 @@ See [CLAUDE.md](../CLAUDE.md#repository-layout).
 | 6 | First-time setup wizard | 🟡 self-serve creation built (extension v0.2 + dashboard New server + admin page, 2026-11-12), waiting on the owner to install v0.2; the backend setup gate (suspend until set up) isn't built |
 | 7 | Management modules | ✅ complete: Files, Properties, Players, Backups, Startup, Settings, Network, Users, Schedules, Databases, Activity live (2026-11-09); 2026-11-10 parity pass: disk usage + space breakdown, copy/compress formats/symlink/copy-to-server, SQLite browser, large-file line viewer, mass rename, drag-to-move, resumable uploads, edit-conflict check, backup browse/export/system backups, pop-out console, console filter + save log, state timeline, email codes + email-code login, avatar, privacy mode, keyboard shortcuts |
 | 8 | Marketplace | 🟡 Add-ons page (Modrinth search, server-side download with checksum) live since the CSP change of 2026-11-11, and the global `/market` page with a server picker (2026-11-12); the extension-backed marketplace (Hangar/CurseForge, provider abstraction) isn't built |
-| 9 | Testing and hardening | 🟡 444 tests: axe a11y suite (whole body, so portalled dialogs count; 0 serious/critical), design-token lint, permission names, route-vs-Caddy guard, stale-chunk reload. Three independent code reviews on 2026-11-10, all findings fixed (see [CHANGELOG.md](CHANGELOG.md)). Real-browser screenshots (Chromium, mocked API: `tools/visual/`) since 2026-11-10; they found missing History/Trash routes and CSP-blocked fonts and icons, all fixed. Not yet clicked through with a real account; resumable uploads, world import and passkeys not yet exercised live |
+| 9 | Testing and hardening | 🟡 480 tests: axe a11y suite (whole body, so portalled dialogs count; 0 serious/critical), design-token lint, permission names, route-vs-Caddy guard, stale-chunk reload. Three independent code reviews on 2026-11-10, all findings fixed (see [CHANGELOG.md](CHANGELOG.md)). Real-browser screenshots (Chromium, mocked API: `tools/visual/`) since 2026-11-10; they found missing History/Trash routes and CSP-blocked fonts and icons, all fixed. Not yet clicked through with a real account; resumable uploads, world import and passkeys not yet exercised live |
 | 10 | Production cutover of panel.ofekassiag.com | ✅ early cutover 2026-11-09 (owner request); hardening continues in Phase 9 |
 
 ## Key documents
 - [HOW_IT_WORKS.md](HOW_IT_WORKS.md): how the whole system works, including the extension and instances
 - [STATUS.md](STATUS.md): one-page status for the owner
 - [FEATURES.md](FEATURES.md): what each page does
+- [PITFALLS.md](PITFALLS.md): bugs we already hit, by area
 - [CHANGELOG.md](CHANGELOG.md): what changed, by date
 - [runbooks/](runbooks/): step-by-step owner procedures
 - [plan.md](../plan.md): full blueprint (the original plan; where reality differs, the ADRs and HOW_IT_WORKS win)

@@ -399,7 +399,7 @@ start). Any new code that touches game files must use it with `at(root, …)`.
 | **Caddy** | owner approval; timestamped backup of `/etc/caddy/Caddyfile`, `caddy validate`, reload, then sync `deploy/caddy/Caddyfile.current` | restore the backup, reload |
 | **Calagopus / Wings / Docker** | owner approval and a backup first; runbooks in `docs/runbooks/` | per runbook |
 
-Never edit `/srv/h0rizon-panel/` by hand and never commit (CLAUDE.md rules 9 and 10).
+Never edit `/srv/h0rizon-panel/` by hand (CLAUDE.md rule 10); commit and push when the task is done (rule 9).
 
 ---
 
