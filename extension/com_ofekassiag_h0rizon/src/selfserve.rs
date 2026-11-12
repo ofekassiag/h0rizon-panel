@@ -145,6 +145,53 @@ pub async fn existing(
     row.map(|r| r.try_get("uuid")).transpose()
 }
 
+/// Is this a server the self-serve route made for `owner`? Servers made in the classic admin, existing servers and
+/// other users' servers never match, so the setup routes cannot touch them.
+pub fn is_self_serve(external_id: Option<&str>, owner: uuid::Uuid) -> bool {
+    external_id.is_some_and(|e| e.starts_with(&format!("{EXTERNAL_ID_PREFIX}{owner}:")))
+}
+
+/// Where a self-serve server is in its first-run setup, as the SPA's setup screen needs it (ADR 0006).
+#[derive(ToSchema, Serialize, Clone, Debug, PartialEq, Eq)]
+pub struct SetupState {
+    /// Made by the self-serve route (otherwise nothing below applies and the panel shows no setup screen).
+    pub self_serve: bool,
+    /// `installing`, `install_failed`, `ready`, or `busy` for any other core status (restore, transfer, ...).
+    pub phase: &'static str,
+    /// A failed install can be retried from the setup screen.
+    pub can_retry: bool,
+}
+
+/// `status` is the core `servers.status` enum as text (`INSTALLING`, `INSTALL_FAILED`, ...) or NULL.
+pub fn setup_state(external_id: Option<&str>, owner: uuid::Uuid, status: Option<&str>) -> SetupState {
+    let self_serve = is_self_serve(external_id, owner);
+    let phase = match status {
+        None => "ready",
+        Some("INSTALLING") => "installing",
+        Some("INSTALL_FAILED") => "install_failed",
+        Some(_) => "busy",
+    };
+    SetupState { self_serve, phase, can_retry: self_serve && phase == "install_failed" }
+}
+
+/// Reads the columns `setup_state` needs for a server this user owns; `None` when it isn't theirs (or doesn't exist),
+/// which the routes answer with 404 so server ids of other people are never confirmed.
+pub async fn load_setup_state(
+    db: &shared::database::Database,
+    user: uuid::Uuid,
+    server: uuid::Uuid,
+) -> Result<Option<SetupState>, sqlx::Error> {
+    let row = sqlx::query("SELECT external_id, status::text AS status FROM servers WHERE uuid = $1 AND owner_uuid = $2")
+        .bind(server)
+        .bind(user)
+        .fetch_optional(db.write())
+        .await?;
+    let Some(row) = row else { return Ok(None) };
+    let external_id: Option<String> = row.try_get("external_id")?;
+    let status: Option<String> = row.try_get("status")?;
+    Ok(Some(setup_state(external_id.as_deref(), user, status.as_deref())))
+}
+
 #[derive(ToSchema, Serialize, Clone)]
 pub struct QuotaRow {
     pub user_uuid: uuid::Uuid,
@@ -268,6 +315,24 @@ mod tests {
         assert_eq!(clean_name("bad\nname"), None);
         assert_eq!(clean_name(&"é".repeat(64)).map(|s| s.chars().count()), Some(64));
         assert_eq!(clean_name(&"é".repeat(65)), None);
+    }
+
+    #[test]
+    fn setup_state_rules() {
+        let me = uuid::Uuid::new_v4();
+        let other = uuid::Uuid::new_v4();
+        let mine = format!("h0rizon:{me}:abcd1234");
+        let theirs = format!("h0rizon:{other}:abcd1234");
+        let st = |e: Option<&str>, s: Option<&str>| setup_state(e, me, s);
+        assert_eq!(st(Some(&mine), Some("INSTALLING")), SetupState { self_serve: true, phase: "installing", can_retry: false });
+        assert_eq!(st(Some(&mine), Some("INSTALL_FAILED")), SetupState { self_serve: true, phase: "install_failed", can_retry: true });
+        assert_eq!(st(Some(&mine), None), SetupState { self_serve: true, phase: "ready", can_retry: false });
+        assert_eq!(st(Some(&mine), Some("RESTORING_BACKUP")).phase, "busy");
+        // never self-serve: no external id, someone else's id, or an admin-made id; so never retryable here
+        assert!(!st(None, Some("INSTALL_FAILED")).can_retry);
+        assert!(!st(Some(&theirs), Some("INSTALL_FAILED")).can_retry);
+        assert!(!st(Some("panel-import-7"), Some("INSTALL_FAILED")).can_retry);
+        assert!(!st(Some("h0rizon:"), Some("INSTALL_FAILED")).self_serve);
     }
 
     #[tokio::test]

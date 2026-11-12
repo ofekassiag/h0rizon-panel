@@ -107,6 +107,41 @@ export async function getPlayerHistory(
   );
 }
 
+/* ---------- First-run setup of a self-serve server (extension v0.4, ADR 0006) ---------- */
+
+export type SetupState = {
+  /** Made by the self-serve route. Anything else gets no setup screen. */
+  self_serve: boolean;
+  phase: 'installing' | 'install_failed' | 'ready' | 'busy';
+  can_retry: boolean;
+};
+
+/** `null` = extension older than v0.4, or not the caller's server (404). */
+export async function getSetupState(serverId: string): Promise<SetupState | null> {
+  const { status, body } = await get<SetupState>(`/api/client/h0rizon/servers/${serverId}/setup`);
+  if (status === 200 && body && 'phase' in body && typeof body.self_serve === 'boolean') return body;
+  return null;
+}
+
+/** Runs a failed first install again (owner of a self-serve server only). */
+export async function retrySetup(serverId: string): Promise<void> {
+  const { status, body } = await send('POST', `/api/client/h0rizon/servers/${serverId}/setup/retry`, {});
+  if (status === 202 || status === 200) return;
+  throw new ApiError(status, [messages(body) || 'Could not start the installation again']);
+}
+
+/** Only asked while core reports the server as installing or install_failed. */
+export function useSetupState(serverId: string, coreStatus: string | null | undefined) {
+  const locked = coreStatus === 'installing' || coreStatus === 'install_failed';
+  return useQuery({
+    queryKey: ['server', serverId, 'h0rizon', 'setup', coreStatus ?? 'ready'],
+    queryFn: () => getSetupState(serverId),
+    enabled: locked && serverId !== '',
+    staleTime: 30_000,
+    retry: false,
+  });
+}
+
 /* ---------- Self-serve server creation (extension v0.2, ADR 0005) ---------- */
 
 async function send<T>(

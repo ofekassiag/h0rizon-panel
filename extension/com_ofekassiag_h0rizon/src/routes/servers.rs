@@ -237,9 +237,121 @@ mod create {
     }
 }
 
+mod setup {
+    use axum::{extract::Path, http::StatusCode};
+    use serde::Serialize;
+    use shared::{
+        ApiError, GetState,
+        models::{
+            ByUuid,
+            server::{Server, ServerInstallOptions, ServerStatus},
+            user::GetUser,
+            user_activity::GetUserActivityLogger,
+        },
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use utoipa::ToSchema;
+
+    const RETRY_LIMIT: u64 = 3;
+    const RETRY_WINDOW_SECS: u64 = 600;
+
+    #[derive(ToSchema, Serialize)]
+    pub struct Empty {}
+
+    /// First-run setup state of one of the caller's own servers. Core already locks every client route of a server
+    /// while it installs or after a failed install (409), so the SPA only needs to know whether to show the setup
+    /// screen and whether "Try again" is allowed. 404 when the server isn't the caller's.
+    #[utoipa::path(get, path = "/{server}/setup", responses(
+        (status = OK, body = inline(crate::selfserve::SetupState)),
+        (status = NOT_FOUND, body = ApiError),
+    ), params(("server" = uuid::Uuid, description = "The server ID")))]
+    pub async fn get(state: GetState, user: GetUser, Path(server): Path<uuid::Uuid>) -> ApiResponseResult {
+        match crate::selfserve::load_setup_state(&state.database, user.uuid, server).await? {
+            Some(s) => ApiResponse::new_serialized(s).ok(),
+            None => ApiResponse::error("server not found").with_status(StatusCode::NOT_FOUND).ok(),
+        }
+    }
+
+    /// Runs a failed first install again. Only for the caller's own self-serve server whose install failed; the
+    /// server is locked by core until the install succeeds, so nothing else can be using it. `truncate_directory`
+    /// stays false (CLAUDE.md rule 7).
+    #[utoipa::path(post, path = "/{server}/setup/retry", responses(
+        (status = ACCEPTED, body = inline(Empty)),
+        (status = FORBIDDEN, body = ApiError),
+        (status = NOT_FOUND, body = ApiError),
+        (status = CONFLICT, body = ApiError),
+        (status = TOO_MANY_REQUESTS, body = ApiError),
+        (status = BAD_GATEWAY, body = ApiError),
+    ), params(("server" = uuid::Uuid, description = "The server ID")))]
+    pub async fn retry(
+        state: GetState,
+        user: GetUser,
+        activity_logger: GetUserActivityLogger,
+        Path(server_uuid): Path<uuid::Uuid>,
+    ) -> ApiResponseResult {
+        let not_found = || ApiResponse::error("server not found").with_status(StatusCode::NOT_FOUND).ok();
+        state
+            .cache
+            .ratelimit("h0rizon/setup-retry", RETRY_LIMIT, RETRY_WINDOW_SECS, user.uuid.to_string())
+            .await?;
+
+        let Some(setup) = crate::selfserve::load_setup_state(&state.database, user.uuid, server_uuid).await? else {
+            return not_found();
+        };
+        if !setup.self_serve {
+            return ApiResponse::error("only servers you created yourself can be set up again here")
+                .with_status(StatusCode::FORBIDDEN)
+                .ok();
+        }
+        if !setup.can_retry {
+            return ApiResponse::error("this server's installation has not failed")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+        let Some(mut server) = Server::by_uuid_optional(&state.database, server_uuid).await? else {
+            return not_found();
+        };
+
+        // InstallFailed -> none, atomically: a second click (or the stock "unlock") that got there first wins
+        if !server
+            .try_set_status(state.database.write(), Some(ServerStatus::InstallFailed), None)
+            .await?
+        {
+            return ApiResponse::error("this server's installation has not failed")
+                .with_status(StatusCode::CONFLICT)
+                .ok();
+        }
+
+        let options = ServerInstallOptions { truncate_directory: false, ..Default::default() };
+        if let Err(err) = server.install_with_options(&state, options).await {
+            tracing::warn!("h0rizon setup retry for {server_uuid} failed to start: {err:#}");
+            // put the lock back: the install never started, so the server must not look ready
+            if let Err(err) = server
+                .try_set_status(state.database.write(), None, Some(ServerStatus::InstallFailed))
+                .await
+            {
+                tracing::error!("h0rizon setup retry for {server_uuid}: could not restore install_failed: {err:#}");
+            }
+            Server::invalidate_cached(&state.database, server_uuid).await;
+            return ApiResponse::error("the node refused to start the installation; try again in a moment")
+                .with_status(StatusCode::BAD_GATEWAY)
+                .ok();
+        }
+        Server::invalidate_cached(&state.database, server_uuid).await;
+
+        activity_logger
+            .log("h0rizon:server.retry-install", serde_json::json!({ "server": server_uuid }))
+            .await;
+
+        ApiResponse::new_serialized(Empty {}).with_status(StatusCode::ACCEPTED).ok()
+    }
+}
+
 pub fn router(state: &State) -> OpenApiRouter<State> {
     OpenApiRouter::new()
         .nest("/quota", OpenApiRouter::new().routes(routes!(quota::route)).with_state(state.clone()))
         .routes(routes!(create::route))
+        .routes(routes!(setup::get))
+        .routes(routes!(setup::retry))
         .with_state(state.clone())
 }

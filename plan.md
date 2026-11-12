@@ -166,7 +166,7 @@ Full ADRs are in [docs/decisions/](docs/decisions/).
 | D-003 | One Rust extension on `:heavy` | Officially supported way to add backend logic | Rebuild on every change; version coupling |
 | D-004 | Multi-instance per server via `instances/<slug>` + `active` symlink | Owner requirement | One running instance per server; shared limits and backups |
 | D-005 | Self-serve creation through the extension | Owner requirement; the admin API is admin-only | Abuse surface → quotas, rate limits, audit |
-| D-006 | Setup gate = native suspension + extension checks | Backend-enforced, also respected by the old UI and the API | Depends on install events firing reliably → reconciler job |
+| D-006 | Setup gate = core's install lock (installing/install_failed → 409), no suspension; extension v0.4 adds setup state + retry (revised 2026-11-12, ADR 0006) | Backend-enforced by core, also respected by the old UI and the API | A failed first install needs the retry route (core's unlock is itself refused while locked) |
 | D-007 | Types generated from `/openapi.json` (openapi-typescript + openapi-fetch) | No invented endpoints; one source of truth | Regenerate on every panel upgrade |
 | D-008 | CodeMirror 6 instead of Monaco | Smaller bundle, easy theming with `--syn-*` | No Monaco/yjs collaboration in v1 |
 

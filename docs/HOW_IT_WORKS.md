@@ -303,8 +303,8 @@ and **Account menu → Self-serve servers** (`/manage/selfserve`, admins). Witho
 (admins: link to the classic admin; others: disabled with the reason).
 
 ### What it doesn't do (yet)
-The first-run setup gate (new servers start suspended until set up) and a cached software/version catalog
-([ADR 0006](decisions/0006-setup-gate.md)). Instances, originally planned in the extension, ended up needing no
+A cached software/version catalog. The first-run setup gate needed no suspension: core's install lock does the gating,
+and v0.4 only adds the setup-state and retry routes ([ADR 0006](decisions/0006-setup-gate.md)). Instances, originally planned in the extension, ended up needing no
 extension at all (next section).
 
 ---

@@ -14,7 +14,7 @@ const newKey = () =>
 
 /**
  * "New server" on the dashboard. With extension v0.2 and self-serve switched on, it creates a server for the
- * signed-in user within their quota (`POST /api/client/h0rizon/servers`); the server then opens on Instances.
+ * signed-in user within their quota (`POST /api/client/h0rizon/servers`); the server then opens on its setup screen (ADR 0006).
  * Otherwise admins get a link to the classic admin and everyone else a disabled button that says why.
  */
 export function NewServerButton({ account }: { account: ApiFullUser | undefined }) {
@@ -57,7 +57,7 @@ export function NewServerButton({ account }: { account: ApiFullUser | undefined 
         toast(`${name.trim()} is being set up. Add Minecraft under Instances when it's ready.`);
         void qc.invalidateQueries({ queryKey: ['servers'] });
         void qc.invalidateQueries({ queryKey: selfServeKey });
-        nav(`/servers/${res.server}/instances`);
+        nav(`/servers/${res.server}`);
       } catch (e) {
         toastError(
           e instanceof ApiError

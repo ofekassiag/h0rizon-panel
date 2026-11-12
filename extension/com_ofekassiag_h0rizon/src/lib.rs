@@ -6,6 +6,9 @@
 //! - `GET /api/client/h0rizon/minecraft/profiles/{name}`: Mojang name → UUID lookup for offline
 //!   whitelist/op adds, cached 1 h, rate-limited per user.
 //!
+//! v0.4 (setup gate, ADR 0006; no tables): `GET /api/client/h0rizon/servers/{server}/setup` and
+//! `POST /api/client/h0rizon/servers/{server}/setup/retry` (own self-serve server only).
+//!
 //! v0.3 (player history, ADR 0008; tables `h0_player_samples`, `h0_settings`; background task `h0_player_history`):
 //! - `GET /api/client/servers/{server}/h0rizon/minecraft/players/history?start&end&points`.
 //! - `GET|PUT /api/admin/h0rizon/player-history` (`{"enabled": bool}`).

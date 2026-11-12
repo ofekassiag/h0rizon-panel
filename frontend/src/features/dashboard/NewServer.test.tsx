@@ -69,7 +69,7 @@ function setup(
           </>
         ),
       },
-      { path: '/servers/:id/instances', element: <p>instances page</p> },
+      { path: '/servers/:id', element: <p>setup screen</p> },
     ],
     { initialEntries: ['/'] },
   );
@@ -124,7 +124,7 @@ describe('NewServerButton', () => {
     expect(dlg).toHaveTextContent('4 GiB memory, 20 GiB disk and 2 CPU cores');
     await userEvent.type(within(dlg).getByLabelText('Server name'), '  Survival  ');
     await userEvent.click(within(dlg).getByRole('button', { name: 'Create server' }));
-    expect(await screen.findByText('instances page')).toBeInTheDocument();
+    expect(await screen.findByText('setup screen')).toBeInTheDocument();
     const post = calls.find((c) => c.method === 'POST');
     expect(JSON.parse(post?.body ?? '')).toEqual({ name: 'Survival' });
     expect(post?.key).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
@@ -138,7 +138,7 @@ describe('NewServerButton', () => {
     await userEvent.click(b);
     await userEvent.type(within(await screen.findByRole('dialog')).getByLabelText('Server name'), 'Abc');
     await userEvent.click(screen.getByRole('button', { name: 'Create server' }));
-    expect(await screen.findByText('instances page')).toBeInTheDocument();
+    expect(await screen.findByText('setup screen')).toBeInTheDocument();
     const posts = calls.filter((c) => c.method === 'POST');
     expect(posts).toHaveLength(2);
     expect(posts[0]?.key).toBe(posts[1]?.key);
@@ -153,7 +153,7 @@ describe('NewServerButton', () => {
     await userEvent.type(within(await screen.findByRole('dialog')).getByLabelText('Server name'), 'Abc');
     await userEvent.click(screen.getByRole('button', { name: 'Create server' }));
     await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1));
-    expect(screen.queryByText('instances page')).toBeNull();
+    expect(screen.queryByText('setup screen')).toBeNull();
   });
 });
 

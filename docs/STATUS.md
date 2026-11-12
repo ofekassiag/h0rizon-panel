@@ -23,7 +23,7 @@ page works is in [FEATURES.md](FEATURES.md), how the whole system fits together 
 - **New look for menus, dropdowns and dialogs** (2026-11-12): they're built on shadcn/ui now. Every dropdown is the
   panel's own glass menu instead of the browser's, and on phones menus open when you lift your finger.
 - **Get started card** (2026-11-12): new accounts with no servers see what to do next instead of an empty dashboard.
-- Not built yet: the **setup gate** (new servers locked until set up).
+- **Setup gate** (built 2026-11-12, waiting on extension v0.4 and an SPA deploy): a new self-serve server shows a setup screen with install progress and, if the install fails, a **Try again** button, then opens Instances. Calagopus's own lock keeps the server unusable until the install succeeds, so nothing is suspended.
 - Quality: 543 automated tests run on every deploy. Real-browser screenshots and accessibility checks (0 serious
   issues in both themes) run with `tools/visual/`. Six independent code reviews have been done, with every
   finding fixed.
@@ -44,8 +44,8 @@ Every item has a step-by-step runbook with a backup and a rollback. These need y
 |---|---|---|---|
 | 13 | Sign-up protection (you chose: email check + Turnstile captcha). The new panel is ready; the Caddy line and the captcha are done (Turnstile live 2026-11-11); left: set up email, verify your own address, then turn on Require email verification | Anyone can create an account today | [signup-protection.md](runbooks/signup-protection.md) |
 | — | Try Instances: import the egg `deploy/eggs/h0rizon-minecraft/egg-h0rizon-minecraft.json` in the classic admin (Nests → Eggs → Import) and make a **new** test server with it | Instances only appear on servers using that egg | [deploy/eggs/README.md](../deploy/eggs/README.md) |
-| 15 | Say whether to install extension v0.2 (self-serve servers). Built and tested; the panel restarts once while it compiles. Self-serve stays off until you switch it on | Lets people you choose create their own servers | [extension-v0.2-selfserve.md](runbooks/extension-v0.2-selfserve.md) |
-| 16 | Say whether to install extension v0.3 (player-count recording; includes v0.2). Built and tested, not installed; the panel restarts once. The chart already uses it when present and falls back to the browser otherwise | The chart's players line becomes complete and the same for everyone | [extension-v0.3-player-history.md](runbooks/extension-v0.3-player-history.md) |
+| 15 | Switch on self-serve servers when you want it (extension v0.2 is installed since 2026-11-12, bundled in v0.3; it stays off until an admin enables it and gives users a quota: Account menu → Self-serve servers) | Lets people you choose create their own servers | [extension-v0.2-selfserve.md](runbooks/extension-v0.2-selfserve.md) |
+| 16 | Check the players chart once a server has been running 5+ minutes (extension v0.3 installed 2026-11-12; the game container was stopped at install time, so nothing is recorded yet) | Confirms player history works on the real node | [extension-v0.3-player-history.md](runbooks/extension-v0.3-player-history.md) |
 | 10 | Add a database host | The Databases page stays empty until one exists | classic admin |
 | 5 | Private network between servers | Only needed for proxy setups (Velocity/Bungee) | SOURCE_OF_TRUTH #5 |
 

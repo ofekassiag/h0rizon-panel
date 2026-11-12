@@ -16,7 +16,7 @@ describe('getPlayerHistory', () => {
     });
     const out = await getPlayerHistory('s1', 0, 3_600_000, 96);
     expect(out).toEqual([{ start: '2026-11-12T10:00:00Z', players: 3, max_players: 20 }]);
-    const url = (spy.mock.calls[0]?.[0] as Request).url;
+    const url = String((spy.mock.calls[0]?.[0] as Request | undefined)?.url);
     expect(url).toContain('/api/client/servers/s1/h0rizon/minecraft/players/history');
     expect(url).toContain('points=96');
   });

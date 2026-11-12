@@ -1,8 +1,10 @@
 # com.ofekassiag.h0rizon (Calagopus backend extension)
 
-Status: **v0.1 installed; v0.2 and v0.3 built, not installed**. v0.3 (player history, ADR 0008, `docs/runbooks/extension-v0.3-player-history.md`)
-includes v0.2 (self-serve creation, `docs/runbooks/extension-v0.2-selfserve.md`). Zips in `dist/`: `-v0.1-installed` = the installed
-v0.1 (rollback), `-v0.2`, `-v0.3` = the candidate to install. `package.py` writes `com_ofekassiag_h0rizon.c7s.zip`; rename it.
+Status: **v0.3 installed (2026-11-12); v0.4 built, not installed**. v0.4 (setup gate, ADR 0006,
+`docs/runbooks/extension-v0.4-setup-gate.md`: two client routes `…/servers/{server}/setup` and `…/setup/retry`, no
+migration) includes v0.3 (player history, ADR 0008) and v0.2 (self-serve, `docs/runbooks/extension-v0.2-selfserve.md`).
+Zips in `dist/`: `-v0.1-installed` (rollback), `-v0.2`, `-v0.3` (installed), `-v0.4` = the candidate. `package.py`
+writes `com_ofekassiag_h0rizon.c7s.zip`; rename it.
 
 v0.1: **compiled and installed** (2026-11-11 20:15 UTC, owner approval). Built in
 `/home/ubuntu/h0rizon-dev/calagopus-panel` @ 550027d with `SQLX_OFFLINE=true cargo check -j 2 -p com_ofekassiag_h0rizon`
@@ -19,7 +21,7 @@ Rollback (extension only): delete that zip, `docker compose restart web`.
 
 The SPA feature-detects both (404 → fallback), so it works with or without the extension.
 
-## What v0.3 adds (not installed)
+## What v0.3 adds (installed 2026-11-12)
 Background task `h0_player_history` (once a minute, peak players per 5-minute bucket into `h0_player_samples`, 30 days),
 `GET /api/client/servers/{server}/h0rizon/minecraft/players/history?start&end&points` and
 `GET|PUT /api/admin/h0rizon/player-history` (`{"enabled":bool}`). Code: `src/playerhistory.rs` (task, SQL, pure

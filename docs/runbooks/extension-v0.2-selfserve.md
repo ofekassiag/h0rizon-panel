@@ -64,8 +64,8 @@ Tables (migration `20261112080000_h0_selfserve`, additive, core tables untouched
 - **Data**: restore the step-1 dump if anything is wrong in the database.
 
 ## Notes for later
-- Self-serve servers are not suspended while they install (the setup gate, ADR 0006, isn't built). A brand-new
-  server has nothing to run until an instance is created, so nothing is exposed early.
+- Self-serve servers aren't suspended while they install, and need not be: core locks every route of an installing
+  server (409) itself ([ADR 0006](../decisions/0006-setup-gate.md)). v0.4 adds the setup screen and a retry route.
 - Quota counts only servers this route created (`external_id` starting `h0rizon:`), including ones still installing;
   deleting a server frees its slot.
 - If two new servers grab the same free port at the same moment, the second gets 409 "try again" (as core's admin

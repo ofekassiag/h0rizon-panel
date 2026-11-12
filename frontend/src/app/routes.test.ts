@@ -50,7 +50,7 @@ describe('server links', () => {
     const paths = new Set(topPaths(routes));
     const sections = new Set<string>();
     for (const src of sources(join(__dirname, '..')))
-      for (const m of src.matchAll(/(?<!client)\/servers\/\$\{[^}]+\}\/([a-z-]+)(?![\w])/g))
+      for (const m of src.matchAll(/(?<!client|h0rizon)\/servers\/\$\{[^}]+\}\/([a-z-]+)(?![\w])/g))
         sections.add(m[1] as string);
     expect([...sections]).toEqual(expect.arrayContaining(['history', 'trash']));
     const missing = [...sections].filter(

@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
-import { Outlet, useParams } from 'react-router';
+import { Outlet, useLocation, useNavigate, useParams } from 'react-router';
 import { createStore, type StoreApi, useStore } from 'zustand';
 import { ServerAnnouncements } from '@/components/shell/Announcements';
 import { confirmDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { lockReason } from '@/components/ui/Status';
 import { api, unwrap } from '@/lib/api/client';
+import { useSetupState } from '@/lib/api/h0rizon';
 import { qk, useServer } from '@/lib/api/queries';
 import type { PowerState, ResourceUsage } from '@/lib/api/types';
 import { notify } from '@/lib/notify';
@@ -14,6 +15,7 @@ import { can } from '@/lib/permissions';
 import { ServerSocket, type SocketState, structuredArg } from '@/lib/ws/ServerSocket';
 import { toast, toastError } from '@/stores/toast';
 import { pendingOperations, reportOperation, touchOperation } from './operations';
+import { SetupGate } from './SetupGate';
 
 export const MAX_LINES = 2000;
 
@@ -518,13 +520,69 @@ function LockBanner({ id }: { id: string }) {
   );
 }
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: strips terminal colour codes from installer output
+const ANSI = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
+/** Pages that already show their own install state, so the setup screen leaves them alone. */
+const OWN_LOCK_PAGES = new Set(['instances', 'settings']);
+
+/**
+ * First-run setup (ADR 0006): a server made by self-serve that is installing, or whose install failed, shows the
+ * setup screen instead of the page, because Calagopus refuses every action on it anyway. Once the install succeeds
+ * the owner lands on Instances to add Minecraft. Anything that isn't a self-serve server (or an older extension
+ * without the route) keeps the plain lock banner.
+ */
+function SetupGuard({ id }: { id: string }) {
+  const server = useServer(id);
+  const status = server.data?.status ?? null;
+  const setup = useSetupState(id, status as string | null);
+  const loc = useLocation();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const lines = useConsole((c) => c.lines);
+  const install = useConsole((c) => c.install);
+  const section = loc.pathname.split('/')[3] ?? '';
+  const phase = setup.data?.phase;
+  const gated =
+    !!server.data &&
+    !server.data.is_suspended &&
+    setup.data?.self_serve === true &&
+    (phase === 'installing' || phase === 'install_failed') &&
+    !OWN_LOCK_PAGES.has(section);
+  const [wasGated, setWasGated] = useState(false);
+  useEffect(() => {
+    if (gated) setWasGated(true);
+    else if (wasGated && status === null) {
+      setWasGated(false);
+      nav(`/servers/${id}/instances`, { replace: true });
+    }
+  }, [gated, wasGated, status, id, nav]);
+  if (gated && server.data && (phase === 'installing' || phase === 'install_failed')) {
+    const prog = lockProgress(server.data, { install, restore: null, transfer: null });
+    return (
+      <SetupGate
+        serverId={id}
+        name={server.data.name}
+        phase={phase}
+        canRetry={setup.data?.can_retry === true}
+        progress={prog}
+        log={lines
+          .slice(-8)
+          .map((l) => l.text.replace(ANSI, '').trimEnd())
+          .filter(Boolean)}
+        onRetried={() => void qc.invalidateQueries({ queryKey: qk.server(id) })}
+      />
+    );
+  }
+  return <Outlet />;
+}
+
 export function ServerLayout() {
   const { id = '' } = useParams();
   return (
     <ServerSocketProvider key={id} id={id}>
       <LockBanner id={id} />
       <ServerAnnouncements id={id} />
-      <Outlet />
+      <SetupGuard id={id} />
     </ServerSocketProvider>
   );
 }

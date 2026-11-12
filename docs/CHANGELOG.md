@@ -5,7 +5,20 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-12
 
-### Built (not installed): extension v0.3, server-side player history ([ADR 0008](decisions/0008-server-side-player-history.md))
+### Built (not installed, not deployed): setup gate ([ADR 0006](decisions/0006-setup-gate.md), revised)
+- Reading the 1.2.9 source showed core already locks a server (409 on every client route) while it installs and after a
+  failed install, so **no suspension** is used (ADR 0006 rewritten). The real gap was a failed first install: core's
+  `unlock` is itself refused while locked, so a self-serve user would be stuck.
+- Extension v0.4 candidate (no migration): `GET /api/client/h0rizon/servers/{server}/setup` and
+  `POST …/setup/retry` (owner of a self-serve server only; reruns the installer with `truncate_directory: false`, 3 per
+  10 min; restores the lock if the node refuses). 15 unit tests, `cargo check` clean, ownership query run on a
+  throwaway Postgres. Zip `extension/dist/com_ofekassiag_h0rizon-v0.4.c7s.zip`; runbook
+  [runbooks/extension-v0.4-setup-gate.md](runbooks/extension-v0.4-setup-gate.md).
+- Frontend: `SetupGate` (steps, progress bar, installer tail, Try again) replaces the page for a self-serve server that is
+  installing or failed (not on Instances/Settings), then opens Instances on success; New server now opens the
+  server itself. 6 new tests (551 total). Works without v0.4 (setup route 404 → the old lock banner).
+
+### Installed 2026-11-12 22:33 (owner approval; backup h0-backup 20261112-223232, both migrations applied, extension initialized): extension v0.3, server-side player history ([ADR 0008](decisions/0008-server-side-player-history.md))
 - Owner said go with the suggested defaults (30 days, ping every minute and store per 5 minutes, counts only,
   v0.3 includes v0.2). Extension only; the frontend wiring is separate.
 - New background task `h0_player_history`, tables `h0_player_samples` and `h0_settings`, route
