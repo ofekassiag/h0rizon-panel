@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { Kbd } from '@/components/shadcn/kbd';
 
 /**
  * Keyboard shortcuts. One table drives both the handler in AppShell and the `?` help dialog, so the help
@@ -79,7 +80,7 @@ export function ShortcutHelp({ onClose }: { onClose: () => void }) {
                 {s.keys.map((k, i) => (
                   <Fragment key={k}>
                     {i ? (s.keys[0] === 'g' ? ' then ' : ' + ') : ''}
-                    <kbd>{k}</kbd>
+                    <Kbd>{k}</Kbd>
                   </Fragment>
                 ))}
               </span>

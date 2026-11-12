@@ -1,7 +1,28 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useNavigate, useParams } from 'react-router';
+import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/shadcn/alert';
+import { Button } from '@/components/shadcn/button';
+import { Field, FieldDescription, FieldLabel } from '@/components/shadcn/field';
+import { Input } from '@/components/shadcn/input';
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from '@/components/shadcn/input-group';
+import { Kbd, KbdGroup } from '@/components/shadcn/kbd';
 import { Icon } from '@/components/ui/Icon';
+import { Menu, type MenuEntry } from '@/components/ui/Menu';
 import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/States';
@@ -25,8 +46,6 @@ import { toast, toastError } from '@/stores/toast';
 import { ShareLogDialog } from './LogShare';
 import {
   BootCard,
-  DetailsSection,
-  LimitsSection,
   PlayersSection,
   ServerHeader,
   SoftwareSection,
@@ -146,7 +165,7 @@ const readFont = () => {
   }
 };
 
-function Terminal() {
+function Terminal({ more }: { more?: ReactNode }) {
   const all = useConsole((s) => s.lines);
   const [q, setQ] = useState('');
   const [level, setLevel] = useState<LogLevel | 'all'>('all');
@@ -250,16 +269,25 @@ function Terminal() {
             A+
           </span>
         </button>
-        <label className="spill" style={{ width: 200 }}>
-          <Icon name="search" size={14} />
-          <input
+        <InputGroup className="cfilter">
+          <InputGroupAddon>
+            <Icon name="search" size={14} />
+          </InputGroupAddon>
+          <InputGroupInput
             aria-label="Filter console output"
             placeholder="Filter output"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && setQ('')}
           />
-        </label>
+          {q ? (
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton aria-label="Clear the filter" title="Clear (Esc)" onClick={() => setQ('')}>
+                <Kbd>Esc</Kbd>
+              </InputGroupButton>
+            </InputGroupAddon>
+          ) : null}
+        </InputGroup>
         {shared ? (
           <button
             type="button"
@@ -280,6 +308,7 @@ function Terminal() {
         >
           <Icon name="upload" size={14} /> <span className="lbl">Share</span>
         </button>
+        {more}
       </div>
       <ShareLogDialog
         open={dlg !== 'closed'}
@@ -297,6 +326,12 @@ function Terminal() {
         className="term console-term"
         style={font ? { fontSize: font, lineHeight: 1.6 } : undefined}
         onScroll={onScroll}
+        onKeyDown={(e) => {
+          if (e.key === 'End' && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            jump();
+          }
+        }}
         role="log"
         aria-live="off"
         aria-label="Server console output"
@@ -317,7 +352,7 @@ function Terminal() {
         ))}
         {!atBottom ? (
           <button type="button" className="pbtn wh console-jump" onClick={jump}>
-            <Icon name="chev" size={14} /> Jump to latest
+            <Icon name="chev" size={14} /> Jump to latest <Kbd>End</Kbd>
           </button>
         ) : null}
       </div>
@@ -486,21 +521,36 @@ function Composer({
 
   const running = power === 'running' || power === 'starting';
   const disabled = !allowed || (!running && conn === 'live');
+  const [focused, setFocused] = useState(false);
+  const descId = useId();
+  const mcEgg = isMinecraftEgg(eggName);
+  const hasSnippets = !!snippets.data?.length;
   const placeholder = !allowed
     ? "You don't have permission to send commands"
     : !running
       ? 'Start the server to send commands'
-      : `Type a command…  (↑/↓ history${isMinecraftEgg(eggName) ? ', Tab completes' : ''}${snippets.data?.length ? ', ! snippets' : ''})`;
+      : prefix
+        ? 'Type the rest of the command'
+        : 'Type a command';
+  const open = suggestions.length > 0 && !disabled;
 
   return (
-    <div style={{ position: 'relative' }}>
-      {suggestions.length && !disabled ? (
+    <div className="cbar">
+      {open ? (
         <div
           className="pop"
           role="listbox"
           id="h0-snippets"
           aria-label={suggestions[0]?.snippet ? 'Command snippets' : 'Command suggestions'}
-          style={{ position: 'absolute', bottom: '100%', left: 0, right: 0, zIndex: 5, padding: 4 }}
+          style={{
+            position: 'absolute',
+            bottom: '100%',
+            left: 0,
+            right: 0,
+            zIndex: 5,
+            padding: 4,
+            marginBottom: 6,
+          }}
         >
           {suggestions.map((x, i) => (
             <div
@@ -524,55 +574,79 @@ function Composer({
               >
                 {x.detail}
               </small>
+              {i === pick ? <Kbd aria-hidden>{x.snippet ? 'Enter' : 'Tab'}</Kbd> : null}
             </div>
           ))}
         </div>
       ) : null}
       {editPrefix ? (
-        <div className="hdr" style={{ margin: '0 0 6px' }}>
-          <input
-            className="inp mono grow"
-            aria-label="Command prefix"
-            placeholder="e.g. say  (include a trailing space)"
-            maxLength={64}
-            value={prefix}
-            onChange={(e) => setPrefix(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <button type="button" className="pbtn ol" onClick={() => setPrefix('')} disabled={!prefix}>
+        <div className="cbar-prefix">
+          <Field>
+            <FieldLabel htmlFor={`${descId}-prefix`}>Command prefix</FieldLabel>
+            <Input
+              id={`${descId}-prefix`}
+              className="mono"
+              placeholder="say "
+              maxLength={64}
+              value={prefix}
+              onChange={(e) => setPrefix(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === 'Escape') {
+                  e.preventDefault();
+                  setEditPrefix(false);
+                }
+              }}
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <FieldDescription>
+              Put in front of every command sent from this view, e.g. <code>say </code> or{' '}
+              <code>lp user Steve </code>. Include the trailing space.
+            </FieldDescription>
+          </Field>
+          <Button variant="outline" onClick={() => setPrefix('')} disabled={!prefix}>
             Clear
-          </button>
-          <button type="button" className="pbtn" onClick={() => setEditPrefix(false)}>
-            Done
-          </button>
+          </Button>
+          <Button onClick={() => setEditPrefix(false)}>Done</Button>
         </div>
       ) : null}
-      <div className="cmd">
-        <button
-          type="button"
-          className="ib"
-          aria-label={prefix ? `Command prefix: ${prefix}` : 'Set a command prefix'}
-          aria-pressed={!!prefix}
-          title="Command prefix (this view only)"
-          onClick={() => setEditPrefix(!editPrefix)}
-        >
-          <span className="mono" aria-hidden>
-            &gt;
-          </span>
-        </button>
-        {prefix ? <span className="chip mono">{prefix}</span> : null}
-        <input
+      <InputGroup size="lg">
+        <InputGroupAddon>
+          <InputGroupButton
+            aria-label={prefix ? `Command prefix: ${prefix}` : 'Set a command prefix'}
+            aria-pressed={!!prefix || editPrefix}
+            title="Command prefix (this view only)"
+            onClick={() => setEditPrefix(!editPrefix)}
+          >
+            <span className="cbar-prompt" aria-hidden>
+              &gt;
+            </span>
+          </InputGroupButton>
+          {prefix ? (
+            <InputGroupButton
+              variant="chip"
+              className="mono"
+              aria-label={`Edit the prefix "${prefix.trim()}"`}
+              onClick={() => setEditPrefix(true)}
+            >
+              {prefix.trim()}
+            </InputGroupButton>
+          ) : null}
+        </InputGroupAddon>
+        <InputGroupInput
           aria-label="Console command"
+          aria-describedby={descId}
           role="combobox"
-          aria-controls={suggestions.length && !disabled ? 'h0-snippets' : undefined}
-          aria-activedescendant={suggestions.length && !disabled ? `h0-opt-${pick}` : undefined}
+          aria-controls={open ? 'h0-snippets' : undefined}
+          aria-activedescendant={open ? `h0-opt-${pick}` : undefined}
           aria-autocomplete="list"
-          aria-expanded={suggestions.length > 0 && !disabled}
+          aria-expanded={open}
           value={value}
           maxLength={1024}
           disabled={disabled}
           placeholder={placeholder}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onChange={(e) => {
             setValue(e.target.value);
             setPick(0);
@@ -584,16 +658,51 @@ function Composer({
           autoComplete="off"
           spellCheck={false}
         />
-        <button
-          type="button"
-          className="send"
-          aria-label="Send command"
-          disabled={disabled || !value.trim()}
-          onClick={() => void send()}
-        >
-          <Icon name="up" size={16} />
-        </button>
-      </div>
+        {!disabled ? (
+          <InputGroupAddon align="inline-end" className="cbar-hints" aria-hidden>
+            {!focused && !value ? (
+              <KbdGroup className="must">
+                <Kbd>/</Kbd> to type
+              </KbdGroup>
+            ) : (
+              <>
+                <KbdGroup>
+                  <Kbd>↑</Kbd>
+                  <Kbd>↓</Kbd> history
+                </KbdGroup>
+                {mcEgg ? (
+                  <KbdGroup>
+                    <Kbd>Tab</Kbd> complete
+                  </KbdGroup>
+                ) : null}
+                {hasSnippets ? (
+                  <KbdGroup>
+                    <Kbd>!</Kbd> snippets
+                  </KbdGroup>
+                ) : null}
+                <KbdGroup className="must">
+                  <Kbd>Enter</Kbd> send
+                </KbdGroup>
+              </>
+            )}
+          </InputGroupAddon>
+        ) : null}
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton
+            variant="accent"
+            aria-label="Send command"
+            disabled={disabled || !value.trim()}
+            onClick={() => void send()}
+          >
+            <Icon name="up" size={16} />
+          </InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
+      <span id={descId} className="sr-only">
+        Up and down arrows walk your command history
+        {mcEgg ? ', Tab completes the command name' : ''}
+        {hasSnippets ? ', an exclamation mark lists your command snippets' : ''}. Enter sends.
+      </span>
     </div>
   );
 }
@@ -634,19 +743,22 @@ function EulaPrompt({ server, state }: { server: ApiServer; state: string | null
     }
   };
   return (
-    <div className="card ck2 wn" role="alert" style={{ alignItems: 'center' }}>
+    <Alert variant="warning" role="alert">
       <Icon name="bulb" />
-      <span className="grow">
-        Minecraft needs you to accept the{' '}
+      <AlertTitle>Accept the Minecraft EULA to start</AlertTitle>
+      <AlertDescription>
+        Minecraft won't start until you accept the{' '}
         <a href="https://aka.ms/MinecraftEULA" target="_blank" rel="noopener noreferrer">
           Minecraft EULA
-        </a>{' '}
-        before the server can start.
-      </span>
-      <button type="button" className="pbtn wh" disabled={busy} onClick={() => void accept()}>
-        Accept EULA{can(server, 'control.start') ? ' and start' : ''}
-      </button>
-    </div>
+        </a>
+        . This writes <code>eula=true</code> to <code>{eula}</code>.
+      </AlertDescription>
+      <AlertAction>
+        <Button variant="primary" disabled={busy} onClick={() => void accept()}>
+          {busy ? 'Accepting…' : `Accept EULA${can(server, 'control.start') ? ' and start' : ''}`}
+        </Button>
+      </AlertAction>
+    </Alert>
   );
 }
 
@@ -714,30 +826,32 @@ function JavaPrompt({ server, state }: { server: ApiServer; state: string | null
     }
   };
   return (
-    <div className="card ck2 wn" role="alert" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
+    <Alert variant="warning" role="alert">
       <Icon name="bulb" />
-      <span className="grow">
-        The server stopped because of an unsupported Java version{need ? ` (it needs Java ${need})` : ''}.
-        Pick another image:
-      </span>
-      <Select
-        aria-label="Docker image"
-        value={choice}
-        onChange={setPick}
-        options={images.map(([label, img]) => ({
-          value: img,
-          label: `${label}${img === server.image ? ' (current)' : ''}`,
-        }))}
-      />
-      <button
-        type="button"
-        className="pbtn wh"
-        disabled={busy || !choice || choice === server.image}
-        onClick={() => void apply()}
-      >
-        Update image{can(server, 'control.start') ? ' and start' : ''}
-      </button>
-    </div>
+      <AlertTitle>Wrong Java version{need ? `: this server needs Java ${need}` : ''}</AlertTitle>
+      <AlertDescription>
+        The server stopped because its jar doesn't run on this image's Java. Pick another image.
+      </AlertDescription>
+      <AlertAction>
+        <Select
+          aria-label="Docker image"
+          value={choice}
+          onChange={setPick}
+          options={images.map(([label, img]) => ({
+            value: img,
+            label: `${label}${img === server.image ? ' (current)' : ''}`,
+          }))}
+        />
+        <button
+          type="button"
+          className="pbtn wh"
+          disabled={busy || !choice || choice === server.image}
+          onClick={() => void apply()}
+        >
+          {busy ? 'Updating…' : `Update image${can(server, 'control.start') ? ' and start' : ''}`}
+        </button>
+      </AlertAction>
+    </Alert>
   );
 }
 
@@ -852,27 +966,50 @@ export function consoleText(lines: readonly ConsoleLine[]): string {
 }
 
 /** Saves what the console currently holds (the last lines Wings sent plus live output). */
-function SaveLogButton({ name }: { name: string }) {
+function saveLog(name: string, lines: readonly ConsoleLine[]) {
+  if (!lines.length) return void toast('Nothing to save yet');
+  const url = URL.createObjectURL(new Blob([consoleText(lines)], { type: 'text/plain;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${name.replace(/[^\w.-]+/g, '_') || 'server'}-console-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.log`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** The console's "More" menu: command history, save, pop out, resource history. */
+function ConsoleMenu({ server: s, onCommands }: { server: ApiServer; onCommands: () => void }) {
   const store = useConsoleStore();
+  const navigate = useNavigate();
+  const entries: MenuEntry[] = [
+    ...(can(s, 'activity.read')
+      ? [{ type: 'item' as const, label: 'Command history', icon: 'list' as const, onSelect: onCommands }]
+      : []),
+    {
+      type: 'item',
+      label: 'Save log',
+      icon: 'download',
+      onSelect: () => saveLog(s.name, store.getState().lines),
+    },
+    { type: 'item', label: 'Pop out', icon: 'panel', onSelect: () => openConsolePopout(s.uuid) },
+    { type: 'sep' },
+    {
+      type: 'item',
+      label: 'Resource history',
+      icon: 'clock',
+      onSelect: () => navigate(`/servers/${s.uuid}/history`),
+    },
+  ];
   return (
-    <button
-      type="button"
-      className="pbtn ol"
-      title="Download the console output shown here as a text file"
-      aria-label="Save log"
-      onClick={() => {
-        const lines = store.getState().lines;
-        if (!lines.length) return void toast('Nothing to save yet');
-        const url = URL.createObjectURL(new Blob([consoleText(lines)], { type: 'text/plain;charset=utf-8' }));
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${name.replace(/[^\w.-]+/g, '_') || 'server'}-console-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.log`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }}
-    >
-      <Icon name="download" size={14} /> <span className="lbl">Save log</span>
-    </button>
+    <Menu
+      label="Console actions"
+      placement="bottom-end"
+      entries={entries}
+      trigger={(p) => (
+        <button {...p} type="button" className="ib" aria-label="More console actions" title="More">
+          <Icon name="dots" size={16} />
+        </button>
+      )}
+    />
   );
 }
 
@@ -925,10 +1062,10 @@ export function PopoutConsole() {
         <PowerButtons server={s} state={state} />
       </div>
       {s.is_suspended ? (
-        <div className="card ck2 wn" role="status">
+        <Alert variant="warning" role="status">
           <Icon name="lock" />
-          <span>This server is suspended.</span>
-        </div>
+          <AlertTitle>This server is suspended</AlertTitle>
+        </Alert>
       ) : can(s, 'control.read-console') ? (
         <>
           <Terminal />
@@ -940,12 +1077,70 @@ export function PopoutConsole() {
           />
         </>
       ) : (
-        <div className="card ck2 wn">
-          <Icon name="lock" />
-          <span>You don't have permission to view this server's console.</span>
-        </div>
+        <NoConsoleAlert />
       )}
     </main>
+  );
+}
+
+/**
+ * Sizes the log so the console and the usage chart under it both fit the visible page (owner 2026-11-12:
+ * "make the console smaller and find a way for the graph to fit"). What sits above the console changes (banners,
+ * the boot card, alerts), so this measures instead of guessing; below 1280px the CSS height applies.
+ */
+function useFitConsole(main: React.RefObject<HTMLDivElement | null>, ready: boolean) {
+  useLayoutEffect(() => {
+    const el = main.current;
+    const page = el?.closest<HTMLElement>('.page');
+    if (!ready || !el || !page || typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const fit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const term = el.querySelector<HTMLElement>('.console-term');
+        const card = term?.closest<HTMLElement>('.ovconsole');
+        const chart = el.querySelector<HTMLElement>('.ovchart');
+        if (!term || !card || !chart || window.matchMedia('(max-width: 1280px)').matches) {
+          el.style.removeProperty('--term-h');
+          return;
+        }
+        const pr = page.getBoundingClientRect();
+        const tr = term.getBoundingClientRect();
+        const padBottom = Number.parseFloat(getComputedStyle(page).paddingBottom) || 0;
+        const gap = Number.parseFloat(getComputedStyle(el).rowGap) || 0;
+        const top = tr.top - pr.top + page.scrollTop;
+        const below = card.getBoundingClientRect().bottom - tr.bottom;
+        const h = Math.round(
+          Math.min(
+            900,
+            Math.max(220, page.clientHeight - padBottom - top - below - gap - chart.offsetHeight),
+          ),
+        );
+        if (Math.abs(term.offsetHeight - h) > 1 || !el.style.getPropertyValue('--term-h'))
+          el.style.setProperty('--term-h', `${h}px`);
+      });
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(page);
+    const wrap = el.parentElement;
+    if (wrap) ro.observe(wrap);
+    fit();
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+    };
+  }, [main, ready]);
+}
+
+function NoConsoleAlert() {
+  return (
+    <Alert role="status">
+      <Icon name="lock" />
+      <AlertTitle>No console access</AlertTitle>
+      <AlertDescription>
+        You don't have permission to view this server's console. Ask the server owner for console access.
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -960,6 +1155,8 @@ export function ConsolePage() {
   const [showCmds, setShowCmds] = useState(false);
   const mc = useMinecraftStatus(id, runningNow && !!server.data && can(server.data, 'control.read-console'));
   const software = useSoftware(server.data, mc.data);
+  const mainRef = useRef<HTMLDivElement>(null);
+  useFitConsole(mainRef, !!server.data);
 
   if (server.isPending)
     return (
@@ -977,10 +1174,13 @@ export function ConsolePage() {
 
   if (s.is_suspended)
     return (
-      <div className="card ck2 wn" role="status">
+      <Alert variant="warning" role="status">
         <Icon name="lock" />
-        <span>This server is suspended. Power, console and files are locked until it is unsuspended.</span>
-      </div>
+        <AlertTitle>This server is suspended</AlertTitle>
+        <AlertDescription>
+          Power, console and files are locked until an administrator unsuspends it.
+        </AlertDescription>
+      </Alert>
     );
 
   return (
@@ -992,65 +1192,29 @@ export function ConsolePage() {
         connBadge={<ConnBadge />}
         actions={<PowerButtons server={s} state={state} />}
       />
-      <div className="hdr ctools">
-        <span className="grow" />
-        {can(s, 'activity.read') ? (
-          <button
-            type="button"
-            className="pbtn ol"
-            aria-pressed={showCmds}
-            aria-label="Commands"
-            onClick={() => setShowCmds(!showCmds)}
-          >
-            <Icon name="list" size={14} /> <span className="lbl">Commands</span>
-          </button>
-        ) : null}
-        {can(s, 'control.read-console') ? <SaveLogButton name={s.name} /> : null}
-        {can(s, 'control.read-console') ? (
-          <button
-            type="button"
-            className="pbtn ol"
-            title="Open the console in its own window"
-            aria-label="Pop out"
-            onClick={() => openConsolePopout(id)}
-          >
-            <Icon name="panel" size={14} /> <span className="lbl">Pop out</span>
-          </button>
-        ) : null}
-        <Link className="pbtn ol" to={`/servers/${id}/history`} aria-label="History">
-          <Icon name="clock" size={14} /> <span className="lbl">History</span>
-        </Link>
-      </div>
       {showCmds ? <CommandHistory server={s} onClose={() => setShowCmds(false)} /> : null}
       <EulaPrompt server={s} state={state} />
       <JavaPrompt server={s} state={state} />
       <BootCard state={state} />
-      <StatStrip server={s} r={r} state={state} samples={samples} mc={mc.data} />
-      <div className="ovmain">
-        <div className="ovleft">
-          {can(s, 'control.read-console') ? (
-            <section className="card ovc ovconsole" aria-label="Console">
-              <Terminal />
-              <Composer
-                serverId={id}
-                eggUuid={s.egg.uuid}
-                eggName={s.egg.name}
-                allowed={can(s, 'control.console')}
-              />
-            </section>
-          ) : (
-            <div className="card ck2 wn">
-              <Icon name="lock" />
-              <span>You don't have permission to view this server's console.</span>
-            </div>
-          )}
-          <UsageCard server={s} />
-        </div>
+      <StatStrip server={s} r={r} state={state} samples={samples} />
+      <div className="ovmain" ref={mainRef}>
+        {can(s, 'control.read-console') ? (
+          <section className="card ovc ovconsole" aria-label="Console">
+            <Terminal more={<ConsoleMenu server={s} onCommands={() => setShowCmds(true)} />} />
+            <Composer
+              serverId={id}
+              eggUuid={s.egg.uuid}
+              eggName={s.egg.name}
+              allowed={can(s, 'control.console')}
+            />
+          </section>
+        ) : (
+          <NoConsoleAlert />
+        )}
+        <UsageCard server={s} mc={mc.data} />
         <aside className="ovside" aria-label="Server overview">
           <SoftwareSection server={s} software={software} />
           <PlayersSection server={s} state={state} mc={mc.data} mcAvailable={mc.data !== null} />
-          <DetailsSection server={s} state={state} mc={mc.data} />
-          <LimitsSection server={s} />
         </aside>
       </div>
     </div>

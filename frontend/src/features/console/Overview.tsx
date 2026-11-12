@@ -14,8 +14,9 @@ import { api, unwrap } from '@/lib/api/client';
 import type { MinecraftStatus } from '@/lib/api/h0rizon';
 import type { ApiServer, PowerState, ResourceUsage } from '@/lib/api/types';
 import { bootProgress } from '@/lib/console/startup';
-import { bytes, mib, percent, uptime } from '@/lib/format';
+import { bytes, percent, uptime } from '@/lib/format';
 import { tileColor } from '@/lib/hue';
+import { bucketPlayers, readPlayerSamples } from '@/lib/minecraft/playerHistory';
 import { type Detected, detectSoftware, EVIDENCE_LABEL, SOFTWARE_KIND } from '@/lib/minecraft/software';
 import { can } from '@/lib/permissions';
 import { maskAddress, useRedact } from '@/lib/redact';
@@ -249,30 +250,16 @@ export function StatStrip({
   r,
   state,
   samples,
-  mc,
 }: {
   server: ApiServer;
   r: ResourceUsage | null | undefined;
   state: PowerState | null | undefined;
   samples: { cpu: number; mem: number }[];
-  mc: MinecraftStatus | null | undefined;
 }) {
   const memLimit = r?.memory_limit_bytes || s.limits.memory * 1024 * 1024;
   const diskLimit = s.limits.disk * 1024 * 1024;
-  const online = state === 'running' && mc?.reachable;
   return (
     <div className="ovstats">
-      <div className="card ovstat">
-        <small>Players</small>
-        <b>{online ? `${mc?.players_online ?? 0} / ${mc?.players_max ?? 0}` : '—'}</b>
-        <div className="bar">
-          <i
-            style={{
-              width: `${online ? percent(mc?.players_online ?? 0, mc?.players_max ?? 0) : 0}%`,
-            }}
-          />
-        </div>
-      </div>
       <div className="card ovstat">
         <small>CPU</small>
         <b>{r ? `${r.cpu_absolute.toFixed(1)}%` : '—'}</b>
@@ -295,10 +282,6 @@ export function StatStrip({
         <div className="bar">
           <i style={{ width: `${r && diskLimit ? percent(r.disk_bytes, diskLimit) : 0}%` }} />
         </div>
-      </div>
-      <div className="card ovstat">
-        <small>Network ↓ / ↑</small>
-        <b>{r ? `${bytes(r.network.rx_bytes, 0)} / ${bytes(r.network.tx_bytes, 0)}` : '—'}</b>
       </div>
       <div className="card ovstat">
         <small>Uptime</small>
@@ -427,53 +410,6 @@ export function PlayersSection({
   );
 }
 
-export function DetailsSection({
-  server: s,
-  state,
-  mc,
-}: {
-  server: ApiServer;
-  state: PowerState | null | undefined;
-  mc: MinecraftStatus | null | undefined;
-}) {
-  const redact = useRedact((x) => x.on);
-  const addr = address(s);
-  const live = state === 'running' && mc?.reachable;
-  return (
-    <Section title="Server">
-      <Item label="Address" mono>
-        {addr ? (redact ? maskAddress(addr) : addr) : '—'}
-      </Item>
-      {live ? (
-        <>
-          <Item label="Version">{mc?.version ?? '—'}</Item>
-          <Item label="MOTD">{mc?.motd || '—'}</Item>
-          <Item label="Status check">{mc?.latency_ms != null ? `answered in ${mc.latency_ms} ms` : '—'}</Item>
-        </>
-      ) : null}
-      <Item label="Node">{s.node_name}</Item>
-      <Item label="SFTP" mono>
-        {redact ? maskAddress(s.sftp_host) : s.sftp_host}:{s.sftp_port}
-      </Item>
-      <Item label="Image" mono>
-        <span title={s.image}>{s.image}</span>
-      </Item>
-    </Section>
-  );
-}
-
-export function LimitsSection({ server: s }: { server: ApiServer }) {
-  return (
-    <Section title="Limits">
-      <Item label="Memory">{mib(s.limits.memory)}</Item>
-      <Item label="Disk">{mib(s.limits.disk)}</Item>
-      <Item label="CPU">{s.limits.cpu ? `${s.limits.cpu}%` : 'Unlimited'}</Item>
-      <Item label="Backups">{s.feature_limits.backups}</Item>
-      <Item label="Databases">{s.feature_limits.databases}</Item>
-    </Section>
-  );
-}
-
 /* ---------- Boot progress ---------- */
 
 /** Shown while the server starts: which boot stage the console shows, with a progress bar. */
@@ -512,7 +448,7 @@ const RANGES = [
 type RangeId = (typeof RANGES)[number]['id'];
 const POINTS = 96;
 
-export function UsageCard({ server: s }: { server: ApiServer }) {
+export function UsageCard({ server: s, mc }: { server: ApiServer; mc?: MinecraftStatus | null }) {
   const [range, setRange] = useState<RangeId>('24h');
   const r = RANGES.find((x) => x.id === range) ?? RANGES[1];
   const hist = useQuery({
@@ -533,7 +469,25 @@ export function UsageCard({ server: s }: { server: ApiServer }) {
     refetchInterval: Math.max(30_000, (r.seconds / POINTS) * 1000),
   });
   const points = hist.data?.points ?? [];
-  const times = points.map((p) => new Date(p.start));
+  // buckets: the history's own, or (no history on this node) evenly spaced over the range for the players line
+  const starts = useMemo(() => {
+    if (points.length) return points.map((p) => new Date(p.start).getTime());
+    const end = hist.dataUpdatedAt || hist.errorUpdatedAt || Date.now();
+    const step = (r.seconds * 1000) / POINTS;
+    return Array.from({ length: POINTS }, (_, i) => end - (POINTS - i) * step);
+  }, [points, hist.dataUpdatedAt, hist.errorUpdatedAt, r.seconds]);
+  const times = starts.map((t) => new Date(t));
+  // re-read the browser's player samples whenever a new status check lands
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `mc` changes when a new sample was recorded
+  const samples = useMemo(() => readPlayerSamples(s.uuid), [s.uuid, mc]);
+  const players = bucketPlayers(samples, starts);
+  const slots = Math.max(
+    mc?.players_max ?? 0,
+    ...samples.map((x) => x.max),
+    ...players.map((v) => v ?? 0),
+    1,
+  );
+  const hasPlayers = players.some((v) => v != null);
   const memLimit = s.limits.memory * 1024 * 1024;
   const cpuLimit = s.limits.cpu || 100;
   const cpu = points.map((p) => (p.cpu_average == null ? null : (p.cpu_average / cpuLimit) * 100));
@@ -541,20 +495,26 @@ export function UsageCard({ server: s }: { server: ApiServer }) {
     p.memory_average_bytes == null || !memLimit ? null : (p.memory_average_bytes / memLimit) * 100,
   );
   const sum = summarise(points);
+  const peak = hasPlayers ? Math.max(...players.map((v) => v ?? 0)) : null;
   const unavailable = hist.error != null;
-  const subtitle = unavailable
-    ? 'Resource history is unavailable on this node.'
-    : sum.uptime == null
-      ? `${r.label}`
-      : `${r.label}: online ${(sum.uptime * 100).toFixed(sum.uptime > 0.999 ? 1 : 0)}%` +
-        (sum.cpuAvg != null ? ` · CPU avg ${sum.cpuAvg.toFixed(0)}%` : '') +
-        (sum.memPeak != null ? ` · memory peak ${bytes(sum.memPeak)}` : '');
+  const subtitle =
+    (unavailable
+      ? 'Resource history is unavailable on this node'
+      : sum.uptime == null
+        ? `${r.label}`
+        : `${r.label}: online ${(sum.uptime * 100).toFixed(sum.uptime > 0.999 ? 1 : 0)}%` +
+          (sum.cpuAvg != null ? ` · CPU avg ${sum.cpuAvg.toFixed(0)}%` : '') +
+          (sum.memPeak != null ? ` · memory peak ${bytes(sum.memPeak)}` : '')) +
+    (peak != null ? ` · ${peak} player${peak === 1 ? '' : 's'} at peak` : '');
+  const playersFmt = (v: number) => `${Math.round(v)} / ${slots} player${slots === 1 ? '' : 's'}`;
   return (
     <AreaChart
-      title="Resource usage"
+      className="ovchart"
+      height={150}
+      title="Usage and players"
       subtitle={subtitle}
       actions={
-        <div className="segj" role="radiogroup" aria-label="Range">
+        <div className="segj sm" role="radiogroup" aria-label="Range">
           {RANGES.map((x) => (
             <button
               key={x.id}
@@ -571,13 +531,36 @@ export function UsageCard({ server: s }: { server: ApiServer }) {
       }
       times={times}
       series={[
-        { key: 'mem', label: 'Memory (% of limit)', values: mem },
-        { key: 'cpu', label: `CPU (% of ${s.limits.cpu ? 'limit' : 'one core'})`, values: cpu },
+        { key: 'mem', label: 'Memory (% of limit)', values: points.length ? mem : starts.map(() => null) },
+        {
+          key: 'cpu',
+          label: `CPU (% of ${s.limits.cpu ? 'limit' : 'one core'})`,
+          values: points.length ? cpu : starts.map(() => null),
+        },
+        {
+          key: 'players',
+          label: 'Players (seen by this browser)',
+          values: players,
+          max: slots,
+          line: true,
+          format: playersFmt,
+        },
       ]}
       max={100}
       format={(v) => `${v.toFixed(0)}%`}
       loading={hist.isPending}
-      empty={unavailable ? 'No history: the node has it turned off or runs an older Wings.' : undefined}
+      footer={
+        mc === null
+          ? 'Players over time need the H0rizon extension.'
+          : !hasPlayers
+            ? 'Players are recorded by this browser while the panel is open; nothing seen yet in this range.'
+            : undefined
+      }
+      empty={
+        unavailable
+          ? 'No history: the node has it turned off or runs an older Wings. Players appear here once seen.'
+          : undefined
+      }
     />
   );
 }

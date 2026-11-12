@@ -5,6 +5,22 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-12
 
+### Changed: console page v3 (fit to screen, players chart, shadcn)
+- **Console and chart fit the screen**: the log is sized from the space actually left (banners, boot card, alerts
+  included), so the console and the chart under it fit at 1920×1080; shorter screens scroll.
+- **Removed** (owner): the Players and Network stat tiles and the Server and Limits lists. Command history, Save
+  log, Pop out and Resource history moved into a ⋯ menu on the console.
+- **Players on the chart**: a dashed line on its own scale, recorded by the browser from the extension's status
+  checks (7 days in localStorage; gaps when no tab was open). Chart renamed "Usage and players".
+- **New command bar** built on shadcn `InputGroup` with `Kbd` key hints, a `Field` for the prefix, and an `Esc`/`End`
+  key on the filter and Jump to latest.
+- **New shadcn components** (`src/components/shadcn/`): `kbd`, `alert`, `field`, `input-group`, styled with DS tokens.
+  Used for the EULA, Java, suspended and no-access notices (Alert), the share dialog (Field) and the shortcut list (Kbd).
+- Fixed: the area chart drew at its default width when it first rendered after the loading skeleton (scaled and
+  too tall); it now measures through a callback ref.
+- Deploy 20261112-220617, 543 tests; checked in a real browser at 1920×1080, 1440×900, 2000, 1100 and 390 px; contrast,
+  focus and reflow checks clean.
+
 ### Changed: console page v2 and wider pages
 - **Pages use the screen**: content goes up to 1400 px (was 980 px); the console page uses the full width.
 - **Console page layout**: an app-style header (server icon from `server-icon.png`, software and version, address,

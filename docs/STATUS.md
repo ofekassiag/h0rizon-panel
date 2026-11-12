@@ -24,7 +24,7 @@ page works is in [FEATURES.md](FEATURES.md), how the whole system fits together 
   panel's own glass menu instead of the browser's, and on phones menus open when you lift your finger.
 - **Get started card** (2026-11-12): new accounts with no servers see what to do next instead of an empty dashboard.
 - Not built yet: the **setup gate** (new servers locked until set up).
-- Quality: 537 automated tests run on every deploy. Real-browser screenshots and accessibility checks (0 serious
+- Quality: 543 automated tests run on every deploy. Real-browser screenshots and accessibility checks (0 serious
   issues in both themes) run with `tools/visual/`. Six independent code reviews have been done, with every
   finding fixed.
 

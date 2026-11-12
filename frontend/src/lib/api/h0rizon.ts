@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { recordPlayers } from '@/lib/minecraft/playerHistory';
 import { ApiError } from './client';
 
 /**
@@ -66,7 +67,11 @@ export function useMinecraftStatus(serverId: string, enabled: boolean) {
       const { status, body } = await get<MinecraftStatus>(
         `/api/client/servers/${serverId}/h0rizon/minecraft/status`,
       );
-      if (status === 200 && body && 'reachable' in body) return body;
+      if (status === 200 && body && 'reachable' in body) {
+        if (body.reachable && body.players_online != null)
+          recordPlayers(serverId, body.players_online, body.players_max ?? 0);
+        return body;
+      }
       return null;
     },
     enabled: enabled && serverId !== '',

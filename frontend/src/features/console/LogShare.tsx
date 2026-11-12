@@ -9,7 +9,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@/components/shadcn/dialog';
-import { Label } from '@/components/shadcn/label';
+import { Field, FieldDescription, FieldLabel } from '@/components/shadcn/field';
 import { Icon } from '@/components/ui/Icon';
 import { bytes } from '@/lib/format';
 import { fitLog, logInsights, MAX_LINES, type PastedLog, pasteLog } from '@/lib/mclogs';
@@ -82,8 +82,8 @@ export function ShareLogDialog({
               Upload the console output to mclo.gs and get a link to send to staff or support.
             </DialogDescription>
             {filterLabel ? (
-              <div className="f">
-                <Label id="share-scope">What to share</Label>
+              <Field>
+                <FieldLabel id="share-scope">What to share</FieldLabel>
                 <div className="segj" role="radiogroup" aria-labelledby="share-scope">
                   <button
                     type="button"
@@ -104,7 +104,10 @@ export function ShareLogDialog({
                     Only {filterLabel.toLowerCase()}
                   </button>
                 </div>
-              </div>
+                <FieldDescription>
+                  The console filter is on; you can share just what it shows.
+                </FieldDescription>
+              </Field>
             ) : null}
             <div className="sharebox">
               <Icon name="file" size={18} />
@@ -114,10 +117,10 @@ export function ShareLogDialog({
                 </b>{' '}
                 <span className="mute">· {bytes(new TextEncoder().encode(raw).length)}</span>
               </span>
-              <div className="swb">
+              <Field orientation="horizontal" className="swb">
                 <Checkbox id="share-ips" checked={hideIps} onCheckedChange={(c) => setHideIps(c === true)} />
-                <Label htmlFor="share-ips">Hide IP addresses</Label>
-              </div>
+                <FieldLabel htmlFor="share-ips">Hide IP addresses</FieldLabel>
+              </Field>
             </div>
             <div className="sharetip">
               <Icon name="bulb" size={18} />

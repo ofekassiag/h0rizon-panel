@@ -180,6 +180,31 @@ describe('Console composer', () => {
     });
   });
 
+  it('shows key hints in the command bar and describes them to screen readers', async () => {
+    mockApi();
+    setup();
+    const input = await screen.findByLabelText('Console command');
+    await waitFor(() => expect(input).toBeEnabled());
+    expect(input).toHaveAccessibleDescription(/Up and down arrows walk your command history/);
+    const bar = input.closest('[data-slot="input-group"]') as HTMLElement;
+    expect(within(bar).getByText('/')).toHaveAttribute('data-slot', 'kbd');
+    await userEvent.click(input);
+    expect(within(bar).getByText('Enter')).toHaveAttribute('data-slot', 'kbd');
+    expect(within(bar).getByText('Tab')).toBeInTheDocument();
+  });
+
+  it('keeps save, pop out and history in the console menu', async () => {
+    mockApi();
+    setup();
+    await userEvent.click(await screen.findByRole('button', { name: 'More console actions' }));
+    const menu = await screen.findByRole('menu');
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((x) => x.textContent),
+    ).toEqual(['Command history', 'Save log', 'Pop out', 'Resource history']);
+  });
+
   it('asks before killing', async () => {
     const calls = mockApi();
     setup();
@@ -193,7 +218,8 @@ describe('Console composer', () => {
   it('shows command history from the activity log and re-sends', async () => {
     const calls = mockApi();
     setup();
-    await userEvent.click(await screen.findByRole('button', { name: /Commands/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'More console actions' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Command history' }));
     const h = await screen.findByRole('region', { name: 'Command history' });
     expect(await within(h).findByText('whitelist add Steve')).toBeInTheDocument();
     expect(calls.find((c) => c.path.endsWith('/activity'))).toBeTruthy();
@@ -383,17 +409,24 @@ describe('sharing to mclo.gs', () => {
 });
 
 describe('overview cards', () => {
-  it('shows the header, software, server details and players', async () => {
+  it('shows the header, software and players, without the removed cards', async () => {
     mockApi('offline');
     setupWith([]);
     expect(await screen.findByRole('heading', { level: 2, name: 'Survival' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Server' })).toHaveTextContent('node1');
+    expect(screen.getByRole('heading', { level: 2, name: 'Survival' }).closest('header')).toHaveTextContent(
+      'node1',
+    );
+    // owner request 2026-11-12: no Server/Limits sections, no Players/Network stat tiles
+    expect(screen.queryByRole('region', { name: 'Server' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Limits' })).toBeNull();
+    expect(screen.queryByText('Network ↓ / ↑')).toBeNull();
     // no jar or console evidence here: the egg name is the fallback, and it says so
     expect(screen.getByRole('region', { name: 'Software' })).toHaveTextContent(/Paper.*from the egg/);
     expect(screen.getByRole('region', { name: 'Players' })).toHaveTextContent(
       'Start the server to see who is online.',
     );
-    expect(screen.getByRole('region', { name: 'Resource usage' })).toBeInTheDocument();
+    const chart = screen.getByRole('region', { name: 'Usage and players' });
+    expect(chart).toHaveTextContent('Players');
   });
   it('reads the jar from SERVER_JARFILE or the startup command', () => {
     expect(jarName([{ env_variable: 'SERVER_JARFILE', value: 'paper.jar' }], null)).toBe('paper.jar');

@@ -53,7 +53,15 @@ const LOG = [
 const b = await chromium.launch();
 async function open(url, { w = 2000, h = 1000, theme = 'dark' } = {}) {
   const ctx = await b.newContext({ viewport: { width: w, height: h } });
-  await ctx.addInitScript((t) => { try { localStorage.setItem('h0.theme', t); } catch {} }, theme);
+  await ctx.addInitScript(([t, now]) => {
+    try {
+      localStorage.setItem('h0.theme', t);
+      // players seen by this browser over the last day (the chart's players line), with a gap overnight
+      const s = [];
+      for (let i = 0; i < 24 * 60; i += 10) if (i < 500 || i > 800) s.push({ t: now - (24 * 60 - i) * 60_000, n: Math.max(0, Math.round(6 + 5 * Math.sin(i / 90) + (i % 70 === 0 ? 4 : 0))), max: 20 });
+      localStorage.setItem('h0.players.srv', JSON.stringify(s));
+    } catch {}
+  }, [theme, H]);
   const p = await ctx.newPage();
   p.on('pageerror', (e) => console.log('pageerror', e.message));
   p.on('console', (m) => m.type() === 'error' && /Content Security|Refused/.test(m.text()) && console.log('CSP', m.text()));
@@ -90,7 +98,7 @@ async function open(url, { w = 2000, h = 1000, theme = 'dark' } = {}) {
 }
 for (const theme of ['dark', 'light']) {
   let p = await open('/servers/srv', { theme });
-  await p.screenshot({ path: `${out}/c-${theme}-page.png` }); await p.setViewportSize({ width: 2000, height: 1800 }); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/c-${theme}-tall.png` }); await p.setViewportSize({ width: 2000, height: 1000 }); await p.getByRole('region', { name: 'Resource usage' }).scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.getByRole('region', { name: 'Resource usage' }).hover({ position: { x: 700, y: 200 } }).catch(() => {}); await p.waitForTimeout(200); await p.getByRole('region', { name: 'Resource usage' }).screenshot({ path: `${out}/c-${theme}-chart.png` });
+  await p.screenshot({ path: `${out}/c-${theme}-page.png` }); await p.setViewportSize({ width: 2000, height: 1800 }); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/c-${theme}-tall.png` }); await p.setViewportSize({ width: 2000, height: 1000 }); await p.getByRole('region', { name: 'Usage and players' }).scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.getByRole('region', { name: 'Usage and players' }).hover({ position: { x: 700, y: 200 } }).catch(() => {}); await p.waitForTimeout(200); await p.getByRole('region', { name: 'Usage and players' }).screenshot({ path: `${out}/c-${theme}-chart.png` });
   await p.getByRole('radio', { name: /^Errors/ }).click().catch((e) => console.log('errors', e.message.slice(0, 100)));
   await p.waitForTimeout(200);
   await p.locator('.ovconsole').screenshot({ path: `${out}/c-${theme}-errors.png` }).catch(() => {});
@@ -109,5 +117,18 @@ for (const u of ['/', '/servers/srv/files', '/servers/srv/settings', '/servers/s
 }
 const t = await open('/servers/srv', { w: 1100, h: 900 });
 await t.screenshot({ path: `${out}/c-1100.png` });
+for (const [w, h] of [[1920, 1080], [1440, 900]]) {
+  const v = await open('/servers/srv', { w, h });
+  await v.screenshot({ path: `${out}/c-${w}x${h}.png` });
+  if (w === 1920) {
+    await v.getByLabel('Console command').click();
+    await v.keyboard.type('whi');
+    await v.waitForTimeout(200);
+    await v.locator('.ovconsole').screenshot({ path: `${out}/c-composer.png` });
+    await v.getByRole('button', { name: 'More console actions' }).click();
+    await v.waitForTimeout(200);
+    await v.screenshot({ path: `${out}/c-menu.png` });
+  }
+}
 await b.close();
 console.log('done');

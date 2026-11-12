@@ -2708,3 +2708,382 @@ a.fn:focus-visible {
   margin: 2px 0 0;
   font-size: 13px;
 }
+
+/* ---------- shadcn/ui Kbd, Alert, Field, InputGroup (src/components/shadcn), on DS tokens ---------- */
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: var(--w1);
+  box-shadow:
+    inset 0 0 0 1px var(--w3),
+    inset 0 -1px 0 var(--w3);
+  color: var(--mute);
+  font: 600 11.5px / 1 var(--font-sans);
+  white-space: nowrap;
+  flex: none;
+}
+.kbdg {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--mute);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.alert {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--w1);
+}
+.alert > svg.i {
+  color: var(--mute);
+  align-self: start;
+  margin-top: 2px;
+}
+.alert[data-variant="warning"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 45%, transparent);
+}
+.alert[data-variant="warning"] > svg.i {
+  color: var(--warn);
+}
+.alert[data-variant="destructive"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 45%, transparent);
+}
+.alert[data-variant="destructive"] > svg.i {
+  color: var(--bad);
+}
+.alert[data-variant="success"] > svg.i {
+  color: var(--ok);
+}
+.alert-t {
+  font-weight: 600;
+}
+.alert-d {
+  color: var(--mute);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
+.alert-t + .alert-d {
+  margin-top: 2px;
+}
+.alert > div:not(.alert-a) {
+  grid-column: 2;
+}
+.alert-a {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@media (max-width: 860px) {
+  .alert-a {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    justify-content: flex-start;
+    margin-top: 10px;
+  }
+}
+.fld-d {
+  margin: 4px 0 0;
+  color: var(--mute);
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+.fld[data-orientation="horizontal"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fld[data-orientation="horizontal"] label {
+  margin: 0;
+  color: var(--text);
+}
+.fldg {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.igrp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 4px 6px;
+  border-radius: var(--radius-md);
+  background: var(--input);
+  box-shadow: inset 0 0 0 1px var(--w1);
+  color: var(--mute);
+  min-width: 0;
+}
+.igrp[data-size="lg"] {
+  min-height: 48px;
+  padding: 6px 8px 6px 6px;
+  border-radius: var(--radius-lg);
+}
+.igrp:has(.igrp-i:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.igrp:has(.igrp-i:disabled) {
+  opacity: 0.7;
+}
+.igrp-i {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+  padding: 0 4px;
+}
+.igrp-i::placeholder {
+  color: var(--mute);
+}
+.igrp-a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.igrp-t {
+  color: var(--mute);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+.igrp-b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  cursor: pointer;
+  flex: none;
+}
+.igrp-b:hover:not(:disabled) {
+  background: var(--w2);
+  color: var(--text);
+}
+.igrp-b[aria-pressed="true"] {
+  background: var(--w2);
+  color: var(--text);
+}
+.igrp-b[data-variant="accent"] {
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  min-width: 36px;
+  height: 36px;
+}
+.igrp-b[data-variant="accent"]:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--on-accent);
+  filter: brightness(1.1);
+}
+.igrp-b[data-variant="chip"] {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-full);
+  background: var(--w2);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+.igrp-b:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+@media (forced-colors: active) {
+  .kbd,
+  .igrp,
+  .alert {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* ---------- console command bar (v3) ---------- */
+.cbar {
+  position: relative;
+  margin-top: 10px;
+}
+.cbar .igrp-i {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+}
+.cbar-prompt {
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.cbar-hints {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 4px;
+}
+@media (max-width: 1100px) {
+  .cbar-hints .kbdg:not(.must) {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  .cbar-hints {
+    display: none;
+  }
+  .cbar .igrp-i {
+    font-size: 16px;
+  }
+}
+.cbar-prefix {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cbar-prefix .fld {
+  flex: 1;
+}
+.lr .kbd {
+  margin-left: auto;
+}
+.term-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+  color: var(--mute);
+  font-size: var(--text-xs);
+  flex-wrap: wrap;
+}
+
+/* ---------- console page v3: console + chart fit the screen, 4 stat tiles ---------- */
+.ovstats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 860px) {
+  .ovstats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 861px) and (max-width: 1500px) {
+  .ovstats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.consolepg .console-term {
+  /* header, stats, console chrome and the chart card take about 700px; the log gets the rest */
+  height: clamp(260px, calc(100dvh - 720px), 760px);
+}
+@media (max-width: 860px) {
+  .consolepg .console-term {
+    height: 55dvh;
+  }
+}
+.ovchart .ovh {
+  margin-bottom: 6px;
+}
+.ovchart .ovlegend {
+  margin-bottom: 4px;
+}
+.ovlegend i.dash {
+  height: 2px;
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--text) 0 4px, transparent 4px 7px) !important;
+}
+.ovfoot {
+  margin: 6px 0 0;
+  font-size: var(--text-xs);
+  line-height: 18px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.cfilter {
+  width: 220px;
+  min-height: 32px;
+  padding: 0 4px 0 10px;
+}
+.cfilter .igrp-b {
+  height: 24px;
+  padding: 0 2px;
+}
+.console-jump .kbd {
+  margin-left: 4px;
+}
+@media (max-width: 860px) {
+  .cfilter {
+    width: 100%;
+  }
+}
+/* console page v3 grid: console over the chart on the left, software and players down the right (owner
+   2026-11-12: console smaller, chart fits on screen) */
+.consolepg .ovmain {
+  grid-template-columns: minmax(0, 1fr) 400px;
+  grid-template-areas:
+    "con side"
+    "chart side";
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  row-gap: 18px;
+}
+.consolepg .ovmain > .ovconsole,
+.consolepg .ovmain > .alert {
+  grid-area: con;
+}
+.consolepg .ovmain > .ovside {
+  grid-area: side;
+  align-self: start;
+}
+.consolepg .ovmain > .ovchart {
+  grid-area: chart;
+}
+.consolepg .ovconsole {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.consolepg .console-term {
+  flex: 1 0 auto;
+  height: var(--term-h, clamp(260px, calc(100dvh - 720px), 760px));
+}
+@media (max-width: 1280px) {
+  .consolepg .ovmain {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "con" "chart" "side";
+  }
+  .consolepg .ovmain > .ovside {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 18px;
+  }
+}
+@media (max-width: 860px) {
+  .consolepg .console-term {
+    height: 55dvh;
+  }
+}

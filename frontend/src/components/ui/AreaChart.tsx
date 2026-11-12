@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 /**
  * Overview area chart (owner reference, 2026-11-12): smooth monochrome areas that fade to the baseline,
@@ -10,9 +10,14 @@ export interface AreaSeries {
   key: string;
   label: string;
   values: (number | null)[];
+  /** Own value format (tooltip, table); defaults to the chart's. */
+  format?: (v: number) => string;
+  /** Own scale top (e.g. max player slots); otherwise the chart's shared scale. */
+  max?: number;
+  /** Dashed line without a filled area: a different kind of value drawn over the areas. */
+  line?: boolean;
 }
 
-const H = 220;
 const PAD = { l: 8, r: 8, t: 12, b: 26 };
 const TONES = ['var(--text)', 'var(--mute)'];
 
@@ -59,6 +64,9 @@ export function AreaChart({
   format,
   empty = 'No data recorded in this range',
   loading = false,
+  height: H = 220,
+  className,
+  footer,
 }: {
   title: string;
   subtitle?: ReactNode;
@@ -71,31 +79,46 @@ export function AreaChart({
   format: (v: number) => string;
   empty?: string;
   loading?: boolean;
+  /** Plot height in px. */
+  height?: number;
+  className?: string;
+  /** A muted note under the plot. */
+  footer?: ReactNode;
 }) {
   const id = useId();
-  const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const [W, setW] = useState(900);
   const [hover, setHover] = useState<number | null>(null);
   const [table, setTable] = useState(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-attach when the chart box re-mounts after the table view
-  useEffect(() => {
-    const el = box.current;
+  // a callback ref: the plot box mounts late (after the loading skeleton or the table view), and a mount-time
+  // effect would miss it and leave the plot drawn at the default width, scaled up and too tall
+  const ro = useRef<ResizeObserver | null>(null);
+  const box = useCallback((el: HTMLDivElement | null) => {
+    ro.current?.disconnect();
+    ro.current = null;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => {
-      const w = Math.round(e?.contentRect.width ?? 0);
-      if (w > 120) setW(w);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [table]);
+    const measure = (w: number) => {
+      const r = Math.round(w);
+      if (r > 120) setW(r);
+    };
+    measure(el.getBoundingClientRect().width);
+    ro.current = new ResizeObserver(([e]) => measure(e?.contentRect.width ?? 0));
+    ro.current.observe(el);
+  }, []);
+  useEffect(() => () => ro.current?.disconnect(), []);
 
   const n = times.length;
   const all = series.flatMap((s) => s.values).filter((v): v is number => v != null);
-  const top = max ?? Math.max(1, ...all) * 1.1;
+  const shared = series
+    .filter((s) => s.max == null)
+    .flatMap((s) => s.values)
+    .filter((v): v is number => v != null);
+  const top = max ?? Math.max(1, ...shared) * 1.1;
   const x = (i: number) => PAD.l + (n <= 1 ? 0 : (i / (n - 1)) * (W - PAD.l - PAD.r));
   const base = H - PAD.b;
-  const y = (v: number) => PAD.t + (1 - Math.min(Math.max(v, 0), top) / top) * (base - PAD.t);
+  const y = (v: number, t = top) => PAD.t + (1 - Math.min(Math.max(v, 0), t) / t) * (base - PAD.t);
+  const ys = (s: AreaSeries) => (v: number) => y(v, s.max && s.max > 0 ? s.max : top);
+  const fmt = (s: AreaSeries, v: number | null | undefined) => (v == null ? '—' : (s.format ?? format)(v));
   const labelCount = Math.max(2, Math.min(9, Math.floor(W / 110)));
   const fmtTime = useMemo(() => {
     const span = n > 1 ? (times[n - 1]?.getTime() ?? 0) - (times[0]?.getTime() ?? 0) : 0;
@@ -112,7 +135,7 @@ export function AreaChart({
   const hv = hover != null && hover < n ? hover : null;
 
   return (
-    <section className="card ovc" aria-labelledby={`${id}-t`}>
+    <section className={`card ovc${className ? ` ${className}` : ''}`} aria-labelledby={`${id}-t`}>
       <div className="ovh">
         <div className="grow">
           <h3 id={`${id}-t`}>{title}</h3>
@@ -123,7 +146,12 @@ export function AreaChart({
       <div className="ovlegend">
         {series.map((s, i) => (
           <span key={s.key}>
-            <i style={{ background: TONES[i % TONES.length] }} aria-hidden /> {s.label}
+            <i
+              className={s.line ? 'dash' : undefined}
+              style={{ background: TONES[i % TONES.length] }}
+              aria-hidden
+            />{' '}
+            {s.label}
           </span>
         ))}
         <button
@@ -161,7 +189,7 @@ export function AreaChart({
                   <td>{t.toLocaleString()}</td>
                   {series.map((s) => (
                     <td key={s.key} style={{ textAlign: 'right' }}>
-                      {s.values[i] == null ? '—' : format(s.values[i] as number)}
+                      {fmt(s, s.values[i])}
                     </td>
                   ))}
                 </tr>
@@ -205,21 +233,27 @@ export function AreaChart({
             </text>
             {series.map((s, i) =>
               runs(s.values).map((run) => {
-                const pts = run.map(({ i: k, v }) => [x(k), y(v)] as [number, number]);
+                const sy = ys(s);
+                const pts = run.map(({ i: k, v }) => [x(k), sy(v)] as [number, number]);
                 const line = smoothPath(pts, base);
                 const first = pts[0] as [number, number];
                 const last = pts[pts.length - 1] as [number, number];
+                const tone = s.line ? 'var(--text)' : TONES[i % TONES.length];
                 return (
                   <g key={`${s.key}-${run[0]?.i}`}>
-                    <path
-                      d={`${line}L${last[0].toFixed(1)},${base}L${first[0].toFixed(1)},${base}Z`}
-                      fill={`url(#${id}-g${i})`}
-                    />
+                    {s.line ? null : (
+                      <path
+                        d={`${line}L${last[0].toFixed(1)},${base}L${first[0].toFixed(1)},${base}Z`}
+                        fill={`url(#${id}-g${i})`}
+                      />
+                    )}
+                    {pts.length === 1 ? <circle cx={first[0]} cy={first[1]} r="2.5" fill={tone} /> : null}
                     <path
                       d={line}
                       fill="none"
-                      stroke={TONES[i % TONES.length]}
-                      strokeWidth="1.5"
+                      stroke={tone}
+                      strokeWidth={s.line ? 1.75 : 1.5}
+                      strokeDasharray={s.line ? '4 3' : undefined}
                       strokeLinejoin="round"
                     />
                   </g>
@@ -250,9 +284,9 @@ export function AreaChart({
                     <circle
                       key={s.key}
                       cx={x(hv)}
-                      cy={y(s.values[hv] as number)}
+                      cy={ys(s)(s.values[hv] as number)}
                       r="3.5"
-                      fill={TONES[i % TONES.length]}
+                      fill={s.line ? 'var(--text)' : TONES[i % TONES.length]}
                       stroke="var(--card)"
                       strokeWidth="2"
                     />
@@ -279,13 +313,14 @@ export function AreaChart({
               <div className="mute">{times[hv].toLocaleString()}</div>
               {series.map((s) => (
                 <div key={s.key}>
-                  {s.label}: <b>{s.values[hv] == null ? '—' : format(s.values[hv] as number)}</b>
+                  {s.label}: <b>{fmt(s, s.values[hv])}</b>
                 </div>
               ))}
             </div>
           ) : null}
         </div>
       )}
+      {footer ? <p className="mute ovfoot">{footer}</p> : null}
     </section>
   );
 }

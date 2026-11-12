@@ -19,7 +19,7 @@ ssh -L 4173:127.0.0.1:4173 ubuntu@panel.ofekassiag.com   # then open http://loca
 
 ## Layout
 - `src/styles/tokens.css`: DS tokens, verbatim. `panel.css`: DS component classes. `index.css`: Tailwind `@theme` mapping.
-- `src/components/shadcn`: shadcn/ui primitives (Radix, `radix-ui` package) restyled with the DS classes: dropdown-menu, select, dialog, checkbox, label, input, button (`variant` = DS button kind). Add more with `npx shadcn@latest add <item>` (config in `components.json`), then restyle it the same way: DS classes and `@/components/ui/Icon`, no shadcn colour variables, no lucide. `cn` lives in `src/lib/utils.ts`.
+- `src/components/shadcn`: shadcn/ui primitives (Radix, `radix-ui` package) restyled with the DS classes: dropdown-menu, select, dialog, checkbox, label, input, button (`variant` = DS button kind), kbd, alert (`variant` warning/destructive/success), field, input-group. Add more with `npx shadcn@latest add <item>` (config in `components.json`), then restyle it the same way: DS classes and `@/components/ui/Icon`, no shadcn colour variables, no lucide. `cn` lives in `src/lib/utils.ts`.
 - `src/components/ui`: Icon (DS set), Menu (on DropdownMenu), Select (on Select; flat or grouped options, `""` allowed), Dialog (`confirmDialog`/`promptDialog`/`formDialog` on Dialog), Status (`describeStatus`, `lockReason`), Skeleton, States, Toaster.
 - `src/components/shell`: AppShell (auth guard), Rail (account menu), Sidebar, nav config (`SERVER_SECTIONS`).
 - `src/lib/api`: generated `schema.d.ts`, `client.ts` (openapi-fetch + ApiError), `queries.ts` (TanStack Query hooks), `h0rizon.ts` (feature-detected extension routes).
