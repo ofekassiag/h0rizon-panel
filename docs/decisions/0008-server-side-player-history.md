@@ -1,5 +1,5 @@
 # ADR 0008: Record player counts on the server (extension v0.3)
-Status: **Proposed** · Date: 2026-11-12 · Owner asked for a plan ("plan it"), not yet approved to build or install.
+Status: **Proposed, on the roadmap (plan.md §39 Phase 11), not started** · Date: 2026-11-12 · The owner asked for it to be added to the plan but not done yet.
 Supersedes, once installed, the browser-only recording in D-019.
 
 ## Context

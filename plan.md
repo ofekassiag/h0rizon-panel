@@ -1081,9 +1081,11 @@ Each phase ends with a demo and owner sign-off. Phases 2 and 3 can run in parall
 | **8 Marketplace** | provider abstraction + Modrinth/Hangar | 5, 7 | ext `market/*`, FE `features/marketplace` | files/pull | provider trait, search UI, install/uninstall/update | wiremock providers | install a plugin into the active instance |
 | **9 Hardening** | security, perf, recovery | 4–8 | all | n/a | threat-model checklist, ZAP, audits, chaos drills, a11y | §36 | no high findings; rollback drill passes |
 | **10 Cutover** | panel. → SPA | 9 | Caddyfile | n/a | M5–M6, announce, monitor 48 h | smoke e2e on prod | new UI live; old. available; rollback measured under 1 min |
+| **11 Player history** (added 2026-11-12, **planned, not started**: owner said "add it to the plan but don't do it yet") | record player counts on the server so the console chart's players line is complete and shared ([ADR 0008](docs/decisions/0008-server-side-player-history.md)) | 3; ships as extension v0.3 (includes v0.2) | ext migration `h0_player_samples` + `h0_settings`, shared ping fn, background task `h0_player_history`, `routes/server.rs` history route; FE `features/console/Overview.tsx` (route first, browser recording as fallback) | Wings tunnel + SLP (as the status route), new `GET {s}/h0rizon/minecraft/players/history` | answer ADR 0008's four questions; build; runbook `extension-v0.3-player-history.md`; owner approves install | `cargo test` (bucketing, retention, stopped server), migration up/down on throwaway Postgres, FE fallback tests, mocked browser check | chart shows players for times no tab was open; switch off stops the pings; rollback to v0.2/v0.1 works |
 
 **Recommended order:** 2 ∥ 3 → 4 → 5 → 6 → 7 (files and properties first) → 9 (partial) → 10 → 8 → 9 (final).
-The marketplace comes after cutover because it isn't needed to replace the stock UI.
+The marketplace comes after cutover because it isn't needed to replace the stock UI. Phase 11 waits for the
+owner's go-ahead and can follow whenever the extension is next rebuilt.
 
 ## 40. Acceptance criteria (product level)
 1. panel.ofekassiag.com serves H0rizon. old.ofekassiag.com serves the stock Calagopus UI, and both work against the same data.

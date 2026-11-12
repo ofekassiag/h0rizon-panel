@@ -67,6 +67,7 @@ See [CLAUDE.md](../CLAUDE.md#repository-layout).
 | 8 | Marketplace | 🟡 Add-ons page (Modrinth search, server-side download with checksum) live since the CSP change of 2026-11-11, and the global `/market` page with a server picker (2026-11-12); the extension-backed marketplace (Hangar/CurseForge, provider abstraction) isn't built |
 | 9 | Testing and hardening | 🟡 543 tests: axe a11y suite (whole body, so portalled dialogs count; 0 serious/critical), design-token lint, permission names, route-vs-Caddy guard, stale-chunk reload. Three independent code reviews on 2026-11-10, all findings fixed (see [CHANGELOG.md](CHANGELOG.md)). Real-browser screenshots (Chromium, mocked API: `tools/visual/`) since 2026-11-10; they found missing History/Trash routes and CSP-blocked fonts and icons, all fixed. Not yet clicked through with a real account; resumable uploads, world import and passkeys not yet exercised live |
 | 10 | Production cutover of panel.ofekassiag.com | ✅ early cutover 2026-11-09 (owner request); hardening continues in Phase 9 |
+| 11 | Player history in the extension (v0.3) | ⏸ planned, not started (owner 2026-11-12: "add it to the plan but don't do it yet"): [ADR 0008](decisions/0008-server-side-player-history.md), plan.md §39. Until then the chart records players in the browser (D-019) |
 
 ## Key documents
 - [HOW_IT_WORKS.md](HOW_IT_WORKS.md): how the whole system works, including the extension and instances

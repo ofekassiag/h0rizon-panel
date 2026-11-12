@@ -8,7 +8,8 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 ### Changed: console page narrower; plan for server-side player history
 - The console page stops at 1600 px and centres (was full width up to 2200 px; owner: "too stretched out").
 - Planned recording player counts in the extension (background task, `h0_player_samples`, history route):
-  [ADR 0008](decisions/0008-server-side-player-history.md), Proposed, nothing built or installed. Deploy 20261112-221540.
+  [ADR 0008](decisions/0008-server-side-player-history.md), Proposed and added to the roadmap as Phase 11 (plan.md §39);
+  nothing built or installed until the owner says go. Deploy 20261112-221540.
 
 ### Changed: console page v3 (fit to screen, players chart, shadcn)
 - **Console and chart fit the screen**: the log is sized from the space actually left (banners, boot card, alerts
