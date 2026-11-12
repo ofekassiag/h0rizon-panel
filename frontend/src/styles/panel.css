@@ -2220,3 +2220,339 @@ a.fn:focus-visible {
     outline-color: GrayText;
   }
 }
+
+/*
+ * Server overview (console page rework, 2026-11-12). Layout follows the owner's reference shots: roomy cards
+ * with a bold title and a muted one-line subtitle, label/value rows, an inner tile for the main item, joined
+ * segmented buttons, and monochrome area charts. Colours stay the OLED tokens (owner: "layout, not colour").
+ */
+.ell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: block;
+}
+.ovgrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ovc {
+  padding: 18px 20px;
+  border-radius: 22px;
+}
+.ovc h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ovh {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.ovh p {
+  margin: 2px 0 0;
+  font-size: 13px;
+}
+.ovh a {
+  color: var(--link);
+  font-size: 13px;
+}
+.ovhero,
+.ovtile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--w1);
+  margin-bottom: 10px;
+}
+.ovhero b,
+.ovtile b {
+  font-weight: 600;
+}
+.ovhero .chip {
+  margin-top: 4px;
+}
+.ovtile small {
+  display: block;
+  font-size: 12.5px;
+}
+.ovtile svg.i {
+  color: var(--mute);
+  flex: none;
+}
+.ovrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 31px;
+  align-items: center;
+  font-size: 13.5px;
+}
+.ovval .ib {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.ovval {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ovmono {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--w3);
+  display: inline-grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 600;
+  flex: none;
+}
+.ovmono.big {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+.ovbig b {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+}
+.ovplayers {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ovplayers li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 3px;
+  border-radius: 10px;
+  background: var(--w1);
+  font-size: 13px;
+}
+.ovplayers li.mute {
+  padding: 3px 10px;
+}
+.ovboot {
+  margin-bottom: 10px;
+}
+.ovboot p {
+  margin: 2px 0 12px;
+  font-size: 13px;
+}
+.ovprog {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ovprog .bar {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  margin: 0;
+}
+.ovprog .bar i {
+  border-radius: 4px;
+  transition: width var(--dur-fast);
+}
+.ovprog b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ovlegend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: -4px 0 8px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.ovlegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ovlegend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.ovconsole {
+  margin: 10px 0;
+  padding: 14px;
+}
+.ctermhd {
+  margin: 0 0 8px;
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+/* joined segmented buttons (reference: "Last 3 months | Last 30 days | Last 7 days") */
+.segj {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px var(--w3);
+  flex: none;
+}
+.segj button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--mute);
+}
+.segj button + button {
+  box-shadow: inset 1px 0 0 var(--w3);
+}
+.segj button:hover {
+  color: var(--text);
+}
+.segj button.on {
+  background: var(--w2);
+  color: var(--text);
+}
+.segj button:first-child {
+  border-radius: 12px 0 0 12px;
+}
+.segj button:last-child {
+  border-radius: 0 12px 12px 0;
+}
+.segj button small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.segj.sm button {
+  padding: 4px 11px;
+  font-size: 13px;
+}
+/* share dialog (reference: the "Create project" dialog: left-aligned title, close button, tip box) */
+.pbox.dlg.sharedlg {
+  max-width: 520px;
+  text-align: left;
+}
+.sharehd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pbox.dlg.sharedlg h2 {
+  margin: 0;
+}
+.pbox.dlg.sharedlg > p {
+  margin: 4px 0 16px;
+  font-size: 14px;
+}
+.sharebox,
+.sharetip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+.sharebox {
+  box-shadow: inset 0 0 0 1px var(--line);
+  flex-wrap: wrap;
+}
+.sharetip {
+  background: var(--w1);
+  align-items: flex-start;
+  font-size: 13.5px;
+  line-height: 20px;
+}
+.sharebox svg.i,
+.sharetip svg.i {
+  color: var(--mute);
+  flex: none;
+}
+.sharefoot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+.sharefoot .pbtn {
+  border-radius: 999px;
+  padding: 10px 22px;
+}
+.shareins h4 {
+  margin: 4px 0 6px;
+  font-size: 14px;
+}
+.shareins ul {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  max-height: 220px;
+  overflow: auto;
+}
+.shareins li {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.shareins li small {
+  display: block;
+  margin-top: 2px;
+}
+.sharedlg .f {
+  margin-bottom: 12px;
+}
+@media (max-width: 1100px) {
+  .ovgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  .ovgrid {
+    grid-template-columns: 1fr;
+  }
+  .ovc {
+    padding: 16px;
+  }
+  .ovconsole {
+    padding: 10px;
+  }
+  .segj button {
+    min-height: 40px;
+  }
+}
+@media (forced-colors: active) {
+  .segj button.on {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .segj,
+  .ovhero,
+  .ovtile,
+  .sharebox {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}

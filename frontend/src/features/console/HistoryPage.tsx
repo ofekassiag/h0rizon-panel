@@ -24,7 +24,7 @@ const RANGES = {
 type Range = keyof typeof RANGES;
 const POINTS = 120;
 
-type Point = {
+export type Point = {
   start: string;
   states?: { offline: number; starting: number; stopping: number; running: number } | null;
   sampled_seconds?: number | null;
@@ -36,7 +36,7 @@ type Point = {
   network_rx_bytes?: number | null;
   network_tx_bytes?: number | null;
 };
-type Limit = { since: string; memory_limit_bytes: number; cpu_limit: number };
+export type Limit = { since: string; memory_limit_bytes: number; cpu_limit: number };
 
 /** Limit in effect at time t (limits are change points, newest wins). */
 export function limitAt(limits: Limit[], t: number): Limit | null {

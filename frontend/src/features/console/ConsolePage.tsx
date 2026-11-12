@@ -7,7 +7,6 @@ import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { Sparkline } from '@/components/ui/Sparkline';
 import { ErrorState } from '@/components/ui/States';
 import { describeStatus, StatusChip } from '@/components/ui/Status';
-import { address } from '@/features/dashboard/ServerCard';
 import { fileApi } from '@/features/files/api';
 import { at, useGameRoot } from '@/features/instances/gameRoot';
 import { PowerButtons } from '@/features/servers/PowerButtons';
@@ -17,12 +16,16 @@ import { ApiError, api, unwrap } from '@/lib/api/client';
 import { useMinecraftStatus } from '@/lib/api/h0rizon';
 import { usePublicSettings, useResources, useServer } from '@/lib/api/queries';
 import type { ApiServer } from '@/lib/api/types';
-import { bytes, mib, percent, uptime } from '@/lib/format';
+import { classify, countLevels, LEVELS, type LogLevel } from '@/lib/console/levels';
+import { bytes, mib, percent } from '@/lib/format';
+import type { PastedLog } from '@/lib/mclogs';
 import { completeCommand, isMinecraftEgg } from '@/lib/minecraft/commands';
 import { can } from '@/lib/permissions';
 import { maskAddress, redactLine, useRedact } from '@/lib/redact';
 import type { SocketState } from '@/lib/ws/ServerSocket';
 import { toast, toastError } from '@/stores/toast';
+import { ShareLogDialog } from './LogShare';
+import { BootCard, InstanceCard, PlayersCard, ServerCard, UsageCard } from './Overview';
 
 const HISTORY_MAX = 50;
 
@@ -101,9 +104,25 @@ const plainOf = (l: ConsoleLine) => {
   }
   return t;
 };
-export function filterLines(lines: readonly ConsoleLine[], q: string): readonly ConsoleLine[] {
+const levelCache = new WeakMap<ConsoleLine, LogLevel>();
+export const levelOf = (l: ConsoleLine): LogLevel => {
+  let v = levelCache.get(l);
+  if (v === undefined) {
+    v = classify(plainOf(l), l.sys);
+    levelCache.set(l, v);
+  }
+  return v;
+};
+export function filterLines(
+  lines: readonly ConsoleLine[],
+  q: string,
+  level: LogLevel | 'all' = 'all',
+): readonly ConsoleLine[] {
   const f = q.trim().toLowerCase();
-  return f ? lines.filter((l) => plainOf(l).toLowerCase().includes(f)) : lines;
+  if (!f && level === 'all') return lines;
+  return lines.filter(
+    (l) => (level === 'all' || levelOf(l) === level) && (!f || plainOf(l).toLowerCase().includes(f)),
+  );
 }
 
 const FONT_KEY = 'h0:console-font';
@@ -122,6 +141,10 @@ const readFont = () => {
 function Terminal() {
   const all = useConsole((s) => s.lines);
   const [q, setQ] = useState('');
+  const [level, setLevel] = useState<LogLevel | 'all'>('all');
+  const counts = useMemo(() => countLevels(all.map(levelOf)), [all]);
+  const [dlg, setDlg] = useState<'closed' | 'form' | 'result'>('closed');
+  const [shared, setShared] = useState<PastedLog | null>(null);
   const [font, setFontState] = useState<number | null>(readFont);
   const setFont = (n: number) => {
     const v = clampFont(n);
@@ -133,7 +156,13 @@ function Terminal() {
     }
   };
   const size = font ?? 12.5;
-  const lines = useMemo(() => filterLines(all, q), [all, q]);
+  const lines = useMemo(() => filterLines(all, q, level), [all, q, level]);
+  const filterLabel =
+    level !== 'all'
+      ? (LEVELS.find((x) => x.id === level)?.label ?? level)
+      : q.trim()
+        ? `lines matching "${q.trim()}"`
+        : null;
   const ref = useRef<HTMLDivElement>(null);
   const [atBottom, setAtBottom] = useState(true);
 
@@ -157,8 +186,36 @@ function Terminal() {
 
   return (
     <>
-      <div className="hdr" style={{ margin: '0 0 6px', justifyContent: 'flex-end' }}>
-        {q.trim() ? (
+      <div className="hdr ctermhd">
+        <div className="segj sm" role="radiogroup" aria-label="Show lines">
+          <button
+            type="button"
+            role="radio"
+            aria-checked={level === 'all'}
+            className={level === 'all' ? 'on' : ''}
+            onClick={() => setLevel('all')}
+          >
+            All
+          </button>
+          {LEVELS.filter((x) => x.id !== 'system' || counts.system).map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              role="radio"
+              aria-checked={level === x.id}
+              className={level === x.id ? 'on' : ''}
+              onClick={() => setLevel(level === x.id ? 'all' : x.id)}
+            >
+              {x.id === 'error' || x.id === 'warn' ? (
+                <i className={`dot ${x.id === 'error' ? 'error' : 'starting'}`} aria-hidden />
+              ) : null}
+              {x.label}
+              <small>{counts[x.id].toLocaleString()}</small>
+            </button>
+          ))}
+        </div>
+        <span className="grow" />
+        {q.trim() || level !== 'all' ? (
           <small className="mute" aria-live="polite">
             {lines.length.toLocaleString()} of {all.length.toLocaleString()} lines
           </small>
@@ -185,7 +242,7 @@ function Terminal() {
             A+
           </span>
         </button>
-        <label className="spill" style={{ width: 220 }}>
+        <label className="spill" style={{ width: 200 }}>
           <Icon name="search" size={14} />
           <input
             aria-label="Filter console output"
@@ -195,7 +252,38 @@ function Terminal() {
             onKeyDown={(e) => e.key === 'Escape' && setQ('')}
           />
         </label>
+        {shared ? (
+          <button
+            type="button"
+            className="pbtn ol"
+            title="Show the last shared log"
+            onClick={() => setDlg('result')}
+          >
+            <Icon name="globe" size={14} />{' '}
+            <span className="lbl">{shared.url.replace(/^https:\/\//, '')}</span>
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="pbtn ol"
+          aria-label="Share log to mclo.gs"
+          title="Upload the console output to mclo.gs and get a link"
+          onClick={() => setDlg('form')}
+        >
+          <Icon name="upload" size={14} /> <span className="lbl">Share</span>
+        </button>
       </div>
+      <ShareLogDialog
+        open={dlg !== 'closed'}
+        onOpenChange={(o) => !o && setDlg('closed')}
+        textFor={(scope) => consoleText(scope === 'filtered' ? lines : all)}
+        filterLabel={filterLabel}
+        result={dlg === 'result' ? shared : null}
+        onResult={(r) => {
+          setShared(r);
+          setDlg(r ? 'result' : 'form');
+        }}
+      />
       <div
         ref={ref}
         className="term console-term"
@@ -208,7 +296,13 @@ function Terminal() {
         tabIndex={0}
       >
         {lines.length === 0 ? (
-          <div className="ln sys">{all.length ? 'No lines match the filter.' : 'Waiting for output…'}</div>
+          <div className="ln sys">
+            {!all.length
+              ? 'Waiting for output…'
+              : level !== 'all' && !q.trim()
+                ? `No ${filterLabel?.toLowerCase()} in the last ${all.length.toLocaleString()} lines.`
+                : 'No lines match the filter.'}
+          </div>
         ) : null}
         {lines.map((l) => (
           <Line key={l.id} line={l} />
@@ -873,7 +967,6 @@ export function ConsolePage() {
   const r = wsStats ?? res.data;
   const state = wsPower ?? r?.state;
   const info = describeStatus(s, state);
-  const addr = address(s);
   const redact = redactOn;
   const memLimit = r?.memory_limit_bytes || s.limits.memory * 1024 * 1024;
   const diskLimit = s.limits.disk * 1024 * 1024;
@@ -889,23 +982,13 @@ export function ConsolePage() {
   return (
     <>
       <div className="hdr">
-        <div>
+        <div className="grow" style={{ minWidth: 0 }}>
           <h2>{s.name}</h2>
           <p className="mute">
             {s.description || `${s.egg.name} on ${s.node_name}`} · <ConnBadge />
           </p>
         </div>
         <StatusChip info={info} />
-        {addr ? (
-          <button
-            type="button"
-            className="pbtn ol"
-            onClick={() => navigator.clipboard?.writeText(addr).then(() => toast('Address copied'))}
-          >
-            <Icon name="copy" size={14} />
-            <span className="mono">{redact ? maskAddress(addr) : addr}</span>
-          </button>
-        ) : null}
       </div>
       <div className="hdr ctools">
         <PowerButtons server={s} state={state} />
@@ -940,6 +1023,12 @@ export function ConsolePage() {
       {showCmds ? <CommandHistory server={s} onClose={() => setShowCmds(false)} /> : null}
       <EulaPrompt server={s} state={state} />
       <JavaPrompt server={s} state={state} />
+      <BootCard state={state} />
+      <div className="ovgrid">
+        <ServerCard server={s} state={state} uptimeMs={r?.uptime ?? null} mc={mc.data} />
+        <InstanceCard server={s} />
+        <PlayersCard server={s} state={state} mc={mc.data} mcAvailable={mc.data !== null} />
+      </div>
       <div className="stats">
         <div className="card stat">
           <small>CPU</small>
@@ -959,7 +1048,7 @@ export function ConsolePage() {
         </div>
         <div className="card stat">
           <small>Disk</small>
-          <b>{r ? bytes(r.disk_bytes) : '—'}</b>
+          <b>{r ? `${bytes(r.disk_bytes)}${diskLimit ? ` / ${bytes(diskLimit, 0)}` : ''}` : '—'}</b>
           <div className="bar">
             <i style={{ width: `${r && diskLimit ? percent(r.disk_bytes, diskLimit) : 0}%` }} />
           </div>
@@ -970,7 +1059,7 @@ export function ConsolePage() {
         </div>
       </div>
       {can(s, 'control.read-console') ? (
-        <>
+        <section className="card ovc ovconsole" aria-label="Console">
           <Terminal />
           <Composer
             serverId={id}
@@ -978,15 +1067,16 @@ export function ConsolePage() {
             eggName={s.egg.name}
             allowed={can(s, 'control.console')}
           />
-        </>
+        </section>
       ) : (
         <div className="card ck2 wn">
           <Icon name="lock" />
           <span>You don't have permission to view this server's console.</span>
         </div>
       )}
+      <UsageCard server={s} />
       <div className="cols">
-        <div className="card">
+        <div className="card ovc">
           <h3>Limits</h3>
           <div className="det" style={{ padding: 0 }}>
             <span>Memory</span>
@@ -1001,48 +1091,25 @@ export function ConsolePage() {
             <span>{s.feature_limits.databases}</span>
           </div>
         </div>
-        <div className="card">
-          <h3>Runtime</h3>
+        <div className="card ovc">
+          <h3>Connection</h3>
           <div className="det" style={{ padding: 0 }}>
-            <span>State</span>
-            <span>{state ?? '—'}</span>
-            <span>Uptime</span>
-            <span>{r && r.uptime > 0 ? uptime(r.uptime) : '—'}</span>
-            {mc.data && state === 'running' ? (
+            {mc.data?.reachable && state === 'running' ? (
               <>
-                <span>Players</span>
-                <span>
-                  {mc.data.reachable
-                    ? `${mc.data.players_online ?? 0} / ${mc.data.players_max ?? 0}${mc.data.sample.length ? ` · ${mc.data.sample.map((p) => p.name).join(', ')}` : ''}`
-                    : 'Not answering yet'}
+                <span>MOTD</span>
+                <span>{mc.data.motd || '—'}</span>
+                <span>Status check</span>
+                <span title="Status check round trip from the panel (not your in-game ping)">
+                  {mc.data.latency_ms != null ? `answered in ${mc.data.latency_ms} ms` : '—'}
                 </span>
-                {mc.data.reachable ? (
-                  <>
-                    <span>Version</span>
-                    <span>
-                      {mc.data.version ?? '—'}
-                      {mc.data.latency_ms != null ? (
-                        <small
-                          className="mute"
-                          title="Status check round trip from the panel (not your in-game ping)"
-                        >
-                          {' '}
-                          · answered in {mc.data.latency_ms} ms
-                        </small>
-                      ) : null}
-                    </span>
-                    <span>MOTD</span>
-                    <span>{mc.data.motd || '—'}</span>
-                  </>
-                ) : null}
               </>
             ) : null}
-            <span>Image</span>
-            <span className="mono">{s.image}</span>
             <span>SFTP</span>
             <span className="mono">
               {redact ? maskAddress(s.sftp_host) : s.sftp_host}:{s.sftp_port}
             </span>
+            <span>Image</span>
+            <span className="mono">{s.image}</span>
           </div>
         </div>
       </div>

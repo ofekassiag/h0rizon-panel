@@ -5,6 +5,18 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-12
 
+### New: console page as a server overview
+- **Overview cards** above the console: Server (status, players, address with copy, version, uptime, node), Active
+  instance or Software (jar, Java, image) and Players (who's online). A **Starting server** card shows boot progress
+  from the console while the server starts.
+- **Resource usage chart** in the style of the owner's reference: monochrome areas for memory and CPU, with Last 7
+  days / Last 24 hours / Last hour, online %, CPU average and memory peak.
+- **Console level filter** (Errors, Warnings, Info, Chat & players, Panel) with live counts.
+- **Share to mclo.gs**: uploads the log (IPs hidden by default, public-link warning), then shows the link and
+  mclo.gs's detected problems with fixes. Needed `https://api.mclo.gs` in the CSP (owner approved; Caddy backup
+  `/etc/caddy/Caddyfile.bak-20261112-203109`).
+- Checked in a real browser with a fake Wings socket and a mocked mclo.gs: `tools/visual/console.mjs`. 513 tests.
+
 ### Changed
 - **shadcn/ui components** (deploy 20261112-200755, 482 tests): menus, dropdowns, dialogs, checkboxes and the sign-in
   forms now run on shadcn/ui (Radix primitives), restyled with the design system's own classes and icons (D-016).

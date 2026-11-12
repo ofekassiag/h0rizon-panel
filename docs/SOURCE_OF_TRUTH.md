@@ -128,6 +128,7 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 | D-007 | Default self-serve quota is **0 servers** until the owner approves a user. Implemented in v0.2: no `h0_quotas` row = 0, and the whole feature is off until switched on. | 2026-11-09 | [0005](decisions/0005-self-serve-creation.md) |
 | D-015 | Self-serve idempotency uses `servers.external_id = h0rizon:<user>:<key>` plus a per-user in-process lock (core's `external_id` isn't unique); the quota counts only those servers. No `h0_provision_jobs` table. | 2026-11-12 | [0005](decisions/0005-self-serve-creation.md) |
 | D-016 | **shadcn/ui (Radix primitives) for interactive widgets**: menus, selects, dialogs, checkboxes, labels and buttons live in `frontend/src/components/shadcn/` (owner request 2026-11-12). They are restyled with the design-system classes (`.pop`/`.r`, `.pbox.dlg`, `.sel`, `.cb`, `.pbtn`), not shadcn's colour variables (the DS `--card`/`--accent`/`--input` names collide). Icons stay the DS set (no lucide). No native `<select>` remains (DS rule 5). | 2026-11-12 | n/a |
+| D-017 | **Console log sharing goes to mclo.gs straight from the browser** (owner request 2026-11-12): `POST https://api.mclo.gs/1/log` form-encoded (no CORS preflight; the API answers `Access-Control-Allow-Origin: *`), then `GET /1/log/{id}?insights` for detected problems. IP literals are masked by default and the dialog says the link is public. No delete from the panel: the API's preflight for `DELETE` (Authorization header) has no CORS headers [Verified 2026-11-12 with curl]. | 2026-11-12 | n/a |
 | D-008 | Existing server `a4ed0a21` **stays single-instance**; conversion only through an explicit, backed-up action. | 2026-11-09 | [0004](decisions/0004-multi-instance-symlink.md) |
 | D-010 | **Commit and push to the private GitHub repo `ofekassiag/h0rizon-panel` when a task is complete.** Supersedes the 2026-11-09 "no commits" instruction. | 2026-11-12 | n/a |
 | D-011 | Cutover to the SPA happened early (owner: "I want it to be on the domain"), before Phase 10. Unbuilt sections link to old. | 2026-11-09 | [0002](decisions/0002-domain-split.md) |
@@ -151,6 +152,7 @@ Decisions not yet made are listed in [plan.md §41](../plan.md#41-risks-and-unre
 
 | 2026-11-11 | Postgres password rotated (#7) | `compose.yml.bak-20261111-193600` |
 | 2026-11-11 | certbot purged, rpcbind disabled (#9) | `/root/letsencrypt.bak-20261111`; `systemctl enable --now rpcbind` |
+| 2026-11-12 | Caddy: `https://api.mclo.gs` added to `connect-src` (console log sharing; owner approved in the conversation) | `/etc/caddy/Caddyfile.bak-20261112-203109` |
 | 2026-11-11 | Caddy: `encode zstd gzip` + COOP (#14); Modrinth in `connect-src` (#12); Turnstile in `script-src`/`frame-src` (#13) | `/etc/caddy/Caddyfile.bak-20261111-193438`, `-193656`, `-201522` |
 | 2026-11-11 | Panel image → `calagopus/panel:1.2.9-heavy`, `CARGO_BUILD_JOBS=2`, `./build/*` mounts (#4) | `compose.yml.bak-20261111-194539` |
 | 2026-11-11 | Extension `com.ofekassiag.h0rizon` v0.1 installed (#3, #4) | delete the zip in `build/extensions/`, `docker compose restart web` |

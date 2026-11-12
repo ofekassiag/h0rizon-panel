@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useEffect } from 'react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DialogHost } from '@/components/ui/Dialog';
+import { useConsoleStore } from '@/features/servers/socket';
 import {
   ConsolePage,
   clampFont,
@@ -16,6 +18,7 @@ import {
   PopoutConsole,
   requiredJava,
 } from './ConsolePage';
+import { jarName } from './Overview';
 
 const snippets = [
   { uuid: 's1', name: 'hello', command: 'say hello world!', eggs: [] },
@@ -255,5 +258,144 @@ describe('pop-out console', () => {
     expect(screen.getByRole('button', { name: /Stop/ })).toBeInTheDocument();
     await waitFor(() => expect(document.title).toBe('Survival · console'));
     expect(screen.queryByRole('button', { name: /Pop out/ })).toBeNull();
+  });
+});
+
+function Feed({ lines }: { lines: string[] }) {
+  const store = useConsoleStore();
+  useEffect(() => {
+    store.getState().clear();
+    for (const l of lines) store.getState().push(l);
+    return () => store.getState().clear();
+  }, [store, lines]);
+  return null;
+}
+
+function setupWith(lines: string[]) {
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/servers/:id',
+        element: (
+          <>
+            <Feed lines={lines} />
+            <ConsolePage />
+            <DialogHost />
+          </>
+        ),
+      },
+    ],
+    { initialEntries: ['/servers/srv'] },
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+const LOG = [
+  '[12:00:00 INFO]: Done (3.2s)! For help, type "help"',
+  "[12:00:01 WARN]: Can't keep up!",
+  '[12:00:02 ERROR]: Could not pass event PlayerJoinEvent',
+  '[12:00:03 INFO]: Steve[/203.0.113.9:5555] logged in with entity id 1',
+  '[12:00:04 INFO]: <Steve> hi',
+];
+
+describe('console level filter', () => {
+  it('counts each level and shows only the chosen one', async () => {
+    mockApi();
+    setupWith(LOG);
+    const group = await screen.findByRole('radiogroup', { name: 'Show lines' });
+    const errors = within(group).getByRole('radio', { name: /Errors\s*1/ });
+    expect(within(group).getByRole('radio', { name: /Warnings\s*1/ })).toBeInTheDocument();
+    expect(within(group).getByRole('radio', { name: /Chat & players\s*2/ })).toBeInTheDocument();
+    await userEvent.click(errors);
+    const log = screen.getByRole('log', { name: 'Server console output' });
+    expect(log).toHaveTextContent('Could not pass event');
+    expect(log).not.toHaveTextContent("Can't keep up");
+    expect(screen.getByText('1 of 5 lines')).toBeInTheDocument();
+    // a second click shows everything again
+    await userEvent.click(errors);
+    expect(log).toHaveTextContent("Can't keep up");
+  });
+});
+
+describe('sharing to mclo.gs', () => {
+  it('uploads with IPs hidden, then shows the link and detected problems', async () => {
+    mockApi();
+    const api = globalThis.fetch as (r: Request) => Promise<Response>;
+    const posted: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: Request | string, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input.url;
+        if (url === 'https://api.mclo.gs/1/log') {
+          posted.push((init?.body as URLSearchParams).get('content') ?? '');
+          return Response.json({ success: true, id: 'Ab1', url: 'https://mclo.gs/Ab1', raw: 'r', lines: 5 });
+        }
+        if (url.startsWith('https://api.mclo.gs/1/log/Ab1'))
+          return Response.json({
+            success: true,
+            content: {
+              insights: {
+                problems: [
+                  {
+                    message: 'PlayerJoinEvent handler crashed',
+                    counter: 1,
+                    solutions: [{ message: 'Update the plugin' }],
+                  },
+                ],
+                information: [],
+              },
+            },
+          });
+        return api(input as Request);
+      }),
+    );
+    setupWith(LOG);
+    await userEvent.click(await screen.findByRole('button', { name: 'Share log to mclo.gs' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Share log' });
+    expect(within(dlg).getByText('5 lines')).toBeInTheDocument();
+    expect(within(dlg).getByRole('checkbox', { name: 'Hide IP addresses' })).toBeChecked();
+    expect(dlg).toHaveTextContent(/Anyone with the link can read it/);
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Share log' }));
+    const done = await screen.findByRole('dialog', { name: 'Log shared' });
+    expect(posted[0]).toContain('Could not pass event');
+    expect(posted[0]).not.toContain('203.0.113.9');
+    expect(within(done).getByRole('link', { name: 'mclo.gs/Ab1' })).toHaveAttribute(
+      'href',
+      'https://mclo.gs/Ab1',
+    );
+    expect(await within(done).findByText('PlayerJoinEvent handler crashed')).toBeInTheDocument();
+    expect(within(done).getByText(/Update the plugin/)).toBeInTheDocument();
+  });
+
+  it('offers sharing only the filtered lines when a level is chosen', async () => {
+    mockApi();
+    setupWith(LOG);
+    await userEvent.click(await screen.findByRole('radio', { name: /Warnings\s*1/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Share log to mclo.gs' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Share log' });
+    await userEvent.click(within(dlg).getByRole('radio', { name: 'Only warnings' }));
+    expect(within(dlg).getByText('1 line')).toBeInTheDocument();
+  });
+});
+
+describe('overview cards', () => {
+  it('shows the server, software and jar, and players', async () => {
+    mockApi('offline');
+    setupWith([]);
+    expect(await screen.findByRole('region', { name: 'Server' })).toHaveTextContent('Survival');
+    expect(screen.getByRole('region', { name: 'Software' })).toHaveTextContent('Paper');
+    expect(screen.getByRole('region', { name: 'Players' })).toHaveTextContent(
+      'Start the server to see who is online.',
+    );
+    expect(screen.getByRole('region', { name: 'Resource usage' })).toBeInTheDocument();
+  });
+  it('reads the jar from SERVER_JARFILE or the startup command', () => {
+    expect(jarName([{ env_variable: 'SERVER_JARFILE', value: 'paper.jar' }], null)).toBe('paper.jar');
+    expect(jarName([], 'java -Xmx1G -jar server.jar nogui')).toBe('server.jar');
+    expect(jarName(undefined, 'java -jar {{SERVER_JARFILE}}')).toBeNull();
   });
 });

@@ -43,7 +43,7 @@ panel.ofekassiag.com {
         root * /srv/h0rizon-panel/current
         encode zstd gzip
         header {
-            Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' wss://panel.ofekassiag.com https://node.ofekassiag.com wss://node.ofekassiag.com https://api.modrinth.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src https://challenges.cloudflare.com"
+            Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' wss://panel.ofekassiag.com https://node.ofekassiag.com wss://node.ofekassiag.com https://api.modrinth.com https://api.mclo.gs; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src https://challenges.cloudflare.com"
             X-Frame-Options "DENY"
         }
         @immutable path /_h0/*
