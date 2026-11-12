@@ -1,0 +1,42 @@
+{
+  "name": "H0rizon Minecraft (multi-instance)",
+  "description": "Several Minecraft installations in one server (instances/<name>), one running at a time. Managed from H0rizon -> Instances. Never reinstall with 'delete all files': that wipes every instance.",
+  "author": "H0rizon",
+  "config": {
+    "files": {},
+    "startup": {
+      "done": [
+        ")! For help, type "
+      ],
+      "strip_ansi": true
+    },
+    "stop": {
+      "type": "command",
+      "value": "stop"
+    }
+  },
+  "scripts": {
+    "installation": {
+      "container": "ghcr.io/ptero-eggs/installers:alpine",
+      "entrypoint": "ash",
+      "content": "#!/bin/ash\n# H0rizon multi-instance egg: installation script (runs in ghcr.io/ptero-eggs/installers:alpine, server files at\n# /mnt/server). Embedded into egg-h0rizon-minecraft.json by build.py; edit this file, then rebuild.\n#\n# Contract with the panel (frontend/src/features/instances):\n#   instances/<slug>/.h0/instance.json   {\"name\", \"software\", \"version\", ...}  written by the panel first\n#   .h0/install                          the slug to install now (one line); removed when done\n#   .h0/active                           the slug that runs on start (read by .h0/boot.sh)\n# The installer only writes inside instances/<slug>/ and .h0/. With no queued slug it changes nothing else, so a\n# plain \"Reinstall\" (without truncate) is harmless. Never reinstall with \"delete all files\" (truncate): that wipes\n# every instance.\nset -eu\ncd /mnt/server\nmkdir -p .h0 instances\n\nsay() { echo \"[H0rizon] $*\"; }\nfail() { say \"ERROR: $*\"; exit 1; }\n\n# The launcher is rewritten on every install so fixes reach existing servers.\ncat > .h0/boot.sh <<'BOOT'\n#!/bin/sh\n# H0rizon multi-instance launcher, written by the egg installer (do not edit; reinstall to update).\nA=\"\"\n[ -f .h0/active ] && A=$(tr -d ' \\r\\n' < .h0/active)\nif ! printf '%s' \"$A\" | grep -Eq '^[a-z0-9][a-z0-9-]{1,30}$'; then\n  echo \"[H0rizon] No active instance. Create or activate one under Instances in the panel.\"\n  exit 1\nfi\nif [ ! -f \"instances/$A/.h0/start.sh\" ]; then\n  echo \"[H0rizon] Instance '$A' is not installed yet (instances/$A/.h0/start.sh is missing).\"\n  exit 1\nfi\n# relative link inside the server root, swapped atomically; the panel's file manager can open /active\nln -sfn \"instances/$A\" .active.tmp && mv -Tf .active.tmp active\ncd \"instances/$A\" && exec sh ./.h0/start.sh\nBOOT\n\nSLUG=\"\"\n[ -f .h0/install ] && SLUG=$(tr -d ' \\r\\n' < .h0/install)\nif [ -z \"$SLUG\" ]; then\n  say \"No instance is queued, so nothing was installed. Create instances under Instances in the panel.\"\n  exit 0\nfi\nprintf '%s' \"$SLUG\" | grep -Eq '^[a-z0-9][a-z0-9-]{1,30}$' || fail \"invalid instance name in .h0/install\"\nDIR=\"instances/$SLUG\"\nMETA=\"$DIR/.h0/instance.json\"\n[ -f \"$META\" ] || fail \"$META is missing\"\nSOFTWARE=$(jq -r '.software // empty' \"$META\")\nVERSION=$(jq -r '.version // empty' \"$META\")\nprintf '%s' \"$VERSION\" | grep -Eq '^[0-9][0-9A-Za-z.+_-]{0,31}$' || fail \"invalid version '$VERSION'\"\nsay \"Installing $SOFTWARE $VERSION into $DIR\"\n\nget() { curl -fsSL --retry 3 --connect-timeout 15 \"$@\"; }\n\n# Java version from Mojang's metadata for this game version (the same for every server software).\nMANIFEST=$(get https://piston-meta.mojang.com/mc/game/version_manifest_v2.json) || fail \"can't reach Mojang\"\nVURL=$(printf '%s' \"$MANIFEST\" | jq -r --arg v \"$VERSION\" '.versions[] | select(.id == $v) | .url' | head -n1)\n[ -n \"$VURL\" ] || fail \"Minecraft $VERSION doesn't exist\"\nVMETA=$(get \"$VURL\") || fail \"can't read Mojang metadata for $VERSION\"\nJAVA=$(printf '%s' \"$VMETA\" | jq -r '.javaVersion.majorVersion // 8')\ncase \"$JAVA\" in 16) JAVA=17 ;; esac # no java_16 image; 17 runs 1.17\n\nTMP=\"$DIR/.h0/server.jar.part\"\nrm -f \"$TMP\"\ncheck() { # algo expected\n  SUM=$(\"$1sum\" \"$TMP\" | cut -d' ' -f1)\n  [ \"$SUM\" = \"$2\" ] || { rm -f \"$TMP\"; fail \"checksum mismatch ($1)\"; }\n}\ncase \"$SOFTWARE\" in\n  paper)\n    B=$(get \"https://fill.papermc.io/v3/projects/paper/versions/$VERSION/builds/latest\") || fail \"Paper has no build for $VERSION\"\n    URL=$(printf '%s' \"$B\" | jq -r '.downloads[\"server:default\"].url // empty')\n    SHA=$(printf '%s' \"$B\" | jq -r '.downloads[\"server:default\"].checksums.sha256 // empty')\n    BUILD=$(printf '%s' \"$B\" | jq -r '.id')\n    [ -n \"$URL\" ] && [ -n \"$SHA\" ] || fail \"Paper build for $VERSION has no server download\"\n    get -o \"$TMP\" \"$URL\" && check sha256 \"$SHA\"\n    ;;\n  purpur)\n    B=$(get \"https://api.purpurmc.org/v2/purpur/$VERSION/latest\") || fail \"Purpur has no build for $VERSION\"\n    MD5=$(printf '%s' \"$B\" | jq -r '.md5 // empty')\n    BUILD=$(printf '%s' \"$B\" | jq -r '.build')\n    get -o \"$TMP\" \"https://api.purpurmc.org/v2/purpur/$VERSION/$BUILD/download\" && check md5 \"$MD5\"\n    ;;\n  vanilla)\n    URL=$(printf '%s' \"$VMETA\" | jq -r '.downloads.server.url // empty')\n    SHA1=$(printf '%s' \"$VMETA\" | jq -r '.downloads.server.sha1 // empty')\n    [ -n \"$URL\" ] || fail \"Minecraft $VERSION has no server download\"\n    BUILD=release\n    get -o \"$TMP\" \"$URL\" && check sha1 \"$SHA1\"\n    ;;\n  fabric)\n    LOADER=$(get \"https://meta.fabricmc.net/v2/versions/loader/$VERSION\" | jq -r '[.[] | select(.loader.stable)][0].loader.version // empty')\n    INST=$(get https://meta.fabricmc.net/v2/versions/installer | jq -r '[.[] | select(.stable)][0].version // empty')\n    [ -n \"$LOADER\" ] && [ -n \"$INST\" ] || fail \"Fabric has no loader for $VERSION\"\n    BUILD=\"loader $LOADER\"\n    get -o \"$TMP\" \"https://meta.fabricmc.net/v2/versions/loader/$VERSION/$LOADER/$INST/server/jar\"\n    [ -s \"$TMP\" ] || fail \"empty Fabric download\"\n    ;;\n  *) fail \"unsupported software '$SOFTWARE' (paper, purpur, vanilla, fabric)\" ;;\nesac\nmv -f \"$TMP\" \"$DIR/server.jar\"\n\ncat > \"$DIR/.h0/start.sh\" <<START\n#!/bin/sh\n# Written by the H0rizon installer for $SOFTWARE $VERSION; needs Java $JAVA.\nHAVE=\\$(java -version 2>&1 | sed -n 's/.*version \"\\\\([0-9]*\\\\)\\\\.\\\\{0,1\\\\}\\\\([0-9]*\\\\).*/\\\\1 \\\\2/p' | head -n1)\nMAJOR=\\${HAVE%% *}\n[ \"\\$MAJOR\" = 1 ] && MAJOR=\\${HAVE##* }\nif [ -n \"\\$MAJOR\" ] && [ \"\\$MAJOR\" -lt $JAVA ]; then\n  echo \"[H0rizon] This instance needs Java $JAVA but the server image has Java \\$MAJOR. Activate it again under Instances (it picks the right image), then start.\"\n  exit 1\nfi\nexec java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true -jar server.jar nogui\nSTART\n\nNOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)\njq --arg b \"$BUILD\" --argjson j \"$JAVA\" --arg t \"$NOW\" '. + {build: $b, java: $j, installed: $t}' \"$META\" > \"$META.tmp\"\nmv -f \"$META.tmp\" \"$META\"\nrm -f .h0/install\nsay \"Done: $SOFTWARE $VERSION ($BUILD), Java $JAVA.\"\n"
+    }
+  },
+  "startup_commands": {
+    "Default": "sh .h0/boot.sh"
+  },
+  "force_outgoing_ip": false,
+  "separate_port": false,
+  "features": [
+    "eula"
+  ],
+  "docker_images": {
+    "Java 25": "ghcr.io/ptero-eggs/yolks:java_25",
+    "Java 21": "ghcr.io/ptero-eggs/yolks:java_21",
+    "Java 17": "ghcr.io/ptero-eggs/yolks:java_17",
+    "Java 11": "ghcr.io/ptero-eggs/yolks:java_11",
+    "Java 8": "ghcr.io/ptero-eggs/yolks:java_8"
+  },
+  "file_denylist": [],
+  "variables": []
+}

@@ -1,0 +1,80 @@
+# panel.ofekassiag.com — H0rizon SPA + Calagopus API (same origin). ADR 0001. Rollback: deploy/caddy/README.md
+panel.ofekassiag.com {
+    @limited not path /api/remote/backups/*
+    request_body @limited {
+        max_size 128MiB
+    }
+
+    header {
+        Referrer-Policy           "same-origin"
+        Cross-Origin-Opener-Policy "same-origin"
+        Permissions-Policy        "camera=(), microphone=(), geolocation=(), fullscreen=(self), clipboard-read=(self)"
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options    "nosniff"
+    }
+
+    # CSRF hardening (research/security-findings.md S7): browsers always send Origin on cross-site
+    # state-changing requests; reject any that isn't us. Wings (/api/remote) sends no Origin and is unaffected.
+    @foreign_write {
+        method POST PUT PATCH DELETE
+        path /api/*
+        header Origin *
+        not header Origin https://panel.ofekassiag.com
+    }
+    handle @foreign_write {
+        header Content-Type application/json
+        respond `{"errors":["cross-origin request rejected"]}` 403
+    }
+
+    # Calagopus backend: API, remote (Wings) API, docs, storage assets, avatars, wings proxy
+    @calagopus path /api /api/* /openapi.json /assets/* /avatars/* /publicdata/* /wings-proxy/*
+    handle @calagopus {
+        reverse_proxy 127.0.0.1:8000
+    }
+
+    # Routes that only exist in the stock UI (email links, admin, old bookmarks) → classic panel
+    @stock path /auth/* /account /account/* /admin /admin/* /server/* /oobe /oobe/*
+    handle @stock {
+        redir https://old.ofekassiag.com{uri} 302
+    }
+
+    # H0rizon SPA
+    handle {
+        root * /srv/h0rizon-panel/current
+        encode zstd gzip
+        header {
+            Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' wss://panel.ofekassiag.com https://node.ofekassiag.com wss://node.ofekassiag.com https://api.modrinth.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src https://challenges.cloudflare.com"
+            X-Frame-Options "DENY"
+        }
+        @immutable path /_h0/*
+        header @immutable Cache-Control "public, max-age=31536000, immutable"
+        @html not path /_h0/*
+        header @html Cache-Control "no-cache"
+        try_files {path} /index.html
+        file_server
+    }
+}
+
+node.ofekassiag.com {
+    header {
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy        "same-origin"
+    }
+
+    reverse_proxy 127.0.0.1:8080
+}
+
+# Stock Calagopus UI (rollback path / admin). Added by H0rizon Phase 3 (ADR 0002).
+old.ofekassiag.com {
+    @limited not path /api/remote/backups/*
+    request_body @limited {
+        max_size 128MiB
+    }
+
+    header {
+        Referrer-Policy    "same-origin"
+        Permissions-Policy "camera=(), microphone=(), geolocation=(), fullscreen=(self), clipboard-read=(self)"
+    }
+
+    reverse_proxy 127.0.0.1:8000
+}

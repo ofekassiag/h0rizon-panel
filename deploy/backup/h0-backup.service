@@ -1,0 +1,10 @@
+[Unit]
+Description=H0rizon backup of Calagopus DB and config
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/h0-backup.sh
+Nice=10
+IOSchedulingClass=idle

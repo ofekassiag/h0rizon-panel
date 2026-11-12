@@ -1,0 +1,486 @@
+GET /api/admin/activity
+GET POST /api/admin/announcements
+GET DELETE PATCH /api/admin/announcements/{announcement}
+POST /api/admin/announcements/{announcement}/duplicate
+GET PUT /api/admin/assets
+POST /api/admin/assets/delete
+POST /api/admin/assets/search
+GET POST /api/admin/backup-configurations
+POST /api/admin/backup-configurations/test
+GET DELETE PATCH /api/admin/backup-configurations/{backup_configuration}
+GET /api/admin/backup-configurations/{backup_configuration}/backups
+POST /api/admin/backup-configurations/{backup_configuration}/backups/delete-failed
+POST /api/admin/backup-configurations/{backup_configuration}/backups/retry-failed-deletions
+POST /api/admin/backup-configurations/{backup_configuration}/duplicate
+GET /api/admin/backup-configurations/{backup_configuration}/locations
+GET /api/admin/backup-configurations/{backup_configuration}/nodes
+GET /api/admin/backup-configurations/{backup_configuration}/servers
+GET /api/admin/backup-configurations/{backup_configuration}/stats
+GET POST /api/admin/database-agent-hosts
+GET /api/admin/database-agent-hosts/capacities
+PATCH /api/admin/database-agent-hosts/config
+GET DELETE PATCH /api/admin/database-agent-hosts/{database_agent_host}
+GET /api/admin/database-agent-hosts/{database_agent_host}/backups
+POST /api/admin/database-agent-hosts/{database_agent_host}/backups/delete-failed
+POST /api/admin/database-agent-hosts/{database_agent_host}/backups/retry-failed-deletions
+GET /api/admin/database-agent-hosts/{database_agent_host}/capacity
+GET PATCH /api/admin/database-agent-hosts/{database_agent_host}/config
+GET /api/admin/database-agent-hosts/{database_agent_host}/instances
+GET DELETE PATCH /api/admin/database-agent-hosts/{database_agent_host}/instances/{database_instance}
+POST /api/admin/database-agent-hosts/{database_agent_host}/reset-token
+GET /api/admin/database-agent-hosts/{database_agent_host}/system/overview
+GET /api/admin/database-agent-hosts/{database_agent_host}/system/stats
+POST /api/admin/database-agent-hosts/{database_agent_host}/test
+GET /api/admin/database-agent-hosts/{database_agent_host}/token
+GET POST /api/admin/database-agent-hosts/{database_agent_host}/upgrade
+GET POST /api/admin/database-agent-templates
+GET DELETE PATCH /api/admin/database-agent-templates/{database_agent_template}
+POST /api/admin/database-agent-templates/{database_agent_template}/duplicate
+GET /api/admin/database-agent-templates/{database_agent_template}/instances
+POST /api/admin/database-agent-templates/{database_agent_template}/instances/update
+GET POST /api/admin/database-hosts
+GET /api/admin/database-hosts/counts
+GET DELETE PATCH /api/admin/database-hosts/{database_host}
+GET /api/admin/database-hosts/{database_host}/databases
+GET /api/admin/database-hosts/{database_host}/databases/sizes
+DELETE /api/admin/database-hosts/{database_host}/databases/{database}
+POST /api/admin/database-hosts/{database_host}/test
+GET /api/admin/database-hosts/{database_host}/version
+GET POST /api/admin/devices
+GET DELETE PATCH /api/admin/devices/{device}
+POST /api/admin/devices/{device}/duplicate
+GET /api/admin/devices/{device}/nest-eggs
+GET /api/admin/devices/{device}/nodes
+GET /api/admin/devices/{device}/servers
+GET POST /api/admin/egg-configurations
+GET DELETE PATCH /api/admin/egg-configurations/{egg_configuration}
+POST /api/admin/egg-configurations/{egg_configuration}/duplicate
+GET POST /api/admin/egg-repositories
+GET /api/admin/egg-repositories/counts
+GET /api/admin/egg-repositories/eggs
+GET DELETE PATCH /api/admin/egg-repositories/{egg_repository}
+GET /api/admin/egg-repositories/{egg_repository}/eggs
+POST /api/admin/egg-repositories/{egg_repository}/eggs/install
+POST /api/admin/egg-repositories/{egg_repository}/eggs/{egg}/install
+POST /api/admin/egg-repositories/{egg_repository}/sync
+GET /api/admin/eggs
+GET /api/admin/eggs/counts
+GET /api/admin/extensions
+PUT /api/admin/extensions/manage/add
+GET /api/admin/extensions/manage/logs
+POST /api/admin/extensions/manage/rebuild
+POST /api/admin/extensions/manage/rebuild/cancel
+POST /api/admin/extensions/manage/restart
+GET /api/admin/extensions/manage/status
+DELETE /api/admin/extensions/manage/{extension}
+PATCH /api/admin/extensions/{extension}
+GET POST /api/admin/locations
+GET /api/admin/locations/counts
+GET DELETE PATCH /api/admin/locations/{location}
+GET POST /api/admin/locations/{location}/database-agent-hosts
+DELETE /api/admin/locations/{location}/database-agent-hosts/{database_agent_host}
+GET POST /api/admin/locations/{location}/database-hosts
+DELETE /api/admin/locations/{location}/database-hosts/{database_host}
+POST /api/admin/locations/{location}/duplicate
+GET /api/admin/locations/{location}/nodes
+GET POST /api/admin/mounts
+GET DELETE PATCH /api/admin/mounts/{mount}
+POST /api/admin/mounts/{mount}/duplicate
+GET /api/admin/mounts/{mount}/nest-eggs
+GET /api/admin/mounts/{mount}/nodes
+GET /api/admin/mounts/{mount}/servers
+GET POST /api/admin/nests
+GET /api/admin/nests/counts
+GET /api/admin/nests/eggs
+GET DELETE PATCH /api/admin/nests/{nest}
+GET POST /api/admin/nests/{nest}/eggs
+POST /api/admin/nests/{nest}/eggs/delete
+POST /api/admin/nests/{nest}/eggs/import
+POST /api/admin/nests/{nest}/eggs/import/url
+POST /api/admin/nests/{nest}/eggs/move
+POST /api/admin/nests/{nest}/eggs/update/repository
+GET DELETE PATCH /api/admin/nests/{nest}/eggs/{egg}
+GET POST /api/admin/nests/{nest}/eggs/{egg}/devices
+DELETE /api/admin/nests/{nest}/eggs/{egg}/devices/{device}
+POST /api/admin/nests/{nest}/eggs/{egg}/duplicate
+GET /api/admin/nests/{nest}/eggs/{egg}/export
+GET POST /api/admin/nests/{nest}/eggs/{egg}/mounts
+DELETE /api/admin/nests/{nest}/eggs/{egg}/mounts/{mount}
+POST /api/admin/nests/{nest}/eggs/{egg}/move
+GET /api/admin/nests/{nest}/eggs/{egg}/servers
+POST /api/admin/nests/{nest}/eggs/{egg}/update/import
+POST /api/admin/nests/{nest}/eggs/{egg}/update/import/url
+POST /api/admin/nests/{nest}/eggs/{egg}/update/repository
+GET POST /api/admin/nests/{nest}/eggs/{egg}/variables
+PUT /api/admin/nests/{nest}/eggs/{egg}/variables/order
+DELETE PATCH /api/admin/nests/{nest}/eggs/{egg}/variables/{variable}
+POST /api/admin/nests/{nest}/eggs/{egg}/variables/{variable}/duplicate
+GET POST /api/admin/nodes
+GET /api/admin/nodes/capacities
+PATCH /api/admin/nodes/config
+POST /api/admin/nodes/probe
+GET DELETE PATCH /api/admin/nodes/{node}
+GET POST DELETE PATCH /api/admin/nodes/{node}/allocations
+GET /api/admin/nodes/{node}/allocations/available
+GET /api/admin/nodes/{node}/allocations/ips
+GET /api/admin/nodes/{node}/backups
+POST /api/admin/nodes/{node}/backups/delete-failed
+POST /api/admin/nodes/{node}/backups/retry-failed-deletions
+GET DELETE /api/admin/nodes/{node}/backups/{backup}
+POST /api/admin/nodes/{node}/backups/{backup}/detach
+GET /api/admin/nodes/{node}/backups/{backup}/download
+POST /api/admin/nodes/{node}/backups/{backup}/export
+GET /api/admin/nodes/{node}/backups/{backup}/query
+POST /api/admin/nodes/{node}/backups/{backup}/reassign
+POST /api/admin/nodes/{node}/backups/{backup}/reattach
+POST /api/admin/nodes/{node}/backups/{backup}/restore
+GET /api/admin/nodes/{node}/bandwidth
+GET /api/admin/nodes/{node}/capacity
+GET PATCH /api/admin/nodes/{node}/config
+GET POST /api/admin/nodes/{node}/database-agent-hosts
+DELETE /api/admin/nodes/{node}/database-agent-hosts/{database_agent_host}
+GET POST /api/admin/nodes/{node}/database-hosts
+DELETE /api/admin/nodes/{node}/database-hosts/{database_host}
+GET POST /api/admin/nodes/{node}/devices
+DELETE /api/admin/nodes/{node}/devices/{device}
+GET /api/admin/nodes/{node}/devices/{device}/allowed
+POST /api/admin/nodes/{node}/duplicate
+POST /api/admin/nodes/{node}/enrollment
+GET POST /api/admin/nodes/{node}/mounts
+DELETE /api/admin/nodes/{node}/mounts/{mount}
+GET /api/admin/nodes/{node}/mounts/{mount}/allowed
+POST /api/admin/nodes/{node}/pair
+POST /api/admin/nodes/{node}/reset-token
+GET /api/admin/nodes/{node}/servers
+POST /api/admin/nodes/{node}/servers/power
+GET /api/admin/nodes/{node}/servers/resources
+POST /api/admin/nodes/{node}/servers/transfer
+GET /api/admin/nodes/{node}/system/ips
+GET /api/admin/nodes/{node}/system/logs
+GET /api/admin/nodes/{node}/system/logs/{file}
+GET /api/admin/nodes/{node}/system/overview
+GET /api/admin/nodes/{node}/system/stats
+GET /api/admin/nodes/{node}/token
+GET /api/admin/nodes/{node}/transfers
+GET /api/admin/nodes/{node}/transfers/servers
+GET POST DELETE PATCH /api/admin/nodes/{node}/tunnel
+GET /api/admin/nodes/{node}/tunnel/metrics
+POST /api/admin/nodes/{node}/tunnel/rotate
+GET POST /api/admin/nodes/{node}/upgrade
+GET POST /api/admin/oauth-providers
+POST /api/admin/oauth-providers/discover
+GET DELETE PATCH /api/admin/oauth-providers/{oauth_provider}
+POST /api/admin/oauth-providers/{oauth_provider}/duplicate
+GET POST /api/admin/oauth-providers/{oauth_provider}/mappings
+GET DELETE PATCH /api/admin/oauth-providers/{oauth_provider}/mappings/{mapping}
+GET /api/admin/oauth-providers/{oauth_provider}/users
+GET /api/admin/oauth-providers/{oauth_provider}/users/identifier/{identifier}
+GET POST /api/admin/roles
+GET /api/admin/roles/counts
+GET DELETE PATCH /api/admin/roles/{role}
+POST /api/admin/roles/{role}/duplicate
+GET /api/admin/roles/{role}/users
+GET POST /api/admin/servers
+POST /api/admin/servers/deploy
+GET /api/admin/servers/external/{server}
+GET DELETE PATCH /api/admin/servers/{server}
+GET POST /api/admin/servers/{server}/allocations
+DELETE PATCH /api/admin/servers/{server}/allocations/{allocation}
+GET /api/admin/servers/{server}/backups
+POST /api/admin/servers/{server}/backups/delete-failed
+POST /api/admin/servers/{server}/backups/retry-failed-deletions
+POST /api/admin/servers/{server}/clear-state
+GET /api/admin/servers/{server}/databases
+GET /api/admin/servers/{server}/databases/instances
+GET POST /api/admin/servers/{server}/devices
+GET /api/admin/servers/{server}/devices/available
+DELETE /api/admin/servers/{server}/devices/{device}
+GET /api/admin/servers/{server}/logs
+GET /api/admin/servers/{server}/logs/install
+GET POST /api/admin/servers/{server}/mounts
+GET /api/admin/servers/{server}/mounts/available
+DELETE /api/admin/servers/{server}/mounts/{mount}
+POST /api/admin/servers/{server}/transfer
+POST /api/admin/servers/{server}/transfer/cancel
+GET PUT /api/admin/servers/{server}/variables
+GET PUT /api/admin/settings
+GET /api/admin/stats/backups
+GET /api/admin/stats/general
+GET POST /api/admin/system-backup-policies
+GET /api/admin/system-backup-policies/latest-runs
+GET DELETE PATCH /api/admin/system-backup-policies/{system_backup_policy}
+GET /api/admin/system-backup-policies/{system_backup_policy}/backups
+POST /api/admin/system-backup-policies/{system_backup_policy}/backups/delete-failed
+POST /api/admin/system-backup-policies/{system_backup_policy}/backups/retry-failed-deletions
+GET POST /api/admin/system-backup-policies/{system_backup_policy}/database-agent-hosts
+DELETE /api/admin/system-backup-policies/{system_backup_policy}/database-agent-hosts/{database_agent_host}
+GET POST /api/admin/system-backup-policies/{system_backup_policy}/locations
+DELETE /api/admin/system-backup-policies/{system_backup_policy}/locations/{location}
+GET POST /api/admin/system-backup-policies/{system_backup_policy}/nodes
+DELETE /api/admin/system-backup-policies/{system_backup_policy}/nodes/{node}
+GET /api/admin/system-backup-policies/{system_backup_policy}/runs
+GET /api/admin/system-backup-policies/{system_backup_policy}/runs/{run}
+POST /api/admin/system-backup-policies/{system_backup_policy}/runs/{run}/cancel
+GET /api/admin/system-backup-policies/{system_backup_policy}/runs/{run}/targets
+GET POST /api/admin/system-backup-policies/{system_backup_policy}/servers
+DELETE /api/admin/system-backup-policies/{system_backup_policy}/servers/{server}
+POST /api/admin/system-backup-policies/{system_backup_policy}/trigger
+GET POST /api/admin/system/debug
+GET /api/admin/system/email/templates
+GET PUT /api/admin/system/email/templates/{identifier}
+GET POST /api/admin/system/email/templates/{identifier}/variables
+PUT DELETE /api/admin/system/email/templates/{identifier}/variables/{name}
+POST /api/admin/system/email/test
+GET POST /api/admin/system/email/variables
+PUT DELETE /api/admin/system/email/variables/{name}
+GET /api/admin/system/health/general
+GET /api/admin/system/health/nodes
+GET /api/admin/system/overview
+GET /api/admin/system/telemetry
+GET /api/admin/system/updates
+GET /api/admin/system/updates/database-agent-hosts
+GET /api/admin/system/updates/history
+GET /api/admin/system/updates/nodes
+POST /api/admin/system/updates/recheck
+GET POST /api/admin/users
+GET /api/admin/users/external/{user}
+GET DELETE PATCH /api/admin/users/{user}
+GET /api/admin/users/{user}/activity
+POST /api/admin/users/{user}/email/reset-password
+POST /api/admin/users/{user}/email/verify
+GET POST /api/admin/users/{user}/oauth-links
+GET DELETE /api/admin/users/{user}/oauth-links/{oauth_link}
+GET /api/admin/users/{user}/servers
+DELETE /api/admin/users/{user}/two-factor
+GET /api/announcements
+POST /api/auth/email/verify
+POST /api/auth/login
+POST /api/auth/login/checkpoint
+POST /api/auth/login/checkpoint/email
+GET POST /api/auth/login/security-key
+GET POST /api/auth/login/security-key/discoverable
+GET /api/auth/oauth
+GET /api/auth/oauth/redirect/{oauth_provider}
+POST /api/auth/password/forgot
+POST /api/auth/password/reset
+POST /api/auth/register
+GET PATCH /api/client/account
+GET /api/client/account/activity
+GET POST /api/client/account/api-keys
+GET /api/client/account/api-keys/identifier/{identifier}
+DELETE PATCH /api/client/account/api-keys/{api_key}
+POST /api/client/account/api-keys/{api_key}/duplicate
+POST /api/client/account/api-keys/{api_key}/recreate
+PUT DELETE /api/client/account/avatar
+GET POST /api/client/account/command-snippets
+DELETE PATCH /api/client/account/command-snippets/{command_snippet}
+POST /api/client/account/command-snippets/{command_snippet}/duplicate
+PUT /api/client/account/email
+POST /api/client/account/email/resend-verification
+POST /api/client/account/logout
+GET /api/client/account/oauth-links
+GET /api/client/account/oauth-links/providers
+GET DELETE /api/client/account/oauth-links/{oauth_link}
+PUT /api/client/account/password
+PUT /api/client/account/password-login
+GET POST /api/client/account/security-keys
+DELETE PATCH /api/client/account/security-keys/{security_key}
+POST /api/client/account/security-keys/{security_key}/challenge
+GET DELETE /api/client/account/sessions
+DELETE /api/client/account/sessions/{session}
+GET PATCH /api/client/account/settings
+GET POST /api/client/account/ssh-keys
+POST /api/client/account/ssh-keys/import
+DELETE PATCH /api/client/account/ssh-keys/{ssh_key}
+GET POST DELETE /api/client/account/two-factor
+POST DELETE /api/client/account/two-factor/email
+GET /api/client/permissions
+GET /api/client/servers
+GET /api/client/servers/eggs
+GET /api/client/servers/eggs/{egg}/command-snippets
+GET POST /api/client/servers/groups
+PUT /api/client/servers/groups/order
+GET DELETE PATCH /api/client/servers/groups/{server_group}
+GET /api/client/servers/nodes/{node}/resources
+GET /api/client/servers/{server}
+GET /api/client/servers/{server}/activity
+GET POST /api/client/servers/{server}/allocations
+DELETE PATCH /api/client/servers/{server}/allocations/{allocation}
+GET /api/client/servers/{server}/announcements
+GET POST DELETE PATCH /api/client/servers/{server}/backups
+GET POST /api/client/servers/{server}/backups/groups
+PUT /api/client/servers/{server}/backups/groups/order
+GET DELETE PATCH /api/client/servers/{server}/backups/groups/{backup_group}
+GET /api/client/servers/{server}/backups/system
+POST /api/client/servers/{server}/backups/unlock
+GET /api/client/servers/{server}/backups/usage
+GET DELETE PATCH /api/client/servers/{server}/backups/{backup}
+GET /api/client/servers/{server}/backups/{backup}/download
+POST /api/client/servers/{server}/backups/{backup}/export
+GET /api/client/servers/{server}/backups/{backup}/query
+POST /api/client/servers/{server}/backups/{backup}/restore
+POST /api/client/servers/{server}/command
+GET POST /api/client/servers/{server}/databases
+GET /api/client/servers/{server}/databases/hosts
+GET /api/client/servers/{server}/databases/hosts/{database_host}
+GET /api/client/servers/{server}/databases/hosts/{database_host}/sizes
+GET POST /api/client/servers/{server}/databases/instances
+GET /api/client/servers/{server}/databases/instances/templates
+GET DELETE PATCH /api/client/servers/{server}/databases/instances/{database_instance}
+GET POST /api/client/servers/{server}/databases/instances/{database_instance}/databases
+DELETE /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/query
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/rows
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/rows/delete
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/rows/insert
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/rows/update
+GET /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/schema
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/tables
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/tables/columns
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/tables/columns/delete
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/tables/columns/rename
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/tables/delete
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/tables/rename
+GET /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/explorer/tables/types
+GET /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/export
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/import
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/import/remote
+POST /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/recreate
+GET /api/client/servers/{server}/databases/instances/{database_instance}/databases/{database}/size
+GET /api/client/servers/{server}/databases/instances/{database_instance}/export
+POST /api/client/servers/{server}/databases/instances/{database_instance}/import
+GET /api/client/servers/{server}/databases/instances/{database_instance}/logs
+DELETE /api/client/servers/{server}/databases/instances/{database_instance}/operations/{operation}
+POST /api/client/servers/{server}/databases/instances/{database_instance}/power
+GET /api/client/servers/{server}/databases/instances/{database_instance}/resources
+POST /api/client/servers/{server}/databases/instances/{database_instance}/update
+GET POST /api/client/servers/{server}/databases/instances/{database_instance}/users
+DELETE /api/client/servers/{server}/databases/instances/{database_instance}/users/{user}
+PUT /api/client/servers/{server}/databases/instances/{database_instance}/users/{user}/databases
+PUT /api/client/servers/{server}/databases/instances/{database_instance}/users/{user}/databases/{database}
+POST /api/client/servers/{server}/databases/instances/{database_instance}/users/{user}/rotate-password
+GET DELETE PATCH /api/client/servers/{server}/databases/{database}
+POST /api/client/servers/{server}/databases/{database}/explorer/query
+POST /api/client/servers/{server}/databases/{database}/explorer/rows
+POST /api/client/servers/{server}/databases/{database}/explorer/rows/delete
+POST /api/client/servers/{server}/databases/{database}/explorer/rows/insert
+POST /api/client/servers/{server}/databases/{database}/explorer/rows/update
+GET /api/client/servers/{server}/databases/{database}/explorer/schema
+POST /api/client/servers/{server}/databases/{database}/explorer/tables
+POST /api/client/servers/{server}/databases/{database}/explorer/tables/columns
+POST /api/client/servers/{server}/databases/{database}/explorer/tables/columns/delete
+POST /api/client/servers/{server}/databases/{database}/explorer/tables/columns/rename
+POST /api/client/servers/{server}/databases/{database}/explorer/tables/delete
+POST /api/client/servers/{server}/databases/{database}/explorer/tables/rename
+GET /api/client/servers/{server}/databases/{database}/explorer/tables/types
+POST /api/client/servers/{server}/databases/{database}/recreate
+POST /api/client/servers/{server}/databases/{database}/rotate-password
+GET /api/client/servers/{server}/databases/{database}/size
+GET POST /api/client/servers/{server}/devices
+DELETE /api/client/servers/{server}/devices/{device}
+PUT /api/client/servers/{server}/files/chmod
+POST /api/client/servers/{server}/files/compress
+GET /api/client/servers/{server}/files/contents
+POST /api/client/servers/{server}/files/copy
+POST /api/client/servers/{server}/files/copy-many
+POST /api/client/servers/{server}/files/copy-remote
+POST /api/client/servers/{server}/files/copy-remote-many
+POST /api/client/servers/{server}/files/create-directory
+POST /api/client/servers/{server}/files/create-symlink
+POST /api/client/servers/{server}/files/decompress
+POST /api/client/servers/{server}/files/delete
+GET /api/client/servers/{server}/files/directory-sizes
+GET /api/client/servers/{server}/files/download
+GET /api/client/servers/{server}/files/fingerprint
+POST /api/client/servers/{server}/files/ignore-matches
+GET /api/client/servers/{server}/files/largest-directories
+GET /api/client/servers/{server}/files/lines
+GET /api/client/servers/{server}/files/list
+DELETE /api/client/servers/{server}/files/operations/{operation}
+POST /api/client/servers/{server}/files/pull
+POST /api/client/servers/{server}/files/pull/query
+PUT /api/client/servers/{server}/files/rename
+GET /api/client/servers/{server}/files/revisions
+GET /api/client/servers/{server}/files/revisions/{revision}
+POST /api/client/servers/{server}/files/search
+POST /api/client/servers/{server}/files/sqlite-query
+POST /api/client/servers/{server}/files/stat
+GET DELETE /api/client/servers/{server}/files/trash
+POST /api/client/servers/{server}/files/trash/restore
+GET /api/client/servers/{server}/files/trash/{entry}
+POST /api/client/servers/{server}/files/trash/{entry}/restore
+POST /api/client/servers/{server}/files/trash/{entry}/return
+GET /api/client/servers/{server}/files/upload
+POST /api/client/servers/{server}/files/write
+GET PUT /api/client/servers/{server}/firewall
+GET /api/client/servers/{server}/logs
+GET POST /api/client/servers/{server}/mounts
+DELETE /api/client/servers/{server}/mounts/{mount}
+POST /api/client/servers/{server}/power
+GET /api/client/servers/{server}/resources
+GET /api/client/servers/{server}/resources/history
+GET POST /api/client/servers/{server}/schedules
+POST /api/client/servers/{server}/schedules/import
+GET DELETE PATCH /api/client/servers/{server}/schedules/{schedule}
+POST /api/client/servers/{server}/schedules/{schedule}/abort
+POST /api/client/servers/{server}/schedules/{schedule}/duplicate
+GET /api/client/servers/{server}/schedules/{schedule}/export
+GET /api/client/servers/{server}/schedules/{schedule}/status
+GET POST /api/client/servers/{server}/schedules/{schedule}/steps
+PUT /api/client/servers/{server}/schedules/{schedule}/steps/order
+DELETE PATCH /api/client/servers/{server}/schedules/{schedule}/steps/{step}
+POST /api/client/servers/{server}/schedules/{schedule}/steps/{step}/duplicate
+POST /api/client/servers/{server}/schedules/{schedule}/trigger
+PUT /api/client/servers/{server}/settings/auto-kill
+PUT /api/client/servers/{server}/settings/auto-start
+POST /api/client/servers/{server}/settings/install
+POST /api/client/servers/{server}/settings/install/cancel
+POST /api/client/servers/{server}/settings/install/unlock
+POST /api/client/servers/{server}/settings/rename
+PUT /api/client/servers/{server}/settings/timezone
+PUT /api/client/servers/{server}/settings/trash
+PUT /api/client/servers/{server}/startup/command
+PUT /api/client/servers/{server}/startup/docker-image
+GET PUT /api/client/servers/{server}/startup/variables
+GET POST /api/client/servers/{server}/subusers
+DELETE PATCH /api/client/servers/{server}/subusers/{subuser}
+GET POST DELETE PATCH /api/client/servers/{server}/tunnel
+POST /api/client/servers/{server}/tunnel/connections
+GET /api/client/servers/{server}/tunnel/connections/available
+DELETE /api/client/servers/{server}/tunnel/connections/{connection}
+PUT /api/client/servers/{server}/tunnel/ports
+GET /api/client/servers/{server}/websocket
+GET /api/icons
+GET /api/languages
+POST /api/remote/activity
+POST /api/remote/backups/{backup}
+POST /api/remote/backups/{backup}/database/restore
+POST /api/remote/backups/{backup}/database/restore-target
+GET /api/remote/backups/{backup}/database/source
+POST /api/remote/backups/{backup}/deletion
+GET /api/remote/backups/{backup}/kopia
+GET /api/remote/backups/{backup}/pbs
+GET /api/remote/backups/{backup}/restic
+POST /api/remote/backups/{backup}/restore
+GET /api/remote/backups/{backup}/s3/parts
+POST /api/remote/enroll
+POST /api/remote/permissions
+POST /api/remote/schedule
+GET /api/remote/servers
+POST /api/remote/servers/reset
+GET /api/remote/servers/{server}
+POST DELETE PATCH /api/remote/servers/{server}/backups
+POST /api/remote/servers/{server}/backups/restore
+POST /api/remote/servers/{server}/backups/restore-database
+GET POST /api/remote/servers/{server}/install
+PUT /api/remote/servers/{server}/startup/command
+PUT /api/remote/servers/{server}/startup/docker-image
+PUT /api/remote/servers/{server}/startup/variables
+POST /api/remote/servers/{server}/transfer/failure
+POST /api/remote/servers/{server}/transfer/success
+POST /api/remote/sftp/auth
+POST /api/remote/tunnel/cert
+GET /api/remote/tunnel/connect-token
+GET /api/remote/tunnel/state
+GET /api/settings
+GET /api/timezones

@@ -1,0 +1,219 @@
+# H0rizon Panel changelog
+
+Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Nothing is committed (owner rule).
+"Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
+
+## 2026-11-12
+
+### New
+- **Instances** (Phase 5): server → Instances lists, creates, switches, reinstalls and deletes Minecraft setups that
+  live side by side in `instances/<name>`. Paper, Purpur, Vanilla and Fabric; downloads are checksum-checked; the
+  right Java image is picked when switching. Built on the core files and reinstall APIs plus a new egg
+  (`deploy/eggs/h0rizon-minecraft/`), so no extension rebuild was needed ([ADR 0007](decisions/0007-instances-on-core-files.md)).
+  Reinstalls never truncate. Live in deploys 20261112-055308 and 20261112-055628.
+- Checked: 25 new tests (444 total after the fixes below), and a real browser against a fake volume (`tools/visual/instances.mjs`).
+  Not yet on a real server: the owner needs to import the egg first.
+- **Game pages follow the active instance**: Properties, server icon, Worlds, Players, the EULA prompt and Add-ons
+  read and write inside `instances/<active>` on instance servers (deploy 20261112-060453). Normal servers unchanged.
+
+- **Settings → Reinstall on instance servers** (deploy 20261112-104607, 479 tests): no longer offers "delete all
+  files" (that would wipe every instance); it reinstalls the active instance's software instead. Startup's Docker image
+  picker notes that switching instances sets the image (deploy 20261112-104921, 480 tests).
+- **Safer instance backups and copies** (deploy 20261112-104141, 476 tests): an instance backup no longer contains
+  the "which instance runs" and "install queue" markers, so restoring it can't switch the running instance or start
+  an old install. A failed Duplicate removes its half-made copy.
+- **Marketplace page**: the sidebar's Marketplace (until now a placeholder) browses Modrinth plugins and mods and
+  installs into a server you pick (deploy 20261112-082345, 475 tests).
+- **Duplicate an instance**: Instances → an instance's menu → *Duplicate…* copies its folder (worlds, plugins or
+  mods, configs) into a new instance that's ready to switch to. Each instance also shows how much disk it uses (deploy 20261112-081158, 471 tests). Instances can be renamed (display name only).
+- **Get started card**: a new account with no servers sees what to do next (create one within its quota, or ask an
+  administrator) instead of empty stats (deploy 20261112-072640). Duplicate and the backup labels: deploy 20261112-080753, 470 tests.
+- **Back up one instance**: Instances → an instance's menu → *Back up this instance* makes a normal backup that
+  leaves out the other instances (deploy 20261112-071751). On instance servers, Backups → Restore no longer offers
+  "clean restore", which would delete the instances a backup doesn't contain (deploy 20261112-072026). 458 tests.
+  The Backups list shows which instances an instance backup leaves out.
+
+- **Self-serve servers** (needs extension v0.2, built but not installed; deploys 20261112-070842 and -071108):
+  - Dashboard **New server** creates a server within your quota and opens it on Instances.
+  - **Account menu → Self-serve servers** (admins): switch it on, pick node and egg, set what each server gets, and
+    choose who may create how many. Off by default; nobody has a quota until you give one.
+  - Extension v0.2: two new tables, quota and create routes, admin routes; compiled, 8 tests, SQL checked against a
+    throwaway Postgres. Install steps: `docs/runbooks/extension-v0.2-selfserve.md`.
+
+### Docs
+- New **[HOW_IT_WORKS.md](HOW_IT_WORKS.md)**: one explainer for the whole system (Caddy, Calagopus, Wings, the SPA,
+  sign-in, the extension and its two routes, instances, Add-ons, deploys, backups, testing, where to change what).
+- Every doc in `docs/` brought up to date: the `:heavy` image, installed extension, Turnstile and Wings origins in
+  SOURCE_OF_TRUTH (plus the 2026-11-11 infrastructure log, and the instances decision renumbered D-014 because
+  D-011 was taken); the extension-vs-core table in PROJECT_OVERVIEW; Add-ons and extension notes in FEATURES; the
+  heavy-image runbook marked done; ADR 0003 implemented, 0005/0006 not built; this changelog split by date.
+
+### Fixed
+- **Instances, after reading the Wings source** (deploy 20261112-064100):
+  - Create and Reinstall now stop a running server gracefully and wait for it, instead of leaving it to Wings's
+    reinstall, which kills the server after 30 seconds and could cut a world save short.
+  - An instance whose install never finished can now be deleted (its queued install is dropped too), and it reads
+    "Not installed yet" instead of "Waiting to install".
+  - ADR 0007's reasoning corrected: a reinstall *does* fetch fresh settings; it's a power **start** that doesn't,
+    which is why switching uses files and waits after a Java image change.
+- The sidebar shows the active instance's name and software on instance servers, instead of the egg name
+  (deploy 20261112-064448).
+- The real-browser suites (contrast, failing API, text leaks, reflow) now include Instances: 0 problems.
+- The egg installer was run for Vanilla 26.3, Purpur 1.21.4 and Fabric 1.20.1 in throwaway containers (Paper was
+  done before): all four software types install with verified downloads and the right Java.
+- Settings → Debug information no longer prints `undefined (undefined)` if the node or location is missing
+  (found by `tools/visual/leaks.mjs` with bare fixtures; deploy 20261112-060919).
+
+## 2026-11-11
+
+### Infrastructure and extension (each with the owner's approval and a backup)
+- **Done with the owner:** compression and COOP (#14), Modrinth allowed in the CSP so Add-ons works (#12), Postgres
+  password rotated (#7), certbot removed and rpcbind off (#9), passkey domain checked and kept (#11). Details and
+  backups: `SOURCE_OF_TRUTH.md` §3a.
+- **Extension review (before compiling):** a full read-only review against the Calagopus 1.2.9 source found nothing that should block compiling. Hardening applied (size caps, packet checks, one frame per ping, panel-wide Mojang limit), README explains registration vs `cargo check`, package rebuilt.
+- **Extension hardening (before compiling):** player ids from the status ping are kept only if they are real UUIDs; a "no such Minecraft account" answer is remembered for 5 minutes instead of an hour; server descriptions built from `translate` components no longer come out empty. New unit tests for each.
+- **Extension installed (#3, #4):** `com.ofekassiag.h0rizon` v0.1 compiled (0 warnings, 5 tests pass) and installed on the `:heavy` image by an agent session with the owner's approval. The panel picks it up by itself: Minecraft status on the console and offline whitelist/op on Players.
+- **Sign-up protection (#13), H0rizon side:** Cloudflare Turnstile on Sign in, Create an account and Reset password (other captcha providers still hand off to old.), a "Verify your email" screen for unverified accounts and a "Set up two-factor" screen when a role requires it (deploys 20261111-200553 to -201111). Checked with tests and in a real browser with Cloudflare's test key. CSP now allows `challenges.cloudflare.com` (Caddy, owner go-ahead, backup `Caddyfile.bak-20261111-201522`). The owner turned the Turnstile captcha on the same day; email verification waits for SMTP: `docs/runbooks/signup-protection.md`.
+- Security findings re-checked (2026-11-11): MariaDB exposure and stray firewall rules are fixed; leftovers, sign-up protection and SFTP passwords remain (see `research/security-findings.md`).
+
+### Quality checks and fixes
+- The database table browser was clicked through in a real browser with fake data (`tools/visual/dbexplorer.mjs`, 2026-11-11): paging, NULL and binary cells, an empty table and an error all behave. The pager now stays on one line on phones (deploy 20261111-185703). Axe is clean in both themes. A real database still needs a database host (#10).
+- Accessibility check widened from 17 to 23 pages. It found two problems, both fixed in deploy 20261111-190324: the file editor's text area had no name for screen readers (now "Contents of <file>"), and the console pop-out had no main heading (the server name is now one). 0 violations in both themes.
+- The interactive-state accessibility check now also opens the editor's search, a schedule step menu, database details and the upload panel. The Files page had no `h2`, so its panel headings skipped a level; it now has a screen-reader-only "Files" heading (deploy 20261111-190924).
+- **Keyboard focus:** a new check (`tools/visual/focus.mjs`) Tabs through 13 pages. Search and filter boxes and the console command line showed no focus ring; they now show the same blue ring as every other control (deploy 20261111-191354).
+- **Windows high contrast:** text boxes, buttons, cards, the console output, progress bars and the phone nav bar had no edges, and the selected option, switches and the current page were invisible (all drawn with backgrounds and shadows, which high contrast removes). A `forced-colors` block in `panel.css` gives them outlines and the system highlight colours (deploys 20261111-191829 to -192319). Checked on every page with `FORCED=1 ./shoot.sh`.
+- **Reduced motion:** the phone menu still slid in for people who turned animations off (a later phone-layout rule overrode the reduced-motion one). Fixed in deploy 20261111-192536; with reduced motion on, nothing on the page animates.
+- Reflow and text spacing (WCAG 1.4.10 and 1.4.12): no page scrolls sideways at 320 px, with or without forced extra letter, word and line spacing (`tools/visual/reflow.mjs`). Nothing needed fixing.
+- A new scan (`tools/visual/leaks.mjs`) looks for `undefined`/`NaN`/`null` leaking into page text. With incomplete data a dashboard bar's tooltip read "NaN%"; `percent()` now returns 0 for missing values (deploy 20261111-193408).
+- **Failing API:** a new check (`tools/visual/failures.mjs`) loads 28 pages while the API answers 500, 403 or an unexpected shape. The Files page crashed to the error screen on an unexpected reply; it now shows its normal error box with Retry. Settings limits are read defensively everywhere (deploy 20261111-194133).
+- Touch targets: axe `target-size` (WCAG 2.2, 24 px) is clean on 16 pages at phone and desktop width.
+
+## 2026-11-10
+
+### New for players and owners
+- **Files**
+  - Disk meter (used of limit, plus trash), and a "What's using space" breakdown.
+  - Copy, copy to another server, archive format choice (9 formats), create symlink, extract to a folder.
+  - Mass rename with a live preview (clashes are blocked, never overwritten).
+  - Drag rows onto folders to move them. Cut/copy/paste with Ctrl+X/C/V, plus Delete and Ctrl+A.
+  - Names are real links, so middle-click opens a new tab.
+  - Read-only SQLite browser for `.db` files (tables, paging, SQL box).
+  - Paged viewer for files over the 10 MiB editor limit (big logs).
+  - Resumable uploads for files ≥16 MiB: they survive network drops, keep their URLs within Wings' 5-use token limit, and Cancel discards the partial.
+  - The editor warns before overwriting a file that changed on the server.
+- **Backups:** browse a backup's files, export a backup into the server files, download in a chosen format, details (checksum, metadata), and system (admin-policy) backups.
+- **Console**
+  - Pop-out window, output filter, Save log, text size.
+  - The lock banner shows live install, restore and transfer progress.
+- **Resource history:** a server state strip (running, starting/stopping, offline).
+- **Properties**
+  - MOTD preview with Minecraft colour codes.
+  - Server icon upload (cropped and resized to 64×64).
+  - Worlds card (use, download, delete; Nether and End folders are grouped).
+- **Players:** add to the whitelist or op while the server is stopped, for anyone who has joined before (from `usercache.json`). The extension is still needed for players who have never joined.
+- **Schedules**
+  - Templates: daily restart with warnings, backup every 6 h, hourly save, restart after a crash.
+  - Cron `L`/`W`/`#` syntax.
+- **Users:** permission presets (Viewer, Moderator, Developer, Co-owner).
+- **Settings:** a Debug information card.
+- **Account**
+  - **Passkeys**: add, rename, remove, and sign in with a passkey. You can also turn off password sign-in once you have one.
+  - Email sign-in codes (when the admin enables them).
+  - Recovery-code login, avatar upload, and a "Hide IP addresses" privacy mode.
+- **Everywhere**
+  - A quick actions palette (Ctrl+K, or the search button in the top bar).
+  - Keyboard shortcuts (`?`, and `g` then a key).
+  - An offline banner.
+- **Add-ons (Modrinth):** search and install plugins and mods. The server downloads them itself, the SHA-512 is checked, dependencies are listed, and there is an "Installed" list. **It needs owner action #12**, a one-line CSP change; see `docs/runbooks/enable-addons-modrinth.md`. Until then the page explains what's missing, and the Installed list still works. Search results page with **Load more**.
+
+### Fixed (from three independent code reviews)
+- **Console:** a token refresh failing during a network blip no longer leaves the console dead. Double Retry no longer leaks a socket.
+- **Permissions:**
+  - Role-only access (the API sends `["*"]`) is no longer treated as full access.
+  - Saving files checks `files.create`, which is what Calagopus requires.
+- **Subusers:** whose own access hides files can now add and edit other subusers (inherited ignored files are re-appended, as stock does).
+- **Uploads**
+  - Cancel works between chunks.
+  - A leftover partial from another file is never appended to.
+- **Add-ons:** a stalled download is removed rather than left unverified.
+- **Schedules**
+  - If blocks stay balanced: delete removes the whole block, and there's no duplicate Else.
+  - The cron "simple" toggle can't misrepresent an expression.
+  - The run preview counts seconds.
+- **Firewall**
+  - The editor can't overwrite the wrong rule.
+  - Input checks now match the backend: leading-zero IPs are rejected and ports de-duplicated.
+- **Startup:** the `int`/`num` rule aliases are understood, PHP-only regexes no longer block valid values, and invalid untouched variables are shown.
+- **Smaller fixes**
+  - Sessions bulk sign-out.
+  - SSH key name and 2FA code limits.
+  - Trash settings respect the admin flag.
+  - The Java prompt respects the custom-image flag.
+  - IP masking catches addresses at the end of a sentence.
+  - Mass rename checks clashes against the full folder.
+
+### Fixed (fourth review)
+- **Worlds:** choosing another world no longer unlocks deleting the world the server has loaded, and no world can be deleted while the server runs.
+- **MOTD:** editing keeps two-line MOTDs and colour codes intact, and the preview matches the game.
+- **Players:** chat can't fake the online list.
+- **Small fixes**
+  - History keeps refreshing.
+  - No reload-loop page when offline.
+  - Unsaved Properties edits survive a refetch.
+  - More IPs follow privacy mode (firewall, startup preview, private network, IP bans).
+  - Folder names with `?`/`#` work in links.
+- **Files:** a content search hit opens the file at that line.
+- **Worlds:** Import world: upload a world archive; it is extracted and moved into a new folder (Paper Nether/End folders included). Nothing that exists is overwritten.
+- **Sign-up and Forgot password** now work on the new panel (no trip to the classic panel unless a captcha is required).
+- **Activity:** Export CSV (up to 2000 events, current filters).
+- **Startup:** reset a variable to the egg default.
+- **Files:** running background operations (compress, extract, downloads, copies) show live progress and can be cancelled.
+- **Fixed (review of the new code):** world import never loses the uploaded world on partial moves, slow extractions or hidden tabs; leftovers go to the trash.
+- **Announcements** from the admin now show on the new panel (panel-wide and per server), dismissible when the admin allows.
+- **Backups:** after a failed restore, the server can be unlocked from the lock banner (as in the classic panel).
+- **Fixed (first real-browser check):** some Open Sans font files were blocked by the site's security policy; the sign-up/reset buttons were the wrong size.
+- **Fixed (real-browser check with mocked data):**
+  - The **Resource history** and **Trash** pages were unreachable (missing routes), so the History and Trash buttons gave "page doesn't exist".
+  - The server icon preview was blocked by the security policy.
+  - Buttons that are links (History, Trash, Back to sign in) had the wrong layout and colour.
+- **Polish from the browser check:** quick-actions results align left; the shortcut list no longer alternates text colours; on phones the console tool buttons are icons only, so the log is visible sooner.
+- **Accessibility (real-browser axe, both themes, 0 violations):** darker red in the light theme, underlined links inside text, a main landmark and a top-level heading on every page.
+- **Files:** image preview (PNG, JPEG, GIF, WebP, BMP, ICO) with size and dimensions.
+- **Files:** old Minecraft logs (`logs/*.log.gz`) open in a viewer with a filter, instead of downloading.
+- **Editor:** unsaved changes survive a reload or closed tab (kept in this browser for 3 days, cleared on sign-out) and can be restored. Files with a draft are marked in the file list.
+- **Fixed (fifth review):** the post-sign-in redirect only accepts same-site paths; image preview refuses decompression-bomb images; big log viewing uses less memory; finished file operations no longer reappear; the activity export says when it stopped at 2000 events and drops duplicates; wider spreadsheet-formula guard; error messages in the image and log viewers are shown properly.
+- **Dashboard:** Start/Stop right on each server card.
+- **Schedules:** the list shows when each schedule runs next.
+- **Console:** Tab-completion of Minecraft commands with argument hints.
+- **Schedules:** import and export YAML as well as JSON (the classic panel's YAML exports now import here).
+- **Resource history:** chart labels stay readable on phones.
+- **Phones:** text fields in settings rows use the full width; the account avatar's initial is centred (it showed as a clipped arc).
+- **Console:** press `/` to jump to the command box.
+- **Rate limits:** "Too many requests. Try again in 42 seconds." instead of the raw backend text, and automatic retries wait as long as the server asks.
+- **Startup:** after saving while the server runs, a Restart now button applies the change.
+- **Players:** a Known players tab lists everyone who has joined, with when they were last seen and one-click whitelist/op.
+- **Faster Players page:** its download shrank from 99 KB to 35 KB (lighter validation library build, same checks).
+- **Fixed (sixth review):** unsaved drafts are tied to the signed-in account and can't reappear after sign-out; Discard really discards; restoring from History and typing during a save no longer create stray drafts; console suggestions no longer interrupt ↑/↓ history and are announced to screen readers; Start on a card can't be sent twice; YAML schedule imports refuse aliases and huge files.
+- **Accessibility:** dark-theme secondary text is a little brighter (it was below the contrast minimum on menus, the quick-actions box and shortcut keys); dialog titles and the shortcut list are better structured for screen readers.
+- **Keyboard and screen readers:** a "Skip to content" link is the first Tab stop on every page, and moving between pages announces the new page's name.
+- **Files:** uploads that stopped part-way (closed tab, lost connection) are listed in their folder with Resume and Discard, so they don't silently use disk space.
+- **Files:** Open in VS Code (with Calagopus's VS Code extension), for the whole server or the open file.
+- **Databases:** browse a database's tables and rows (read-only) without leaving the panel, once a database host exists.
+- **Phones:** the panel can be added to the home screen with a proper icon and opens like an app; search engines are asked not to index it.
+- **Console:** small live graphs of CPU and memory over the last couple of minutes.
+- **Desktop notifications** (opt-in): server stopped or online, install or backup finished, while the page is in a background tab.
+
+### Docs
+- The per-feature inventory moved from `CLAUDE.md` to `docs/FEATURES.md` (unchanged text). `CLAUDE.md` is now about a third of the size, so every AI session starts with less to read.
+- New owner runbooks: `docs/runbooks/enable-passkeys-webauthn.md` (#11) `docs/runbooks/rotate-postgres-password.md` (#7) and `docs/runbooks/offsite-backups.md` (#8) and `docs/runbooks/remove-certbot-sftp-keys.md` (#9). Owner actions #1 and #2 turned out to be done already; the table now says so.
+- `tools/visual/`: real-browser screenshots and an accessibility check against the live build with a mocked API.
+
+### Deploy
+- `deploy-frontend.sh` now smoke-tests the live site after the swap (index plus entry script through Caddy) and rolls back automatically if it fails. Only the last 2 days of old hashed assets are carried over, so the release folder stops growing forever.
+
+### Still waiting on the owner (as of 2026-11-10; most were done on 2026-11-11, see above and `STATUS.md`)
+See the owner action table in `docs/SOURCE_OF_TRUTH.md`:
+- the extension and the `:heavy` image
+- the WebAuthn RP ID (#11; passkeys need it set to `ofekassiag.com`)
+- the Modrinth CSP (#12)
+- private network, backups off-host and the other hardening items

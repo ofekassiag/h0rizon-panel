@@ -1,0 +1,209 @@
+# Source of Truth: H0rizon Panel
+
+This is the authoritative register of **facts**, **decisions** and **conventions** for this project.
+If something here conflicts with your assumptions, this file wins. If it conflicts with a
+higher-priority source (the live instance, then the Calagopus source; see the hierarchy below), fix this file.
+
+- Last verified: **2026-11-12** (environment rows re-checked: image, settings, Wings origins, extension, backup timer).
+- Update rule: any change to a fact or decision updates this file in the same change (nothing is committed, D-010),
+  bumping the "Last verified" date of the touched section.
+- How the pieces fit together is explained in [HOW_IT_WORKS.md](HOW_IT_WORKS.md).
+
+---
+
+## 1. Information-source hierarchy
+1. **Live instance**: `GET http://127.0.0.1:8000/openapi.json` (486 paths on 1.2.9; snapshot at
+   [research/openapi-routes-1.2.9.txt](../research/openapi-routes-1.2.9.txt)), plus the running config (read with redaction).
+2. **Calagopus source**: panel tag `release-1.2.9` = `550027d1613d0f2d7c8abc48dd7f768bfed05c71`;
+   wings tag `release-1.2.9` = `e01f67145a46cc41d95004b7d9fd1ad9f6a590f6`. MIT license.
+3. **Calagopus docs**: docs MCP server, https://calagopus.com/docs.
+4. This file → [plan.md](../plan.md) → [ADRs](decisions/) → [design/](../design/) → [research/](../research/).
+5. General knowledge of other panels is never sufficient on its own.
+
+### How to re-verify (read-only commands)
+```bash
+docker ps --format '{{.Names}}\t{{.Image}}\t{{.Status}}'
+docker logs calagopus-panel-web-1 2>&1 | grep -m1 -i version
+calagopus-wings version
+curl -s http://127.0.0.1:8000/api/settings | python3 -m json.tool
+curl -s http://127.0.0.1:8000/openapi.json -o /tmp/openapi.json
+sudo cat /etc/caddy/Caddyfile
+sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
+```
+
+---
+
+## 2. Environment facts [Verified 2026-11-09; rows marked 2026-11-12 re-checked]
+
+### Host
+| Item | Value |
+|---|---|
+| OS / arch | Ubuntu 24.04.5 LTS, kernel 7.0.0-1013-oracle, **aarch64** (Oracle, Neoverse-N1, 4 vCPU) |
+| RAM / disk | 23 GiB, no swap / 193 G root, 16 % used |
+| Public IP | 129.159.139.222 |
+| Docker / Compose | 29.9.0 / v5.6.0 |
+| Reverse proxy | Caddy 2.11.9, `/etc/caddy/Caddyfile`, automatic HTTPS, HTTP/3, admin on 127.0.0.1:2019 |
+
+### Domains
+| Domain | DNS | Serves today | Target |
+|---|---|---|---|
+| panel.ofekassiag.com | → this host | **H0rizon SPA** (`/srv/h0rizon-panel/current`) + Calagopus API proxy; stock-only routes 302 → old. (since 2026-11-09) | same |
+| old.ofekassiag.com | → this host | **Stock Calagopus UI** (Caddy → :8000, added 2026-11-09) | Stock Calagopus UI |
+| node.ofekassiag.com | → this host | Wings API (Caddy → 127.0.0.1:8080) | unchanged |
+| ofekassiag.com (apex) | → this host | Nothing | out of scope |
+
+### Calagopus Panel
+| Item | Value |
+|---|---|
+| Version | **1.2.9**, commit `550027d` (log banner) |
+| Image | **`calagopus/panel:1.2.9-heavy`** since 2026-11-11 [Verified 2026-11-12: `docker ps`]. Before: `calagopus/panel:latest`, digest `sha256:62a2cec11718a686351397567aa483855748557dce1713a9182aa4454e775cd0`, arm64 (rollback target) |
+| Compose | `/opt/calagopus-panel/compose.yml` (root, 600, inline env, **contains secrets**) |
+| Services | `web` (127.0.0.1:8000), `db` `calagopus/pgautoupgrade:18-alpine`, `cache` `calagopus/valkey` |
+| Data mounts | `./data`→`/var/lib/calagopus`, `./logs`, `./postgres`, `./cache` |
+| Key env | `APP_PRIMARY=true`, `APP_ENABLE_WINGS_PROXY=true`, `APP_TRUSTED_PROXIES=172.18.0.1`, `DATABASE_MIGRATE=true`, `APP_USE_INTERNAL_CACHE=true`; since 2026-11-11 `CARGO_BUILD_JOBS=2` and the `./build/{binaries,translations,extensions,extension-migrations}` mounts [Verified 2026-11-12: redacted grep] |
+| Settings | app name "H0rizon", `app.url=https://old.ofekassiag.com` with Additional URL `https://panel.ofekassiag.com` [Verified: `/api/settings`, 2026-11-10; was panel. on 2026-11-09], registration enabled, OOBE complete. [Verified 2026-11-12: `/api/settings`] captcha **Turnstile** (site key `0x4AAAAAAF9RLV4R0PtDeabh`, on since 2026-11-11), `email_verification_required=false` (needs SMTP first), extension `com.ofekassiag.h0rizon` installed |
+| Public settings (`GET /api/settings`, re-checked 2026-11-10) | `app.email_two_factor_enabled=false`, `app.two_factor_accepted_methods=[totp, security_key]`, `app.two_factor_requirement=null`, `app.password_login_enabled=true`, `user.allow_changing_avatar=true`, `server.max_file_manager_view_size=10 MiB`, `server.max_file_manager_content_search_size=5 MiB` [Verified: live /api/settings] |
+| Limits from source @550027d | SQLite file query: ≤65535 chars, 1–1000 rows (default 100), 10 s statement timeout; `read_only:false` also needs `files.update`. Avatar: image ≤4096×4096, transcoded server-side. `files/copy-remote`: source needs `files.read-content`, destination `files.create`, not the same server. `backups/{b}/export`: `backups.download` + `files.create`. [Verified: backend routes + shared/models] |
+| Wings `api.max_jwt_uses` | **5** (each signed upload/download URL works 5 times) [Verified: grep of /etc/calagopus-wings/config.yml, 2026-11-10] |
+| Session cookie | `calagopus_session` (HttpOnly, SameSite=Lax, host-only) |
+| API docs | `/openapi.json`, Scalar UI at `/api` |
+
+### Calagopus Wings
+| Item | Value |
+|---|---|
+| Version | **1.2.9** (aarch64-musl), native systemd `wings.service`, binary `/usr/local/bin/calagopus-wings` |
+| Config | `/etc/calagopus-wings/config.yml` (600, contains token) |
+| API / SFTP | 127.0.0.1:8080 (public via node.ofekassiag.com) / 0.0.0.0:2022 |
+| remote / allowed_origins | `https://panel.ofekassiag.com` / `[https://old.ofekassiag.com, https://panel.ofekassiag.com]` [Verified 2026-11-12] |
+| Data root | `/var/lib/calagopus-wings` (`volumes/<server-uuid>` → container `/home/container`) |
+| Container user | `calagopus` 994:984; read-only rootfs; network `calagopus_nw` 172.19.0.0/16 |
+| Backups | wings `tar_gz` in `/var/lib/calagopus-wings/backups` (currently empty) |
+
+### Existing game servers
+| UUID | Image | Port | Notes |
+|---|---|---|---|
+| `a4ed0a21-1109-40ff-bce3-88609a33ca0b` ("Halevi", never delete) | `ghcr.io/ptero-eggs/yolks:java_25` | 25565 | Paper/Fabric files migrated from Pelican; no `instances/` layout, not on the H0rizon egg (D-008) |
+
+### Security posture (updated 2026-11-09, owner: "make it as secure as possible")
+- ✅ MariaDB bound to **127.0.0.1:3306** (`/etc/mysql/mariadb.conf.d/50-server.cnf`). ufw rule for 3306 removed. Remote users `ofekassiag@129.159.139.222` and `pterodactyluser@panel.ofekassiag.com` still exist but can't connect.
+- ✅ ufw rules for 8080, 8080/tcp and 8443/tcp removed (v4+v6). Allowed now: 22, 80, 443, 2022. Docker-published 25565 bypasses ufw by design.
+- ✅ php8.3-fpm stopped and disabled (unused Pelican leftover).
+- ✅ **Nightly backups**: `h0-backup.timer` (04:30 UTC ±15m) runs `/usr/local/sbin/h0-backup.sh` (source `deploy/backup/`). It writes:
+  - `pg_dump -Fc` → `/srv/backups/calagopus/db/`
+  - compose + wings + Caddy config tarball → `/srv/backups/calagopus/config/`
+
+  Files are root-only and kept 14 days. The first run was verified restorable (73 tables).
+- Done since (2026-11-11, owner approval): Postgres password rotated (#7), certbot removed and rpcbind off (#9),
+  compression + COOP (#14), Modrinth and Turnstile in the CSP (#12, #13), Turnstile captcha on (#13).
+- ⏳ **Not done yet:**
+  - off-host copy of backups: owner decision, via a Calagopus backup configuration when the owner sets one up (#8)
+  - game-server backup schedules: per server, from the Backups/Schedules pages (owner's choice)
+  - email verification on sign-up (needs SMTP, #13)
+  - SFTP key-only (S5; skipped until the owner has an SSH key)
+- Config backups taken before changes: `/srv/backups/config-20261109-171558/`.
+
+- **Server permission names** [Verified: stock UI bundle `/assets/*.js` + `panel-rs` strings, 1.2.9]: groups are plural: `control`, `files`, `backups`, `backup-groups`, `allocations`, `subusers`, `schedules`, `databases`, `database-instances`, `startup`, `settings`, `activity`, `mounts`, `devices`, `connections`, `firewall`. Startup: `startup.{read,update,command,docker-image}`. Settings: `settings.{rename,install,cancel-install,unlock-install,auto-start,auto-kill,timezone,trash}`. The permission catalog `GET /api/client/permissions` returns `Record<group,{description,permissions:Record<name,description>}>`. The subuser path id is the user UUID. The SFTP username is `<username>.<uuid_short>`.
+- **Effective permissions** [Verified: stock bundle]: `server.permissions` ∪ account `role.server_permissions`; `*` = all; root admins (`admin`) bypass roles.
+- **Subusers** [Verified: docs /docs/panel/features/server/subusers + stock bundle]: invite by email (account auto-created + set-password email when password login is on; 404 `user not found, they must sign in…` / `…an administrator…` otherwise); limit = `/api/settings` `server.max_subuser_count` (25 here); subusers can't edit their own access; ignored files are gitignore globs counted by `POST files/ignore-matches` (≤32 patterns/call, `null` = invalid).
+- **Schedules** [Verified: 1.2.9 spec + docs]: 9 trigger types, conditions nest AND/OR/NOT ≤3 deep, 33 step types; cron is seconds-first (5–7 fields); step limit = `server.max_schedule_step_count`; WS events `schedule started(sched)`, `schedule step status(sched, step)`, `schedule step error(sched, step, err)`, `schedule completed(sched, ok, ts)`. Export is JSON from the API (YAML in the stock UI is client-side).
+- **Databases** [Verified: DB counts 2026-11-09, read-only]: 0 `database_hosts`, 0 `database_agent_hosts`, 0 templates, 0 databases. Classic and managed share `feature_limits.databases`.
+- **409 gate** [Verified: source `backend/src/routes/api/client/servers/_server_/mod.rs` @550027d]: every client server route returns 409 while the server is suspended, transferring, installing, install_failed, restoring_backup or backup_restore_failed. The exceptions are GET server, websocket, install/cancel and backups/unlock. `settings/install/unlock` is unreachable for clients in that state, but the exempt `settings/install/cancel` (`settings.cancel-install`) acknowledges a failed install when `/api/settings` `server.allow_acknowledging_installation_failure` is true (true here) or for admins. Other admin flags: `allow_overwriting_custom_docker_image` (true), `allow_changing_trash_settings` (true).
+- **Exact server permission keys**: `research/server-permissions-1.2.9.txt` (88 keys from `shared/src/permissions.rs`), enforced by `frontend/src/lib/permissionNames.test.ts`. Rotating a classic database password needs `databases.update` + `databases.read-password`; reinstall needs `settings.install` (+ `control.start` with start_on_completion).
+- **Name validation** [Verified: garde rules in backend routes @550027d]: username 3–15 `[A-Za-z0-9_]`; name_first/last 1–255 (send only when changed); classic database 3–31 `[A-Za-z0-9_]`; server group 2–31; SSH key 3–31; API key 3–31; command snippet 1–31 (command 1–1024); schedule 1–255; backup group 1–255; server rename name 1–255, description 1–1024. Admin flags in `/api/settings` `server.*` (`allow_overwriting_custom_docker_image`, `allow_acknowledging_installation_failure`, `allow_changing_trash_settings`) and limits (`max_*_count`) drive the UI.
+- **Extension facts** [Verified: docs /docs/panel/extensions/* + source @ 550027d]: package names are `<tld>.<author>.<name>`; ours `com.ofekassiag.h0rizon` / crate `com_ofekassiag_h0rizon`. Extensions live in `backend-extensions/<identifier>/` and are compiled in through the generated `internal-list` crate. Client-server routes inherit session + server-access checks and the 409 install/suspend gate. Game sockets go through the Wings query tunnel (`WingsClient::open_tunnel_tcp(server, port)`). `state.cache.cached(key, ttl, f)` and `state.cache.ratelimit(id, limit, window, client)` exist. An unknown `/api/client/*` route returns 404 even without a session.
+- **Dev environment**: `/home/ubuntu/h0rizon-dev/calagopus-panel` (shallow clone of `release-1.2.9`) and, since 2026-11-12, `/home/ubuntu/h0rizon-dev/calagopus-wings` (shallow clone of wings `release-1.2.9`, read-only reference), Rust 1.99.1 user-local in `~/.cargo`. Nothing in it is deployed. Used since 2026-11-11 (owner approval) to `cargo check`/`cargo test` the extension; the host got gcc, libc6-dev and pkg-config for it.
+- **Extension installed** [Verified 2026-11-12]: `/opt/calagopus-panel/build/extensions/com_ofekassiag_h0rizon.c7s.zip` is byte-identical (sha256 `bf22e474…`) to `extension/dist/`, and its `.rs` files match `extension/com_ofekassiag_h0rizon/src/`; `GET /api/client/h0rizon/minecraft/profiles/_` answers 401 without a session. What it does: [HOW_IT_WORKS.md §6](HOW_IT_WORKS.md#6-the-h0rizon-extension).
+
+---
+
+## 3. Locked decisions
+| ID | Decision | Date | ADR |
+|---|---|---|---|
+| D-001 | New UI is a **standalone React SPA**, served **same-origin** with `/api` on panel.ofekassiag.com (Caddy). Not a Calagopus frontend override. | 2026-11-09 | [0001](decisions/0001-standalone-spa-same-origin.md) |
+| D-002 | Stock UI moves to **old.ofekassiag.com** (Calagopus Additional URL). It stays available as a fallback and admin tool. | 2026-11-09 | [0002](decisions/0002-domain-split.md) |
+| D-003 | Server-side features go into **one Rust Calagopus extension** `com.ofekassiag.h0rizon`, deployed via `calagopus/panel:heavy`. | 2026-11-09 | [0003](decisions/0003-rust-extension-heavy-image.md) |
+| D-004 | **Multiple instances per Calagopus server**: `/home/container/instances/<slug>` + relative symlink `active`. | 2026-11-09 | [0004](decisions/0004-multi-instance-symlink.md) |
+| D-014 | Instances use **marker files + core APIs** (`.h0/active`, `.h0/install`, `instances/<slug>/.h0/instance.json`, egg without variables), not egg variables or extension tables: startup changes reach Wings in a 5 s batch and a power start doesn't re-sync (only a reinstall does), so a variable-driven switch could boot the previous instance [Verified: shared/src/models/server/mod.rs `batch_sync`, shared/src/database.rs; wings reinstall.rs `sync_configuration(true)`, files/write.rs; corrected 2026-11-12]. Revises D-004's authority/install parts. | 2026-11-12 | [0007](decisions/0007-instances-on-core-files.md) |
+| D-005 | **Self-serve server creation** by regular users, quota-limited and idempotent, through the extension. | 2026-11-09 | [0005](decisions/0005-self-serve-creation.md) |
+| D-007 | Default self-serve quota is **0 servers** until the owner approves a user. Implemented in v0.2: no `h0_quotas` row = 0, and the whole feature is off until switched on. | 2026-11-09 | [0005](decisions/0005-self-serve-creation.md) |
+| D-015 | Self-serve idempotency uses `servers.external_id = h0rizon:<user>:<key>` plus a per-user in-process lock (core's `external_id` isn't unique); the quota counts only those servers. No `h0_provision_jobs` table. | 2026-11-12 | [0005](decisions/0005-self-serve-creation.md) |
+| D-008 | Existing server `a4ed0a21` **stays single-instance**; conversion only through an explicit, backed-up action. | 2026-11-09 | [0004](decisions/0004-multi-instance-symlink.md) |
+| D-010 | **No git commits, ever** (owner instruction). | 2026-11-09 | n/a |
+| D-011 | Cutover to the SPA happened early (owner: "I want it to be on the domain"), before Phase 10. Unbuilt sections link to old. | 2026-11-09 | [0002](decisions/0002-domain-split.md) |
+| D-012 | Server **Overview and Console merged** into one page (owner request). | 2026-11-09 | n/a |
+| D-013 | Uploads use Wings multipart `POST <signed url>&directory=…&total_size=…`, one fresh URL per file (JWT reuse limit). The stock UI uses the resumable PATCH protocol; we may adopt it later for >1 GB files. | 2026-11-09 | n/a |
+| D-009 | TypeScript pinned to **5.9** (TS 7 has no JS API; openapi-typescript needs it). API types generated through `frontend/scripts/gen-api.mjs`, which replaces 10 dangling `$ref`s in the Calagopus 1.2.9 spec with `unknown`. | 2026-11-09 | n/a |
+| D-006 | First-run setup gate is **backend-enforced** with native Calagopus suspension plus extension checks. There is one provisioning pipeline. **Not built yet.** | 2026-11-09 | [0006](decisions/0006-setup-gate.md) |
+
+Decisions not yet made are listed in [plan.md §41](../plan.md#41-risks-and-unresolved-questions).
+
+---
+
+## 3a. Infrastructure change log
+| Date | Change | Rollback |
+|---|---|---|
+| 2026-11-09 | MariaDB bind 0.0.0.0 → 127.0.0.1 | restore `50-server.cnf` from `/srv/backups/config-20261109-171558/`, then restart mariadb |
+| 2026-11-09 | ufw: deleted allow 3306, 8080, 8080/tcp, 8443/tcp | `ufw allow <port>` |
+| 2026-11-09 | php8.3-fpm disabled | `systemctl enable --now php8.3-fpm` |
+| 2026-11-09 | Installed `h0-backup.{service,timer}` + `/usr/local/sbin/h0-backup.sh` | `systemctl disable --now h0-backup.timer` |
+| 2026-11-09 | Caddy: added `old.ofekassiag.com` → 127.0.0.1:8000 (copy in `deploy/caddy/Caddyfile.current`) | restore the Caddyfile from the config backup, then `systemctl reload caddy` |
+
+| 2026-11-11 | Postgres password rotated (#7) | `compose.yml.bak-20261111-193600` |
+| 2026-11-11 | certbot purged, rpcbind disabled (#9) | `/root/letsencrypt.bak-20261111`; `systemctl enable --now rpcbind` |
+| 2026-11-11 | Caddy: `encode zstd gzip` + COOP (#14); Modrinth in `connect-src` (#12); Turnstile in `script-src`/`frame-src` (#13) | `/etc/caddy/Caddyfile.bak-20261111-193438`, `-193656`, `-201522` |
+| 2026-11-11 | Panel image → `calagopus/panel:1.2.9-heavy`, `CARGO_BUILD_JOBS=2`, `./build/*` mounts (#4) | `compose.yml.bak-20261111-194539` |
+| 2026-11-11 | Extension `com.ofekassiag.h0rizon` v0.1 installed (#3, #4) | delete the zip in `build/extensions/`, `docker compose restart web` |
+| 2026-11-11 | Classic admin (by the owner): captcha → Turnstile | classic admin → Settings → Captcha → None |
+| 2026-11-09 | **Cutover:** panel. → SPA + `/api`, `/openapi.json`, `/assets`, `/avatars`, `/publicdata`, `/wings-proxy` proxied; `/auth/*`, `/account*`, `/admin*`, `/server/*`, `/oobe*` → 302 old.; strict CSP, HSTS, XFO DENY; Origin check returns 403 for cross-origin POST/PUT/PATCH/DELETE on `/api/*` | restore `/srv/backups/config-20261109-171558/Caddyfile.before-cutover-*`, then `systemctl reload caddy` |
+
+**Owner actions and decisions** (updated 2026-11-12; open: #5, #10, #13 email part; #8 is an owner choice in the classic admin; the rest are done or decided):
+
+| # | Item | Why | How |
+|---|---|---|---|
+| 1 | ~~Settings → Application → **Additional URLs** += `https://old.ofekassiag.com`~~ **Done**: `app.url` is `https://old.ofekassiag.com` with `https://panel.ofekassiag.com` as an Additional URL [Verified: `/api/settings`, 2026-11-10]. Emails (resets, verification) therefore link to old. | old. links and emails fall back to the primary URL | — |
+| 2 | ~~Wings `allowed_origins` += `https://old.ofekassiag.com`~~ **Done**: `allowed_origins` lists old. and panel. [Verified: `grep allowed_origins` of the Wings config, 2026-11-10] | browser uploads/downloads from the classic UI | — |
+| 3 | **Done 2026-11-11**: extension compiled and tested | was blocked by the session safety policy | `cargo check` 0 errors/0 warnings, `cargo test` 5 passed (fork session, owner approval). Host got gcc, libc6-dev, pkg-config. See `extension/README.md`. |
+| 4 | Switch to `calagopus/panel:1.2.9-heavy` **(done 2026-11-11)** and install `com.ofekassiag.h0rizon` **(done 2026-11-11 20:15 UTC)** | unlocks Minecraft status, offline whitelist/op, then Phases 5/6/8 | Image switched by the fork session with the owner's approval [Verified 2026-11-11: `docker ps` shows `calagopus/panel:1.2.9-heavy`, panel. and old. 200]; `CARGO_BUILD_JOBS=2` and the `./build/*` mounts added; `APP_ENCRYPTION_KEY` unchanged. Rollback: `compose.yml.bak-20261111-194539` (previous image by digest). Extension installed: zip in `/opt/calagopus-panel/build/extensions/`, "com.ofekassiag.h0rizon initialized", both routes in `/openapi.json` and 401 unauthenticated [Verified 2026-11-11]; previous binary cache `build/binaries/1.2.9/765f2ea2…` kept. Rollback: delete the zip, `docker compose restart web`. Runbook `docs/runbooks/heavy-image-and-extension.md`. |
+| 5 | Private network (`tundra.enabled: true`, node Private Network tab) | proxy ↔ backend servers (Velocity/Bungee) without public ports | Wings config + admin node setting; then H0rizon builds Network → Connections |
+| 6 | Marketplace CSP/allowlist | Superseded for Modrinth by #12 (browser search). Hangar/CurseForge would run through the extension (plan §29) | not started |
+| 7 | ~~Rotate the Postgres password~~ **Done 2026-11-11** | it appeared once in an agent's tool output on 2026-11-09 | Rotated by the fork session (`ALTER ROLE` + `DATABASE_URL`/`POSTGRES_PASSWORD`, never printed); panel healthy and `h0-backup.service` ran OK after [reported by that session; panel up verified]. Backup `compose.yml.bak-20261111-193600`. |
+| 8 | Off-site backups: **owner decision 2026-11-11: no hard-coded host job.** Game-server backups go wherever a Calagopus backup configuration points; the owner creates and attaches one in the classic admin (Storage → Backup Configurations) when ready | Until then server backups and the nightly panel dump stay on this disk only | Calagopus supports Local, DdupBak, Btrfs, ZFS, S3, Restic, Proxmox Backup Server and Kopia, with a Test button [Verified: Calagopus docs `/docs/panel/features/admin/backup-configurations`; admin API `/api/admin/backup-configurations*` in the live openapi]. The host restic steps in `docs/runbooks/offsite-backups.md` are **not** to be applied. The local `h0-backup.timer` (panel DB dump + config) stays as is. |
+| 9 | Remove leftover certbot **(done 2026-11-11)**; SFTP key-only **(skipped)** | hardening (security-findings.md) | certbot + timer purged, `/etc/letsencrypt` copied to `/root/letsencrypt.bak-20261111`; rpcbind service/socket disabled, port 111 closed [Verified 2026-11-11: certbot.timer not-found, rpcbind disabled, nothing on :111]. SFTP key-only was skipped: the owner has no SSH keys yet, it would lock them out. Runbook: `docs/runbooks/remove-certbot-sftp-keys.md`. |
+| 10 | Database host or DB Agent | Databases page is empty until one exists | admin UI (plan §41 Q5) |
+| 11 | **Done** (found set, 2026-11-11): WebAuthn RP ID is `panel.ofekassiag.com` | Passkeys work on panel. only; old. would need RP ID `ofekassiag.com` | [Verified 2026-11-11: `GET /api/auth/login/security-key/discoverable` returns `rpId: panel.ofekassiag.com`]. Owner decided 2026-11-11 to keep it (passkeys on the new panel only). Widening it later invalidates existing passkeys: `docs/runbooks/enable-passkeys-webauthn.md`. |
+| 12 | **Done 2026-11-11**: `connect-src https://api.modrinth.com` in the panel. CSP | Turns on the Add-ons search (browser searches Modrinth, Wings downloads via `files/pull`, sha512 checked) | [Verified 2026-11-11: CSP header live; Add-ons lists real Modrinth results in a real browser]. Caddy backup `/etc/caddy/Caddyfile.bak-20261111-193656`; `deploy/caddy/Caddyfile.current` synced. |
+| 13 | Sign-up protection: **owner decision 2026-11-11: email verification + captcha (Turnstile).** H0rizon side done (deploy 20261111-201111) | Registration is open (security finding S4). Since 2026-11-11 the **Turnstile captcha is on** (owner, classic admin); email verification is still off because no SMTP is set [Verified 2026-11-12 via public `/api/settings`] | **Left for the owner:** SMTP, verify own email, then Require email verification; rotate the Turnstile secret (it was pasted in an agent chat). Done: Turnstile keys and captcha switch; CSP `script-src`/`frame-src https://challenges.cloudflare.com` **done 2026-11-11** (owner go-ahead; backup `/etc/caddy/Caddyfile.bak-20261111-201522`; `deploy/caddy/Caddyfile.current` synced) [Verified: header live, widget renders]. Steps: [runbooks/signup-protection.md](runbooks/signup-protection.md). |
+| 15 | **Install extension v0.2** (self-serve creation; adds tables `h0_selfserve_config`, `h0_quotas`) — built and tested 2026-11-12, not installed | lets chosen users create their own servers within a quota (ADR 0005); self-serve stays off until an admin switches it on | Owner go-ahead, then [runbooks/extension-v0.2-selfserve.md](runbooks/extension-v0.2-selfserve.md) (backup, copy the v0.2 zip, restart web; rollback to the saved v0.1 zip) |
+| 14 | **Done 2026-11-11**: `encode zstd gzip` in the panel. SPA `handle`, plus `Cross-Origin-Opener-Policy: same-origin` | Entry script 350 KB → 112 KB (zstd) | [Verified 2026-11-11: `content-encoding: zstd`, COOP header live, old. still 200]. Note: `/api` responses were already compressed by Calagopus (axum) before this change. Caddy backup `/etc/caddy/Caddyfile.bak-20261111-193438`. |
+
+## 4. Naming conventions
+| Thing | Convention |
+|---|---|
+| Product name | H0rizon Panel (Calagopus app name is already "H0rizon") |
+| Repo | `/home/ubuntu/h0rizon-panel` |
+| Extension package | `com.ofekassiag.h0rizon` (Calagopus requires three dotted segments) |
+| DB tables | `h0_*` (extension migrations only; core tables are never altered). Installed v0.1 has none; v0.2 (not installed) adds `h0_selfserve_config`, `h0_quotas` |
+| API routes | `/api/client/h0rizon/*`, `/api/client/servers/{server}/h0rizon/*`, `/api/admin/h0rizon/*` |
+| Permissions | `h0rizon.<area>.<action>` (none registered yet; v0.1 uses core `control.read-console`) |
+| Egg | "H0rizon Minecraft (multi-instance)", `deploy/eggs/h0rizon-minecraft/`; **no variables** (D-014): marker files `.h0/active`, `.h0/install`, `instances/<slug>/.h0/instance.json`; startup `sh .h0/boot.sh`. The planned `H0_*` variables are not used |
+| Instance slug | `^[a-z0-9][a-z0-9-]{1,30}$` |
+| Static build path | `/srv/h0rizon-panel/releases/<UTC timestamp>/`, `current` symlink (5 kept, no source maps) |
+| SPA asset dir | `/_h0/` (avoids clashing with Calagopus `/assets`) |
+| Design tokens | names exactly as in `design/Panel_Design_System.html` |
+
+## 5. Glossary
+- **Node**: a Wings host (here, one node on this machine).
+- **Server**: a Calagopus server, meaning one container, one primary allocation, limits and backups. It is the unit of permissions.
+- **Instance**: an H0rizon concept. A named game installation inside a server's volume (`instances/<slug>`).
+  Only the **active** instance runs. Metadata lives in `instances/<slug>/.h0/instance.json` (D-014).
+- **Egg / Nest**: the Calagopus install and startup recipe (Pterodactyl-compatible).
+- **Setup gate**: the state in which a user or server has no successfully provisioned instance yet,
+  so management features are locked (planned, not built).
+- **Game root**: where the game's files live: `/` on normal servers, `/instances/<active>` on instance servers
+  (`useGameRoot`, frontend `features/instances/gameRoot.tsx`).
+- **Extension**: Rust code compiled into the Calagopus binary (`:heavy` image); ours is `com.ofekassiag.h0rizon`.
+
+
+## Design token deviations
+- Dark theme `--mute` is `#969da7`, not the design system's `#868d97`: muted text on popovers and selected rows was 4.2–4.5:1 (axe in a real browser, 2026-11-11). [Verified: tools/visual/states.mjs]
+- Light theme `--bad` is `#b91c1c`, not the design system's `#dc2626`: red button text was 4.2:1 on button greys (axe in a real browser, 2026-11-10). [Verified: tools/visual/contrast.mjs]

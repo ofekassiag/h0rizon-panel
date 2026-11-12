@@ -1,0 +1,156 @@
+//! `/api/admin/h0rizon/...` — self-serve settings and quotas. The parent admin router already requires an
+//! admin (or a role with admin permissions); each route checks the specific core admin permission.
+
+use shared::State;
+use utoipa_axum::{router::OpenApiRouter, routes};
+
+mod config {
+    use axum::http::StatusCode;
+    use serde::Serialize;
+    use shared::{
+        ApiError, GetState,
+        models::{ByUuid, admin_activity::GetAdminActivityLogger, nest_egg::NestEgg, node::Node, user::GetPermissionManager},
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use utoipa::ToSchema;
+
+    use crate::selfserve::Config;
+
+    #[derive(ToSchema, Serialize)]
+    pub struct Response {
+        config: Config,
+    }
+
+    #[utoipa::path(get, path = "/", responses(
+        (status = OK, body = inline(Response)),
+        (status = FORBIDDEN, body = ApiError),
+    ))]
+    pub async fn get(state: GetState, permissions: GetPermissionManager) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.read")?;
+        let config = crate::selfserve::load_config(&state.database).await?;
+        ApiResponse::new_serialized(Response { config }).ok()
+    }
+
+    #[utoipa::path(put, path = "/", responses(
+        (status = OK, body = inline(Response)),
+        (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
+        (status = NOT_FOUND, body = ApiError),
+    ), request_body = inline(Config))]
+    pub async fn put(
+        state: GetState,
+        permissions: GetPermissionManager,
+        activity_logger: GetAdminActivityLogger,
+        shared::Payload(config): shared::Payload<Config>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.create")?;
+        if let Err(msg) = config.validate() {
+            return ApiResponse::error(msg).with_status(StatusCode::BAD_REQUEST).ok();
+        }
+        if let Some(node) = config.node_uuid
+            && Node::by_uuid_optional(&state.database, node).await?.is_none()
+        {
+            return ApiResponse::error("node not found").with_status(StatusCode::NOT_FOUND).ok();
+        }
+        if let Some(egg) = config.egg_uuid {
+            let Some(egg) = NestEgg::by_uuid_optional(&state.database, egg).await? else {
+                return ApiResponse::error("egg not found").with_status(StatusCode::NOT_FOUND).ok();
+            };
+            if egg.startup_commands.is_empty() || egg.docker_images.is_empty() {
+                return ApiResponse::error("that egg has no startup command or Docker image")
+                    .with_status(StatusCode::BAD_REQUEST)
+                    .ok();
+            }
+        }
+        crate::selfserve::save_config(&state.database, &config).await?;
+        activity_logger
+            .log("h0rizon:selfserve.update", serde_json::to_value(&config).unwrap_or_default())
+            .await;
+        ApiResponse::new_serialized(Response { config }).ok()
+    }
+}
+
+mod quotas {
+    use serde::Serialize;
+    use shared::{
+        ApiError, GetState,
+        models::user::GetPermissionManager,
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use utoipa::ToSchema;
+
+    #[derive(ToSchema, Serialize)]
+    pub struct Response {
+        quotas: Vec<crate::selfserve::QuotaRow>,
+    }
+
+    /// Users with a quota above 0 (everyone else has 0).
+    #[utoipa::path(get, path = "/", responses(
+        (status = OK, body = inline(Response)),
+        (status = FORBIDDEN, body = ApiError),
+    ))]
+    pub async fn route(state: GetState, permissions: GetPermissionManager) -> ApiResponseResult {
+        permissions.has_admin_permission("users.read")?;
+        let quotas = crate::selfserve::list_quotas(&state.database).await?;
+        ApiResponse::new_serialized(Response { quotas }).ok()
+    }
+}
+
+mod quota {
+    use axum::{extract::Path, http::StatusCode};
+    use serde::{Deserialize, Serialize};
+    use shared::{
+        ApiError, GetState,
+        models::{ByUuid, admin_activity::GetAdminActivityLogger, user::GetPermissionManager, user::User},
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use utoipa::ToSchema;
+
+    #[derive(ToSchema, Deserialize, Serialize)]
+    pub struct Payload {
+        /// 0–100; 0 removes the user's quota.
+        max_servers: i32,
+    }
+
+    #[utoipa::path(put, path = "/", responses(
+        (status = OK, body = inline(Payload)),
+        (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
+        (status = NOT_FOUND, body = ApiError),
+    ), params(
+        ("user" = uuid::Uuid, description = "The user ID"),
+    ), request_body = inline(Payload))]
+    pub async fn route(
+        state: GetState,
+        permissions: GetPermissionManager,
+        activity_logger: GetAdminActivityLogger,
+        Path(user): Path<uuid::Uuid>,
+        shared::Payload(data): shared::Payload<Payload>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("users.update")?;
+        if !(0..=100).contains(&data.max_servers) {
+            return ApiResponse::error("max_servers must be between 0 and 100")
+                .with_status(StatusCode::BAD_REQUEST)
+                .ok();
+        }
+        if User::by_uuid_optional(&state.database, user).await?.is_none() {
+            return ApiResponse::error("user not found").with_status(StatusCode::NOT_FOUND).ok();
+        }
+        crate::selfserve::set_quota(&state.database, user, data.max_servers).await?;
+        activity_logger
+            .log("h0rizon:quota.update", serde_json::json!({ "user": user, "max_servers": data.max_servers }))
+            .await;
+        ApiResponse::new_serialized(data).ok()
+    }
+}
+
+pub fn router(state: &State) -> OpenApiRouter<State> {
+    OpenApiRouter::new()
+        .nest(
+            "/selfserve",
+            OpenApiRouter::new().routes(routes!(config::get, config::put)).with_state(state.clone()),
+        )
+        .nest("/quotas", OpenApiRouter::new().routes(routes!(quotas::route)).with_state(state.clone()))
+        .nest("/quotas/{user}", OpenApiRouter::new().routes(routes!(quota::route)).with_state(state.clone()))
+        .with_state(state.clone())
+}

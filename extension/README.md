@@ -1,0 +1,50 @@
+# com.ofekassiag.h0rizon (Calagopus backend extension)
+
+Status: **v0.1 installed; v0.2 built, not installed** (self-serve creation; see
+`docs/runbooks/extension-v0.2-selfserve.md`; zips in `dist/`: `com_ofekassiag_h0rizon.c7s.zip` = the installed v0.1,
+`-v0.1-installed` = the same, kept for rollback, `-v0.2` = the candidate).
+
+v0.1: **compiled and installed** (2026-11-11 20:15 UTC, owner approval). Built in
+`/home/ubuntu/h0rizon-dev/calagopus-panel` @ 550027d with `SQLX_OFFLINE=true cargo check -j 2 -p com_ofekassiag_h0rizon`
+(0 errors, 0 warnings) and `cargo test` (5 passed); clippy not run (component not installed). Installed as
+`/opt/calagopus-panel/build/extensions/com_ofekassiag_h0rizon.c7s.zip` on `calagopus/panel:1.2.9-heavy`; the log shows
+"com.ofekassiag.h0rizon initialized". Host build prerequisites added: gcc, libc6-dev, pkg-config.
+Rollback (extension only): delete that zip, `docker compose restart web`.
+
+## What v0.1 adds (read-only, no DB tables)
+| Route | Purpose | Auth |
+|---|---|---|
+| `GET /api/client/servers/{server}/h0rizon/minecraft/status` | Server List Ping via the Wings query tunnel, pinned to the server's primary allocation (no SSRF), 4 s timeout, cached 10 s | session or API key + server access + `control.read-console` |
+| `GET /api/client/h0rizon/minecraft/profiles/{name}` | Mojang name → dashed UUID for offline whitelist/op adds; cached 1 h; 30/min per user and 500 Mojang calls per 10 min panel-wide | session or API key (any user) |
+
+The SPA feature-detects both (404 → fallback), so it works with or without the extension.
+
+## Verify (owner, on this host)
+```bash
+# one-time: dev checkout at the deployed tag (already present)
+cd /home/ubuntu/h0rizon-dev/calagopus-panel   # release-1.2.9 = 550027d
+ln -sfn /home/ubuntu/h0rizon-panel/extension/com_ofekassiag_h0rizon backend-extensions/com_ofekassiag_h0rizon
+SQLX_OFFLINE=true nice -n 19 cargo check -j 2 -p com_ofekassiag_h0rizon
+SQLX_OFFLINE=true nice -n 19 cargo test  -j 2 -p com_ofekassiag_h0rizon
+```
+`cargo check`/`test` only prove the crate compiles **as a workspace member**. The symlink is not *registered*:
+`panel-rs extensions resync` skips symlinks (`DirEntry::file_type()` doesn't follow them, distr.rs
+`resync_extension_list`), and `export` also wants `frontend/extensions/com_ofekassiag_h0rizon`. For a wiring test,
+copy the folder in (no symlink) or use `panel-rs extensions add`, then `resync`. Or install the `.c7s.zip`, which
+extracts real directories. Remove the symlink afterwards (it adds a `Cargo.lock` entry in the dev checkout).
+Run `cargo fmt` and `cargo clippy -p com_ofekassiag_h0rizon` before exporting (export offers both).
+
+Package with `python3 extension/package.py` and install per `docs/runbooks/heavy-image-and-extension.md` step 4
+(owner approval; it restarts the panel). How the extension fits into the system: `docs/HOW_IT_WORKS.md` §6.
+
+## Layout
+`Cargo.toml`, `Metadata.toml` (`panel_version >=1.2.9`; owner choice: `~1.2.9` would refuse a 2.x panel whose API may differ), `src/lib.rs` (routers), `src/slp.rs` (protocol +
+unit tests with a fake server), `src/routes/{server,client}.rs`, `frontend/` (no-op; required by Calagopus),
+`migrations/` (empty).
+
+## Static review (2026-11-11, no compile)
+Every Calagopus item used was checked against the 1.2.9 source (Extension trait and router builder, extractors,
+`has_server_permission`, models, `open_tunnel_tcp`, `Cache::cached`/`ratelimit`, workspace deps, packaging layout).
+Hardening applied after it: one WebSocket frame per ping and a clean tunnel shutdown, packet-length checks, host
+clamped to 255 bytes, MOTD ≤1024 and version ≤128 characters, a panel-wide Mojang cap counted on cache misses only.
+[Unverified until compiled] type inference in the async blocks; what Wings dials for `ws/query?protocol=tcp`.

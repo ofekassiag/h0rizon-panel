@@ -1,0 +1,51 @@
+# H0rizon Panel: status at a glance
+
+For the owner. Updated 2026-11-12. Details live elsewhere: what changed is in [CHANGELOG.md](CHANGELOG.md), how each
+page works is in [FEATURES.md](FEATURES.md), how the whole system fits together (including the extension) is in
+[HOW_IT_WORKS.md](HOW_IT_WORKS.md), and facts and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
+
+## Live now
+- **https://panel.ofekassiag.com** runs H0rizon. **https://old.ofekassiag.com** is the classic Calagopus panel, kept as
+  the admin tool and fallback.
+- Every server section is built: console (pop-out, filter, command completion), files (editor with drafts, image,
+  log and SQLite viewers, uploads that resume), players (including Known players), properties and worlds, backups,
+  schedules, users, network and firewall, startup, settings, databases (with a table browser), activity, and the
+  account page with passkeys. Add-ons (Modrinth) works too.
+- **Instances** (new 2026-11-12): several Minecraft setups in one server, one running at a time. It works through a
+  new egg, so it shows up only on a server using that egg (none yet, see "Waiting on you"). Each instance can be
+  backed up on its own (a normal backup that leaves out the other instances) or duplicated.
+- **Self-serve servers** (built 2026-11-12, waiting for your go-ahead to install extension v0.2): a New server button
+  for people you give a quota, and an admin page (Account menu → Self-serve servers).
+- **Get started card** (2026-11-12): new accounts with no servers see what to do next instead of an empty dashboard.
+- Not built yet: the **setup gate** (new servers locked until set up).
+- Quality: 480 automated tests run on every deploy. Real-browser screenshots and accessibility checks (0 serious
+  issues in both themes) run with `tools/visual/`. Six independent code reviews have been done, with every
+  finding fixed.
+
+## Done on 2026-11-11 (with your approval, applied by an agent session, each with a backup)
+- **#14** Compression in Caddy (the app downloads about 3× smaller) and the `Cross-Origin-Opener-Policy` header.
+- **#12** Modrinth allowed in the security policy: Add-ons search works.
+- **#7** Database password changed.
+- **#9** Unused certbot removed, rpcbind turned off. SFTP keys-only was **skipped**: add an SSH key in Account → SSH keys first, or it would lock you out of SFTP.
+- **#11** Passkeys: the passkey domain was already `panel.ofekassiag.com`, so passkeys work on the new panel (not on old.). You chose to keep it.
+- **#8** Off-site backups: no hard-coded job. When you want it, create a backup configuration in the classic admin (Storage → Backup Configurations, e.g. Restic or S3 to a bucket), press Test, and attach it to the node. Until then, server backups and the nightly panel copy stay on this disk only.
+- **#3, #4** The panel runs the `:heavy` image with the H0rizon extension installed. The console's Runtime card can now show players, version and MOTD, and Players can whitelist or op while the server is stopped (you checked both on 2026-11-11: the MOTD shows, Players works).
+
+## Waiting on you (most useful first)
+Every item has a step-by-step runbook with a backup and a rollback. These need your account or a decision, so an agent can't do them.
+
+| # | What | Why it matters | Runbook |
+|---|---|---|---|
+| 13 | Sign-up protection (you chose: email check + Turnstile captcha). The new panel is ready; the Caddy line and the captcha are done (Turnstile live 2026-11-11); left: set up email, verify your own address, then turn on Require email verification | Anyone can create an account today | [signup-protection.md](runbooks/signup-protection.md) |
+| — | Try Instances: import the egg `deploy/eggs/h0rizon-minecraft/egg-h0rizon-minecraft.json` in the classic admin (Nests → Eggs → Import) and make a **new** test server with it | Instances only appear on servers using that egg | [deploy/eggs/README.md](../deploy/eggs/README.md) |
+| 15 | Say whether to install extension v0.2 (self-serve servers). Built and tested; the panel restarts once while it compiles. Self-serve stays off until you switch it on | Lets people you choose create their own servers | [extension-v0.2-selfserve.md](runbooks/extension-v0.2-selfserve.md) |
+| 10 | Add a database host | The Databases page stays empty until one exists | classic admin |
+| 5 | Private network between servers | Only needed for proxy setups (Velocity/Bungee) | SOURCE_OF_TRUTH #5 |
+
+## Not yet tried for real
+Each of these is tested with mocks only, because trying it for real needs your account or a decision above:
+- Instances: tested with fakes and in throwaway containers, not on a real server until the egg is imported
+- passkeys: the browser side works (checked with a virtual authenticator); the server side is now set up, but nobody has registered a real passkey yet
+- resumable uploads were checked against a faithful fake node, not the real one; Import world ran end to end against fakes; neither yet with real large files on the real node
+- Open in VS Code, which needs Calagopus's VS Code extension
+- the database table browser: checked in a real browser against fake data (paging, NULLs, errors); a real database needs #10

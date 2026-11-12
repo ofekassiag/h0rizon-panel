@@ -1,0 +1,32 @@
+@import "tailwindcss";
+@import "@fontsource/open-sans/400.css";
+@import "@fontsource/open-sans/600.css";
+@import "./tokens.css";
+@import "./panel.css";
+
+/* Tailwind theme mapped to DS tokens: use bg-card, text-mute, rounded-lg … never raw colours. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-chrome: var(--chrome);
+  --color-side: var(--side);
+  --color-card: var(--card);
+  --color-input: var(--input);
+  --color-surf: var(--surf);
+  --color-text: var(--text);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-w1: var(--w1);
+  --color-w2: var(--w2);
+  --color-w3: var(--w3);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 22px;
+  --breakpoint-mob: 861px;
+}
