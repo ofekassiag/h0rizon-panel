@@ -2438,9 +2438,10 @@ a.fn:focus-visible {
   }
 }
 
-/* console page v2 (2026-11-12): full width, header like an app page, console beside grouped detail lists */
+/* console page (2026-11-12): wider than other pages, header like an app page, console beside grouped lists.
+   v2 went to 2200 px; the owner found that too stretched, so it stops at 1600 px and centres. */
 .wrap:has(> .consolepg) {
-  max-width: 2200px;
+  max-width: 1600px;
 }
 .consolepg {
   display: flex;

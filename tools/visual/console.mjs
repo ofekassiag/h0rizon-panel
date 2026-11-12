@@ -117,7 +117,7 @@ for (const u of ['/', '/servers/srv/files', '/servers/srv/settings', '/servers/s
 }
 const t = await open('/servers/srv', { w: 1100, h: 900 });
 await t.screenshot({ path: `${out}/c-1100.png` });
-for (const [w, h] of [[1920, 1080], [1440, 900]]) {
+for (const [w, h] of [[2560, 1440], [1920, 1080], [1440, 900]]) {
   const v = await open('/servers/srv', { w, h });
   await v.screenshot({ path: `${out}/c-${w}x${h}.png` });
   if (w === 1920) {

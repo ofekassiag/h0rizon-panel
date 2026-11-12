@@ -45,6 +45,7 @@ Every item has a step-by-step runbook with a backup and a rollback. These need y
 | 13 | Sign-up protection (you chose: email check + Turnstile captcha). The new panel is ready; the Caddy line and the captcha are done (Turnstile live 2026-11-11); left: set up email, verify your own address, then turn on Require email verification | Anyone can create an account today | [signup-protection.md](runbooks/signup-protection.md) |
 | — | Try Instances: import the egg `deploy/eggs/h0rizon-minecraft/egg-h0rizon-minecraft.json` in the classic admin (Nests → Eggs → Import) and make a **new** test server with it | Instances only appear on servers using that egg | [deploy/eggs/README.md](../deploy/eggs/README.md) |
 | 15 | Say whether to install extension v0.2 (self-serve servers). Built and tested; the panel restarts once while it compiles. Self-serve stays off until you switch it on | Lets people you choose create their own servers | [extension-v0.2-selfserve.md](runbooks/extension-v0.2-selfserve.md) |
+| 16 | Say whether to build player-count recording in the extension (v0.3) and answer its four questions (retention, interval, names, bundling v0.2) | The chart's players line becomes complete and the same for everyone, instead of only times a panel tab was open | [ADR 0008](decisions/0008-server-side-player-history.md) |
 | 10 | Add a database host | The Databases page stays empty until one exists | classic admin |
 | 5 | Private network between servers | Only needed for proxy setups (Velocity/Bungee) | SOURCE_OF_TRUTH #5 |
 
