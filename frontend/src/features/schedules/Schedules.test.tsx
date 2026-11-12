@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DialogHost } from '@/components/ui/Dialog';
+import { pickOption } from '@/test/select';
 import { SchedulePage } from './SchedulePage';
 import { SchedulesPage } from './SchedulesPage';
 
@@ -115,8 +116,8 @@ describe('SchedulesPage', () => {
     const router = setup('/servers/srv/schedules');
     await userEvent.click(await screen.findByRole('button', { name: /Create/ }));
     await userEvent.type(screen.getByLabelText('Schedule name'), 'Nightly restart');
-    await userEvent.selectOptions(screen.getByLabelText('Runs'), 'Weekly');
-    await userEvent.selectOptions(screen.getByLabelText('Weekday'), 'Friday');
+    await pickOption(userEvent.setup(), screen.getByRole('combobox', { name: 'Runs' }), 'Weekly');
+    await pickOption(userEvent.setup(), screen.getByRole('combobox', { name: 'Weekday' }), 'Friday');
     expect(
       screen.getByText(/Weekly on Friday at 00:00\. Times use the server timezone \(Asia\/Jerusalem\)/),
     ).toBeInTheDocument();
@@ -180,8 +181,12 @@ describe('SchedulePage', () => {
     const calls = mockApi();
     setup('/servers/srv/schedules/a');
     await userEvent.click(await screen.findByRole('button', { name: 'Create first step' }));
-    await userEvent.selectOptions(screen.getByLabelText('Action type'), 'If');
-    await userEvent.selectOptions(screen.getByLabelText('Condition type'), 'Server state');
+    await pickOption(userEvent.setup(), screen.getByRole('combobox', { name: 'Action type' }), 'If');
+    await pickOption(
+      userEvent.setup(),
+      screen.getByRole('combobox', { name: 'Condition type' }),
+      'Server state',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Add step' }));
     await waitFor(() =>
       expect(calls.filter((c) => c.method === 'POST' && c.path.endsWith('/a/steps'))).toHaveLength(2),
@@ -229,9 +234,21 @@ describe('SchedulePage', () => {
     const calls = mockApi();
     setup('/servers/srv/schedules/a');
     await userEvent.click(await screen.findByRole('tab', { name: 'Conditions' }));
-    await userEvent.selectOptions(screen.getByLabelText('Pre-condition type'), 'NOT (must not be true)');
-    await userEvent.selectOptions(screen.getByLabelText('Pre-condition (negated) type'), 'Server state');
-    await userEvent.selectOptions(screen.getByLabelText('Pre-condition (negated) state'), 'offline');
+    await pickOption(
+      userEvent.setup(),
+      screen.getByRole('combobox', { name: 'Pre-condition type' }),
+      'NOT (must not be true)',
+    );
+    await pickOption(
+      userEvent.setup(),
+      screen.getByRole('combobox', { name: 'Pre-condition (negated) type' }),
+      'Server state',
+    );
+    await pickOption(
+      userEvent.setup(),
+      screen.getByRole('combobox', { name: 'Pre-condition (negated) state' }),
+      'offline',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Update' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
     expect(bodyOf(calls, 'PATCH', '/api/client/servers/srv/schedules/a')).toEqual({

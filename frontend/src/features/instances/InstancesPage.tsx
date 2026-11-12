@@ -4,6 +4,7 @@ import { useParams } from 'react-router';
 import { confirmDialog, promptDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { Menu, type MenuEntry } from '@/components/ui/Menu';
+import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { Dot, type DotTone } from '@/components/ui/Status';
@@ -530,18 +531,12 @@ function CreateInstance({
             <b>Software</b>
             <small>{hint}</small>
           </div>
-          <select
-            className="sel"
+          <Select
             aria-label="Software"
             value={software}
-            onChange={(e) => setSoftware(e.target.value)}
-          >
-            {SOFTWARE.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
+            onChange={setSoftware}
+            options={SOFTWARE.map((s) => ({ value: s.id, label: s.label }))}
+          />
         </div>
         <div className="lr">
           <div className="grow">

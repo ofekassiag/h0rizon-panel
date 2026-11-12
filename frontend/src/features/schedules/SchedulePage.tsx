@@ -4,6 +4,7 @@ import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { confirmDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { Menu } from '@/components/ui/Menu';
+import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { useConsole } from '@/features/servers/socket';
@@ -381,26 +382,17 @@ function StepEditor({
           {initial ? `Edit step: ${spec.label}` : 'Add step'}
         </h3>
         {!initial ? (
-          <select
-            className="sel"
+          <Select
             aria-label="Action type"
             value={action.type}
-            onChange={(e) => setAction(defaultAction(e.target.value as ActionType))}
-          >
-            {STEP_GROUPS.map((g) => (
-              <optgroup key={g} label={g}>
-                {(Object.keys(STEP_SPECS) as ActionType[])
-                  .filter(
-                    (t) => STEP_SPECS[t].group === g && t !== 'else' && t !== 'else_if' && t !== 'end_if',
-                  )
-                  .map((t) => (
-                    <option key={t} value={t}>
-                      {STEP_SPECS[t].label}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
+            onChange={(v) => setAction(defaultAction(v as ActionType))}
+            options={STEP_GROUPS.map((g) => ({
+              group: g,
+              options: (Object.keys(STEP_SPECS) as ActionType[])
+                .filter((t) => STEP_SPECS[t].group === g && t !== 'else' && t !== 'else_if' && t !== 'end_if')
+                .map((t) => ({ value: t, label: STEP_SPECS[t].label })),
+            }))}
+          />
         ) : null}
       </div>
       <p className="mute">{spec.help}</p>

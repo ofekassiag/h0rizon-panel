@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pickOption } from '@/test/select';
 import { cellText, DbExplorer } from './DbExplorer';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -54,7 +55,7 @@ describe('database explorer', () => {
         <DbExplorer serverId="s1" databaseId="d1" />
       </QueryClientProvider>,
     );
-    await userEvent.selectOptions(await screen.findByRole('combobox'), '.players');
+    await pickOption(userEvent.setup(), await screen.findByRole('combobox', { name: 'Table' }), /^players/);
     expect(await screen.findByText('Steve')).toBeInTheDocument();
     expect(screen.getByText('NULL')).toBeInTheDocument();
     await waitFor(() => expect(bodies[0]).toEqual({ schema: null, table: 'players', limit: 100, offset: 0 }));

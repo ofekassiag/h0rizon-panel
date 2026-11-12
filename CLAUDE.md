@@ -64,7 +64,8 @@ docs/        everything linked above        research/    discovery notes
 ```
 
 ## Working conventions
-- Stack: React 19, TypeScript, Vite, Tailwind 4 (tokens from the design system), Zustand, TanStack Query,
+- Stack: React 19, TypeScript, Vite, Tailwind 4 (tokens from the design system), shadcn/ui on Radix (restyled to
+  the design system, see frontend/README), Zustand, TanStack Query,
   react-router, Biome, Vitest + Testing Library. Backend: Rust, as a Calagopus extension (versions match core).
 - API types are generated from the live `/openapi.json`; don't hand-write types for core endpoints.
 - Naming: extension id `com.ofekassiag.h0rizon`, tables `h0_*`, routes `/h0rizon`, permissions `h0rizon.*`,

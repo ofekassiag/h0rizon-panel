@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { Select as DsSelect } from '@/components/ui/Select';
 import {
   type Action,
   BACKUP_STATUSES,
@@ -89,13 +90,12 @@ function Select<T extends string>({
   labels?: Partial<Record<T, string>>;
 }) {
   return (
-    <select className="sel" aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)}>
-      {options.map((o) => (
-        <option key={o} value={o}>
-          {labels?.[o] ?? o.replace(/_/g, ' ')}
-        </option>
-      ))}
-    </select>
+    <DsSelect
+      aria-label={label}
+      value={value}
+      onChange={(v) => onChange(v as T)}
+      options={options.map((o) => ({ value: o, label: labels?.[o] ?? o.replace(/_/g, ' ') }))}
+    />
   );
 }
 
@@ -817,19 +817,15 @@ export function TriggerEditor({
     case 'schedule_completion':
       body = (
         <span style={row}>
-          <select
-            className="sel"
+          <DsSelect
             aria-label="Schedule"
             value={value.schedule}
-            onChange={(e) => onChange({ ...value, schedule: e.target.value })}
-          >
-            <option value="">Pick a schedule…</option>
-            {schedules.map((s) => (
-              <option key={s.uuid} value={s.uuid}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => onChange({ ...value, schedule: v })}
+            options={[
+              { value: '', label: 'Pick a schedule…' },
+              ...schedules.map((s) => ({ value: s.uuid, label: s.name })),
+            ]}
+          />
           <Select
             label="Completion status"
             value={value.successful ? 'ok' : 'fail'}

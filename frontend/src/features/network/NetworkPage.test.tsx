@@ -127,7 +127,10 @@ describe('NetworkPage', () => {
     const calls = mockApi();
     setup(<NetworkPage />);
     let menu = await openMenu('play.example:25565');
-    expect(within(menu).getByRole('menuitem', { name: /Remove \(primary port\)/ })).toBeDisabled();
+    expect(within(menu).getByRole('menuitem', { name: /Remove \(primary port\)/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     await userEvent.keyboard('{Escape}');
     menu = await openMenu('play.example:25566');
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Make primary' }));

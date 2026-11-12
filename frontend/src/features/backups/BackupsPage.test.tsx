@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DialogHost } from '@/components/ui/Dialog';
+import { pickOption } from '@/test/select';
 import { BackupsPage } from './BackupsPage';
 
 const backup = (uuid: string, o: Record<string, unknown> = {}) => ({
@@ -111,7 +112,10 @@ describe('BackupsPage', () => {
     expect(screen.getByText('Ready')).toBeInTheDocument();
     expect(screen.getByText('Locked')).toBeInTheDocument();
     const menu = await openMenu('backup-b');
-    expect(within(menu).getByRole('menuitem', { name: /Delete \(unlock first\)/ })).toBeDisabled();
+    expect(within(menu).getByRole('menuitem', { name: /Delete \(unlock first\)/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('creates a backup with the given name', async () => {
@@ -233,7 +237,7 @@ describe('BackupsPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Actions for backup-a' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Download as…' }));
     const dlg = await screen.findByRole('dialog');
-    await userEvent.selectOptions(within(dlg).getByLabelText('Format'), 'zip');
+    await pickOption(userEvent.setup(), within(dlg).getByRole('combobox', { name: 'Format' }), /zip/);
     await userEvent.click(within(dlg).getByRole('button', { name: 'Download' }));
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/backups/a/download'))).toBe(true));
     expect(click).toHaveBeenCalled();

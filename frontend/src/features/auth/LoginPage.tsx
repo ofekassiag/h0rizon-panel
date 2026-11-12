@@ -1,6 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
+import { Button } from '@/components/shadcn/button';
+import { Input } from '@/components/shadcn/input';
+import { Label } from '@/components/shadcn/label';
 import { Icon } from '@/components/ui/Icon';
 import { ApiError, api, unwrap } from '@/lib/api/client';
 import { qk, usePublicSettings } from '@/lib/api/queries';
@@ -203,8 +206,8 @@ export function LoginPage() {
             <h2>Sign in</h2>
             <p className="wzsub">Manage your servers.</p>
             <div className="f">
-              <label htmlFor="l-user">Username or email</label>
-              <input
+              <Label htmlFor="l-user">Username or email</Label>
+              <Input
                 id="l-user"
                 className="pfld"
                 autoComplete="username"
@@ -212,8 +215,8 @@ export function LoginPage() {
                 value={user}
                 onChange={(e) => setUser(e.target.value)}
               />
-              <label htmlFor="l-pass">Password</label>
-              <input
+              <Label htmlFor="l-pass">Password</Label>
+              <Input
                 id="l-pass"
                 className="pfld"
                 type="password"
@@ -236,19 +239,19 @@ export function LoginPage() {
                 {err}
               </span>
             ) : null}
-            <button type="submit" className="pbtn wh submit" disabled={busy}>
+            <Button type="submit" variant="primary" block disabled={busy}>
               {busy ? 'Signing in…' : 'Sign in'}
-            </button>
+            </Button>
             {passkeyOn ? (
-              <button
-                type="button"
-                className="pbtn ol submit"
+              <Button
+                variant="outline"
+                block
                 disabled={busy}
                 onClick={() => void signInWithPasskey()}
                 title={discoverable ? undefined : 'Enter your username first'}
               >
                 <Icon name="lock" size={14} /> Sign in with a passkey
-              </button>
+              </Button>
             ) : null}
           </form>
         ) : (
@@ -284,8 +287,8 @@ export function LoginPage() {
             ) : null}
             {factor !== 'email' || sent ? (
               <div className="f">
-                <label htmlFor="l-code">{factor === 'recovery' ? 'Recovery code' : 'Code'}</label>
-                <input
+                <Label htmlFor="l-code">{factor === 'recovery' ? 'Recovery code' : 'Code'}</Label>
+                <Input
                   id="l-code"
                   className="pfld mono"
                   inputMode={factor === 'recovery' ? 'text' : 'numeric'}
@@ -302,7 +305,7 @@ export function LoginPage() {
                 {err}
               </span>
             ) : null}
-            <button type="submit" className="pbtn wh submit" disabled={busy}>
+            <Button type="submit" variant="primary" block disabled={busy}>
               {factor === 'email' && !sent
                 ? busy
                   ? 'Sending…'
@@ -310,36 +313,30 @@ export function LoginPage() {
                 : busy
                   ? 'Checking…'
                   : 'Verify'}
-            </button>
+            </Button>
             <div className="loginfoot" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {factor === 'email' && sent ? (
-                <button
-                  type="button"
-                  className="pbtn ol"
-                  disabled={busy || cooldown > 0}
-                  onClick={() => void sendEmail()}
-                >
+                <Button variant="outline" disabled={busy || cooldown > 0} onClick={() => void sendEmail()}>
                   {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
-                </button>
+                </Button>
               ) : null}
               {factor !== 'totp' && step.methods.includes('totp') ? (
-                <button type="button" className="pbtn ol" onClick={() => switchTo('totp')}>
+                <Button variant="outline" onClick={() => switchTo('totp')}>
                   Use authenticator app
-                </button>
+                </Button>
               ) : null}
               {factor !== 'email' && step.methods.includes('email') ? (
-                <button type="button" className="pbtn ol" onClick={() => switchTo('email')}>
+                <Button variant="outline" onClick={() => switchTo('email')}>
                   Email me a code instead
-                </button>
+                </Button>
               ) : null}
               {factor !== 'recovery' ? (
-                <button type="button" className="pbtn ol" onClick={() => switchTo('recovery')}>
+                <Button variant="outline" onClick={() => switchTo('recovery')}>
                   Use a recovery code
-                </button>
+                </Button>
               ) : null}
-              <button
-                type="button"
-                className="pbtn ol"
+              <Button
+                variant="outline"
                 onClick={() => {
                   setStep({ kind: 'password' });
                   setCode('');
@@ -347,7 +344,7 @@ export function LoginPage() {
                 }}
               >
                 <Icon name="back" size={14} /> Back
-              </button>
+              </Button>
             </div>
           </form>
         )}

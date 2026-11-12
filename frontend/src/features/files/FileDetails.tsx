@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { Select } from '@/components/ui/Select';
 import { ApiError, api, unwrap } from '@/lib/api/client';
 import { bytes } from '@/lib/format';
 import { toast, toastError } from '@/stores/toast';
@@ -146,18 +147,15 @@ export function FileDetails({
           {!s.directory ? (
             <div className="hdr" style={{ marginTop: 10, flexWrap: 'wrap' }}>
               <b>Fingerprint</b>
-              <select
-                className="sel"
+              <Select
                 aria-label="Checksum algorithm"
                 value={algo}
-                onChange={(e) => setAlgo(e.target.value as Algo)}
-              >
-                {ALGORITHMS.map((a) => (
-                  <option key={a} value={a}>
-                    {a === 'curseforge' ? 'CurseForge' : a.toUpperCase()}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setAlgo(v as Algo)}
+                options={ALGORITHMS.map((a) => ({
+                  value: a,
+                  label: a === 'curseforge' ? 'CurseForge' : a.toUpperCase(),
+                }))}
+              />
               <button type="button" className="pbtn ol" disabled={hashing} onClick={() => void fingerprint()}>
                 {hashing ? 'Computing…' : 'Compute'}
               </button>

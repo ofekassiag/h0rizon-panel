@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DialogHost } from '@/components/ui/Dialog';
+import { pickOption } from '@/test/select';
 import { useFileClipboard } from './clipboard';
 import { canDropInto, DRAG_TYPE, FileManager } from './FileManager';
 
@@ -281,7 +282,7 @@ describe('FileManager', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
     await userEvent.click(within(screen.getByRole('toolbar')).getByRole('button', { name: 'Compress' }));
     await userEvent.type(await screen.findByLabelText('Archive name'), 'logs');
-    await userEvent.selectOptions(screen.getByLabelText('Format'), 'zip');
+    await pickOption(userEvent.setup(), screen.getByRole('combobox', { name: 'Format' }), /zip/);
     expect(screen.getByText('Creates /logs.zip')).toBeInTheDocument();
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Compress' }));
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/files/compress'))).toBe(true));
@@ -315,11 +316,13 @@ describe('FileManager', () => {
       await within(screen.getByRole('toolbar')).findByRole('button', { name: 'Copy to server' }),
     );
     const dlg = await screen.findByRole('dialog');
+    await userEvent.click(within(dlg).getByRole('combobox'));
     expect(
-      within(dlg)
+      within(await screen.findByRole('listbox'))
         .getAllByRole('option')
         .map((o) => o.textContent),
     ).toEqual(['creative']);
+    await userEvent.keyboard('{Escape}');
     await userEvent.click(within(dlg).getByRole('checkbox'));
     await userEvent.click(within(dlg).getByRole('button', { name: 'Copy' }));
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/files/copy-remote'))).toBe(true));

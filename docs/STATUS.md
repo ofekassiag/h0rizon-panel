@@ -16,9 +16,11 @@ page works is in [FEATURES.md](FEATURES.md), how the whole system fits together 
   backed up on its own (a normal backup that leaves out the other instances) or duplicated.
 - **Self-serve servers** (built 2026-11-12, waiting for your go-ahead to install extension v0.2): a New server button
   for people you give a quota, and an admin page (Account menu → Self-serve servers).
+- **New look for menus, dropdowns and dialogs** (2026-11-12): they're built on shadcn/ui now. Every dropdown is the
+  panel's own glass menu instead of the browser's, and on phones menus open when you lift your finger.
 - **Get started card** (2026-11-12): new accounts with no servers see what to do next instead of an empty dashboard.
 - Not built yet: the **setup gate** (new servers locked until set up).
-- Quality: 480 automated tests run on every deploy. Real-browser screenshots and accessibility checks (0 serious
+- Quality: 482 automated tests run on every deploy. Real-browser screenshots and accessibility checks (0 serious
   issues in both themes) run with `tools/visual/`. Six independent code reviews have been done, with every
   finding fixed.
 

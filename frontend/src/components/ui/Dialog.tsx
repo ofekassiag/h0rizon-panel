@@ -1,9 +1,19 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { create } from 'zustand';
+import { Button } from '@/components/shadcn/button';
+import { Checkbox } from '@/components/shadcn/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from '@/components/shadcn/dialog';
+import { Label } from '@/components/shadcn/label';
+import { Select } from './Select';
 
 /**
- * DS dialog (.pbox.dlg): solid surface, centered pill actions, Esc/scrim to cancel, focus trapped.
+ * DS dialog (.pbox.dlg) on shadcn/ui Dialog: solid surface, centered pill actions, Esc/scrim to cancel, focus trapped.
  * Imperative helpers: `await confirmDialog({...})` and `await promptDialog({...})`.
  */
 interface DialogReq {
@@ -65,8 +75,7 @@ function DialogView({ req }: { req: DialogReq }) {
   const close = useDialogs((s) => s.set);
   const error = req.input?.validate ? req.input.validate(value) : null;
 
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
+  const focusFirst = () => {
     const el = inputRef.current;
     if (el) {
       el.focus();
@@ -75,8 +84,7 @@ function DialogView({ req }: { req: DialogReq }) {
       if (req.input?.select === 'stem' && dot > 0) el.setSelectionRange(0, dot);
       else el.select();
     } else box.current?.querySelector<HTMLButtonElement>('[data-ok]')?.focus();
-    return () => prev?.focus?.();
-  }, [req]);
+  };
 
   const finish = (ok: boolean) => {
     if (ok && error) {
@@ -87,38 +95,20 @@ function DialogView({ req }: { req: DialogReq }) {
     req.resolve(ok ? { value: value.trim(), checked, choice } : null);
   };
 
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      finish(false);
-    } else if (e.key === 'Tab') {
-      const f = [...(box.current?.querySelectorAll<HTMLElement>('button, input, select') ?? [])].filter(
-        (x) => !x.hasAttribute('disabled'),
-      );
-      const first = f[0];
-      const last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last?.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first?.focus();
-      }
-    }
-  };
-
-  return createPortal(
-    <div className="scrim" onPointerDown={(e) => e.target === e.currentTarget && finish(false)}>
-      <div
+  // shadcn/ui Dialog (Radix): focus trap, scroll lock, Esc and outside click, focus returned on close
+  return (
+    <Dialog open onOpenChange={(o) => !o && finish(false)}>
+      <DialogContent
         ref={box}
-        className="pbox dlg"
-        role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
-        onKeyDown={onKeyDown}
+        {...(req.message ? {} : { 'aria-describedby': undefined })}
+        onOpenAutoFocus={(e) => {
+          e.preventDefault();
+          focusFirst();
+        }}
       >
-        <h2 id={titleId}>{req.title}</h2>
-        {req.message ? <p>{req.message}</p> : null}
+        <DialogTitle>{req.title}</DialogTitle>
+        {req.message ? <DialogDescription>{req.message}</DialogDescription> : null}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -127,7 +117,7 @@ function DialogView({ req }: { req: DialogReq }) {
         >
           {req.input ? (
             <div className="f" style={{ textAlign: 'left', marginBottom: 16 }}>
-              <label htmlFor={`${titleId}-in`}>{req.input.label}</label>
+              <Label htmlFor={`${titleId}-in`}>{req.input.label}</Label>
               <input
                 id={`${titleId}-in`}
                 ref={inputRef}
@@ -147,19 +137,8 @@ function DialogView({ req }: { req: DialogReq }) {
           ) : null}
           {req.choice ? (
             <div className="f" style={{ textAlign: 'left', marginBottom: 16 }}>
-              <label htmlFor={`${titleId}-ch`}>{req.choice.label}</label>
-              <select
-                id={`${titleId}-ch`}
-                className="sel"
-                value={choice}
-                onChange={(e) => setChoice(e.target.value)}
-              >
-                {req.choice.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+              <Label htmlFor={`${titleId}-ch`}>{req.choice.label}</Label>
+              <Select id={`${titleId}-ch`} value={choice} onChange={setChoice} options={req.choice.options} />
             </div>
           ) : null}
           {req.hint ? (
@@ -168,35 +147,37 @@ function DialogView({ req }: { req: DialogReq }) {
             </p>
           ) : null}
           {req.checkbox ? (
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={checked}
-              className="swb"
-              style={{ marginBottom: 16 }}
-              onClick={() => setChecked(!checked)}
-            >
-              <span className={checked ? 'cb on' : 'cb'} /> {req.checkbox.label}
-            </button>
+            <div className="swb" style={{ marginBottom: 16 }}>
+              <Checkbox
+                id={`${titleId}-cb`}
+                checked={checked}
+                onCheckedChange={(c) => setChecked(c === true)}
+              />
+              <Label htmlFor={`${titleId}-cb`}>{req.checkbox.label}</Label>
+            </div>
           ) : null}
-          <div className="dacts">
-            <button type="button" className="pbtn" onClick={() => finish(false)}>
-              Cancel
-            </button>
-            <button
+          <DialogFooter>
+            <Button onClick={() => finish(false)}>Cancel</Button>
+            <Button
               type="submit"
               data-ok
-              className={req.danger ? 'pbtn dngf' : 'pbtn wh'}
+              variant={req.danger ? 'danger' : 'primary'}
               disabled={touched && !!error}
             >
               {req.confirmLabel ?? 'OK'}
-            </button>
-          </div>
+            </Button>
+          </DialogFooter>
         </form>
-      </div>
-    </div>,
-    document.body,
+      </DialogContent>
+    </Dialog>
   );
+}
+
+/** Cancels any open dialog (its promise resolves to null). Used between tests and on sign-out. */
+export function closeAllDialogs() {
+  const cur = useDialogs.getState().current;
+  useDialogs.getState().set(null);
+  cur?.resolve(null);
 }
 
 export function DialogHost() {

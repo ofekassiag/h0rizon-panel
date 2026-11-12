@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DialogHost } from '@/components/ui/Dialog';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { optionLabels, pickOption } from '@/test/select';
 import { StartupPage } from './StartupPage';
 
 const variable = (env: string, o: Record<string, unknown> = {}) => ({
@@ -149,7 +150,11 @@ describe('StartupPage', () => {
   it('switches the docker image from the egg list', async () => {
     const calls = mockApi();
     setup('startup');
-    await userEvent.selectOptions(await screen.findByLabelText('Docker image'), 'Java 21');
+    await pickOption(
+      userEvent.setup(),
+      await screen.findByRole('combobox', { name: 'Docker image' }),
+      'Java 21',
+    );
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/startup/docker-image'))).toBe(true));
     expect(JSON.parse(calls.find((c) => c.method === 'PUT')?.body ?? '{}')).toEqual({
       image: 'ghcr.io/yolks:java_21',
@@ -303,7 +308,7 @@ describe('SettingsPage', () => {
       ),
     );
     setup('startup');
-    const sel = await screen.findByLabelText('Docker image');
-    expect(within(sel).getByRole('option', { name: 'Custom (current)' })).toBeInTheDocument();
+    const sel = await screen.findByRole('combobox', { name: 'Docker image' });
+    expect(await optionLabels(userEvent.setup(), sel)).toContain('Custom (current)');
   });
 });

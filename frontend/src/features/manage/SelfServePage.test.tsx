@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DialogHost } from '@/components/ui/Dialog';
 import type { SelfServeConfig } from '@/lib/api/h0rizon';
+import { optionLabels, pickOption } from '@/test/select';
 import { SelfServePage, validateConfig } from './SelfServePage';
 
 const base: SelfServeConfig = {
@@ -104,14 +105,22 @@ describe('SelfServePage', () => {
     await userEvent.click(sw);
     expect(screen.getByRole('alert')).toHaveTextContent(/node and an egg/);
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-    await waitFor(() => expect(screen.getByRole('option', { name: 'node1' })).toBeInTheDocument());
-    await userEvent.selectOptions(screen.getByLabelText('Node'), 'n1');
-    await waitFor(() =>
-      expect(
-        screen.getByRole('option', { name: 'Minecraft / H0rizon Minecraft (multi-instance)' }),
-      ).toBeInTheDocument(),
+    await waitFor(async () =>
+      expect(await optionLabels(userEvent.setup(), screen.getByRole('combobox', { name: 'Node' }))).toContain(
+        'node1',
+      ),
     );
-    await userEvent.selectOptions(screen.getByLabelText('Egg'), 'e1');
+    await pickOption(userEvent.setup(), screen.getByRole('combobox', { name: 'Node' }), 'node1');
+    await waitFor(async () =>
+      expect(await optionLabels(userEvent.setup(), screen.getByRole('combobox', { name: 'Egg' }))).toContain(
+        'Minecraft / H0rizon Minecraft (multi-instance)',
+      ),
+    );
+    await pickOption(
+      userEvent.setup(),
+      screen.getByRole('combobox', { name: 'Egg' }),
+      'Minecraft / H0rizon Minecraft (multi-instance)',
+    );
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() =>
       expect(calls.some((c) => c.method === 'PUT' && c.path === '/api/admin/h0rizon/selfserve')).toBe(true),

@@ -5,6 +5,18 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-12
 
+### Changed
+- **shadcn/ui components** (deploy 20261112-200755, 482 tests): menus, dropdowns, dialogs, checkboxes and the sign-in
+  forms now run on shadcn/ui (Radix primitives), restyled with the design system's own classes and icons (D-016).
+  - All 20 native `<select>`s are replaced with the DS dropdown (`components/ui/Select.tsx`): the glass menu with a
+    check on the selected value, keyboard typeahead, and full-width 40px fields in dialogs (DS rules 5 and 12).
+  - Menus get typeahead and collision-aware placement. On phones (and with touch or pen) they open on tap release,
+    so the bottom sheet no longer risks selecting the item that appears under the finger (found in the browser check).
+  - Dialogs get Radix's focus trap, scroll lock and focus return; the sign-in, two-factor, forgot-password and
+    register forms use the shadcn `Label`/`Input`/`Button`. No "Remember me": Calagopus's login takes only user,
+    password and captcha.
+  - The main bundle grew by about 35 kB gzipped (138 → 174 kB). Real-browser checks: `tools/visual/shadcn.mjs`.
+
 ### Docs
 - `CLAUDE.md` slimmed to general knowledge plus links; the pitfall list moved to [PITFALLS.md](PITFALLS.md). The no-commit rule was replaced by commit-and-push per completed task (D-010). Test counts refreshed (480).
 

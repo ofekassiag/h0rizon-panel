@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { confirmDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
+import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { at, NoActiveInstance, useActiveInstanceMeta, useGameRoot } from '@/features/instances/gameRoot';
@@ -297,18 +298,12 @@ function Addons({
               ))}
             </div>
             {kind === 'mod' ? (
-              <select
-                className="sel"
+              <Select
                 aria-label="Mod loader"
                 value={loader}
-                onChange={(e) => setLoader(e.target.value)}
-              >
-                {KINDS.mod.loaders.map((l) => (
-                  <option key={l} value={l}>
-                    {l}
-                  </option>
-                ))}
-              </select>
+                onChange={setLoader}
+                options={KINDS.mod.loaders.map((l) => ({ value: l, label: l }))}
+              />
             ) : null}
             <label className="spill" style={{ width: 150 }}>
               <input

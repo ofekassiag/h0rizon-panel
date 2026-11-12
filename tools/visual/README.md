@@ -36,6 +36,9 @@
 - `node failures.mjs` → 29 pages with the API failing (account and server load; everything else answers 500, 403 or
   an unexpected JSON shape; `MODES=hang` never answers). Flags route-crash screens, blank main areas and uncaught
   errors. 2026-11-11: found Files crashing on an unexpected reply (fixed); now 0 of 84.
+- `node shadcn.mjs <outdir>` → the shadcn/ui widgets in both themes: a row menu as the phone bottom sheet, an open
+  Select (desktop and phone), a Select inside a dialog, and the sign-in card. 2026-11-12: found the bottom sheet
+  selecting the item under the finger (fixed: touch opens on release).
 - `node captcha.mjs [outdir]` → Turnstile on the sign-in page with Cloudflare's always-pass **test** site key: with
   today's CSP the script is blocked and the page falls back to old.; with the CSP bypassed in that browser the real
   widget renders, its token reaches `POST /api/auth/login`, and a fresh widget replaces the spent one.

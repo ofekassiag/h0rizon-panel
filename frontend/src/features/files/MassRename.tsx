@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
+import { Select } from '@/components/ui/Select';
 import {
   type CaseMode,
   DEFAULT_RULES,
@@ -59,16 +60,16 @@ export function MassRename({
         </div>
         <div className="f">
           <label htmlFor="mr-scope">Apply to</label>
-          <select
+          <Select
             id="mr-scope"
-            className="sel"
             value={r.scope}
-            onChange={(e) => set('scope', e.target.value as Scope)}
-          >
-            <option value="name">Name (keep extension)</option>
-            <option value="extension">Extension only</option>
-            <option value="full">Whole name</option>
-          </select>
+            onChange={(v) => set('scope', v as Scope)}
+            options={[
+              { value: 'name', label: 'Name (keep extension)' },
+              { value: 'extension', label: 'Extension only' },
+              { value: 'full', label: 'Whole name' },
+            ]}
+          />
         </div>
         <div className="hdr" style={{ gridColumn: '1 / -1', margin: 0, flexWrap: 'wrap' }}>
           {toggle('Regular expression', r.regex, () => set('regex', !r.regex))}
@@ -95,18 +96,18 @@ export function MassRename({
         </div>
         <div className="f">
           <label htmlFor="mr-case">Letter case</label>
-          <select
+          <Select
             id="mr-case"
-            className="sel"
             value={r.caseMode}
-            onChange={(e) => set('caseMode', e.target.value as CaseMode)}
-          >
-            <option value="none">Keep</option>
-            <option value="lower">lowercase</option>
-            <option value="upper">UPPERCASE</option>
-            <option value="title">Title Case</option>
-            <option value="capitalize">Capitalize first</option>
-          </select>
+            onChange={(v) => set('caseMode', v as CaseMode)}
+            options={[
+              { value: 'none', label: 'Keep' },
+              { value: 'lower', label: 'lowercase' },
+              { value: 'upper', label: 'UPPERCASE' },
+              { value: 'title', label: 'Title Case' },
+              { value: 'capitalize', label: 'Capitalize first' },
+            ]}
+          />
         </div>
         <div className="hdr" style={{ gridColumn: '1 / -1', margin: 0, flexWrap: 'wrap' }}>
           {toggle('Numbering: replace {n}', r.numbering.on, () =>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { confirmDialog, promptDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { Menu } from '@/components/ui/Menu';
+import { Select } from '@/components/ui/Select';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { ApiError, api, unwrap } from '@/lib/api/client';
@@ -235,18 +236,12 @@ function KeyForm({ onCreated, onCancel }: { onCreated: (secret: string) => void;
           onChange={(e) => setName(e.target.value)}
         />
         <label htmlFor="ak-exp">Expires</label>
-        <select
+        <Select
           id="ak-exp"
-          className="sel"
-          value={days ?? ''}
-          onChange={(e) => setDays(e.target.value ? Number(e.target.value) : null)}
-        >
-          {EXPIRY.map((x) => (
-            <option key={x.label} value={x.days ?? ''}>
-              {x.label}
-            </option>
-          ))}
-        </select>
+          value={days == null ? '' : String(days)}
+          onChange={(v) => setDays(v ? Number(v) : null)}
+          options={EXPIRY.map((x) => ({ value: x.days == null ? '' : String(x.days), label: x.label }))}
+        />
         <label htmlFor="ak-ips">Allowed IPs (optional, one per line; empty = any)</label>
         <textarea
           id="ak-ips"

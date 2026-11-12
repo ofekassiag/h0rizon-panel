@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { optionLabels, pickOption } from '@/test/select';
 import { MarketPage } from './MarketPage';
 
 const srv = (uuid: string, name: string, o: Record<string, unknown> = {}) => ({
@@ -66,9 +67,9 @@ describe('MarketPage', () => {
     ]);
     setup();
     const pick = await screen.findByRole('combobox', { name: 'Install into' });
-    expect([...(pick as HTMLSelectElement).options].map((o) => o.text)).toEqual(['Alpha', 'Beta']);
+    expect(await optionLabels(userEvent.setup(), pick)).toEqual(['Alpha', 'Beta']);
     await waitFor(() => expect(lists).toContain('a /plugins'));
-    await userEvent.selectOptions(pick, 'b');
+    await pickOption(userEvent.setup(), pick, 'Beta');
     await waitFor(() => expect(lists).toContain('b /plugins'));
     expect(localStorage.getItem('h0.market.server')).toBe('b');
     // one page header: the embedded add-on browser doesn't add its own
@@ -79,7 +80,7 @@ describe('MarketPage', () => {
   it('takes the server from the URL', async () => {
     mockApi([srv('a', 'Alpha'), srv('b', 'Beta')]);
     setup('/market?server=b');
-    expect(await screen.findByRole('combobox', { name: 'Install into' })).toHaveValue('b');
+    expect(await screen.findByRole('combobox', { name: 'Install into' })).toHaveTextContent('Beta');
   });
 
   it('explains when no server allows installing', async () => {

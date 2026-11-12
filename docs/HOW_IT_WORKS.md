@@ -131,7 +131,7 @@ Zustand (UI state), react-router, Biome, Vitest. Visual rules come from `design/
 | Folder | Contents |
 |---|---|
 | `app/` | router (`router.tsx`, every page must be routed here), providers, error and 404 pages |
-| `components/` | the UI kit (buttons, menus, dialogs, toasts, skeletons, icons) and the shell (rail, sidebar, top bar, phone nav, palette, shortcuts) |
+| `components/` | `shadcn/`: shadcn/ui primitives (Radix) restyled to the design system (D-016); `ui/`: the kit built on them (`Menu`, `Select`, `confirmDialog`/`promptDialog`/`formDialog`) plus toasts, skeletons, icons; `shell/`: the shell (rail, sidebar, top bar, phone nav, palette, shortcuts) |
 | `features/<area>/` | one folder per page or area: `console`, `files`, `players`, `properties`, `backups`, `schedules`, `users`, `network`, `startup`, `settings`, `databases`, `activity`, `account`, `dashboard`, `addons`, `instances`, `auth`, `servers` (layout, socket, power) |
 | `lib/` | API client and types, permissions, Minecraft parsers (properties, MOTD, player lists), formatting, WebSocket client |
 | `stores/` | small Zustand stores (toasts, UI preferences) |

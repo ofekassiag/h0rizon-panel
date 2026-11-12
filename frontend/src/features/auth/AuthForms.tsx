@@ -1,5 +1,8 @@
 import { type FormEvent, useState } from 'react';
 import { Link } from 'react-router';
+import { Button } from '@/components/shadcn/button';
+import { Input } from '@/components/shadcn/input';
+import { Label } from '@/components/shadcn/label';
 import { ApiError, api, unwrap } from '@/lib/api/client';
 import { CAPTCHA_FIRST, type CaptchaField } from './Turnstile';
 
@@ -61,8 +64,8 @@ export function ForgotForm({ captcha }: { captcha: CaptchaField }) {
         <>
           <p className="wzsub">We'll email you a link to set a new password.</p>
           <div className="f">
-            <label htmlFor="f-email">Email</label>
-            <input
+            <Label htmlFor="f-email">Email</Label>
+            <Input
               id="f-email"
               className="pfld"
               type="email"
@@ -78,14 +81,14 @@ export function ForgotForm({ captcha }: { captcha: CaptchaField }) {
               {err}
             </span>
           ) : null}
-          <button type="submit" className="pbtn wh submit" disabled={busy}>
+          <Button type="submit" variant="primary" block disabled={busy}>
             {busy ? 'Sending…' : 'Send reset link'}
-          </button>
+          </Button>
         </>
       )}
-      <Link to="/login" className="pbtn ol submit">
-        Back to sign in
-      </Link>
+      <Button asChild variant="outline" block>
+        <Link to="/login">Back to sign in</Link>
+      </Button>
     </form>
   );
 }
@@ -128,8 +131,8 @@ export function RegisterForm({ onDone, captcha }: { onDone: () => Promise<void>;
       <h2>Create an account</h2>
       <p className="wzsub">You can be invited to servers once you have an account.</p>
       <div className="f">
-        <label htmlFor="r-user">Username</label>
-        <input
+        <Label htmlFor="r-user">Username</Label>
+        <Input
           id="r-user"
           className="pfld"
           autoComplete="username"
@@ -138,8 +141,8 @@ export function RegisterForm({ onDone, captcha }: { onDone: () => Promise<void>;
           value={f.username}
           onChange={set('username')}
         />
-        <label htmlFor="r-email">Email</label>
-        <input
+        <Label htmlFor="r-email">Email</Label>
+        <Input
           id="r-email"
           className="pfld"
           type="email"
@@ -147,8 +150,8 @@ export function RegisterForm({ onDone, captcha }: { onDone: () => Promise<void>;
           value={f.email}
           onChange={set('email')}
         />
-        <label htmlFor="r-first">First name (optional)</label>
-        <input
+        <Label htmlFor="r-first">First name (optional)</Label>
+        <Input
           id="r-first"
           className="pfld"
           autoComplete="given-name"
@@ -156,8 +159,8 @@ export function RegisterForm({ onDone, captcha }: { onDone: () => Promise<void>;
           value={f.first}
           onChange={set('first')}
         />
-        <label htmlFor="r-last">Last name (optional)</label>
-        <input
+        <Label htmlFor="r-last">Last name (optional)</Label>
+        <Input
           id="r-last"
           className="pfld"
           autoComplete="family-name"
@@ -165,8 +168,8 @@ export function RegisterForm({ onDone, captcha }: { onDone: () => Promise<void>;
           value={f.last}
           onChange={set('last')}
         />
-        <label htmlFor="r-pass">Password</label>
-        <input
+        <Label htmlFor="r-pass">Password</Label>
+        <Input
           id="r-pass"
           className="pfld"
           type="password"
@@ -174,8 +177,8 @@ export function RegisterForm({ onDone, captcha }: { onDone: () => Promise<void>;
           value={f.password}
           onChange={set('password')}
         />
-        <label htmlFor="r-confirm">Confirm password</label>
-        <input
+        <Label htmlFor="r-confirm">Confirm password</Label>
+        <Input
           id="r-confirm"
           className="pfld"
           type="password"
@@ -190,12 +193,12 @@ export function RegisterForm({ onDone, captcha }: { onDone: () => Promise<void>;
           {err}
         </span>
       ) : null}
-      <button type="submit" className="pbtn wh submit" disabled={busy}>
+      <Button type="submit" variant="primary" block disabled={busy}>
         {busy ? 'Creating…' : 'Create account'}
-      </button>
-      <Link to="/login" className="pbtn ol submit">
-        I already have an account
-      </Link>
+      </Button>
+      <Button asChild variant="outline" block>
+        <Link to="/login">I already have an account</Link>
+      </Button>
     </form>
   );
 }

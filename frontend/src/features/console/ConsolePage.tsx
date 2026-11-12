@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { Icon } from '@/components/ui/Icon';
+import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { Sparkline } from '@/components/ui/Sparkline';
 import { ErrorState } from '@/components/ui/States';
@@ -617,19 +618,15 @@ function JavaPrompt({ server, state }: { server: ApiServer; state: string | null
         The server stopped because of an unsupported Java version{need ? ` (it needs Java ${need})` : ''}.
         Pick another image:
       </span>
-      <select
-        className="sel"
+      <Select
         aria-label="Docker image"
         value={choice}
-        onChange={(e) => setPick(e.target.value)}
-      >
-        {images.map(([label, img]) => (
-          <option key={img} value={img}>
-            {label}
-            {img === server.image ? ' (current)' : ''}
-          </option>
-        ))}
-      </select>
+        onChange={setPick}
+        options={images.map(([label, img]) => ({
+          value: img,
+          label: `${label}${img === server.image ? ' (current)' : ''}`,
+        }))}
+      />
       <button
         type="button"
         className="pbtn wh"

@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Select } from '@/components/ui/Select';
 import { ErrorState } from '@/components/ui/States';
 import { api, unwrap } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
@@ -63,27 +64,26 @@ export function DbExplorer({ serverId, databaseId }: { serverId: string; databas
   return (
     <div style={{ marginTop: 10 }}>
       <div className="hdr" style={{ margin: '0 0 8px' }}>
-        <label className="grow" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="grow" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <small className="mute">Table</small>
-          <select
-            className="sel"
+          <Select
+            aria-label="Table"
             value={table ? `${table.schema ?? ''}.${table.name}` : ''}
-            onChange={(e) => {
-              setTable(tables.find((t) => `${t.schema ?? ''}.${t.name}` === e.target.value) ?? null);
+            onChange={(v) => {
+              setTable(tables.find((t) => `${t.schema ?? ''}.${t.name}` === v) ?? null);
               setOffset(0);
             }}
-          >
-            <option value="">{tables.length ? 'Choose a table…' : 'No tables'}</option>
-            {tables.map((t) => (
-              <option key={`${t.schema ?? ''}.${t.name}`} value={`${t.schema ?? ''}.${t.name}`}>
-                {t.schema ? `${t.schema}.` : ''}
-                {t.name}
-                {t.view ? ' (view)' : ''}
-                {t.row_estimate != null ? ` · ~${t.row_estimate.toLocaleString()} rows` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
+            options={[
+              { value: '', label: tables.length ? 'Choose a table…' : 'No tables' },
+              ...tables.map((t) => ({
+                value: `${t.schema ?? ''}.${t.name}`,
+                label: `${t.schema ? `${t.schema}.` : ''}${t.name}${t.view ? ' (view)' : ''}${
+                  t.row_estimate != null ? ` · ~${t.row_estimate.toLocaleString()} rows` : ''
+                }`,
+              })),
+            ]}
+          />
+        </div>
         {table ? (
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button

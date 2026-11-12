@@ -158,7 +158,10 @@ describe('DatabasesPage', () => {
     const calls = mockApi();
     setup();
     let menu = await openMenu('s1_b');
-    expect(within(menu).getByRole('menuitem', { name: 'Delete (unlock first)' })).toBeDisabled();
+    expect(within(menu).getByRole('menuitem', { name: 'Delete (unlock first)' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     await userEvent.keyboard('{Escape}');
     menu = await openMenu('s1_a');
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Delete' }));

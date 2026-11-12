@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DialogHost } from '@/components/ui/Dialog';
 import { reportOperation } from '@/features/servers/operations';
 import { useToasts } from '@/stores/toast';
+import { pickOption } from '@/test/select';
 import { activateInstance } from './api';
 import { InstancesPage } from './InstancesPage';
 
@@ -194,7 +195,7 @@ describe('InstancesPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: /New instance/ }));
     await userEvent.type(screen.getByLabelText('Instance name'), 'My Survival');
     expect(screen.getByLabelText('Folder name')).toHaveValue('my-survival');
-    await userEvent.selectOptions(screen.getByLabelText('Software'), 'purpur');
+    await pickOption(userEvent.setup(), screen.getByRole('combobox', { name: 'Software' }), /purpur/i);
     await userEvent.clear(screen.getByLabelText('Minecraft version'));
     await userEvent.type(screen.getByLabelText('Minecraft version'), '1.21.4');
     await userEvent.click(screen.getByRole('button', { name: 'Create and install' }));
@@ -251,7 +252,7 @@ describe('InstancesPage', () => {
     expect(await screen.findByText('Survival')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /New instance/ })).toBeNull();
     const menu = await openMenu('Survival');
-    expect(within(menu).getByRole('menuitem', { name: /Delete/ })).toBeDisabled();
+    expect(within(menu).getByRole('menuitem', { name: /Delete/ })).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('stops a running server gracefully before the reinstall', async () => {
@@ -480,7 +481,10 @@ describe('InstancesPage', () => {
     setup();
     const menu = await openMenu('Survival');
     await waitFor(() => expect(menu).toHaveTextContent('Stop the server first'));
-    expect(within(menu).getByRole('menuitem', { name: /Duplicate/ })).toBeDisabled();
+    expect(within(menu).getByRole('menuitem', { name: /Duplicate/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('disables backing up an instance when backups are off for the server', async () => {
@@ -493,7 +497,10 @@ describe('InstancesPage', () => {
     });
     setup();
     const menu = await openMenu('Survival');
-    expect(within(menu).getByRole('menuitem', { name: /Back up this instance/ })).toBeDisabled();
+    expect(within(menu).getByRole('menuitem', { name: /Back up this instance/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
     expect(menu).toHaveTextContent('Backups are turned off for this server');
   });
 
@@ -507,7 +514,10 @@ describe('InstancesPage', () => {
     });
     setup();
     const menu = await openMenu('Survival');
-    expect(within(menu).getByRole('menuitem', { name: /Back up this instance/ })).toBeDisabled();
+    expect(within(menu).getByRole('menuitem', { name: /Back up this instance/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
   });
 
   it('flags an active instance whose Java differs from the server image', async () => {

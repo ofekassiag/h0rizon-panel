@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useBlocker, useParams } from 'react-router';
 import { confirmDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
+import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { isMultiInstance } from '@/features/instances/model';
@@ -229,20 +230,18 @@ function Startup({ server }: { server: ApiServer }) {
                 <b>Command preset</b>
                 <small>Presets defined by the egg.</small>
               </div>
-              <select
-                className="sel"
+              <Select
                 aria-label="Command preset"
                 value={commands.find(([, c]) => c === server.startup)?.[1] ?? ''}
                 disabled={setCommand.isPending}
-                onChange={(e) => e.target.value && setCommand.mutate(e.target.value)}
-              >
-                {!commands.some(([, c]) => c === server.startup) ? <option value="">Custom</option> : null}
-                {commands.map(([label, c]) => (
-                  <option key={label} value={c}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => v && setCommand.mutate(v)}
+                options={[
+                  ...(!commands.some(([, c]) => c === server.startup)
+                    ? [{ value: '', label: 'Custom' }]
+                    : []),
+                  ...commands.map(([label, c]) => ({ value: c, label })),
+                ]}
+              />
             </div>
           </div>
         ) : null}
@@ -266,20 +265,16 @@ function Startup({ server }: { server: ApiServer }) {
               ) : null}
             </div>
             {images.length > (customImage ? 0 : 1) && mayOverwrite && can(server, 'startup.docker-image') ? (
-              <select
-                className="sel"
+              <Select
                 aria-label="Docker image"
                 value={server.image}
                 disabled={setImage.isPending}
-                onChange={(e) => setImage.mutate(e.target.value)}
-              >
-                {customImage ? <option value={server.image}>Custom (current)</option> : null}
-                {images.map(([label, img]) => (
-                  <option key={img} value={img}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => setImage.mutate(v)}
+                options={[
+                  ...(customImage ? [{ value: server.image, label: 'Custom (current)' }] : []),
+                  ...images.map(([label, img]) => ({ value: img, label })),
+                ]}
+              />
             ) : (
               <span className="chip">{images.find(([, img]) => img === server.image)?.[0] ?? 'Custom'}</span>
             )}
@@ -356,19 +351,13 @@ function VarRow({
     );
   } else if (info.options?.includes(value)) {
     control = (
-      <select
-        className="sel"
+      <Select
         aria-label={v.name}
         value={value}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {info.options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
-      </select>
+        onChange={onChange}
+        options={info.options.map((o) => ({ value: o, label: o }))}
+      />
     );
   } else {
     control = (

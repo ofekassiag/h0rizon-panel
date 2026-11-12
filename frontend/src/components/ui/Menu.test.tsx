@@ -26,12 +26,37 @@ describe('Menu', () => {
     await userEvent.click(trigger);
     expect(screen.getByRole('menu', { name: 'Power' })).toBeInTheDocument();
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    await userEvent.keyboard('{ArrowDown}{Enter}');
-    expect(restart).toHaveBeenCalledOnce();
+    // opened with the mouse, Radix focuses the menu itself: the first ArrowDown lands on Start
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    await vi.waitFor(() => expect(restart).toHaveBeenCalledOnce());
     expect(start).not.toHaveBeenCalled();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     await userEvent.click(trigger);
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+});
+
+describe('Menu on touch', () => {
+  it('opens on click (after the finger lifts), so the item under the finger is not selected', async () => {
+    const pick = vi.fn();
+    render(
+      <Menu
+        label="Row"
+        trigger={(p) => (
+          <button type="button" {...p}>
+            Dots
+          </button>
+        )}
+        entries={[{ type: 'item', label: 'Delete', onSelect: pick }]}
+      />,
+    );
+    const user = userEvent.setup();
+    const trigger = screen.getByRole('button', { name: 'Dots' });
+    await user.pointer({ keys: '[TouchA>]', target: trigger });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await user.pointer({ keys: '[/TouchA]', target: trigger });
+    expect(await screen.findByRole('menu', { name: 'Row' })).toBeInTheDocument();
+    expect(pick).not.toHaveBeenCalled();
   });
 });

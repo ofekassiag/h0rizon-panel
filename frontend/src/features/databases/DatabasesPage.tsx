@@ -4,6 +4,7 @@ import { useParams } from 'react-router';
 import { confirmDialog, promptDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { Menu, type MenuEntry } from '@/components/ui/Menu';
+import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { ApiError, api, unwrap } from '@/lib/api/client';
@@ -263,25 +264,21 @@ function CreateClassic({ server, hosts, onDone }: { server: ApiServer; hosts: Ho
             <b>Database host</b>
             <small>Hosts are set up by administrators. Hosts under maintenance can't be picked.</small>
           </div>
-          <select
-            className="sel"
+          <Select
             aria-label="Database host"
             value={host}
-            onChange={(e) => setHost(e.target.value)}
-          >
-            {types.map((t) => (
-              <optgroup key={t} label={TYPE_LABEL[t] ?? t}>
-                {hosts
-                  .filter((h) => h.type === t)
-                  .map((h) => (
-                    <option key={h.uuid} value={h.uuid} disabled={h.maintenance_enabled}>
-                      {h.name}
-                      {h.maintenance_enabled ? ' (under maintenance)' : ''}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
+            onChange={setHost}
+            options={types.map((t) => ({
+              group: TYPE_LABEL[t] ?? t,
+              options: hosts
+                .filter((h) => h.type === t)
+                .map((h) => ({
+                  value: h.uuid,
+                  label: `${h.name}${h.maintenance_enabled ? ' (under maintenance)' : ''}`,
+                  disabled: h.maintenance_enabled,
+                })),
+            }))}
+          />
         </div>
       </div>
       <div className="hdr" style={{ justifyContent: 'flex-end', marginTop: 10 }}>
@@ -720,45 +717,30 @@ function CreateManaged({
               </small>
             ) : null}
           </div>
-          <select
-            className="sel"
+          <Select
             aria-label="Template"
             value={tpl}
-            onChange={(e) => {
-              setTpl(e.target.value);
+            onChange={(v) => {
+              setTpl(v);
               setImage(null);
             }}
-          >
-            {types.map((ty) => (
-              <optgroup key={ty} label={TYPE_LABEL[ty] ?? ty}>
-                {templates
-                  .filter((x) => x.type === ty)
-                  .map((x) => (
-                    <option key={x.uuid} value={x.uuid}>
-                      {x.name}
-                    </option>
-                  ))}
-              </optgroup>
-            ))}
-          </select>
+            options={types.map((ty) => ({
+              group: TYPE_LABEL[ty] ?? ty,
+              options: templates.filter((x) => x.type === ty).map((x) => ({ value: x.uuid, label: x.name })),
+            }))}
+          />
         </div>
         {images.length > 1 ? (
           <div className="lr">
             <div className="grow">
               <b>Docker image</b>
             </div>
-            <select
-              className="sel"
+            <Select
               aria-label="Docker image"
-              value={image ?? images[0]?.[1]}
-              onChange={(e) => setImage(e.target.value)}
-            >
-              {images.map(([label, img]) => (
-                <option key={img} value={img}>
-                  {label}
-                </option>
-              ))}
-            </select>
+              value={image ?? images[0]?.[1] ?? ''}
+              onChange={setImage}
+              options={images.map(([label, img]) => ({ value: img, label }))}
+            />
           </div>
         ) : null}
       </div>

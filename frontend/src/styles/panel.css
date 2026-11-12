@@ -1130,6 +1130,84 @@
     border-top: 1px solid var(--line);
     margin: 5px 2px;
   }
+  /* shadcn/ui (Radix) menus and selects: rows are divs with data-highlighted / data-disabled */
+  .pop [role="menuitem"],
+  .pop [role="option"] {
+    cursor: default;
+    outline: none;
+    user-select: none;
+  }
+  .pop .r[data-highlighted] {
+    background: var(--w1);
+  }
+  .pop .r[data-disabled] {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+  .pop .sep {
+    height: 1px;
+    background: var(--line);
+    margin: 5px 2px;
+  }
+  .pop.selp {
+    width: auto;
+    min-width: max(var(--radix-select-trigger-width), 180px);
+    max-width: min(420px, calc(100vw - 16px));
+    max-height: min(360px, var(--radix-select-content-available-height));
+    overflow-y: auto;
+  }
+  .pop.selp .r > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sel.dd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    text-align: left;
+  }
+  /* a dropdown in a labelled form field is a full-width 40px field like the inputs (DS rule 12) */
+  .f > .sel.dd {
+    display: flex;
+    width: 100%;
+    min-height: 40px;
+    padding: 7px 12px;
+  }
+  .sel.dd .sv {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .sel.dd[data-placeholder] .sv {
+    color: var(--mute);
+  }
+  .sel.dd .chv {
+    display: flex;
+    color: var(--mute);
+    flex: none;
+  }
+  .sel.dd:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+  .cb[data-state="checked"] {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .cb[data-state="checked"]::after {
+    content: "";
+    width: 4px;
+    height: 8px;
+    border: solid #fff;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+  .swb label {
+    cursor: pointer;
+  }
   .scrim {
     position: fixed;
     inset: 0;
@@ -1448,6 +1526,13 @@
   .pop .r {
     height: 48px;
     font-size: 15px;
+  }
+  /* Radix positions menus with a transformed wrapper: pin the wrapper itself for the bottom sheet */
+  [data-radix-popper-content-wrapper]:has(> .pop.sheet) {
+    position: fixed !important;
+    inset: auto 8px 8px 8px !important;
+    transform: none !important;
+    min-width: 0 !important;
   }
   .pop.sheet {
     position: fixed !important;
@@ -2070,6 +2155,11 @@ a.fn:focus-visible {
  * system Highlight pair. Checked with Playwright `forcedColors: 'active'` (tools/visual).
  */
 @media (forced-colors: active) {
+  .pop .r[data-highlighted] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
   .pbtn,
   .seg button,
   .spill,
@@ -2113,13 +2203,15 @@ a.fn:focus-visible {
     background: HighlightText;
   }
   .cb.on,
+  .cb[data-state="checked"],
   .rad.on,
   .bar i {
     forced-color-adjust: none;
     background: Highlight;
     border-color: Highlight;
   }
-  .cb.on::after {
+  .cb.on::after,
+  .cb[data-state="checked"]::after {
     border-color: HighlightText;
   }
   .pbtn:disabled,

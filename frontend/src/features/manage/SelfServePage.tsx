@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { confirmDialog, promptDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
+import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { ApiError, api, unwrap } from '@/lib/api/client';
@@ -166,19 +167,15 @@ function ConfigForm({ initial }: { initial: SelfServeConfig }) {
             <b>Node</b>
             <small>Where new servers run. It needs free ports in the range below.</small>
           </div>
-          <select
-            className="sel"
+          <Select
             aria-label="Node"
             value={c.node_uuid ?? ''}
-            onChange={(e) => set('node_uuid', e.target.value || null)}
-          >
-            <option value="">Choose…</option>
-            {(nodes.data ?? []).map((n) => (
-              <option key={n.uuid} value={n.uuid}>
-                {n.name}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => set('node_uuid', v || null)}
+            options={[
+              { value: '', label: 'Choose…' },
+              ...(nodes.data ?? []).map((n) => ({ value: n.uuid, label: n.name })),
+            ]}
+          />
         </div>
         <div className="lr">
           <div className="grow">
@@ -188,19 +185,15 @@ function ConfigForm({ initial }: { initial: SelfServeConfig }) {
               {!h0egg && eggs.data ? ' It isn’t imported yet (deploy/eggs/README.md).' : ''}
             </small>
           </div>
-          <select
-            className="sel"
+          <Select
             aria-label="Egg"
             value={c.egg_uuid ?? ''}
-            onChange={(e) => set('egg_uuid', e.target.value || null)}
-          >
-            <option value="">Choose…</option>
-            {(eggs.data ?? []).map((e) => (
-              <option key={e.uuid} value={e.uuid}>
-                {e.nest} / {e.name}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => set('egg_uuid', v || null)}
+            options={[
+              { value: '', label: 'Choose…' },
+              ...(eggs.data ?? []).map((e) => ({ value: e.uuid, label: `${e.nest} / ${e.name}` })),
+            ]}
+          />
         </div>
         {RULES.map(([k, label, min, max]) => (
           <div className="lr" key={k}>

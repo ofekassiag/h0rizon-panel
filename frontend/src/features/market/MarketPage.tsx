@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { ServerAddons } from '@/features/addons/AddonsPage';
@@ -69,21 +70,16 @@ export function MarketPage() {
             Modrinth's checksum.
           </p>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, whiteSpace: 'nowrap' }}>
           <span className="cap">Install into</span>
-          <select
+          <Select
             className="inp"
             aria-label="Install into"
             value={sel.uuid}
-            onChange={(e) => pick(e.target.value)}
-          >
-            {usable.map((s) => (
-              <option key={s.uuid} value={s.uuid}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={pick}
+            options={usable.map((s) => ({ value: s.uuid, label: s.name }))}
+          />
+        </div>
       </div>
       <ServerAddons key={sel.uuid} id={sel.uuid} embedded />
     </>

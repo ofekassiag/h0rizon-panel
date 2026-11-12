@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { pickOption } from '@/test/select';
 import { DialogHost, formDialog } from './Dialog';
 
 describe('formDialog', () => {
@@ -23,7 +24,7 @@ describe('formDialog', () => {
       });
     });
     await userEvent.type(screen.getByLabelText('Archive name'), 'world');
-    await userEvent.selectOptions(screen.getByLabelText('Format'), 'zip');
+    await pickOption(userEvent.setup(), screen.getByRole('combobox', { name: 'Format' }), '.zip');
     expect(screen.getByText('Creates world.zip')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'OK' }));
     await expect(p).resolves.toEqual({ value: 'world', checked: false, choice: 'zip' });
