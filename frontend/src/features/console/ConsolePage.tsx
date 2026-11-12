@@ -4,7 +4,6 @@ import { Link, useParams } from 'react-router';
 import { Icon } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
-import { Sparkline } from '@/components/ui/Sparkline';
 import { ErrorState } from '@/components/ui/States';
 import { describeStatus, StatusChip } from '@/components/ui/Status';
 import { fileApi } from '@/features/files/api';
@@ -17,15 +16,24 @@ import { useMinecraftStatus } from '@/lib/api/h0rizon';
 import { usePublicSettings, useResources, useServer } from '@/lib/api/queries';
 import type { ApiServer } from '@/lib/api/types';
 import { classify, countLevels, LEVELS, type LogLevel } from '@/lib/console/levels';
-import { bytes, mib, percent } from '@/lib/format';
 import type { PastedLog } from '@/lib/mclogs';
 import { completeCommand, isMinecraftEgg } from '@/lib/minecraft/commands';
 import { can } from '@/lib/permissions';
-import { maskAddress, redactLine, useRedact } from '@/lib/redact';
+import { redactLine, useRedact } from '@/lib/redact';
 import type { SocketState } from '@/lib/ws/ServerSocket';
 import { toast, toastError } from '@/stores/toast';
 import { ShareLogDialog } from './LogShare';
-import { BootCard, InstanceCard, PlayersCard, ServerCard, UsageCard } from './Overview';
+import {
+  BootCard,
+  DetailsSection,
+  LimitsSection,
+  PlayersSection,
+  ServerHeader,
+  SoftwareSection,
+  StatStrip,
+  UsageCard,
+  useSoftware,
+} from './Overview';
 
 const HISTORY_MAX = 50;
 
@@ -950,8 +958,8 @@ export function ConsolePage() {
   const wsPower = useConsole((s) => s.power);
   const runningNow = (wsPower ?? res.data?.state) === 'running';
   const [showCmds, setShowCmds] = useState(false);
-  const redactOn = useRedact((x) => x.on);
   const mc = useMinecraftStatus(id, runningNow && !!server.data && can(server.data, 'control.read-console'));
+  const software = useSoftware(server.data, mc.data);
 
   if (server.isPending)
     return (
@@ -966,10 +974,6 @@ export function ConsolePage() {
   const s = server.data;
   const r = wsStats ?? res.data;
   const state = wsPower ?? r?.state;
-  const info = describeStatus(s, state);
-  const redact = redactOn;
-  const memLimit = r?.memory_limit_bytes || s.limits.memory * 1024 * 1024;
-  const diskLimit = s.limits.disk * 1024 * 1024;
 
   if (s.is_suspended)
     return (
@@ -980,18 +984,15 @@ export function ConsolePage() {
     );
 
   return (
-    <>
-      <div className="hdr">
-        <div className="grow" style={{ minWidth: 0 }}>
-          <h2>{s.name}</h2>
-          <p className="mute">
-            {s.description || `${s.egg.name} on ${s.node_name}`} · <ConnBadge />
-          </p>
-        </div>
-        <StatusChip info={info} />
-      </div>
+    <div className="consolepg">
+      <ServerHeader
+        server={s}
+        state={state}
+        software={software}
+        connBadge={<ConnBadge />}
+        actions={<PowerButtons server={s} state={state} />}
+      />
       <div className="hdr ctools">
-        <PowerButtons server={s} state={state} />
         <span className="grow" />
         {can(s, 'activity.read') ? (
           <button
@@ -1024,95 +1025,34 @@ export function ConsolePage() {
       <EulaPrompt server={s} state={state} />
       <JavaPrompt server={s} state={state} />
       <BootCard state={state} />
-      <div className="ovgrid">
-        <ServerCard server={s} state={state} uptimeMs={r?.uptime ?? null} mc={mc.data} />
-        <InstanceCard server={s} />
-        <PlayersCard server={s} state={state} mc={mc.data} mcAvailable={mc.data !== null} />
+      <StatStrip server={s} r={r} state={state} samples={samples} mc={mc.data} />
+      <div className="ovmain">
+        <div className="ovleft">
+          {can(s, 'control.read-console') ? (
+            <section className="card ovc ovconsole" aria-label="Console">
+              <Terminal />
+              <Composer
+                serverId={id}
+                eggUuid={s.egg.uuid}
+                eggName={s.egg.name}
+                allowed={can(s, 'control.console')}
+              />
+            </section>
+          ) : (
+            <div className="card ck2 wn">
+              <Icon name="lock" />
+              <span>You don't have permission to view this server's console.</span>
+            </div>
+          )}
+          <UsageCard server={s} />
+        </div>
+        <aside className="ovside" aria-label="Server overview">
+          <SoftwareSection server={s} software={software} />
+          <PlayersSection server={s} state={state} mc={mc.data} mcAvailable={mc.data !== null} />
+          <DetailsSection server={s} state={state} mc={mc.data} />
+          <LimitsSection server={s} />
+        </aside>
       </div>
-      <div className="stats">
-        <div className="card stat">
-          <small>CPU</small>
-          <b>{r ? `${r.cpu_absolute.toFixed(1)}%` : '—'}</b>
-          <Sparkline values={samples.map((x) => x.cpu)} max={s.limits.cpu || 100} />
-          <div className="bar">
-            <i style={{ width: `${r ? percent(r.cpu_absolute, s.limits.cpu || 100) : 0}%` }} />
-          </div>
-        </div>
-        <div className="card stat">
-          <small>Memory</small>
-          <b>{r ? `${bytes(r.memory_bytes)} / ${bytes(memLimit, 0)}` : '—'}</b>
-          <Sparkline values={samples.map((x) => x.mem)} max={memLimit} />
-          <div className="bar">
-            <i style={{ width: `${r ? percent(r.memory_bytes, memLimit) : 0}%` }} />
-          </div>
-        </div>
-        <div className="card stat">
-          <small>Disk</small>
-          <b>{r ? `${bytes(r.disk_bytes)}${diskLimit ? ` / ${bytes(diskLimit, 0)}` : ''}` : '—'}</b>
-          <div className="bar">
-            <i style={{ width: `${r && diskLimit ? percent(r.disk_bytes, diskLimit) : 0}%` }} />
-          </div>
-        </div>
-        <div className="card stat">
-          <small>Network ↓ / ↑</small>
-          <b>{r ? `${bytes(r.network.rx_bytes, 0)} / ${bytes(r.network.tx_bytes, 0)}` : '—'}</b>
-        </div>
-      </div>
-      {can(s, 'control.read-console') ? (
-        <section className="card ovc ovconsole" aria-label="Console">
-          <Terminal />
-          <Composer
-            serverId={id}
-            eggUuid={s.egg.uuid}
-            eggName={s.egg.name}
-            allowed={can(s, 'control.console')}
-          />
-        </section>
-      ) : (
-        <div className="card ck2 wn">
-          <Icon name="lock" />
-          <span>You don't have permission to view this server's console.</span>
-        </div>
-      )}
-      <UsageCard server={s} />
-      <div className="cols">
-        <div className="card ovc">
-          <h3>Limits</h3>
-          <div className="det" style={{ padding: 0 }}>
-            <span>Memory</span>
-            <span>{mib(s.limits.memory)}</span>
-            <span>Disk</span>
-            <span>{mib(s.limits.disk)}</span>
-            <span>CPU</span>
-            <span>{s.limits.cpu ? `${s.limits.cpu}%` : 'Unlimited'}</span>
-            <span>Backups</span>
-            <span>{s.feature_limits.backups}</span>
-            <span>Databases</span>
-            <span>{s.feature_limits.databases}</span>
-          </div>
-        </div>
-        <div className="card ovc">
-          <h3>Connection</h3>
-          <div className="det" style={{ padding: 0 }}>
-            {mc.data?.reachable && state === 'running' ? (
-              <>
-                <span>MOTD</span>
-                <span>{mc.data.motd || '—'}</span>
-                <span>Status check</span>
-                <span title="Status check round trip from the panel (not your in-game ping)">
-                  {mc.data.latency_ms != null ? `answered in ${mc.data.latency_ms} ms` : '—'}
-                </span>
-              </>
-            ) : null}
-            <span>SFTP</span>
-            <span className="mono">
-              {redact ? maskAddress(s.sftp_host) : s.sftp_host}:{s.sftp_port}
-            </span>
-            <span>Image</span>
-            <span className="mono">{s.image}</span>
-          </div>
-        </div>
-      </div>
-    </>
+    </div>
   );
 }

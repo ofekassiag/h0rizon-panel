@@ -51,7 +51,7 @@ const LOG = [
   '[12:04:30 INFO]: <Alex_02> hi!',
 ];
 const b = await chromium.launch();
-async function open(url, { w = 1440, h = 900, theme = 'dark' } = {}) {
+async function open(url, { w = 2000, h = 1000, theme = 'dark' } = {}) {
   const ctx = await b.newContext({ viewport: { width: w, height: h } });
   await ctx.addInitScript((t) => { try { localStorage.setItem('h0.theme', t); } catch {} }, theme);
   const p = await ctx.newPage();
@@ -90,7 +90,7 @@ async function open(url, { w = 1440, h = 900, theme = 'dark' } = {}) {
 }
 for (const theme of ['dark', 'light']) {
   let p = await open('/servers/srv', { theme });
-  await p.setViewportSize({ width: 1440, height: 2300 }); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/c-${theme}-page.png` }); await p.setViewportSize({ width: 1440, height: 900 }); await p.getByRole('region', { name: 'Resource usage' }).scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.getByRole('region', { name: 'Resource usage' }).hover({ position: { x: 700, y: 200 } }).catch(() => {}); await p.waitForTimeout(200); await p.getByRole('region', { name: 'Resource usage' }).screenshot({ path: `${out}/c-${theme}-chart.png` });
+  await p.screenshot({ path: `${out}/c-${theme}-page.png` }); await p.setViewportSize({ width: 2000, height: 1800 }); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/c-${theme}-tall.png` }); await p.setViewportSize({ width: 2000, height: 1000 }); await p.getByRole('region', { name: 'Resource usage' }).scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.getByRole('region', { name: 'Resource usage' }).hover({ position: { x: 700, y: 200 } }).catch(() => {}); await p.waitForTimeout(200); await p.getByRole('region', { name: 'Resource usage' }).screenshot({ path: `${out}/c-${theme}-chart.png` });
   await p.getByRole('radio', { name: /^Errors/ }).click().catch((e) => console.log('errors', e.message.slice(0, 100)));
   await p.waitForTimeout(200);
   await p.locator('.ovconsole').screenshot({ path: `${out}/c-${theme}-errors.png` }).catch(() => {});
@@ -103,5 +103,11 @@ for (const theme of ['dark', 'light']) {
 }
 const p = await open('/servers/srv', { w: 390, h: 844 });
 await p.setViewportSize({ width: 390, height: 3200 }); await p.waitForTimeout(400); await p.screenshot({ path: `${out}/c-mobile.png` });
+for (const u of ['/', '/servers/srv/files', '/servers/srv/settings', '/servers/srv/players']) {
+  const q = await open(u, { w: 2000, h: 1000 });
+  await q.screenshot({ path: `${out}/w-${u.replace(/\W+/g, '_')}.png` });
+}
+const t = await open('/servers/srv', { w: 1100, h: 900 });
+await t.screenshot({ path: `${out}/c-1100.png` });
 await b.close();
 console.log('done');

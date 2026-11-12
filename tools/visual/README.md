@@ -36,7 +36,8 @@
 - `node failures.mjs` → 29 pages with the API failing (account and server load; everything else answers 500, 403 or
   an unexpected JSON shape; `MODES=hang` never answers). Flags route-crash screens, blank main areas and uncaught
   errors. 2026-11-11: found Files crashing on an unexpected reply (fixed); now 0 of 84.
-- `node console.mjs <outdir>` → the console overview in both themes and at phone width, the Errors filter, the Share
+- `node console.mjs <outdir>` → the console overview at 2000, 1100 and 390 px in both themes, plus Dashboard, Files,
+  Settings and Players at 2000 px (wide layout), the Errors filter, the Share
   dialog and its result. Uses `page.routeWebSocket` for a fake Wings socket (Paper boot log) and mocks api.mclo.gs, so
   nothing is uploaded.
 - `node shadcn.mjs <outdir>` → the shadcn/ui widgets in both themes: a row menu as the phone bottom sheet, an open

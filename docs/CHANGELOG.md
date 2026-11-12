@@ -5,6 +5,16 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-12
 
+### Changed: console page v2 and wider pages
+- **Pages use the screen**: content goes up to 1400 px (was 980 px); the console page uses the full width.
+- **Console page layout**: an app-style header (server icon from `server-icon.png`, software and version, address,
+  power), a six-tile stat strip, the console at full height beside a column of grouped lists (Software or Active
+  instance, Players, Server, Limits), and the resource chart under the console.
+- **Real software detection**: from the instance, the boot log, the status ping, the jar name, then the egg, so a
+  Paper egg running a Fabric jar shows Fabric. The card shows the jar, Minecraft version, loader/build and Java.
+- **Minecraft skin heads** for players on the console and the Players page (mc-heads.net, initials as fallback).
+- Deploy 20261112-211436, 537 tests; real-browser check at 2000, 1100 and 390 px (`tools/visual/console.mjs`).
+
 ### New: console page as a server overview
 - **Overview cards** above the console: Server (status, players, address with copy, version, uptime, node), Active
   instance or Software (jar, Java, image) and Players (who's online). A **Starting server** card shows boot progress

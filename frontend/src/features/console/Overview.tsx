@@ -1,18 +1,22 @@
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { AreaChart } from '@/components/ui/AreaChart';
 import { Icon } from '@/components/ui/Icon';
+import { PlayerHead } from '@/components/ui/PlayerHead';
+import { Sparkline } from '@/components/ui/Sparkline';
 import { describeStatus, StatusChip } from '@/components/ui/Status';
 import { address } from '@/features/dashboard/ServerCard';
-import { useActiveInstanceMeta, useGameRoot } from '@/features/instances/gameRoot';
-import { softwareLabel } from '@/features/instances/model';
+import { at, type GameRoot, useActiveInstanceMeta, useGameRoot } from '@/features/instances/gameRoot';
 import { useConsole } from '@/features/servers/socket';
+import { parseAnsi } from '@/lib/ansi';
 import { api, unwrap } from '@/lib/api/client';
 import type { MinecraftStatus } from '@/lib/api/h0rizon';
-import type { ApiServer, PowerState } from '@/lib/api/types';
+import type { ApiServer, PowerState, ResourceUsage } from '@/lib/api/types';
 import { bootProgress } from '@/lib/console/startup';
-import { bytes, uptime } from '@/lib/format';
+import { bytes, mib, percent, uptime } from '@/lib/format';
+import { tileColor } from '@/lib/hue';
+import { type Detected, detectSoftware, EVIDENCE_LABEL, SOFTWARE_KIND } from '@/lib/minecraft/software';
 import { can } from '@/lib/permissions';
 import { maskAddress, useRedact } from '@/lib/redact';
 import { toast } from '@/stores/toast';
@@ -21,103 +25,62 @@ import { type Limit, type Point, summarise } from './HistoryPage';
 const copy = (text: string, what: string) =>
   navigator.clipboard?.writeText(text).then(() => toast(`${what} copied`));
 
-/** Two-letter tile for a name (no third-party head/icon services: player names stay in the panel). */
-function Mono({ name, big = false }: { name: string; big?: boolean }) {
-  const initials =
-    name
-      .replace(/[^A-Za-z0-9]/g, '')
-      .slice(0, 2)
-      .toUpperCase() || '?';
-  return (
-    <span className={big ? 'ovmono big' : 'ovmono'} aria-hidden>
-      {initials}
-    </span>
-  );
-}
+/* ---------- building blocks (reference: grouped "About" lists, Shockbyte instance tiles) ---------- */
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="ovrow">
-      <span className="mute">{label}</span>
-      <span className="ovval">{children}</span>
-    </div>
-  );
-}
-
-/* ---------- Server ---------- */
-
-export function ServerCard({
-  server: s,
-  state,
-  uptimeMs,
-  mc,
+/** A titled group: bold heading outside, a card of label/value rows inside. */
+export function Section({
+  title,
+  action,
+  children,
+  className,
 }: {
-  server: ApiServer;
-  state: PowerState | null | undefined;
-  uptimeMs: number | null;
-  mc: MinecraftStatus | null | undefined;
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
 }) {
-  const redact = useRedact((x) => x.on);
-  const addr = address(s);
-  const live = state === 'running' && mc?.reachable;
   return (
-    <section className="card ovc" aria-label="Server">
-      <div className="ovh">
-        <h3 className="grow">Server</h3>
+    <section className={`ovsec${className ? ` ${className}` : ''}`} aria-label={title}>
+      <div className="ovsech">
+        <h3>{title}</h3>
+        {action}
       </div>
-      <div className="ovhero">
-        <Mono name={s.name} big />
-        <div className="grow" style={{ minWidth: 0 }}>
-          <b className="ell">{s.name}</b>
-          <StatusChip info={describeStatus(s, state)} />
-        </div>
-      </div>
-      <Row label="Players">
-        {live
-          ? `${mc?.players_online ?? 0} / ${mc?.players_max ?? 0} online`
-          : state === 'running'
-            ? '—'
-            : 'Offline'}
-      </Row>
-      <Row label="Address">
-        {addr ? (
-          <>
-            <span className="mono">{redact ? maskAddress(addr) : addr}</span>
-            <button
-              type="button"
-              className="ib"
-              aria-label="Copy address"
-              title="Copy address"
-              onClick={() => copy(addr, 'Address')}
-            >
-              <Icon name="copy" size={14} />
-            </button>
-          </>
-        ) : (
-          <span className="mute">No allocation</span>
-        )}
-      </Row>
-      <Row label="Version">{live && mc?.version ? mc.version : '—'}</Row>
-      <Row label="Uptime">{uptimeMs && uptimeMs > 0 ? uptime(uptimeMs) : '—'}</Row>
-      <Row label="Node">{s.node_name}</Row>
+      <div className="card ovlist">{children}</div>
     </section>
   );
 }
 
-/* ---------- Active instance / software ---------- */
+export function Item({
+  label,
+  children,
+  mono = false,
+}: {
+  label: string;
+  children: ReactNode;
+  mono?: boolean;
+}) {
+  return (
+    <div className="ovli">
+      <span className="mute">{label}</span>
+      <span className={mono ? 'mono ovv' : 'ovv'}>{children}</span>
+    </div>
+  );
+}
+
+/* ---------- data ---------- */
 
 type Variable = { env_variable: string; value: string; default_value?: string | null };
 
-function useStartupVariables(server: ApiServer) {
+function useStartupVariables(server: ApiServer | undefined) {
   return useQuery({
-    queryKey: ['server', server.uuid, 'startup', 'variables'],
+    queryKey: ['server', server?.uuid ?? '', 'startup', 'variables'],
     queryFn: () =>
       unwrap(
         api.GET('/api/client/servers/{server}/startup/variables', {
-          params: { path: { server: server.uuid } },
+          params: { path: { server: server?.uuid ?? '' } },
         }),
       ).then((d) => d.variables as Variable[]),
-    enabled: can(server, 'startup.read'),
+    enabled: !!server && can(server, 'startup.read'),
     staleTime: 60_000,
     retry: false,
   });
@@ -135,83 +98,287 @@ export function jarName(
   return m?.[2] ?? null;
 }
 
-export function InstanceCard({ server: s }: { server: ApiServer }) {
+export interface SoftwareInfo {
+  detected: Detected;
+  jar: string | null;
+  game: GameRoot;
+  instanceName: string | null;
+  java: string;
+}
+
+/** Software, versions, jar, instance and Java for the overview, from the strongest evidence available. */
+export function useSoftware(s: ApiServer | undefined, mc: MinecraftStatus | null | undefined): SoftwareInfo {
   const game = useGameRoot(s);
   const meta = useActiveInstanceMeta(s, game);
   const vars = useStartupVariables(s);
-  const images = Object.entries(s.egg.docker_images ?? {}) as [string, string][];
-  const imageLabel = images.find(([, img]) => img === s.image)?.[0] ?? 'Custom image';
-  const jar = jarName(vars.data, s.startup);
+  const lines = useConsole((x) => x.lines);
+  // boot lines are near the start of a run: the first 400 held lines are enough and keep this cheap
+  const head = useMemo(
+    () =>
+      lines.slice(0, 400).map((l) =>
+        parseAnsi(l.text)
+          .map((x) => x.text)
+          .join(''),
+      ),
+    [lines],
+  );
+  const jar = jarName(vars.data, s?.startup);
+  const images = Object.entries(s?.egg.docker_images ?? {}) as [string, string][];
+  const imageLabel = images.find(([, img]) => img === s?.image)?.[0] ?? null;
+  const detected = detectSoftware({
+    instance: meta.data
+      ? { software: meta.data.software, version: meta.data.version, build: meta.data.build }
+      : null,
+    consoleLines: head,
+    pingVersion: mc?.reachable ? mc.version : null,
+    jar: game.multi ? null : jar,
+    eggName: s?.egg.name,
+  });
+  const javaFromImage = /java[_:-]?(\d+)/i.exec(s?.image ?? '')?.[1];
+  return {
+    detected,
+    jar: game.multi ? null : jar,
+    game,
+    instanceName: game.multi ? (meta.data?.name ?? game.instance) : null,
+    java: meta.data?.java
+      ? `Java ${meta.data.java}`
+      : (imageLabel ?? (javaFromImage ? `Java ${javaFromImage}` : 'Custom image')),
+  };
+}
 
-  if (game.multi) {
-    const m = meta.data;
-    return (
-      <section className="card ovc" aria-label="Active instance">
-        <div className="ovh">
-          <h3 className="grow">Active instance</h3>
-          <Link to={`/servers/${s.uuid}/instances`}>View all</Link>
-        </div>
-        {game.instance ? (
-          <div className="ovtile">
-            <Icon name="box" size={20} />
-            <div className="grow" style={{ minWidth: 0 }}>
-              <b className="ell">{m?.name ?? game.instance}</b>
-              <small className="mute">
-                {m ? `${softwareLabel(m.software)} ${m.version}` : 'Details unavailable'}
-                {m?.build ? ` · build ${m.build}` : ''}
-              </small>
-            </div>
-          </div>
-        ) : (
-          <div className="ovtile">
-            <Icon name="box" size={20} />
-            <span className="mute">No instance is active yet.</span>
-          </div>
-        )}
-        <Row label="Java">{m?.java ? `Java ${m.java}` : imageLabel}</Row>
-        <Row label="Folder">
-          <span className="mono">{game.root ?? '—'}</span>
-        </Row>
-        <Row label="Egg">{s.egg.name}</Row>
-      </section>
-    );
-  }
+/** Minecraft's own `server-icon.png` (64×64), shared cache with Properties; a data: URL (CSP: no blob: images). */
+function useServerIcon(s: ApiServer, root: string | null) {
+  const enabled = !!root && can(s, 'files.read-content') && !s.is_suspended;
+  const icon = useQuery({
+    queryKey: ['server', s.uuid, 'files', 'server-icon', root ?? '/'],
+    queryFn: async () => {
+      const r = await api.GET('/api/client/servers/{server}/files/contents', {
+        params: { path: { server: s.uuid }, query: { file: at(root ?? '/', '/server-icon.png') } },
+        parseAs: 'blob',
+      });
+      const b = r.data as Blob | undefined;
+      if (!r.response.ok || !b || typeof b.size !== 'number' || b.size < 8) return null;
+      // only a real PNG (signature 89 50 4E 47) becomes the header icon
+      const sig = new Uint8Array(await b.slice(0, 4).arrayBuffer());
+      return sig[0] === 0x89 && sig[1] === 0x50 && sig[2] === 0x4e && sig[3] === 0x47 ? b : null;
+    },
+    enabled,
+    retry: false,
+    staleTime: 300_000,
+  });
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!icon.data || typeof FileReader === 'undefined') return setUrl(null);
+    let live = true;
+    const r = new FileReader();
+    r.onload = () => {
+      if (live && typeof r.result === 'string' && r.result.startsWith('data:image/')) setUrl(r.result);
+    };
+    r.readAsDataURL(new Blob([icon.data], { type: 'image/png' }));
+    return () => {
+      live = false;
+    };
+  }, [icon.data]);
+  return url;
+}
+
+/* ---------- header ---------- */
+
+export function ServerHeader({
+  server: s,
+  state,
+  software,
+  connBadge,
+  actions,
+}: {
+  server: ApiServer;
+  state: PowerState | null | undefined;
+  software: SoftwareInfo;
+  connBadge: ReactNode;
+  actions: ReactNode;
+}) {
+  const redact = useRedact((x) => x.on);
+  const iconUrl = useServerIcon(s, software.game.root);
+  const [broken, setBroken] = useState<string | null>(null);
+  const icon = iconUrl && iconUrl !== broken ? iconUrl : null;
+  const addr = address(s);
+  const d = software.detected;
   return (
-    <section className="card ovc" aria-label="Software">
-      <div className="ovh">
-        <h3 className="grow">Software</h3>
-        {can(s, 'startup.read') ? <Link to={`/servers/${s.uuid}/startup`}>Startup</Link> : null}
-      </div>
-      <div className="ovtile">
-        <Icon name="box" size={20} />
-        <div className="grow" style={{ minWidth: 0 }}>
-          <b className="ell">{s.egg.name}</b>
-          <small className="mute">Single setup · instances need the H0rizon egg</small>
-        </div>
-      </div>
-      <Row label="Jar">
-        <span className="mono">{jar ?? '—'}</span>
-      </Row>
-      <Row label="Java">{imageLabel}</Row>
-      <Row label="Image">
-        <span className="mono ell" title={s.image}>
-          {s.image}
+    <header className="ovhead">
+      {icon ? (
+        <img className="ovicon" src={icon} alt="" width={64} height={64} onError={() => setBroken(icon)} />
+      ) : (
+        <span className="ovicon" style={{ background: tileColor(s.name) }} aria-hidden>
+          {s.name
+            .replace(/[^A-Za-z0-9]/g, '')
+            .slice(0, 2)
+            .toUpperCase() || '?'}
         </span>
-      </Row>
-    </section>
+      )}
+      <div className="ovtitle">
+        <h2>{s.name}</h2>
+        <p className="mute">
+          {d.name}
+          {d.mc ? ` ${d.mc}` : ''} · {s.node_name} · {connBadge}
+        </p>
+        {s.description ? <p className="mute ovdesc">{s.description}</p> : null}
+      </div>
+      <div className="ovacts">
+        <StatusChip info={describeStatus(s, state)} />
+        {addr ? (
+          <button
+            type="button"
+            className="pbtn ol ovaddr"
+            title="Copy the address players join with"
+            onClick={() => copy(addr, 'Address')}
+          >
+            <Icon name="copy" size={14} />
+            <span className="mono">{redact ? maskAddress(addr) : addr}</span>
+          </button>
+        ) : null}
+        {actions}
+      </div>
+    </header>
   );
 }
 
-/* ---------- Players ---------- */
+/* ---------- live stat strip ---------- */
 
-export function PlayersCard({
+export function StatStrip({
+  server: s,
+  r,
+  state,
+  samples,
+  mc,
+}: {
+  server: ApiServer;
+  r: ResourceUsage | null | undefined;
+  state: PowerState | null | undefined;
+  samples: { cpu: number; mem: number }[];
+  mc: MinecraftStatus | null | undefined;
+}) {
+  const memLimit = r?.memory_limit_bytes || s.limits.memory * 1024 * 1024;
+  const diskLimit = s.limits.disk * 1024 * 1024;
+  const online = state === 'running' && mc?.reachable;
+  return (
+    <div className="ovstats">
+      <div className="card ovstat">
+        <small>Players</small>
+        <b>{online ? `${mc?.players_online ?? 0} / ${mc?.players_max ?? 0}` : '—'}</b>
+        <div className="bar">
+          <i
+            style={{
+              width: `${online ? percent(mc?.players_online ?? 0, mc?.players_max ?? 0) : 0}%`,
+            }}
+          />
+        </div>
+      </div>
+      <div className="card ovstat">
+        <small>CPU</small>
+        <b>{r ? `${r.cpu_absolute.toFixed(1)}%` : '—'}</b>
+        <Sparkline values={samples.map((x) => x.cpu)} max={s.limits.cpu || 100} />
+        <div className="bar">
+          <i style={{ width: `${r ? percent(r.cpu_absolute, s.limits.cpu || 100) : 0}%` }} />
+        </div>
+      </div>
+      <div className="card ovstat">
+        <small>Memory</small>
+        <b>{r ? `${bytes(r.memory_bytes)} / ${bytes(memLimit, 0)}` : '—'}</b>
+        <Sparkline values={samples.map((x) => x.mem)} max={memLimit} />
+        <div className="bar">
+          <i style={{ width: `${r ? percent(r.memory_bytes, memLimit) : 0}%` }} />
+        </div>
+      </div>
+      <div className="card ovstat">
+        <small>Disk</small>
+        <b>{r ? `${bytes(r.disk_bytes)}${diskLimit ? ` / ${bytes(diskLimit, 0)}` : ''}` : '—'}</b>
+        <div className="bar">
+          <i style={{ width: `${r && diskLimit ? percent(r.disk_bytes, diskLimit) : 0}%` }} />
+        </div>
+      </div>
+      <div className="card ovstat">
+        <small>Network ↓ / ↑</small>
+        <b>{r ? `${bytes(r.network.rx_bytes, 0)} / ${bytes(r.network.tx_bytes, 0)}` : '—'}</b>
+      </div>
+      <div className="card ovstat">
+        <small>Uptime</small>
+        <b>
+          {state === 'running' && r && r.uptime > 0
+            ? uptime(r.uptime)
+            : state === 'running'
+              ? '—'
+              : 'Offline'}
+        </b>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- side sections ---------- */
+
+const KIND_LABEL = {
+  plugins: 'Plugin server',
+  mods: 'Modded server',
+  proxy: 'Proxy',
+  vanilla: 'Vanilla server',
+  hybrid: 'Mods + plugins',
+} as const;
+
+export function SoftwareSection({ server: s, software }: { server: ApiServer; software: SoftwareInfo }) {
+  const d = software.detected;
+  const kind = d.id ? SOFTWARE_KIND[d.id] : null;
+  const multi = software.game.multi;
+  return (
+    <Section
+      title={multi ? 'Active instance' : 'Software'}
+      action={
+        multi ? (
+          <Link to={`/servers/${s.uuid}/instances`}>View all</Link>
+        ) : can(s, 'startup.read') ? (
+          <Link to={`/servers/${s.uuid}/startup`}>Startup</Link>
+        ) : null
+      }
+    >
+      <div className="ovsw">
+        <span className="ovswicon" style={{ background: tileColor(d.name) }} aria-hidden>
+          {d.name.slice(0, 1).toUpperCase()}
+        </span>
+        <div className="grow" style={{ minWidth: 0 }}>
+          <b className="ell">{multi ? (software.instanceName ?? 'No active instance') : d.name}</b>
+          <small className="mute ell">
+            {multi ? `${d.name} ` : ''}
+            {d.mc ? `Minecraft ${d.mc}` : 'Version unknown'}
+            {d.build ? ` · ${d.build}` : ''}
+          </small>
+        </div>
+        {kind ? <span className="chip">{KIND_LABEL[kind]}</span> : null}
+      </div>
+      {!multi ? (
+        <Item label="Jar" mono>
+          {software.jar ?? '—'}
+        </Item>
+      ) : (
+        <Item label="Folder" mono>
+          {software.game.root ?? '—'}
+        </Item>
+      )}
+      <Item label="Java">{software.java}</Item>
+      <Item label="Egg">{s.egg.name}</Item>
+      <Item label="Detected">
+        <span className="mute">{EVIDENCE_LABEL[d.from]}</span>
+      </Item>
+    </Section>
+  );
+}
+
+export function PlayersSection({
   server: s,
   state,
   mc,
   mcAvailable,
 }: {
   server: ApiServer;
-  state: string | null | undefined;
+  state: PowerState | null | undefined;
   mc: MinecraftStatus | null | undefined;
   mcAvailable: boolean;
 }) {
@@ -219,49 +386,91 @@ export function PlayersCard({
   const names = mc?.sample ?? [];
   const extra = Math.max(0, (mc?.players_online ?? 0) - names.length);
   return (
-    <section className="card ovc" aria-label="Players">
-      <div className="ovh">
-        <h3 className="grow">Players</h3>
-        {can(s, 'files.read') ? <Link to={`/servers/${s.uuid}/players`}>Manage</Link> : null}
-      </div>
-      {online ? (
+    <Section
+      title={online ? `Players · ${mc?.players_online ?? 0} / ${mc?.players_max ?? 0}` : 'Players'}
+      action={can(s, 'files.read') ? <Link to={`/servers/${s.uuid}/players`}>Manage</Link> : null}
+    >
+      {online && names.length ? (
         <>
-          <div className="ovbig">
-            <b>{mc?.players_online ?? 0}</b>
-            <span className="mute"> / {mc?.players_max ?? 0} online</span>
-          </div>
-          <div className="bar" aria-hidden>
-            <i
-              style={{
-                width: `${Math.min(100, ((mc?.players_online ?? 0) / Math.max(1, mc?.players_max ?? 1)) * 100)}%`,
-              }}
-            />
-          </div>
-          {names.length ? (
-            <ul className="ovplayers" aria-label="Online players">
-              {names.map((p) => (
-                <li key={p.id || p.name}>
-                  <Mono name={p.name} /> {p.name}
-                </li>
-              ))}
-              {extra ? <li className="mute">+{extra} more</li> : null}
-            </ul>
-          ) : (
-            <p className="mute" style={{ margin: '10px 0 0' }}>
-              {mc?.players_online ? 'The server hides player names.' : 'Nobody is online right now.'}
-            </p>
-          )}
+          {names.map((p) => (
+            <div key={p.id || p.name} className="ovli ovplayer">
+              <PlayerHead name={p.name} uuid={p.id} size={28} />
+              <b className="grow ell">{p.name}</b>
+              <span className="mute">
+                <i className="dot running" aria-hidden /> Online
+              </span>
+            </div>
+          ))}
+          {extra ? (
+            <div className="ovli">
+              <span className="mute">+{extra} more not listed by the server</span>
+            </div>
+          ) : null}
         </>
       ) : (
-        <p className="mute" style={{ margin: 0 }}>
-          {state !== 'running'
-            ? 'Start the server to see who is online.'
-            : !mcAvailable
-              ? 'Live player counts need the H0rizon extension.'
-              : 'Waiting for the server to answer…'}
-        </p>
+        <div className="ovempty">
+          <Icon name="at" size={20} />
+          <span className="mute">
+            {state !== 'running'
+              ? 'Start the server to see who is online.'
+              : !mcAvailable
+                ? 'Live players need the H0rizon extension.'
+                : !mc?.reachable
+                  ? 'Waiting for the server to answer…'
+                  : mc?.players_online
+                    ? 'The server hides player names.'
+                    : 'Nobody is online right now.'}
+          </span>
+        </div>
       )}
-    </section>
+    </Section>
+  );
+}
+
+export function DetailsSection({
+  server: s,
+  state,
+  mc,
+}: {
+  server: ApiServer;
+  state: PowerState | null | undefined;
+  mc: MinecraftStatus | null | undefined;
+}) {
+  const redact = useRedact((x) => x.on);
+  const addr = address(s);
+  const live = state === 'running' && mc?.reachable;
+  return (
+    <Section title="Server">
+      <Item label="Address" mono>
+        {addr ? (redact ? maskAddress(addr) : addr) : '—'}
+      </Item>
+      {live ? (
+        <>
+          <Item label="Version">{mc?.version ?? '—'}</Item>
+          <Item label="MOTD">{mc?.motd || '—'}</Item>
+          <Item label="Status check">{mc?.latency_ms != null ? `answered in ${mc.latency_ms} ms` : '—'}</Item>
+        </>
+      ) : null}
+      <Item label="Node">{s.node_name}</Item>
+      <Item label="SFTP" mono>
+        {redact ? maskAddress(s.sftp_host) : s.sftp_host}:{s.sftp_port}
+      </Item>
+      <Item label="Image" mono>
+        <span title={s.image}>{s.image}</span>
+      </Item>
+    </Section>
+  );
+}
+
+export function LimitsSection({ server: s }: { server: ApiServer }) {
+  return (
+    <Section title="Limits">
+      <Item label="Memory">{mib(s.limits.memory)}</Item>
+      <Item label="Disk">{mib(s.limits.disk)}</Item>
+      <Item label="CPU">{s.limits.cpu ? `${s.limits.cpu}%` : 'Unlimited'}</Item>
+      <Item label="Backups">{s.feature_limits.backups}</Item>
+      <Item label="Databases">{s.feature_limits.databases}</Item>
+    </Section>
   );
 }
 
@@ -372,5 +581,3 @@ export function UsageCard({ server: s }: { server: ApiServer }) {
     />
   );
 }
-
-export { Mono };

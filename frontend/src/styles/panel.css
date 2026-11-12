@@ -427,9 +427,10 @@
     justify-content: center;
     padding: 12px 16px 24px;
   }
+  /* wide screens: pages use the room (owner 2026-11-12: "start using dead space"); the console page goes full width */
   .wrap {
-    width: 980px;
-    max-width: 100%;
+    width: 100%;
+    max-width: 1400px;
     display: flex;
     flex-direction: column;
     gap: 14px;
@@ -2232,12 +2233,6 @@ a.fn:focus-visible {
   white-space: nowrap;
   display: block;
 }
-.ovgrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 10px;
-}
 .ovc {
   padding: 18px 20px;
   border-radius: 22px;
@@ -2246,111 +2241,6 @@ a.fn:focus-visible {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
-}
-.ovh {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.ovh p {
-  margin: 2px 0 0;
-  font-size: 13px;
-}
-.ovh a {
-  color: var(--link);
-  font-size: 13px;
-}
-.ovhero,
-.ovtile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--w1);
-  margin-bottom: 10px;
-}
-.ovhero b,
-.ovtile b {
-  font-weight: 600;
-}
-.ovhero .chip {
-  margin-top: 4px;
-}
-.ovtile small {
-  display: block;
-  font-size: 12.5px;
-}
-.ovtile svg.i {
-  color: var(--mute);
-  flex: none;
-}
-.ovrow {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 31px;
-  align-items: center;
-  font-size: 13.5px;
-}
-.ovval .ib {
-  width: 26px;
-  height: 26px;
-  flex: none;
-}
-.ovval {
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ovmono {
-  width: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: var(--w3);
-  display: inline-grid;
-  place-items: center;
-  font-size: 10px;
-  font-weight: 600;
-  flex: none;
-}
-.ovmono.big {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  font-size: 15px;
-}
-.ovbig b {
-  font-size: 28px;
-  line-height: 36px;
-  font-weight: 600;
-}
-.ovplayers {
-  list-style: none;
-  margin: 12px 0 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.ovplayers li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px 3px 3px;
-  border-radius: 10px;
-  background: var(--w1);
-  font-size: 13px;
-}
-.ovplayers li.mute {
-  padding: 3px 10px;
 }
 .ovboot {
   margin-bottom: 10px;
@@ -2523,15 +2413,7 @@ a.fn:focus-visible {
 .sharedlg .f {
   margin-bottom: 12px;
 }
-@media (max-width: 1100px) {
-  .ovgrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 @media (max-width: 860px) {
-  .ovgrid {
-    grid-template-columns: 1fr;
-  }
   .ovc {
     padding: 16px;
   }
@@ -2549,10 +2431,280 @@ a.fn:focus-visible {
     color: HighlightText;
   }
   .segj,
-  .ovhero,
-  .ovtile,
+  .ovswicon,
   .sharebox {
     outline: 1px solid CanvasText;
     outline-offset: -1px;
   }
+}
+
+/* console page v2 (2026-11-12): full width, header like an app page, console beside grouped detail lists */
+.wrap:has(> .consolepg) {
+  max-width: 2200px;
+}
+.consolepg {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ovhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  padding: 6px 0 2px;
+}
+.ovtitle {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.ovicon {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 600;
+  flex: none;
+  image-rendering: pixelated;
+  box-shadow: inset 0 0 0 1px var(--w2);
+}
+.ovtitle h2 {
+  margin: 0;
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: 600;
+}
+.ovtitle p {
+  margin: 2px 0 0;
+  font-size: 14px;
+}
+.ovdesc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ovacts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.ovaddr .mono {
+  font-size: 13px;
+}
+.consolepg > .ctools {
+  margin: -6px 0 0;
+}
+.ovstats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 1500px) {
+  .ovstats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.ovstat {
+  padding: 14px 16px;
+  border-radius: 16px;
+  position: relative;
+  min-width: 0;
+}
+.ovstat small {
+  display: block;
+  color: var(--mute);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.ovstat b {
+  display: block;
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ovstat svg {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  opacity: 0.9;
+}
+.ovmain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 18px;
+  align-items: start;
+}
+.ovleft {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.ovside {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.consolepg .ovconsole {
+  margin: 0;
+}
+.consolepg .console-term {
+  height: clamp(420px, calc(100dvh - 380px), 1100px);
+}
+.ovsech {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 4px 8px;
+}
+.ovsech h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ovsech a {
+  color: var(--link);
+  font-size: 13px;
+}
+.ovlist {
+  padding: 2px 16px;
+  border-radius: 16px;
+}
+.ovli {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 0;
+  font-size: 13.5px;
+}
+.ovli + .ovli,
+.ovsw + .ovli {
+  box-shadow: inset 0 1px var(--line);
+}
+.ovli > .mute:first-child {
+  width: 104px;
+  flex: none;
+}
+.ovv {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ovv.mono {
+  font-size: 12.5px;
+}
+.ovsw {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+}
+.ovsw b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.ovsw small {
+  font-size: 12.5px;
+}
+.ovswicon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 17px;
+  flex: none;
+}
+.ovplayer b {
+  font-weight: 600;
+}
+.ovplayer .mute {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.ovempty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0;
+}
+.ovempty svg.i {
+  color: var(--mute);
+  flex: none;
+}
+.phead {
+  border-radius: 6px;
+  image-rendering: pixelated;
+  flex: none;
+  background: var(--w2);
+}
+.phead.ini {
+  display: inline-grid;
+  place-items: center;
+  font-weight: 600;
+  background: var(--w3);
+}
+@media (max-width: 1280px) {
+  .ovmain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ovside {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 18px;
+  }
+}
+@media (max-width: 860px) {
+  .ovhead {
+    gap: 12px;
+  }
+  .ovicon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    font-size: 17px;
+  }
+  .ovtitle h2 {
+    font-size: 20px;
+    line-height: 28px;
+  }
+  .ovacts {
+    flex-basis: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+  .ovstats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .consolepg .console-term {
+    height: 60dvh;
+  }
+}
+/* card header: title + muted subtitle on the left, actions (range buttons, links) on the right */
+.ovh {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.ovh p {
+  margin: 2px 0 0;
+  font-size: 13px;
 }

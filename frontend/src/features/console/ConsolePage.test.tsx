@@ -331,7 +331,7 @@ describe('sharing to mclo.gs', () => {
       vi.fn(async (input: Request | string, init?: RequestInit) => {
         const url = typeof input === 'string' ? input : input.url;
         if (url === 'https://api.mclo.gs/1/log') {
-          posted.push((init?.body as URLSearchParams).get('content') ?? '');
+          posted.push((init?.body as URLSearchParams | undefined)?.get('content') ?? '');
           return Response.json({ success: true, id: 'Ab1', url: 'https://mclo.gs/Ab1', raw: 'r', lines: 5 });
         }
         if (url.startsWith('https://api.mclo.gs/1/log/Ab1'))
@@ -383,11 +383,13 @@ describe('sharing to mclo.gs', () => {
 });
 
 describe('overview cards', () => {
-  it('shows the server, software and jar, and players', async () => {
+  it('shows the header, software, server details and players', async () => {
     mockApi('offline');
     setupWith([]);
-    expect(await screen.findByRole('region', { name: 'Server' })).toHaveTextContent('Survival');
-    expect(screen.getByRole('region', { name: 'Software' })).toHaveTextContent('Paper');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Survival' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Server' })).toHaveTextContent('node1');
+    // no jar or console evidence here: the egg name is the fallback, and it says so
+    expect(screen.getByRole('region', { name: 'Software' })).toHaveTextContent(/Paper.*from the egg/);
     expect(screen.getByRole('region', { name: 'Players' })).toHaveTextContent(
       'Start the server to see who is online.',
     );

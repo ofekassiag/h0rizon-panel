@@ -5,6 +5,7 @@ import type * as z from 'zod/mini';
 import { confirmDialog, promptDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { Menu, type MenuEntry } from '@/components/ui/Menu';
+import { PlayerHead } from '@/components/ui/PlayerHead';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { derivedKey, fileApi, rawContentKey } from '@/features/files/api';
@@ -14,7 +15,6 @@ import { ApiError } from '@/lib/api/client';
 import { lookupProfile, useExtensionAvailable } from '@/lib/api/h0rizon';
 import { useResources, useServer } from '@/lib/api/queries';
 import type { ApiServer } from '@/lib/api/types';
-import { tileColor } from '@/lib/hue';
 import {
   bannedIpsSchema,
   bannedPlayersSchema,
@@ -57,18 +57,6 @@ function usePlayerFile<T>(id: string, file: string, schema: z.ZodMiniType<T[]>, 
     enabled,
     retry: false,
   });
-}
-
-function Avatar({ name }: { name: string }) {
-  return (
-    <span
-      className="tile"
-      style={{ width: 28, height: 28, borderRadius: 8, fontSize: 11, background: tileColor(name) }}
-      aria-hidden
-    >
-      {name.slice(0, 2).toUpperCase()}
-    </span>
-  );
 }
 
 const nameRule = (v: string) => (isValidName(v.trim()) ? null : '3–16 letters, numbers or underscores.');
@@ -280,7 +268,14 @@ function Players({ server, root }: { server: ApiServer; root: string }) {
     ) : null;
 
   const rows = (
-    items: { key: string; name: string; sub?: ReactNode; right?: ReactNode; menu?: MenuEntry[] }[],
+    items: {
+      key: string;
+      name: string;
+      uuid?: string | null;
+      sub?: ReactNode;
+      right?: ReactNode;
+      menu?: MenuEntry[];
+    }[],
     empty: string,
   ) =>
     items.length === 0 ? (
@@ -289,7 +284,7 @@ function Players({ server, root }: { server: ApiServer; root: string }) {
       <div className="lst">
         {items.map((it) => (
           <div key={it.key} className="lr">
-            <Avatar name={it.name} />
+            <PlayerHead name={it.name} uuid={it.uuid} size={28} />
             <div className="grow" style={{ minWidth: 0 }}>
               <b>{it.name}</b>
               {it.sub ? <small>{it.sub}</small> : null}
@@ -413,6 +408,7 @@ function Players({ server, root }: { server: ApiServer; root: string }) {
           rows(
             (whitelist.data ?? []).map((w) => ({
               key: w.uuid ?? w.name,
+              uuid: w.uuid,
               name: w.name,
               sub: <span className="mono">{w.uuid ?? 'no UUID'}</span>,
               right:
@@ -447,6 +443,7 @@ function Players({ server, root }: { server: ApiServer; root: string }) {
       rows(
         knownPlayers(usercache.data).map((k) => ({
           key: k.uuid,
+          uuid: k.uuid,
           name: k.name,
           sub: (
             <span>
@@ -501,6 +498,7 @@ function Players({ server, root }: { server: ApiServer; root: string }) {
           rows(
             (ops.data ?? []).map((o) => ({
               key: o.uuid ?? o.name,
+              uuid: o.uuid,
               name: o.name,
               sub: (
                 <>
@@ -595,6 +593,7 @@ function Players({ server, root }: { server: ApiServer; root: string }) {
             [
               ...(banned.data ?? []).map((b) => ({
                 key: b.uuid ?? b.name,
+                uuid: b.uuid,
                 name: b.name,
                 sub: `${b.reason || 'No reason'}${b.source ? ` · by ${b.source}` : ''}${b.expires && b.expires !== 'forever' ? ` · until ${b.expires}` : ''}`,
                 right:

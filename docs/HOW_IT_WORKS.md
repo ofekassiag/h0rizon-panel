@@ -78,7 +78,8 @@ Three hostnames point at this machine [Verified: `deploy/caddy/Caddyfile.current
 **The CSP decides which outside services the browser may use.** Today it allows `api.modrinth.com` (Add-ons search),
 `api.mclo.gs` (console log sharing, 2026-11-12) and `challenges.cloudflare.com` (Turnstile captcha), and connections to `wss://panel.`, `https://node.` and
 `wss://node.`. Anything new (a script, a frame, an API) needs a Caddy change, which needs the owner's approval
-(CLAUDE.md rule 2). Images are allowed as `data:` and `https:` but not `blob:`; fonts only from the panel itself.
+(CLAUDE.md rule 2). Images are allowed as `data:` and `https:` but not `blob:` (player skin heads come from
+mc-heads.net, D-018); fonts only from the panel itself.
 
 ---
 

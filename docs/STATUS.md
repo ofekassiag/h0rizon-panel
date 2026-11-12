@@ -16,14 +16,15 @@ page works is in [FEATURES.md](FEATURES.md), how the whole system fits together 
   backed up on its own (a normal backup that leaves out the other instances) or duplicated.
 - **Self-serve servers** (built 2026-11-12, waiting for your go-ahead to install extension v0.2): a New server button
   for people you give a quota, and an admin page (Account menu → Self-serve servers).
-- **Console page is now a server overview** (2026-11-12): server, instance/jar and player cards, a resource chart
-  with 7-day/24-hour/1-hour views, log filters (errors, warnings, chat…) and a **Share** button that uploads the log to
+- **Console page is now a full-width server overview** (2026-11-12): the console beside software (real software
+  and jar, even when the egg says otherwise), players with their skin heads, server details and limits; a resource
+  chart with 7-day/24-hour/1-hour views, log filters (errors, warnings, chat…) and a **Share** button that uploads the log to
   mclo.gs and shows the problems it finds.
 - **New look for menus, dropdowns and dialogs** (2026-11-12): they're built on shadcn/ui now. Every dropdown is the
   panel's own glass menu instead of the browser's, and on phones menus open when you lift your finger.
 - **Get started card** (2026-11-12): new accounts with no servers see what to do next instead of an empty dashboard.
 - Not built yet: the **setup gate** (new servers locked until set up).
-- Quality: 513 automated tests run on every deploy. Real-browser screenshots and accessibility checks (0 serious
+- Quality: 537 automated tests run on every deploy. Real-browser screenshots and accessibility checks (0 serious
   issues in both themes) run with `tools/visual/`. Six independent code reviews have been done, with every
   finding fixed.
 
