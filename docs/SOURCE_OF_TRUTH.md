@@ -137,7 +137,7 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 | D-012 | Server **Overview and Console merged** into one page (owner request). | 2026-11-09 | n/a |
 | D-013 | Uploads use Wings multipart `POST <signed url>&directory=…&total_size=…`, one fresh URL per file (JWT reuse limit). The stock UI uses the resumable PATCH protocol; we may adopt it later for >1 GB files. | 2026-11-09 | n/a |
 | D-009 | TypeScript pinned to **5.9** (TS 7 has no JS API; openapi-typescript needs it). API types generated through `frontend/scripts/gen-api.mjs`, which replaces 10 dangling `$ref`s in the Calagopus 1.2.9 spec with `unknown`. | 2026-11-09 | n/a |
-| D-006 | First-run setup gate is **backend-enforced by core's own install lock** (`status` installing/install_failed → 409 on every client server route) [Verified: source 1.2.9]; **no suspension** (revised 2026-11-12). Extension v0.4 adds the setup-state and retry routes for self-serve servers only; the SPA shows a setup screen. Built, not installed. | 2026-11-09, revised 2026-11-12 | [0006](decisions/0006-setup-gate.md) |
+| D-006 | First-run setup gate is **backend-enforced by core's own install lock** (`status` installing/install_failed → 409 on every client server route) [Verified: source 1.2.9]; **no suspension** (revised 2026-11-12). Extension v0.4 adds the setup-state and retry routes for self-serve servers only; the SPA shows a setup screen. Installed and deployed 2026-11-12. | 2026-11-09, revised 2026-11-12 | [0006](decisions/0006-setup-gate.md) |
 
 Decisions not yet made are listed in [plan.md §41](../plan.md#41-risks-and-unresolved-questions).
 

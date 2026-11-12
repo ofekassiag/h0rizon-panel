@@ -5,7 +5,7 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-12
 
-### Built (not installed, not deployed): setup gate ([ADR 0006](decisions/0006-setup-gate.md), revised)
+### Live 2026-11-12 22:52 (extension v0.4 installed with backup h0-backup 20261112-225151, SPA 20261112-225257): setup gate ([ADR 0006](decisions/0006-setup-gate.md), revised)
 - Reading the 1.2.9 source showed core already locks a server (409 on every client route) while it installs and after a
   failed install, so **no suspension** is used (ADR 0006 rewritten). The real gap was a failed first install: core's
   `unlock` is itself refused while locked, so a self-serve user would be stuck.

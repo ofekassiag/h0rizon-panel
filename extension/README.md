@@ -1,6 +1,6 @@
 # com.ofekassiag.h0rizon (Calagopus backend extension)
 
-Status: **v0.3 installed (2026-11-12); v0.4 built, not installed**. v0.4 (setup gate, ADR 0006,
+Status: **v0.4 installed (2026-11-12 22:52, includes v0.2 and v0.3)**. v0.4 (setup gate, ADR 0006,
 `docs/runbooks/extension-v0.4-setup-gate.md`: two client routes `…/servers/{server}/setup` and `…/setup/retry`, no
 migration) includes v0.3 (player history, ADR 0008) and v0.2 (self-serve, `docs/runbooks/extension-v0.2-selfserve.md`).
 Zips in `dist/`: `-v0.1-installed` (rollback), `-v0.2`, `-v0.3` (installed), `-v0.4` = the candidate. `package.py`

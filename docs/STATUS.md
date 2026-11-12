@@ -23,7 +23,7 @@ page works is in [FEATURES.md](FEATURES.md), how the whole system fits together 
 - **New look for menus, dropdowns and dialogs** (2026-11-12): they're built on shadcn/ui now. Every dropdown is the
   panel's own glass menu instead of the browser's, and on phones menus open when you lift your finger.
 - **Get started card** (2026-11-12): new accounts with no servers see what to do next instead of an empty dashboard.
-- **Setup gate** (built 2026-11-12, waiting on extension v0.4 and an SPA deploy): a new self-serve server shows a setup screen with install progress and, if the install fails, a **Try again** button, then opens Instances. Calagopus's own lock keeps the server unusable until the install succeeds, so nothing is suspended.
+- **Setup gate** (live 2026-11-12: extension v0.4 installed 22:52, SPA deployed 20261112-225257; not yet tried with a real new server): a new self-serve server shows a setup screen with install progress and, if the install fails, a **Try again** button, then opens Instances. Calagopus's own lock keeps the server unusable until the install succeeds, so nothing is suspended.
 - Quality: 543 automated tests run on every deploy. Real-browser screenshots and accessibility checks (0 serious
   issues in both themes) run with `tools/visual/`. Six independent code reviews have been done, with every
   finding fixed.
