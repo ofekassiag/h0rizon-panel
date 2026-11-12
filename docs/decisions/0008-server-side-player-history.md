@@ -1,5 +1,5 @@
 # ADR 0008: Record player counts on the server (extension v0.3)
-Status: **Proposed, on the roadmap (plan.md §39 Phase 11), not started** · Date: 2026-11-12 · The owner asked for it to be added to the plan but not done yet.
+Status: **Accepted, extension built (v0.3), not installed** · Date: 2026-11-12 · Owner approved building it with the suggested defaults on 2026-11-12; installing still needs their go-ahead. Runbook: [extension-v0.3-player-history.md](../runbooks/extension-v0.3-player-history.md).
 Supersedes, once installed, the browser-only recording in D-019.
 
 ## Context
@@ -15,7 +15,9 @@ Supersedes, once installed, the browser-only recording in D-019.
   [Verified: calagopus-panel `release-1.2.9`, `shared/src/extensions/background_tasks.rs`, `mod.rs:329`]
 - Extension v0.2 (self-serve) is built but not installed. Anything new ships as v0.3, which includes v0.2.
 
-## Decision (proposed)
+## Decision
+
+Built as written below, with these specifics: the history route returns `{"points":[{"start","players","max_players"}]}` (only buckets with data); the admin switch is `GET|PUT /api/admin/h0rizon/player-history` (`{"enabled":bool}`); the shared status cache entry is refreshed by the task but keeps its 10 s TTL, so the console's own request still pings when the entry is older than 10 s.
 1. **Table** (new migration, additive, core tables untouched):
    ```sql
    CREATE TABLE h0_player_samples (

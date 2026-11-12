@@ -144,11 +144,57 @@ mod quota {
     }
 }
 
+mod player_history {
+    use serde::{Deserialize, Serialize};
+    use shared::{
+        ApiError, GetState,
+        models::{admin_activity::GetAdminActivityLogger, user::GetPermissionManager},
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use utoipa::ToSchema;
+
+    #[derive(ToSchema, Serialize, Deserialize)]
+    pub struct Settings {
+        /// Whether the panel pings running servers once a minute and records player counts (ADR 0008).
+        enabled: bool,
+    }
+
+    #[utoipa::path(get, path = "/", responses(
+        (status = OK, body = inline(Settings)),
+        (status = FORBIDDEN, body = ApiError),
+    ))]
+    pub async fn get(state: GetState, permissions: GetPermissionManager) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.read")?;
+        let enabled = crate::playerhistory::enabled(&state.database).await?;
+        ApiResponse::new_serialized(Settings { enabled }).ok()
+    }
+
+    #[utoipa::path(put, path = "/", responses(
+        (status = OK, body = inline(Settings)),
+        (status = FORBIDDEN, body = ApiError),
+    ), request_body = inline(Settings))]
+    pub async fn put(
+        state: GetState,
+        permissions: GetPermissionManager,
+        activity_logger: GetAdminActivityLogger,
+        shared::Payload(data): shared::Payload<Settings>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.update")?;
+        crate::playerhistory::set_enabled(&state.database, data.enabled).await?;
+        activity_logger.log("h0rizon:player-history.update", serde_json::json!({ "enabled": data.enabled })).await;
+        ApiResponse::new_serialized(data).ok()
+    }
+}
+
 pub fn router(state: &State) -> OpenApiRouter<State> {
     OpenApiRouter::new()
         .nest(
             "/selfserve",
             OpenApiRouter::new().routes(routes!(config::get, config::put)).with_state(state.clone()),
+        )
+        .nest(
+            "/player-history",
+            OpenApiRouter::new().routes(routes!(player_history::get, player_history::put)).with_state(state.clone()),
         )
         .nest("/quotas", OpenApiRouter::new().routes(routes!(quotas::route)).with_state(state.clone()))
         .nest("/quotas/{user}", OpenApiRouter::new().routes(routes!(quota::route)).with_state(state.clone()))

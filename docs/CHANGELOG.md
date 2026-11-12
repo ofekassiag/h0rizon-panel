@@ -5,6 +5,16 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-12
 
+### Built (not installed): extension v0.3, server-side player history ([ADR 0008](decisions/0008-server-side-player-history.md))
+- Owner said go with the suggested defaults (30 days, ping every minute and store per 5 minutes, counts only,
+  v0.3 includes v0.2). Extension only; the frontend wiring is separate.
+- New background task `h0_player_history`, tables `h0_player_samples` and `h0_settings`, route
+  `GET …/h0rizon/minecraft/players/history`, admin switch `GET|PUT /api/admin/h0rizon/player-history`. The ping code
+  moved to `mcstatus.rs` and is shared by the status route and the task.
+- 14 unit tests, `cargo check` clean, migration and queries checked on a throwaway Postgres. Zip:
+  `extension/dist/com_ofekassiag_h0rizon-v0.3.c7s.zip`. Runbook:
+  [runbooks/extension-v0.3-player-history.md](runbooks/extension-v0.3-player-history.md). Installing needs owner approval.
+
 ### Changed: console page narrower; plan for server-side player history
 - The console page stops at 1600 px and centres (was full width up to 2200 px; owner: "too stretched out").
 - Planned recording player counts in the extension (background task, `h0_player_samples`, history route):

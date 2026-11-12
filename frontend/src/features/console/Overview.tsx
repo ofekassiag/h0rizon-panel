@@ -11,7 +11,7 @@ import { at, type GameRoot, useActiveInstanceMeta, useGameRoot } from '@/feature
 import { useConsole } from '@/features/servers/socket';
 import { parseAnsi } from '@/lib/ansi';
 import { api, unwrap } from '@/lib/api/client';
-import type { MinecraftStatus } from '@/lib/api/h0rizon';
+import { getPlayerHistory, type MinecraftStatus } from '@/lib/api/h0rizon';
 import type { ApiServer, PowerState, ResourceUsage } from '@/lib/api/types';
 import { bootProgress } from '@/lib/console/startup';
 import { bytes, percent, uptime } from '@/lib/format';
@@ -479,7 +479,26 @@ export function UsageCard({ server: s, mc }: { server: ApiServer; mc?: Minecraft
   const times = starts.map((t) => new Date(t));
   // re-read the browser's player samples whenever a new status check lands
   // biome-ignore lint/correctness/useExhaustiveDependencies: `mc` changes when a new sample was recorded
-  const samples = useMemo(() => readPlayerSamples(s.uuid), [s.uuid, mc]);
+  const browserSamples = useMemo(() => readPlayerSamples(s.uuid), [s.uuid, mc]);
+  // server-recorded counts (extension v0.3); null = not available, use this browser's recording
+  const serverHist = useQuery({
+    queryKey: ['server', s.uuid, 'h0rizon', 'players-history', range],
+    queryFn: () => {
+      const end = Date.now();
+      return getPlayerHistory(s.uuid, end - r.seconds * 1000, end, POINTS);
+    },
+    retry: false,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  });
+  const fromServer = serverHist.data != null;
+  const samples = useMemo(
+    () =>
+      serverHist.data != null
+        ? serverHist.data.map((p) => ({ t: new Date(p.start).getTime(), n: p.players, max: p.max_players }))
+        : browserSamples,
+    [serverHist.data, browserSamples],
+  );
   const players = bucketPlayers(samples, starts);
   const slots = Math.max(
     mc?.players_max ?? 0,
@@ -539,7 +558,7 @@ export function UsageCard({ server: s, mc }: { server: ApiServer; mc?: Minecraft
         },
         {
           key: 'players',
-          label: 'Players (seen by this browser)',
+          label: fromServer ? 'Players' : 'Players (seen by this browser)',
           values: players,
           max: slots,
           line: true,
@@ -553,7 +572,9 @@ export function UsageCard({ server: s, mc }: { server: ApiServer; mc?: Minecraft
         mc === null
           ? 'Players over time need the H0rizon extension.'
           : !hasPlayers
-            ? 'Players are recorded by this browser while the panel is open; nothing seen yet in this range.'
+            ? fromServer
+              ? 'No players recorded in this range yet.'
+              : 'Players are recorded by this browser while the panel is open; nothing seen yet in this range.'
             : undefined
       }
       empty={

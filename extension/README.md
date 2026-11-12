@@ -1,8 +1,8 @@
 # com.ofekassiag.h0rizon (Calagopus backend extension)
 
-Status: **v0.1 installed; v0.2 built, not installed** (self-serve creation; see
-`docs/runbooks/extension-v0.2-selfserve.md`; zips in `dist/`: `com_ofekassiag_h0rizon.c7s.zip` = the installed v0.1,
-`-v0.1-installed` = the same, kept for rollback, `-v0.2` = the candidate).
+Status: **v0.1 installed; v0.2 and v0.3 built, not installed**. v0.3 (player history, ADR 0008, `docs/runbooks/extension-v0.3-player-history.md`)
+includes v0.2 (self-serve creation, `docs/runbooks/extension-v0.2-selfserve.md`). Zips in `dist/`: `-v0.1-installed` = the installed
+v0.1 (rollback), `-v0.2`, `-v0.3` = the candidate to install. `package.py` writes `com_ofekassiag_h0rizon.c7s.zip`; rename it.
 
 v0.1: **compiled and installed** (2026-11-11 20:15 UTC, owner approval). Built in
 `/home/ubuntu/h0rizon-dev/calagopus-panel` @ 550027d with `SQLX_OFFLINE=true cargo check -j 2 -p com_ofekassiag_h0rizon`
@@ -18,6 +18,12 @@ Rollback (extension only): delete that zip, `docker compose restart web`.
 | `GET /api/client/h0rizon/minecraft/profiles/{name}` | Mojang name → dashed UUID for offline whitelist/op adds; cached 1 h; 30/min per user and 500 Mojang calls per 10 min panel-wide | session or API key (any user) |
 
 The SPA feature-detects both (404 → fallback), so it works with or without the extension.
+
+## What v0.3 adds (not installed)
+Background task `h0_player_history` (once a minute, peak players per 5-minute bucket into `h0_player_samples`, 30 days),
+`GET /api/client/servers/{server}/h0rizon/minecraft/players/history?start&end&points` and
+`GET|PUT /api/admin/h0rizon/player-history` (`{"enabled":bool}`). Code: `src/playerhistory.rs` (task, SQL, pure
+bucket/retention/downsample functions with tests), `src/mcstatus.rs` (the ping, shared with the status route).
 
 ## Verify (owner, on this host)
 ```bash
@@ -38,7 +44,7 @@ Package with `python3 extension/package.py` and install per `docs/runbooks/heavy
 (owner approval; it restarts the panel). How the extension fits into the system: `docs/HOW_IT_WORKS.md` §6.
 
 ## Layout
-`Cargo.toml`, `Metadata.toml` (`panel_version >=1.2.9`; owner choice: `~1.2.9` would refuse a 2.x panel whose API may differ), `src/lib.rs` (routers), `src/slp.rs` (protocol +
+`Cargo.toml`, `Metadata.toml` (`panel_version >=1.2.9`; owner choice: `~1.2.9` would refuse a 2.x panel whose API may differ), `src/lib.rs` (routers), `src/mcstatus.rs`, `src/playerhistory.rs`, `src/selfserve.rs`, `src/slp.rs` (protocol +
 unit tests with a fake server), `src/routes/{server,client}.rs`, `frontend/` (no-op; required by Calagopus),
 `migrations/` (empty).
 

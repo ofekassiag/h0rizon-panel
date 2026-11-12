@@ -80,6 +80,33 @@ export function useMinecraftStatus(serverId: string, enabled: boolean) {
   });
 }
 
+export type PlayerHistoryPoint = { start: string; players: number; max_players: number };
+
+/**
+ * Server-recorded player counts (extension v0.3, ADR 0008): peak per 5-minute bucket. `null` = extension older
+ * than v0.3 (404) or no permission, so the chart falls back to the browser's own recording.
+ */
+export async function getPlayerHistory(
+  serverId: string,
+  startMs: number,
+  endMs: number,
+  points: number,
+): Promise<PlayerHistoryPoint[] | null> {
+  const q = new URLSearchParams({
+    start: new Date(startMs).toISOString(),
+    end: new Date(endMs).toISOString(),
+    points: String(points),
+  });
+  const { status, body: raw } = await get<{ points?: PlayerHistoryPoint[] }>(
+    `/api/client/servers/${serverId}/h0rizon/minecraft/players/history?${q}`,
+  );
+  const body = raw as { points?: PlayerHistoryPoint[] } | null;
+  if (status !== 200 || !body || !Array.isArray(body.points)) return null;
+  return body.points.filter(
+    (p) => p && typeof p.start === 'string' && Number.isFinite(p.players) && Number.isFinite(p.max_players),
+  );
+}
+
 /* ---------- Self-serve server creation (extension v0.2, ADR 0005) ---------- */
 
 async function send<T>(

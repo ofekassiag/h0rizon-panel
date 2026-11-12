@@ -6,15 +6,21 @@
 //! - `GET /api/client/h0rizon/minecraft/profiles/{name}`: Mojang name → UUID lookup for offline
 //!   whitelist/op adds, cached 1 h, rate-limited per user.
 //!
+//! v0.3 (player history, ADR 0008; tables `h0_player_samples`, `h0_settings`; background task `h0_player_history`):
+//! - `GET /api/client/servers/{server}/h0rizon/minecraft/players/history?start&end&points`.
+//! - `GET|PUT /api/admin/h0rizon/player-history` (`{"enabled": bool}`).
+//!
 //! v0.2 (self-serve creation, ADR 0005; tables `h0_selfserve_config`, `h0_quotas`):
 //! - `GET /api/client/h0rizon/servers/quota`, `POST /api/client/h0rizon/servers` (Idempotency-Key).
 //! - `GET|PUT /api/admin/h0rizon/selfserve`, `GET /api/admin/h0rizon/quotas`, `PUT /api/admin/h0rizon/quotas/{user}`.
 
 use shared::{
     State,
-    extensions::{Extension, ExtensionRouteBuilder},
+    extensions::{Extension, ExtensionRouteBuilder, background_tasks::BackgroundTaskBuilder},
 };
 
+pub mod mcstatus;
+pub mod playerhistory;
 mod routes;
 pub mod selfserve;
 pub mod slp;
@@ -26,6 +32,15 @@ pub struct ExtensionStruct;
 impl Extension for ExtensionStruct {
     async fn initialize(&mut self, _state: State) {
         tracing::info!("com.ofekassiag.h0rizon initialized");
+    }
+
+    async fn initialize_background_tasks(
+        &mut self,
+        _state: State,
+        builder: BackgroundTaskBuilder,
+    ) -> BackgroundTaskBuilder {
+        builder.add_task("h0_player_history", playerhistory::run).await;
+        builder
     }
 
     async fn initialize_router(&mut self, state: State, builder: ExtensionRouteBuilder) -> ExtensionRouteBuilder {
