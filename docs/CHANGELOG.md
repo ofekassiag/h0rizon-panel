@@ -5,6 +5,14 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-13
 
+### Live 2026-11-13: extension v0.9 installed, SPA release 20261113-124324 deployed
+- Backup `h0-backup.sh` (20261113-122254) and a copy of the v0.5 zip first. Zip v0.9 installed, `web` restarted; the
+  heavy image compiled in the background (about 80 s) and the four migrations (featured, engine, presets, community)
+  applied at 12:24 UTC. All new routes answer 401 signed out; panel and old both 200. Not yet run signed in: the real
+  create/replace/rollback test in the runbook still needs a test server.
+- Rollback: copy the v0.5 backup zip (or v0.7/v0.6 zip from `extension/dist/`) over the installed one and restart `web`;
+  frontend `deploy/rollback-frontend.sh`.
+
 ### Built, not installed: extensions v0.8 (presets) and v0.9 (community)
 - Zips `extension/dist/com_ofekassiag_h0rizon-v0.8.c7s.zip` and `-v0.9.c7s.zip`, runbook
   `docs/runbooks/extension-v0.9-presets-community.md`. Presets: browse, publish (any user, moderated), capture an
