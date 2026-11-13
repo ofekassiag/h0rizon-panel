@@ -561,8 +561,26 @@ Data is never silently overwritten:
   - **"Save as preset"** from your own instance. It records software, version, components that match known
     marketplace versions by hash, the allowlisted properties, and the text configs you tick. Secrets are refused
     (any value matching key/token/password patterns is flagged and must be removed).
-  - Private presets are usable at once.
-  - Public ones go through moderation (§8 of the brief → Phase 7).
+  - Private presets are usable at once (on any of your servers).
+- **Publishing to the marketplace (owner requirement, 2026-11-13): every user can submit their preset.**
+  - **Publish** on a saved preset sets it to `pending`. It gets a name, summary, description, tags, cover image and
+    screenshots, a version number and a changelog.
+  - Before it can be submitted, the validator checks the preset again, plus:
+    - a secret scan
+    - a check that every component still resolves
+    - a size cap
+  - **Moderation queue** (`/manage/market`): approve → `published` (listed, searchable, installable by anyone);
+    reject with a reason the author sees; remove later if reported.
+  - **Approved publishers skip the queue:** their new *versions* of an already-approved preset publish directly,
+    still validated, and still removable.
+  - Authors get a "My presets" page with their presets, status, versions, installs count, ratings and reports.
+  - **New versions** go through the same queue. Instances using the preset see "Update available" (§8.5).
+  - Limits per user: 10 presets, 5 pending submissions, 1 submission per minute. Suspended publishers can't
+    submit, and their listings are hidden.
+- **What a published preset can contain:** marketplace components (by provider + version + hash), allowlisted
+  properties and text config files.
+  - Its **own binary files** (custom jars, a world) need upload storage. That's decision D-M6: until then, a world
+    can only come from a provider listing.
 - **Modpacks** are presets of a special kind. A `.mrpack` is converted into a plan, not a stored preset.
 
 ## 9. Security
@@ -589,7 +607,7 @@ Data is never silently overwritten:
 | **2 Discovery** (v0.6) | filters (loader, version, env), sorts per provider, author route, versions with changelogs and dep types | item page (all tabs), gallery lightbox, creator page, compat badges (client-side profile until v0.7) | item page parity with the brief §3 except reviews |
 | **3 Engine** (v0.7) | `compat`, `resolve`, `plan`, `packages` (mrpack inspection), jobs + runner, manifests, installs index, events | `PlanReview`, `JobProgress`, jobs tray; installs go through jobs (v0.5 installer kept as fallback) | install with deps, failure → rollback, resume after panel restart (all tested) |
 | **4 Instance** (v0.7) | `targets`, `installed`, `reconcile`, `updates/check`, remove | `/servers/:id/content` (installed, browse compatible, updates, remove, problems, import world) | Add-ons tab replaced; updates detected by hash |
-| **5 Presets** (v0.8) | manifest schema + validator, diff (3-way), preset routes, `preset_apply` / `preset_create` jobs, snapshots + backups, save-as-preset | preset pages, choice dialog, both workflows, diff view, rollback | §12 preset tests pass, incl. "source untouched" and "replace needs confirmation + restore point" |
+| **5 Presets** (v0.8) | manifest schema + validator, user submissions + moderation queue for presets, diff (3-way), preset routes, `preset_apply` / `preset_create` jobs, snapshots + backups, save-as-preset | preset pages, choice dialog, both workflows, diff view, rollback | §12 preset tests pass, incl. "source untouched" and "replace needs confirmation + restore point" |
 | **6 Library** (v0.8) | `library`, `library/history`, background update checker (daily) | `/market/library` | every installed item links to its instance |
 | **7 Creators** (v0.9+) | publishers, reviews, reports, moderation queue, public preset publishing; uploads only after a separate owner decision | review UI, report dialog, `/market/publish`, `/manage/market` | moderation round-trip tested |
 
@@ -657,10 +675,10 @@ and gets a runbook for the extension install.
 |---|---|---|
 | D-M1 | Where does the install engine run? | **In the extension** as durable jobs (reliable presets/rollback, trustworthy history), with per-op core permission checks. Alternative: keep it in the browser (no new privilege, but multi-step installs break if the tab closes). |
 | D-M2 | "Create new instance" targets | **A new instance in an existing server** (default), plus **a new server** via self-serve when it's enabled and you have quota. |
-| D-M3 | Who can publish public presets (Phase 7)? | Admins and **approved publishers**, with moderation. Everyone can make **private** presets from their own instances. |
+| D-M3 | Who can publish presets to the marketplace? | **Decided by the owner (2026-11-13): every user can submit.** Submissions are moderated before they're public; approved publishers' new versions skip the queue (§8.6). |
 | D-M4 | Markdown sanitizing | Server-side (`ammonia`) so every client gets clean HTML. |
 | D-M5 | Downtime when creating an instance | Accept the reinstall stop in v0.8, then add the jar download without a reinstall later. |
-| D-M6 | First-party binary uploads (jars, worlds) | **Defer.** Not in v0.6–v0.8; needs a storage and malware-scanning decision. |
+| D-M6 | Binary uploads in presets (custom jars, worlds) | **Defer.** Not in v0.6–v0.8; needs a storage and malware-scanning decision. Presets can still be published without them. |
 
 ## Completed / outstanding (update as work lands)
 
