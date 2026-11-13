@@ -23,6 +23,22 @@
 //! `jobs/{id}/cancel`, `jobs/{id}/rollback`, `installed`, `installed/reconcile`, `updates/check`, `settings`, `diagnose`;
 //! client `market/library`, `market/library/history`. See `market::engine`.
 //!
+//! v0.8 (presets, MARKETPLACE_PLAN.md §8 + docs/marketplace-api-presets-community.md; migration
+//! `20261117000000_h0_market_presets` adds `h0_market_presets`, `h0_market_preset_versions`,
+//! `h0_market_preset_applications`): client `market/presets…` (list, mine, detail, versions, create, edit, delete,
+//! submit, remix, config-suggestions), server `market/presets/{capture,applied,plan}` (preset plans run as
+//! `preset_create` / `preset_apply` jobs of the v0.7 engine), admin `market/queue` and
+//! `market/presets/{id}/{approve|reject|remove|verify-build}`; the engine task also runs a daily update check.
+//! See `market::presets`.
+//!
+//! v0.9 (community, MARKETPLACE_PLAN.md §4 + docs/marketplace-api-presets-community.md; migration
+//! `20261118000000_h0_market_community` adds `h0_market_publishers`, `h0_market_reviews`, `h0_market_reports`,
+//! `h0_market_collections`, `h0_market_collection_items`, `h0_market_collection_follows`): client
+//! `market/{provider}/projects/{project}/reviews[/mine]`, `market/reports`, `market/publishers/{me|uuid}`,
+//! `market/collections[/{id}[/follow]]`; admin `market/reviews/{id}/hide`,
+//! `market/publishers/{uuid}/{verify|unverify|suspend|unsuspend}`, `market/reports/{id}/resolve` (open reports also
+//! appear in `market/queue`). See `market::community`.
+//!
 //! v0.4 (setup gate, ADR 0006; no tables): `GET /api/client/h0rizon/servers/{server}/setup` and
 //! `POST /api/client/h0rizon/servers/{server}/setup/retry` (own self-serve server only).
 //!

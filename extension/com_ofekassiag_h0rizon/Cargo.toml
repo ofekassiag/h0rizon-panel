@@ -1,8 +1,8 @@
 [package]
 name = "com_ofekassiag_h0rizon"
-description = "H0rizon Panel backend: Minecraft status, player history, player lookups, self-serve server creation with quotas, first-run setup retry, marketplace catalog (Modrinth, Hangar, CurseForge: search, project pages, authors, home, featured, security flags) and install engine (plans, dependency resolver, durable jobs with rollback, content manifests, updates, crash detective)."
+description = "H0rizon Panel backend: Minecraft status, player history, player lookups, self-serve server creation with quotas, first-run setup retry, marketplace catalog (Modrinth, Hangar, CurseForge: search, project pages, authors, home, featured, security flags) and install engine (plans, dependency resolver, durable jobs with rollback, content manifests, updates, crash detective) and server presets (h0preset/1 manifests, create/replace/update with 3-way merges, save as preset, moderation queue) and community (reviews, reports, publisher profiles, collections)."
 authors = ["ofekassiag"]
-version = "0.7.0"
+version = "0.9.0"
 edition = { workspace = true }
 
 [dependencies]
@@ -26,6 +26,8 @@ sha2 = { workspace = true }
 hex = { workspace = true }
 tempfile = { workspace = true }
 futures-util = { workspace = true }
+regex = { workspace = true }
+serde-saphyr = { workspace = true }
 # not workspace dependencies: pinned to the exact versions (and features) shared/ already pulls into Cargo.lock
 zip = { version = "=9.2.2", default-features = false, features = ["deflate"] }
 sha1 = "=0.11.0"

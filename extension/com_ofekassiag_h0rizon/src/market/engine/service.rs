@@ -152,6 +152,42 @@ pub async fn facts(c: &Ctx, rels: &[String], fingerprint: bool) -> Result<Facts,
     })
 }
 
+/* ---------------- job confirmation ---------------- */
+
+/// `confirm` of `POST jobs`.
+#[derive(Clone, Debug, ToSchema, Deserialize, Default)]
+pub struct Confirm {
+    /// The target's name: required for plans that replace a world, and for preset plans that replace or remove
+    /// anything (§8.4 "explicit confirmation").
+    pub typed: Option<String>,
+    #[serde(default)]
+    pub accept_destructive: bool,
+}
+
+/// The rules a plan must pass before it becomes a job (MARKETPLACE_PLAN.md §8.4 step 5): not blocked; destructive
+/// plans need `accept_destructive`; world replaces and destructive preset plans need the typed target name; ops that
+/// need the server offline (destructive ones, `instance_create`) need it stopped or "apply at next restart".
+pub fn confirm_gate(p: &Plan, confirm: &Confirm, running: bool, on_restart: bool) -> Result<(), String> {
+    if let Some(b) = &p.blocked {
+        return Err(format!("this plan can't run: {}", b.reason));
+    }
+    let destructive = p.summary.replaces > 0 || p.summary.removes > 0 || p.ops.iter().any(plan::Op::destructive);
+    if destructive && !confirm.accept_destructive {
+        return Err("this plan replaces or removes files: confirm with accept_destructive".into());
+    }
+    let stash = p.ops.iter().any(|o| matches!(o, plan::Op::Stash { .. }));
+    let preset_replace = p.preset.is_some() && destructive;
+    if (stash || preset_replace) && confirm.typed.as_deref().map(str::trim) != Some(p.target.name.trim()) {
+        let what = if stash { "to replace the world" } else { "to apply the preset" };
+        return Err(format!("type the name \"{}\" {what}", p.target.name));
+    }
+    let offline = p.ops.iter().any(plan::Op::needs_offline);
+    if offline && running && !on_restart {
+        return Err("the server is running: stop it first, or choose \"Apply at next restart\"".into());
+    }
+    Ok(())
+}
+
 /* ---------------- plan cache ---------------- */
 
 fn plan_key(sha: &str) -> String {

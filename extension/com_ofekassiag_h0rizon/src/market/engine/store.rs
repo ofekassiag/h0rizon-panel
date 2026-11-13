@@ -575,6 +575,18 @@ pub async fn indexed_servers(db: &Database) -> Result<Vec<uuid::Uuid>, sqlx::Err
     rows.iter().map(|r| r.try_get("server_uuid")).collect()
 }
 
+/// Targets with indexed content, least recently checked first (the daily update check, §13 #16).
+pub async fn indexed_targets(db: &Database, limit: i64) -> Result<Vec<(uuid::Uuid, String)>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT server_uuid, instance_slug, min(coalesce(checked_at, 'epoch'::timestamptz)) AS c FROM h0_market_installs \
+         GROUP BY server_uuid, instance_slug ORDER BY c LIMIT $1",
+    )
+    .bind(limit)
+    .fetch_all(db.read())
+    .await?;
+    rows.iter().map(|r| Ok((r.try_get("server_uuid")?, r.try_get("instance_slug")?))).collect()
+}
+
 pub async fn set_latest(db: &Database, server: uuid::Uuid, slug: &str, path: &str, latest: Option<(&str, &str)>) -> Result<(), sqlx::Error> {
     sqlx::query(
         "UPDATE h0_market_installs SET latest_version_id = $4, latest_version_number = $5, checked_at = now() \

@@ -29,9 +29,15 @@ const INTERVAL: Duration = Duration::from_secs(2);
 const MAX_PARALLEL: usize = 4;
 const HEARTBEAT: Duration = Duration::from_secs(20);
 const CLEANUP_EVERY_SECS: i64 = 3600;
+/// The background update check (§13 #16): once a day, first about an hour after the panel starts.
+const UPDATES_EVERY_SECS: i64 = 24 * 3600;
+const UPDATES_MAX_TARGETS: i64 = 500;
+const UPDATES_PAUSE: Duration = Duration::from_secs(3);
 
 static BUSY: LazyLock<Mutex<HashSet<uuid::Uuid>>> = LazyLock::new(|| Mutex::new(HashSet::new()));
 static LAST_CLEANUP: AtomicI64 = AtomicI64::new(0);
+static LAST_UPDATES: AtomicI64 = AtomicI64::new(0);
+static UPDATES_RUNNING: AtomicBool = AtomicBool::new(false);
 
 fn busy() -> Vec<uuid::Uuid> {
     BUSY.lock().map(|b| b.iter().copied().collect()).unwrap_or_default()
@@ -51,6 +57,20 @@ async fn tick(state: &State) -> anyhow::Result<()> {
         if let Err(e) = cleanup(state).await {
             tracing::warn!("h0rizon: marketplace cleanup failed: {e:#}");
         }
+    }
+    if LAST_UPDATES.load(Ordering::Relaxed) == 0 {
+        LAST_UPDATES.store(now - UPDATES_EVERY_SECS + 3600, Ordering::Relaxed);
+    }
+    if now - LAST_UPDATES.load(Ordering::Relaxed) >= UPDATES_EVERY_SECS && !UPDATES_RUNNING.swap(true, Ordering::SeqCst) {
+        LAST_UPDATES.store(now, Ordering::Relaxed);
+        let st = state.clone();
+        tokio::spawn(async move {
+            match daily_updates(&st).await {
+                Ok(n) => tracing::info!("h0rizon: daily marketplace update check done ({n} targets)"),
+                Err(e) => tracing::warn!("h0rizon: daily marketplace update check failed: {e:#}"),
+            }
+            UPDATES_RUNNING.store(false, Ordering::SeqCst);
+        });
     }
 
     for job in store::waiting_due(&state.database).await? {
@@ -216,6 +236,36 @@ async fn execute_inner(state: &State, job: &JobRow, ops: &WingsOps) -> anyhow::R
     }
 }
 
+/// Refresh the update cache (`h0_market_installs.latest_version_*`) of every indexed target, oldest check first,
+/// paced, through the same `updates::check` the `updates/check` route uses. Reads only; never installs anything.
+async fn daily_updates(state: &State) -> anyhow::Result<usize> {
+    let key = super::service::cf_key(state).await;
+    let mut n = 0;
+    for (server_uuid, slug) in store::indexed_targets(&state.database, UPDATES_MAX_TARGETS).await? {
+        let Some(server) = Server::by_uuid_optional(&state.database, server_uuid).await? else { continue };
+        if server.unavailable_reason().is_some() {
+            continue;
+        }
+        let Ok(client) = wings::client_for(state, &server).await else { continue };
+        let instance = (!slug.is_empty()).then_some(slug.as_str());
+        let Ok((t, profile, _)) = super::target::resolve(&client, &server, instance).await else { continue };
+        let Ok(text) = wings::read_text(&client, server.uuid, &super::paths::join(&t.root, super::paths::MANIFEST), super::manifest::MAX_BYTES as u64).await else { continue };
+        let Ok(m) = super::manifest::Manifest::parse(text.as_deref()) else { continue };
+        match super::updates::check(state, key.clone(), &profile, &m).await {
+            Ok((latest, _)) => {
+                for i in m.items.iter().filter(|i| super::updates::checkable(i)) {
+                    let l = latest.get(&i.path).map(|v| (v.id.as_str(), v.version_number.as_str()));
+                    store::set_latest(&state.database, server.uuid, &slug, &i.path, l).await?;
+                }
+                n += 1;
+            }
+            Err(e) => tracing::debug!("h0rizon: update check of {server_uuid}/{slug} failed: {e:#}"),
+        }
+        tokio::time::sleep(UPDATES_PAUSE).await;
+    }
+    Ok(n)
+}
+
 /// Delete restore folders older than 14 days and apply retention.
 async fn cleanup(state: &State) -> anyhow::Result<()> {
     for (id, server_uuid, _user, dir) in store::expired_restores(&state.database).await? {
@@ -233,5 +283,6 @@ async fn cleanup(state: &State) -> anyhow::Result<()> {
         store::mark_restore_cleaned(&state.database, id).await?;
     }
     store::prune(&state.database).await?;
+    crate::market::presets::store::prune(&state.database).await?;
     Ok(())
 }

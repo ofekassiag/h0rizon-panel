@@ -10,7 +10,7 @@ use shared::{
     State,
     models::{
         ByUuid, CreatableModel,
-        server::Server,
+        server::{Server, ServerInstallOptions, ServerStatus},
         server_backup::{ServerBackup, ServerBackupKind, retention::EvictionMode},
         user::{CredentialScope, PermissionManager, User},
     },
@@ -404,5 +404,69 @@ impl Ops for WingsOps {
 
     async fn index(&self, manifest: &Manifest) -> anyhow::Result<()> {
         store::reindex(&self.state.database, self.server.uuid, &self.instance_slug, manifest, self.user).await
+    }
+
+    /// The SPA's `installInstance` (frontend/src/features/instances/api.ts, ADR 0007) server-side: instance.json, the
+    /// queue marker, then core's `Server::install_with_options` with `truncate_directory: false` (the same call the
+    /// client `settings/install` route makes, backend/src/routes/api/client/servers/_server_/settings/install/mod.rs
+    /// @ release-1.2.9). The runner only gets here with the server offline.
+    async fn instance_install(&self, slug: &str, meta: &str) -> anyhow::Result<()> {
+        if !super::paths::valid_slug(slug) {
+            anyhow::bail!("invalid instance name");
+        }
+        self.write_text(&format!("/instances/{slug}/.h0/instance.json"), meta).await?;
+        self.write_text("/.h0/install", &format!("{slug}\n")).await?;
+        let options = ServerInstallOptions { truncate_directory: false, start_on_completion: false, ..Default::default() };
+        self.server.install_with_options(&self.state, options).await?;
+        store::activity(&self.state, self.server.uuid, self.user, "server:settings.install", serde_json::json!({
+            "truncate_directory": false, "start_on_completion": false, "by": "h0rizon-marketplace", "instance": slug,
+        }))
+        .await;
+        Ok(())
+    }
+
+    async fn instance_wait(&self, slug: &str) -> anyhow::Result<()> {
+        let started = std::time::Instant::now();
+        loop {
+            let Some(s) = Server::by_uuid_optional(&self.state.database, self.server.uuid).await? else { anyhow::bail!("the server is gone") };
+            match s.status {
+                Some(ServerStatus::Installing) => {}
+                Some(ServerStatus::InstallFailed) => anyhow::bail!("the server's install failed; see the console"),
+                _ => {
+                    let meta = read_text(&self.client, self.server.uuid, &format!("/instances/{slug}/.h0/instance.json"), 64 * 1024).await?;
+                    let done = meta.as_deref().and_then(|t| serde_json::from_str::<serde_json::Value>(t).ok()).is_some_and(|v| v.get("installed").is_some_and(|i| i.is_string()));
+                    if done {
+                        // the permission re-check of the next op reads the server through core's cache
+                        // (`by_uuid_cached`, BY_UUID_CACHE_TTL s): let "installing" expire there first
+                        tokio::time::sleep(std::time::Duration::from_secs(shared::models::BY_UUID_CACHE_TTL + 1)).await;
+                        return Ok(());
+                    }
+                    // the installer clears the queue marker when it is done; still queued = it hasn't run yet
+                    let queued = read_text(&self.client, self.server.uuid, "/.h0/install", 256).await?.is_some_and(|q| q.trim() == slug);
+                    if !queued || started.elapsed() > std::time::Duration::from_secs(120) {
+                        anyhow::bail!("the installer didn't finish the instance; see the console");
+                    }
+                }
+            }
+            if started.elapsed() > std::time::Duration::from_secs(30 * 60) {
+                anyhow::bail!("the install did not finish within 30 minutes");
+            }
+            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+        }
+    }
+
+    async fn instance_drop(&self, slug: &str) -> anyhow::Result<()> {
+        if !super::paths::valid_slug(slug) {
+            anyhow::bail!("invalid instance name");
+        }
+        self.delete(&format!("/instances/{slug}")).await?;
+        if read_text(&self.client, self.server.uuid, "/.h0/install", 256).await?.is_some_and(|q| q.trim() == slug) {
+            self.delete("/.h0/install").await?;
+        }
+        Ok(())
+    }
+
+    async fn preset_index(&self, applied: Option<&crate::market::presets::applied::Applied>) -> anyhow::Result<()> {
+        crate::market::presets::store::set_application(&self.state.database, self.server.uuid, &self.instance_slug, applied, self.user).await
     }
 }

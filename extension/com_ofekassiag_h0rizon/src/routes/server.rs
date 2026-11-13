@@ -148,5 +148,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         )
         // v0.7 install engine
         .merge(super::engine::router(state))
+        // v0.8 presets
+        .merge(super::presets::server_router(state))
         .with_state(state.clone())
 }

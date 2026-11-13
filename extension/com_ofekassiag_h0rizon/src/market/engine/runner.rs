@@ -56,6 +56,16 @@ pub trait Ops: Send + Sync {
     async fn backup_wait(&self, backup: uuid::Uuid) -> anyhow::Result<()>;
     /// Rebuild the DB index from a manifest.
     async fn index(&self, manifest: &Manifest) -> anyhow::Result<()>;
+    /// v0.8: write `instances/<slug>/.h0/instance.json` (`meta`) and the `/.h0/install` queue marker, then start a
+    /// non-truncating reinstall (ADR 0007). Returns once the reinstall was accepted.
+    async fn instance_install(&self, slug: &str, meta: &str) -> anyhow::Result<()>;
+    /// v0.8: wait until the reinstall of `slug` finished (the installer completed its instance.json); Err when it
+    /// failed or took too long.
+    async fn instance_wait(&self, slug: &str) -> anyhow::Result<()>;
+    /// v0.8: undo of `instance_create`: delete `instances/<slug>` and the queue marker when it still names `slug`.
+    async fn instance_drop(&self, slug: &str) -> anyhow::Result<()>;
+    /// v0.8: update the `h0_market_preset_applications` row of this target (None = it carries no preset).
+    async fn preset_index(&self, applied: Option<&crate::market::presets::applied::Applied>) -> anyhow::Result<()>;
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -69,6 +79,8 @@ pub enum Undo {
     RenameBack { from: String, to: String },
     /// Write the previous text back.
     WriteText { path: String, text: String },
+    /// v0.8: drop the instance this job created (`path` = its root).
+    InstanceDrop { path: String, slug: String },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -125,6 +137,8 @@ struct Run<'a, O: Ops> {
     root: String,
     classic: bool,
     job: String,
+    /// the plan applies a preset (rollback re-indexes `.h0/preset.json` too)
+    preset: bool,
 }
 
 impl<O: Ops> Run<'_, O> {
@@ -209,6 +223,10 @@ impl<O: Ops> Run<'_, O> {
                 let dir = self.abs(&plan::snapshot_path("x")).map_err(e)?;
                 st.restore.snapshot_dir = Some(dir.trim_end_matches("/x").to_string());
                 for rel in rels {
+                    // the first copy wins: a later snapshot of the same path must not overwrite it
+                    if st.restore.snapshots.contains_key(rel) {
+                        continue;
+                    }
                     let abs = self.abs(rel).map_err(e)?;
                     let to = self.abs(&plan::snapshot_path(rel)).map_err(e)?;
                     match self.ops.stat(&abs).await.map_err(|x| e(x.to_string()))? {
@@ -341,6 +359,96 @@ impl<O: Ops> Run<'_, O> {
                 let _ = self.ops.delete(&abs).await;
                 Ok(vec![])
             }
+            Op::InstanceCreate { slug, name, software, version } => {
+                // the plan's target is the new instance itself; nothing else is ever written but the queue marker
+                if self.classic || paths::target_root(Some(slug)).as_deref() != Some(self.root.as_str()) {
+                    return Err(e("the new instance doesn't match the job's target".into()));
+                }
+                let undo = vec![Undo::InstanceDrop { path: self.root.clone(), slug: slug.clone() }];
+                let exists = self.ops.stat(&self.root).await.map_err(|x| e(x.to_string()))?.is_some();
+                if exists && !resumed {
+                    return Err(e(format!("instances/{slug} already exists; nothing was changed")));
+                }
+                if !exists {
+                    let meta = serde_json::json!({
+                        "name": name,
+                        "software": software,
+                        "version": version,
+                        "created": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+                    });
+                    let mut text = serde_json::to_string_pretty(&meta).unwrap_or_default();
+                    text.push('\n');
+                    self.ops.instance_install(slug, &text).await.map_err(|x| (format!("the instance install could not start: {x}"), undo.clone()))?;
+                }
+                self.ops.instance_wait(slug).await.map_err(|x| (format!("installing the instance failed: {x}"), undo.clone()))?;
+                Ok(undo)
+            }
+            Op::WriteText { path, mode, content, expect, fresh } => {
+                let abs = self.abs(path).map_err(e)?;
+                if content.len() as u64 > MAX_TEXT {
+                    return Err(e(format!("{path} is too large")));
+                }
+                let old = self.ops.read_text(&abs, MAX_TEXT).await.map_err(|x| e(x.to_string()))?;
+                let now = old.as_deref().map(crate::market::presets::merge::sha256_hex);
+                // a restart right after the write: the text differs from the plan's but the write was ours
+                let rewritten = resumed && !*fresh && now != *expect;
+                if *fresh {
+                    let created = st.plan.ops.iter().enumerate().any(|(n, o)| matches!(o, Op::InstanceCreate { .. }) && st.journal.iter().any(|j| j.op == n && j.done));
+                    if !created {
+                        return Err(e(format!("{path}: the instance wasn't created by this job; nothing was written")));
+                    }
+                } else {
+                    if now != *expect && !resumed {
+                        return Err(e(match expect {
+                            None => format!("{path} appeared after the plan was made; nothing was overwritten"),
+                            Some(_) => format!("{path} changed since you reviewed the plan; nothing was overwritten"),
+                        }));
+                    }
+                    // replace_requires_restore_point: an existing file is only changed when the snapshot holds it
+                    if expect.is_some() && st.restore.snapshots.get(path.as_str()) != Some(&true) {
+                        return Err(e(format!("{path} has no restore point; nothing was changed")));
+                    }
+                }
+                let new = crate::market::presets::merge::apply(mode, old.as_deref(), content).map_err(|x| e(format!("{path}: {x}")))?;
+                self.ops.write_text(&abs, &new).await.map_err(|x| e(x.to_string()))?;
+                let undo = if rewritten {
+                    match expect {
+                        None => Undo::Delete { path: abs },
+                        Some(_) => Undo::CopyBack { from: self.abs(&plan::snapshot_path(path)).map_err(e)?, to: abs },
+                    }
+                } else {
+                    match old {
+                        Some(text) => Undo::WriteText { path: abs, text },
+                        None => Undo::Delete { path: abs },
+                    }
+                };
+                Ok(vec![undo])
+            }
+            Op::PresetRecord { applied } => {
+                let abs = self.abs(paths::APPLIED).map_err(e)?;
+                let old = self.ops.read_text(&abs, crate::market::presets::applied::MAX_BYTES as u64).await.map_err(|x| e(x.to_string()))?;
+                let mut a = applied.clone();
+                a.applied_at = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+                a.job_id = Some(self.job.clone());
+                // the sha of what is on disk now = what the preset wrote (user edits show up as a different sha later)
+                for (rel, f) in a.files.iter_mut() {
+                    if !f.written.is_empty() {
+                        continue;
+                    }
+                    let p = self.abs(rel).map_err(e)?;
+                    let text = self.ops.read_text(&p, MAX_TEXT).await.map_err(|x| e(x.to_string()))?;
+                    f.written = text.as_deref().map(crate::market::presets::merge::sha256_hex).unwrap_or_default();
+                }
+                self.ops.write_text(&abs, &a.to_text()).await.map_err(|x| e(x.to_string()))?;
+                let undo = vec![match old {
+                    Some(text) => Undo::WriteText { path: abs, text },
+                    None => Undo::Delete { path: abs },
+                }];
+                if let Err(x) = self.ops.preset_index(Some(&a)).await {
+                    tracing::warn!("h0rizon: preset index update failed: {x:#}");
+                }
+                Ok(undo)
+            }
         }
     }
 
@@ -372,6 +480,12 @@ impl<O: Ops> Run<'_, O> {
                 check(path)?;
                 self.ops.write_text(path, text).await.map_err(|e| e.to_string())
             }
+            Undo::InstanceDrop { path, slug } => {
+                if *path != self.root || paths::target_root(Some(slug)).as_deref() != Some(path.as_str()) {
+                    return Err(format!("refused to drop {path}: not the job's new instance"));
+                }
+                self.ops.instance_drop(slug).await.map_err(|e| format!("removing the new instance: {e}"))
+            }
         }
     }
 
@@ -395,6 +509,15 @@ impl<O: Ops> Run<'_, O> {
         {
             let _ = self.ops.index(&m).await;
         }
+        if self.preset
+            && let Ok(abs) = self.abs(paths::APPLIED)
+        {
+            let applied = match self.ops.read_text(&abs, crate::market::presets::applied::MAX_BYTES as u64).await {
+                Ok(text) => text.as_deref().and_then(|t| crate::market::presets::applied::Applied::parse(t).ok()),
+                Err(_) => None,
+            };
+            let _ = self.ops.preset_index(applied.as_ref()).await;
+        }
         errors
     }
 }
@@ -413,7 +536,7 @@ fn restore_hint(st: &JobState) -> String {
 /// Run (or resume) a job's plan. `st.journal` holds what earlier attempts did.
 pub async fn run<O: Ops, S: JobStore>(ops: &O, store: &S, st: &mut JobState) -> Outcome {
     let root = st.plan.target.root.clone();
-    let r = Run { ops, root, classic: st.plan.target.instance.is_none(), job: st.id.to_string() };
+    let r = Run { ops, root, classic: st.plan.target.instance.is_none(), job: st.id.to_string(), preset: st.plan.preset.is_some() };
     if !plan::verify(&st.plan) {
         return Outcome::Failed { error: "the plan was changed after it was confirmed".into() };
     }
@@ -457,6 +580,12 @@ pub async fn run<O: Ops, S: JobStore>(ops: &O, store: &S, st: &mut JobState) -> 
             }
         }
 
+        // a resumed instance install: let the reinstall finish before checking (the server is unavailable meanwhile)
+        if let Op::InstanceCreate { slug, .. } = &st.plan.ops[i]
+            && st.journal.iter().any(|e| e.op == i && !e.done)
+        {
+            let _ = ops.instance_wait(slug).await;
+        }
         let mut error = None;
         for &g in &group {
             let op = &st.plan.ops[g];
@@ -470,7 +599,7 @@ pub async fn run<O: Ops, S: JobStore>(ops: &O, store: &S, st: &mut JobState) -> 
                     break;
                 }
             }
-            if op.destructive() {
+            if op.needs_offline() {
                 match ops.running().await {
                     Ok(false) => {}
                     Ok(true) => error = Some("the server is running; stop it first or use \"Apply at next restart\"".into()),
@@ -538,7 +667,13 @@ pub async fn run<O: Ops, S: JobStore>(ops: &O, store: &S, st: &mut JobState) -> 
 
 /// Undo a finished job (the "Roll back" button, within 14 days): its journal in reverse.
 pub async fn rollback_finished<O: Ops>(ops: &O, original: &JobState) -> Result<(), String> {
-    let r = Run { ops, root: original.plan.target.root.clone(), classic: original.plan.target.instance.is_none(), job: original.id.to_string() };
+    let r = Run {
+        ops,
+        root: original.plan.target.root.clone(),
+        classic: original.plan.target.instance.is_none(),
+        job: original.id.to_string(),
+        preset: original.plan.preset.is_some(),
+    };
     let errors = r.rollback(&original.journal).await;
     if errors.is_empty() { Ok(()) } else { Err(format!("{}; restore point: {}", errors.join("; "), restore_hint(original))) }
 }
@@ -571,6 +706,8 @@ pub(crate) mod tests {
         pub writes: Mutex<Vec<String>>,
         pub denied: Mutex<Vec<String>>,
         pub running: AtomicBool,
+        /// last `preset_index` call (the applied version)
+        pub preset_rows: Mutex<Option<String>>,
     }
 
     pub fn sha512(b: &[u8]) -> String {
@@ -578,7 +715,7 @@ pub(crate) mod tests {
     }
 
     impl Fake {
-        fn tick(&self, path: &str) -> anyhow::Result<()> {
+        pub fn tick(&self, path: &str) -> anyhow::Result<()> {
             self.writes.lock().unwrap().push(path.to_string());
             let n = self.calls.fetch_add(1, Ordering::SeqCst) + 1;
             if self.fail_at.load(Ordering::SeqCst) == n {
@@ -676,6 +813,29 @@ pub(crate) mod tests {
         async fn index(&self, _m: &Manifest) -> anyhow::Result<()> {
             Ok(())
         }
+        async fn instance_install(&self, slug: &str, meta: &str) -> anyhow::Result<()> {
+            let root = format!("/instances/{slug}");
+            self.tick(&format!("{root}/.h0/instance.json"))?;
+            self.files.lock().unwrap().insert(format!("{root}/.h0/instance.json"), meta.as_bytes().to_vec());
+            self.tick("/.h0/install")?;
+            self.files.lock().unwrap().insert("/.h0/install".into(), format!("{slug}\n").into_bytes());
+            // the installer: server jar, completed instance.json, queue marker removed
+            self.files.lock().unwrap().insert(format!("{root}/server.jar"), b"jar".to_vec());
+            self.files.lock().unwrap().remove("/.h0/install");
+            Ok(())
+        }
+        async fn instance_wait(&self, slug: &str) -> anyhow::Result<()> {
+            if self.files.lock().unwrap().contains_key(&format!("/instances/{slug}/server.jar")) { Ok(()) } else { anyhow::bail!("not installed") }
+        }
+        async fn instance_drop(&self, slug: &str) -> anyhow::Result<()> {
+            self.delete(&format!("/instances/{slug}")).await?;
+            self.files.lock().unwrap().remove("/.h0/install");
+            Ok(())
+        }
+        async fn preset_index(&self, applied: Option<&crate::market::presets::applied::Applied>) -> anyhow::Result<()> {
+            *self.preset_rows.lock().unwrap() = applied.map(|a| a.version.clone());
+            Ok(())
+        }
     }
 
     #[derive(Default)]
@@ -698,7 +858,7 @@ pub(crate) mod tests {
 
     const ROOT: &str = "/instances/sv";
 
-    fn version_with(id: &str, content: &[u8]) -> crate::market::Version {
+    pub fn version_with(id: &str, content: &[u8]) -> crate::market::Version {
         let mut v = ver(id, &["paper"], &["1.21.4"], "release", "x");
         v.files[0].hashes = Hashes { sha512: Some(sha512(content)), sha256: None, sha1: None };
         v.files[0].size = content.len() as i64;
@@ -753,7 +913,7 @@ pub(crate) mod tests {
     }
 
     /// Files outside the restore/staging folders (what the user sees).
-    fn visible(t: &BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8>> {
+    pub fn visible(t: &BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Vec<u8>> {
         t.iter().filter(|(k, _)| !k.contains("/.h0/restore/") && !k.contains("/.h0/staging/")).map(|(k, v)| (k.clone(), v.clone())).collect()
     }
 
@@ -816,7 +976,7 @@ pub(crate) mod tests {
         // a panel restart leaves the journal: both pulls done, the snapshot started but not finished
         let (fake, mut st) = scenario();
         let store = MemStore::default();
-        let r = Run { ops: &fake, root: ROOT.into(), classic: false, job: st.id.to_string() };
+        let r = Run { ops: &fake, root: ROOT.into(), classic: false, job: st.id.to_string(), preset: false };
         let mut journal = vec![];
         for (i, op) in st.plan.ops.iter().enumerate().take(2) {
             let undo = r.pull(op, false).await.unwrap();

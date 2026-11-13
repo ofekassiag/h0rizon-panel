@@ -1,0 +1,419 @@
+//! Tables of migration `20261118000000_h0_market_community`. Runtime `sqlx::query` only. Core tables are only read
+//! (`users.username`, `users.created`).
+
+use chrono::{DateTime, NaiveDateTime, Utc};
+use serde_json::{Value, json};
+use shared::database::Database;
+use sqlx::Row;
+
+use super::validate::{CollectionOut, Item};
+
+/* ---------------- reviews ---------------- */
+
+#[derive(Clone, Debug)]
+pub struct ReviewRow {
+    pub id: uuid::Uuid,
+    pub user_uuid: uuid::Uuid,
+    pub user_name: String,
+    pub rating: i16,
+    pub body: String,
+    pub verified_install: bool,
+    pub created_at: DateTime<Utc>,
+}
+
+impl ReviewRow {
+    pub fn to_json(&self, viewer: uuid::Uuid) -> Value {
+        json!({
+            "id": self.id,
+            "user_name": self.user_name,
+            "rating": self.rating,
+            "body": self.body,
+            "verified_install": self.verified_install,
+            "created_at": self.created_at.to_rfc3339(),
+            "mine": self.user_uuid == viewer,
+        })
+    }
+}
+
+const REVIEW_SELECT: &str = "SELECT r.id, r.user_uuid, coalesce(pub.display_name, u.username, '') AS user_name, r.rating, r.body, r.verified_install, \
+     r.created_at FROM h0_market_reviews r LEFT JOIN users u ON u.uuid = r.user_uuid LEFT JOIN h0_market_publishers pub ON pub.user_uuid = r.user_uuid";
+
+fn map_review(r: &sqlx::postgres::PgRow) -> Result<ReviewRow, sqlx::Error> {
+    Ok(ReviewRow {
+        id: r.try_get("id")?,
+        user_uuid: r.try_get("user_uuid")?,
+        user_name: r.try_get::<Option<String>, _>("user_name")?.unwrap_or_default(),
+        rating: r.try_get("rating")?,
+        body: r.try_get("body")?,
+        verified_install: r.try_get("verified_install")?,
+        created_at: r.try_get("created_at")?,
+    })
+}
+
+pub async fn reviews(db: &Database, provider: &str, project: &str, offset: i64, limit: i64) -> Result<Vec<ReviewRow>, sqlx::Error> {
+    let sql = format!("{REVIEW_SELECT} WHERE r.provider = $1 AND r.project_id = $2 AND r.hidden_at IS NULL ORDER BY r.updated_at DESC OFFSET $3 LIMIT $4");
+    // REVIEW_SELECT is a constant; inputs are bound
+    let rows = sqlx::query(sqlx::AssertSqlSafe(sql)).bind(provider).bind(project).bind(offset).bind(limit).fetch_all(db.read()).await?;
+    rows.iter().map(map_review).collect()
+}
+
+pub async fn my_review(db: &Database, provider: &str, project: &str, user: uuid::Uuid) -> Result<Option<ReviewRow>, sqlx::Error> {
+    let sql = format!("{REVIEW_SELECT} WHERE r.provider = $1 AND r.project_id = $2 AND r.user_uuid = $3 AND r.hidden_at IS NULL");
+    let r = sqlx::query(sqlx::AssertSqlSafe(sql)).bind(provider).bind(project).bind(user).fetch_optional(db.read()).await?;
+    r.as_ref().map(map_review).transpose()
+}
+
+/// `(rating, count)` of the visible reviews.
+pub async fn review_counts(db: &Database, provider: &str, project: &str) -> Result<Vec<(i16, i64)>, sqlx::Error> {
+    let rows = sqlx::query("SELECT rating, count(*) AS n FROM h0_market_reviews WHERE provider = $1 AND project_id = $2 AND hidden_at IS NULL GROUP BY rating")
+        .bind(provider)
+        .bind(project)
+        .fetch_all(db.read())
+        .await?;
+    rows.iter().map(|r| Ok((r.try_get("rating")?, r.try_get("n")?))).collect()
+}
+
+/// The user installed this listing through the marketplace (a preset: applied it), on any server.
+pub async fn verified_install(db: &Database, provider: &str, project: &str, user: uuid::Uuid) -> Result<bool, sqlx::Error> {
+    let r = if provider == "local" {
+        sqlx::query(
+            "SELECT 1 FROM h0_market_preset_applications a JOIN h0_market_presets p ON p.id = a.preset_id WHERE p.slug = $1 AND a.applied_by = $2 LIMIT 1",
+        )
+        .bind(project)
+        .bind(user)
+        .fetch_optional(db.read())
+        .await?
+    } else {
+        sqlx::query("SELECT 1 FROM h0_market_installs WHERE provider = $1 AND project_id = $2 AND installed_by = $3 LIMIT 1")
+            .bind(provider)
+            .bind(project)
+            .bind(user)
+            .fetch_optional(db.read())
+            .await?
+    };
+    Ok(r.is_some())
+}
+
+/// Create or replace the user's review (a hidden one stays hidden: it can't be re-posted to dodge moderation).
+pub async fn upsert_review(db: &Database, provider: &str, project: &str, user: uuid::Uuid, rating: i16, body: &str, verified: bool) -> Result<Option<uuid::Uuid>, sqlx::Error> {
+    let r = sqlx::query(
+        "INSERT INTO h0_market_reviews (provider, project_id, user_uuid, rating, body, verified_install) VALUES ($1, $2, $3, $4, $5, $6) \
+         ON CONFLICT (provider, project_id, user_uuid) DO UPDATE SET rating = $4, body = $5, verified_install = $6, updated_at = now() \
+         WHERE h0_market_reviews.hidden_at IS NULL RETURNING id",
+    )
+    .bind(provider)
+    .bind(project)
+    .bind(user)
+    .bind(rating)
+    .bind(body)
+    .bind(verified)
+    .fetch_optional(db.write())
+    .await?;
+    r.map(|r| r.try_get("id")).transpose()
+}
+
+pub async fn delete_review(db: &Database, provider: &str, project: &str, user: uuid::Uuid) -> Result<bool, sqlx::Error> {
+    let r = sqlx::query("DELETE FROM h0_market_reviews WHERE provider = $1 AND project_id = $2 AND user_uuid = $3 AND hidden_at IS NULL")
+        .bind(provider)
+        .bind(project)
+        .bind(user)
+        .execute(db.write())
+        .await?;
+    Ok(r.rows_affected() > 0)
+}
+
+pub async fn hide_review(db: &Database, id: uuid::Uuid, by: uuid::Uuid, reason: &str) -> Result<Option<(String, String)>, sqlx::Error> {
+    let r = sqlx::query("UPDATE h0_market_reviews SET hidden_at = now(), hidden_by = $2, hidden_reason = $3 WHERE id = $1 RETURNING provider, project_id")
+        .bind(id)
+        .bind(by)
+        .bind(reason)
+        .fetch_optional(db.write())
+        .await?;
+    r.map(|r| Ok((r.try_get("provider")?, r.try_get("project_id")?))).transpose()
+}
+
+/* ---------------- reports ---------------- */
+
+pub async fn insert_report(db: &Database, kind: &str, target: &str, reporter: uuid::Uuid, reason: &str, body: &str) -> Result<uuid::Uuid, sqlx::Error> {
+    sqlx::query("INSERT INTO h0_market_reports (target_kind, target_ref, reporter, reason, body) VALUES ($1, $2, $3, $4, $5) RETURNING id")
+        .bind(kind)
+        .bind(target)
+        .bind(reporter)
+        .bind(reason)
+        .bind(body)
+        .fetch_one(db.write())
+        .await?
+        .try_get("id")
+}
+
+pub async fn open_reports(db: &Database) -> Result<Vec<Value>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT r.id, r.target_kind, r.target_ref, r.reason, r.body, coalesce(u.username, '') AS reporter_name, r.created_at \
+         FROM h0_market_reports r LEFT JOIN users u ON u.uuid = r.reporter WHERE r.state = 'open' ORDER BY r.created_at LIMIT 200",
+    )
+    .fetch_all(db.read())
+    .await?;
+    rows.iter()
+        .map(|r| {
+            Ok(json!({
+                "id": r.try_get::<uuid::Uuid, _>("id")?,
+                "target_kind": r.try_get::<String, _>("target_kind")?,
+                "target_ref": r.try_get::<String, _>("target_ref")?,
+                "reason": r.try_get::<String, _>("reason")?,
+                "body": r.try_get::<String, _>("body")?,
+                "reporter_name": r.try_get::<Option<String>, _>("reporter_name")?.unwrap_or_default(),
+                "created_at": r.try_get::<DateTime<Utc>, _>("created_at")?.to_rfc3339(),
+            }))
+        })
+        .collect()
+}
+
+pub async fn resolve_report(db: &Database, id: uuid::Uuid, by: uuid::Uuid, resolution: &str) -> Result<bool, sqlx::Error> {
+    let r = sqlx::query("UPDATE h0_market_reports SET state = 'resolved', handled_by = $2, handled_at = now(), resolution = $3 WHERE id = $1 AND state = 'open'")
+        .bind(id)
+        .bind(by)
+        .bind(resolution)
+        .execute(db.write())
+        .await?;
+    Ok(r.rows_affected() > 0)
+}
+
+/* ---------------- publishers ---------------- */
+
+#[derive(Clone, Debug)]
+pub struct PublisherRow {
+    pub uuid: uuid::Uuid,
+    pub name: String,
+    pub bio: String,
+    pub verified: bool,
+    pub suspended: bool,
+    pub joined: String,
+}
+
+impl PublisherRow {
+    pub fn to_json(&self) -> Value {
+        json!({ "uuid": self.uuid, "name": self.name, "bio": self.bio, "verified": self.verified, "joined": self.joined })
+    }
+}
+
+/// A user as a publisher (profile row when there is one, the username otherwise). None = no such user.
+pub async fn publisher(db: &Database, user: uuid::Uuid) -> Result<Option<PublisherRow>, sqlx::Error> {
+    let r = sqlx::query(
+        "SELECT u.uuid, coalesce(pub.display_name, u.username) AS name, coalesce(pub.bio, '') AS bio, coalesce(pub.verified, false) AS verified, \
+         (pub.suspended_at IS NOT NULL) AS suspended, u.created FROM users u LEFT JOIN h0_market_publishers pub ON pub.user_uuid = u.uuid WHERE u.uuid = $1",
+    )
+    .bind(user)
+    .fetch_optional(db.read())
+    .await?;
+    let Some(r) = r else { return Ok(None) };
+    let created: NaiveDateTime = r.try_get("created")?;
+    Ok(Some(PublisherRow {
+        uuid: r.try_get("uuid")?,
+        name: r.try_get::<Option<String>, _>("name")?.unwrap_or_default(),
+        bio: r.try_get::<Option<String>, _>("bio")?.unwrap_or_default(),
+        verified: r.try_get::<Option<bool>, _>("verified")?.unwrap_or(false),
+        suspended: r.try_get::<Option<bool>, _>("suspended")?.unwrap_or(false),
+        joined: created.and_utc().to_rfc3339(),
+    }))
+}
+
+pub async fn upsert_publisher(db: &Database, user: uuid::Uuid, name: &str, bio: &str) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "INSERT INTO h0_market_publishers (user_uuid, display_name, bio) VALUES ($1, $2, $3) \
+         ON CONFLICT (user_uuid) DO UPDATE SET display_name = $2, bio = $3, updated_at = now()",
+    )
+    .bind(user)
+    .bind(name)
+    .bind(bio)
+    .execute(db.write())
+    .await?;
+    Ok(())
+}
+
+/// verify / unverify / suspend / unsuspend (a row is created from the username when needed).
+pub async fn moderate_publisher(db: &Database, user: uuid::Uuid, action: &str, reason: Option<&str>) -> Result<bool, sqlx::Error> {
+    let sql = match action {
+        "verify" => "UPDATE h0_market_publishers SET verified = true, verified_at = now(), updated_at = now() WHERE user_uuid = $1",
+        "unverify" => "UPDATE h0_market_publishers SET verified = false, verified_at = NULL, updated_at = now() WHERE user_uuid = $1",
+        "suspend" => "UPDATE h0_market_publishers SET suspended_at = now(), suspended_reason = $2, updated_at = now() WHERE user_uuid = $1",
+        "unsuspend" => "UPDATE h0_market_publishers SET suspended_at = NULL, suspended_reason = NULL, updated_at = now() WHERE user_uuid = $1",
+        _ => return Ok(false),
+    };
+    let mut tx = db.write().begin().await?;
+    sqlx::query("INSERT INTO h0_market_publishers (user_uuid, display_name) SELECT uuid, username FROM users WHERE uuid = $1 ON CONFLICT (user_uuid) DO NOTHING")
+        .bind(user)
+        .execute(&mut *tx)
+        .await?;
+    let q = sqlx::query(sql).bind(user);
+    // only the suspension stores a reason
+    let q = if action == "suspend" { q.bind(reason) } else { q };
+    let r = q.execute(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(r.rows_affected() > 0)
+}
+
+/* ---------------- collections ---------------- */
+
+#[derive(Clone, Debug)]
+pub struct CollectionRow {
+    pub id: uuid::Uuid,
+    pub owner: uuid::Uuid,
+    pub owner_name: String,
+    pub name: String,
+    pub description: String,
+    pub public: bool,
+    pub items_count: i64,
+    pub followers: i64,
+    pub following: bool,
+}
+
+impl CollectionRow {
+    pub fn to_json(&self, viewer: uuid::Uuid) -> Value {
+        json!({
+            "id": self.id,
+            "name": self.name,
+            "description": self.description,
+            "public": self.public,
+            "items_count": self.items_count,
+            "followers": self.followers,
+            "owner_name": self.owner_name,
+            "mine": self.owner == viewer,
+            "following": self.following,
+        })
+    }
+}
+
+const COLLECTION_SELECT: &str = "SELECT c.id, c.owner_uuid, coalesce(pub.display_name, u.username, '') AS owner_name, c.name, c.description, c.public, \
+     (SELECT count(*) FROM h0_market_collection_items i WHERE i.collection_id = c.id) AS items_count, \
+     (SELECT count(*) FROM h0_market_collection_follows f WHERE f.collection_id = c.id) AS followers, \
+     EXISTS (SELECT 1 FROM h0_market_collection_follows f WHERE f.collection_id = c.id AND f.user_uuid = $1) AS following \
+     FROM h0_market_collections c LEFT JOIN users u ON u.uuid = c.owner_uuid LEFT JOIN h0_market_publishers pub ON pub.user_uuid = c.owner_uuid";
+
+fn map_collection(r: &sqlx::postgres::PgRow) -> Result<CollectionRow, sqlx::Error> {
+    Ok(CollectionRow {
+        id: r.try_get("id")?,
+        owner: r.try_get("owner_uuid")?,
+        owner_name: r.try_get::<Option<String>, _>("owner_name")?.unwrap_or_default(),
+        name: r.try_get("name")?,
+        description: r.try_get("description")?,
+        public: r.try_get("public")?,
+        items_count: r.try_get("items_count")?,
+        followers: r.try_get("followers")?,
+        following: r.try_get("following")?,
+    })
+}
+
+/// `mine` = the viewer's own; otherwise public ones (publisher not suspended), most followed first.
+pub async fn collections(db: &Database, viewer: uuid::Uuid, mine: bool) -> Result<Vec<CollectionRow>, sqlx::Error> {
+    let filter = if mine {
+        "WHERE c.owner_uuid = $1 ORDER BY c.updated_at DESC LIMIT 100"
+    } else {
+        "WHERE c.public AND pub.suspended_at IS NULL ORDER BY followers DESC, c.updated_at DESC LIMIT 100"
+    };
+    let rows = sqlx::query(sqlx::AssertSqlSafe(format!("{COLLECTION_SELECT} {filter}"))).bind(viewer).fetch_all(db.read()).await?;
+    rows.iter().map(map_collection).collect()
+}
+
+pub async fn collection(db: &Database, viewer: uuid::Uuid, id: uuid::Uuid) -> Result<Option<CollectionRow>, sqlx::Error> {
+    let r = sqlx::query(sqlx::AssertSqlSafe(format!("{COLLECTION_SELECT} WHERE c.id = $2"))).bind(viewer).bind(id).fetch_optional(db.read()).await?;
+    r.as_ref().map(map_collection).transpose()
+}
+
+pub async fn count_collections(db: &Database, owner: uuid::Uuid) -> Result<i64, sqlx::Error> {
+    sqlx::query("SELECT count(*) AS n FROM h0_market_collections WHERE owner_uuid = $1").bind(owner).fetch_one(db.read()).await?.try_get("n")
+}
+
+/// Items with display data: the stored title/icon, else the content index's cached title (providers) or the preset
+/// name (local).
+pub async fn items(db: &Database, id: uuid::Uuid) -> Result<Vec<Value>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT i.provider, i.project_id, i.category, i.note, \
+         coalesce(i.title, (SELECT p.name FROM h0_market_presets p WHERE i.provider = 'local' AND p.slug = i.project_id AND p.deleted_at IS NULL), \
+           (SELECT m.title FROM h0_market_installs m WHERE m.provider = i.provider AND m.project_id = i.project_id AND m.title IS NOT NULL LIMIT 1)) AS title, \
+         coalesce(i.icon_url, (SELECT m.icon_url FROM h0_market_installs m WHERE m.provider = i.provider AND m.project_id = i.project_id AND m.icon_url IS NOT NULL LIMIT 1)) AS icon_url \
+         FROM h0_market_collection_items i WHERE i.collection_id = $1 ORDER BY i.position",
+    )
+    .bind(id)
+    .fetch_all(db.read())
+    .await?;
+    rows.iter()
+        .map(|r| {
+            Ok(json!({
+                "provider": r.try_get::<String, _>("provider")?,
+                "project_id": r.try_get::<String, _>("project_id")?,
+                "category": r.try_get::<String, _>("category")?,
+                "note": r.try_get::<Option<String>, _>("note")?,
+                "title": r.try_get::<Option<String>, _>("title")?,
+                "icon_url": r.try_get::<Option<String>, _>("icon_url")?,
+            }))
+        })
+        .collect()
+}
+
+async fn write_items(tx: &mut sqlx::Transaction<'_, sqlx::Postgres>, id: uuid::Uuid, items: &[Item]) -> Result<(), sqlx::Error> {
+    sqlx::query("DELETE FROM h0_market_collection_items WHERE collection_id = $1").bind(id).execute(&mut **tx).await?;
+    for (n, i) in items.iter().enumerate() {
+        sqlx::query(
+            "INSERT INTO h0_market_collection_items (collection_id, position, provider, project_id, category, note, title, icon_url) \
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        )
+        .bind(id)
+        .bind(n as i32)
+        .bind(&i.provider)
+        .bind(&i.project_id)
+        .bind(&i.category)
+        .bind(&i.note)
+        .bind(&i.title)
+        .bind(&i.icon_url)
+        .execute(&mut **tx)
+        .await?;
+    }
+    Ok(())
+}
+
+pub async fn create_collection(db: &Database, owner: uuid::Uuid, c: &CollectionOut, public: bool) -> Result<uuid::Uuid, sqlx::Error> {
+    let mut tx = db.write().begin().await?;
+    let id: uuid::Uuid = sqlx::query("INSERT INTO h0_market_collections (owner_uuid, name, description, public) VALUES ($1, $2, $3, $4) RETURNING id")
+        .bind(owner)
+        .bind(&c.name)
+        .bind(&c.description)
+        .bind(public)
+        .fetch_one(&mut *tx)
+        .await?
+        .try_get("id")?;
+    write_items(&mut tx, id, &c.items).await?;
+    tx.commit().await?;
+    Ok(id)
+}
+
+pub async fn update_collection(db: &Database, id: uuid::Uuid, c: &CollectionOut, public: bool) -> Result<(), sqlx::Error> {
+    let mut tx = db.write().begin().await?;
+    sqlx::query("UPDATE h0_market_collections SET name = $2, description = $3, public = $4, updated_at = now() WHERE id = $1")
+        .bind(id)
+        .bind(&c.name)
+        .bind(&c.description)
+        .bind(public)
+        .execute(&mut *tx)
+        .await?;
+    write_items(&mut tx, id, &c.items).await?;
+    tx.commit().await?;
+    Ok(())
+}
+
+pub async fn delete_collection(db: &Database, id: uuid::Uuid) -> Result<(), sqlx::Error> {
+    sqlx::query("DELETE FROM h0_market_collections WHERE id = $1").bind(id).execute(db.write()).await?;
+    Ok(())
+}
+
+pub async fn follow(db: &Database, id: uuid::Uuid, user: uuid::Uuid, on: bool) -> Result<(), sqlx::Error> {
+    if on {
+        sqlx::query("INSERT INTO h0_market_collection_follows (collection_id, user_uuid) VALUES ($1, $2) ON CONFLICT DO NOTHING")
+            .bind(id)
+            .bind(user)
+            .execute(db.write())
+            .await?;
+    } else {
+        sqlx::query("DELETE FROM h0_market_collection_follows WHERE collection_id = $1 AND user_uuid = $2").bind(id).bind(user).execute(db.write()).await?;
+    }
+    Ok(())
+}

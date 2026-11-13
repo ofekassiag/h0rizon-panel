@@ -3,7 +3,8 @@
 //! `sha256` (canonical JSON). The runner executes exactly these ops.
 //!
 //! Whitelisted ops: `backup`, `mkdir`, `pull`, `snapshot`, `remove`, `stash`, `properties_set`, `extract`,
-//! `move_many`, `record`, `cleanup`. No exec op exists. Paths are relative to the target root and may contain the
+//! `move_many`, `record`, `cleanup`; v0.8 (presets) adds `instance_create`, `write_text` and `preset_record`.
+//! No exec op exists. Paths are relative to the target root and may contain the
 //! `{job}` placeholder only under `.h0/restore/` and `.h0/staging/`.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -68,12 +69,40 @@ pub enum Op {
     Record { add: Vec<manifest::Item>, remove: Vec<String>, modpack: Option<manifest::Modpack> },
     /// Permanently delete a staging folder.
     Cleanup { path: String },
+    /// v0.8: create the target instance (ADR 0007): `instances/<slug>/.h0/instance.json`, the `/.h0/install` queue
+    /// marker and a non-truncating reinstall (`truncate_directory: false`), then wait until the installer finished.
+    /// Never activates the instance. The target root of the plan is `/instances/<slug>`.
+    InstanceCreate { slug: String, name: String, software: String, version: String },
+    /// v0.8: write a validated text file from a preset. `mode` = `replace` | `merge-yaml` | `merge-json` |
+    /// `merge-properties`. `expect` = sha256 of the file as the plan saw it (None = it must not exist), so a file
+    /// changed since the review is never overwritten; `fresh` = inside an instance this job created.
+    WriteText {
+        path: String,
+        mode: String,
+        content: String,
+        expect: Option<String>,
+        #[serde(default)]
+        fresh: bool,
+    },
+    /// v0.8: write `.h0/preset.json` (which preset version the target carries, with the sha256 of every file the
+    /// preset wrote, to detect user edits on update) and the `h0_market_preset_applications` index row.
+    PresetRecord { applied: crate::market::presets::applied::Applied },
 }
 
 impl Op {
     /// Ops that change or remove something that existed before the job (cancel stops being a plain cancel here).
     pub fn destructive(&self) -> bool {
-        matches!(self, Op::Remove { .. } | Op::Stash { .. } | Op::PropertiesSet { .. })
+        match self {
+            Op::Remove { .. } | Op::Stash { .. } | Op::PropertiesSet { .. } => true,
+            Op::WriteText { expect, fresh, .. } => expect.is_some() && !fresh,
+            _ => false,
+        }
+    }
+
+    /// Ops that can't run while the server is up: destructive ones and the instance install (a reinstall stops a
+    /// running server and kills it after 30 s, ADR 0007).
+    pub fn needs_offline(&self) -> bool {
+        self.destructive() || matches!(self, Op::InstanceCreate { .. })
     }
 
     /// The core permission the equivalent client route checks (backend/src/routes/api/client/servers/_server_/
@@ -86,6 +115,9 @@ impl Op {
             Op::Stash { .. } | Op::MoveMany { .. } => &["files.update", "files.create"],
             Op::PropertiesSet { .. } => &["files.create"],
             Op::Extract { .. } => &["files.archive"],
+            // the SPA's instance install: files/write (files.create) + settings/install (settings.install)
+            Op::InstanceCreate { .. } => &["files.create", "settings.install"],
+            Op::WriteText { .. } | Op::PresetRecord { .. } => &["files.create"],
         }
     }
 
@@ -102,13 +134,17 @@ impl Op {
             Op::MoveMany { moves } => format!("Moving {} files into place", moves.len()),
             Op::Record { .. } => "Recording what was installed".into(),
             Op::Cleanup { .. } => "Cleaning up".into(),
+            Op::InstanceCreate { name, .. } => format!("Creating the instance {name}"),
+            Op::WriteText { path, .. } => format!("Writing {path}"),
+            Op::PresetRecord { .. } => "Recording the preset".into(),
         }
     }
 
     /// Every path this op touches (relative, may hold `{job}`), for the guard.
     pub fn paths(&self) -> Vec<&str> {
         match self {
-            Op::Backup { .. } | Op::Record { .. } => vec![],
+            Op::Backup { .. } | Op::Record { .. } | Op::InstanceCreate { .. } | Op::PresetRecord { .. } => vec![],
+            Op::WriteText { path, .. } => vec![path],
             Op::Mkdir { path } | Op::Remove { path, .. } | Op::Stash { path, .. } | Op::Cleanup { path } => vec![path],
             Op::Pull { to, .. } => vec![to],
             Op::Snapshot { paths } => paths.iter().map(String::as_str).collect(),
@@ -186,6 +222,18 @@ pub struct IncompatibleOut {
     pub fixes: Vec<serde_json::Value>,
 }
 
+/// v0.8: the preset a `preset_create` / `preset_apply` plan applies.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToSchema)]
+pub struct PlanPreset {
+    pub id: uuid::Uuid,
+    pub slug: String,
+    pub name: String,
+    pub version_id: uuid::Uuid,
+    pub version: String,
+    /// `create` | `replace` | `update`.
+    pub mode: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, ToSchema)]
 pub struct Plan {
     pub sha256: String,
@@ -208,6 +256,9 @@ pub struct Plan {
     /// Requested items that can't go on this target, with fix-it options (§13 #5).
     #[serde(default)]
     pub incompatible: Vec<IncompatibleOut>,
+    /// v0.8 preset plans only (skipped when empty, so v0.7 plans keep their sha).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preset: Option<PlanPreset>,
 }
 
 /// Files and state the route looked up before building (all paths relative to the target root).
@@ -250,7 +301,7 @@ impl Default for Facts {
 
 /* ---------------- canonical JSON + sha ---------------- */
 
-fn sort_value(v: &serde_json::Value) -> serde_json::Value {
+pub fn sort_value(v: &serde_json::Value) -> serde_json::Value {
     match v {
         serde_json::Value::Object(m) => {
             let sorted: BTreeMap<&String, serde_json::Value> = m.iter().map(|(k, v)| (k, sort_value(v))).collect();
@@ -306,14 +357,15 @@ pub fn new_plan(kind: &str, server: uuid::Uuid, user: uuid::Uuid, target: PlanTa
         blocked: None,
         optional: vec![],
         incompatible: vec![],
+        preset: None,
     }
 }
 
-fn warn(plan: &mut Plan, code: &str, text: impl Into<String>) {
+pub(crate) fn warn(plan: &mut Plan, code: &str, text: impl Into<String>) {
     plan.warnings.push(Warning { code: code.into(), text: text.into() });
 }
 
-fn block(plan: &mut Plan, reason: impl Into<String>) {
+pub(crate) fn block(plan: &mut Plan, reason: impl Into<String>) {
     if plan.blocked.is_none() {
         plan.blocked = Some(Blocked { reason: reason.into() });
     }
@@ -429,7 +481,7 @@ fn item_ref(category: Category, provider: &str, project: &str, v: &Version) -> I
     }
 }
 
-fn manifest_item(r: &ItemRef, path: &str, h: &Hashes, size: i64, origin: &str, required_by: Vec<String>) -> manifest::Item {
+pub(crate) fn manifest_item(r: &ItemRef, path: &str, h: &Hashes, size: i64, origin: &str, required_by: Vec<String>) -> manifest::Item {
     manifest::Item {
         category: r.category.clone(),
         provider: r.provider.clone(),
@@ -448,7 +500,7 @@ fn manifest_item(r: &ItemRef, path: &str, h: &Hashes, size: i64, origin: &str, r
     }
 }
 
-fn flags_for(plan: &mut Plan, flags: &[FlagMatch]) {
+pub(crate) fn flags_for(plan: &mut Plan, flags: &[FlagMatch]) {
     for f in flags {
         let item = plan
             .items
@@ -523,6 +575,13 @@ pub fn finalize(mut plan: Plan, facts: &Facts, need_backup: Option<&str>) -> Pla
                 s.replaces += 1;
                 snap_paths.push(path.clone());
             }
+            Op::WriteText { path, expect, fresh, .. } => {
+                if expect.is_some() && !fresh {
+                    s.replaces += 1;
+                } else {
+                    added.insert(path.clone());
+                }
+            }
             _ => {}
         }
     }
@@ -567,7 +626,13 @@ pub fn finalize(mut plan: Plan, facts: &Facts, need_backup: Option<&str>) -> Pla
         };
         warn(&mut plan, "needs_restart", text);
     }
-    if facts.running && plan.ops.iter().any(Op::destructive) {
+    if facts.running && plan.ops.iter().any(|o| matches!(o, Op::InstanceCreate { .. })) {
+        warn(
+            &mut plan,
+            "server_running",
+            "Installing the new instance's server software reinstalls the server, which stops it: stop it first.",
+        );
+    } else if facts.running && plan.ops.iter().any(Op::destructive) {
         warn(
             &mut plan,
             "server_running",
@@ -577,7 +642,7 @@ pub fn finalize(mut plan: Plan, facts: &Facts, need_backup: Option<&str>) -> Pla
     if !plan.conflicts.is_empty() && plan.blocked.is_none() {
         block(&mut plan, "Resolve the conflicts first.");
     }
-    if plan.ops.iter().all(|o| matches!(o, Op::Record { .. } | Op::Backup { .. })) && plan.blocked.is_none() {
+    if plan.ops.iter().all(|o| matches!(o, Op::Record { .. } | Op::Backup { .. })) && plan.blocked.is_none() && plan.preset.is_none() {
         let nothing = plan.ops.iter().all(|o| match o {
             Op::Record { add, remove, .. } => add.is_empty() && remove.is_empty(),
             _ => true,
@@ -594,6 +659,15 @@ pub fn finalize(mut plan: Plan, facts: &Facts, need_backup: Option<&str>) -> Pla
 /// `jar_into_dir` (plugins, mods), `file_into_world` (data packs) and `properties_set` (resource packs) for the
 /// resolved nodes. Also used for updates (the old file of the same project is replaced).
 pub fn build_files(mut plan: Plan, res: &Resolution, facts: &Facts, flags: &[FlagMatch]) -> Plan {
+    plan.ops = files_ops(&mut plan, res, facts);
+    flags_for(&mut plan, flags);
+    finalize(plan, facts, None)
+}
+
+/// The ops of [`build_files`] (ending with its `record`), adding items, warnings, conflicts and blocks to `plan`.
+/// Presets reuse it for their components.
+pub fn files_ops(plan: &mut Plan, res: &Resolution, facts: &Facts) -> Vec<Op> {
+    let mut plan = plan;
     for i in &res.incompatible {
         plan.incompatible.push(IncompatibleOut {
             project_id: i.project_id.clone(),
@@ -718,9 +792,7 @@ pub fn build_files(mut plan: Plan, res: &Resolution, facts: &Facts, flags: &[Fla
         ops.push(Op::PropertiesSet { path: "server.properties".into(), set: props });
     }
     ops.push(Op::Record { add, remove: after_remove, modpack: None });
-    plan.ops = ops;
-    flags_for(&mut plan, flags);
-    finalize(plan, facts, None)
+    ops
 }
 
 /// Remove installed content: snapshot, trash, manifest update. `server.properties` (a resource pack) clears the
@@ -809,6 +881,19 @@ pub struct WorldArchive<'a> {
 /// a new folder) or, with `replace_world`, stash the current world and move the new one into its place. Replacing
 /// needs a core backup (§8.4).
 pub fn build_world(mut plan: Plan, w: &WorldArchive, replace_world: bool, world_name: Option<&str>, facts: &Facts, flags: &[FlagMatch]) -> Plan {
+    match world_ops(&mut plan, w, replace_world, world_name, facts) {
+        Some((ops, need_backup)) => {
+            plan.ops = ops;
+            flags_for(&mut plan, flags);
+            finalize(plan, facts, need_backup.as_deref())
+        }
+        None => finalize(plan, facts, None),
+    }
+}
+
+/// The ops of [`build_world`] and whether they need a core backup first; None when the plan got blocked. Presets
+/// reuse it for their world.
+pub fn world_ops(plan: &mut Plan, w: &WorldArchive, replace_world: bool, world_name: Option<&str>, facts: &Facts) -> Option<(Vec<Op>, Option<String>)> {
     let r = item_ref(Category::World, w.provider, w.project_id, w.version);
     plan.items.push(PlanItem {
         category: r.category.clone(),
@@ -820,14 +905,14 @@ pub fn build_world(mut plan: Plan, w: &WorldArchive, replace_world: bool, world_
         required_by: vec![],
     });
     let Some(file) = primary_file(w.version) else {
-        block(&mut plan, "This world has no downloadable file.");
-        return finalize(plan, facts, None);
+        block(plan, "This world has no downloadable file.");
+        return None;
     };
     let inner = match archive::find_level_dat(w.report) {
         Ok(d) => d,
         Err(e) => {
-            block(&mut plan, e);
-            return finalize(plan, facts, None);
+            block(plan, e);
+            return None;
         }
     };
     let level = plan.target.profile.level_name.clone();
@@ -837,16 +922,16 @@ pub fn build_world(mut plan: Plan, w: &WorldArchive, replace_world: bool, world_
         match world_name {
             Some(n) if paths::valid_world_name(n) => n.to_string(),
             Some(_) => {
-                block(&mut plan, "The world folder name may only use letters, digits, spaces, _ - and . (at most 64).");
-                return finalize(plan, facts, None);
+                block(plan, "The world folder name may only use letters, digits, spaces, _ - and . (at most 64).");
+                return None;
             }
             None => file.filename.trim_end_matches(".zip").chars().filter(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-')).take(48).collect(),
         }
     };
     let dest = if dest.is_empty() { "imported-world".to_string() } else { dest };
     if !replace_world && facts.existing.contains_key(&dest) {
-        block(&mut plan, format!("A folder called {dest} already exists; pick another name."));
-        return finalize(plan, facts, None);
+        block(plan, format!("A folder called {dest} already exists; pick another name."));
+        return None;
     }
     // Wings extracts an archive into the folder it sits in, so the archive is pulled into its own unpack folder
     let unpack = staging("world");
@@ -863,10 +948,10 @@ pub fn build_world(mut plan: Plan, w: &WorldArchive, replace_world: bool, world_
         if facts.existing.contains_key(&dest) {
             ops.push(Op::Stash { path: dest.clone(), reason: "replaced by the imported world".into() });
         }
-        warn(&mut plan, "replace_world", format!("The current world ({dest}) is set aside in the restore point and replaced."));
-    } else {
+        warn(plan, "replace_world", format!("The current world ({dest}) is set aside in the restore point and replaced."));
+    } else if dest != level {
         warn(
-            &mut plan,
+            plan,
             "world_added",
             format!("The world is added as {dest}/. Set level-name={dest} in server.properties to play it."),
         );
@@ -878,9 +963,7 @@ pub fn build_world(mut plan: Plan, w: &WorldArchive, replace_world: bool, world_
         modpack: None,
     });
     ops.push(Op::Cleanup { path: staging("").trim_end_matches('/').to_string() });
-    plan.ops = ops;
-    flags_for(&mut plan, flags);
-    finalize(plan, facts, need_backup.as_deref())
+    Some((ops, need_backup))
 }
 
 pub struct ModpackArchive<'a> {

@@ -100,3 +100,20 @@ PresetDiff {
 
 Admin permission: `settings.update`, the same as v0.6's featured and flags routes. Every moderation action writes an
 `h0_market_events` row and an activity-log entry.
+
+
+## As built (extension v0.8/v0.9, 2026-11-13)
+- **test_boot not built**: `POST S/presets/plan` with `test_boot:true` returns warning `test_boot_unavailable`; no
+  `jobs/{id}/continue`, no `job.trial`. The SPA no longer offers the option.
+- Create writes only under `instances/<new>/` plus the core install marker `/.h0/install`; install uses
+  `install_with_options` with `truncate_directory:false`, `start_on_completion:false` [Verified: 1.2.9 source].
+- Job kinds `preset_create`, `preset_apply` (update = `preset_apply`, `plan.preset.mode` tells them apart).
+- Replace cannot change the game version (blocked, fix `new-instance`); JVM profile is not applied (warning);
+  YAML merges drop comments.
+- Additive: diff file `kept`/`reason`, `plan.preset`, capture `skipped`, applied `preset_id`/`applied_at`, version
+  `verified_build`, `optional:"file:<path>"`, `gallery` on PUT/POST, collection `following`, queue `version_id`,
+  publisher `suspended` (moderators), admin `unverify`. Collection DELETE returns `{}`.
+- Limits: ≤10 presets/user, 30 writes/min, submit 1/min and ≤5 pending, reviews 10/hour, reports 1/min,
+  ≤50 collections × 100 items. Moderation writes `h0_market_events` + admin activity `h0rizon:market.moderate`.
+- Resource estimate uses the server's memory limit, not live usage; crash rate comes from `preset_crash` events
+  written by `diagnose`. Unlisted presets are viewable by link without approval.

@@ -61,6 +61,48 @@ undo, ≤3 parallel pulls, fingerprint check, resume; generic over an `Ops` trai
 now reports `install: supported` for every category except `preset`. New dependencies (no new crates): workspace
 `sha2`, `hex`, `tempfile`, `futures-util`; pinned `zip =9.2.2` and `sha1 =0.11.0` (the versions in the 1.2.9 lock).
 
+## What v0.8/v0.9 add (built 2026-11-13, not installed)
+Server presets (v0.8) and community features (v0.9). See `docs/runbooks/extension-v0.9-presets-community.md` and
+the contract `docs/marketplace-api-presets-community.md`. Zips: `dist/com_ofekassiag_h0rizon-v0.8.c7s.zip`
+(presets only) and `dist/com_ofekassiag_h0rizon-v0.9.c7s.zip` (both).
+
+**v0.8 presets**
+- `src/market/presets/` modules:
+  - `manifest`: strict `h0preset/1` validation and secret detection and redaction
+  - `merge`: JSON/YAML/properties merges and the 3-way decision
+  - `applied`: `.h0/preset.json`
+  - `build`: create, replace and update plans plus the `PresetDiff`, on top of the v0.7 plan
+  - `capture`: save a server as a preset, text files only, secrets stripped
+  - `access`: view, edit, submit and moderation gates
+  - `health`: health score and resource estimate
+  - `store` and `service`
+- Preset plans run as `preset_create` and `preset_apply` jobs of the v0.7 runner. New ops: `instance_create`
+  (core `install_with_options` with `truncate_directory: false`), `write_text` and `preset_record`.
+- Routes:
+  - client `market/presets…`
+  - server `market/presets/{capture,applied,plan}`
+  - admin `market/queue` and `market/presets/{id}/{approve|reject|remove|verify-build}`
+- The engine task also runs a daily update check.
+- Migration `20261117000000_h0_market_presets` adds `h0_market_presets`, `h0_market_preset_versions` and
+  `h0_market_preset_applications`.
+
+**v0.9 community**
+- `src/market/community/`: `validate` (pure checks) and `store`.
+- Client routes:
+  - `market/{provider}/projects/{project}/reviews[/mine]`
+  - `market/reports`
+  - `market/publishers/{me|uuid}`
+  - `market/collections[/{id}[/follow]]`
+- Admin routes, each needing `settings.update` and writing an event plus an activity-log entry:
+  - `market/reviews/{id}/hide`
+  - `market/publishers/{uuid}/{verify|unverify|suspend|unsuspend}`
+  - `market/reports/{id}/resolve`
+- Open reports appear in `market/queue`.
+- Migration `20261118000000_h0_market_community` adds publishers, reviews, reports, collections, collection items
+  and follows.
+
+New dependencies, both already in the 1.2.9 lock: workspace `regex` and `serde-saphyr`.
+
 ## Verify (owner, on this host)
 ```bash
 # one-time: dev checkout at the deployed tag (already present)

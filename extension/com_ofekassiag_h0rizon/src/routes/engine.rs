@@ -27,8 +27,8 @@ mod h {
         diagnose,
         manifest::Manifest,
         paths,
-        plan::{self, Op},
-        service::{self, ReqItem, ReqOptions, bad, err},
+        plan,
+        service::{self, Confirm, ReqItem, ReqOptions, bad, err},
         store::{self, Insert},
         target, updates,
         wings::{self, Scope},
@@ -165,14 +165,6 @@ mod h {
 
     /* ---------------- jobs ---------------- */
 
-    #[derive(ToSchema, Deserialize, Default)]
-    pub struct Confirm {
-        /// The target's name, required for plans that replace a world.
-        typed: Option<String>,
-        #[serde(default)]
-        accept_destructive: bool,
-    }
-
     #[derive(ToSchema, Deserialize)]
     pub struct JobPayload {
         plan_sha256: String,
@@ -213,23 +205,17 @@ mod h {
         let Some(p) = service::load_plan(&state, &data.plan_sha256, user.uuid, server.uuid).await else {
             return Err(err(StatusCode::GONE, "this plan is unknown, expired (plans last 10 minutes) or was changed; review it again"));
         };
-        if let Some(b) = &p.blocked {
-            return Err(err(StatusCode::CONFLICT, format!("this plan can't run: {}", b.reason)));
-        }
-        let destructive = p.summary.replaces > 0 || p.summary.removes > 0 || p.ops.iter().any(Op::destructive);
-        if destructive && !data.confirm.accept_destructive {
-            return Err(err(StatusCode::CONFLICT, "this plan replaces or removes files: confirm with accept_destructive"));
-        }
-        if p.ops.iter().any(|o| matches!(o, Op::Stash { .. })) && data.confirm.typed.as_deref().map(str::trim) != Some(p.target.name.trim()) {
-            return Err(err(StatusCode::CONFLICT, format!("type the name \"{}\" to replace the world", p.target.name)));
+        // blocked, accept_destructive, typed name: checked before permissions so the answer is the same for everyone
+        if let Err(e) = service::confirm_gate(&p, &data.confirm, false, true) {
+            return Err(err(StatusCode::CONFLICT, e));
         }
         for perm in plan_permissions(&p) {
             permissions.has_server_permission(perm)?;
         }
         let client = wings::client_for(&state, &server).await?;
         let running = wings::is_running(&client, server.uuid).await.unwrap_or(true);
-        if destructive && running && !data.on_restart {
-            return Err(err(StatusCode::CONFLICT, "the server is running: stop it first, or choose \"Apply at next restart\""));
+        if let Err(e) = service::confirm_gate(&p, &data.confirm, running, data.on_restart) {
+            return Err(err(StatusCode::CONFLICT, e));
         }
         let job_state = if data.on_restart && running { "waiting_restart" } else { "queued" };
         let scope = serde_json::to_value(Scope::from_credential(permissions.scope())).unwrap_or(Value::Null);
@@ -449,6 +435,10 @@ mod h {
             .map_err(|e| err(StatusCode::BAD_GATEWAY, e.to_string()))?
             .unwrap_or_default();
         let findings = diagnose::analyze(&log, &m.items, c.profile.java);
+        if !findings.is_empty() {
+            // a crash on a target that carries a preset counts against the preset's health (§13 #11)
+            crate::market::presets::service::note_crash(&state, server.uuid, &c.slug(), user.uuid).await;
+        }
         let rollback = if findings.is_empty() { None } else { store::last_rollbackable(&state.database, server.uuid, &c.slug()).await?.map(|j| j.id) };
         ApiResponse::new_serialized(json!({ "findings": findings, "rollback_job": rollback })).ok()
     }

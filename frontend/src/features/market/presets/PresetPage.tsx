@@ -355,7 +355,8 @@ function PresetInstall({
   const optional = m.components.filter((c) => !c.required);
   const [picked, setPicked] = useState<string[]>([]);
   const [replaceWorld, setReplaceWorld] = useState(false);
-  const [testBoot, setTestBoot] = useState(false);
+  // trial boot on a copy is not in extension v0.9 yet (the engine answers test_boot_unavailable)
+  const testBoot = false;
   const [busy, setBusy] = useState(false);
   const [diff, setDiff] = useState<Awaited<ReturnType<typeof planPreset>> | null>(null);
   /** any change invalidates the diff shown */
@@ -562,14 +563,6 @@ function PresetInstall({
           ))}
         </fieldset>
       ) : null}
-      <label className="mk-check">
-        <input
-          type="checkbox"
-          checked={testBoot}
-          onChange={(e) => reset(() => setTestBoot(e.target.checked))}
-        />
-        <span>Test-boot first: try it on a temporary copy and only apply it if the server starts</span>
-      </label>
       {engine.data === null ? (
         <p className="cap">Presets need the marketplace update (extension v0.8) on this server.</p>
       ) : null}

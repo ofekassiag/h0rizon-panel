@@ -5,6 +5,14 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-13
 
+### Built, not installed: extensions v0.8 (presets) and v0.9 (community)
+- Zips `extension/dist/com_ofekassiag_h0rizon-v0.8.c7s.zip` and `-v0.9.c7s.zip`, runbook
+  `docs/runbooks/extension-v0.9-presets-community.md`. Presets: browse, publish (any user, moderated), capture an
+  instance with secret redaction, versions, remix, config suggestions, create-new / replace / 3-way update through
+  the v0.7 job engine, health score and resource estimates. Community: reviews, reports, publisher profiles,
+  collections with follow, admin queue and moderation actions. 97 extension tests; not run on the live panel.
+- Not built: test-boot on a copy (the SPA option is removed), binary uploads (D-M6).
+
 ### Built, not installed: extension v0.7 (install engine)
 - `extension/dist/com_ofekassiag_h0rizon-v0.7.c7s.zip`, runbook `docs/runbooks/extension-v0.7-engine.md`. Durable
   install jobs (plan → confirm → run, background task every 2 s), dependency resolver, mrpack modpacks, worlds,

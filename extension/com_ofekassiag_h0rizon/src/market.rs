@@ -22,6 +22,8 @@ pub mod categories;
 pub mod curation;
 pub mod detail;
 pub mod engine;
+pub mod community;
+pub mod presets;
 
 pub use categories::{Category, InstallState, Sort};
 
@@ -29,7 +31,7 @@ use serde::{Deserialize, Serialize};
 use std::time::Duration;
 use utoipa::ToSchema;
 
-pub const USER_AGENT: &str = "com.ofekassiag.h0rizon/0.7 (Calagopus extension; marketplace)";
+pub const USER_AGENT: &str = "com.ofekassiag.h0rizon/0.9 (Calagopus extension; marketplace)";
 pub const TIMEOUT: Duration = Duration::from_secs(8);
 /// Hard cap on any provider response body (a Hangar page of 20 projects is ~110 kB).
 pub const MAX_BODY: usize = 4 * 1024 * 1024;
