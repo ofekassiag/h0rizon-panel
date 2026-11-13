@@ -50,6 +50,7 @@ When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_
 | Why a decision was made | [docs/decisions/](docs/decisions/) (ADRs) |
 | Owner-only procedures (with backup + rollback) | [docs/runbooks/](docs/runbooks/) |
 | What changed and when | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
+| Marketplace v2 (catalog, install engine, presets, library, creators): plan, phases, decisions | [MARKETPLACE_PLAN.md](MARKETPLACE_PLAN.md) |
 | Original architecture, specs, roadmap (reality wins where it differs) | [plan.md](plan.md) |
 | UI work | [design/](design/): `Panel_Design_System.html` (tokens/components, wins) and `Minecraft_server_panel.html` (screens) |
 | Discovery notes (infra, API inventory, security) | [research/](research/) |

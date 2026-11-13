@@ -849,6 +849,7 @@ stateDiagram-v2
 - **Acceptance:** a changed variable takes effect on the next start; an invalid value shows the core error.
 
 ## 29. Marketplace architecture [P, Phase 8]
+> **Superseded by [MARKETPLACE_PLAN.md](MARKETPLACE_PLAN.md)** (2026-11-13, proposed): catalog, install engine, presets, library, creators.
 > **Built 2026-11-13 as extension v0.5, not installed** ([runbook](docs/runbooks/extension-v0.5-marketplace.md), D-020). Reality differs from the sketch below: the provider layer is an enum with pure parse functions (`src/market.rs`), routes are `GET /api/client/h0rizon/market/{providers | {provider}/search | {provider}/projects/{id}/versions}`, and **installing stays in the SPA** (core `files/pull` + `files/fingerprint` with the user's own permissions), so there is no extension install route and no `h0_market_installs` table yet. [Verified 2026-11-13, live APIs]: Modrinth v2 search/versions with sha1+sha512 on `cdn.modrinth.com`; Hangar v1 `projects?query&platform&version`, `projects/{slug}/versions?platform&platformVersion`, sha256 + `downloadUrl` on `hangarcdn.papermc.io`, `externalUrl` for files hosted elsewhere. CurseForge stays [Unverified] (needs a key; built from the documented v1 API, off until an admin stores a key). Spiget and modpacks were not built.
 - **Purpose:** install compatible plugins, mods, modpacks and software into the active instance.
 - **Provider abstraction** (extension, Rust):
