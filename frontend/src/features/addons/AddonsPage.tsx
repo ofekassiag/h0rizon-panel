@@ -301,8 +301,11 @@ function Addons({
           <div>
             <h2>Add-ons</h2>
             <p className="mute">
-              Plugins and mods from {usable.length > 1 ? new Intl.ListFormat('en', { type: 'conjunction' }).format(usable.map((p) => p.name)) : providerName},
-              downloaded by the server itself and checked against the provider's checksum.
+              Plugins and mods from{' '}
+              {usable.length > 1
+                ? new Intl.ListFormat('en', { type: 'conjunction' }).format(usable.map((p) => p.name))
+                : providerName}
+              , downloaded by the server itself and checked against the provider's checksum.
             </p>
           </div>
         </div>

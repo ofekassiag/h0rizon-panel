@@ -13,18 +13,30 @@
 //!   platformVersion`, files on `hangarcdn.papermc.io` with sha256 (`externalUrl` set = hosted elsewhere = refused).
 //! - CurseForge v1 [Unverified: needs an API key]: `/v1/mods/search`, `/v1/mods/{id}/files`, header `x-api-key`;
 //!   `downloadUrl` is null when the author forbids third-party downloads (ToS), and such files are refused.
+//!
+//! v0.6 (catalog): category registry + sort (`categories`), project detail and author pages (`detail`), admin
+//! featured rows and security flags (`curation`). Search hits gain provider, category, follows, dates, server side,
+//! a gallery thumbnail and the license; versions gain the changelog and download count.
+
+pub mod categories;
+pub mod curation;
+pub mod detail;
+
+pub use categories::{Category, InstallState, Sort};
 
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 use utoipa::ToSchema;
 
-pub const USER_AGENT: &str = "com.ofekassiag.h0rizon/0.5 (Calagopus extension; marketplace)";
+pub const USER_AGENT: &str = "com.ofekassiag.h0rizon/0.6 (Calagopus extension; marketplace)";
 pub const TIMEOUT: Duration = Duration::from_secs(8);
 /// Hard cap on any provider response body (a Hangar page of 20 projects is ~110 kB).
 pub const MAX_BODY: usize = 4 * 1024 * 1024;
 pub const PAGE: u32 = 20;
 pub const MAX_OFFSET: u32 = 9_000;
 pub const MAX_VERSIONS: usize = 50;
+/// Cap on a version changelog passed to the browser.
+pub const MAX_CHANGELOG: usize = 20 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Provider {
@@ -110,6 +122,29 @@ pub struct Hit {
     pub versions: Vec<String>,
     /// Link to the project page on the provider's site.
     pub page_url: Option<String>,
+    // v0.6 (additive; `default` so v0.5 cache entries still deserialize)
+    /// Provider id (`modrinth` | `hangar` | `curseforge`).
+    #[serde(default)]
+    pub provider: String,
+    /// Registry category id (`plugin`, `mod`, `datapack`, ...).
+    #[serde(default)]
+    pub category: String,
+    /// Followers (Modrinth), stars (Hangar); None for CurseForge.
+    #[serde(default)]
+    pub follows: Option<i64>,
+    #[serde(default)]
+    pub date_modified: Option<String>,
+    #[serde(default)]
+    pub date_created: Option<String>,
+    /// `required` | `optional` | `unsupported` | `unknown` (Modrinth); `required` for Hangar plugins.
+    #[serde(default)]
+    pub server_side: Option<String>,
+    /// Featured (else first) gallery image, https only.
+    #[serde(default)]
+    pub gallery_thumb: Option<String>,
+    /// SPDX id or license name.
+    #[serde(default)]
+    pub license: Option<String>,
 }
 
 #[derive(ToSchema, Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -163,6 +198,12 @@ pub struct Version {
     pub dependencies: Vec<Dependency>,
     /// Why nothing is installable (hosted elsewhere, author forbids downloads...), when `files` is empty.
     pub unavailable: Option<String>,
+    /// v0.6: raw markdown (Modrinth, Hangar), capped at 20 KB; None for CurseForge (needs a call per file).
+    #[serde(default)]
+    pub changelog: Option<String>,
+    /// v0.6: downloads of this version, when the provider gives them.
+    #[serde(default)]
+    pub downloads: Option<i64>,
 }
 
 /* ---------------- input validation ---------------- */
@@ -181,10 +222,12 @@ pub fn valid_game_version(v: &str) -> bool {
 
 /// Comma-separated loaders, each from the allowlist for the kind; at most 8.
 pub fn parse_loaders(raw: &str, kind: Kind) -> Option<Vec<String>> {
-    let allowed = match kind {
-        Kind::Plugin => PLUGIN_LOADERS,
-        Kind::Mod => MOD_LOADERS,
-    };
+    parse_loaders_for(raw, Category::from_kind(kind))
+}
+
+/// Comma-separated loaders, each from the category's allowlist ([`Category::loaders`]); at most 8.
+pub fn parse_loaders_for(raw: &str, category: Category) -> Option<Vec<String>> {
+    let allowed = category.loaders();
     let list: Vec<String> = raw.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_ascii_lowercase).collect();
     (list.len() <= 8 && list.iter().all(|l| allowed.contains(&l.as_str()))).then_some(list)
 }
@@ -214,6 +257,63 @@ pub fn allowed_url(p: Provider, url: &str) -> bool {
         && u.username().is_empty()
         && u.password().is_none()
         && u.host_str().is_some_and(|h| p.download_hosts().contains(&h))
+}
+
+/// An image or link URL that is safe to hand to the browser: https, a host, no credentials, ≤ 2048 bytes.
+pub fn safe_https(url: Option<&str>) -> Option<String> {
+    let url = url?.trim();
+    if url.is_empty() || url.len() > 2048 {
+        return None;
+    }
+    let u = reqwest::Url::parse(url).ok()?;
+    (u.scheme() == "https" && u.host_str().is_some_and(|h| !h.is_empty()) && u.username().is_empty() && u.password().is_none())
+        .then(|| u.to_string())
+}
+
+/// Truncate to at most `max` bytes on a char boundary.
+pub fn cap_str(mut s: String, max: usize) -> String {
+    if s.len() > max {
+        let mut end = max;
+        while !s.is_char_boundary(end) {
+            end -= 1;
+        }
+        s.truncate(end);
+    }
+    s
+}
+
+/// Category check on top of [`vet_file`]: drop files whose name doesn't fit the category (a `.jar` offered as a
+/// data pack, a `.zip` as a Modrinth modpack) and say why when nothing is left.
+pub fn restrict_files(versions: Vec<Version>, category: Category, p: Provider) -> Vec<Version> {
+    versions
+        .into_iter()
+        .map(|mut v| {
+            let before = v.files.len();
+            v.files.retain(|f| category.file_allowed(p, &f.filename));
+            if before > 0 && v.files.is_empty() {
+                v.unavailable = Some(format!("This version has no {} file.", category.id()));
+            }
+            v
+        })
+        .collect()
+}
+
+/// Search options beyond the v0.5 arguments.
+#[derive(Clone, Copy, Debug)]
+pub struct SearchOpts<'a> {
+    pub category: Category,
+    pub loaders: &'a [String],
+    pub game_version: Option<&'a str>,
+    pub offset: u32,
+    pub sort: Option<Sort>,
+    pub server_side: bool,
+    pub limit: u32,
+}
+
+impl<'a> SearchOpts<'a> {
+    pub fn new(category: Category, loaders: &'a [String], game_version: Option<&'a str>, offset: u32) -> Self {
+        Self { category, loaders, game_version, offset, sort: None, server_side: false, limit: PAGE }
+    }
 }
 
 fn hex_len(s: &Option<String>, n: usize) -> Option<String> {
@@ -250,27 +350,45 @@ pub mod modrinth {
     pub const API: &str = "https://api.modrinth.com/v2";
 
     pub fn search_url(q: &str, kind: Kind, loaders: &[String], game_version: Option<&str>, offset: u32) -> String {
-        let mut facets: Vec<Vec<String>> = vec![vec![format!(
-            "project_type:{}",
-            match kind {
-                Kind::Plugin => "plugin",
-                Kind::Mod => "mod",
-            }
-        )]];
-        if !loaders.is_empty() {
-            facets.push(loaders.iter().map(|l| format!("categories:{l}")).collect());
+        search_url_opts(q, &SearchOpts::new(Category::from_kind(kind), loaders, game_version, offset))
+    }
+
+    /// `/v2/search` with facets for the category, loaders, version and (optionally) `server_side` required or
+    /// optional [Verified 2026-11-13].
+    pub fn search_url_opts(q: &str, o: &SearchOpts) -> String {
+        let mut facets: Vec<Vec<String>> = vec![vec![format!("project_type:{}", o.category.modrinth_type().unwrap_or("mod"))]];
+        if !o.loaders.is_empty() {
+            facets.push(o.loaders.iter().map(|l| format!("categories:{l}")).collect());
         }
-        if let Some(v) = game_version {
+        if let Some(v) = o.game_version {
             facets.push(vec![format!("versions:{v}")]);
         }
+        if o.server_side {
+            facets.push(vec!["server_side:required".into(), "server_side:optional".into()]);
+        }
+        let index = match o.sort {
+            Some(s) => s.modrinth(),
+            None if q.is_empty() => "downloads",
+            None => "relevance",
+        };
         let mut u = reqwest::Url::parse(&format!("{API}/search")).expect("static url");
         u.query_pairs_mut()
             .append_pair("query", q)
             .append_pair("facets", &serde_json::to_string(&facets).unwrap_or_default())
-            .append_pair("limit", &PAGE.to_string())
-            .append_pair("offset", &offset.to_string())
-            .append_pair("index", if q.is_empty() { "downloads" } else { "relevance" });
+            .append_pair("limit", &o.limit.to_string())
+            .append_pair("offset", &o.offset.to_string())
+            .append_pair("index", index);
         u.to_string()
+    }
+
+    /// Versions for a category: with no loader given, data packs and resource packs filter on their own loader
+    /// so a project that is also a mod only lists pack files.
+    pub fn versions_url_for(id: &str, category: Category, loaders: &[String], game_version: Option<&str>) -> String {
+        if loaders.is_empty() && !category.modrinth_default_loaders().is_empty() {
+            let l: Vec<String> = category.modrinth_default_loaders().iter().map(|s| s.to_string()).collect();
+            return versions_url(id, &l, game_version);
+        }
+        versions_url(id, loaders, game_version)
     }
 
     pub fn versions_url(id: &str, loaders: &[String], game_version: Option<&str>) -> String {
@@ -314,9 +432,37 @@ pub mod modrinth {
         categories: Vec<String>,
         #[serde(default)]
         versions: Vec<String>,
+        follows: Option<i64>,
+        date_created: Option<String>,
+        date_modified: Option<String>,
+        server_side: Option<String>,
+        license: Option<String>,
+        featured_gallery: Option<String>,
+        #[serde(default)]
+        gallery: Vec<String>,
+    }
+
+    /// Category for a Modrinth `project_type` (data packs are often typed `mod`, so callers pass the category
+    /// they searched for when they know it).
+    pub fn category_of(project_type: &str, loaders: &[String]) -> Category {
+        match Category::parse(project_type) {
+            Some(Category::Mod)
+                if !loaders.is_empty()
+                    && loaders.iter().all(|l| PLUGIN_LOADERS.contains(&l.as_str()) || l == "datapack" || l == "minecraft")
+                    && loaders.iter().any(|l| PLUGIN_LOADERS.contains(&l.as_str())) =>
+            {
+                Category::Plugin
+            }
+            Some(c) => c,
+            None => Category::Mod,
+        }
     }
 
     pub fn parse_search(body: &[u8], offset: u32) -> anyhow::Result<SearchPage> {
+        parse_search_in(body, offset, None)
+    }
+
+    pub fn parse_search_in(body: &[u8], offset: u32, category: Option<Category>) -> anyhow::Result<SearchPage> {
         let raw: RawSearch = serde_json::from_slice(body)?;
         Ok(SearchPage {
             hits: raw
@@ -328,15 +474,23 @@ pub mod modrinth {
                         if h.project_type.is_empty() { "project" } else { &h.project_type },
                         if h.slug.is_empty() { &h.project_id } else { &h.slug }
                     )),
+                    category: category.unwrap_or_else(|| category_of(&h.project_type, &[])).id().into(),
+                    provider: Provider::Modrinth.id().into(),
                     project_id: h.project_id,
                     slug: h.slug,
                     title: h.title,
                     description: h.description,
                     author: h.author,
                     downloads: h.downloads,
-                    icon_url: h.icon_url,
+                    icon_url: safe_https(h.icon_url.as_deref()),
                     categories: h.categories,
                     versions: h.versions,
+                    follows: h.follows,
+                    date_created: h.date_created,
+                    date_modified: h.date_modified,
+                    server_side: h.server_side,
+                    gallery_thumb: safe_https(h.featured_gallery.as_deref().or(h.gallery.first().map(String::as_str))),
+                    license: h.license.filter(|l| !l.is_empty()),
                 })
                 .collect(),
             total_hits: raw.total_hits,
@@ -362,6 +516,8 @@ pub mod modrinth {
         files: Vec<RawFile>,
         #[serde(default)]
         dependencies: Vec<RawDep>,
+        changelog: Option<String>,
+        downloads: Option<i64>,
     }
     #[derive(Deserialize)]
     struct RawFile {
@@ -419,6 +575,8 @@ pub mod modrinth {
                     loaders: v.loaders,
                     date_published: v.date_published,
                     files,
+                    changelog: v.changelog.filter(|c| !c.trim().is_empty()).map(|c| cap_str(c, MAX_CHANGELOG)),
+                    downloads: v.downloads,
                     dependencies: v
                         .dependencies
                         .into_iter()
@@ -455,21 +613,43 @@ pub mod hangar {
     }
 
     pub fn search_url(q: &str, loaders: &[String], game_version: Option<&str>, offset: u32) -> String {
+        search_url_opts(q, &SearchOpts::new(Category::Plugin, loaders, game_version, offset))
+    }
+
+    /// `/api/v1/projects` (plugins only; Hangar has no server-side flag, everything is server-side).
+    pub fn search_url_opts(q: &str, o: &SearchOpts) -> String {
         let mut u = reqwest::Url::parse(&format!("{API}/projects")).expect("static url");
         {
             let mut p = u.query_pairs_mut();
-            p.append_pair("limit", &PAGE.to_string())
-                .append_pair("offset", &offset.to_string())
-                .append_pair("platform", platform(loaders));
+            p.append_pair("limit", &o.limit.to_string())
+                .append_pair("offset", &o.offset.to_string())
+                .append_pair("platform", platform(o.loaders));
             if !q.is_empty() {
                 p.append_pair("query", q);
-            } else {
-                p.append_pair("sort", "-downloads");
             }
-            if let Some(v) = game_version {
+            let sort = match o.sort {
+                Some(s) => s.hangar(),
+                None if q.is_empty() => Some("-downloads"),
+                None => None,
+            };
+            if let Some(s) = sort {
+                p.append_pair("sort", s);
+            }
+            if let Some(v) = o.game_version {
                 p.append_pair("version", v);
             }
         }
+        u.to_string()
+    }
+
+    /// Projects owned by a user or organization [Verified 2026-11-13: `owner=` filters, count = projectCount].
+    pub fn owner_projects_url(owner: &str) -> String {
+        let mut u = reqwest::Url::parse(&format!("{API}/projects")).expect("static url");
+        u.query_pairs_mut()
+            .append_pair("limit", "25")
+            .append_pair("offset", "0")
+            .append_pair("owner", owner)
+            .append_pair("sort", "-downloads");
         u.to_string()
     }
 
@@ -507,6 +687,18 @@ pub mod hangar {
     struct Stats {
         #[serde(default)]
         downloads: i64,
+        stars: Option<i64>,
+    }
+    #[derive(Deserialize, Default)]
+    struct License {
+        name: Option<String>,
+        #[serde(rename = "type")]
+        kind: Option<String>,
+    }
+    #[derive(Deserialize, Default)]
+    struct Settings {
+        #[serde(default)]
+        license: License,
     }
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
@@ -522,6 +714,10 @@ pub mod hangar {
         avatar_url: Option<String>,
         #[serde(default)]
         supported_platforms: BTreeMap<String, Vec<String>>,
+        created_at: Option<String>,
+        last_updated: Option<String>,
+        #[serde(default)]
+        settings: Settings,
     }
 
     pub fn parse_search(body: &[u8], offset: u32) -> anyhow::Result<SearchPage> {
@@ -538,6 +734,7 @@ pub mod hangar {
                     let mut versions: Vec<String> = p.supported_platforms.into_values().flatten().collect();
                     versions.sort();
                     versions.dedup();
+                    let license = p.settings.license.name.filter(|n| !n.is_empty()).or(p.settings.license.kind.filter(|n| !n.is_empty()));
                     Hit {
                         page_url: Some(format!("https://hangar.papermc.io/{}/{}", p.namespace.owner, p.namespace.slug)),
                         project_id: p.namespace.slug.clone(),
@@ -546,9 +743,17 @@ pub mod hangar {
                         description: p.description,
                         author: p.namespace.owner,
                         downloads: p.stats.downloads,
-                        icon_url: p.avatar_url,
+                        icon_url: safe_https(p.avatar_url.as_deref()),
                         categories,
                         versions,
+                        provider: Provider::Hangar.id().into(),
+                        category: Category::Plugin.id().into(),
+                        follows: p.stats.stars,
+                        date_created: p.created_at,
+                        date_modified: p.last_updated,
+                        server_side: Some("required".into()),
+                        gallery_thumb: None,
+                        license,
                     }
                 })
                 .collect(),
@@ -590,12 +795,20 @@ pub mod hangar {
         #[serde(default)]
         required: bool,
     }
+    #[derive(Deserialize, Default)]
+    #[serde(rename_all = "camelCase")]
+    struct VersionStats {
+        total_downloads: Option<i64>,
+    }
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct RawVersion {
         id: serde_json::Value,
         name: String,
         created_at: Option<String>,
+        description: Option<String>,
+        #[serde(default)]
+        stats: VersionStats,
         #[serde(default)]
         channel: Channel,
         #[serde(default)]
@@ -671,6 +884,8 @@ pub mod hangar {
                     loaders: vec![platform.to_ascii_lowercase()],
                     date_published: v.created_at,
                     files,
+                    changelog: v.description.filter(|c| !c.trim().is_empty()).map(|c| cap_str(c, MAX_CHANGELOG)),
+                    downloads: v.stats.total_downloads,
                     dependencies: v
                         .plugin_dependencies
                         .remove(platform)
@@ -722,23 +937,37 @@ pub mod curseforge {
         })
     }
 
+    /// Loader filter for categories that run on a mod loader (mods, modpacks).
+    pub fn loader_type_for(category: Category, loaders: &[String]) -> Option<u32> {
+        match category {
+            Category::Mod | Category::Modpack => loader_type(Kind::Mod, loaders),
+            _ => None,
+        }
+    }
+
     pub fn search_url(q: &str, kind: Kind, loaders: &[String], game_version: Option<&str>, offset: u32) -> String {
+        search_url_opts(q, &SearchOpts::new(Category::from_kind(kind), loaders, game_version, offset))
+    }
+
+    /// `/v1/mods/search` [Unverified: needs a key]. Unknown classes fall back to mods (never reached: the route
+    /// only allows categories the registry lists for CurseForge).
+    pub fn search_url_opts(q: &str, o: &SearchOpts) -> String {
         let mut u = reqwest::Url::parse(&format!("{API}/mods/search")).expect("static url");
         {
             let mut p = u.query_pairs_mut();
             p.append_pair("gameId", &GAME_MINECRAFT.to_string())
-                .append_pair("classId", &class_id(kind).to_string())
-                .append_pair("index", &offset.to_string())
-                .append_pair("pageSize", &PAGE.to_string())
-                .append_pair("sortField", "2")
+                .append_pair("classId", &o.category.curseforge_class().unwrap_or(6).to_string())
+                .append_pair("index", &o.offset.to_string())
+                .append_pair("pageSize", &o.limit.to_string())
+                .append_pair("sortField", &o.sort.map(Sort::curseforge).unwrap_or(2).to_string())
                 .append_pair("sortOrder", "desc");
             if !q.is_empty() {
                 p.append_pair("searchFilter", q);
             }
-            if let Some(v) = game_version {
+            if let Some(v) = o.game_version {
                 p.append_pair("gameVersion", v);
             }
-            if let Some(t) = loader_type(kind, loaders) {
+            if let Some(t) = loader_type_for(o.category, o.loaders) {
                 p.append_pair("modLoaderType", &t.to_string());
             }
         }
@@ -746,6 +975,10 @@ pub mod curseforge {
     }
 
     pub fn files_url(id: &str, kind: Kind, loaders: &[String], game_version: Option<&str>) -> String {
+        files_url_for(id, Category::from_kind(kind), loaders, game_version)
+    }
+
+    pub fn files_url_for(id: &str, category: Category, loaders: &[String], game_version: Option<&str>) -> String {
         let mut u = reqwest::Url::parse(&format!("{API}/mods/{id}/files")).expect("validated id");
         {
             let mut p = u.query_pairs_mut();
@@ -753,7 +986,7 @@ pub mod curseforge {
             if let Some(v) = game_version {
                 p.append_pair("gameVersion", v);
             }
-            if let Some(t) = loader_type(kind, loaders) {
+            if let Some(t) = loader_type_for(category, loaders) {
                 p.append_pair("modLoaderType", &t.to_string());
             }
         }
@@ -788,13 +1021,18 @@ pub mod curseforge {
         website_url: Option<String>,
     }
     #[derive(Deserialize)]
-    struct Category {
+    struct RawCategory {
         name: String,
     }
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct LatestIndex {
         game_version: String,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Screenshot {
+        thumbnail_url: Option<String>,
     }
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
@@ -813,14 +1051,23 @@ pub mod curseforge {
         logo: Option<Logo>,
         links: Option<Links>,
         #[serde(default)]
-        categories: Vec<Category>,
+        categories: Vec<RawCategory>,
         #[serde(default)]
         latest_files_indexes: Vec<LatestIndex>,
         /// false = the author forbids third-party downloads.
         allow_mod_distribution: Option<bool>,
+        class_id: Option<i64>,
+        date_created: Option<String>,
+        date_modified: Option<String>,
+        #[serde(default)]
+        screenshots: Vec<Screenshot>,
     }
 
     pub fn parse_search(body: &[u8], offset: u32) -> anyhow::Result<SearchPage> {
+        parse_search_in(body, offset, None)
+    }
+
+    pub fn parse_search_in(body: &[u8], offset: u32, category: Option<Category>) -> anyhow::Result<SearchPage> {
         let raw: RawSearch = serde_json::from_slice(body)?;
         Ok(SearchPage {
             hits: raw
@@ -832,6 +1079,7 @@ pub mod curseforge {
                     let mut versions: Vec<String> = m.latest_files_indexes.into_iter().map(|i| i.game_version).collect();
                     versions.sort();
                     versions.dedup();
+                    let cat = category.or_else(|| m.class_id.and_then(Category::from_curseforge_class)).unwrap_or(Category::Mod);
                     Hit {
                         project_id: m.id.to_string(),
                         slug: m.slug,
@@ -839,10 +1087,18 @@ pub mod curseforge {
                         description: m.summary,
                         author: m.authors.into_iter().next().map(|a| a.name).unwrap_or_default(),
                         downloads: m.download_count as i64,
-                        icon_url: m.logo.and_then(|l| l.thumbnail_url),
+                        icon_url: safe_https(m.logo.and_then(|l| l.thumbnail_url).as_deref()),
                         categories: m.categories.into_iter().map(|c| c.name).collect(),
                         versions,
-                        page_url: m.links.and_then(|l| l.website_url),
+                        page_url: safe_https(m.links.and_then(|l| l.website_url).as_deref()),
+                        provider: Provider::CurseForge.id().into(),
+                        category: cat.id().into(),
+                        follows: None,
+                        date_created: m.date_created,
+                        date_modified: m.date_modified,
+                        server_side: None,
+                        gallery_thumb: safe_https(m.screenshots.into_iter().find_map(|s| s.thumbnail_url).as_deref()),
+                        license: None,
                     }
                 })
                 .collect(),
@@ -888,6 +1144,7 @@ pub mod curseforge {
         is_available: bool,
         #[serde(default)]
         dependencies: Vec<RawDep>,
+        download_count: Option<f64>,
     }
     fn yes() -> bool {
         true
@@ -949,6 +1206,8 @@ pub mod curseforge {
                     loaders: loaders.into_iter().map(|l| l.to_ascii_lowercase()).collect(),
                     date_published: f.file_date,
                     files,
+                    changelog: None,
+                    downloads: f.download_count.map(|d| d as i64),
                     dependencies: f
                         .dependencies
                         .into_iter()
@@ -1006,11 +1265,22 @@ pub fn valid_api_key(k: &str) -> bool {
 /// GET a provider URL with our User-Agent, a timeout and a body cap. Only provider API hosts are ever fetched
 /// (every URL comes from the builders above, never from the client).
 pub async fn fetch(client: &reqwest::Client, url: &str, api_key: Option<&str>) -> anyhow::Result<Option<Vec<u8>>> {
+    fetch_accept(client, url, api_key, "application/json").await
+}
+
+/// [`fetch`] with another `Accept` (Hangar's main page is `text/plain` and answers 406 to JSON
+/// [Verified 2026-11-13]).
+pub async fn fetch_accept(
+    client: &reqwest::Client,
+    url: &str,
+    api_key: Option<&str>,
+    accept: &str,
+) -> anyhow::Result<Option<Vec<u8>>> {
     let mut req = client
         .get(url)
         .timeout(TIMEOUT)
         .header(reqwest::header::USER_AGENT, USER_AGENT)
-        .header(reqwest::header::ACCEPT, "application/json");
+        .header(reqwest::header::ACCEPT, accept);
     if let Some(k) = api_key {
         req = req.header("x-api-key", k);
     }
@@ -1176,6 +1446,104 @@ mod tests {
     }
 
     #[test]
+    fn v06_search_fields() {
+        // trimmed from https://api.modrinth.com/v2/search?facets=[["project_type:datapack"]]&index=follows (2026-11-13)
+        let s = br#"{"hits":[{"project_id":"tpehi7ww","project_type":"mod","all_project_types":["datapack","mod"],"slug":"dungeons-and-taverns","author":"NovaWostra","title":"Dungeons and Taverns","description":"A Structure Datapack","categories":["adventure","datapack"],"versions":["1.21.4"],"downloads":22230478,"follows":9176,"icon_url":"https://cdn.modrinth.com/data/tpehi7ww/a_96.webp","date_created":"2023-01-19T02:02:05.205540+00:00","date_modified":"2026-10-31T04:01:57.759218+00:00","license":"LicenseRef-All-Rights-Reserved","client_side":"optional","server_side":"required","featured_gallery":"https://cdn.modrinth.com/data/tpehi7ww/images/93_350.webp","gallery":["https://cdn.modrinth.com/data/tpehi7ww/images/9b_350.webp"]},
+            {"project_id":"x","project_type":"modpack","icon_url":"http://evil.example/i.png","featured_gallery":null,"gallery":["https://cdn.modrinth.com/g.webp"],"license":""}],"total_hits":2}"#;
+        let p = modrinth::parse_search_in(s, 0, Some(Category::Datapack)).unwrap();
+        let h = &p.hits[0];
+        assert_eq!((h.provider.as_str(), h.category.as_str()), ("modrinth", "datapack"));
+        assert_eq!(h.follows, Some(9176));
+        assert_eq!(h.server_side.as_deref(), Some("required"));
+        assert_eq!(h.gallery_thumb.as_deref(), Some("https://cdn.modrinth.com/data/tpehi7ww/images/93_350.webp"));
+        assert_eq!(h.license.as_deref(), Some("LicenseRef-All-Rights-Reserved"));
+        assert_eq!(h.date_modified.as_deref(), Some("2026-10-31T04:01:57.759218+00:00"));
+        assert_eq!(p.hits[1].icon_url, None, "http icon dropped");
+        assert_eq!(p.hits[1].gallery_thumb.as_deref(), Some("https://cdn.modrinth.com/g.webp"));
+        assert_eq!(p.hits[1].license, None);
+        // without a category the project type decides (v0.5 callers)
+        assert_eq!(modrinth::parse_search(s, 0).unwrap().hits[1].category, "modpack");
+        // v0.5 cache entries (no v0.6 fields) still deserialize
+        let old = r#"{"project_id":"a","slug":"a","title":"A","description":"","author":"x","downloads":1,"icon_url":null,"categories":[],"versions":[],"page_url":null}"#;
+        let h: Hit = serde_json::from_str(old).unwrap();
+        assert_eq!(h.provider, "");
+        // trimmed from https://hangar.papermc.io/api/v1/projects?sort=-stars (2026-11-13)
+        let s = br#"{"pagination":{"count":1},"result":[{"createdAt":"2022-12-22T14:20:08Z","name":"ViaVersion","namespace":{"owner":"ViaVersion","slug":"ViaVersion"},"stats":{"downloads":10,"stars":512},"category":"protocols","lastUpdated":"2026-11-07T09:38:30Z","settings":{"license":{"name":"GPL","url":"https://x","type":"GPL"}},"supportedPlatforms":{"PAPER":["1.21.4"]},"avatarUrl":"https://hangarcdn.papermc.io/avatars/project/31.webp"}]}"#;
+        let h = &hangar::parse_search(s, 0).unwrap().hits[0];
+        assert_eq!((h.provider.as_str(), h.category.as_str()), ("hangar", "plugin"));
+        assert_eq!(h.follows, Some(512));
+        assert_eq!(h.license.as_deref(), Some("GPL"));
+        assert_eq!(h.date_created.as_deref(), Some("2022-12-22T14:20:08Z"));
+        let s = br#"{"data":[{"id":1,"name":"W","classId":17,"dateCreated":"2020-01-01T00:00:00Z","screenshots":[{"thumbnailUrl":"https://media.forgecdn.net/t.png"}]}],"pagination":{"totalCount":1}}"#;
+        let h = &curseforge::parse_search(s, 0).unwrap().hits[0];
+        assert_eq!((h.provider.as_str(), h.category.as_str()), ("curseforge", "world"));
+        assert_eq!(h.gallery_thumb.as_deref(), Some("https://media.forgecdn.net/t.png"));
+    }
+
+    #[test]
+    fn v06_search_urls() {
+        let l: Vec<String> = vec![];
+        let o = SearchOpts { sort: Some(Sort::Newest), server_side: true, limit: 8, ..SearchOpts::new(Category::Modpack, &l, None, 0) };
+        let u = modrinth::search_url_opts("", &o);
+        let dec = reqwest::Url::parse(&u).unwrap();
+        let q: std::collections::HashMap<_, _> = dec.query_pairs().into_owned().collect();
+        assert_eq!(q["index"], "newest");
+        assert_eq!(q["limit"], "8");
+        assert_eq!(q["facets"], r#"[["project_type:modpack"],["server_side:required","server_side:optional"]]"#);
+        let u = hangar::search_url_opts("via", &SearchOpts { sort: Some(Sort::Follows), ..SearchOpts::new(Category::Plugin, &l, None, 0) });
+        assert!(u.contains("query=via") && u.contains("sort=-stars"));
+        let u = hangar::search_url_opts("via", &SearchOpts { sort: Some(Sort::Relevance), ..SearchOpts::new(Category::Plugin, &l, None, 0) });
+        assert!(!u.contains("sort="));
+        assert!(hangar::owner_projects_url("kennytv").contains("owner=kennytv"));
+        let u = curseforge::search_url_opts("", &SearchOpts { sort: Some(Sort::Downloads), ..SearchOpts::new(Category::World, &l, None, 0) });
+        assert!(u.contains("classId=17") && u.contains("sortField=6") && !u.contains("modLoaderType"));
+        let fab = vec!["fabric".to_string()];
+        assert!(curseforge::files_url_for("1", Category::Modpack, &fab, None).contains("modLoaderType=4"));
+        let u = modrinth::versions_url_for("tpehi7ww", Category::Datapack, &l, None);
+        assert!(u.contains("loaders=%5B%22datapack%22%5D"));
+        assert!(!modrinth::versions_url_for("x", Category::Mod, &l, None).contains("loaders"));
+        assert_eq!(parse_loaders_for("fabric", Category::Modpack), Some(vec!["fabric".into()]));
+        assert_eq!(parse_loaders_for("", Category::Datapack), Some(vec![]));
+        assert_eq!(parse_loaders_for("paper", Category::Datapack), None);
+        assert_eq!(modrinth::category_of("mod", &["paper".into(), "fabric".into()]), Category::Mod);
+        assert_eq!(modrinth::category_of("mod", &["paper".into(), "velocity".into()]), Category::Plugin);
+        assert_eq!(modrinth::category_of("shader", &[]), Category::Mod);
+    }
+
+    #[test]
+    fn v06_versions() {
+        // trimmed from https://api.modrinth.com/v2/project/luckperms/version (2026-11-13)
+        let v = format!(
+            r#"[{{"id":"MuQ07Tao","name":"v5.5.87","version_number":"v5.5.87-neoforge","changelog":"This update brings 26.3.","downloads":4625,"version_type":"release","loaders":["neoforge"],
+                "files":[{{"url":"https://cdn.modrinth.com/data/Vebnzrzj/versions/MuQ07Tao/LuckPerms-NeoForge-5.5.87.jar","filename":"LuckPerms-NeoForge-5.5.87.jar","size":1475767,"primary":true,"hashes":{{"sha512":"{SHA512}"}}}}]}},
+               {{"id":"b","changelog":"   ","files":[{{"url":"https://cdn.modrinth.com/p.mrpack","filename":"Pack 1.mrpack","size":5,"primary":true,"hashes":{{"sha512":"{SHA512}"}}}}]}},
+               {{"id":"c","changelog":"{}","files":[]}}]"#,
+            "x".repeat(MAX_CHANGELOG + 10)
+        );
+        let vs = modrinth::parse_versions(v.as_bytes()).unwrap();
+        assert_eq!(vs[0].changelog.as_deref(), Some("This update brings 26.3."));
+        assert_eq!(vs[0].downloads, Some(4625));
+        assert_eq!(vs[1].changelog, None);
+        assert_eq!(vs[2].changelog.as_ref().unwrap().len(), MAX_CHANGELOG);
+        let mp = restrict_files(vs.clone(), Category::Modpack, Provider::Modrinth);
+        assert!(mp[0].files.is_empty() && mp[0].unavailable.as_deref() == Some("This version has no modpack file."));
+        assert_eq!(mp[1].files.len(), 1);
+        assert_eq!(mp[2].unavailable.as_deref(), Some("This version has no files."), "untouched when already empty");
+        assert_eq!(restrict_files(vs, Category::Mod, Provider::Modrinth)[0].files.len(), 1);
+        let h = format!(
+            r#"{{"result":[{{"id":33541,"name":"5.12.3","description":"[22ea5af](https://github.com/x) Fix","stats":{{"totalDownloads":7,"platformDownloads":{{}}}},"channel":{{"name":"Snapshot"}},
+               "downloads":{{"PAPER":{{"fileInfo":{{"name":"ViaVersion-5.12.3-SNAPSHOT.jar","sizeBytes":6519553,"sha256Hash":"{SHA256}"}},"externalUrl":null,"downloadUrl":"https://hangarcdn.papermc.io/plugins/ViaVersion/ViaVersion/versions/5.12.3/PAPER/ViaVersion-5.12.3-SNAPSHOT.jar"}}}}}}]}}"#
+        );
+        let vs = hangar::parse_versions(h.as_bytes(), "PAPER").unwrap();
+        assert_eq!(vs[0].downloads, Some(7));
+        assert!(vs[0].changelog.as_deref().unwrap().ends_with(" Fix"));
+        let f = br#"{"data":[{"id":11,"fileName":"w.zip","fileLength":10,"downloadUrl":"https://edge.forgecdn.net/files/1/1/w.zip","hashes":[{"value":"0123456789abcdef0123456789abcdef01234567","algo":1}],"downloadCount":42}]}"#;
+        let vs = curseforge::parse_files(f).unwrap();
+        assert_eq!((vs[0].downloads, vs[0].changelog.as_deref()), (Some(42), None));
+        assert_eq!(cap_str("héllo".into(), 2), "h");
+    }
+
+    #[test]
     fn vetting() {
         let ok = VersionFile {
             url: "https://cdn.modrinth.com/a.jar".into(),
@@ -1210,5 +1578,22 @@ mod live {
         }
         let v = super::hangar::parse_versions(&read("h_ver.json"), "PAPER").unwrap();
         assert!(v.iter().any(|x| !x.files.is_empty()), "no installable hangar version");
+        // v0.6 (optional files): m_proj.json, m_members.json, m_user.json, m_user_projects.json, h_proj.json
+        let opt = |n: &str| std::fs::read(format!("{dir}/{n}")).ok();
+        if let Some(b) = opt("m_proj.json") {
+            assert!(!super::detail::modrinth::parse_project(&b, None).unwrap().title.is_empty());
+        }
+        if let Some(b) = opt("m_members.json") {
+            assert!(!super::detail::modrinth::parse_members(&b).unwrap().is_empty());
+        }
+        if let Some(b) = opt("m_user.json") {
+            super::detail::modrinth::parse_user(&b).unwrap();
+        }
+        if let Some(b) = opt("m_user_projects.json") {
+            assert!(!super::detail::modrinth::parse_user_projects(&b, "x").unwrap().is_empty());
+        }
+        if let Some(b) = opt("h_proj.json") {
+            assert!(!super::detail::hangar::parse_project(&b).unwrap().title.is_empty());
+        }
     }
 }

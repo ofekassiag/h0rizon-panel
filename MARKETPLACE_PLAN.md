@@ -1,6 +1,6 @@
 # Marketplace plan (v2): catalog, install engine, presets, library, creators
 
-Status: **Proposed, waiting for owner approval** (2026-11-13). Supersedes the sketch in [plan.md §29](plan.md#29-marketplace-architecture-p-phase-8);
+Status: **Approved by the owner 2026-11-13 ("implement it all"), with the recommended decisions and the extra features in §13.** Supersedes the sketch in [plan.md §29](plan.md#29-marketplace-architecture-p-phase-8);
 the v0.5 marketplace that is live today (D-020) is the starting point, not something to replace.
 Tags: **[V: source]** verified in Calagopus `release-1.2.9` source, the live API or a provider's live API on 2026-11-13 ·
 **[P]** proposed · **[U]** unverified, to check in the phase that needs it.
@@ -10,8 +10,8 @@ Tracker (kept current as work lands):
 | Phase | What | Ships as | State |
 |---|---|---|---|
 | 0 | Search + install of plugins/mods from Modrinth, Hangar, CurseForge | ext v0.5 + SPA | ✅ live |
-| 1 | Foundation: category + game registry, normalized listing/detail API, marketplace home | ext v0.6 + SPA | planned |
-| 2 | Discovery: filters, sorting, item pages, gallery, versions, compatibility badges | ext v0.6 + SPA | planned |
+| 1 | Foundation: category + game registry, normalized listing/detail API, marketplace home | ext v0.6 + SPA | ✅ built 2026-11-13, not installed |
+| 2 | Discovery: filters, sorting, item pages, gallery, versions, compatibility badges | ext v0.6 + SPA | ✅ built 2026-11-13, not installed |
 | 3 | Install engine: plans, dependency resolver, jobs, progress, rollback, install records | ext v0.7 + SPA | planned |
 | 4 | Instance integration: per-instance content tab, updates, removal, adopting existing files | ext v0.7 + SPA | planned |
 | 5 | Server presets: manifest, validation, replace / create-new flows, restore points, preset updates | ext v0.8 + SPA | planned |
@@ -669,19 +669,52 @@ and gets a runbook for the extension install.
 - **Live smoke after each extension install** (runbook): routes 401 unauthenticated, providers answer, and one real
   install plus rollback on a throwaway instance.
 
-## Decisions waiting for the owner
+## 13. Extra features (owner-approved 2026-11-13) and where they land
+
+| # | Feature | Phase | How |
+|---|---|---|---|
+| 1 | Test-boot before applying | 5 | the job duplicates the instance into `instances/<slug>-trial` (core `files/copy`), applies the plan there, boots it as the active instance (it reuses the switch flow, so it needs the server stopped and asks first), watches the console for `Done (` or a crash for ≤ 3 min, switches back and deletes the trial; result attached to the plan review |
+| 2 | Crash detective | 4 | on a crash or failed start after a marketplace job, read the latest log (`files/contents`), match known patterns (`UnsupportedClassVersionError`, `Could not load 'plugins/X.jar'`, `requires … version`, missing dependency, mixin failures) against the job's items; offer "Roll back the last install" |
+| 3 | "Verified on H0rizon" badge | 7 | admin flag on a preset version after a moderator test-boots it (#1) |
+| 4 | Starter bundles | 5 | presets with only components (tag `bundle`), admin-curated; shown on the home page |
+| 5 | Fix-it helper | 3 | `compat` returns `resolution` options: other version, new instance with the right software, install missing dependency, update the instance's Minecraft version |
+| 6 | Alternatives | 2 | same-category search by the item's categories for the target's loader/version, excluding the item |
+| 7 | Update channels + pins | 4 | per instance `channel: release|beta` and per item `pinned` in `.h0/content.json`; update checks honor both |
+| 8 | Scheduled updates | 4 | "Apply at next restart": a pending job flagged `on_restart`; the runner starts it when the server is next seen offline after a stop (it never stops the server itself) |
+| 9 | Remix a preset | 7 | "Remix" copies a published preset into a private draft with `based_on` (credited on the page) |
+| 10 | Preset comparison | 5 | side-by-side of two manifests (software, components, properties, resources) |
+| 11 | Preset health score | 7 | install success rate (jobs), crash-after-install rate (#2), days since update, rating; shown as a 0–100 with its parts |
+| 12 | Collections | 7 | `h0_market_collections` (+ items, follows); public or private lists; "Install all compatible" builds one plan |
+| 13 | Config suggestions | 7 | when opening a plugin config in Files, show values used by published presets that ship that file |
+| 14 | Resource estimate | 6 | from player-history peaks and memory (core `resources`) of instances carrying the preset; shown once ≥ 3 samples |
+| 15 | Drift report | 5 | 3-way diff (§8.5) shown on its own: "changed since the preset was applied" + "Save as new version" |
+| 16 | What's new | 6 | dashboard card: updates for your content + trending for your instances' software |
+| 17 | Security alerts | 4 | admin can flag a provider version (`h0_market_flags`: malicious / vulnerable, with a note); update checks and the library show a red banner on affected instances with one-click update or remove; checked daily and on every content view |
+
+**Instance page: "New instance" asks blank or preset.** The Instances page's New instance button opens a first
+step with two cards:
+- **Blank server** (today's form).
+- **From a preset**: a searchable list of presets and starter bundles compatible with this server, then the same
+  form, prefilled (§8.3).
+
+Until presets exist (extension older than v0.8), the second card says "Presets need the marketplace update" and is
+disabled.
+
+## Decisions (approved 2026-11-13 with the recommendations)
 
 | # | Question | Recommendation |
 |---|---|---|
 | D-M1 | Where does the install engine run? | **In the extension** as durable jobs (reliable presets/rollback, trustworthy history), with per-op core permission checks. Alternative: keep it in the browser (no new privilege, but multi-step installs break if the tab closes). |
 | D-M2 | "Create new instance" targets | **A new instance in an existing server** (default), plus **a new server** via self-serve when it's enabled and you have quota. |
 | D-M3 | Who can publish presets to the marketplace? | **Decided by the owner (2026-11-13): every user can submit.** Submissions are moderated before they're public; approved publishers' new versions skip the queue (§8.6). |
-| D-M4 | Markdown sanitizing | Server-side (`ammonia`) so every client gets clean HTML. |
+| D-M4 | Markdown sanitizing | **Changed during build:** the workspace has no `ammonia`/markdown crate, and a new crate would have to download inside the heavy image. So the SPA renders it instead: markdown → HTML string → inert `DOMParser` document → allowlist walker → React elements. There's no `dangerouslySetInnerHTML`, so scripts, handlers and styles can't get through. |
 | D-M5 | Downtime when creating an instance | Accept the reinstall stop in v0.8, then add the jar download without a reinstall later. |
 | D-M6 | Binary uploads in presets (custom jars, worlds) | **Defer.** Not in v0.6–v0.8; needs a storage and malware-scanning decision. Presets can still be published without them. |
 
 ## Completed / outstanding (update as work lands)
 
 - [x] Repository inspection and this plan (2026-11-13)
-- [ ] Owner approval of the plan and D-M1…D-M6
-- [ ] Phase 1 … Phase 7 (see tracker)
+- [x] Owner approval of the plan and D-M1…D-M6 (2026-11-13); uploads (D-M6) stay deferred
+- [x] Phase 1–2 built (ext v0.6 zip + SPA; also §13 #5 fix-it helper, #6 alternatives, #17 flags admin + item banner, instance-page choice)
+- [ ] Install v0.6 + deploy SPA (owner)
+- [ ] Phase 3 … Phase 7 (see tracker)

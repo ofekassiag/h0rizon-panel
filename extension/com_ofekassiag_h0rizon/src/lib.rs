@@ -11,6 +11,12 @@
 //!   `GET /api/client/h0rizon/market/{provider}/projects/{project}/versions`.
 //! - `GET|PUT /api/admin/h0rizon/market/curseforge` (`{"configured": bool}` / `{"api_key": string|null}`).
 //!
+//! v0.6 (catalog, MARKETPLACE_PLAN.md §3-§5; migration `20261115000000_h0_market_featured` adds
+//! `h0_market_featured`, `h0_market_flags`): under `/api/client/h0rizon/market/`: `categories`, `home?category`,
+//! `{provider}/projects/{project}` (detail), `{provider}/authors/{author}`, `POST flags/check`; search and versions
+//! accept `category`, `sort`, `server_side` and return extra fields. Admin `GET|PUT /api/admin/h0rizon/market/featured`
+//! and `GET|PUT /api/admin/h0rizon/market/flags` (settings.read / settings.update).
+//!
 //! v0.4 (setup gate, ADR 0006; no tables): `GET /api/client/h0rizon/servers/{server}/setup` and
 //! `POST /api/client/h0rizon/servers/{server}/setup/retry` (own self-serve server only).
 //!

@@ -241,11 +241,37 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'market',
-        lazy: lazy(
-          () => import('@/features/market/MarketPage'),
-          (m) => m.MarketPage,
-        ),
         errorElement: <RouteError />,
+        children: [
+          {
+            index: true,
+            lazy: lazy(
+              () => import('@/features/market/MarketHome'),
+              (m) => m.MarketHome,
+            ),
+          },
+          {
+            path: 'c/:category',
+            lazy: lazy(
+              () => import('@/features/market/CategoryPage'),
+              (m) => m.CategoryPage,
+            ),
+          },
+          {
+            path: 'p/:provider/:project',
+            lazy: lazy(
+              () => import('@/features/market/ItemPage'),
+              (m) => m.ItemPage,
+            ),
+          },
+          {
+            path: 'creators/:provider/:author',
+            lazy: lazy(
+              () => import('@/features/market/CreatorPage'),
+              (m) => m.CreatorPage,
+            ),
+          },
+        ],
       },
       {
         path: 'servers/:id',

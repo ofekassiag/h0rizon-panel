@@ -33,7 +33,35 @@ const MARKET = [
       hashes: { sha256: 'a'.repeat(64) } }],
   }] }],
 ];
-const ROUTES = [...MARKET, ...EXTRA, ...FIX];
+// extension v0.6 catalog (MARKETPLACE_PLAN.md §5)
+const DETAIL = {
+  provider: 'modrinth', project_id: 'p1', slug: 'plugin-1', title: 'Example plugin 1', description: 'Does a useful thing.',
+  body: '## Features\n\n- **Fast** setup\n- Works with *Paper* and Purpur\n\n| Command | What |\n|---|---|\n| `/ex` | opens the menu |\n\n> Tip: restart after installing.',
+  body_format: 'markdown', icon_url: null,
+  gallery: [1, 2, 3].map((n) => ({ url: `https://cdn.modrinth.com/g${n}.png`, title: `Screenshot ${n}`, description: null, featured: n === 1 })),
+  authors: [{ id: 'u1', name: 'someone', role: 'Owner' }], license: { id: 'MIT', name: 'MIT License' },
+  links: { page: 'https://modrinth.com/plugin/plugin-1', source: 'https://github.com/x/y', issues: 'https://github.com/x/y/issues' },
+  categories: ['utility'], game_versions: ['1.20.6', '1.21.1', '1.21.4'], loaders: ['paper', 'purpur'], downloads: 123456,
+  followers: 789, server_side: 'required', published: '2025-01-01T00:00:00Z', updated: '2026-11-01T00:00:00Z', category: 'plugin',
+};
+const V06 = [
+  [/\/h0rizon\/market\/categories$/, { categories: [
+    { id: 'plugin', label: 'Plugins', description: 'Server-side plugins for Paper, Purpur and proxies.', providers: ['modrinth', 'hangar'], install: 'supported' },
+    { id: 'mod', label: 'Mods', description: 'Fabric and Forge mods that run on the server.', providers: ['modrinth'], install: 'supported' },
+    { id: 'datapack', label: 'Datapacks', description: 'World datapacks.', providers: ['modrinth'], install: 'supported' },
+    { id: 'resourcepack', label: 'Resource packs', description: 'Server resource packs.', providers: ['modrinth'], install: 'supported' },
+    { id: 'world', label: 'Worlds', description: 'Maps and worlds.', providers: ['curseforge'], install: 'planned' },
+    { id: 'modpack', label: 'Modpacks', description: 'Complete mod collections.', providers: ['modrinth'], install: 'planned' },
+  ] }],
+  [/\/h0rizon\/market\/home$/, { sections: [
+    { id: 'featured', title: 'Featured', items: [1, 2, 3, 4].map(hit) },
+    { id: 'trending', title: 'Trending', items: [5, 6, 7, 8, 9, 10, 11, 12].map(hit) },
+    { id: 'popular', title: 'Most downloaded', items: [2, 4, 6, 8].map(hit) },
+  ] }],
+  [/\/h0rizon\/market\/modrinth\/projects\/[^/]+$/, DETAIL],
+  [/\/h0rizon\/market\/flags\/check$/, { flags: [] }],
+];
+const ROUTES = [...V06, ...MARKET, ...EXTRA, ...FIX];
 
 
 /** Serve dist/ at the panel origin and answer /api from `extra` routes first, then the shared ones. */
@@ -118,6 +146,35 @@ for (const theme of ['dark', 'light']) {
       const v = await axe(p);
       if (v.length || errs.length) bad++;
       console.log(theme, tag, phase, v.length ? `axe: ${v.join(', ')}` : 'axe ok', errs.length ? `| ${errs.join(' || ')}` : '');
+      await ctx.close();
+    }
+  }
+}
+// Marketplace v2 pages (extension v0.6): home, category, item (overview + gallery tab).
+for (const theme of ['dark', 'light']) {
+  for (const [w, h, tag] of [[1440, 900, 'd'], [390, 844, 'm']]) {
+    for (const [name, path, tab] of [['market-home', '/market'], ['market-category', '/market/c/plugin'], ['market-item', '/market/p/modrinth/p1'], ['market-item-gallery', '/market/p/modrinth/p1', 'Gallery']]) {
+      const ctx = await b.newContext({ viewport: { width: w, height: h } });
+      await ctx.addInitScript((t) => localStorage.setItem('h0.theme', t), theme);
+      const p = await ctx.newPage();
+      const errs = [];
+      p.on('pageerror', (e) => errs.push(`pageerror ${e.message}`));
+      p.on('console', (m) => m.type() === 'error' && !/Failed to load resource|WebSocket/.test(m.text()) && errs.push(m.text().slice(0, 200)));
+      await serve(p, []);
+      await p.goto(`https://panel.ofekassiag.com${path}`, { waitUntil: 'networkidle' }).catch(() => {});
+      await p.waitForTimeout(600);
+      if (tab) {
+        const t = p.getByRole('tab', { name: new RegExp(tab) }).or(p.getByRole('button', { name: new RegExp(tab) }));
+        if (await t.count()) await t.first().click().catch(() => {});
+        else errs.push(`no "${tab}" control`);
+        await p.waitForTimeout(400);
+      }
+      await p.screenshot({ path: `${out}/${theme}-${tag}-${name}.png`, fullPage: tag === 'd' });
+      const v = await axe(p);
+      const overflow = await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+      if (overflow) errs.push('horizontal overflow');
+      if (v.length || errs.length) bad++;
+      console.log(theme, tag, name, v.length ? `axe: ${v.join(', ')}` : 'axe ok', errs.length ? `| ${errs.join(' || ')}` : '');
       await ctx.close();
     }
   }

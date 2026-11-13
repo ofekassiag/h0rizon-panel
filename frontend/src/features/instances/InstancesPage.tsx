@@ -1,6 +1,6 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { confirmDialog, promptDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { Menu, type MenuEntry } from '@/components/ui/Menu';
@@ -13,6 +13,7 @@ import { qk, useResources, useServer } from '@/lib/api/queries';
 import type { ApiServer } from '@/lib/api/types';
 import { serverStatus } from '@/lib/api/types';
 import { bytes } from '@/lib/format';
+import { presetsAvailable } from '@/lib/marketCatalog';
 import { can } from '@/lib/permissions';
 import { toast, toastError } from '@/stores/toast';
 import {
@@ -37,6 +38,7 @@ import {
   SUGGESTED_VERSIONS,
   slugify,
   softwareLabel,
+  VERSION_RE,
   validateNew,
 } from './model';
 
@@ -114,7 +116,22 @@ function Instances({ server }: { server: ApiServer }) {
   const status = serverStatus(server);
   const installing = status === 'installing';
   const list = useInstances(id, true, installing);
-  const [creating, setCreating] = useState(false);
+  // "New instance" first asks blank or preset (MARKETPLACE_PLAN.md §13); the marketplace's fix-it links open
+  // the blank form prefilled (`?new=blank&software=fabric&version=1.21.4&name=…`)
+  const [params, setParams] = useSearchParams();
+  const [mode, setMode] = useState<null | 'choose' | 'blank'>(() =>
+    params.get('new') === 'blank' ? 'blank' : null,
+  );
+  const [prefill] = useState(() => ({
+    name: params.get('name') ?? '',
+    software: params.get('software') ?? '',
+    version: params.get('version') ?? '',
+  }));
+  const creating = mode !== null;
+  const setCreating = (on: boolean) => {
+    setMode(on ? 'choose' : null);
+    if (!on && params.has('new')) setParams({}, { replace: true });
+  };
   const [step, setStep] = useState<string | null>(null);
 
   const refresh = () => {
@@ -261,9 +278,17 @@ function Instances({ server }: { server: ApiServer }) {
           <span>{step}</span>
         </div>
       ) : null}
-      {creating ? (
+      {mode === 'choose' ? (
+        <NewInstanceChoice
+          server={server}
+          onBlank={() => setMode('blank')}
+          onCancel={() => setCreating(false)}
+        />
+      ) : null}
+      {mode === 'blank' ? (
         <CreateInstance
           server={server}
+          initial={prefill}
           taken={items.map((i) => i.slug)}
           firstOne={!active}
           onStep={setStep}
@@ -449,25 +474,97 @@ function Instances({ server }: { server: ApiServer }) {
   );
 }
 
+/**
+ * First step of "New instance": a blank server, or one built from a marketplace preset. Presets come with
+ * extension v0.8; until then (presets route 404) the card explains that and stays disabled.
+ */
+function NewInstanceChoice({
+  server,
+  onBlank,
+  onCancel,
+}: {
+  server: ApiServer;
+  onBlank: () => void;
+  onCancel: () => void;
+}) {
+  const presets = useQuery({
+    queryKey: ['market', 'presets', 'available'],
+    queryFn: () => presetsAvailable(),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const ready = presets.data === true;
+  return (
+    <section className="card" aria-label="New instance">
+      <h3 style={{ marginTop: 0 }}>New instance</h3>
+      <p className="mute" style={{ margin: '0 0 10px' }}>
+        Start from scratch, or from a preset that sets up the software, plugins and settings for you.
+      </p>
+      <div className="cols mk-choice">
+        <button type="button" className="card click mk-choice-card" onClick={onBlank}>
+          <Icon name="plus-sq" />
+          <b>Blank server</b>
+          <small className="mute">
+            Pick a software and a Minecraft version. You add plugins and mods later.
+          </small>
+        </button>
+        {ready ? (
+          <Link
+            to={`/market/c/preset?server=${encodeURIComponent(server.uuid)}&create=1`}
+            className="card click mk-choice-card"
+          >
+            <Icon name="store" />
+            <b>From a preset</b>
+            <small className="mute">
+              Choose a ready-made setup from the marketplace, then adjust it before installing.
+            </small>
+          </Link>
+        ) : (
+          <div className="card mk-choice-card" aria-disabled="true">
+            <Icon name="store" />
+            <b>From a preset</b>
+            <small className="mute">
+              {presets.isPending
+                ? 'Checking for presets…'
+                : 'Presets need the marketplace update (extension v0.8) on this panel.'}
+            </small>
+          </div>
+        )}
+      </div>
+      <div className="hdr" style={{ justifyContent: 'flex-end', marginTop: 10 }}>
+        <button type="button" className="pbtn ol" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </section>
+  );
+}
+
 function CreateInstance({
   server,
+  initial,
   taken,
   firstOne,
   onDone,
   onStep,
 }: {
   server: ApiServer;
+  initial?: { name: string; software: string; version: string };
   taken: string[];
   firstOne: boolean;
   onDone: () => void;
   onStep: (s: string | null) => void;
 }) {
   const id = server.uuid;
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initial?.name.slice(0, 64) ?? '');
   const [slug, setSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
-  const [software, setSoftware] = useState<string>('paper');
-  const [version, setVersion] = useState(SUGGESTED_VERSIONS[0] ?? '');
+  const [software, setSoftware] = useState<string>(
+    SOFTWARE.some((s) => s.id === initial?.software) ? (initial?.software as string) : 'paper',
+  );
+  const [version, setVersion] = useState(
+    initial?.version && VERSION_RE.test(initial.version) ? initial.version : (SUGGESTED_VERSIONS[0] ?? ''),
+  );
   const effSlug = slugEdited ? slug : slugify(name);
   const err = validateNew({ name, slug: effSlug, software, version }, taken);
   const create = useMutation({

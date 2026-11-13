@@ -36,6 +36,16 @@ Migration `20261114000000_h0_market` adds `h0_settings.curseforge_api_key`. Prov
 timeout, 4 MiB cap, download-host allowlist per provider, 60 req/min per user, panel-wide caps, 5-minute cache.
 Live-response check: `H0_MARKET_FIXTURES=<dir with saved replies> cargo test -p com_ofekassiag_h0rizon -- --ignored live_fixtures`.
 
+## What v0.6 adds (built 2026-11-13, not installed)
+Marketplace catalog (`docs/runbooks/extension-v0.6-catalog.md`, zip `dist/com_ofekassiag_h0rizon-v0.6.c7s.zip`).
+`src/market/categories.rs` (category registry + sort mapping), `src/market/detail.rs` (project detail, authors),
+`src/market/curation.rs` (featured rows, security flags). New client routes under `/api/client/h0rizon/market/`:
+`categories`, `home?category`, `{provider}/projects/{project}`, `{provider}/authors/{author}`, `POST flags/check`;
+search and versions accept `category`, `sort`, `server_side` and return extra fields (hits: provider, category,
+follows, dates, server side, gallery thumbnail, license; versions: changelog, downloads). Admin
+`GET|PUT /api/admin/h0rizon/market/featured` and `…/market/flags` (`settings.read`/`settings.update`). Migration
+`20261115000000_h0_market_featured` adds `h0_market_featured` and `h0_market_flags`. v0.5 shapes unchanged.
+
 ## Verify (owner, on this host)
 ```bash
 # one-time: dev checkout at the deployed tag (already present)

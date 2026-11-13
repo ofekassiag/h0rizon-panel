@@ -243,6 +243,134 @@ mod curseforge {
     }
 }
 
+mod market_featured {
+    use axum::http::StatusCode;
+    use serde::{Deserialize, Serialize};
+    use shared::{
+        ApiError, GetState,
+        models::{
+            admin_activity::GetAdminActivityLogger,
+            user::{GetPermissionManager, GetUser},
+        },
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use utoipa::ToSchema;
+
+    use crate::market::{
+        Category,
+        curation::{self, FeaturedInput, FeaturedRow},
+    };
+
+    #[derive(ToSchema, Serialize)]
+    pub struct Response {
+        items: Vec<FeaturedRow>,
+    }
+
+    #[derive(ToSchema, Deserialize)]
+    pub struct Payload {
+        /// Replaces every row; at most 100. `section` = `featured` or a category id.
+        items: Vec<FeaturedInput>,
+    }
+
+    #[utoipa::path(get, path = "/", responses(
+        (status = OK, body = inline(Response)),
+        (status = FORBIDDEN, body = ApiError),
+    ))]
+    pub async fn get(state: GetState, permissions: GetPermissionManager) -> ApiResponseResult {
+        permissions.has_admin_permission("settings.read")?;
+        let items = curation::list_featured(&state.database).await?;
+        ApiResponse::new_serialized(Response { items }).ok()
+    }
+
+    #[utoipa::path(put, path = "/", responses(
+        (status = OK, body = inline(Response)),
+        (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
+    ), request_body = inline(Payload))]
+    pub async fn put(
+        state: GetState,
+        permissions: GetPermissionManager,
+        user: GetUser,
+        activity_logger: GetAdminActivityLogger,
+        shared::Payload(data): shared::Payload<Payload>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("settings.update")?;
+        let items = match curation::validate_featured(data.items) {
+            Ok(i) => i,
+            Err(msg) => return ApiResponse::error(msg).with_status(StatusCode::BAD_REQUEST).ok(),
+        };
+        curation::replace_featured(&state.database, &items, user.uuid).await?;
+        for c in Category::ALL {
+            if let Err(err) = state.cache.invalidate(&curation::home_cache_key(c)).await {
+                tracing::warn!("could not drop the cached marketplace home: {err:#}");
+            }
+        }
+        activity_logger.log("h0rizon:market.featured", serde_json::json!({ "count": items.len() })).await;
+        let items = curation::list_featured(&state.database).await?;
+        ApiResponse::new_serialized(Response { items }).ok()
+    }
+}
+
+mod market_flags {
+    use axum::http::StatusCode;
+    use serde::{Deserialize, Serialize};
+    use shared::{
+        ApiError, GetState,
+        models::{
+            admin_activity::GetAdminActivityLogger,
+            user::{GetPermissionManager, GetUser},
+        },
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use utoipa::ToSchema;
+
+    use crate::market::curation::{self, FlagInput, FlagRow};
+
+    #[derive(ToSchema, Serialize)]
+    pub struct Response {
+        items: Vec<FlagRow>,
+    }
+
+    #[derive(ToSchema, Deserialize)]
+    pub struct Payload {
+        /// Replaces every flag; at most 500. `version_id` null = the whole project.
+        items: Vec<FlagInput>,
+    }
+
+    #[utoipa::path(get, path = "/", responses(
+        (status = OK, body = inline(Response)),
+        (status = FORBIDDEN, body = ApiError),
+    ))]
+    pub async fn get(state: GetState, permissions: GetPermissionManager) -> ApiResponseResult {
+        permissions.has_admin_permission("settings.read")?;
+        let items = curation::list_flags(&state.database).await?;
+        ApiResponse::new_serialized(Response { items }).ok()
+    }
+
+    #[utoipa::path(put, path = "/", responses(
+        (status = OK, body = inline(Response)),
+        (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
+    ), request_body = inline(Payload))]
+    pub async fn put(
+        state: GetState,
+        permissions: GetPermissionManager,
+        user: GetUser,
+        activity_logger: GetAdminActivityLogger,
+        shared::Payload(data): shared::Payload<Payload>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("settings.update")?;
+        let items = match curation::validate_flags(data.items) {
+            Ok(i) => i,
+            Err(msg) => return ApiResponse::error(msg).with_status(StatusCode::BAD_REQUEST).ok(),
+        };
+        curation::replace_flags(&state.database, &items, user.uuid).await?;
+        activity_logger.log("h0rizon:market.flags", serde_json::json!({ "count": items.len() })).await;
+        let items = curation::list_flags(&state.database).await?;
+        ApiResponse::new_serialized(Response { items }).ok()
+    }
+}
+
 pub fn router(state: &State) -> OpenApiRouter<State> {
     OpenApiRouter::new()
         .nest(
@@ -256,6 +384,14 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .nest(
             "/market/curseforge",
             OpenApiRouter::new().routes(routes!(curseforge::get, curseforge::put)).with_state(state.clone()),
+        )
+        .nest(
+            "/market/featured",
+            OpenApiRouter::new().routes(routes!(market_featured::get, market_featured::put)).with_state(state.clone()),
+        )
+        .nest(
+            "/market/flags",
+            OpenApiRouter::new().routes(routes!(market_flags::get, market_flags::put)).with_state(state.clone()),
         )
         .nest("/quotas", OpenApiRouter::new().routes(routes!(quotas::route)).with_state(state.clone()))
         .nest("/quotas/{user}", OpenApiRouter::new().routes(routes!(quota::route)).with_state(state.clone()))

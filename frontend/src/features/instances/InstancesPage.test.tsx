@@ -122,7 +122,7 @@ function mockApi(
   return { calls, files };
 }
 
-function setup() {
+function setup(entry = '/servers/srv/instances') {
   const router = createMemoryRouter(
     [
       {
@@ -135,7 +135,7 @@ function setup() {
         ),
       },
     ],
-    { initialEntries: ['/servers/srv/instances'] },
+    { initialEntries: [entry] },
   );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -193,6 +193,7 @@ describe('InstancesPage', () => {
     const { calls, files } = mockApi();
     setup();
     await userEvent.click(await screen.findByRole('button', { name: /New instance/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Blank server/ }));
     await userEvent.type(screen.getByLabelText('Instance name'), 'My Survival');
     expect(screen.getByLabelText('Folder name')).toHaveValue('my-survival');
     await pickOption(userEvent.setup(), screen.getByRole('combobox', { name: 'Software' }), /purpur/i);
@@ -228,6 +229,7 @@ describe('InstancesPage', () => {
     });
     setup();
     await userEvent.click(await screen.findByRole('button', { name: /New instance/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Blank server/ }));
     await userEvent.type(screen.getByLabelText('Instance name'), 'Survival');
     expect(screen.getByText(/already exists/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create and install' })).toBeDisabled();
@@ -574,5 +576,23 @@ describe('activateInstance', () => {
       ),
     ).rejects.toThrow(/needs Java 8/);
     expect(calls.some((c) => c.body.includes('"start"'))).toBe(false);
+  });
+
+  it('asks blank or preset first; presets stay disabled until the extension serves them', async () => {
+    mockApi();
+    setup();
+    await userEvent.click(await screen.findByRole('button', { name: /New instance/ }));
+    expect(screen.getByRole('button', { name: /Blank server/ })).toBeInTheDocument();
+    expect(await screen.findByText(/Presets need the marketplace update/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /From a preset/ })).toBeNull();
+  });
+
+  it('opens the blank form prefilled from a marketplace fix-it link', async () => {
+    mockApi();
+    setup('/servers/srv/instances?new=blank&software=fabric&version=1.21.4&name=Sodium%20test');
+    expect(await screen.findByLabelText('Instance name')).toHaveValue('Sodium test');
+    expect(screen.getByLabelText('Folder name')).toHaveValue('sodium-test');
+    expect(screen.getByLabelText('Minecraft version')).toHaveValue('1.21.4');
+    expect(screen.getByRole('combobox', { name: 'Software' })).toHaveTextContent(/fabric/i);
   });
 });

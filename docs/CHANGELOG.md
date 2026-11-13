@@ -5,6 +5,28 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-13
 
+### Built, not installed or deployed: Marketplace v2 Phase 1–2 (MARKETPLACE_PLAN.md, owner-approved "implement it all")
+- Plan: `MARKETPLACE_PLAN.md` (architecture, data model, API, install engine, presets, library, creators, the 17 extra
+  features in §13, instance page "blank or preset").
+- Extension **v0.6** (`extension/dist/com_ofekassiag_h0rizon-v0.6.c7s.zip`, runbook
+  `docs/runbooks/extension-v0.6-catalog.md`): categories registry; search by category with sort and server-side
+  filter; item details (body, gallery, authors, license, links); versions with changelogs; creator profiles; home
+  rails (featured/trending/popular/new/updated); admin featured list and security flags (+ `flags/check`). Migration
+  `20261115000000_h0_market_featured`. cargo check clean, 37 tests. Not run against a live panel yet.
+- SPA: new `/market` home (rails follow the selected server's software), `/market/c/:category` (provider, sort,
+  version and loader filters; "only what works on <target>"), `/market/p/:provider/:project` item page (overview,
+  gallery lightbox, versions + changelogs, dependencies, alternatives, install card with compatibility and fix-it
+  actions, admin security flags), `/market/creators/...`. Provider descriptions render through `SafeMarkdown`
+  (allowlist walk, no raw HTML). Installs: plugins/mods (as before), **datapacks** into `<level-name>/datapacks`,
+  **resource packs** via `server.properties` (`resource-pack` + sha1). Worlds/modpacks wait for the engine (v0.7).
+  Without v0.6 `/market` shows the v0.5 browser, as now.
+- Instances: **New instance** asks **Blank server** or **From a preset** (disabled until presets ship in v0.8); the
+  marketplace's "Create a Fabric instance for it" opens the blank form prefilled.
+- Checks: 578 frontend tests; real-browser check of the new pages (both themes, 1440/390 px): 0 serious axe issues,
+  no console errors, no horizontal scroll.
+
+## 2026-11-13
+
 ### Hardening (plan.md §40 #10, #11)
 - `deploy/deploy-frontend.sh` refuses to publish a bundle with secret-shaped strings (Calagopus API keys, private keys, connection strings, `APP_ENCRYPTION_KEY`/`DATABASE_URL` assignments). Checked: current build clean, a planted key is caught.
 - Frontend rollback tested live: `rollback-frontend.sh` to 20261112-221540 and back to 20261112-225257, both served by Caddy. Extension rollback (restarts the panel) not exercised.

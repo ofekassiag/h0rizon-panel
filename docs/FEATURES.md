@@ -230,5 +230,27 @@ For how the system fits together (Caddy, Calagopus, Wings, the extension, instan
   - Needs `connect-src https://api.modrinth.com` in the panel CSP (owner action #12, **done 2026-11-11**). If Modrinth can't be reached the page says so, after a probe of `/v2/tag/loader`.
   - **With extension v0.5** (live 2026-11-13; `lib/market.ts`, runbook `docs/runbooks/extension-v0.5-marketplace.md`): the page asks `GET /api/client/h0rizon/market/providers` first. On 200 it shows a **Source** switch (Modrinth, Hangar, and CurseForge once an admin stored a key) and searches through the extension (`…/market/{provider}/search`, `…/projects/{id}/versions`), so the browser never calls a provider. Hangar is plugins only, with a **Platform** select (Paper, Velocity, Waterfall). The project link goes to the provider page. Versions the extension marks `unavailable` (hosted outside Hangar, CurseForge author forbids outside downloads) show that reason instead of a dialog. The browser re-checks each file: https on that provider's CDN host (`PROVIDER_HOSTS`), safe name, a checksum. Install verifies with the strongest hash given (sha512, sha256 or sha1; core fingerprint supports all three). Hangar's required plugins are named in the dialog from the version's dependency names. On a 404 (or an odd reply) nothing changes from the browser-Modrinth flow above.
   - **CurseForge key** (admin, Account menu → Self-serve servers → *Marketplace: CurseForge*, extension v0.5): Add / Replace / Remove; the key is sent once with `PUT /api/admin/h0rizon/market/curseforge` and never shown again (the route returns only `configured`). The card is hidden without v0.5.
+- **Marketplace v2** (built 2026-11-13, needs extension v0.6; plan [MARKETPLACE_PLAN.md](../MARKETPLACE_PLAN.md)):
+  - `/market` (`MarketHome`): search, category chips (planned categories say "soon"), rails from `GET …/market/home`
+    following the selected target's software (mods for Fabric/Quilt/Forge/NeoForge, else plugins; `?category=` overrides).
+    Falls back to the v0.5 `MarketPage` when `GET …/market/categories` is 404.
+  - **Install target** (`targets.tsx`): every server with files.create/read/read-content (not suspended); on
+    instance servers each installed instance (`instance.json` gives software and version). Remembered as
+    `h0.market.target`; `?server=` preselects.
+  - `/market/c/:category` (`CategoryPage`): source switch, search, sort, "Only what works on <target>" (loaders from
+    the target's software, version from the instance), manual version/loader/platform otherwise; compat badge per card.
+  - `/market/p/:provider/:project` (`ItemPage`): Overview (provider text through `SafeMarkdown`: marked → inert
+    DOMParser → allowlist → React; https links/images only), Gallery (lightbox, arrow keys), Versions (changelogs),
+    Dependencies, Alternatives (same-topic search, §13 #6); Install card with `checkCompat` (compatible / needs
+    dependencies / update available / not compatible, with reasons and fixes: use another version, or "Create a
+    <software> instance for it" which opens the prefilled New instance form); optional required-dependency install;
+    admin security flags show a banner and block install when "malicious". Details card (loaders, versions, license, links).
+  - Install strategies (`installItem.ts`): plugins → `plugins/`, mods → `mods/` (pull + fingerprint as before),
+    datapacks → `<level-name>/datapacks/` (level-name read from server.properties, path-safe), resource packs →
+    `server.properties` `resource-pack` + `resource-pack-sha1` (from the provider). Worlds, modpacks and presets wait
+    for the extension engine (v0.7/v0.8).
+  - `/market/creators/:provider/:author`: profile and projects (not for CurseForge).
+  - Instances: **New instance** → choose **Blank server** or **From a preset** (enabled once `GET …/market/presets`
+    answers 200, v0.8); `?new=blank&software&version&name` opens the blank form prefilled.
 - How the extension works (routes, limits, build and rollback): [HOW_IT_WORKS.md §6](HOW_IT_WORKS.md#6-the-h0rizon-extension). Its installed zip matches the current source [Verified 2026-11-12]. The extension-backed marketplace (Hangar/CurseForge, Phase 8, plan §29) is built as extension v0.5 (2026-11-13), not installed; any extension rebuild needs the owner's approval.
 - **`panel.ofekassiag.com` serves the H0rizon SPA (cut over 2026-11-09 at the owner's request).** Sections not built yet show a placeholder that links to old.ofekassiag.com. Deploy with `deploy/deploy-frontend.sh`; roll back with `deploy/rollback-frontend.sh` (see `deploy/caddy/README.md`).
