@@ -146,5 +146,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
             "/minecraft/players/history",
             OpenApiRouter::new().routes(routes!(players_history::route)).with_state(state.clone()),
         )
+        // v0.7 install engine
+        .merge(super::engine::router(state))
         .with_state(state.clone())
 }

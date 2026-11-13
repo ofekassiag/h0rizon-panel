@@ -1,7 +1,7 @@
 //! Category registry (MARKETPLACE_PLAN.md §4: "categories are a code registry, not a table") and search sort.
 //!
-//! A category says which providers can list it and whether the panel can install it yet. `plugin` and `mod`
-//! install through the v0.5 single-file flow; the rest are browse-only until the v0.7 install engine.
+//! A category says which providers can list it and whether the panel can install it yet. Since v0.7 the install
+//! engine handles every category except presets (v0.8).
 
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -81,8 +81,9 @@ impl Category {
 
     pub fn install(self) -> InstallState {
         match self {
-            Self::Plugin | Self::Mod => InstallState::Supported,
-            _ => InstallState::Planned,
+            // v0.7: the install engine handles every category but presets (v0.8)
+            Self::Preset => InstallState::Planned,
+            _ => InstallState::Supported,
         }
     }
 
@@ -254,7 +255,8 @@ mod tests {
         assert!(!Category::World.supported_by(Provider::Modrinth));
         assert!(Category::World.supported_by(Provider::CurseForge));
         assert_eq!(Category::Plugin.install(), InstallState::Supported);
-        assert_eq!(Category::Modpack.install(), InstallState::Planned);
+        assert_eq!(Category::Modpack.install(), InstallState::Supported);
+        assert_eq!(Category::Preset.install(), InstallState::Planned);
         assert_eq!(Category::from_curseforge_class(4471), Some(Category::Modpack));
         assert_eq!(Category::from_curseforge_class(1), None);
         assert_eq!(serde_json::to_string(&Category::Resourcepack).unwrap(), "\"resourcepack\"");

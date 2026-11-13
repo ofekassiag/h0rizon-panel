@@ -857,6 +857,8 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
             OpenApiRouter::new().routes(routes!(minecraft_profile::route)).with_state(state.clone()),
         )
         .nest("/servers", super::servers::router(state))
+        // v0.7 library (before the `{provider}` catch-alls)
+        .merge(super::library::router(state))
         .nest("/market/providers", OpenApiRouter::new().routes(routes!(market::providers)).with_state(state.clone()))
         .nest("/market/{provider}/search", OpenApiRouter::new().routes(routes!(market::search)).with_state(state.clone()))
         .nest(

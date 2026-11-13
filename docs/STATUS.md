@@ -5,7 +5,7 @@ page works is in [FEATURES.md](FEATURES.md), how the whole system fits together 
 [HOW_IT_WORKS.md](HOW_IT_WORKS.md), and facts and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Built, waiting for your go-ahead
-- **Marketplace v2, part 1** (2026-11-13, [MARKETPLACE_PLAN.md](../MARKETPLACE_PLAN.md)): marketplace home, categories, item pages with screenshots, versions and compatibility, creator pages; datapacks and resource packs install too. Needs extension **v0.6** (panel restart, runbook `docs/runbooks/extension-v0.6-catalog.md`) and a frontend deploy.
+- **Marketplace v2, part 1** (2026-11-13, [MARKETPLACE_PLAN.md](../MARKETPLACE_PLAN.md)): marketplace home, categories, item pages with screenshots, versions and compatibility, creator pages; datapacks and resource packs install too. Needs extension **v0.6** (panel restart, runbook `docs/runbooks/extension-v0.6-catalog.md`) and a frontend deploy. The install engine is extension **v0.7** (built, runbook `docs/runbooks/extension-v0.7-engine.md`); presets and community wait for v0.8/v0.9.
 
 ## Live now
 - **https://panel.ofekassiag.com** runs H0rizon. **https://old.ofekassiag.com** is the classic Calagopus panel, kept as

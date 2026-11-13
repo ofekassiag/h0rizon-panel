@@ -17,6 +17,12 @@
 //! accept `category`, `sort`, `server_side` and return extra fields. Admin `GET|PUT /api/admin/h0rizon/market/featured`
 //! and `GET|PUT /api/admin/h0rizon/market/flags` (settings.read / settings.update).
 //!
+//! v0.7 (install engine, MARKETPLACE_PLAN.md §5/§7; migration `20261116000000_h0_market_engine` adds `h0_market_jobs`,
+//! `h0_market_installs`, `h0_market_events`; background task `h0_market_engine`): under
+//! `/api/client/servers/{server}/h0rizon/market/`: `targets`, `plan`, `plan/remove`, `plan/update`, `jobs`, `jobs/{id}`,
+//! `jobs/{id}/cancel`, `jobs/{id}/rollback`, `installed`, `installed/reconcile`, `updates/check`, `settings`, `diagnose`;
+//! client `market/library`, `market/library/history`. See `market::engine`.
+//!
 //! v0.4 (setup gate, ADR 0006; no tables): `GET /api/client/h0rizon/servers/{server}/setup` and
 //! `POST /api/client/h0rizon/servers/{server}/setup/retry` (own self-serve server only).
 //!
@@ -55,6 +61,7 @@ impl Extension for ExtensionStruct {
         builder: BackgroundTaskBuilder,
     ) -> BackgroundTaskBuilder {
         builder.add_task("h0_player_history", playerhistory::run).await;
+        builder.add_task("h0_market_engine", market::engine::task::run).await;
         builder
     }
 

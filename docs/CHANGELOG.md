@@ -5,6 +5,14 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-13
 
+### Built, not installed: extension v0.7 (install engine)
+- `extension/dist/com_ofekassiag_h0rizon-v0.7.c7s.zip`, runbook `docs/runbooks/extension-v0.7-engine.md`. Durable
+  install jobs (plan → confirm → run, background task every 2 s), dependency resolver, mrpack modpacks, worlds,
+  restore points (snapshot under `.h0/restore/<job>/` plus a core backup when replacing), rollback, per-instance
+  manifest `.h0/content.json`, installed index, updates by hash, reconcile, diagnose, library and history.
+  75 extension tests; not run on the live panel. SPA client adjusted to the as-built shapes (cancel returns the job,
+  failed jobs say whether files were put back, typed confirmation uses the planned target name).
+
 ### Built, not deployed: Marketplace v2 SPA for Phases 3–7 (waits for extension v0.7–v0.9)
 - Engine UI (v0.7 contract in MARKETPLACE_PLAN.md §5): **plan review** dialog (adds/replaces/removes, steps,
   restore point, warnings; destructive plans need "I understand" + the typed instance name; blocked plans can't

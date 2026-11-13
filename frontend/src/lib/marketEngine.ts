@@ -41,7 +41,7 @@ export interface PlanItem {
 
 export interface Plan {
   sha256: string;
-  target: { instance: string | null; root: string; profile?: Record<string, unknown> };
+  target: { instance: string | null; root: string; name?: string; profile?: Record<string, unknown> };
   summary: {
     download_bytes: number;
     adds: number;
@@ -55,6 +55,10 @@ export interface Plan {
   warnings: { code: string; text: string }[];
   conflicts: { text: string; items?: string[] }[];
   blocked: null | { reason: string };
+  /** v0.7 extras */
+  kind?: string;
+  optional?: { project_id: string; required_by: string[] }[];
+  incompatible?: { project_id: string; reasons: string[]; fixes: string[] }[];
 }
 
 export type JobState =
@@ -76,7 +80,10 @@ export interface Job {
   total: number;
   progress?: { bytes_done?: number | null; current?: string | null } | null;
   items?: PlanItem[];
-  error?: { message?: string } | string | null;
+  error?: { message?: string; rolled_back?: boolean; undo_errors?: string[] } | string | null;
+  instance?: string | null;
+  on_restart?: boolean;
+  rollback_of?: string | null;
   restore_point?: { backup_uuid?: string | null; snapshot_dir?: string | null } | null;
   created_at: string;
   updated_at: string;
@@ -112,6 +119,7 @@ export interface Installed {
   channel: 'release' | 'beta';
   items: InstalledItem[];
   unknown: { path: string; size: number }[];
+  modpack?: unknown;
 }
 
 export interface Finding {
@@ -231,7 +239,7 @@ export const getJob = (server: string, id: string) =>
 export const listJobs = (server: string) =>
   req(`${srv(server)}/jobs?limit=20`, key<Job[]>('jobs'), 'Loading jobs');
 export const cancelJob = (server: string, id: string) =>
-  req(`${srv(server)}/jobs/${encodeURIComponent(id)}/cancel`, (b) => b ?? {}, 'Cancelling', post({}));
+  req(`${srv(server)}/jobs/${encodeURIComponent(id)}/cancel`, key<Job>('job'), 'Cancelling', post({}));
 export const rollbackJob = (server: string, id: string) =>
   req(`${srv(server)}/jobs/${encodeURIComponent(id)}/rollback`, key<Job>('job'), 'Rolling back', post({}));
 

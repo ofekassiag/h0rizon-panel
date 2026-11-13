@@ -12,8 +12,8 @@ Tracker (kept current as work lands):
 | 0 | Search + install of plugins/mods from Modrinth, Hangar, CurseForge | ext v0.5 + SPA | ✅ live |
 | 1 | Foundation: category + game registry, normalized listing/detail API, marketplace home | ext v0.6 + SPA | ✅ built 2026-11-13, not installed |
 | 2 | Discovery: filters, sorting, item pages, gallery, versions, compatibility badges | ext v0.6 + SPA | ✅ built 2026-11-13, not installed |
-| 3 | Install engine: plans, dependency resolver, jobs, progress, rollback, install records | ext v0.7 + SPA | planned |
-| 4 | Instance integration: per-instance content tab, updates, removal, adopting existing files | ext v0.7 + SPA | planned |
+| 3 | Install engine: plans, dependency resolver, jobs, progress, rollback, install records | ext v0.7 + SPA | ✅ built 2026-11-13, not installed |
+| 4 | Instance integration: per-instance content tab, updates, removal, adopting existing files | ext v0.7 + SPA | ✅ built 2026-11-13, not installed |
 | 5 | Server presets: manifest, validation, replace / create-new flows, restore points, preset updates | ext v0.8 + SPA | planned |
 | 6 | My Library: everything installed, history, updates across servers | ext v0.8 + SPA | planned |
 | 7 | Creator ecosystem: reviews, reports, publisher profiles, preset publishing, moderation; uploads last | ext v0.9+ | planned |
@@ -718,4 +718,5 @@ disabled.
 - [x] Phase 1–2 built (ext v0.6 zip + SPA; also §13 #5 fix-it helper, #6 alternatives, #17 flags admin + item banner, instance-page choice)
 - [ ] Install v0.6 + deploy SPA (owner)
 - [x] SPA for Phases 3–7 built against the v0.7 contract and docs/marketplace-api-presets-community.md (2026-11-13)
-- [ ] Extension v0.7 (engine), v0.8 (presets), v0.9 (community); then install + deploy (owner)
+- [x] Extension v0.7 engine built 2026-11-13 (75 tests; zip + runbook `docs/runbooks/extension-v0.7-engine.md`). As-built deviations: cancel returns `{job}`; plan/job gain `kind, optional, incompatible, target.name, instance, on_restart, rollback_of`; `installed` gains `modpack`; plan/installed/updates need `files.read` + `files.read-content`, settings `files.create`; 410 = plan expired/changed (10 min), 422 = archive refused or resolver bounds; backups via `ServerBackup::create` (`create_raw` never starts the Wings backup); archives downloaded whole (≤1 GiB); mrpack hosts verified: cdn.modrinth.com, github.com, raw.githubusercontent.com, gitlab.com; CurseForge modpacks (.zip) refused. Not done: re-fingerprint at job start, daily update check (v0.8), DB integration tests.
+- [ ] Extension v0.8 (presets), v0.9 (community); then install + deploy (owner)

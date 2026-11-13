@@ -79,11 +79,13 @@ export function PlanReviewHost() {
   if (!req) return null;
   const { plan } = req;
   const destructive = isDestructive(plan);
+  // the engine compares `typed` with the target name it planned for
+  const confirmName = plan.target.name ?? req.confirmName;
   const close = (j: Job | null) => {
     req.resolve(j);
     set(null);
   };
-  const ok = !plan.blocked && (!destructive || (ack && typed.trim() === req.confirmName));
+  const ok = !plan.blocked && (!destructive || (ack && typed.trim() === confirmName));
   const visibleOps = plan.ops
     .filter((o) => !['record', 'verify', 'mkdir'].includes(o.op))
     .map((o, n) => ({ ...o, key: `${n}:${o.op}:${String(o.to ?? o.path ?? '')}` }));
@@ -180,7 +182,7 @@ export function PlanReviewHost() {
               <span>I understand the files listed above will be replaced or removed.</span>
             </label>
             <label htmlFor={typedId} className="cap">
-              Type <b>{req.confirmName}</b> to confirm
+              Type <b>{confirmName}</b> to confirm
             </label>
             <input
               id={typedId}
@@ -249,7 +251,14 @@ export function JobTray() {
   );
 }
 
-const errorText = (j: Job) => (typeof j.error === 'string' ? j.error : (j.error?.message ?? 'unknown error'));
+const errorText = (j: Job) => {
+  if (typeof j.error === 'string') return j.error;
+  const m = j.error?.message ?? 'unknown error';
+  if (j.error?.rolled_back) return `${m} Your files were put back as they were.`;
+  if (j.error?.undo_errors?.length)
+    return `${m} Some changes could not be undone: use Roll back or restore the backup.`;
+  return m;
+};
 
 function JobRow({ job, onDismiss }: { job: Job & { server: string }; onDismiss: () => void }) {
   const track = useMarketJobs((s) => s.track);
