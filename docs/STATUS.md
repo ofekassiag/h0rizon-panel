@@ -7,6 +7,7 @@ page works is in [FEATURES.md](FEATURES.md), how the whole system fits together 
 ## Live now
 - **https://panel.ofekassiag.com** runs H0rizon. **https://old.ofekassiag.com** is the classic Calagopus panel, kept as
   the admin tool and fallback.
+- **Marketplace sources** (2026-11-13): Add-ons can search **Hangar** (Paper, Velocity and Waterfall plugins) next to Modrinth, through the extension (v0.5). CurseForge appears once you add an API key.
 - Every server section is built: console (pop-out, filter, command completion), files (editor with drafts, image,
   log and SQLite viewers, uploads that resume), players (including Known players), properties and worlds, backups,
   schedules, users, network and firewall, startup, settings, databases (with a table browser), activity, and the
@@ -23,7 +24,7 @@ page works is in [FEATURES.md](FEATURES.md), how the whole system fits together 
 - **New look for menus, dropdowns and dialogs** (2026-11-12): they're built on shadcn/ui now. Every dropdown is the
   panel's own glass menu instead of the browser's, and on phones menus open when you lift your finger.
 - **Get started card** (2026-11-12): new accounts with no servers see what to do next instead of an empty dashboard.
-- **Setup gate** (live 2026-11-12: extension v0.4 installed 22:52, SPA deployed 20261112-225257; not yet tried with a real new server): a new self-serve server shows a setup screen with install progress and, if the install fails, a **Try again** button, then opens Instances. Calagopus's own lock keeps the server unusable until the install succeeds, so nothing is suspended.
+- **Setup gate** (live 2026-11-12, layout fixed in SPA 20261113-061634; not yet tried with a real new server): a new self-serve server shows a setup screen with install progress and, if the install fails, a **Try again** button, then opens Instances. Calagopus's own lock keeps the server unusable until the install succeeds, so nothing is suspended.
 - Quality: 543 automated tests run on every deploy. Real-browser screenshots and accessibility checks (0 serious
   issues in both themes) run with `tools/visual/`. Six independent code reviews have been done, with every
   finding fixed.
@@ -46,7 +47,7 @@ Every item has a step-by-step runbook with a backup and a rollback. These need y
 | — | Try Instances: import the egg `deploy/eggs/h0rizon-minecraft/egg-h0rizon-minecraft.json` in the classic admin (Nests → Eggs → Import) and make a **new** test server with it | Instances only appear on servers using that egg | [deploy/eggs/README.md](../deploy/eggs/README.md) |
 | 15 | Switch on self-serve servers when you want it (extension v0.2 is installed since 2026-11-12, bundled in v0.3; it stays off until an admin enables it and gives users a quota: Account menu → Self-serve servers) | Lets people you choose create their own servers | [extension-v0.2-selfserve.md](runbooks/extension-v0.2-selfserve.md) |
 | 16 | Check the players chart once a server has been running 5+ minutes (extension v0.3 installed 2026-11-12; the game container was stopped at install time, so nothing is recorded yet) | Confirms player history works on the real node | [extension-v0.3-player-history.md](runbooks/extension-v0.3-player-history.md) |
-| 17 | Say whether to install extension v0.5 (marketplace: Hangar and, with a key, CurseForge next to Modrinth). Built and tested 2026-11-13; the panel restarts once; then deploy the SPA | More plugins to choose from, all checked against the provider's checksum | [extension-v0.5-marketplace.md](runbooks/extension-v0.5-marketplace.md) |
+| 17 | Optional: add a CurseForge API key (Account menu → Self-serve servers → Marketplace: CurseForge). Extension v0.5 is installed since 2026-11-13; Modrinth and Hangar work without a key | CurseForge appears as a third source on Add-ons | [extension-v0.5-marketplace.md](runbooks/extension-v0.5-marketplace.md) |
 | 10 | Add a database host | The Databases page stays empty until one exists | classic admin |
 | 5 | Private network between servers | Only needed for proxy setups (Velocity/Bungee) | SOURCE_OF_TRUTH #5 |
 

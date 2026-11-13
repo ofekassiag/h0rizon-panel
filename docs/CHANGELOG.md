@@ -13,7 +13,7 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-13
 
-### Built (not installed, not deployed): marketplace providers, extension v0.5 (plan.md §29, Phase 8)
+### Live 2026-11-13 06:19 (owner approval; backup h0-backup 20261113-061851, migration h0_market applied; SPA 20261113-061634): marketplace providers, extension v0.5 (plan.md §29, Phase 8)
 - Extension: `src/market.rs` with one normalized (Modrinth-shaped) result for **Modrinth**, **Hangar** and
   **CurseForge**; client routes `GET /api/client/h0rizon/market/providers`, `…/market/{provider}/search`,
   `…/market/{provider}/projects/{project}/versions`; admin `GET|PUT /api/admin/h0rizon/market/curseforge` (key stored

@@ -1,6 +1,6 @@
 # com.ofekassiag.h0rizon (Calagopus backend extension)
 
-Status: **v0.4 installed (2026-11-12 22:52, includes v0.2 and v0.3); v0.5 built 2026-11-13, not installed** (marketplace: Modrinth, Hangar, CurseForge; `docs/runbooks/extension-v0.5-marketplace.md`; zip `dist/com_ofekassiag_h0rizon-v0.5.c7s.zip`). v0.4 (setup gate, ADR 0006,
+Status: **v0.5 installed (2026-11-13 06:19, includes v0.2-v0.4)** (marketplace: Modrinth, Hangar, CurseForge; `docs/runbooks/extension-v0.5-marketplace.md`; zip `dist/com_ofekassiag_h0rizon-v0.5.c7s.zip`). v0.4 (setup gate, ADR 0006,
 `docs/runbooks/extension-v0.4-setup-gate.md`: two client routes `…/servers/{server}/setup` and `…/setup/retry`, no
 migration) includes v0.3 (player history, ADR 0008) and v0.2 (self-serve, `docs/runbooks/extension-v0.2-selfserve.md`).
 Zips in `dist/`: `-v0.1-installed` (rollback), `-v0.2`, `-v0.3` (installed), `-v0.4` = the candidate. `package.py`
@@ -27,7 +27,7 @@ Background task `h0_player_history` (once a minute, peak players per 5-minute bu
 `GET|PUT /api/admin/h0rizon/player-history` (`{"enabled":bool}`). Code: `src/playerhistory.rs` (task, SQL, pure
 bucket/retention/downsample functions with tests), `src/mcstatus.rs` (the ping, shared with the status route).
 
-## What v0.5 adds (built 2026-11-13, not installed)
+## What v0.5 adds (installed 2026-11-13)
 `src/market.rs`: providers Modrinth, Hangar, CurseForge (key needed) behind one Modrinth-shaped result.
 `GET /api/client/h0rizon/market/providers`, `GET …/market/{provider}/search?q&kind&loaders&game_version&offset`,
 `GET …/market/{provider}/projects/{project}/versions?kind&loaders&game_version`, admin
