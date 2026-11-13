@@ -11,6 +11,14 @@ npm run -s typecheck
 npm test --silent
 npm run -s build
 
+# Refuse to publish a bundle that contains anything secret-shaped (plan.md §40 #10): Calagopus API keys,
+# private keys, connection strings, or the panel's env variable names followed by a value.
+if grep -rIlE 'c7sp_[A-Za-z0-9]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|postgres(ql)?://[^"'"'"' ]+:[^"'"'"' ]+@|(APP_ENCRYPTION_KEY|DATABASE_URL)["'"'"' ]*[:=]' \
+  --exclude='*.map' dist/; then
+  echo "secret scan FAILED: the files above look like they contain a secret; not deploying" >&2
+  exit 1
+fi
+
 mkdir -p "$ROOT/releases/$ID"
 cp -a dist/. "$ROOT/releases/$ID/"
 find "$ROOT/releases/$ID" -name '*.map' -delete          # no source maps in production
