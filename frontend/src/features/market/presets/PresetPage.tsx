@@ -334,17 +334,18 @@ function PresetInstall({
       s.startup && /\.h0\/boot\.sh/.test(s.startup) && can(s, 'files.create') && can(s, 'settings.install'),
   );
   const preferServer = prefer?.split('|')[0] ?? null;
-  const [server, setServer] = useState(
-    () => createServers.find((s) => s.uuid === preferServer)?.uuid ?? createServers[0]?.uuid ?? '',
-  );
+  // derived defaults: the lists load after the first render, so a picked value overrides a computed one
+  const [serverPick, setServer] = useState<string | null>(null);
+  const server =
+    serverPick ?? createServers.find((s) => s.uuid === preferServer)?.uuid ?? createServers[0]?.uuid ?? '';
   const replaceTargets = targets;
-  const [targetKey, setTargetKey] = useState(() => {
-    const t =
-      replaceTargets.find((x) => `${x.serverId}|${x.instance ?? ''}` === prefer) ??
-      replaceTargets.find((x) => x.active) ??
-      replaceTargets[0];
-    return t ? `${t.serverId}|${t.instance ?? ''}` : '';
-  });
+  const [targetPick, setTargetKey] = useState<string | null>(null);
+  const defaultTarget =
+    replaceTargets.find((x) => `${x.serverId}|${x.instance ?? ''}` === prefer) ??
+    replaceTargets.find((x) => x.active) ??
+    replaceTargets[0];
+  const targetKey =
+    targetPick ?? (defaultTarget ? `${defaultTarget.serverId}|${defaultTarget.instance ?? ''}` : '');
   const target = replaceTargets.find((t) => `${t.serverId}|${t.instance ?? ''}` === targetKey) ?? null;
   const takenSlugs = targets.filter((t) => t.serverId === server).map((t) => t.instance ?? '');
   const [name, setName] = useState(preset.name);

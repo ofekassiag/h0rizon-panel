@@ -23,12 +23,14 @@ import {
   reconcile,
   rollbackJob,
 } from '@/lib/marketEngine';
+import { appliedPreset, planPreset } from '@/lib/marketPresets';
 import { can } from '@/lib/permissions';
 import { ago } from '@/lib/time';
 import { useMarketJobs } from '@/stores/marketJobs';
 import { toast, toastError } from '@/stores/toast';
 import { CompatBadge, itemPath, ListingIcon, PROVIDER_NAME } from './components';
 import { reviewPlan } from './engineUi';
+import { presetPath } from './presets/PresetCards';
 
 /**
  * A server's Content tab (MARKETPLACE_PLAN.md §6, §7 Phase 4): what the marketplace installed on each instance, with
@@ -232,6 +234,9 @@ function Content({ server, targets }: { server: ApiServer; targets: EngineTarget
         <button type="button" className="pbtn ol" disabled={check.isPending} onClick={() => check.mutate()}>
           <Icon name="help" size={14} /> {check.isPending ? 'Checking…' : 'Check for problems'}
         </button>
+        <Link to="/market/publish?new=1" className="pbtn ol">
+          Save as preset
+        </Link>
         <div className="grow" />
         {data ? (
           <Select
@@ -245,6 +250,7 @@ function Content({ server, targets }: { server: ApiServer; targets: EngineTarget
           />
         ) : null}
       </div>
+      <AppliedPreset server={id} target={slug} where={where} />
       {problems !== undefined ? <Problems server={id} result={problems} onTrack={track} /> : null}
       {installed.isPending ? (
         <Loading>
@@ -403,6 +409,76 @@ function Problems({
         >
           Roll back the last install
         </button>
+      ) : null}
+    </section>
+  );
+}
+
+/** The preset this instance carries (§8.5): update available, and drift since it was applied (§13 #15). */
+function AppliedPreset({ server, target, where }: { server: string; target: string | null; where: string }) {
+  const q = useQuery({
+    queryKey: ['server', server, 'market', 'applied', target ?? ''],
+    queryFn: () => appliedPreset(server, target).catch(() => null),
+    retry: false,
+  });
+  const a = q.data;
+  if (!a) return null;
+  const edited = a.drift.filter((d) => d.state !== 'unchanged');
+  const update = async () => {
+    try {
+      const r = await planPreset(server, {
+        preset: a.preset_slug,
+        version: a.latest_version,
+        mode: 'update',
+        target,
+        optional: [],
+      });
+      const job = await reviewPlan({
+        server,
+        plan: r.plan,
+        title: `Update ${a.preset_name} to ${a.latest_version}`,
+        confirmName: where,
+        allowOnRestart: true,
+      });
+      if (job) toast('Updating the preset. Files you changed are kept.');
+    } catch (e) {
+      toastError((e as Error).message);
+    }
+  };
+  return (
+    <section className="card mk-applied" aria-label="Preset">
+      <div className="hdr">
+        <div>
+          <b>
+            Built from <Link to={presetPath(a.preset_slug)}>{a.preset_name}</Link> {a.version}
+          </b>
+          <small className="mute" style={{ display: 'block' }}>
+            {edited.length
+              ? `${edited.length} file${edited.length === 1 ? '' : 's'} changed since the preset was applied; updates keep them.`
+              : 'No preset files changed since it was applied.'}
+          </small>
+        </div>
+        {a.update ? (
+          <button type="button" className="pbtn wh" onClick={() => void update()}>
+            Update to {a.latest_version}
+          </button>
+        ) : null}
+      </div>
+      {edited.length ? (
+        <details>
+          <summary className="cap">What changed</summary>
+          <ul className="mk-plan-list">
+            {edited.map((d) => (
+              <li key={d.path}>
+                <span className="mono">{d.path}</span> {d.state === 'missing' ? '(deleted)' : '(edited)'}
+              </li>
+            ))}
+          </ul>
+          <p className="cap">
+            Want to share your changes? <Link to="/market/publish?new=1">Save this instance as a preset</Link>
+            .
+          </p>
+        </details>
       ) : null}
     </section>
   );

@@ -30,6 +30,7 @@ import { confirmDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/States';
+import { ConfigSuggestions } from '@/features/market/ConfigSuggestions';
 import { ApiError } from '@/lib/api/client';
 import { basename, extension, parent } from '@/lib/paths';
 import { vscodeUrl } from '@/lib/vscode';
@@ -438,6 +439,7 @@ export default function FileEditor({
           }}
         />
       ) : null}
+      <ConfigSuggestions path={path} />
       {content.isPending ? (
         <Loading label="Loading file">
           <Skeleton h={420} r={14} />

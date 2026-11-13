@@ -2,6 +2,7 @@ import { useQueries } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ErrorState } from '@/components/ui/States';
+import { WhatsNew } from '@/features/market/WhatsNew';
 import { eventLabel } from '@/lib/activity';
 import { api, unwrap } from '@/lib/api/client';
 import { qk, useAccount, useAccountActivity, useServers } from '@/lib/api/queries';
@@ -78,6 +79,7 @@ export function Dashboard() {
 
           <h3 className="sec2">Servers</h3>
           <ServersSection />
+          <WhatsNew />
         </>
       )}
 

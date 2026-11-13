@@ -61,7 +61,24 @@ const V06 = [
   [/\/h0rizon\/market\/modrinth\/projects\/[^/]+$/, DETAIL],
   [/\/h0rizon\/market\/flags\/check$/, { flags: [] }],
 ];
-const ROUTES = [...V06, ...MARKET, ...EXTRA, ...FIX];
+// v0.7/v0.8 mocks (docs/marketplace-api-presets-community.md)
+const PMAN = { schema: 'h0preset/1', name: 'Survival+', version: '1.0.0', game: 'minecraft-java', software: { id: 'paper', version: '1.21.4', versions: ['1.21.4'] },
+  resources: { memory_mb: { min: 3072, recommended: 6144 } }, properties: { difficulty: 'hard', 'view-distance': '10' },
+  components: [1, 2, 3].map((n) => ({ id: `c${n}`, category: 'plugin', provider: 'modrinth', project: `p${n}`, version: 'v1', required: n < 3, title: `Example plugin ${n}` })),
+  files: [{ path: 'bukkit.yml', mode: 'merge-yaml' }], world: null };
+const PCARD = (n) => ({ id: `id${n}`, slug: `preset-${n}`, name: n === 1 ? 'Survival+' : `Preset ${n}`, summary: 'Hard survival with essentials and an economy.', tags: ['survival'], kind: n === 3 ? 'bundle' : 'preset',
+  software: 'paper', version: '1.21.4', publisher: { uuid: 'u1', name: 'Alex', verified: n === 1 }, downloads: 120 * n, rating: { avg: 4.4, count: 9 * n },
+  health: { score: 90 - n * 15, parts: { success_rate: 0.95, crash_rate: 0.02, days_since_update: 3, rating: 4.4 } }, verified_build: n === 1, cover_url: null, updated_at: '2026-11-10T00:00:00Z' });
+const PRE = [
+  [/\/h0rizon\/market\/presets\/preset-1$/, { preset: { ...PCARD(1), body: '## Survival+\n\nA tuned **hard survival** setup.', gallery: [], current_version: '1.0.0',
+    versions: [{ id: 'v', version: '1.0.0', changelog: 'First version.', created_at: '2026-11-10T00:00:00Z', status: 'published' }], manifest: PMAN, based_on: null,
+    estimate: { memory_mb_p50: 4096, players_peak_p90: 14, samples: 6 }, mine: false, status: 'published', visibility: 'public', reject_reason: null } }],
+  [/\/h0rizon\/market\/presets$/, { presets: [1, 2, 3, 4].map(PCARD), total: 4 }],
+  [/\/h0rizon\/market\/presets\/mine$/, { presets: [{ ...PCARD(2), status: 'pending', visibility: 'public' }, { ...PCARD(4), status: 'draft', visibility: 'private' }] }],
+  [/\/h0rizon\/market\/library$/, { items: [1, 2, 3].map((n) => ({ category: 'plugin', provider: 'modrinth', project_id: `p${n}`, version_id: 'v1', version_number: '1.0.0', path: `plugins/p${n}.jar`, size: 1000,
+    origin: n === 3 ? 'adopted' : 'marketplace', title: `Example plugin ${n}`, update: n === 1, latest_version_number: '1.1.0', installed_at: '2026-11-11T00:00:00Z', server: 'srv', server_name: 'Survival', instance: n === 3 ? 'creative' : 'survival', flag: n === 2 ? { level: 'vulnerable', note: 'CVE' } : null })) }],
+];
+const ROUTES = [...PRE, ...V06, ...MARKET, ...EXTRA, ...FIX];
 
 
 /** Serve dist/ at the panel origin and answer /api from `extra` routes first, then the shared ones. */
@@ -153,7 +170,7 @@ for (const theme of ['dark', 'light']) {
 // Marketplace v2 pages (extension v0.6): home, category, item (overview + gallery tab).
 for (const theme of ['dark', 'light']) {
   for (const [w, h, tag] of [[1440, 900, 'd'], [390, 844, 'm']]) {
-    for (const [name, path, tab] of [['market-home', '/market'], ['market-category', '/market/c/plugin'], ['market-item', '/market/p/modrinth/p1'], ['market-item-gallery', '/market/p/modrinth/p1', 'Gallery']]) {
+    for (const [name, path, tab] of [['market-home', '/market'], ['market-category', '/market/c/plugin'], ['market-item', '/market/p/modrinth/p1'], ['market-item-gallery', '/market/p/modrinth/p1', 'Gallery'], ['presets', '/market/c/preset'], ['preset', '/market/presets/preset-1'], ['preset-create', '/market/presets/preset-1?mode=create'], ['publish', '/market/publish'], ['library', '/market/library'], ['compare', '/market/presets/compare?a=preset-1&b=preset-1']]) {
       const ctx = await b.newContext({ viewport: { width: w, height: h } });
       await ctx.addInitScript((t) => localStorage.setItem('h0.theme', t), theme);
       const p = await ctx.newPage();
