@@ -22,11 +22,13 @@ import {
   type ListingVersion,
   searchCatalog,
 } from '@/lib/marketCatalog';
+import { getTargets, planInstall } from '@/lib/marketEngine';
 import { can } from '@/lib/permissions';
 import { ago } from '@/lib/time';
 import { toast, toastError } from '@/stores/toast';
 import { checkCompat, type Fix, softwareName, type TargetProfile } from './compat';
 import { CardGrid, CompatBadge, ListingCard, ListingIcon, PROVIDER_NAME } from './components';
+import { reviewPlan } from './engineUi';
 import { Gallery } from './Gallery';
 import { destination, installVersion, STRATEGY } from './installItem';
 import { SafeMarkdown } from './SafeMarkdown';
@@ -438,6 +440,42 @@ function InstallCard({
   const server = ((servers.data?.data ?? []) as ApiServer[]).find((s) => s.uuid === target?.serverId);
   const strategy = STRATEGY[category];
   const providerName = PROVIDER_NAME[provider];
+  // extension v0.7: installs go through the engine (plan → review → durable job); older: the browser installer
+  const engine = useQuery({
+    queryKey: ['server', target?.serverId ?? '', 'market', 'targets'],
+    queryFn: () => getTargets(target?.serverId as string).catch(() => null),
+    enabled: !!target,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const viaEngine = !!engine.data;
+  const [worldMode, setWorldMode] = useState<'new' | 'replace'>('new');
+
+  const installViaEngine = async () => {
+    if (!target || !chosen) return;
+    setBusy('main');
+    try {
+      const plan = await planInstall(
+        target.serverId,
+        target.instance,
+        [{ category, provider, project_id: detail.project_id, version_id: chosen.id }],
+        category === 'world' ? { replace_world: worldMode === 'replace' } : {},
+      );
+      if (!plan) return void toastError('The install engine is not available on this server.');
+      const job = await reviewPlan({
+        server: target.serverId,
+        plan,
+        title: `Install ${detail.title}`,
+        confirmName: target.instanceName ?? target.serverName,
+        allowOnRestart: true,
+      });
+      if (job) toast('Started. Progress shows in the corner.');
+    } catch (e) {
+      toastError((e as Error).message || 'Planning failed');
+    } finally {
+      setBusy(null);
+    }
+  };
 
   const fix = (f: Fix) => {
     if (f.kind === 'other-version') setOverride(f.versionId);
@@ -453,6 +491,7 @@ function InstallCard({
   };
 
   const install = async () => {
+    if (viaEngine) return installViaEngine();
     if (!target || !chosen || !server) return;
     const required = (chosen.dependencies ?? []).filter(
       (d) => d.dependency_type === 'required' && d.project_id,
@@ -573,7 +612,30 @@ function InstallCard({
           ) : null}
         </>
       )}
-      {strategy === 'engine' ? (
+      {category === 'world' && viaEngine ? (
+        <fieldset className="mk-radio">
+          <legend className="cap">Where should the world go?</legend>
+          <label className="mk-check">
+            <input
+              type="radio"
+              name="world-mode"
+              checked={worldMode === 'new'}
+              onChange={() => setWorldMode('new')}
+            />
+            <span>Add it as a new world folder (your current world stays)</span>
+          </label>
+          <label className="mk-check">
+            <input
+              type="radio"
+              name="world-mode"
+              checked={worldMode === 'replace'}
+              onChange={() => setWorldMode('replace')}
+            />
+            <span>Replace the current world (a backup is made first)</span>
+          </label>
+        </fieldset>
+      ) : null}
+      {strategy === 'engine' && !viaEngine ? (
         <p className="cap">
           Installing {category === 'world' ? 'worlds' : category === 'modpack' ? 'modpacks' : 'this'} needs
           the next marketplace update (it makes a restore point first).
@@ -583,7 +645,13 @@ function InstallCard({
         type="button"
         className="pbtn wh mk-install-btn"
         disabled={
-          !target || !chosen || !server || !!busy || blocked || strategy === 'engine' || versions.isPending
+          !target ||
+          !chosen ||
+          !server ||
+          !!busy ||
+          blocked ||
+          (strategy === 'engine' && !viaEngine) ||
+          versions.isPending
         }
         onClick={() => void install()}
       >

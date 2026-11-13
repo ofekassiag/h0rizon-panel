@@ -15,7 +15,7 @@ export const SERVER_SECTIONS: ServerSection[] = [
   { id: 'instances', label: 'Instances', icon: 'box', phase: 5 },
   { id: 'files', label: 'Files', icon: 'folder', perm: 'files.read', phase: 7 },
   { id: 'players', label: 'Players', icon: 'at', perm: 'control.read-console', phase: 7 },
-  { id: 'addons', label: 'Add-ons', icon: 'store', perm: 'files.create', phase: 8 },
+  { id: 'addons', label: 'Content', icon: 'store', perm: 'files.create', phase: 8 },
   { id: 'properties', label: 'Properties', icon: 'list', perm: 'files.read-content', phase: 7 },
   { id: 'databases', label: 'Databases', icon: 'layers', perm: 'databases.read', phase: 7 },
   { id: 'schedules', label: 'Schedules', icon: 'clock', perm: 'schedules.read', phase: 7 },

@@ -164,8 +164,8 @@ const serverChildren: RouteObject[] = [
   {
     path: 'addons',
     lazy: lazy(
-      () => import('@/features/addons/AddonsPage'),
-      (m) => m.AddonsPage,
+      () => import('@/features/market/ContentPage'),
+      (m) => m.ContentPage,
     ),
   },
 ];

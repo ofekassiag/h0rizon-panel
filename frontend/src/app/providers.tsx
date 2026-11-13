@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { DialogHost } from '@/components/ui/Dialog';
 import { Toaster } from '@/components/ui/Toaster';
+import { JobTray, PlanReviewHost } from '@/features/market/engineUi';
 import { ApiError } from '@/lib/api/client';
 
 export function makeQueryClient() {
@@ -32,6 +33,8 @@ export function Providers({ client, children }: { client: QueryClient; children:
       {children}
       <Toaster />
       <DialogHost />
+      <PlanReviewHost />
+      <JobTray />
     </QueryClientProvider>
   );
 }
