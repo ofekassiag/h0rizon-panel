@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/shadcn/dialog';
 import { cn } from '@/lib/utils';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 
 export interface RichTab {
   id: string;
@@ -22,6 +22,9 @@ export function RichDialog({
   tab,
   onTab,
   footer,
+  footerStart,
+  icon,
+  bodyClassName,
   onClose,
   size = 'md',
   busy = false,
@@ -34,8 +37,14 @@ export function RichDialog({
   tab?: string;
   onTab?: (id: string) => void;
   footer?: ReactNode;
+  /** left-aligned area of the footer (progress hint) */
+  footerStart?: ReactNode;
+  /** icon in a tinted circle before the title; also turns the header into a bar under a divider */
+  icon?: IconName;
+  /** extra class on the body, e.g. to make it a padding-free grid */
+  bodyClassName?: string;
   onClose: () => void;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   /** blocks closing while something is being saved */
   busy?: boolean;
   className?: string;
@@ -43,8 +52,16 @@ export function RichDialog({
 }) {
   return (
     <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent className={cn('rdlg', `rdlg-${size}`, className)}>
-        <header className="rdlg-hd">
+      <DialogContent
+        className={cn('rdlg', `rdlg-${size}`, className)}
+        {...(description ? {} : { 'aria-describedby': undefined })}
+      >
+        <header className={cn('rdlg-hd', icon && 'rdlg-hd-bar')}>
+          {icon ? (
+            <span className="rdlg-ic" aria-hidden="true">
+              <Icon name={icon} size={18} />
+            </span>
+          ) : null}
           <div className="rdlg-ti">
             <DialogTitle>{title}</DialogTitle>
             {description ? <DialogDescription>{description}</DialogDescription> : null}
@@ -69,8 +86,13 @@ export function RichDialog({
             ))}
           </div>
         ) : null}
-        <div className="rdlg-body">{children}</div>
-        {footer ? <footer className="rdlg-ft">{footer}</footer> : null}
+        <div className={cn('rdlg-body', bodyClassName)}>{children}</div>
+        {footer || footerStart ? (
+          <footer className="rdlg-ft">
+            {footerStart ? <div className="rdlg-ft-start">{footerStart}</div> : null}
+            {footer}
+          </footer>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

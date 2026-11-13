@@ -68,7 +68,7 @@ const VERSION = {
   ],
 };
 
-function mockApi(o: { v06?: boolean } = {}) {
+function mockApi(o: { v06?: boolean; secret?: boolean } = {}) {
   const calls: { method: string; path: string; body: string }[] = [];
   vi.stubGlobal(
     'fetch',
@@ -93,12 +93,14 @@ function mockApi(o: { v06?: boolean } = {}) {
             files: [],
             world: null,
           },
-          secrets: [],
+          secrets: o.secret ? [{ path: 'plugins/A/config.yml', line: 3, hint: 'password' }] : [],
           unmatched: [],
           skipped: [],
         });
       if (p === '/api/client/h0rizon/market/presets' && r.method === 'POST')
         return json(201, { preset: { id: 'x', slug: 'main' } });
+      if (p === '/api/client/h0rizon/market/presets/x/submit')
+        return json(200, { preset: { id: 'x', slug: 'main' } });
       if (!o.v06 && p.startsWith('/api/client/h0rizon/market/') && !p.endsWith('/providers'))
         return json(404, {});
       if (p.endsWith('/market/providers'))
@@ -224,6 +226,62 @@ describe('marketplace frame', () => {
       summary: 'My setup',
       visibility: 'private',
     });
+  });
+});
+
+describe('preset creator dialog', () => {
+  const open = async (o: { secret?: boolean } = {}) => {
+    const calls = mockApi({ v06: true, ...o });
+    setup('/market');
+    await userEvent.click(await screen.findByRole('button', { name: /Save as preset/ }));
+    await screen.findByRole('heading', { name: 'Pick the instance' });
+    return calls;
+  };
+
+  it('adds and removes config file chips and stops at 20', async () => {
+    await open();
+    const input = screen.getByLabelText('Config files to include');
+    await userEvent.type(input, 'bukkit.yml{Enter}');
+    expect(screen.getByRole('button', { name: 'Remove bukkit.yml' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove bukkit.yml' }));
+    expect(screen.queryByRole('button', { name: 'Remove bukkit.yml' })).toBeNull();
+    await userEvent.click(input);
+    await userEvent.paste(Array.from({ length: 25 }, (_, i) => `plugins/p${i}.yml`).join('\n'));
+    expect(screen.getAllByRole('button', { name: /^Remove plugins\// })).toHaveLength(20);
+    expect(screen.getByLabelText('Config files to include')).toBeDisabled();
+  });
+
+  it('keeps the listing locked until the instance is read', async () => {
+    await open();
+    expect(screen.getByLabelText('Name')).toBeDisabled();
+    expect(screen.getByLabelText('One-line summary')).toBeDisabled();
+    expect(screen.getByRole('radio', { name: /Everyone/ })).toBeDisabled();
+    expect(screen.getByRole('group', { name: 'Listing' })).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Read the instance' }));
+    await waitFor(() => expect(screen.getByLabelText('One-line summary')).toBeEnabled());
+    expect(screen.getByLabelText('Name')).toHaveValue('Main');
+  });
+
+  it('submits a public preset for review', async () => {
+    const calls = await open();
+    await userEvent.click(screen.getByRole('button', { name: 'Read the instance' }));
+    await userEvent.type(await screen.findByLabelText('One-line summary'), 'Shared setup');
+    await userEvent.click(screen.getByRole('radio', { name: /Everyone/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save and submit for review' }));
+    expect(await screen.findByText('Preset page')).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/presets/x/submit'))).toBe(true);
+    const post = calls.find((c) => c.method === 'POST' && c.path === '/api/client/h0rizon/market/presets');
+    expect(JSON.parse(post?.body ?? '{}')).toMatchObject({ visibility: 'public' });
+  });
+
+  it('shows secrets as a warning and keeps Save disabled', async () => {
+    await open({ secret: true });
+    await userEvent.click(screen.getByRole('button', { name: 'Read the instance' }));
+    await userEvent.type(await screen.findByLabelText('One-line summary'), 'Has a password');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('plugins/A/config.yml:3');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });
 

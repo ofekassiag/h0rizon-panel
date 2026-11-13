@@ -5,6 +5,14 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-13
 
+### Built, not deployed: preset creator dialog redesign
+- Save as preset is now a "preset creator" (plan `docs/plans/preset-creator-dialog.md`, owner references): live
+  preview on the left (gradient hero with the marketplace card as it will look, contents card after reading),
+  numbered step rows on the right (instance → what goes in, with file chips and Read → describe it, locked until
+  read), segmented controls for visibility and kind, tag chips, and a "Before you share" tips panel that turns into
+  the secrets warning. `RichDialog` gained `icon`, `size: 'xl'`, `bodyClassName` and `footerStart`. 594 tests;
+  local visual check clean (both themes, desktop and phone).
+
 ### Built, not deployed: one marketplace frame, Save as preset dialog
 - `/market` and `/market/c/:category` share one frame (`MarketLayout`): title, "Install into", search, My library,
   Collections, **Save as preset** and the category chips stay put; switching Home / Plugins / Mods / Presets only

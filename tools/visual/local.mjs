@@ -9,7 +9,7 @@ import { FIX } from './.cache/fixtures.mjs';
 import { EXTRA } from './extra.mjs';
 
 const out = process.argv[2] ?? '.';
-const DIST = new URL('../../frontend/dist/', import.meta.url).pathname;
+const DIST = process.env.DIST ?? new URL('../../frontend/dist/', import.meta.url).pathname;
 const AXE = new URL('../../frontend/node_modules/axe-core/axe.min.js', import.meta.url).pathname;
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2', '.png': 'image/png', '.json': 'application/json', '.ico': 'image/x-icon' };
@@ -78,6 +78,13 @@ const PRE = [
   [/\/h0rizon\/market\/library$/, { items: [1, 2, 3].map((n) => ({ category: 'plugin', provider: 'modrinth', project_id: `p${n}`, version_id: 'v1', version_number: '1.0.0', path: `plugins/p${n}.jar`, size: 1000,
     origin: n === 3 ? 'adopted' : 'marketplace', title: `Example plugin ${n}`, update: n === 1, latest_version_number: '1.1.0', installed_at: '2026-11-11T00:00:00Z', server: 'srv', server_name: 'Survival', instance: n === 3 ? 'creative' : 'survival', flag: n === 2 ? { level: 'vulnerable', note: 'CVE' } : null })) }],
 ];
+// Preset creator: POST .../presets/capture (a read of the instance), with and without a flagged secret.
+const CAPTURED = { manifest: { ...PMAN, name: 'Main', components: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: `c${n}`, category: 'plugin', provider: 'modrinth', project: `p${n}`, version: 'v1', required: false, title: `Example plugin ${n}` })),
+  properties: Object.fromEntries(['difficulty', 'view-distance', 'simulation-distance', 'spawn-protection', 'pvp', 'max-players'].map((k) => [k, '1'])),
+  files: [{ path: 'bukkit.yml', mode: 'merge-yaml', content: 'a: 1' }, { path: 'plugins/Essentials/config.yml', mode: 'merge-yaml', content: 'b: 2' }] },
+  secrets: [], unmatched: [{ path: 'plugins/Custom.jar', size: 1000 }], skipped: [] };
+const CAPTURE_OK = [/\/presets\/capture$/, CAPTURED];
+const CAPTURE_SECRET = [/\/presets\/capture$/, { ...CAPTURED, secrets: [{ path: 'plugins/Essentials/config.yml', line: 12, hint: 'looks like a password' }] }];
 const ROUTES = [...PRE, ...V06, ...MARKET, ...EXTRA, ...FIX];
 
 
@@ -170,14 +177,15 @@ for (const theme of ['dark', 'light']) {
 // Marketplace v2 pages (extension v0.6): home, category, item (overview + gallery tab).
 for (const theme of ['dark', 'light']) {
   for (const [w, h, tag] of [[1440, 900, 'd'], [390, 844, 'm']]) {
-    for (const [name, path, tab] of [['market-home', '/market'], ['market-save-dialog', '/market', 'Save as preset'], ['market-mods', '/market/c/mod'], ['market-category', '/market/c/plugin'], ['market-item', '/market/p/modrinth/p1'], ['market-item-gallery', '/market/p/modrinth/p1', 'Gallery'], ['presets', '/market/c/preset'], ['preset', '/market/presets/preset-1'], ['preset-create', '/market/presets/preset-1?mode=create'], ['publish', '/market/publish'], ['library', '/market/library'], ['compare', '/market/presets/compare?a=preset-1&b=preset-1']]) {
+    for (const [name, path, tab, act] of [['market-home', '/market'], ['market-save-dialog', '/market', 'Save as preset'], ['market-save-read', '/market', 'Save as preset', 'read'], ['market-save-secret', '/market', 'Save as preset', 'secret'], ['market-mods', '/market/c/mod'], ['market-category', '/market/c/plugin'], ['market-item', '/market/p/modrinth/p1'], ['market-item-gallery', '/market/p/modrinth/p1', 'Gallery'], ['presets', '/market/c/preset'], ['preset', '/market/presets/preset-1'], ['preset-create', '/market/presets/preset-1?mode=create'], ['publish', '/market/publish'], ['library', '/market/library'], ['compare', '/market/presets/compare?a=preset-1&b=preset-1']]) {
+      if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) continue;
       const ctx = await b.newContext({ viewport: { width: w, height: h } });
       await ctx.addInitScript((t) => localStorage.setItem('h0.theme', t), theme);
       const p = await ctx.newPage();
       const errs = [];
       p.on('pageerror', (e) => errs.push(`pageerror ${e.message}`));
       p.on('console', (m) => m.type() === 'error' && !/Failed to load resource|WebSocket/.test(m.text()) && errs.push(m.text().slice(0, 200)));
-      await serve(p, []);
+      await serve(p, act === 'secret' ? [CAPTURE_SECRET] : act ? [CAPTURE_OK] : []);
       await p.goto(`https://panel.ofekassiag.com${path}`, { waitUntil: 'networkidle' }).catch(() => {});
       await p.waitForTimeout(600);
       if (tab) {
@@ -185,6 +193,18 @@ for (const theme of ['dark', 'light']) {
         if (await t.count()) await t.first().click().catch(() => {});
         else errs.push(`no "${tab}" control`);
         await p.waitForTimeout(400);
+      }
+      if (act) {
+        await p.getByLabel('Config files to include').fill('bukkit.yml');
+        await p.getByRole('button', { name: 'Add config file' }).click();
+        await p.getByRole('button', { name: 'Read the instance' }).click();
+        await p.getByLabel('One-line summary').waitFor();
+        await p.waitForTimeout(300);
+        await p.getByLabel('One-line summary').fill('Hard survival with essentials and an economy.');
+        await p.getByRole('radio', { name: /Everyone/ }).click();
+        await p.getByLabel('Tags').fill('survival');
+        await p.getByRole('button', { name: 'Add tag' }).click();
+        await p.waitForTimeout(300);
       }
       await p.screenshot({ path: `${out}/${theme}-${tag}-${name}.png`, fullPage: tag === 'd' });
       const v = await axe(p);
