@@ -1,14 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState } from 'react';
 import { create } from 'zustand';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from '@/components/shadcn/dialog';
+import { Button } from '@/components/shadcn/button';
 import { Icon } from '@/components/ui/Icon';
+import { RichDialog } from '@/components/ui/RichDialog';
 import { bytes } from '@/lib/format';
 import {
   cancelJob,
@@ -108,107 +103,109 @@ export function PlanReviewHost() {
     }
   };
   return (
-    <Dialog open onOpenChange={(o) => !o && !busy && close(null)}>
-      <DialogContent className="mk-review">
-        <DialogTitle>{req.title}</DialogTitle>
-        <DialogDescription>
-          {plan.summary.adds} to add · {plan.summary.replaces} to replace · {plan.summary.removes} to remove
-          {plan.summary.download_bytes ? ` · ${bytes(plan.summary.download_bytes)} to download` : ''}
-        </DialogDescription>
-        {plan.blocked ? (
-          <p className="bad" role="alert">
-            {plan.blocked.reason}
-          </p>
-        ) : null}
-        {plan.items.length ? (
-          <section aria-label="Content">
-            <h4>Content</h4>
-            <ul className="mk-plan-list">
-              {plan.items.map((i) => (
-                <li key={`${i.provider}:${i.project_id}`}>
-                  <b>{i.title || i.project_id}</b> {i.version_number}
-                  {i.required_by?.length ? (
-                    <small className="mute"> · needed by {i.required_by.join(', ')}</small>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-        {visibleOps.length ? (
-          <details className="mk-plan-ops">
-            <summary>
-              {visibleOps.length} step{visibleOps.length === 1 ? '' : 's'}
-            </summary>
-            <ol>
-              {visibleOps.map((o) => (
-                <li
-                  key={o.key}
-                  className={o.op === 'remove' || o.op === 'properties_set' ? 'mk-op-dng' : undefined}
-                >
-                  {OP_LABEL[o.op] ?? o.op} <span className="mono">{String(o.to ?? o.path ?? '')}</span>
-                  {o.size ? <small className="mute"> · {bytes(o.size)}</small> : null}
-                  {o.reason ? <small className="mute"> · {o.reason}</small> : null}
-                </li>
-              ))}
-            </ol>
-          </details>
-        ) : null}
-        {plan.conflicts.map((c) => (
-          <p key={c.text} className="bad">
-            {c.text}
-          </p>
-        ))}
-        {plan.warnings.map((w) => (
-          <p key={w.code + w.text} className="cap">
-            <Icon name="bulb" size={14} /> {w.text}
-          </p>
-        ))}
-        <p className="cap">
-          <Icon name="shield" size={14} />{' '}
-          {plan.restore_point.kind === 'none'
-            ? 'Nothing existing is changed, so no restore point is needed.'
-            : plan.restore_point.kind === 'snapshot'
-              ? `A copy of the ${plan.restore_point.paths?.length ?? 0} replaced file(s) is kept for 14 days, so you can roll back.`
-              : plan.restore_point.kind === 'backup'
-                ? 'A backup of this instance is made first, so you can roll back.'
-                : 'A backup of this instance and a copy of the replaced files are made first, so you can roll back.'}
-          {plan.restore_point.reason ? ` ${plan.restore_point.reason}` : ''}
-        </p>
-        {destructive && !plan.blocked ? (
-          <div className="mk-confirm">
-            <label className="mk-check">
-              <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
-              <span>I understand the files listed above will be replaced or removed.</span>
-            </label>
-            <label htmlFor={typedId} className="cap">
-              Type <b>{confirmName}</b> to confirm
-            </label>
-            <input
-              id={typedId}
-              className="inp"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              autoComplete="off"
-            />
-          </div>
-        ) : null}
-        {req.allowOnRestart && !plan.blocked ? (
-          <label className="mk-check">
-            <input type="checkbox" checked={onRestart} onChange={(e) => setOnRestart(e.target.checked)} />
-            <span>Wait for the next restart (applies while the server is stopped)</span>
-          </label>
-        ) : null}
-        <DialogFooter>
-          <button type="button" className="pbtn" disabled={busy} onClick={() => close(null)}>
+    <RichDialog
+      title={req.title}
+      description={`${plan.summary.adds} to add · ${plan.summary.replaces} to replace · ${plan.summary.removes} to remove${plan.summary.download_bytes ? ` · ${bytes(plan.summary.download_bytes)} to download` : ''}`}
+      size="lg"
+      busy={busy}
+      onClose={() => close(null)}
+      className="mk-review"
+      footer={
+        <>
+          <Button variant="outline" disabled={busy} onClick={() => close(null)}>
             Cancel
-          </button>
-          <button type="button" className="pbtn wh" disabled={!ok || busy} onClick={() => void start()}>
+          </Button>
+          <Button variant="primary" disabled={!ok || busy} onClick={() => void start()}>
             {busy ? 'Starting…' : onRestart ? 'Schedule' : destructive ? 'Apply' : 'Install'}
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </Button>
+        </>
+      }
+    >
+      {plan.blocked ? (
+        <p className="bad" role="alert">
+          {plan.blocked.reason}
+        </p>
+      ) : null}
+      {plan.items.length ? (
+        <section aria-label="Content">
+          <h4>Content</h4>
+          <ul className="mk-plan-list">
+            {plan.items.map((i) => (
+              <li key={`${i.provider}:${i.project_id}`}>
+                <b>{i.title || i.project_id}</b> {i.version_number}
+                {i.required_by?.length ? (
+                  <small className="mute"> · needed by {i.required_by.join(', ')}</small>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {visibleOps.length ? (
+        <details className="mk-plan-ops">
+          <summary>
+            {visibleOps.length} step{visibleOps.length === 1 ? '' : 's'}
+          </summary>
+          <ol>
+            {visibleOps.map((o) => (
+              <li
+                key={o.key}
+                className={o.op === 'remove' || o.op === 'properties_set' ? 'mk-op-dng' : undefined}
+              >
+                {OP_LABEL[o.op] ?? o.op} <span className="mono">{String(o.to ?? o.path ?? '')}</span>
+                {o.size ? <small className="mute"> · {bytes(o.size)}</small> : null}
+                {o.reason ? <small className="mute"> · {o.reason}</small> : null}
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
+      {plan.conflicts.map((c) => (
+        <p key={c.text} className="bad">
+          {c.text}
+        </p>
+      ))}
+      {plan.warnings.map((w) => (
+        <p key={w.code + w.text} className="cap">
+          <Icon name="bulb" size={14} /> {w.text}
+        </p>
+      ))}
+      <p className="cap">
+        <Icon name="shield" size={14} />{' '}
+        {plan.restore_point.kind === 'none'
+          ? 'Nothing existing is changed, so no restore point is needed.'
+          : plan.restore_point.kind === 'snapshot'
+            ? `A copy of the ${plan.restore_point.paths?.length ?? 0} replaced file(s) is kept for 14 days, so you can roll back.`
+            : plan.restore_point.kind === 'backup'
+              ? 'A backup of this instance is made first, so you can roll back.'
+              : 'A backup of this instance and a copy of the replaced files are made first, so you can roll back.'}
+        {plan.restore_point.reason ? ` ${plan.restore_point.reason}` : ''}
+      </p>
+      {destructive && !plan.blocked ? (
+        <div className="mk-confirm">
+          <label className="mk-check">
+            <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+            <span>I understand the files listed above will be replaced or removed.</span>
+          </label>
+          <label htmlFor={typedId} className="cap">
+            Type <b>{confirmName}</b> to confirm
+          </label>
+          <input
+            id={typedId}
+            className="inp"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            autoComplete="off"
+          />
+        </div>
+      ) : null}
+      {req.allowOnRestart && !plan.blocked ? (
+        <label className="mk-check">
+          <input type="checkbox" checked={onRestart} onChange={(e) => setOnRestart(e.target.checked)} />
+          <span>Wait for the next restart (applies while the server is stopped)</span>
+        </label>
+      ) : null}
+    </RichDialog>
   );
 }
 

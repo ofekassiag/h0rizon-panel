@@ -12,7 +12,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   headers or search.
 - **Save as preset** is a dialog (Instance step, then Listing step) opened from the frame, and from
   `/market/publish?new=1` (the instance Content tab link). Editing a preset (listing and new version) is a dialog too.
-- Design rule (owner, 2026-11-13): menu-like pick-and-do flows are dialogs, not pages.
+- Design rule (owner, 2026-11-13): menu-like pick-and-do flows are dialogs, not pages, and dialogs look like the
+  owner's references: new `RichDialog` (left-aligned title + close, muted description, full-width segmented tabs,
+  labelled fields, divider footer with right-aligned Cancel / primary). Used by Save as preset, Edit preset, the
+  install plan review and New instance (Blank / From a preset, no longer an inline card). The shared confirm /
+  prompt / form dialogs (`.pbox.dlg`) got the same left-aligned layout and divider footer, so every dialog matches.
 - Removed the "test-boot" option from the preset install form earlier; 590 frontend tests pass.
 
 ### Live 2026-11-13: extension v0.9 installed, SPA release 20261113-124324 deployed

@@ -2,15 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/shadcn/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from '@/components/shadcn/dialog';
 import { confirmDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
+import { RichDialog } from '@/components/ui/RichDialog';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import {
@@ -210,92 +204,81 @@ function EditPreset({ id, onDone }: { id: string; onDone: () => void }) {
     onError: (e) => toastError((e as Error).message),
   });
   const wait = mine.isPending || detail.isPending;
+  const ready = !wait && !!card && !!d && !!m;
   return (
-    <Dialog open onOpenChange={(o) => !o && onDone()}>
-      <DialogContent className="mk-review mk-save">
-        {wait ? (
-          <>
-            <DialogTitle>Edit preset</DialogTitle>
-            <Loading>
-              <Skeleton h={200} r={14} />
-            </Loading>
-          </>
-        ) : !card || !d || !m ? (
-          <>
-            <DialogTitle>Edit preset</DialogTitle>
-            <EmptyState>That preset isn't yours or doesn't exist.</EmptyState>
-          </>
-        ) : (
-          <>
-            <DialogTitle>Edit {d.name}</DialogTitle>
-            <DialogDescription>
-              {STATUS[d.status]} · version {d.current_version}
-              {d.reject_reason ? ` · rejected: ${d.reject_reason}` : ''}
-            </DialogDescription>
-            <div className="seg" role="group" aria-label="Section">
-              <button
-                type="button"
-                className={tab === 'listing' ? 'on' : undefined}
-                aria-pressed={tab === 'listing'}
-                onClick={() => setTab('listing')}
-              >
-                Listing
-              </button>
-              <button
-                type="button"
-                className={tab === 'version' ? 'on' : undefined}
-                aria-pressed={tab === 'version'}
-                onClick={() => setTab('version')}
-              >
-                New version
-              </button>
-            </div>
-            {tab === 'listing' ? (
-              <MetaFields meta={m} set={(x) => setMetaState({ ...m, ...x })} />
-            ) : (
-              <div className="mk-form">
-                <p className="cap">
-                  It uses the preset's current contents. To change what's inside, save the instance as a
-                  preset again. Servers using the preset see "Update available" and choose themselves; their
-                  own changes are kept.
-                </p>
-                <label htmlFor={vId}>Version</label>
-                <input
-                  id={vId}
-                  className="inp"
-                  value={version}
-                  onChange={(e) => setVersion(e.target.value)}
-                  placeholder="1.1.0"
-                />
-                <label htmlFor={cId}>What changed</label>
-                <textarea
-                  id={cId}
-                  className="inp"
-                  rows={3}
-                  value={changelog}
-                  onChange={(e) => setChangelog(e.target.value)}
-                />
-              </div>
-            )}
-            <DialogFooter>
-              <Button onClick={onDone}>Close</Button>
-              {tab === 'listing' ? (
-                <Button variant="primary" disabled={saveMeta.isPending} onClick={() => saveMeta.mutate()}>
-                  Save listing
-                </Button>
-              ) : (
-                <Button
-                  variant="primary"
-                  disabled={!/^[0-9][0-9A-Za-z.+-]{0,31}$/.test(version.trim()) || newVersion.isPending}
-                  onClick={() => newVersion.mutate()}
-                >
-                  Publish version
-                </Button>
-              )}
-            </DialogFooter>
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+    <RichDialog
+      title={ready ? `Edit ${d.name}` : 'Edit preset'}
+      description={
+        ready
+          ? `${STATUS[d.status]} · version ${d.current_version}${d.reject_reason ? ` · rejected: ${d.reject_reason}` : ''}`
+          : undefined
+      }
+      tabs={
+        ready
+          ? [
+              { id: 'listing', label: 'Listing' },
+              { id: 'version', label: 'New version' },
+            ]
+          : undefined
+      }
+      tab={tab}
+      onTab={(t) => setTab(t as 'listing' | 'version')}
+      onClose={onDone}
+      footer={
+        <>
+          <Button variant="outline" onClick={onDone}>
+            Close
+          </Button>
+          {ready && tab === 'listing' ? (
+            <Button variant="primary" disabled={saveMeta.isPending} onClick={() => saveMeta.mutate()}>
+              Save listing
+            </Button>
+          ) : null}
+          {ready && tab === 'version' ? (
+            <Button
+              variant="primary"
+              disabled={!/^[0-9][0-9A-Za-z.+-]{0,31}$/.test(version.trim()) || newVersion.isPending}
+              onClick={() => newVersion.mutate()}
+            >
+              Publish version
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      {wait ? (
+        <Loading>
+          <Skeleton h={200} r={14} />
+        </Loading>
+      ) : !ready ? (
+        <EmptyState>That preset isn't yours or doesn't exist.</EmptyState>
+      ) : tab === 'listing' ? (
+        <MetaFields meta={m} set={(x) => setMetaState({ ...m, ...x })} />
+      ) : (
+        <div className="mk-form">
+          <p className="cap">
+            It uses the preset's current contents. To change what's inside, save the instance as a preset
+            again. Servers using the preset see "Update available" and choose themselves; their own changes
+            are kept.
+          </p>
+          <label htmlFor={vId}>Version</label>
+          <input
+            id={vId}
+            className="inp"
+            value={version}
+            onChange={(e) => setVersion(e.target.value)}
+            placeholder="1.1.0"
+          />
+          <label htmlFor={cId}>What changed</label>
+          <textarea
+            id={cId}
+            className="inp"
+            rows={3}
+            value={changelog}
+            onChange={(e) => setChangelog(e.target.value)}
+          />
+        </div>
+      )}
+    </RichDialog>
   );
 }

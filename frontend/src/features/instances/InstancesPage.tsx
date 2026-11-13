@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
+import { Button } from '@/components/shadcn/button';
 import { confirmDialog, promptDialog } from '@/components/ui/Dialog';
 import { Icon } from '@/components/ui/Icon';
 import { Menu, type MenuEntry } from '@/components/ui/Menu';
+import { RichDialog } from '@/components/ui/RichDialog';
 import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
@@ -495,11 +497,16 @@ function NewInstanceChoice({
   });
   const ready = presets.data === true;
   return (
-    <section className="card" aria-label="New instance">
-      <h3 style={{ marginTop: 0 }}>New instance</h3>
-      <p className="mute" style={{ margin: '0 0 10px' }}>
-        Start from scratch, or from a preset that sets up the software, plugins and settings for you.
-      </p>
+    <RichDialog
+      title="New instance"
+      description="Start from scratch, or from a preset that sets up the software, plugins and settings for you."
+      onClose={onCancel}
+      footer={
+        <Button variant="outline" onClick={onCancel}>
+          Cancel
+        </Button>
+      }
+    >
       <div className="cols mk-choice">
         <button type="button" className="card click mk-choice-card" onClick={onBlank}>
           <Icon name="plus-sq" />
@@ -531,12 +538,7 @@ function NewInstanceChoice({
           </div>
         )}
       </div>
-      <div className="hdr" style={{ justifyContent: 'flex-end', marginTop: 10 }}>
-        <button type="button" className="pbtn ol" onClick={onCancel}>
-          Cancel
-        </button>
-      </div>
-    </section>
+    </RichDialog>
   );
 }
 

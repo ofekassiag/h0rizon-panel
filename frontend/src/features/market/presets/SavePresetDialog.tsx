@@ -1,13 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useId, useMemo, useState } from 'react';
 import { Button } from '@/components/shadcn/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from '@/components/shadcn/dialog';
+import { RichDialog } from '@/components/ui/RichDialog';
 import { Select } from '@/components/ui/Select';
 import {
   capturePreset,
@@ -185,83 +179,20 @@ export function SavePresetDialog({
   const m = captured?.manifest;
   const canSave = !!m && !secrets.length && !!meta.name.trim() && !!meta.summary.trim() && !busy;
   return (
-    <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent className="mk-review mk-save">
-        <DialogTitle>Save as a preset</DialogTitle>
-        <DialogDescription>
-          Records the software, the marketplace plugins and mods, the settings you choose and the config files
-          you list. Worlds, player data and files you uploaded yourself are not included.
-        </DialogDescription>
-        <div className="seg" role="group" aria-label="Step">
-          <button
-            type="button"
-            className={step === 'source' ? 'on' : undefined}
-            aria-pressed={step === 'source'}
-            onClick={() => setStep('source')}
-          >
-            Instance
-          </button>
-          <button
-            type="button"
-            className={step === 'listing' ? 'on' : undefined}
-            aria-pressed={step === 'listing'}
-            disabled={!captured}
-            onClick={() => setStep('listing')}
-          >
-            Listing
-          </button>
-        </div>
-        {step === 'source' ? (
-          <div className="mk-form">
-            <TargetPicker targets={targets} value={target} onChange={setTarget} label="From" />
-            <label className="mk-check">
-              <input type="checkbox" checked={props} onChange={(e) => setProps(e.target.checked)} />
-              <span>Include gameplay settings from server.properties (never ports, RCON or passwords)</span>
-            </label>
-            <label htmlFor={filesId}>
-              Config files to include, one per line (text files, at most 20, 64 KB each)
-            </label>
-            <textarea
-              id={filesId}
-              className="inp mono"
-              rows={4}
-              value={files}
-              onChange={(e) => setFiles(e.target.value)}
-              placeholder={'plugins/Essentials/config.yml\nbukkit.yml'}
-            />
-          </div>
-        ) : m ? (
-          <>
-            <p className="cap">
-              {softwareName(m.software.id)} {m.software.version} · {m.components.length} plugins/mods ·{' '}
-              {Object.keys(m.properties ?? {}).length} settings · {m.files?.length ?? 0} files
-              {captured?.unmatched.length
-                ? `. Not included (not from the marketplace): ${captured.unmatched.map((u) => u.path).join(', ')}`
-                : ''}
-            </p>
-            {secrets.length ? (
-              <div className="mk-confirm" role="alert">
-                <b>Remove these before saving: they look like passwords or keys.</b>
-                <ul className="mk-plan-list">
-                  {secrets.map((s) => (
-                    <li key={`${s.path}:${s.line}`}>
-                      <span className="mono">
-                        {s.path}:{s.line}
-                      </span>{' '}
-                      {s.hint}
-                    </li>
-                  ))}
-                </ul>
-                <p className="cap">
-                  Edit the file on the server (or leave it out), then go back and read the instance again.
-                </p>
-              </div>
-            ) : null}
-            <MetaFields meta={meta} set={setMeta} />
-          </>
-        ) : null}
-        <DialogFooter>
-          <Button onClick={onClose} disabled={busy}>
+    <RichDialog
+      title="Save as a preset"
+      description="Records the software, the marketplace plugins and mods, the settings you choose and the config files you list. Worlds, player data and files you uploaded yourself are not included."
+      tabs={[
+        { id: 'source', label: 'Instance' },
+        { id: 'listing', label: 'Listing', disabled: !captured },
+      ]}
+      tab={step}
+      onTab={(t) => setStep(t as 'source' | 'listing')}
+      busy={busy}
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={busy}>
             Cancel
           </Button>
           {step === 'source' ? (
@@ -273,8 +204,57 @@ export function SavePresetDialog({
               {meta.visibility === 'public' ? 'Save and submit for review' : 'Save'}
             </Button>
           )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      {step === 'source' ? (
+        <div className="mk-form">
+          <TargetPicker targets={targets} value={target} onChange={setTarget} label="From" />
+          <label className="mk-check">
+            <input type="checkbox" checked={props} onChange={(e) => setProps(e.target.checked)} />
+            <span>Include gameplay settings from server.properties (never ports, RCON or passwords)</span>
+          </label>
+          <label htmlFor={filesId}>Config files to include</label>
+          <textarea
+            id={filesId}
+            className="inp mono"
+            rows={4}
+            value={files}
+            onChange={(e) => setFiles(e.target.value)}
+            placeholder={'plugins/Essentials/config.yml\nbukkit.yml'}
+          />
+          <p className="cap">One per line. Text files only, at most 20, 64 KB each.</p>
+        </div>
+      ) : m ? (
+        <>
+          <p className="cap">
+            {softwareName(m.software.id)} {m.software.version} · {m.components.length} plugins/mods ·{' '}
+            {Object.keys(m.properties ?? {}).length} settings · {m.files?.length ?? 0} files
+            {captured?.unmatched.length
+              ? `. Not included (not from the marketplace): ${captured.unmatched.map((u) => u.path).join(', ')}`
+              : ''}
+          </p>
+          {secrets.length ? (
+            <div className="mk-confirm" role="alert">
+              <b>Remove these before saving: they look like passwords or keys.</b>
+              <ul className="mk-plan-list">
+                {secrets.map((s) => (
+                  <li key={`${s.path}:${s.line}`}>
+                    <span className="mono">
+                      {s.path}:{s.line}
+                    </span>{' '}
+                    {s.hint}
+                  </li>
+                ))}
+              </ul>
+              <p className="cap">
+                Edit the file on the server (or leave it out), then go back and read the instance again.
+              </p>
+            </div>
+          ) : null}
+          <MetaFields meta={meta} set={setMeta} />
+        </>
+      ) : null}
+    </RichDialog>
   );
 }

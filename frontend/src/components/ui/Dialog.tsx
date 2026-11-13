@@ -157,7 +157,9 @@ function DialogView({ req }: { req: DialogReq }) {
             </div>
           ) : null}
           <DialogFooter>
-            <Button onClick={() => finish(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => finish(false)}>
+              Cancel
+            </Button>
             <Button
               type="submit"
               data-ok
