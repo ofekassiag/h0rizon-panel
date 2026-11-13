@@ -49,7 +49,7 @@ export function SetupGate({
     }
   };
   return (
-    <section className="page" aria-labelledby="setup-h" style={{ maxWidth: 720, margin: '0 auto' }}>
+    <section aria-labelledby="setup-h" style={{ width: '100%', maxWidth: 720, margin: '0 auto' }}>
       <h2 id="setup-h" className="sec2">
         {failed ? `Setting up ${name} didn't finish` : `Setting up ${name}`}
       </h2>
@@ -108,7 +108,7 @@ export function SetupGate({
           {err}
         </p>
       ) : null}
-      <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 16 }}>
         {failed && canRetry ? (
           <button type="button" className="pbtn wh" disabled={busy} onClick={() => void retry()}>
             <Icon name="refresh" size={14} /> Try again

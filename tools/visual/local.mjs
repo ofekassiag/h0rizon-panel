@@ -35,6 +35,37 @@ const MARKET = [
 ];
 const ROUTES = [...MARKET, ...EXTRA, ...FIX];
 
+
+/** Serve dist/ at the panel origin and answer /api from `extra` routes first, then the shared ones. */
+async function serve(p, extra) {
+  await p.route('https://panel.ofekassiag.com/**', async (r) => {
+    const u = new URL(r.request().url());
+    if (u.pathname.startsWith('/api/')) {
+      const m = [...extra, ...ROUTES].find(([re]) => re.test(u.pathname));
+      if (!m) return r.fulfill({ status: 404, contentType: 'application/json', body: '{"errors":["not mocked"]}' });
+      const body = typeof m[1] === 'function' ? m[1]() : m[1];
+      return typeof body === 'string'
+        ? r.fulfill({ status: 200, contentType: 'text/plain', body })
+        : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+    }
+    const file = u.pathname.startsWith('/_h0/') || extname(u.pathname) ? u.pathname : '/index.html';
+    try {
+      const body = await readFile(join(DIST, file));
+      return r.fulfill({ status: 200, contentType: TYPES[extname(file)] ?? 'application/octet-stream', body });
+    } catch {
+      return r.fulfill({ status: 404, body: '' });
+    }
+  });
+}
+
+async function axe(p) {
+  await p.addScriptTag({ path: AXE });
+  return p.evaluate(async () => {
+    const r = await window.axe.run(document, { resultTypes: ['violations'] });
+    return r.violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.id} (${x.nodes.length})`);
+  });
+}
+
 const b = await chromium.launch();
 let bad = 0;
 for (const theme of ['dark', 'light']) {
@@ -46,23 +77,7 @@ for (const theme of ['dark', 'light']) {
       const errs = [];
       p.on('pageerror', (e) => errs.push(`pageerror ${e.message}`));
       p.on('console', (m) => m.type() === 'error' && !/Failed to load resource|WebSocket/.test(m.text()) && errs.push(m.text().slice(0, 200)));
-      await p.route('https://panel.ofekassiag.com/**', async (r) => {
-        const u = new URL(r.request().url());
-        if (u.pathname.startsWith('/api/')) {
-          const m = ROUTES.find(([re]) => re.test(u.pathname));
-          if (!m) return r.fulfill({ status: 404, contentType: 'application/json', body: '{"errors":["not mocked"]}' });
-          return typeof m[1] === 'string'
-            ? r.fulfill({ status: 200, contentType: 'text/plain', body: m[1] })
-            : r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(m[1]) });
-        }
-        const file = u.pathname.startsWith('/_h0/') || extname(u.pathname) ? u.pathname : '/index.html';
-        try {
-          const body = await readFile(join(DIST, file));
-          return r.fulfill({ status: 200, contentType: TYPES[extname(file)] ?? 'application/octet-stream', body });
-        } catch {
-          return r.fulfill({ status: 404, body: '' });
-        }
-      });
+      await serve(p, []);
       await p.goto('https://panel.ofekassiag.com/servers/srv/addons', { waitUntil: 'networkidle' }).catch(() => {});
       await p.waitForTimeout(500);
       const btn = p.getByRole('radio', { name: source }).or(p.getByRole('tab', { name: source })).or(p.getByRole('button', { name: source }));
@@ -70,13 +85,39 @@ for (const theme of ['dark', 'light']) {
       else errs.push(`no "${source}" source control found`);
       await p.waitForTimeout(500);
       await p.screenshot({ path: `${out}/${theme}-${tag}-addons-${source.toLowerCase()}.png`, fullPage: tag === 'd' });
-      await p.addScriptTag({ path: AXE });
-      const v = await p.evaluate(async () => {
-        const r = await window.axe.run(document, { resultTypes: ['violations'] });
-        return r.violations.filter((x) => x.impact === 'serious' || x.impact === 'critical').map((x) => `${x.id} (${x.nodes.length})`);
-      });
+      const v = await axe(p);
       if (v.length || errs.length) bad++;
       console.log(theme, tag, source, v.length ? `axe: ${v.join(', ')}` : 'axe ok', errs.length ? `| ${errs.join(' || ')}` : '');
+      await ctx.close();
+    }
+  }
+}
+
+// Setup gate (extension v0.4): a self-serve server that is installing, and one whose install failed.
+const srvFix = ROUTES.find(([re]) => re.test('/api/client/servers/srv'));
+for (const theme of ['dark', 'light']) {
+  for (const [w, h, tag] of [[1440, 900, 'd'], [390, 844, 'm']]) {
+    for (const phase of ['installing', 'install_failed']) {
+      const ctx = await b.newContext({ viewport: { width: w, height: h } });
+      await ctx.addInitScript((t) => localStorage.setItem('h0.theme', t), theme);
+      const p = await ctx.newPage();
+      const errs = [];
+      p.on('pageerror', (e) => errs.push(`pageerror ${e.message}`));
+      p.on('console', (m) => m.type() === 'error' && !/Failed to load resource|WebSocket/.test(m.text()) && errs.push(m.text().slice(0, 200)));
+      const server = srvFix && typeof srvFix[1] === 'object'
+        ? { ...srvFix[1], server: { ...(srvFix[1].server ?? {}), status: phase } }
+        : null;
+      if (!server) errs.push('no server fixture to override');
+      await serve(p, [
+        [/\/api\/client\/h0rizon\/servers\/[^/]+\/setup$/, { self_serve: true, phase, can_retry: phase === 'install_failed' }],
+        ...(server ? [[/^\/api\/client\/servers\/srv$/, server]] : []),
+      ]);
+      await p.goto('https://panel.ofekassiag.com/servers/srv', { waitUntil: 'networkidle' }).catch(() => {});
+      await p.waitForTimeout(800);
+      await p.screenshot({ path: `${out}/${theme}-${tag}-setup-${phase}.png`, fullPage: tag === 'd' });
+      const v = await axe(p);
+      if (v.length || errs.length) bad++;
+      console.log(theme, tag, phase, v.length ? `axe: ${v.join(', ')}` : 'axe ok', errs.length ? `| ${errs.join(' || ')}` : '');
       await ctx.close();
     }
   }

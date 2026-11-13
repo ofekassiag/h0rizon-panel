@@ -448,6 +448,21 @@ export function lockProgress(
   return null;
 }
 
+/** True while the setup screen replaces the page (self-serve server installing or failed, not on a page with its own lock handling). */
+function useSetupGated(id: string): boolean {
+  const server = useServer(id);
+  const setup = useSetupState(id, (server.data?.status ?? null) as string | null);
+  const section = useLocation().pathname.split('/')[3] ?? '';
+  const phase = setup.data?.phase;
+  return (
+    !!server.data &&
+    !server.data.is_suspended &&
+    setup.data?.self_serve === true &&
+    (phase === 'installing' || phase === 'install_failed') &&
+    !OWN_LOCK_PAGES.has(section)
+  );
+}
+
 function LockBanner({ id }: { id: string }) {
   const server = useServer(id);
   const install = useConsole((c) => c.install);
@@ -455,8 +470,10 @@ function LockBanner({ id }: { id: string }) {
   const transfer = useConsole((c) => c.transfer);
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  // the setup screen explains the lock itself (and offers Try again), so the banner would only contradict it
+  const gated = useSetupGated(id);
   const lock = server.data ? lockReason(server.data) : null;
-  if (!lock || !server.data) return null;
+  if (gated || !lock || !server.data) return null;
   // stock ServerStateGuard: a failed restore is acknowledged with backups/unlock (backups.restore)
   const canUnlockRestore =
     server.data.status === 'backup_restore_failed' && can(server.data, 'backups.restore');
@@ -535,19 +552,12 @@ function SetupGuard({ id }: { id: string }) {
   const server = useServer(id);
   const status = server.data?.status ?? null;
   const setup = useSetupState(id, status as string | null);
-  const loc = useLocation();
   const nav = useNavigate();
   const qc = useQueryClient();
   const lines = useConsole((c) => c.lines);
   const install = useConsole((c) => c.install);
-  const section = loc.pathname.split('/')[3] ?? '';
   const phase = setup.data?.phase;
-  const gated =
-    !!server.data &&
-    !server.data.is_suspended &&
-    setup.data?.self_serve === true &&
-    (phase === 'installing' || phase === 'install_failed') &&
-    !OWN_LOCK_PAGES.has(section);
+  const gated = useSetupGated(id);
   const [wasGated, setWasGated] = useState(false);
   useEffect(() => {
     if (gated) setWasGated(true);

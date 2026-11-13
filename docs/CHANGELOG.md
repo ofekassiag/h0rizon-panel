@@ -9,6 +9,7 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 - `deploy/deploy-frontend.sh` refuses to publish a bundle with secret-shaped strings (Calagopus API keys, private keys, connection strings, `APP_ENCRYPTION_KEY`/`DATABASE_URL` assignments). Checked: current build clean, a planted key is caught.
 - Frontend rollback tested live: `rollback-frontend.sh` to 20261112-221540 and back to 20261112-225257, both served by Caddy. Extension rollback (restarts the panel) not exercised.
 - Add-ons with the v0.5 sources checked in a real browser before deploying (`tools/visual/local.mjs`): both themes, desktop and phone, 0 serious axe issues, no console errors. The intro now reads "Modrinth and Hangar".
+- Setup screen fixed after its first real-browser check (`tools/visual/local.mjs`, both themes, desktop and phone, 0 serious axe issues): it reused the shell's `.page` class (a flex row), so the heading, text, steps and buttons were squeezed into side-by-side columns; it is a plain centred column now. The lock banner is hidden while the setup screen shows, since its "acknowledge under Settings" advice contradicted the screen's Try again. Live since the v0.4 deploy but unreachable until self-serve is switched on; fixed in the next deploy.
 
 ## 2026-11-13
 
