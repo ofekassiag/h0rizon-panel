@@ -3097,6 +3097,15 @@ a.fn:focus-visible {
     gap: 14px;
     min-width: 0;
   }
+  .mk-content {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .mk-save .mk-form {
+    text-align: left;
+  }
   .mk-cats {
     display: flex;
     flex-wrap: wrap;

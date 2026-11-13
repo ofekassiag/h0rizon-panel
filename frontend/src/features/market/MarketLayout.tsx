@@ -176,7 +176,7 @@ export function MarketLayout() {
           </button>
         </div>
         <CategoryNav categories={categories} current={current} />
-        <div className="mk-body">
+        <div className="mk-content">
           <Outlet />
         </div>
       </div>
