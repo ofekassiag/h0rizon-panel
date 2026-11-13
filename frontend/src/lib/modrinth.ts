@@ -26,13 +26,15 @@ export type Hit = {
   icon_url?: string | null;
   categories?: string[];
   versions?: string[];
+  /** provider project page (extension v0.5 results) */
+  page_url?: string | null;
 };
 export type VersionFile = {
   url: string;
   filename: string;
   size: number;
   primary: boolean;
-  hashes: { sha512?: string; sha1?: string };
+  hashes: { sha512?: string; sha256?: string; sha1?: string };
 };
 export type Version = {
   id: string;
@@ -43,7 +45,15 @@ export type Version = {
   loaders: string[];
   date_published?: string;
   files: VersionFile[];
-  dependencies?: { project_id?: string | null; version_id?: string | null; dependency_type: string }[];
+  dependencies?: {
+    project_id?: string | null;
+    version_id?: string | null;
+    dependency_type: string;
+    /** display name (Hangar, via extension v0.5) */
+    name?: string | null;
+  }[];
+  /** why nothing is installable (extension v0.5) */
+  unavailable?: string | null;
 };
 
 /** Search URL with Modrinth facets: AND of groups, OR inside a group. */

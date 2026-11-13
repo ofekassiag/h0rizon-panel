@@ -3,6 +3,31 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-13
+
+### Hardening (plan.md §40 #10, #11)
+- `deploy/deploy-frontend.sh` refuses to publish a bundle with secret-shaped strings (Calagopus API keys, private keys, connection strings, `APP_ENCRYPTION_KEY`/`DATABASE_URL` assignments). Checked: current build clean, a planted key is caught.
+- Frontend rollback tested live: `rollback-frontend.sh` to 20261112-221540 and back to 20261112-225257, both served by Caddy. Extension rollback (restarts the panel) not exercised.
+
+## 2026-11-13
+
+### Built (not installed, not deployed): marketplace providers, extension v0.5 (plan.md §29, Phase 8)
+- Extension: `src/market.rs` with one normalized (Modrinth-shaped) result for **Modrinth**, **Hangar** and
+  **CurseForge**; client routes `GET /api/client/h0rizon/market/providers`, `…/market/{provider}/search`,
+  `…/market/{provider}/projects/{project}/versions`; admin `GET|PUT /api/admin/h0rizon/market/curseforge` (key stored
+  encrypted, never returned). Migration `20261114000000_h0_market` adds `h0_settings.curseforge_api_key`.
+- Safety: provider URLs built server-side only, 8 s timeout, 4 MiB body cap, files only from each provider's CDN with a
+  safe name, a size and a sha512/sha256/sha1; Hangar external downloads and CurseForge files without `downloadUrl`
+  (author forbids it) refused; 60 requests/min per user, panel-wide caps on cache misses, 5-minute cache.
+- Frontend: Add-ons gets a **Source** switch and Hangar **Platform** select when v0.5 answers; install verifies the
+  strongest hash given (sha256 for Hangar, sha1 for CurseForge). Without v0.5 nothing changes. Admin card for the
+  CurseForge key on the self-serve page.
+- Tests: extension 22 (7 new) plus a live-response check on saved real Modrinth/Hangar replies; migration on a
+  throwaway Postgres; frontend 559 (8 new). Not checked in a real browser (the visual tools shoot the deployed build).
+- Dropped from the plan's §29 for now: `h0_market_installs` records and an extension-side install route (installs keep
+  using core `files/pull` with the user's own permissions), Spiget, modpacks.
+- Runbook: [extension-v0.5-marketplace.md](runbooks/extension-v0.5-marketplace.md).
+
 ## 2026-11-12
 
 ### Live 2026-11-12 22:52 (extension v0.4 installed with backup h0-backup 20261112-225151, SPA 20261112-225257): setup gate ([ADR 0006](decisions/0006-setup-gate.md), revised)

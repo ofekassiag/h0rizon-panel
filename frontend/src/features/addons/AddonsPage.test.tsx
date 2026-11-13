@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DialogHost } from '@/components/ui/Dialog';
+import { useToasts } from '@/stores/toast';
 import { AddonsPage, guessKind } from './AddonsPage';
 
 const server = {
@@ -172,5 +173,146 @@ describe('add-ons', () => {
     await userEvent.click(within(dlg).getByRole('button', { name: 'Install' }));
     await waitFor(() => expect(panel.some((x) => x.endsWith('/files/fingerprint'))).toBe(true));
     expect(panel.some((x) => x.endsWith('/files/delete'))).toBe(false);
+  });
+  it('uses the extension providers: Hangar search, platform, sha256 install', async () => {
+    const calls: string[] = [];
+    let pulled = false;
+    let fingerprintAlgo = '';
+    const sha256 = 'e'.repeat(64);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (r: Request | string) => {
+        const req = r as Request;
+        const u = new URL(typeof r === 'string' ? r : r.url);
+        const p = u.pathname;
+        if (u.hostname === 'api.modrinth.com')
+          throw new Error('browser must not call Modrinth in extension mode');
+        if (p === '/api/client/servers/srv') return json(200, { server });
+        if (p === '/api/client/h0rizon/market/providers')
+          return json(200, {
+            providers: [
+              { id: 'modrinth', name: 'Modrinth', enabled: true, kinds: ['plugin', 'mod'] },
+              { id: 'hangar', name: 'Hangar', enabled: true, kinds: ['plugin'] },
+              { id: 'curseforge', name: 'CurseForge', enabled: false, kinds: ['plugin', 'mod'] },
+            ],
+          });
+        if (p.startsWith('/api/client/h0rizon/market/')) calls.push(`${p}?${u.searchParams}`);
+        if (p === '/api/client/h0rizon/market/modrinth/search')
+          return json(200, { total_hits: 0, offset: 0, hits: [] });
+        if (p === '/api/client/h0rizon/market/hangar/search')
+          return json(200, {
+            total_hits: 1,
+            offset: 0,
+            hits: [
+              {
+                project_id: 'LuckTAB',
+                slug: 'LuckTAB',
+                title: 'LuckTAB',
+                description: 'tab',
+                author: 'Lucas',
+                downloads: 3,
+                page_url: 'https://hangar.papermc.io/Lucas/LuckTAB',
+              },
+            ],
+          });
+        if (p === '/api/client/h0rizon/market/hangar/projects/LuckTAB/versions')
+          return json(200, {
+            versions: [
+              {
+                id: '1',
+                name: '2.9.0',
+                version_number: '2.9.0',
+                version_type: 'release',
+                game_versions: ['1.21.4'],
+                loaders: ['velocity'],
+                dependencies: [{ project_id: null, dependency_type: 'required', name: 'LuckPerms' }],
+                files: [
+                  {
+                    url: 'https://hangarcdn.papermc.io/plugins/Lucas/LuckTAB/LuckTAB.jar',
+                    filename: 'LuckTAB.jar',
+                    size: 9,
+                    primary: true,
+                    hashes: { sha256 },
+                  },
+                ],
+              },
+            ],
+          });
+        if (p.endsWith('/files/stat')) return pulled ? json(200, { entries: [{ size: 9 }] }) : json(404, {});
+        if (p.endsWith('/files/pull')) {
+          pulled = true;
+          expect(JSON.parse(await req.text())).toMatchObject({ name: 'LuckTAB.jar', root: '/plugins' });
+          return json(202, {});
+        }
+        if (p.endsWith('/files/fingerprint')) {
+          fingerprintAlgo = u.searchParams.get('algorithm') ?? '';
+          return json(200, { fingerprint: sha256 });
+        }
+        return json(200, {});
+      }),
+    );
+    setup();
+    const source = await screen.findByRole('group', { name: 'Source' });
+    // CurseForge has no key on this panel: not offered
+    expect(within(source).queryByRole('button', { name: 'CurseForge' })).toBeNull();
+    await userEvent.click(within(source).getByRole('button', { name: 'Hangar' }));
+    expect(screen.queryByRole('button', { name: 'Mods' })).toBeNull();
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Platform' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Velocity' }));
+    const link = await screen.findByRole('link', { name: 'LuckTAB' });
+    expect(link).toHaveAttribute('href', 'https://hangar.papermc.io/Lucas/LuckTAB');
+    await waitFor(() =>
+      expect(calls.some((c) => c.includes('hangar/search') && c.includes('loaders=velocity'))).toBe(true),
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Install' }));
+    const dlg = await screen.findByRole('dialog');
+    expect(dlg).toHaveTextContent('Also needs: LuckPerms');
+    expect(dlg).toHaveTextContent("Hangar's SHA-256 checksum");
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Install' }));
+    await waitFor(() => expect(fingerprintAlgo).toBe('sha256'));
+  });
+
+  it('explains a version that is hosted outside the provider', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (r: Request | string) => {
+        const u = new URL(typeof r === 'string' ? r : r.url);
+        const p = u.pathname;
+        if (p === '/api/client/servers/srv') return json(200, { server });
+        if (p === '/api/client/h0rizon/market/providers')
+          return json(200, {
+            providers: [{ id: 'hangar', name: 'Hangar', enabled: true, kinds: ['plugin'] }],
+          });
+        if (p.endsWith('/search'))
+          return json(200, {
+            total_hits: 1,
+            offset: 0,
+            hits: [{ project_id: 'X', slug: 'X', title: 'Ext', description: '', author: 'a', downloads: 1 }],
+          });
+        if (p.endsWith('/versions'))
+          return json(200, {
+            versions: [
+              {
+                id: '1',
+                name: '1',
+                version_number: '1',
+                game_versions: [],
+                loaders: ['paper'],
+                files: [],
+                unavailable: 'This version is hosted outside Hangar; download it from the project page.',
+              },
+            ],
+          });
+        return json(200, {});
+      }),
+    );
+    setup();
+    await userEvent.click(await screen.findByRole('button', { name: 'Install' }));
+    await waitFor(() =>
+      expect(useToasts.getState().toasts.map((t) => t.text)).toContain(
+        'This version is hosted outside Hangar; download it from the project page.',
+      ),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

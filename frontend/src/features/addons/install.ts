@@ -1,10 +1,12 @@
 import { ApiError, api, unwrap } from '@/lib/api/client';
+import { checksum } from '@/lib/market';
 import type { VersionFile } from '@/lib/modrinth';
 
 /**
  * Install = Wings downloads the file itself (`files/pull`, files.create), we wait until it has the size
  * Modrinth reported (`files/stat`, files.read), then compare `files/fingerprint` sha512 (files.read-content)
- * with Modrinth's hash. A mismatch is deleted permanently (files.delete) and reported.
+ * with the provider's hash (sha512, else sha256, else sha1: the strongest given). A mismatch is deleted
+ * permanently (files.delete) and reported.
  */
 export type InstallStep = 'download' | 'verify' | 'done';
 export type InstallResult = { ok: true } | { ok: false; reason: string };
@@ -16,11 +18,20 @@ export async function installFile(
   folder: string,
   file: VersionFile,
   onStep: (s: InstallStep) => void = () => {},
-  opts: { sleep?: (ms: number) => Promise<void>; timeoutMs?: number; canDelete?: boolean } = {},
+  opts: {
+    sleep?: (ms: number) => Promise<void>;
+    timeoutMs?: number;
+    canDelete?: boolean;
+    /** shown in messages, e.g. "Hangar" */
+    providerName?: string;
+  } = {},
 ): Promise<InstallResult> {
   const sleep = opts.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
   const deadline = Date.now() + (opts.timeoutMs ?? 5 * 60_000);
   const path = `${folder.replace(/\/$/, '')}/${file.filename}`;
+  const provider = opts.providerName ?? 'Modrinth';
+  const sum = checksum(file);
+  if (!sum) return { ok: false, reason: `${provider} gave no checksum for this file.` };
 
   const stat = async () => {
     try {
@@ -97,7 +108,7 @@ export async function installFile(
   try {
     const r = await unwrap(
       api.GET('/api/client/servers/{server}/files/fingerprint', {
-        params: { ...p(serverId), query: { file: path, algorithm: 'sha512' as never } },
+        params: { ...p(serverId), query: { file: path, algorithm: sum.algorithm as never } },
       }),
     );
     hash = String(r.fingerprint).toLowerCase();
@@ -107,14 +118,14 @@ export async function installFile(
       reason: 'Downloaded, but the checksum could not be read. Check the file before using it.',
     };
   }
-  if (hash !== (file.hashes.sha512 ?? '').toLowerCase()) {
+  if (hash !== sum.value.toLowerCase()) {
     if (opts.canDelete !== false) await removeFile();
     return {
       ok: false,
       reason:
         opts.canDelete !== false
-          ? "The downloaded file did not match Modrinth's checksum and was deleted."
-          : `The downloaded file did not match Modrinth's checksum. Delete ${path} yourself.`,
+          ? `The downloaded file did not match ${provider}'s checksum and was deleted.`
+          : `The downloaded file did not match ${provider}'s checksum. Delete ${path} yourself.`,
     };
   }
   onStep('done');

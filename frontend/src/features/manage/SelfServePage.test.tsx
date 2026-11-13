@@ -22,8 +22,11 @@ const base: SelfServeConfig = {
 };
 
 type Call = { method: string; path: string; body: string };
-function mockApi(o: { admin?: boolean; config?: SelfServeConfig | null; quotas?: unknown[] } = {}) {
+function mockApi(
+  o: { admin?: boolean; config?: SelfServeConfig | null; quotas?: unknown[]; market?: boolean } = {},
+) {
   const calls: Call[] = [];
+  let cf = false;
   let config = o.config === undefined ? base : o.config;
   vi.stubGlobal(
     'fetch',
@@ -52,6 +55,10 @@ function mockApi(o: { admin?: boolean; config?: SelfServeConfig | null; quotas?:
         return json(200, { nests: page([{ uuid: 'ne', name: 'Minecraft' }]) });
       if (u.pathname === '/api/admin/nests/ne/eggs')
         return json(200, { eggs: page([{ uuid: 'e1', name: 'H0rizon Minecraft (multi-instance)' }]) });
+      if (u.pathname === '/api/admin/h0rizon/market/curseforge') {
+        if (input.method === 'PUT') cf = JSON.parse(body).api_key != null;
+        return o.market === false ? json(404, {}) : json(200, { configured: cf });
+      }
       if (u.pathname === '/api/admin/users')
         return json(200, { users: page([{ uuid: 'u2', username: 'bob', email: 'bob@example.com' }]) });
       return json(404, {});
@@ -153,5 +160,26 @@ describe('SelfServePage', () => {
     expect(JSON.parse(calls.find((c) => c.path === '/api/admin/h0rizon/quotas/u2')?.body ?? '')).toEqual({
       max_servers: 1,
     });
+  });
+  it('stores a CurseForge key without ever showing it, and hides the card without v0.5', async () => {
+    const calls = mockApi();
+    setup();
+    const card = await screen.findByRole('region', { name: 'Marketplace' });
+    expect(card).toHaveTextContent('No key: CurseForge is off.');
+    await userEvent.click(within(card).getByRole('button', { name: 'Add key' }));
+    const dlg = await screen.findByRole('dialog');
+    await userEvent.type(within(dlg).getByRole('textbox'), '$2a$10$abcdefghijklmnopqrstuv');
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(card).toHaveTextContent('A key is stored.'));
+    const put = calls.find((c) => c.method === 'PUT' && c.path === '/api/admin/h0rizon/market/curseforge');
+    expect(JSON.parse(put?.body ?? '{}')).toEqual({ api_key: '$2a$10$abcdefghijklmnopqrstuv' });
+    expect(card).not.toHaveTextContent('abcdefghijklmnop');
+  });
+
+  it('has no marketplace card when the extension is older than v0.5', async () => {
+    mockApi({ market: false });
+    setup();
+    await screen.findByRole('region', { name: 'Quotas' });
+    expect(screen.queryByRole('region', { name: 'Marketplace' })).toBeNull();
   });
 });

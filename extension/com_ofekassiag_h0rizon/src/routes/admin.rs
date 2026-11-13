@@ -186,6 +186,63 @@ mod player_history {
     }
 }
 
+mod curseforge {
+    use axum::http::StatusCode;
+    use serde::{Deserialize, Serialize};
+    use shared::{
+        ApiError, GetState,
+        models::{admin_activity::GetAdminActivityLogger, user::GetPermissionManager},
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use utoipa::ToSchema;
+
+    #[derive(ToSchema, Serialize)]
+    pub struct Status {
+        /// Whether a key is stored. The key itself is never returned.
+        configured: bool,
+    }
+
+    #[derive(ToSchema, Deserialize)]
+    pub struct Payload {
+        /// The CurseForge API key, or null to remove it.
+        api_key: Option<String>,
+    }
+
+    #[utoipa::path(get, path = "/", responses(
+        (status = OK, body = inline(Status)),
+        (status = FORBIDDEN, body = ApiError),
+    ))]
+    pub async fn get(state: GetState, permissions: GetPermissionManager) -> ApiResponseResult {
+        permissions.has_admin_permission("settings.read")?;
+        let configured = crate::market::curseforge_key(&state.database).await?.is_some();
+        ApiResponse::new_serialized(Status { configured }).ok()
+    }
+
+    #[utoipa::path(put, path = "/", responses(
+        (status = OK, body = inline(Status)),
+        (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
+    ), request_body = inline(Payload))]
+    pub async fn put(
+        state: GetState,
+        permissions: GetPermissionManager,
+        activity_logger: GetAdminActivityLogger,
+        shared::Payload(data): shared::Payload<Payload>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("settings.update")?;
+        let key = data.api_key.as_deref().map(str::trim).filter(|k| !k.is_empty());
+        if key.is_some_and(|k| !crate::market::valid_api_key(k)) {
+            return ApiResponse::error("that doesn't look like a CurseForge API key")
+                .with_status(StatusCode::BAD_REQUEST)
+                .ok();
+        }
+        crate::market::set_curseforge_key(&state.database, key).await?;
+        // the key itself never goes into the activity log
+        activity_logger.log("h0rizon:market.curseforge", serde_json::json!({ "configured": key.is_some() })).await;
+        ApiResponse::new_serialized(Status { configured: key.is_some() }).ok()
+    }
+}
+
 pub fn router(state: &State) -> OpenApiRouter<State> {
     OpenApiRouter::new()
         .nest(
@@ -195,6 +252,10 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .nest(
             "/player-history",
             OpenApiRouter::new().routes(routes!(player_history::get, player_history::put)).with_state(state.clone()),
+        )
+        .nest(
+            "/market/curseforge",
+            OpenApiRouter::new().routes(routes!(curseforge::get, curseforge::put)).with_state(state.clone()),
         )
         .nest("/quotas", OpenApiRouter::new().routes(routes!(quotas::route)).with_state(state.clone()))
         .nest("/quotas/{user}", OpenApiRouter::new().routes(routes!(quota::route)).with_state(state.clone()))

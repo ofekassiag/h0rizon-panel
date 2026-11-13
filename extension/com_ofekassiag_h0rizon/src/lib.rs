@@ -6,6 +6,11 @@
 //! - `GET /api/client/h0rizon/minecraft/profiles/{name}`: Mojang name → UUID lookup for offline
 //!   whitelist/op adds, cached 1 h, rate-limited per user.
 //!
+//! v0.5 (marketplace, plan.md §29; migration `20261114000000_h0_market` adds `h0_settings.curseforge_api_key`):
+//! - `GET /api/client/h0rizon/market/providers`, `GET /api/client/h0rizon/market/{provider}/search`,
+//!   `GET /api/client/h0rizon/market/{provider}/projects/{project}/versions`.
+//! - `GET|PUT /api/admin/h0rizon/market/curseforge` (`{"configured": bool}` / `{"api_key": string|null}`).
+//!
 //! v0.4 (setup gate, ADR 0006; no tables): `GET /api/client/h0rizon/servers/{server}/setup` and
 //! `POST /api/client/h0rizon/servers/{server}/setup/retry` (own self-serve server only).
 //!
@@ -22,6 +27,7 @@ use shared::{
     extensions::{Extension, ExtensionRouteBuilder, background_tasks::BackgroundTaskBuilder},
 };
 
+pub mod market;
 pub mod mcstatus;
 pub mod playerhistory;
 mod routes;

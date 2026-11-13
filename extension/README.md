@@ -1,6 +1,6 @@
 # com.ofekassiag.h0rizon (Calagopus backend extension)
 
-Status: **v0.4 installed (2026-11-12 22:52, includes v0.2 and v0.3)**. v0.4 (setup gate, ADR 0006,
+Status: **v0.4 installed (2026-11-12 22:52, includes v0.2 and v0.3); v0.5 built 2026-11-13, not installed** (marketplace: Modrinth, Hangar, CurseForge; `docs/runbooks/extension-v0.5-marketplace.md`; zip `dist/com_ofekassiag_h0rizon-v0.5.c7s.zip`). v0.4 (setup gate, ADR 0006,
 `docs/runbooks/extension-v0.4-setup-gate.md`: two client routes `…/servers/{server}/setup` and `…/setup/retry`, no
 migration) includes v0.3 (player history, ADR 0008) and v0.2 (self-serve, `docs/runbooks/extension-v0.2-selfserve.md`).
 Zips in `dist/`: `-v0.1-installed` (rollback), `-v0.2`, `-v0.3` (installed), `-v0.4` = the candidate. `package.py`
@@ -26,6 +26,15 @@ Background task `h0_player_history` (once a minute, peak players per 5-minute bu
 `GET /api/client/servers/{server}/h0rizon/minecraft/players/history?start&end&points` and
 `GET|PUT /api/admin/h0rizon/player-history` (`{"enabled":bool}`). Code: `src/playerhistory.rs` (task, SQL, pure
 bucket/retention/downsample functions with tests), `src/mcstatus.rs` (the ping, shared with the status route).
+
+## What v0.5 adds (built 2026-11-13, not installed)
+`src/market.rs`: providers Modrinth, Hangar, CurseForge (key needed) behind one Modrinth-shaped result.
+`GET /api/client/h0rizon/market/providers`, `GET …/market/{provider}/search?q&kind&loaders&game_version&offset`,
+`GET …/market/{provider}/projects/{project}/versions?kind&loaders&game_version`, admin
+`GET|PUT /api/admin/h0rizon/market/curseforge` (`settings.read`/`settings.update`; key stored encrypted, never returned).
+Migration `20261114000000_h0_market` adds `h0_settings.curseforge_api_key`. Provider URLs are built server-side, 8 s
+timeout, 4 MiB cap, download-host allowlist per provider, 60 req/min per user, panel-wide caps, 5-minute cache.
+Live-response check: `H0_MARKET_FIXTURES=<dir with saved replies> cargo test -p com_ofekassiag_h0rizon -- --ignored live_fixtures`.
 
 ## Verify (owner, on this host)
 ```bash

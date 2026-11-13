@@ -194,6 +194,11 @@ installed zip is byte-identical to `extension/dist/` and was built from the curr
 sha256 of both zips and a file-by-file compare of the zip's `.rs` files with `src/`]. It has no database tables, no
 migrations and no UI of its own (the `frontend/` part exists only because Calagopus requires one).
 
+> **Later versions:** v0.4 is installed (2026-11-12, includes v0.2 self-serve and v0.3 player history). **v0.5**
+> (marketplace providers, built 2026-11-13, not installed) adds server-side search for Modrinth, Hangar and CurseForge
+> (`src/market.rs`); the SPA still installs through core `files/pull` + `files/fingerprint`. See
+> [extension/README.md](../extension/README.md) and [runbooks/extension-v0.5-marketplace.md](runbooks/extension-v0.5-marketplace.md).
+
 ### What v0.1 does (installed)
 Two read-only routes, both for Minecraft. Core Calagopus can't do either.
 

@@ -46,6 +46,7 @@ Every item has a step-by-step runbook with a backup and a rollback. These need y
 | — | Try Instances: import the egg `deploy/eggs/h0rizon-minecraft/egg-h0rizon-minecraft.json` in the classic admin (Nests → Eggs → Import) and make a **new** test server with it | Instances only appear on servers using that egg | [deploy/eggs/README.md](../deploy/eggs/README.md) |
 | 15 | Switch on self-serve servers when you want it (extension v0.2 is installed since 2026-11-12, bundled in v0.3; it stays off until an admin enables it and gives users a quota: Account menu → Self-serve servers) | Lets people you choose create their own servers | [extension-v0.2-selfserve.md](runbooks/extension-v0.2-selfserve.md) |
 | 16 | Check the players chart once a server has been running 5+ minutes (extension v0.3 installed 2026-11-12; the game container was stopped at install time, so nothing is recorded yet) | Confirms player history works on the real node | [extension-v0.3-player-history.md](runbooks/extension-v0.3-player-history.md) |
+| 17 | Say whether to install extension v0.5 (marketplace: Hangar and, with a key, CurseForge next to Modrinth). Built and tested 2026-11-13; the panel restarts once; then deploy the SPA | More plugins to choose from, all checked against the provider's checksum | [extension-v0.5-marketplace.md](runbooks/extension-v0.5-marketplace.md) |
 | 10 | Add a database host | The Databases page stays empty until one exists | classic admin |
 | 5 | Private network between servers | Only needed for proxy setups (Velocity/Bungee) | SOURCE_OF_TRUTH #5 |
 

@@ -12,6 +12,16 @@ import { useServer } from '@/lib/api/queries';
 import type { ApiServer } from '@/lib/api/types';
 import { bytes } from '@/lib/format';
 import {
+  getProviders,
+  HANGAR_PLATFORMS,
+  installableFrom,
+  type ProviderId,
+  pageUrl,
+  pickInstallable,
+  providerVersions,
+  searchProvider,
+} from '@/lib/market';
+import {
   type Hit,
   installable,
   KINDS,
@@ -181,22 +191,44 @@ function Addons({
     return () => clearTimeout(t);
   }, [q]);
 
+  // extension v0.5 providers; null = older extension (or none): Modrinth straight from the browser, as before
+  const providers = useQuery({
+    queryKey: ['h0rizon', 'market', 'providers'],
+    queryFn: ({ signal }) => getProviders(signal).catch(() => null),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const market = providers.data ?? null;
+  const usable = (market ?? []).filter((p) => p.enabled);
+  const [providerPick, setProvider] = useState<ProviderId>('modrinth');
+  const provider = usable.find((p) => p.id === providerPick) ?? usable[0] ?? null;
+  const providerName = provider?.name ?? 'Modrinth';
+  const kindsHere = provider?.kinds ?? (Object.keys(KINDS) as Kind[]);
+  const k: Kind = kindsHere.includes(kind) ? kind : (kindsHere[0] ?? 'plugin');
+  const [platform, setPlatform] = useState<string>(/velocity/i.test(software ?? '') ? 'velocity' : 'paper');
+  const loaders = provider?.id === 'hangar' ? [platform] : k === 'plugin' ? KINDS.plugin.loaders : [loader];
+
   const reach = useQuery({
     queryKey: ['modrinth', 'reachable'],
     queryFn: ({ signal }) => modrinthReachable(signal),
     staleTime: 60_000,
+    enabled: providers.isSuccess && market === null,
   });
-  const loaders = kind === 'plugin' ? KINDS.plugin.loaders : [loader];
-  const folder = at(root, KINDS[kind].folder);
-  const url = searchUrl(debounced, kind, loaders, gameVersion);
+  const ready = provider ? true : market === null && reach.data === true;
+  const folder = at(root, KINDS[k].folder);
+  const url = searchUrl(debounced, k, loaders, gameVersion);
   const paged = useInfiniteQuery({
-    queryKey: ['modrinth', 'search', url],
+    queryKey: provider
+      ? ['h0rizon', 'market', provider.id, debounced, k, loaders, gameVersion]
+      : ['modrinth', 'search', url],
     initialPageParam: 0,
     queryFn: ({ signal, pageParam }) =>
-      searchModrinth(searchUrl(debounced, kind, loaders, gameVersion, pageParam), signal),
+      provider
+        ? searchProvider(provider.id, debounced, k, loaders, gameVersion, pageParam, signal)
+        : searchModrinth(searchUrl(debounced, k, loaders, gameVersion, pageParam), signal),
     getNextPageParam: (last) =>
       last.offset + last.hits.length < last.total_hits ? last.offset + last.hits.length : undefined,
-    enabled: reach.data === true,
+    enabled: ready,
     staleTime: 60_000,
   });
   const results = {
@@ -208,12 +240,19 @@ function Addons({
   const install = async (h: Hit) => {
     setBusy(h.project_id);
     try {
-      const vs = await projectVersions(versionsUrl(h.project_id, loaders, gameVersion));
-      const v = pickVersion(vs);
+      const vs = provider
+        ? await providerVersions(provider.id, h.project_id, k, loaders, gameVersion)
+        : await projectVersions(versionsUrl(h.project_id, loaders, gameVersion));
+      const v = provider ? pickInstallable(vs) : pickVersion(vs);
       if (!v) return void toastError(`No ${h.title} version matches ${gameVersion || 'these loaders'}.`);
-      const pick = installable(v);
+      const pick = provider ? installableFrom(provider.id, v, providerName) : installable(v);
       if ('error' in pick) return void toastError(pick.error);
-      const deps = await projectTitles(requiredDeps(v)).catch(() => []);
+      const required = (v.dependencies ?? []).filter((d) => d.dependency_type === 'required');
+      const deps: { title: string }[] =
+        !provider || provider.id === 'modrinth'
+          ? await projectTitles(requiredDeps(v)).catch(() => [])
+          : required.map((d) => ({ title: d.name || `project ${d.project_id ?? '?'}` }));
+      const algo = pick.file.hashes.sha512 ? 'SHA-512' : pick.file.hashes.sha256 ? 'SHA-256' : 'SHA-1';
       const ok = await confirmDialog({
         title: `Install ${h.title}?`,
         message: (
@@ -233,8 +272,8 @@ function Addons({
                 <br />
               </>
             ) : null}
-            The server downloads it from Modrinth and the file is checked against Modrinth's SHA-512 checksum.
-            Restart the server to load it.
+            The server downloads it from {providerName} and the file is checked against {providerName}'s{' '}
+            {algo} checksum. Restart the server to load it.
           </span>
         ),
         confirmLabel: 'Install',
@@ -243,6 +282,7 @@ function Addons({
       toast(`Downloading ${pick.file.filename}…`);
       const r = await installFile(server.uuid, folder, pick.file, undefined, {
         canDelete: can(server, 'files.delete'),
+        providerName,
       });
       setInstalls((n) => n + 1);
       if (r.ok) toast(`${h.title} installed and verified. Restart the server to load it.`);
@@ -261,18 +301,18 @@ function Addons({
           <div>
             <h2>Add-ons</h2>
             <p className="mute">
-              Plugins and mods from Modrinth, downloaded by the server itself and checked against Modrinth's
-              checksum.
+              Plugins and mods from {usable.length > 1 ? usable.map((p) => p.name).join(', ') : providerName},
+              downloaded by the server itself and checked against the provider's checksum.
             </p>
           </div>
         </div>
       )}
       <Installed server={server} folder={folder} refreshKey={installs} />
-      {reach.isPending ? (
+      {providers.isPending || (market === null && reach.isPending) ? (
         <Loading>
           <Skeleton h={120} r={14} />
         </Loading>
-      ) : !reach.data ? (
+      ) : !ready ? (
         <div className="card ck2 wn" role="status">
           <Icon name="bulb" />
           <span>
@@ -284,20 +324,43 @@ function Addons({
       ) : (
         <>
           <div className="hdr" style={{ flexWrap: 'wrap' }}>
+            {usable.length > 1 ? (
+              <div className="seg" role="group" aria-label="Source">
+                {usable.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={provider?.id === p.id ? 'on' : undefined}
+                    aria-pressed={provider?.id === p.id}
+                    onClick={() => setProvider(p.id)}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <div className="seg" role="group" aria-label="Type">
-              {(Object.keys(KINDS) as Kind[]).map((k) => (
+              {kindsHere.map((x) => (
                 <button
-                  key={k}
+                  key={x}
                   type="button"
-                  className={kind === k ? 'on' : undefined}
-                  aria-pressed={kind === k}
-                  onClick={() => setKind(k)}
+                  className={k === x ? 'on' : undefined}
+                  aria-pressed={k === x}
+                  onClick={() => setKind(x)}
                 >
-                  {KINDS[k].label}
+                  {KINDS[x].label}
                 </button>
               ))}
             </div>
-            {kind === 'mod' ? (
+            {provider?.id === 'hangar' ? (
+              <Select
+                aria-label="Platform"
+                value={platform}
+                onChange={setPlatform}
+                options={HANGAR_PLATFORMS.map((x) => ({ value: x.value, label: x.label }))}
+              />
+            ) : null}
+            {k === 'mod' ? (
               <Select
                 aria-label="Mod loader"
                 value={loader}
@@ -316,8 +379,8 @@ function Addons({
             <label className="spill grow">
               <Icon name="search" size={14} />
               <input
-                aria-label="Search Modrinth"
-                placeholder={`Search ${KINDS[kind].label.toLowerCase()}`}
+                aria-label={`Search ${providerName}`}
+                placeholder={`Search ${KINDS[k].label.toLowerCase()}`}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
               />
@@ -328,9 +391,9 @@ function Addons({
               <Skeleton h={200} r={14} />
             </Loading>
           ) : results.error ? (
-            <p className="bad">Modrinth search failed. Try again in a moment.</p>
+            <p className="bad">{providerName} search failed. Try again in a moment.</p>
           ) : !results.data?.hits.length ? (
-            <EmptyState>No {KINDS[kind].label.toLowerCase()} found.</EmptyState>
+            <EmptyState>No {KINDS[k].label.toLowerCase()} found.</EmptyState>
           ) : (
             <div className="lst">
               {results.data.hits.map((h) => (
@@ -356,11 +419,7 @@ function Addons({
                   )}
                   <div className="grow" style={{ minWidth: 0 }}>
                     <b>
-                      <a
-                        href={`https://modrinth.com/${kind}/${encodeURIComponent(h.slug)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
+                      <a href={pageUrl(h, k)} target="_blank" rel="noopener noreferrer">
                         {h.title}
                       </a>
                     </b>
@@ -399,8 +458,8 @@ function Addons({
           )}
           <p className="cap">
             Installs go to <span className="mono">{folder}</span>. Manage or remove them in{' '}
-            <Link to={`/servers/${server.uuid}/files${folder}`}>Files</Link>. Modrinth content is published by
-            its authors; only install what you trust.
+            <Link to={`/servers/${server.uuid}/files${folder}`}>Files</Link>. {providerName} content is
+            published by its authors; only install what you trust.
           </p>
         </>
       )}

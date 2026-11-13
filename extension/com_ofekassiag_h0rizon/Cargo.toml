@@ -1,8 +1,8 @@
 [package]
 name = "com_ofekassiag_h0rizon"
-description = "H0rizon Panel backend: Minecraft status, player history, player lookups, self-serve server creation with quotas, first-run setup retry."
+description = "H0rizon Panel backend: Minecraft status, player history, player lookups, self-serve server creation with quotas, first-run setup retry, marketplace search (Modrinth, Hangar, CurseForge)."
 authors = ["ofekassiag"]
-version = "0.4.0"
+version = "0.5.0"
 edition = { workspace = true }
 
 [dependencies]

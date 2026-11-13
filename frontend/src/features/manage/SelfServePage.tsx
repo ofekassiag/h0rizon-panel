@@ -17,6 +17,7 @@ import {
 } from '@/lib/api/h0rizon';
 import { useAccount } from '@/lib/api/queries';
 import { mib } from '@/lib/format';
+import { getCurseForgeStatus, putCurseForgeKey } from '@/lib/market';
 import { toast, toastError } from '@/stores/toast';
 
 /**
@@ -85,6 +86,7 @@ export function SelfServePage() {
         <>
           <ConfigForm initial={config.data} />
           <Quotas />
+          <CurseForgeKey />
         </>
       )}
     </>
@@ -358,6 +360,63 @@ function Quotas() {
       ) : search.trim().length >= 2 && users.data ? (
         <p className="mute">No users match.</p>
       ) : null}
+    </section>
+  );
+}
+
+/** Marketplace: the CurseForge API key (extension v0.5). Hidden when the extension is older (route 404). */
+function CurseForgeKey() {
+  const qc = useQueryClient();
+  const key = ['h0rizon', 'market', 'curseforge'];
+  const status = useQuery({ queryKey: key, queryFn: getCurseForgeStatus, retry: false });
+  const save = useMutation({
+    mutationFn: (k: string | null) => putCurseForgeKey(k),
+    onSuccess: (r) => toast(r.configured ? 'CurseForge key saved' : 'CurseForge key removed'),
+    onError: (e) => toastError((e as Error).message || 'Saving failed'),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: key });
+      void qc.invalidateQueries({ queryKey: ['h0rizon', 'market', 'providers'] });
+    },
+  });
+  if (status.isPending || status.data === null) return null;
+  if (status.error) return <ErrorState error={status.error} onRetry={() => status.refetch()} />;
+  const set = async () => {
+    const v = await promptDialog({
+      title: 'CurseForge API key',
+      message: 'From console.curseforge.com. It is stored encrypted and never shown again.',
+      confirmLabel: 'Save',
+      input: {
+        label: 'API key',
+        validate: (v) =>
+          /^[\x21-\x7e]{16,200}$/.test(v.trim()) ? null : "That doesn't look like a CurseForge API key.",
+      },
+    });
+    if (v?.trim()) save.mutate(v.trim());
+  };
+  const remove = async () => {
+    if (await confirmDialog({ title: 'Remove the CurseForge key?', confirmLabel: 'Remove', danger: true }))
+      save.mutate(null);
+  };
+  return (
+    <section className="card" aria-label="Marketplace">
+      <h3 style={{ marginTop: 0 }}>Marketplace: CurseForge</h3>
+      <p className="mute" style={{ marginTop: 0 }}>
+        Modrinth and Hangar work without a key. CurseForge needs an API key from its developer console; files
+        whose authors don&apos;t allow outside downloads are never offered.
+      </p>
+      <div className="lr">
+        <span className="grow">
+          {status.data.configured ? 'A key is stored.' : 'No key: CurseForge is off.'}
+        </span>
+        <button type="button" className="pbtn wh" disabled={save.isPending} onClick={() => void set()}>
+          {status.data.configured ? 'Replace key' : 'Add key'}
+        </button>
+        {status.data.configured ? (
+          <button type="button" className="pbtn dng" disabled={save.isPending} onClick={() => void remove()}>
+            Remove
+          </button>
+        ) : null}
+      </div>
     </section>
   );
 }
