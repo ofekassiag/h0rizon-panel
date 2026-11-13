@@ -717,4 +717,5 @@ disabled.
 - [x] Owner approval of the plan and D-M1…D-M6 (2026-11-13); uploads (D-M6) stay deferred
 - [x] Phase 1–2 built (ext v0.6 zip + SPA; also §13 #5 fix-it helper, #6 alternatives, #17 flags admin + item banner, instance-page choice)
 - [ ] Install v0.6 + deploy SPA (owner)
-- [ ] Phase 3 … Phase 7 (see tracker)
+- [x] SPA for Phases 3–7 built against the v0.7 contract and docs/marketplace-api-presets-community.md (2026-11-13)
+- [ ] Extension v0.7 (engine), v0.8 (presets), v0.9 (community); then install + deploy (owner)

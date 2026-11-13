@@ -5,6 +5,28 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-13
 
+### Built, not deployed: Marketplace v2 SPA for Phases 3–7 (waits for extension v0.7–v0.9)
+- Engine UI (v0.7 contract in MARKETPLACE_PLAN.md §5): **plan review** dialog (adds/replaces/removes, steps,
+  restore point, warnings; destructive plans need "I understand" + the typed instance name; blocked plans can't
+  start; "wait for the next restart" option), global **job tray** (polls, resumes after reload, cancel, roll back),
+  item installs go through the engine when the server has it (worlds: "new folder" or "replace, backup first").
+- Server **Content** tab (replaces Add-ons when the engine exists; falls back otherwise): installed items with
+  updates, pins, update channel, remove, "Scan files" (adopts known files), "Check for problems" (log diagnosis with
+  "Roll back the last install"), security-flag banners, links to compatible content, applied preset with drift and
+  update, Save as preset.
+- **My library** (`/market/library`): installed by server/instance, updates, history.
+- **Presets** (v0.8 contract `docs/marketplace-api-presets-community.md`): catalog (presets + starter bundles,
+  health score, verified build), preset page (contents, requirements, typical use, versions), install as **Create new
+  instance** (server, name, version, optional components, test-boot) or **Replace current instance** (software check
+  with "create a new instance instead", optional world replace) with a diff before the plan review; remix;
+  **publish area** (save an instance as a preset with secret warnings, listing, visibility, submit, new versions);
+  compare two presets.
+- **Community** (v0.9 contract): reviews and ratings on items and presets, reports, publisher pages, collections
+  (with "install all that fit"), admin **Marketplace moderation** (queue, featured editor, security flags editor).
+- Dashboard **What's new** card; file editor shows how published presets configure the same plugin file.
+- Checks: 588 frontend tests; real-browser check of preset, publish, library and compare pages (both themes, 1440/390
+  px): 0 serious axe issues, no console errors, no horizontal scroll.
+
 ### Built, not installed or deployed: Marketplace v2 Phase 1–2 (MARKETPLACE_PLAN.md, owner-approved "implement it all")
 - Plan: `MARKETPLACE_PLAN.md` (architecture, data model, API, install engine, presets, library, creators, the 17 extra
   features in §13, instance page "blank or preset").
