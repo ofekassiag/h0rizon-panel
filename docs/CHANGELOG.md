@@ -8,6 +8,7 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 ### Hardening (plan.md §40 #10, #11)
 - `deploy/deploy-frontend.sh` refuses to publish a bundle with secret-shaped strings (Calagopus API keys, private keys, connection strings, `APP_ENCRYPTION_KEY`/`DATABASE_URL` assignments). Checked: current build clean, a planted key is caught.
 - Frontend rollback tested live: `rollback-frontend.sh` to 20261112-221540 and back to 20261112-225257, both served by Caddy. Extension rollback (restarts the panel) not exercised.
+- Add-ons with the v0.5 sources checked in a real browser before deploying (`tools/visual/local.mjs`): both themes, desktop and phone, 0 serious axe issues, no console errors. The intro now reads "Modrinth and Hangar".
 
 ## 2026-11-13
 
