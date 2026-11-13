@@ -240,6 +240,14 @@ export const routes: RouteObject[] = [
         errorElement: <RouteError />,
       },
       {
+        path: 'manage/market',
+        lazy: lazy(
+          () => import('@/features/manage/MarketModerationPage'),
+          (m) => m.MarketModerationPage,
+        ),
+        errorElement: <RouteError />,
+      },
+      {
         path: 'market',
         errorElement: <RouteError />,
         children: [
@@ -248,6 +256,55 @@ export const routes: RouteObject[] = [
             lazy: lazy(
               () => import('@/features/market/MarketHome'),
               (m) => m.MarketHome,
+            ),
+          },
+          {
+            path: 'presets/compare',
+            lazy: lazy(
+              () => import('@/features/market/community/Pages'),
+              (m) => m.ComparePage,
+            ),
+          },
+          {
+            path: 'presets/:slug',
+            lazy: lazy(
+              () => import('@/features/market/presets/PresetPage'),
+              (m) => m.PresetPage,
+            ),
+          },
+          {
+            path: 'publish',
+            lazy: lazy(
+              () => import('@/features/market/presets/PublishPage'),
+              (m) => m.PublishPage,
+            ),
+          },
+          {
+            path: 'publishers/:uuid',
+            lazy: lazy(
+              () => import('@/features/market/community/Pages'),
+              (m) => m.PublisherPage,
+            ),
+          },
+          {
+            path: 'collections',
+            lazy: lazy(
+              () => import('@/features/market/community/Pages'),
+              (m) => m.CollectionsPage,
+            ),
+          },
+          {
+            path: 'collections/:cid',
+            lazy: lazy(
+              () => import('@/features/market/community/Pages'),
+              (m) => m.CollectionPage,
+            ),
+          },
+          {
+            path: 'library',
+            lazy: lazy(
+              () => import('@/features/market/LibraryPage'),
+              (m) => m.LibraryPage,
             ),
           },
           {

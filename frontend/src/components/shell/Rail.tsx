@@ -83,6 +83,12 @@ export function AccountMenu({ placement = 'right-end' }: { placement?: 'right-en
               },
               {
                 type: 'item' as const,
+                label: 'Marketplace moderation',
+                icon: 'store' as const,
+                onSelect: () => nav('/manage/market'),
+              },
+              {
+                type: 'item' as const,
                 label: 'Admin area',
                 icon: 'shield' as const,
                 onSelect: () => window.open('https://old.ofekassiag.com/admin', '_blank', 'noopener'),

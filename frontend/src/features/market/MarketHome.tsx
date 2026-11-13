@@ -120,6 +120,15 @@ export function MarketHome() {
       </div>
       <div className="hdr">
         <MarketSearch category={category} />
+        <Link to="/market/library" className="pbtn ol">
+          <Icon name="lib" size={14} /> My library
+        </Link>
+        <Link to="/market/c/preset" className="pbtn ol">
+          Server presets
+        </Link>
+        <Link to="/market/collections" className="pbtn ol">
+          Collections
+        </Link>
       </div>
       <CategoryNav categories={list} current={null} />
       <p className="cap">

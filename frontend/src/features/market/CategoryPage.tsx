@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
-import { Navigate, useParams, useSearchParams } from 'react-router';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router';
 import { Icon } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
@@ -17,6 +17,7 @@ import {
 import { hitCompat, loadersFor, softwareName } from './compat';
 import { CardGrid, ListingCard, PROVIDER_NAME, setParam } from './components';
 import { CategoryNav, categoriesQuery } from './MarketHome';
+import { PresetsBrowse } from './presets/PresetCards';
 import { TargetPicker, useSelectedTarget, useTargets } from './targets';
 
 const MOD_LOADERS = ['fabric', 'quilt', 'forge', 'neoforge'];
@@ -100,6 +101,28 @@ export function CategoryPage() {
       </Loading>
     );
   if (!cat) return <Navigate to="/market" replace />;
+  if (cat.id === 'preset') {
+    // presets have their own catalog (extension v0.8); `create=1` comes from Instances → New instance → From a preset
+    const pass = new URLSearchParams();
+    if (params.get('server')) pass.set('server', params.get('server') as string);
+    if (params.get('create')) pass.set('mode', 'create');
+    return (
+      <div className="mk">
+        <div className="hdr">
+          <div>
+            <h2>{cat.label}</h2>
+            <p className="mute">{cat.description}</p>
+          </div>
+          <Link to="/market/publish" className="pbtn ol">
+            Share your preset
+          </Link>
+          <TargetPicker targets={targets} value={target} onChange={setTarget} />
+        </div>
+        <CategoryNav categories={list} current={cat.id} />
+        <PresetsBrowse target={target} extra={pass.toString() || undefined} />
+      </div>
+    );
+  }
   const set = (k: string, v: string | null) => setParams(setParam(k, v), { replace: true });
   const hits = results.data?.pages.flatMap((p) => p.hits) ?? [];
   const blocked = onlyCompat && target && targetLoaders !== null && targetLoaders.length === 0;

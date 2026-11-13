@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { Icon } from '@/components/ui/Icon';
 import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
@@ -63,7 +63,14 @@ const tkey = (t: EngineTarget) => t.instance ?? '';
 function Content({ server, targets }: { server: ApiServer; targets: EngineTarget[] }) {
   const id = server.uuid;
   const qc = useQueryClient();
-  const [sel, setSel] = useState(() => tkey(targets.find((t) => t.active) ?? (targets[0] as EngineTarget)));
+  const [params] = useSearchParams();
+  const [sel, setSel] = useState(() =>
+    tkey(
+      targets.find((t) => t.instance === params.get('instance')) ??
+        targets.find((t) => t.active) ??
+        (targets[0] as EngineTarget),
+    ),
+  );
   const target = targets.find((t) => tkey(t) === sel) ?? (targets[0] as EngineTarget);
   const slug = target.instance;
   const key = ['server', id, 'market', 'installed', slug ?? ''];

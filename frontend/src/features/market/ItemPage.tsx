@@ -26,6 +26,8 @@ import { getTargets, planInstall } from '@/lib/marketEngine';
 import { can } from '@/lib/permissions';
 import { ago } from '@/lib/time';
 import { toast, toastError } from '@/stores/toast';
+import { AddToCollection } from './community/AddToCollection';
+import { ReportButton, Reviews } from './community/Reviews';
 import { checkCompat, type Fix, softwareName, type TargetProfile } from './compat';
 import { CardGrid, CompatBadge, ListingCard, ListingIcon, PROVIDER_NAME } from './components';
 import { reviewPlan } from './engineUi';
@@ -34,7 +36,7 @@ import { destination, installVersion, STRATEGY } from './installItem';
 import { SafeMarkdown } from './SafeMarkdown';
 import { TargetPicker, targetKey, useSelectedTarget, useTargets } from './targets';
 
-type Tab = 'overview' | 'gallery' | 'versions' | 'dependencies' | 'alternatives';
+type Tab = 'overview' | 'gallery' | 'versions' | 'dependencies' | 'alternatives' | 'reviews';
 
 const guessCategory = (d: ListingDetail | null | undefined, hint: string | null): CategoryId => {
   if (isCategory(hint ?? undefined)) return hint as CategoryId;
@@ -107,6 +109,7 @@ export function ItemPage() {
     { id: 'versions', label: 'Versions', n: vs.length || undefined },
     { id: 'dependencies', label: 'Dependencies' },
     { id: 'alternatives', label: 'Alternatives' },
+    { id: 'reviews', label: 'Reviews' },
   ];
   const flagged = (flags.data ?? []).filter((f) => !f.version_id);
 
@@ -183,8 +186,10 @@ export function ItemPage() {
               <VersionList versions={versions} />
             ) : tab === 'dependencies' ? (
               <Dependencies provider={provider} versions={vs} />
-            ) : (
+            ) : tab === 'alternatives' ? (
               <Alternatives provider={provider} detail={d} category={category} />
+            ) : (
+              <Reviews provider={provider} id={d.project_id} />
             )}
           </div>
         </div>
@@ -197,6 +202,10 @@ export function ItemPage() {
             blocked={flagged.some((f) => f.level === 'malicious')}
           />
           <Facts detail={d} category={category} />
+          <div className="hdr">
+            <AddToCollection provider={provider} id={d.project_id} category={category} />
+            <ReportButton kind="listing" target={`${provider}:${d.project_id}`} />
+          </div>
         </aside>
       </div>
     </div>

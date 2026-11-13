@@ -3488,7 +3488,9 @@ a.fn:focus-visible {
     flex-direction: column;
     gap: 4px;
     background: var(--pop);
-    box-shadow: var(--shadow), inset 0 0 0 1px var(--line);
+    box-shadow:
+      var(--shadow),
+      inset 0 0 0 1px var(--line);
   }
   .mk-job-top {
     display: flex;
@@ -3563,5 +3565,151 @@ a.fn:focus-visible {
   }
   .mk-radio .mk-check {
     align-items: flex-start;
+  }
+}
+@layer components {
+  .mk-cover {
+    width: 100%;
+    aspect-ratio: 16 / 7;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+  .mk-diff {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mk-diff h4,
+  .mk-form > label,
+  .mk-form > span {
+    margin: 0;
+    font-size: 13px;
+    color: var(--mute);
+    font-weight: 600;
+  }
+  .mk-form {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+  .mk-form .inp {
+    width: 100%;
+    text-align: left;
+  }
+  .mk-form textarea.inp {
+    resize: vertical;
+    font: inherit;
+  }
+  .mk-preset-install {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .mk-preset-install .lr .inp,
+  .mk-preset-install .lr button[role="combobox"] {
+    width: 240px;
+    max-width: 100%;
+  }
+  .mk-compare {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .mk-compare th,
+  .mk-compare td {
+    text-align: left;
+    padding: 6px 10px;
+    box-shadow: inset 0 -1px var(--w1);
+    vertical-align: top;
+  }
+  .mk-compare th[scope="row"] {
+    font-weight: 600;
+    color: var(--mute);
+  }
+  .mk-diffcell td {
+    background: var(--w2);
+  }
+  .mk-stars {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    gap: 2px;
+    align-items: center;
+  }
+  .mk-stars legend {
+    margin-bottom: 4px;
+  }
+  .mk-stars label {
+    cursor: pointer;
+    font-size: 22px;
+    line-height: 26px;
+    color: var(--w3);
+  }
+  .mk-stars label .on {
+    color: var(--warn);
+  }
+  .mk-stars label:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .mk-rating {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+  }
+  .mk-big {
+    display: block;
+    font-size: 32px;
+    line-height: 38px;
+    font-weight: 600;
+  }
+  .mk-dist {
+    display: grid;
+    grid-template-columns: 28px 1fr 28px;
+    gap: 8px;
+    align-items: center;
+    font-size: 12.5px;
+  }
+  .mk-dist .bar {
+    margin: 0;
+  }
+  .mk-review-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mk-review-form textarea {
+    width: 100%;
+    text-align: left;
+    font: inherit;
+  }
+  .mk-review-body {
+    margin-top: 4px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .mk-pre {
+    max-height: 260px;
+    overflow: auto;
+    background: var(--w1);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font: 12px / 18px var(--font-mono);
+    white-space: pre-wrap;
+  }
+  .mk-facts-dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 12px;
+    margin: 0;
+  }
+  .mk-facts-dl > div {
+    display: contents;
+  }
+  .mk-facts-dl dd {
+    margin: 0;
   }
 }

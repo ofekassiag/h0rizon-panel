@@ -62,6 +62,7 @@ function useTitle(): [string, string | null] {
   if (loc.pathname === '/me') return ['Account', null];
   if (loc.pathname.startsWith('/market')) return ['Marketplace', null];
   if (loc.pathname.startsWith('/manage/selfserve')) return ['Self-serve servers', null];
+  if (loc.pathname.startsWith('/manage/market')) return ['Marketplace moderation', null];
   return ['Dashboard', null];
 }
 
