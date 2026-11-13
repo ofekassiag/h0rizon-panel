@@ -1,24 +1,15 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router';
-import { Icon } from '@/components/ui/Icon';
+import { useMemo, useState } from 'react';
+import { Navigate, useParams, useSearchParams } from 'react-router';
 import { Select } from '@/components/ui/Select';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
 import { getProviders, HANGAR_PLATFORMS, type ProviderId } from '@/lib/market';
-import {
-  CATEGORY_FALLBACK,
-  isCategory,
-  isProvider,
-  SORTS,
-  type SortId,
-  searchCatalog,
-} from '@/lib/marketCatalog';
+import { isCategory, isProvider, SORTS, type SortId, searchCatalog } from '@/lib/marketCatalog';
 import { hitCompat, loadersFor, softwareName } from './compat';
 import { CardGrid, ListingCard, PROVIDER_NAME, setParam } from './components';
-import { CategoryNav, categoriesQuery } from './MarketHome';
+import { categoriesQuery, useMarketShell } from './MarketLayout';
 import { PresetsBrowse } from './presets/PresetCards';
-import { TargetPicker, useSelectedTarget, useTargets } from './targets';
 
 const MOD_LOADERS = ['fabric', 'quilt', 'forge', 'neoforge'];
 
@@ -37,9 +28,7 @@ export function CategoryPage() {
     staleTime: 5 * 60_000,
     retry: false,
   });
-  const { targets, pending: targetsPending } = useTargets();
-  const [target, setTarget] = useSelectedTarget(targets, params.get('server'));
-  const list = cats.data ?? CATEGORY_FALLBACK;
+  const { target, targetsPending, categories: list, q } = useMarketShell();
   const cat = list.find((c) => c.id === raw);
 
   const enabled = new Set((providersQ.data ?? []).filter((p) => p.enabled).map((p) => p.id));
@@ -50,16 +39,7 @@ export function CategoryPage() {
   const provider: ProviderId | null =
     isProvider(wanted) && providers.includes(wanted) ? wanted : (providers[0] ?? null);
   const sort = (SORTS.find((s) => s.id === params.get('sort'))?.id ?? 'relevance') as SortId;
-  const q = params.get('q') ?? '';
   const onlyCompat = params.get('all') !== '1';
-  const [text, setText] = useState(q);
-  useEffect(() => setText(q), [q]);
-  useEffect(() => {
-    const t = setTimeout(() => {
-      if (text !== q) setParams(setParam('q', text || null), { replace: true });
-    }, 350);
-    return () => clearTimeout(t);
-  }, [text, q, setParams]);
 
   const [manualVersion, setManualVersion] = useState('');
   const [manualLoader, setManualLoader] = useState('fabric');
@@ -106,37 +86,14 @@ export function CategoryPage() {
     const pass = new URLSearchParams();
     if (params.get('server')) pass.set('server', params.get('server') as string);
     if (params.get('create')) pass.set('mode', 'create');
-    return (
-      <div className="mk">
-        <div className="hdr">
-          <div>
-            <h2>{cat.label}</h2>
-            <p className="mute">{cat.description}</p>
-          </div>
-          <Link to="/market/publish" className="pbtn ol">
-            Share your preset
-          </Link>
-          <TargetPicker targets={targets} value={target} onChange={setTarget} />
-        </div>
-        <CategoryNav categories={list} current={cat.id} />
-        <PresetsBrowse target={target} extra={pass.toString() || undefined} />
-      </div>
-    );
+    return <PresetsBrowse target={target} q={q} extra={pass.toString() || undefined} />;
   }
   const set = (k: string, v: string | null) => setParams(setParam(k, v), { replace: true });
   const hits = results.data?.pages.flatMap((p) => p.hits) ?? [];
   const blocked = onlyCompat && target && targetLoaders !== null && targetLoaders.length === 0;
 
   return (
-    <div className="mk">
-      <div className="hdr">
-        <div>
-          <h2>{cat.label}</h2>
-          <p className="mute">{cat.description}</p>
-        </div>
-        <TargetPicker targets={targets} value={target} onChange={setTarget} />
-      </div>
-      <CategoryNav categories={list} current={cat.id} />
+    <>
       <div className="hdr mk-filters">
         {providers.length > 1 ? (
           <div className="seg" role="group" aria-label="Source">
@@ -153,15 +110,7 @@ export function CategoryPage() {
             ))}
           </div>
         ) : null}
-        <label className="spill grow">
-          <Icon name="search" size={14} />
-          <input
-            aria-label={`Search ${cat.label.toLowerCase()}`}
-            placeholder={`Search ${cat.label.toLowerCase()}`}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-        </label>
+        <span className="grow" />
         <Select
           aria-label="Sort"
           value={sort}
@@ -264,6 +213,6 @@ export function CategoryPage() {
           ) : null}
         </>
       )}
-    </div>
+    </>
   );
 }

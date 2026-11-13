@@ -249,6 +249,10 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'market',
+        lazy: lazy(
+          () => import('@/features/market/MarketLayout'),
+          (m) => m.MarketLayout,
+        ),
         errorElement: <RouteError />,
         children: [
           {

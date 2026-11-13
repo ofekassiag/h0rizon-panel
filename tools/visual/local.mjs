@@ -170,7 +170,7 @@ for (const theme of ['dark', 'light']) {
 // Marketplace v2 pages (extension v0.6): home, category, item (overview + gallery tab).
 for (const theme of ['dark', 'light']) {
   for (const [w, h, tag] of [[1440, 900, 'd'], [390, 844, 'm']]) {
-    for (const [name, path, tab] of [['market-home', '/market'], ['market-category', '/market/c/plugin'], ['market-item', '/market/p/modrinth/p1'], ['market-item-gallery', '/market/p/modrinth/p1', 'Gallery'], ['presets', '/market/c/preset'], ['preset', '/market/presets/preset-1'], ['preset-create', '/market/presets/preset-1?mode=create'], ['publish', '/market/publish'], ['library', '/market/library'], ['compare', '/market/presets/compare?a=preset-1&b=preset-1']]) {
+    for (const [name, path, tab] of [['market-home', '/market'], ['market-save-dialog', '/market', 'Save as preset'], ['market-mods', '/market/c/mod'], ['market-category', '/market/c/plugin'], ['market-item', '/market/p/modrinth/p1'], ['market-item-gallery', '/market/p/modrinth/p1', 'Gallery'], ['presets', '/market/c/preset'], ['preset', '/market/presets/preset-1'], ['preset-create', '/market/presets/preset-1?mode=create'], ['publish', '/market/publish'], ['library', '/market/library'], ['compare', '/market/presets/compare?a=preset-1&b=preset-1']]) {
       const ctx = await b.newContext({ viewport: { width: w, height: h } });
       await ctx.addInitScript((t) => localStorage.setItem('h0.theme', t), theme);
       const p = await ctx.newPage();

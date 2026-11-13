@@ -1,95 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Icon } from '@/components/ui/Icon';
+import { useSearchParams } from 'react-router';
 import { Loading, Skeleton } from '@/components/ui/Skeleton';
 import { EmptyState, ErrorState } from '@/components/ui/States';
-import {
-  CATEGORY_FALLBACK,
-  type Category,
-  type CategoryId,
-  getCategories,
-  getHome,
-  isCategory,
-} from '@/lib/marketCatalog';
+import { type CategoryId, getHome, isCategory } from '@/lib/marketCatalog';
 import { hitCompat } from './compat';
 import { CardGrid, ListingCard, Rail, setParam } from './components';
+import { categoriesQuery, useMarketShell } from './MarketLayout';
 import { MarketPage } from './MarketPage';
-import { TargetPicker, useSelectedTarget, useTargets } from './targets';
-
-export const categoriesQuery = {
-  queryKey: ['market', 'categories'] as const,
-  queryFn: ({ signal }: { signal?: AbortSignal }) => getCategories(signal).catch(() => null),
-  staleTime: 10 * 60_000,
-  retry: false,
-};
-
-/** Category chips, shared by home and category pages. */
-export function CategoryNav({ categories, current }: { categories: Category[]; current: CategoryId | null }) {
-  return (
-    <nav className="mk-cats" aria-label="Categories">
-      <Link
-        to="/market"
-        className={`chip${current === null ? ' on' : ''}`}
-        aria-current={current === null ? 'page' : undefined}
-      >
-        <Icon name="home" size={14} /> Home
-      </Link>
-      {categories.map((c) => (
-        <Link
-          key={c.id}
-          to={`/market/c/${c.id}`}
-          className={`chip${current === c.id ? ' on' : ''}`}
-          aria-current={current === c.id ? 'page' : undefined}
-          title={c.description}
-        >
-          {c.label}
-          {c.install === 'planned' ? <small className="mute">soon</small> : null}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-export function MarketSearch({ category }: { category: CategoryId }) {
-  const nav = useNavigate();
-  const [q, setQ] = useState('');
-  return (
-    <form
-      role="search"
-      className="spill grow mk-search"
-      onSubmit={(e) => {
-        e.preventDefault();
-        nav(`/market/c/${category}${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`);
-      }}
-    >
-      <Icon name="search" size={14} />
-      <input
-        aria-label="Search the marketplace"
-        placeholder="Search plugins, mods, packs…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
-    </form>
-  );
-}
 
 /**
- * Marketplace home (`/market`, MARKETPLACE_PLAN.md §6): search, categories, and the Featured / Trending / Popular /
- * New / Updated rails from extension v0.6. With an older extension (categories route 404) it shows the v0.5
- * add-on browser instead, so nothing breaks before the extension is updated.
+ * Marketplace home content (`/market`, MARKETPLACE_PLAN.md §6): the Featured / Trending / Popular / New / Updated
+ * rails from extension v0.6, inside the shared `MarketLayout` frame. With an older extension (categories route 404)
+ * it shows the v0.5 add-on browser instead, so nothing breaks before the extension is updated.
  */
 export function MarketHome() {
   const [params, setParams] = useSearchParams();
   const cats = useQuery(categoriesQuery);
-  const { targets } = useTargets();
-  const [target, setTarget] = useSelectedTarget(targets, params.get('server'));
-  const list = cats.data ?? CATEGORY_FALLBACK;
+  const { target, categories: list, natural } = useMarketShell();
   const raw = params.get('category') ?? undefined;
-  // rails follow the install target (MARKETPLACE_PLAN.md §7: prioritize what fits): mods for mod loaders
-  const natural: CategoryId = ['fabric', 'quilt', 'forge', 'neoforge'].includes(target?.software ?? '')
-    ? 'mod'
-    : 'plugin';
   const category: CategoryId = isCategory(raw) && list.some((c) => c.id === raw) ? raw : natural;
   const home = useQuery({
     queryKey: ['market', 'home', category],
@@ -108,29 +36,7 @@ export function MarketHome() {
   if (cats.data === null) return <MarketPage />;
 
   return (
-    <div className="mk">
-      <div className="hdr">
-        <div>
-          <h2>Marketplace</h2>
-          <p className="mute">
-            Plugins, mods and packs for your servers, checked against the provider's checksum on install.
-          </p>
-        </div>
-        <TargetPicker targets={targets} value={target} onChange={setTarget} />
-      </div>
-      <div className="hdr">
-        <MarketSearch category={category} />
-        <Link to="/market/library" className="pbtn ol">
-          <Icon name="lib" size={14} /> My library
-        </Link>
-        <Link to="/market/c/preset" className="pbtn ol">
-          Server presets
-        </Link>
-        <Link to="/market/collections" className="pbtn ol">
-          Collections
-        </Link>
-      </div>
-      <CategoryNav categories={list} current={null} />
+    <>
       <p className="cap">
         Showing {list.find((c) => c.id === category)?.label.toLowerCase() ?? category}
         {target ? ` for ${target.instanceName ?? target.serverName}` : ''}.{' '}
@@ -181,6 +87,6 @@ export function MarketHome() {
             </Rail>
           ))
       )}
-    </div>
+    </>
   );
 }

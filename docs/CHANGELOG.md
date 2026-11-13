@@ -5,6 +5,16 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-13
 
+### Built, not deployed: one marketplace frame, Save as preset dialog
+- `/market` and `/market/c/:category` share one frame (`MarketLayout`): title, "Install into", search, My library,
+  Collections, **Save as preset** and the category chips stay put; switching Home / Plugins / Mods / Presets only
+  swaps the container below. The search box is shared and types ahead; the tab pages no longer have their own
+  headers or search.
+- **Save as preset** is a dialog (Instance step, then Listing step) opened from the frame, and from
+  `/market/publish?new=1` (the instance Content tab link). Editing a preset (listing and new version) is a dialog too.
+- Design rule (owner, 2026-11-13): menu-like pick-and-do flows are dialogs, not pages.
+- Removed the "test-boot" option from the preset install form earlier; 590 frontend tests pass.
+
 ### Live 2026-11-13: extension v0.9 installed, SPA release 20261113-124324 deployed
 - Backup `h0-backup.sh` (20261113-122254) and a copy of the v0.5 zip first. Zip v0.9 installed, `web` restarted; the
   heavy image compiled in the background (about 80 s) and the four migrations (featured, engine, presets, community)

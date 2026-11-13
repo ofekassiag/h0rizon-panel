@@ -72,8 +72,15 @@ export function PresetCardView({ p, extra }: { p: PresetCard; extra?: string }) 
 }
 
 /** The preset catalog: search, kind (presets / starter bundles), sort, and "fits <target>" by software. */
-export function PresetsBrowse({ target, extra }: { target: TargetProfile | null; extra?: string }) {
-  const [q, setQ] = useState('');
+export function PresetsBrowse({
+  target,
+  q,
+  extra,
+}: {
+  target: TargetProfile | null;
+  q: string;
+  extra?: string;
+}) {
   const [kind, setKind] = useState('');
   const [sort, setSort] = useState('popular');
   const [fit, setFit] = useState(true);
@@ -115,15 +122,7 @@ export function PresetsBrowse({ target, extra }: { target: TargetProfile | null;
             </button>
           ))}
         </div>
-        <label className="spill grow">
-          <Icon name="search" size={14} />
-          <input
-            aria-label="Search presets"
-            placeholder="Search presets"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </label>
+        <span className="grow" />
         <Select
           aria-label="Sort"
           value={sort}

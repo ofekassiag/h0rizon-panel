@@ -7,6 +7,7 @@ import { DialogHost } from '@/components/ui/Dialog';
 import { CategoryPage } from './CategoryPage';
 import { ItemPage } from './ItemPage';
 import { MarketHome } from './MarketHome';
+import { MarketLayout } from './MarketLayout';
 
 const json = (s: number, b: unknown) =>
   new Response(JSON.stringify(b), { status: s, headers: { 'Content-Type': 'application/json' } });
@@ -79,6 +80,25 @@ function mockApi(o: { v06?: boolean } = {}) {
       if (p === '/api/client/servers')
         return json(200, { servers: { total: 1, per_page: 100, page: 1, data: [server] } });
       if (p === '/api/client/servers/srv') return json(200, { server });
+      if (p === '/api/client/servers/srv/h0rizon/market/presets/capture')
+        return json(200, {
+          manifest: {
+            schema: 'h0preset/1',
+            name: 'Main',
+            version: '1.0.0',
+            game: 'minecraft-java',
+            software: { id: 'paper', version: '1.21.4' },
+            properties: {},
+            components: [],
+            files: [],
+            world: null,
+          },
+          secrets: [],
+          unmatched: [],
+          skipped: [],
+        });
+      if (p === '/api/client/h0rizon/market/presets' && r.method === 'POST')
+        return json(201, { preset: { id: 'x', slug: 'main' } });
       if (!o.v06 && p.startsWith('/api/client/h0rizon/market/') && !p.endsWith('/providers'))
         return json(404, {});
       if (p.endsWith('/market/providers'))
@@ -142,16 +162,23 @@ function mockApi(o: { v06?: boolean } = {}) {
 function setup(path: string) {
   const router = createMemoryRouter(
     [
-      { path: '/market', element: <MarketHome /> },
-      { path: '/market/c/:category', element: <CategoryPage /> },
       {
-        path: '/market/p/:provider/:project',
-        element: (
-          <>
-            <ItemPage />
-            <DialogHost />
-          </>
-        ),
+        path: '/market',
+        element: <MarketLayout />,
+        children: [
+          { index: true, element: <MarketHome /> },
+          { path: 'presets/:slug', element: <p>Preset page</p> },
+          { path: 'c/:category', element: <CategoryPage /> },
+          {
+            path: 'p/:provider/:project',
+            element: (
+              <>
+                <ItemPage />
+                <DialogHost />
+              </>
+            ),
+          },
+        ],
       },
     ],
     { initialEntries: [path] },
@@ -166,6 +193,38 @@ function setup(path: string) {
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
+});
+
+describe('marketplace frame', () => {
+  it('keeps the header and search while the tab content changes', async () => {
+    mockApi({ v06: true });
+    setup('/market');
+    const search = await screen.findByRole('textbox', { name: 'Search the marketplace' });
+    expect(await screen.findByRole('heading', { name: 'Trending' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: /Mods/ }));
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: /Mods/ })).toHaveAttribute('aria-current', 'page'),
+    );
+    expect(screen.queryByRole('heading', { name: 'Trending' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Search the marketplace' })).toBe(search);
+    expect(screen.getByRole('heading', { name: 'Marketplace' })).toBeInTheDocument();
+  });
+
+  it('saves an instance as a preset from a dialog', async () => {
+    const calls = mockApi({ v06: true });
+    setup('/market');
+    await userEvent.click(await screen.findByRole('button', { name: /Save as preset/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Read the instance' }));
+    await userEvent.type(await screen.findByLabelText('One-line summary'), 'My setup');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Preset page')).toBeInTheDocument();
+    const post = calls.find((c) => c.method === 'POST' && c.path === '/api/client/h0rizon/market/presets');
+    expect(JSON.parse(post?.body ?? '{}')).toMatchObject({
+      name: 'Main',
+      summary: 'My setup',
+      visibility: 'private',
+    });
+  });
 });
 
 describe('marketplace pages', () => {
