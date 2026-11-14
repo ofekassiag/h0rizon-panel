@@ -85,9 +85,9 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 | `a4ed0a21-1109-40ff-bce3-88609a33ca0b` ("Halevi", never delete) | `ghcr.io/ptero-eggs/yolks:java_25` | 25565 | Paper/Fabric files migrated from Pelican; no `instances/` layout, not on the H0rizon egg (D-008) |
 
 ### Security posture (updated 2026-11-09, owner: "make it as secure as possible")
-- ✅ MariaDB bound to **127.0.0.1:3306** (`/etc/mysql/mariadb.conf.d/50-server.cnf`). ufw rule for 3306 removed. Remote users `ofekassiag@129.159.139.222` and `pterodactyluser@panel.ofekassiag.com` still exist but can't connect.
+- ✅ MariaDB **purged** 2026-11-14 (it held no databases, only old Pelican users). Nothing listens on 3306.
 - ✅ ufw rules for 8080, 8080/tcp and 8443/tcp removed (v4+v6). Allowed now: 22, 80, 443, 2022. Docker-published 25565 bypasses ufw by design.
-- ✅ php8.3-fpm stopped and disabled (unused Pelican leftover).
+- ✅ PHP 8.3, redis-server and ModemManager purged 2026-11-14 (unused Pelican leftovers; Calagopus uses Postgres + Valkey in Docker).
 - ✅ **Nightly backups**: `h0-backup.timer` (04:30 UTC ±15m) runs `/usr/local/sbin/h0-backup.sh` (source `deploy/backup/`). It writes:
   - `pg_dump -Fc` → `/srv/backups/calagopus/db/`
   - compose + wings + Caddy config tarball → `/srv/backups/calagopus/config/`
@@ -111,7 +111,7 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 - **Exact server permission keys**: `research/server-permissions-1.2.9.txt` (88 keys from `shared/src/permissions.rs`), enforced by `frontend/src/lib/permissionNames.test.ts`. Rotating a classic database password needs `databases.update` + `databases.read-password`; reinstall needs `settings.install` (+ `control.start` with start_on_completion).
 - **Name validation** [Verified: garde rules in backend routes @550027d]: username 3–15 `[A-Za-z0-9_]`; name_first/last 1–255 (send only when changed); classic database 3–31 `[A-Za-z0-9_]`; server group 2–31; SSH key 3–31; API key 3–31; command snippet 1–31 (command 1–1024); schedule 1–255; backup group 1–255; server rename name 1–255, description 1–1024. Admin flags in `/api/settings` `server.*` (`allow_overwriting_custom_docker_image`, `allow_acknowledging_installation_failure`, `allow_changing_trash_settings`) and limits (`max_*_count`) drive the UI.
 - **Extension facts** [Verified: docs /docs/panel/extensions/* + source @ 550027d]: package names are `<tld>.<author>.<name>`; ours `com.ofekassiag.h0rizon` / crate `com_ofekassiag_h0rizon`. Extensions live in `backend-extensions/<identifier>/` and are compiled in through the generated `internal-list` crate. Client-server routes inherit session + server-access checks and the 409 install/suspend gate. Game sockets go through the Wings query tunnel (`WingsClient::open_tunnel_tcp(server, port)`). `state.cache.cached(key, ttl, f)` and `state.cache.ratelimit(id, limit, window, client)` exist. An unknown `/api/client/*` route returns 404 even without a session.
-- **Dev environment**: `/home/ubuntu/h0rizon-dev/calagopus-panel` (shallow clone of `release-1.2.9`) and, since 2026-11-12, `/home/ubuntu/h0rizon-dev/calagopus-wings` (shallow clone of wings `release-1.2.9`, read-only reference), Rust 1.99.1 user-local in `~/.cargo`. Nothing in it is deployed. Used since 2026-11-11 (owner approval) to `cargo check`/`cargo test` the extension; the host got gcc, libc6-dev and pkg-config for it.
+- **Dev environment**: `/home/ubuntu/h0rizon-dev/calagopus-panel` (shallow clone of `release-1.2.9`) and, since 2026-11-12, `/home/ubuntu/h0rizon-dev/calagopus-wings` (shallow clone of wings `release-1.2.9`, read-only reference), Rust 1.99.1 user-local in `~/.cargo`. `target/` was deleted on 2026-11-14 to free 9.2G, so the next `cargo check` rebuilds from scratch (a few minutes). Nothing in it is deployed. Used since 2026-11-11 (owner approval) to `cargo check`/`cargo test` the extension; the host got gcc, libc6-dev and pkg-config for it.
 - **Extension installed** [Verified 2026-11-12]: `/opt/calagopus-panel/build/extensions/com_ofekassiag_h0rizon.c7s.zip` is byte-identical (sha256 `bf22e474…`) to `extension/dist/`, and its `.rs` files match `extension/com_ofekassiag_h0rizon/src/`; `GET /api/client/h0rizon/minecraft/profiles/_` answers 401 without a session. What it does: [HOW_IT_WORKS.md §6](HOW_IT_WORKS.md#6-the-h0rizon-extension).
 
 ---
@@ -156,6 +156,7 @@ Decisions not yet made are listed in [plan.md §41](../plan.md#41-risks-and-unre
 
 | 2026-11-11 | Postgres password rotated (#7) | `compose.yml.bak-20261111-193600` |
 | 2026-11-11 | certbot purged, rpcbind disabled (#9) | `/root/letsencrypt.bak-20261111`; `systemctl enable --now rpcbind` |
+| 2026-11-14 | Server cleanup (owner approved): purged mariadb-*, php8.3*, redis-server/tools, modemmanager + autoremove; deleted Docker build cache, `node:22-alpine`, 3 dangling Postgres volumes, `~/pelican`, `/var/log/pterodactyl`, `/var/www/html`, `/root/panel.tar.gz`, `/root/.bun`, `~/.cursor*`, npm caches, `h0rizon-dev/.../target`, Nov 9 Pelican migration backups in `/srv/backups` (Minecraft tarball, sqlite, settings json); journal capped at 300M (`/etc/systemd/journald.conf.d/size.conf`). Disk 52G → 24G | packages: `apt install` again; deleted files are gone |
 | 2026-11-12 | Caddy: `https://api.mclo.gs` added to `connect-src` (console log sharing; owner approved in the conversation) | `/etc/caddy/Caddyfile.bak-20261112-203109` |
 | 2026-11-11 | Caddy: `encode zstd gzip` + COOP (#14); Modrinth in `connect-src` (#12); Turnstile in `script-src`/`frame-src` (#13) | `/etc/caddy/Caddyfile.bak-20261111-193438`, `-193656`, `-201522` |
 | 2026-11-11 | Panel image → `calagopus/panel:1.2.9-heavy`, `CARGO_BUILD_JOBS=2`, `./build/*` mounts (#4) | `compose.yml.bak-20261111-194539` |
