@@ -424,3 +424,12 @@ function ShortcutsHelp({ open, onOpenChange }: { open: boolean; onOpenChange: (o
     </RichDialog>
   );
 }
+
+/** Route component for everything behind sign-in. */
+export function SignedInShell() {
+  return (
+    <RequireAccount>
+      <AppShell />
+    </RequireAccount>
+  );
+}

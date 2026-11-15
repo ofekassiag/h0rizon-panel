@@ -47,7 +47,7 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 ### Domains
 | Domain | DNS | Serves today | Target |
 |---|---|---|---|
-| panel.ofekassiag.com | → this host | **Since 2026-11-15: no web app** (v1 retired). Calagopus paths (`/api`, `/openapi.json`, `/assets`, `/avatars`, `/publicdata`, `/wings-proxy`) proxied; stock-only paths 302 → old. with path; everything else 302 → `https://old.ofekassiag.com/` [Verified 2026-11-15: curl] | the new app (REBUILD_PLAN M1) |
+| panel.ofekassiag.com | → this host | **New H0rizon app** (`/srv/h0rizon-panel/current`, since 2026-11-15 M1) + Calagopus paths proxied; stock-only paths 302 → old. [Verified 2026-11-15: curl, live browser check] | same |
 | old.ofekassiag.com | → this host | **Stock Calagopus UI** (Caddy → :8000, added 2026-11-09) | Stock Calagopus UI |
 | node.ofekassiag.com | → this host | Wings API (Caddy → 127.0.0.1:8080) | unchanged |
 | ofekassiag.com (apex) | → this host | Nothing | out of scope |
@@ -142,6 +142,7 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 | D-013 | Uploads use Wings multipart `POST <signed url>&directory=…&total_size=…`, one fresh URL per file (JWT reuse limit). The stock UI uses the resumable PATCH protocol; we may adopt it later for >1 GB files. **[v1 only, retired 2026-11-15: re-decide for the new app; the design system artifact (D-022) decides the UI]** | 2026-11-09 | n/a |
 | D-009 | TypeScript pinned to **5.9** (TS 7 has no JS API; openapi-typescript needs it). API types generated through a gen-api script (v1: `frontend/scripts/gen-api.mjs`; the new app ports it), which replaces 10 dangling `$ref`s in the Calagopus 1.2.9 spec with `unknown`. | 2026-11-09 | n/a |
 | D-024 | **v1 retired immediately** (owner, 2026-11-15, "retiring effective NOW"): the v1 SPA left panel. (Caddy: everything except Calagopus paths redirects to `https://old.ofekassiag.com/`, backup `/etc/caddy/Caddyfile.bak-20261115-202405`); its code, docs and plans moved to `/home/ubuntu/h0rizon-v1/` (git clone with history, no remote). The new app may copy proven logic and tests from it (owner: "copy proven logic, new UI"). | 2026-11-15 | n/a |
+| D-025 | **New app live at M1** (owner, 2026-11-15, "Yes, at M1"): panel. serves the new app from milestone M1; pages not built yet hand off to the classic panel on old. | 2026-11-15 | n/a |
 | D-006 | First-run setup gate is **backend-enforced by core's own install lock** (`status` installing/install_failed → 409 on every client server route) [Verified: source 1.2.9]; **no suspension** (revised 2026-11-12). Extension v0.4 adds the setup-state and retry routes for self-serve servers only; the SPA shows a setup screen. Installed and deployed 2026-11-12. | 2026-11-09, revised 2026-11-12 | [0006](decisions/0006-setup-gate.md) |
 
 Decisions not yet made are listed in [REBUILD_PLAN.md §9](../REBUILD_PLAN.md#9-open-questions).
@@ -151,6 +152,7 @@ Decisions not yet made are listed in [REBUILD_PLAN.md §9](../REBUILD_PLAN.md#9-
 ## 3a. Infrastructure change log
 | Date | Change | Rollback |
 |---|---|---|
+| 2026-11-15 | Caddy (owner approved "Yes, at M1"): panel. static-site block back (same CSP as v1), serving the new app | `sudo cp /etc/caddy/Caddyfile.bak-20261115-211353 /etc/caddy/Caddyfile && sudo systemctl reload caddy` (back to the redirect) |
 | 2026-11-15 | Caddy (owner approved, D-024): panel. SPA `handle` replaced by `redir https://old.ofekassiag.com/ 302`; Calagopus paths unchanged | `sudo cp /etc/caddy/Caddyfile.bak-20261115-202405 /etc/caddy/Caddyfile && sudo systemctl reload caddy` |
 | 2026-11-09 | MariaDB bind 0.0.0.0 → 127.0.0.1 | restore `50-server.cnf` from `/srv/backups/config-20261109-171558/`, then restart mariadb |
 | 2026-11-09 | ufw: deleted allow 3306, 8080, 8080/tcp, 8443/tcp | `ufw allow <port>` |

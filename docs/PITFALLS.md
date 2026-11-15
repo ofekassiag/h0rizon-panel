@@ -12,6 +12,15 @@
   pulled the whole gallery into the entry chunk (151 KB → 119 KB gzip).
 - **The host has no system fonts** (removed in the 2026-11-14 cleanup): headless Chromium crashes ("Page crashed").
   `tools/visual/setup.sh` unpacks DejaVu and fontconfig into `.cache` and `run.sh` sets `FONTCONFIG_FILE`.
+- **Sign-in redirects must never wrap `/login`.** While `<Navigate to="/login?next=…">` is in flight the guard can
+  render again with the location already at `/login`; nesting it grew `next` until the test ran out of memory.
+  `RequireAccount` returns nothing on `/login` and builds `next` from pathname + search only.
+- **`["*"]` for a non-owner is role-only access** (v1 lesson, still true): test fixtures need `is_owner: true` for
+  "can do everything".
+- **Menus are non-modal** (`DropdownMenu modal={false}`): modal menus aria-hide the page while it stays focusable.
+- **Keep pages lazy** (`lazyRouteComponent`): the entry budget is 150 KB gzip; with pages eager it was 158 KB.
+- **Live CSP blocks axe injection** (correctly). `tools/visual/live.mjs` checks errors under the real policy, then runs
+  axe in a second `bypassCSP` context. Turnstile's frame logs its own CSP and `%c` lines: not app errors.
 - axe in jsdom can't check colour contrast; only `tools/visual` (real Chromium) can. Run it after visual changes.
 
 ## From v1

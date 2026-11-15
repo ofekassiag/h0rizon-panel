@@ -1,25 +1,24 @@
 # Caddy: live config and rollback
 - `Caddyfile.current`: copy of `/etc/caddy/Caddyfile` as deployed. Update this copy whenever the live file changes.
-- **Live layout (since 2026-11-15, v1 retired):**
+- **Live layout (since 2026-11-15, new app live, M1):**
 
   | Site | Serves |
   |---|---|
-  | `panel.` | Calagopus API and the other Calagopus paths (`/api`, `/openapi.json`, `/assets`, `/avatars`, `/publicdata`, `/wings-proxy`); stock-only paths redirect to old. with their path; **everything else redirects to `https://old.ofekassiag.com/`** |
+  | `panel.` | the new H0rizon app from `/srv/h0rizon-panel/current` + Calagopus paths (`/api`, `/openapi.json`, `/assets`, `/avatars`, `/publicdata`, `/wings-proxy`); stock-only paths redirect to old. |
   | `old.` | stock Calagopus UI |
   | `node.` | Wings |
 
-## Bring a web app back on panel. (REBUILD_PLAN M1, owner approval)
-Replace the final `handle { redir … }` in the panel. block with a static-site block like the v1 one (kept in
-`/etc/caddy/Caddyfile.bak-20261115-202405` and `/home/ubuntu/h0rizon-v1/deploy/caddy/Caddyfile.v1-last-live`):
-root `/srv/h0rizon-panel/current`, the CSP, cache headers, `try_files {path} /index.html`, `file_server`.
-Back up the live file first, `caddy validate`, reload, then sync `Caddyfile.current`.
-
-## Undo the v1 retirement (emergency only)
+## Deploy or roll back the app (seconds, no Caddy reload)
 ```bash
-sudo cp /etc/caddy/Caddyfile.bak-20261115-202405 /etc/caddy/Caddyfile
+/home/ubuntu/h0rizon-panel/deploy/deploy-frontend.sh
+/home/ubuntu/h0rizon-panel/deploy/rollback-frontend.sh            # previous release
+```
+
+## Emergency: send panel. back to the classic panel
+```bash
+sudo cp /etc/caddy/Caddyfile.bak-20261115-211353 /etc/caddy/Caddyfile   # the redirect version
 sudo systemctl reload caddy
 ```
-That serves the last v1 release again from `/srv/h0rizon-panel/current`.
 
 ## Verify after any change
 ```bash

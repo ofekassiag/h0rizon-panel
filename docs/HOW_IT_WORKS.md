@@ -25,7 +25,7 @@ second copy of any of that ([ADR 0001](decisions/0001-standalone-spa-same-origin
 ```mermaid
 flowchart LR
   B[Browser] -->|https| C[Caddy]
-  C -->|panel. other paths| S[redirect to old. now;<br/>new app static files from M1]
+  C -->|panel. other paths| S[new H0rizon app<br/>static files]
   C -->|panel. /api/*| P[Calagopus panel :8000<br/>1.2.9-heavy + extension<br/>com.ofekassiag.h0rizon]
   C -->|old. *| P
   C -->|node. *| W[Wings :8080]
@@ -57,12 +57,12 @@ Everything runs on one Oracle aarch64 host (4 vCPU, 23 GiB). Game servers are Do
 
 Three hostnames point at this machine [Verified: `deploy/caddy/Caddyfile.current`, synced with the live file]:
 
-- **panel.ofekassiag.com**: the H0rizon address. **Since 2026-11-15 (v1 retired) it serves no web app**:
+- **panel.ofekassiag.com**: the new H0rizon app (live since 2026-11-15, milestone M1).
   - `/api/*`, `/openapi.json`, `/assets/*`, `/avatars/*`, `/publicdata/*` and `/wings-proxy/*` go to Calagopus on
-    127.0.0.1:8000. Wings reports to the panel here, so this must keep working.
+    127.0.0.1:8000. Wings reports to the panel here.
   - `/auth/*`, `/account*`, `/admin*`, `/server/*` and `/oobe*` redirect (302) to the same path on old. (email links).
-  - **Everything else redirects to `https://old.ofekassiag.com/`** until the new app ships. Then a static-site block
-    comes back (same origin as `/api`, strict CSP, `try_files` fallback), as v1 had; see `deploy/caddy/README.md`.
+  - Everything else is the app: files from `/srv/h0rizon-panel/current`, unknown paths fall back to `index.html`.
+    Hashed assets under `/_h0/` are cached for a year; HTML is `no-cache`. Strict CSP, `X-Frame-Options: DENY`.
   - **CSRF guard**: a POST/PUT/PATCH/DELETE to `/api/*` whose `Origin` header is another site gets a 403 before it
     reaches Calagopus. Wings's callbacks send no Origin and pass.
   - HSTS, `nosniff`, `Referrer-Policy: same-origin`, COOP and a Permissions-Policy are set for the whole site.
@@ -72,8 +72,7 @@ Three hostnames point at this machine [Verified: `deploy/caddy/Caddyfile.current
 - **node.ofekassiag.com**: Wings's API on 127.0.0.1:8080. Browsers talk to it directly for the console
   WebSocket and for file uploads/downloads (signed URLs).
 
-**The CSP decides which outside services the browser may use.** The last one (v1, kept in the Caddy backup and
-proposed again for the new app) allowed `api.modrinth.com` (Add-ons search),
+**The CSP decides which outside services the browser may use.** It allows `api.modrinth.com` (Add-ons search),
 `api.mclo.gs` (console log sharing, 2026-11-12) and `challenges.cloudflare.com` (Turnstile captcha), and connections to `wss://panel.`, `https://node.` and
 `wss://node.`. Anything new (a script, a frame, an API) needs a Caddy change, which needs the owner's approval
 (CLAUDE.md rule 2). Images are allowed as `data:` and `https:` but not `blob:` (player skin heads come from

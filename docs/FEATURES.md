@@ -7,7 +7,7 @@ The full target list, mapped to the design system, is the parity inventory in
 [REBUILD_PLAN.md §2](../REBUILD_PLAN.md#2-parity-inventory). The retired v1 had its own FEATURES file; it lives in
 `/home/ubuntu/h0rizon-v1/docs/FEATURES.md` and is only a reference for behaviour to port.
 
-## Built in the new app (not live: panel. still redirects to old. until M1)
+## Built in the new app (live on panel.ofekassiag.com since 2026-11-15)
 - **Foundations (M0, 2026-11-15)**: npm workspaces `packages/core`, `packages/ds`, `web/`.
   - `packages/core`: v1's tested pure logic (Minecraft parsers, console, startup rules, schedules, firewall,
     permissions `can()`, WebSocket client, marketplace helpers, typed client from the live spec) plus `status.ts`
@@ -26,6 +26,29 @@ The full target list, mapped to the design system, is the parity inventory in
   - Checks: Biome clean; 173 unit tests; `tools/visual/ds.mjs` runs the gallery in 3 themes at 1440 and 390 px plus a
     dialog in a real browser: axe with colour contrast 0 serious/critical, no horizontal scroll [Verified 2026-11-15].
   - Entry script 119 KB gzip (budget 150 KB, enforced by the deploy script).
+
+- **Shell (M1)** (`web/src/shell/`): title strip (Horizon mark → Home, back/forward, File/View/Help menus, Ctrl K
+  search, bell, help), NavBar for the place (Home: Overview, Activity), rail (Home, Activity, Admin for admins, a
+  tile per server with its state dot), account menu (account settings, theme, admin area, classic panel, log out),
+  phone bottom nav (Home, Activity, More) and the design system's phone rules. Ctrl K palette: servers and pages, all
+  words must match, ↑ ↓ Enter. `?` shows shortcuts. A live region announces the page after navigation.
+- **Sign-in (M1)** (`web/src/features/auth/`): split page (brand panel + form). Passkey first (discoverable unless
+  the panel turns it off; RP ID checked against the host), password, Create account tab (Calagopus rules: username
+  3–15 `[A-Za-z0-9_]`, password 8–512), Forgot password (never says whether the account exists), Turnstile in the
+  `.cft` slot (interaction-only on sign in; a fresh widget after every failed submit; other providers or a blocked
+  script hand off to the classic sign-in). Two-step check: App, Email (send, 60 s resend), Recovery (10 chars);
+  auto-submits at six digits. `next` is same-origin only (`safeNext`).
+- **Account gates (M1)**: verify-your-email (resend, "I’ve verified it") and set-up-two-step screens replace the app
+  while Calagopus blocks other routes. Signed-out visits go to `/login?next=<path>` (never nesting `/login`).
+- **Home (M1)** (`web/src/features/home/`): greeting, servers online, memory, disk and nodes tiles; All/Running/
+  Stopped filter; cards with status (install, suspension and power combined), CPU/memory/disk meters (amber above
+  90 %), copy address, Start (needs `control.start`) or Stop with a confirm (`control.stop`); hidden while locked.
+  Admins can include other users' servers. Resources refresh every 10 s while the tab is visible. Not yet: players,
+  usage chart, updates, picks, groups and bulk power (later milestones).
+- **Hand-off**: `/servers/<id>` and every page not built yet open the same job on the classic panel.
+- Checks: 18 web tests (MSW-pinned API calls); `tools/visual/app.mjs` (22 checks: sign-in, two-step, Home, palette,
+  account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
+  (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
 
 ## Backend features already live (extension v0.9)
 These work today and the new app will use them. Routes are in the live `/openapi.json` [Verified 2026-11-15].

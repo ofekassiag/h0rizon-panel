@@ -1,15 +1,22 @@
 // Route tree (TanStack Router, code-based). Every page is declared here; routes.test.ts checks nothing collides
 // with paths Caddy sends to Calagopus or to the classic panel (REBUILD_PLAN §3.5).
-import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router';
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  Outlet,
+} from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
-import { LoginPage } from '@/features/auth/LoginPage';
-import { HomePage } from '@/features/home/HomePage';
 import { useT } from '@/i18n';
-import { ServerHandoff } from '@/pages/ServerHandoff';
 import { NotFound, RouteError } from '@/pages/system';
-import { AppShell, RequireAccount } from '@/shell/AppShell';
 
 const DsPage = lazy(() => import('@/pages/DsPage').then((m) => ({ default: m.DsPage })));
+// Every page is its own chunk, so the entry script stays under the 150 KB budget (deploy script).
+const LoginPage = lazyRouteComponent(() => import('@/features/auth/LoginPage'), 'LoginPage');
+const HomePage = lazyRouteComponent(() => import('@/features/home/HomePage'), 'HomePage');
+const ServerHandoff = lazyRouteComponent(() => import('@/pages/ServerHandoff'), 'ServerHandoff');
+const SignedIn = lazyRouteComponent(() => import('@/shell/AppShell'), 'SignedInShell');
 
 function Root() {
   const t = useT();
@@ -46,11 +53,7 @@ const ds = createRoute({ getParentRoute: () => root, path: '/ds', component: DsP
 const app = createRoute({
   getParentRoute: () => root,
   id: 'app',
-  component: () => (
-    <RequireAccount>
-      <AppShell />
-    </RequireAccount>
-  ),
+  component: SignedIn,
 });
 const home = createRoute({ getParentRoute: () => app, path: '/', component: HomePage });
 const server = createRoute({ getParentRoute: () => app, path: '/servers/$id', component: ServerHandoff });

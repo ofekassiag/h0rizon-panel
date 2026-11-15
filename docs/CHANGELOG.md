@@ -5,6 +5,16 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-15
 
+### New app live on panel.ofekassiag.com (milestone M1, owner approved "Yes, at M1")
+- Shell, sign-in (passkey, password, two-step, create account, forgot password, Turnstile), account gates and Home
+  are live. Other pages open on the classic panel.
+- Caddy: the redirect to old. replaced by the static-site block (same CSP as v1); backup
+  `/etc/caddy/Caddyfile.bak-20261115-211353`. Release `20261115-211306` was staged first, so the retired v1 was never
+  served again. Smoke: `/`, `/login`, scripts 200; `/api` 200; old. 200; cross-site POST 403.
+- Found by the checks and fixed before going live: a redirect loop that grew `?next=` until memory ran out, stopped
+  server cards under 4.5:1 contrast (artifact fades the labels too), accessible names not matching visible text,
+  modal menus hiding the page, entry script over budget (pages are now lazy chunks: 92 KB gzip).
+
 ### New app, milestone M0 (foundations; not deployed)
 - npm workspaces: `packages/core` (v1's proven logic and 160 tests, regenerated API types), `packages/ds` (design
   system: token sync from pinned artifact files, React components on the artifact's classes, gallery), `web/`
