@@ -38,20 +38,10 @@ panel.ofekassiag.com {
         redir https://old.ofekassiag.com{uri} 302
     }
 
-    # H0rizon SPA
+    # H0rizon v1 retired 2026-11-15 (owner). Until the new app ships, everything else goes to the classic panel.
+    # The v1 SPA block is in /etc/caddy/Caddyfile.bak-20261115-202405; the new app restores a block like it (REBUILD_PLAN M1).
     handle {
-        root * /srv/h0rizon-panel/current
-        encode zstd gzip
-        header {
-            Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' wss://panel.ofekassiag.com https://node.ofekassiag.com wss://node.ofekassiag.com https://api.modrinth.com https://api.mclo.gs; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src https://challenges.cloudflare.com"
-            X-Frame-Options "DENY"
-        }
-        @immutable path /_h0/*
-        header @immutable Cache-Control "public, max-age=31536000, immutable"
-        @html not path /_h0/*
-        header @html Cache-Control "no-cache"
-        try_files {path} /index.html
-        file_server
+        redir https://old.ofekassiag.com/ 302
     }
 }
 

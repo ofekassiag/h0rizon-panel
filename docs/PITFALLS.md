@@ -1,5 +1,10 @@
 # Known pitfalls (learned the hard way)
 
+> **Read this with care (2026-11-15).** These lessons come from the retired v1 app. The **Calagopus, Wings, browser,
+> CSP and Radix facts still apply** to the new app. File and component names (`features/…`, `lib/…`, `.spill`,
+> `.det`, `tools/visual/*.mjs`) refer to `/home/ubuntu/h0rizon-v1/frontend/` and `/home/ubuntu/h0rizon-v1/tools/`,
+> not to this repo. When a lesson is ported into the new app, update its entry to the new file names.
+
 Read the entries for the area you are about to change; each one cost real debugging time.
 [CLAUDE.md](../CLAUDE.md) links here. Add a new pitfall in the same change that fixes it.
 

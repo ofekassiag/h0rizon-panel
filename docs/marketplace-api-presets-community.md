@@ -1,6 +1,7 @@
 # Marketplace API: presets (v0.8) and community (v0.9)
 
-Contract shared by the extension and the SPA (MARKETPLACE_PLAN.md §5, §8, §13, Phases 5–7). The SPA feature-detects
+Contract shared by the extension (installed v0.9) and the web app. The design rationale is in the retired
+`/home/ubuntu/h0rizon-v1/MARKETPLACE_PLAN.md` §5, §8, §13 (reference only). The web app feature-detects
 every route (404 → "needs the marketplace update"). All JSON. Errors use core's shape, `{"errors":[…]}`. Writes take an
 `Idempotency-Key` where they create something. Tags: **[P]** proposed until built.
 

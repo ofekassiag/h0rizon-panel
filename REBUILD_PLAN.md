@@ -1,7 +1,7 @@
 # H0rizon rebuild plan: one new frontend for everything
 
-Status: **Draft 2026-11-15, for owner review.** Nothing in this plan is built. No code, deploy or infrastructure was
-changed to write it.
+Status: **Approved to implement 2026-11-15** (owner: "implement the plan"). **v1 retired the same day** (D-024): its
+code is in `/home/ubuntu/h0rizon-v1/` and panel.ofekassiag.com redirects to old.ofekassiag.com until milestone M1.
 
 Tags: **[Verified: source]** checked in this session against the named source · **[Proposed]** a design choice in
 this plan · **[Unverified]** believed true, must be checked in the milestone that needs it.
@@ -13,10 +13,13 @@ Sources read: `CLAUDE.md`, `docs/HOW_IT_WORKS.md`, `docs/STATUS.md`, `docs/FEATU
 `release-1.2.9` (`/home/ubuntu/h0rizon-dev/`), and the Calagopus docs MCP server.
 
 Owner answers given before writing (2026-11-15):
-1. The **new app sits at the root of panel.ofekassiag.com**. The current H0rizon app moves to **`/v1`**.
+1. The **new app sits at the root of panel.ofekassiag.com**. (First answer: the current app moves to `/v1`. Later the
+   same day the owner retired v1 instead, see 5.)
 2. Local Windows nodes are for **any user, on their own PC**, run from the Tauri app. It is a **later, future phase**.
 3. **Design-system extras are in phase 1** (health score, world map, notifications, creator follow, Hebrew and so on).
 4. The desktop app is **for the owner only for now**. Sharing it with other people is a future step.
+5. **v1 retires now** and moves to a different file space (`/home/ubuntu/h0rizon-v1/`); panel. redirects to old.
+   until the new app ships. The new app is built **from zero**, but may **copy proven logic and tests** from v1.
 
 Contents: [1 Goals](#1-goals-and-non-goals) · [2 Parity inventory](#2-parity-inventory) ·
 [3 Architecture](#3-architecture-of-the-new-web-app) · [4 Phase 1: web](#4-phase-1-web) ·
@@ -29,7 +32,7 @@ Contents: [1 Goals](#1-goals-and-non-goals) · [2 Parity inventory](#2-parity-in
 ## 1. Goals and non-goals
 
 ### Goals
-- **One new web app** replaces the current H0rizon SPA (`frontend/`) and, for daily use, the stock Calagopus UI on
+- **One new web app** replaces the retired H0rizon v1 and, for daily use, the stock Calagopus UI on
   old.ofekassiag.com. It covers the user side and the admin side. [Proposed]
 - It looks and behaves like the design system artifact. Where `design/` in the repo disagrees, the artifact wins.
 - Stack: TypeScript, React, Zustand (client state), TanStack Query (server state), Tailwind CSS, Vite, Biome.
@@ -56,7 +59,7 @@ Contents: [1 Goals](#1-goals-and-non-goals) · [2 Parity inventory](#2-parity-in
 How to read the table:
 - **Stock** = a page in the stock Calagopus UI (`frontend/src/routers/routes/*.ts` and `pages/` in panel
   `release-1.2.9`) [Verified: source].
-- **v1** = the current H0rizon SPA (`docs/FEATURES.md`) [Verified: FEATURES.md].
+- **v1** = the retired H0rizon SPA (`/home/ubuntu/h0rizon-v1/docs/FEATURES.md`) [Verified: that file].
 - **DS** = the design-system screen or component that draws it [Verified: artifact README "Screens and flows" and
   component list].
 - **Gap** says what is missing. "DS gap" means no DS screen exists yet, so it is assembled from DS templates and
@@ -188,19 +191,20 @@ the owner sees a screenshot and can ask for a DS screen first. [Proposed]
 ## 3. Architecture of the new web app
 
 ### 3.1 Repository layout [Proposed]
-npm workspaces in the existing repo:
+npm workspaces in this repo:
 ```
-packages/core/   framework-free logic moved out of frontend/src/lib (parsers, socket client, permissions, API client)
+packages/core/   framework-free logic (parsers, socket client, permissions, API client), ported from v1 where proven
 packages/ds/     the component library built from the artifact (tokens, CSS, React components, gallery)
 web/             the new app (Vite)
-frontend/        the current app, frozen except fixes; served at /v1 until retired
 desktop/         Tauri v2 shell (phase 2)
-tools/visual/    Playwright + axe harness, extended for both apps
+tools/visual/    Playwright + axe harness for the new app (setup ported from v1)
 ```
-`frontend/` imports `packages/core` too, so a parser fix lands once.
+v1 is not in this repo. `/home/ubuntu/h0rizon-v1/` is read-only; code is copied from it and adapted, never imported.
 
-### 3.2 What to keep from frontend/ and why
-| Keep | Why |
+### 3.2 What to copy from v1 and why
+Paths below are in `/home/ubuntu/h0rizon-v1/frontend/src/`. Copy, adapt to the new structure, keep the tests.
+
+| Copy | Why |
 |---|---|
 | `lib/api/client.ts`, `scripts/gen-api.mjs` (D-009 `$ref` fix-ups, TS 5.9 pin) | typed client from the live spec already works and handles the 1.2.9 spec gaps |
 | `lib/ws/ServerSocket.ts`, `features/servers/socket.tsx` event parsing | generation-safe reconnect and token refresh took real debugging (PITFALLS) |
@@ -214,11 +218,9 @@ tools/visual/    Playwright + axe harness, extended for both apps
 | `lib/webauthn.ts`, Turnstile loader | verified in a real browser |
 | About 100 test files | they pin exact API calls; they move with the code |
 | `tools/visual/` and its fixtures | the only real-browser check; reused for the new app |
-| `deploy/*` scripts | extended, not replaced (rule 10) |
+| `deploy/*` scripts | in this repo; rewritten for `web/` in M0 (rule 10) |
 
-Rewrite: every component, page, the shell and the CSS. They follow the old design, not the artifact.
-Drop: `components/shadcn` restyles that fight shadcn's variables (D-016 collision is solved by the DS mapping
-below).
+Not copied: every component, page, the shell and the CSS. They follow the old design, not the artifact.
 
 ### 3.3 Stack choices [Proposed]
 | Need | Choice | Reason |
@@ -242,12 +244,12 @@ below).
 - Pick-and-do flows are **RichDialog**; browsing is pages; tabs swap only the content below them.
 
 ### 3.5 Routes [Proposed]
-- Keep v1's URLs where they exist (`/`, `/servers/:id/...`, `/me`, `/market/...`, `/manage/...`, `/activity`,
+- Reuse v1's URLs where they existed (`/`, `/servers/:id/...`, `/me`, `/market/...`, `/manage/...`, `/activity`,
   `/popout/:id`) so bookmarks keep working. New homes redirect: `/servers/:id/startup` → `/servers/:id/settings#startup`,
   `/servers/:id/backups` → `/servers/:id/files/backups`, and so on.
 - Never use `/auth/*`, `/account*`, `/admin*`, `/server/*`, `/oobe*`, `/api/*`, `/assets/*`, `/avatars/*`,
-  `/publicdata/*`, `/wings-proxy/*` or `/v1/*`: Caddy sends them elsewhere [Verified: deploy/caddy/Caddyfile.current].
-  The existing `app/routes.test.ts` guard moves to `web/`.
+  `/publicdata/*` or `/wings-proxy/*`: Caddy sends them elsewhere [Verified: deploy/caddy/Caddyfile.current].
+  v1's `app/routes.test.ts` guard is ported to `web/`.
 - Every route is declared in one route tree; a test fails on any NavBar link without a route (PITFALLS: History and
   Trash once shipped unrouted).
 
@@ -298,35 +300,27 @@ below).
 
 ## 4. Phase 1: web
 
-### 4.1 Where things live during the migration [Proposed, from owner answer 1]
-- The **new app is served at `/`** on panel.ofekassiag.com.
-- The **current app moves to `/v1/`** (router `basename: '/v1'`, assets stay under `/_h0/`).
-- The new app ships sections one by one. A route it has not built yet **hands off to the same page under `/v1/`**
-  automatically (`/servers/abc/schedules` → `/v1/servers/abc/schedules`), with a small "Shown in the classic H0rizon
-  view" note. This is how v1 already hands off to old. today.
-- Both apps share the origin, so the session cookie, passkeys (RP ID `panel.ofekassiag.com`), CSP and Wings origins
-  need no change [Verified: SOURCE_OF_TRUTH session cookie host-only, RP ID panel.].
-- **One Caddy change is needed** (owner approval): today unknown paths fall back to `/index.html`
-  (`try_files {path} /index.html`) [Verified: Caddyfile.current line 53], so a deep link to `/v1/servers/x` would load
-  the new app. Proposed addition inside the SPA `handle`:
-  ```
-  @v1 path /v1 /v1/*
-  handle @v1 { try_files {path} /v1/index.html }
-  ```
-  Backup of `/etc/caddy/Caddyfile` first, `caddy validate`, reload, sync `deploy/caddy/Caddyfile.current`.
-- `deploy/deploy-frontend.sh` builds both apps into one release (`dist/` = web, `dist/v1/` = frontend), runs both test
-  suites, and smoke-tests `/` and `/v1/`. One atomic swap, one rollback, as today.
+### 4.1 Where things live [Proposed, from owner answers 1 and 5]
+- **Now (since 2026-11-15):** panel.ofekassiag.com serves no web app. Calagopus paths (`/api` and the rest) still
+  answer; everything else redirects to `https://old.ofekassiag.com/` [Verified: curl 2026-11-15].
+- **From M1:** the new app is served at `/` on panel.ofekassiag.com, from `/srv/h0rizon-panel/current` through
+  `deploy/deploy-frontend.sh`, same origin as `/api`. So the session cookie, passkeys (RP ID `panel.ofekassiag.com`),
+  CSP and Wings origins need no change.
+- **Sections not built yet hand off to old.ofekassiag.com** (the stock page that does the same job, for example a
+  server's schedules → `https://old.ofekassiag.com/server/<uuidShort>/schedules`) with a note "Opens in the classic
+  panel". The hand-off table is `web/src/app/handoff.ts`.
+- **M1 needs one Caddy change** (owner approval): put back a static-site block in place of today's redirect (root,
+  CSP, cache headers, `try_files {path} /index.html`, `file_server`), like v1's block in
+  `/etc/caddy/Caddyfile.bak-20261115-202405`. Backup first, `caddy validate`, reload, sync
+  `deploy/caddy/Caddyfile.current`.
 
 ### 4.2 Cut-over and rollback
-- **Root swap (M1)**: the first deploy that puts the new app at `/` and v1 at `/v1`. Before it, the new app is only
-  checked locally (`tools/visual/local.mjs`) and with mocked APIs. Rollback: `deploy/rollback-frontend.sh <previous
-  release>` puts v1 back at `/` in one step. The Caddy `/v1` block is harmless when unused.
-- **Per-section rollback**: the hand-off table (`web/src/app/handoff.ts`) can send any section back to `/v1` in the
-  next deploy, without reverting other sections.
-- **Cut-over point (M9)**: no route hands off to `/v1` any more, all checks in §4.7 pass, and two weeks of owner use
-  show no blocking bug.
-- **v1 retirement** (owner decision, M10): remove `/v1` from the build and the Caddy block. Until then v1 stays
-  deployable.
+- **Go-live (M1)**: the first deploy of the new app. Before it, the new app is checked locally (`vite preview` and
+  `tools/visual` against a mocked API). Rollback: restore the redirect Caddyfile (one command, see
+  `deploy/caddy/README.md`); between new-app releases, `deploy/rollback-frontend.sh`.
+- **Per-section rollback**: the hand-off table can send any section back to old. in the next deploy.
+- **Cut-over point (M9)**: the hand-off table is empty, all checks in §4.7 pass, and two weeks of owner use show no
+  blocking bug.
 - **old. retirement** (owner decision, final step, M11): see §4.5.
 
 ### 4.3 Milestones
@@ -336,20 +330,21 @@ FEATURES, CHANGELOG, STATUS and SOURCE_OF_TRUTH (rule 11).
 
 | # | Milestone | Content | Done means |
 |---|---|---|---|
-| M0 | Foundations | workspaces; `packages/core` extracted and used by v1 (v1 tests still pass); `packages/ds` with token sync, primitives and the `/ds` gallery; TanStack Router spike; MSW; i18n layer; visual matrix job | v1 deploys unchanged from the workspace; gallery renders every primitive in 3 themes with 0 serious axe issues; `ds-compare` runs |
-| M1 | Shell, sign-in, root swap | AppShell, NavBar, Menubar, CommandPalette, ThemePicker, Mobile shell; LoginPage, TwoFactorStep, passkeys, Turnstile, register/forgot, account gates; Home (server list, groups, bulk power, stat tiles); hand-off to `/v1` for everything else | owner signs in at `/` with password+TOTP and with a passkey; every v1 page opens through hand-off; rollback rehearsed once |
+| M0 | Foundations | workspaces; `packages/core` with the proven v1 logic and its tests; `packages/ds` with token sync, primitives and the `/ds` gallery; `web/` with TanStack Router, Query, Zustand, MSW, i18n; deploy scripts rewritten for `web/`; visual matrix | `npm test`, typecheck and Biome pass in every package; gallery renders every primitive in 3 themes with 0 serious axe issues |
+| M1 | Shell, sign-in, go-live | AppShell, NavBar, Menubar, CommandPalette, ThemePicker, Mobile shell; LoginPage, TwoFactorStep, passkeys, Turnstile, register/forgot, account gates; Home (server list, groups, bulk power, stat tiles); hand-off to old. for everything else; Caddy block back | owner signs in at `/` with password+TOTP and with a passkey; unbuilt pages open on old.; rollback rehearsed once |
 | M2 | Server overview and console | server layout, lock gate, setup gate, ServerOverview, Console with Markers, power, history, pop-out, share, EULA/Java prompts | console streams live on the real server "Halevi" (read only: no power action without the owner); WS reconnect test passes |
 | M3 | Files | FileManager, FileManagerAdvanced, uploads, editor, drafts, viewers, trash, backups tab | every FEATURES.md file behaviour has a test; resumable upload passes against the fake node |
 | M4 | Minecraft | Players, Worlds (list, import, icon), Configuration (properties, MOTD, yml controls), Instances + InstanceWizard + SoftwarePicker, Content, Marketplace v2 | all v0.6–v0.9 extension flows work against mocks and on a test server; rule 7 tests still pass |
-| M5 | Settings and the rest | ServerSettings (startup, Java, network, firewall, connections, databases, mounts, devices, automation, users, trash, SFTP, reinstall), Schedules, Activity, account pages (`/me`) | no server or account page hands off to `/v1` |
+| M5 | Settings and the rest | ServerSettings (startup, Java, network, firewall, connections, databases, mounts, devices, automation, users, trash, SFTP, reinstall), Schedules, Activity, account pages (`/me`) | no server or account page hands off to old. |
 | M6 | Admin area | AdminSidebar shell and every §2.4 section, Self-serve, Moderation | an admin can do daily work without old.; every page has "Open in classic admin" |
 | M7 | Extras (backend) | extension v1.0 (see §4.6) and their screens: Health score, NotificationCenter, Follow, Automation, Software builds, schedule insights, world map, pre-generation | each extra works with the extension and degrades to a clear empty state without it |
 | M8 | Hebrew | full Hebrew catalog (written copy, not machine-mirrored), RTL checks | every page passes the RTL visual check; owner signs off the copy |
 | M9 | Cut-over | hand-off table empty; full visual + axe matrix green; 2-week owner soak | owner says "cut over" |
-| M10 | Retire v1 | remove `frontend/` build from releases, Caddy `/v1` block | owner approval |
+| M10 | Clean up v1 leftovers | delete old v1 releases from `/srv/h0rizon-panel/releases/`; decide whether to keep `/home/ubuntu/h0rizon-v1/` | owner approval |
 | M11 | Retire old. | §4.5 | owner approval, final step |
 
-Order inside M2–M6 can change. Each section only leaves `/v1` when it reaches parity with v1 for that section.
+Order inside M2–M6 can change. Each section leaves the hand-off table only when it reaches parity with v1 and the
+stock page for that section.
 
 ### 4.4 Feature parity rule
 A section is "done" when every behaviour listed for it in `docs/FEATURES.md` and every PITFALLS entry for its area has
@@ -401,7 +396,7 @@ extension versions (v1.0+), each an owner-approved install.
   - `ds-compare` for components.
 - **Live checks** with the owner only: sign-in, passkey, console on a test server. The server "Halevi" is never
   changed by checks. Anything that touches it needs the owner, and a backup first.
-- Deploy runs typecheck and all tests for both apps; it refuses secrets in the bundle (exists today).
+- Deploy runs typecheck, lint and all tests; it refuses secret-shaped strings in the bundle (v1 had this; ported in M0).
 
 ---
 
@@ -589,7 +584,7 @@ Done means: all of 3 works, numbers recorded in `research/windows-node-poc.md`, 
 | Risk | Effect | Mitigation |
 |---|---|---|
 | Scope: phase 1 is very large, with extras | long time before cut-over | hand-off keeps every page usable; extras in M7 after parity sections |
-| Root swap shows a half-built app | confusion | hand-off is automatic and labelled; one-step rollback |
+| No H0rizon UI until M1 (v1 retired early) | users only have the classic panel | M1 first: shell, sign-in, Home; unbuilt pages hand off to old. |
 | Regressions on subtle behaviour (instances, uploads, 409 gate) | data loss | move logic and tests unchanged into `packages/core`; PITFALLS tests first |
 | Rule 7 broken by a new reinstall or restore UI | wipes instances | keep `installInstance` and the hidden clean-restore rule; test both |
 | DS changes during the build | drift | pin the artifact version in `sync-ds.mjs`; `ds-compare` shows drift |
@@ -613,14 +608,15 @@ Done means: all of 3 works, numbers recorded in `research/windows-node-poc.md`, 
 | When | What | Kind |
 |---|---|---|
 | Before M1 | this plan | decision |
-| M1 | Caddy: `/v1` fallback block (§4.1) | Caddy |
-| M1 | root swap deploy (new app at `/`, v1 at `/v1`) | deploy decision |
+| done 2026-11-15 | Caddy: panel. redirects to old. (v1 retired, D-024) | Caddy (approved) |
+| M1 | Caddy: static-site block for the new app (§4.1) | Caddy |
+| M1 | go-live deploy of the new app | deploy decision |
 | M2+ | any live check on the server "Halevi" (backup first) | server |
 | M7 | extension v1.0+ installs (health, notifications, follow, automation, builds); each restarts the panel | extension rebuild |
 | M7 | any new third-party host in the CSP (none planned) | Caddy |
 | M8 | Hebrew copy sign-off | decision |
 | M9 | cut-over | decision |
-| M10 | retire v1: remove `/v1` build and Caddy block | Caddy, decision |
+| M10 | delete old v1 releases and decide on `/home/ubuntu/h0rizon-v1/` | decision |
 | M11 | retire old.: app.url, Caddy `@stock` and old. block, Wings `allowed_origins`, OAuth redirect URIs, DNS | Calagopus settings, Caddy, Wings, DNS |
 | D-M2 | update manifest hosting (if on panel.: Caddy path) | Caddy |
 | D-M4 | bundled mode: Caddy CSRF allowance, Wings origins, extension desktop-link route | Caddy, Wings, extension |
@@ -634,8 +630,8 @@ Done means: all of 3 works, numbers recorded in `research/windows-node-poc.md`, 
 
 ## 9. Open questions
 
-1. Root swap timing: is M1 (shell, sign-in, Home, everything else via `/v1`) enough to put the new app at `/`, or
-   should the swap wait until M2 (console) is done?
+1. Go-live timing: is M1 (shell, sign-in, Home, everything else handed to old.) enough to put the new app live, or
+   should it wait until M2 (console) is done?
 2. Hebrew: who writes the Hebrew copy, and which pages first?
 3. TPS for the health score: allow sending a `tps` command on Paper (it shows in the console), require a plugin, or
    leave TPS out?
@@ -653,14 +649,13 @@ Done means: all of 3 works, numbers recorded in `research/windows-node-poc.md`, 
 
 ## 10. Cross-cutting details
 
-- **Browser storage is shared** between the new app and `/v1` (same origin). Keys keep their current names
+- **Browser storage**: v1 used these keys on the same origin; the new app keeps the names
   (`h0:draft:*`, `h0:draft-owner`, `h0:redact-addresses`, `h0:console-font`, `h0.players.*`, `h0.market.*`,
-  `h0:announcement:*`, `h0:upload:*`), so drafts, privacy mode and dismissals carry over. New keys get the same
+  `h0:announcement:*`, `h0:upload:*`), so drafts, privacy mode and dismissals left from v1 carry over. New keys get the same
   prefixes. Every read and write stays in try/catch. [Proposed]
-- **Pop-out console** keeps the window name `h0-console-<id>`, so one window per server across both apps.
-- **PWA manifest** scope `/` belongs to the new app; `/v1` serves no manifest after the swap. [Proposed]
-- **Stale chunks**: keep the stale-chunk reload and the 2-day retention of old hashed assets for both apps
-  (deploy script). [Verified: deploy-frontend.sh keeps `-mtime -2` assets]
+- **Pop-out console** keeps the window name `h0-console-<id>` (one window per server).
+- **PWA manifest** scope `/` (v1 installs on phones point at the same origin and pick up the new app). [Proposed]
+- **Stale chunks**: keep the stale-chunk reload and the 2-day retention of old hashed assets (deploy script). [Verified: deploy-frontend.sh keeps `-mtime -2` assets]
 - **Performance budget**: entry script under 150 KB compressed; every page lazy-loaded; charts and the editor only
   on pages that need them. Checked in the deploy script. [Proposed]
 - **Browsers**: current Chrome, Edge, Firefox and Safari, plus WebView2 for the desktop app. [Proposed]
@@ -671,14 +666,11 @@ Done means: all of 3 works, numbers recorded in `research/windows-node-poc.md`, 
 - **Accessibility**: skip link, route-change live region, focus return from menus to dialogs, forced-colors block;
   all exist in v1 and move over.
 - **Security**: no privileged credentials in the bundle (rule 4); `safeNext` for post-login redirects; secrets are
-  write-only in every admin form; the deploy secret scan runs on both apps.
+  write-only in every admin form; the deploy secret scan runs on every build.
 
 ## 11. Docs during the rebuild
 
-- Until the cut-over, `docs/FEATURES.md` keeps describing v1. Each milestone adds a "New app" section per area and
-  moves the v1 text there when that area leaves `/v1`. [Proposed]
-- HOW_IT_WORKS §4 gets a "Two apps" note at M1 and is rewritten at M9.
-- PITFALLS stays one file; entries name the app when they only apply to one.
-- When this plan is approved: D-023 in SOURCE_OF_TRUTH becomes "approved", and CLAUDE.md's stack and layout
-  sections point at `web/` and `packages/`.
-- Finished plans move to `docs/archive/` with a line in its README.
+- `docs/FEATURES.md` describes only the new app; each milestone adds its sections.
+- HOW_IT_WORKS §4 grows as the new app's pieces land.
+- PITFALLS stays one file; when a v1 lesson is ported, its entry gets the new file names.
+- Finished plans leave this repo (they go to `/home/ubuntu/h0rizon-v1/` or are deleted), so nothing stale stays here.

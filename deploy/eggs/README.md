@@ -3,7 +3,7 @@
 ## h0rizon-minecraft — "H0rizon Minecraft (multi-instance)"
 Several Minecraft installations in one server, one running at a time, managed from H0rizon → **Instances**.
 Design: [ADR 0007](../../docs/decisions/0007-instances-on-core-files.md). Contract: header of `install.sh` and
-`frontend/src/features/instances/model.ts`.
+the web app (v1: `h0rizon-v1/frontend/src/features/instances/model.ts`).
 
 - `install.sh` — installation script (ash, `ghcr.io/ptero-eggs/installers:alpine`). Edit this, then run
   `python3 build.py` to regenerate `egg-h0rizon-minecraft.json` (Calagopus `ExportedNestEgg`).

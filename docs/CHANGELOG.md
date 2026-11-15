@@ -5,6 +5,17 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-15
 
+### v1 retired; repo starts from zero (owner decision)
+- **panel.ofekassiag.com no longer serves v1.** Caddy redirects everything except the Calagopus paths to
+  `https://old.ofekassiag.com/` (backup `/etc/caddy/Caddyfile.bak-20261115-202405`). `/api` keeps working, so Wings
+  and the extension are unaffected [Verified: curl, 302 / 200].
+- The v1 app, its tests and visual tools, and the old plans and design references (`plan.md`, `ADMIN_PLAN.md`,
+  `MARKETPLACE_PLAN.md`, `design/`, old FEATURES, finished runbooks, `docs/archive/`) moved to
+  `/home/ubuntu/h0rizon-v1/` (git clone with full history). They are reference only.
+- Docs rewritten for the new state: CLAUDE.md, STATUS, PROJECT_OVERVIEW, FEATURES (new app, empty), HOW_IT_WORKS
+  (Caddy, web app, marketplace installs, testing, where to change what), SOURCE_OF_TRUTH (D-023 updated, D-024),
+  PITFALLS (note on v1 file names), Caddy README.
+
 ### Docs: rebuild plan and doc clean-up (no code or deploy)
 - New [REBUILD_PLAN.md](../REBUILD_PLAN.md): one new frontend (web at `/`, current app at `/v1`), Tauri desktop app, remote and local nodes. Draft, awaiting the owner.
 - The design system artifact is now the UI source (D-022); CLAUDE.md says where to read it and which docs are historical.

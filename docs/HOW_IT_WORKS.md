@@ -2,14 +2,14 @@
 
 One document that explains the whole system end to end: what runs where, how a click in the browser turns into a
 Minecraft server doing something, what the H0rizon extension adds, how instances work, and how things are deployed,
-backed up and tested. Written 2026-11-12 for the owner and for any AI session picking up the work.
+backed up and tested. Written 2026-11-12, updated 2026-11-15 (v1 retired; the new app is being built from zero, see REBUILD_PLAN.md).
 
 It explains *how*. For *what is built, page by page* see [FEATURES.md](FEATURES.md); for *facts and decisions*
 see [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md); for *what's waiting on the owner* see [STATUS.md](STATUS.md); for the
 rules every change must follow see [CLAUDE.md](../CLAUDE.md).
 
 Contents: [1 Big picture](#1-the-big-picture) · [2 Caddy](#2-caddy-the-front-door) ·
-[3 Calagopus and Wings](#3-calagopus-and-wings-the-engine) · [4 The SPA](#4-the-h0rizon-spa-the-new-panel) ·
+[3 Calagopus and Wings](#3-calagopus-and-wings-the-engine) · [4 The web app](#4-the-web-app) ·
 [5 Signing in](#5-signing-in-and-account-gates) · [6 The extension](#6-the-h0rizon-extension) ·
 [7 Instances](#7-instances) · [8 Add-ons](#8-add-ons-modrinth) · [9 Deploying](#9-deploying-and-rolling-back) ·
 [10 Backups](#10-backups) · [11 Testing](#11-testing) · [12 Where to change what](#12-where-to-change-what)
@@ -25,7 +25,7 @@ second copy of any of that ([ADR 0001](decisions/0001-standalone-spa-same-origin
 ```mermaid
 flowchart LR
   B[Browser] -->|https| C[Caddy]
-  C -->|panel. /| S[H0rizon SPA<br/>static files]
+  C -->|panel. other paths| S[redirect to old. now;<br/>new app static files from M1]
   C -->|panel. /api/*| P[Calagopus panel :8000<br/>1.2.9-heavy + extension<br/>com.ofekassiag.h0rizon]
   C -->|old. *| P
   C -->|node. *| W[Wings :8080]
@@ -41,7 +41,7 @@ flowchart LR
 
 | Piece | What it is | Where it lives |
 |---|---|---|
-| **H0rizon SPA** | React app, the new panel | source `frontend/`, served from `/srv/h0rizon-panel/current` |
+| **Web app** | the new H0rizon app (being built; v1 retired 2026-11-15) | source `web/` (from M0), served from `/srv/h0rizon-panel/current` |
 | **Calagopus panel** | Rust backend + stock UI, version 1.2.9 | Docker, `/opt/calagopus-panel/compose.yml`, image `calagopus/panel:1.2.9-heavy` |
 | **H0rizon extension** | Rust code compiled into the Calagopus binary | source `extension/com_ofekassiag_h0rizon/`, installed zip in `/opt/calagopus-panel/build/extensions/` |
 | **Wings** | Calagopus's node daemon: runs game containers, files, console | systemd `wings.service`, config `/etc/calagopus-wings/config.yml` |
@@ -57,25 +57,23 @@ Everything runs on one Oracle aarch64 host (4 vCPU, 23 GiB). Game servers are Do
 
 Three hostnames point at this machine [Verified: `deploy/caddy/Caddyfile.current`, synced with the live file]:
 
-- **panel.ofekassiag.com**: the new panel.
+- **panel.ofekassiag.com**: the H0rizon address. **Since 2026-11-15 (v1 retired) it serves no web app**:
   - `/api/*`, `/openapi.json`, `/assets/*`, `/avatars/*`, `/publicdata/*` and `/wings-proxy/*` go to Calagopus on
-    127.0.0.1:8000.
-  - `/auth/*`, `/account*`, `/admin*`, `/server/*` and `/oobe*` redirect (302) to old., because those are stock-UI
-    pages. Email links such as `/auth/verify-email?token=…` keep working that way. The SPA must never use these
-    paths for its own routes; `frontend/src/app/routes.test.ts` checks this against the Caddyfile copy.
-  - Everything else is the SPA: files from `/srv/h0rizon-panel/current`, unknown paths fall back to `index.html`.
-    Hashed assets under `/_h0/` are cached for a year; HTML is `no-cache`, so a deploy shows up on the next load.
-  - Security headers: a strict Content-Security-Policy, HSTS, `nosniff`, `Referrer-Policy: same-origin`,
-    `Cross-Origin-Opener-Policy: same-origin` and a Permissions-Policy. Responses are compressed (zstd/gzip).
+    127.0.0.1:8000. Wings reports to the panel here, so this must keep working.
+  - `/auth/*`, `/account*`, `/admin*`, `/server/*` and `/oobe*` redirect (302) to the same path on old. (email links).
+  - **Everything else redirects to `https://old.ofekassiag.com/`** until the new app ships. Then a static-site block
+    comes back (same origin as `/api`, strict CSP, `try_files` fallback), as v1 had; see `deploy/caddy/README.md`.
   - **CSRF guard**: a POST/PUT/PATCH/DELETE to `/api/*` whose `Origin` header is another site gets a 403 before it
     reaches Calagopus. Wings's callbacks send no Origin and pass.
+  - HSTS, `nosniff`, `Referrer-Policy: same-origin`, COOP and a Permissions-Policy are set for the whole site.
 - **old.ofekassiag.com**: the stock Calagopus UI, passed straight through to :8000. It is the admin tool and the
   rollback path, and must keep working (CLAUDE.md rule 8). Calagopus's primary URL is old.; panel. is an
   "Additional URL", which is why emails link to old.
 - **node.ofekassiag.com**: Wings's API on 127.0.0.1:8080. Browsers talk to it directly for the console
   WebSocket and for file uploads/downloads (signed URLs).
 
-**The CSP decides which outside services the browser may use.** Today it allows `api.modrinth.com` (Add-ons search),
+**The CSP decides which outside services the browser may use.** The last one (v1, kept in the Caddy backup and
+proposed again for the new app) allowed `api.modrinth.com` (Add-ons search),
 `api.mclo.gs` (console log sharing, 2026-11-12) and `challenges.cloudflare.com` (Turnstile captcha), and connections to `wss://panel.`, `https://node.` and
 `wss://node.`. Anything new (a script, a frame, an API) needs a Caddy change, which needs the owner's approval
 (CLAUDE.md rule 2). Images are allowed as `data:` and `https:` but not `blob:` (player skin heads come from
@@ -97,12 +95,11 @@ It stores everything in **Postgres** and uses **Valkey** as a cache and rate-lim
 
 **Permissions.** Calagopus checks every request. A server's effective permissions are the subuser permissions plus
 the account role's `server_permissions`; `*` means all; owners and root admins can do everything. Permission groups
-are plural (`files.*`, `backups.*`, `control.*`, `startup.*`, `settings.*`…). The SPA mirrors these with `can()` in
-`frontend/src/lib/permissions.ts` only to hide buttons; the real check is always server-side.
+are plural (`files.*`, `backups.*`, `control.*`, `startup.*`, `settings.*`…). The web app mirrors these with a `can()` helper only to hide buttons; the real check is always server-side.
 
 **The 409 gate.** While a server is installing, transferring, restoring a backup, suspended, or after a failed
 install or restore, Calagopus answers **409** to almost every server route [Verified: backend client server
-`mod.rs` @550027d]. The SPA shows one lock banner for this (`LockBanner`, `lockReason()`), with live progress from
+`mod.rs` @550027d]. The web app shows one lock banner for this, with live progress from
 the WebSocket, instead of per-page errors.
 
 **Wings** is the node daemon. For each game server it keeps a Docker container and a volume at
@@ -122,59 +119,37 @@ with the previous binary. Switched on 2026-11-11 with the owner's approval
 
 ---
 
-## 4. The H0rizon SPA: the new panel
+## 4. The web app
 
-**Stack**: React 19, TypeScript, Vite, Tailwind 4 with the design-system tokens, TanStack Query (server data),
-Zustand (UI state), react-router, Biome, Vitest. Visual rules come from `design/Panel_Design_System.html`.
+**v1 is retired (2026-11-15).** Its code is in `/home/ubuntu/h0rizon-v1/` for reference only. The new app is built
+from zero following [REBUILD_PLAN.md](../REBUILD_PLAN.md) §3: TypeScript, React, Vite, Tailwind 4 with the design
+system tokens, TanStack Query (server data), Zustand (UI state), TanStack Router, Biome, Vitest + MSW.
 
-**Layout of `frontend/src/`:**
-
-| Folder | Contents |
-|---|---|
-| `app/` | router (`router.tsx`, every page must be routed here), providers, error and 404 pages |
-| `components/` | `shadcn/`: shadcn/ui primitives (Radix) restyled to the design system (D-016); `ui/`: the kit built on them (`Menu`, `Select`, `confirmDialog`/`promptDialog`/`formDialog`) plus toasts, skeletons, icons; `shell/`: the shell (rail, sidebar, top bar, phone nav, palette, shortcuts) |
-| `features/<area>/` | one folder per page or area: `console`, `files`, `players`, `properties`, `backups`, `schedules`, `users`, `network`, `startup`, `settings`, `databases`, `activity`, `account`, `dashboard`, `addons`, `instances`, `auth`, `servers` (layout, socket, power) |
-| `lib/` | API client and types, permissions, Minecraft parsers (properties, MOTD, player lists), formatting, WebSocket client |
-| `stores/` | small Zustand stores (toasts, UI preferences) |
-| `styles/` | `panel.css` (design-system components and tokens) |
-
-**How a page gets data.** The browser and the API share one origin (panel.), so the Calagopus session cookie
-(`calagopus_session`, HttpOnly, SameSite=Lax) is sent automatically; there are no tokens in JavaScript and no
-privileged keys in the bundle (CLAUDE.md rule 4). Calls go through a typed client (`lib/api/client.ts`,
-openapi-fetch) whose types are generated from the live `/openapi.json` (`npm run gen:api`). Results are cached with
-TanStack Query; errors become `ApiError` with readable messages (rate limits become "try again in N seconds").
-
-**Live console and stats.** The SPA asks Calagopus for a WebSocket token (`GET …/websocket` → token + Wings URL),
-then connects directly to Wings at `wss://node.ofekassiag.com`. Over that socket come console lines, CPU/memory
-stats, power state, install progress, backup and file-operation progress, and schedule events
-(`lib/ws/ServerSocket.ts`, `features/servers/socket.tsx`). Tokens are refreshed before they expire.
-
-**Files.** Listing, reading, writing, renaming, archiving and so on are Calagopus file routes, which forward to Wings.
-Uploads and downloads use short-lived signed Wings URLs (each usable 5 times), so big files go browser ↔ Wings
-directly. Large uploads are resumable.
-
-**Talking to the extension.** Extension routes aren't in the stock API spec, so `lib/api/h0rizon.ts` calls them with
-plain fetch. The SPA first **feature-detects** the extension: it asks for the Mojang profile of the name `_`, which
-the extension rejects with **400** without contacting Mojang; without the extension the route doesn't exist and
-the answer is **404**. Every extension-backed feature has a fallback, so the SPA works with or without it.
-
-**Unbuilt sections** (for example the extension-backed Marketplace) show a placeholder that links to the same page
-on old.
-
----
+What stays true for any H0rizon web app [Verified: v1 ran this way 2026-11-09 → 2026-11-15]:
+- **Same origin as `/api`**, so the Calagopus session cookie (`calagopus_session`, HttpOnly, SameSite=Lax) is sent
+  automatically. No tokens in JavaScript, no privileged keys in the bundle (rule 4).
+- **Typed client** generated from the live `/openapi.json` (openapi-typescript + openapi-fetch). The 1.2.9 spec has
+  dangling `$ref`s that the generator replaces with `unknown` (D-009).
+- **Live console and stats**: ask Calagopus for a WebSocket token (`GET …/websocket` → token + Wings URL), connect to
+  Wings at `wss://node.ofekassiag.com`, refresh the token before it expires. Console lines, stats, power state,
+  install/backup/file-operation progress and schedule events arrive there.
+- **Files**: Calagopus file routes forward to Wings; uploads and downloads use short-lived signed Wings URLs (each
+  usable 5 times), so big files go browser ↔ Wings directly. Large uploads are resumable.
+- **Extension routes** aren't in the stock spec part the stock UI uses; the app feature-detects them (the Mojang probe
+  for `_`: 400 = installed, 404 = not) and every extension feature has a fallback.
 
 ## 5. Signing in and account gates
 
 - **Sign in** is Calagopus's own: password (+ TOTP or email code when 2FA is on), passkeys, or OAuth (OAuth links go
   to old.). Passkeys work on panel. only: the WebAuthn RP ID is `panel.ofekassiag.com` (owner decision 2026-11-11).
 - **Captcha.** When Calagopus has a captcha configured, `GET /api/settings` reports the provider and public site
-  key. Cloudflare **Turnstile** is on (since 2026-11-11). `features/auth/Turnstile.tsx` loads Cloudflare's script,
+  key. Cloudflare **Turnstile** is on (since 2026-11-11). The web app loads Cloudflare's script,
   renders the widget on Sign in, Create an account and Reset password, and sends its token as `captcha` with the
   request. Calagopus checks the token with Cloudflare using the secret key stored in its settings. Other captcha
   providers, or a Turnstile script that fails to load, send the person to old. instead.
 - **Account gates.** If an account must verify its email or must set up 2FA (role requirement), Calagopus answers
-  403 to nearly every client route until that's done. The SPA shows a dedicated screen instead
-  (`features/auth/AccountGates.tsx`): "Verify your email" (resend link, "I've verified it") or "Set up two-factor".
+  403 to nearly every client route until that's done. The web app shows a dedicated screen instead
+  (v1: `AccountGates`): "Verify your email" (resend link, "I've verified it") or "Set up two-factor".
   Email verification is not switched on yet: it needs outgoing mail (SMTP) first
   ([runbook](runbooks/signup-protection.md)).
 
@@ -197,7 +172,7 @@ migrations and no UI of its own (the `frontend/` part exists only because Calago
 > **Later versions:** **v0.9 is installed** (2026-11-13; it includes v0.2 self-serve, v0.3 player history, v0.4 setup
 > gate, v0.5 marketplace providers, v0.6 catalog, v0.7 install engine and v0.8/v0.9 presets and community; its routes are
 > in the live `/openapi.json` [Verified 2026-11-15]). v0.5 added server-side search for Modrinth, Hangar and CurseForge
-> (`src/market.rs`); the SPA still installs through core `files/pull` + `files/fingerprint`. See
+> (`src/market.rs`); the web app still installs through core `files/pull` + `files/fingerprint`. See
 > [extension/README.md](../extension/README.md) and [runbooks/extension-v0.5-marketplace.md](runbooks/extension-v0.5-marketplace.md).
 
 ### What v0.1 does (installed)
@@ -243,7 +218,7 @@ sequenceDiagram
 - Used by the console's **Runtime** card (players, version, MOTD, latency) and the **Players → Online** list.
 
 **2. Mojang profile lookup.** Minecraft's `whitelist.json` and `ops.json` need each player's UUID. While the server
-runs, the game looks it up itself (the SPA just sends `whitelist add <name>`). While it's **stopped**, the SPA asks
+runs, the game looks it up itself (the web app just sends `whitelist add <name>`). While it's **stopped**, the web app asks
 the extension, then writes the JSON file directly.
 
 - Validates the name (3–16 letters, digits, underscore) before doing anything.
@@ -282,7 +257,7 @@ the extension, then writes the JSON file directly.
 Steps 3–4 restart the panel API, so **every rebuild needs the owner's approval** (CLAUDE.md rule 2). Game servers
 keep running during it.
 
-**Rollback:** delete the zip from `build/extensions/` and restart `web`. The SPA notices (404 on the probe) and
+**Rollback:** delete the zip from `build/extensions/` and restart `web`. The web app notices (404 on the probe) and
 falls back. No data is involved.
 
 ### v0.2: self-serve server creation (installed, part of v0.9)
@@ -304,8 +279,7 @@ Version 0.2 was installed on 2026-11-12 and is part of every later version. It s
   `PUT /api/admin/h0rizon/quotas/{user}` (core admin permissions `servers.read`/`servers.create` and
   `users.read`/`users.update`; admin activity log).
 
-The SPA side is live already and feature-detects it: dashboard **New server** (`features/dashboard/NewServer.tsx`)
-and **Account menu → Self-serve servers** (`/manage/selfserve`, admins). Without v0.2 the button behaves as before
+The web app feature-detects it (v1 had a dashboard **New server** button and an admin page for it). Without v0.2 the button behaves as before
 (admins: link to the classic admin; others: disabled with the reason).
 
 ### What it doesn't do (yet)
@@ -322,7 +296,7 @@ several (say, a Paper survival world and a Fabric test world); **one runs at a t
 disk and port. Design: [ADR 0004](decisions/0004-multi-instance-symlink.md) (layout) and
 [ADR 0007](decisions/0007-instances-on-core-files.md) (how it's driven).
 
-**It only applies to servers using the H0rizon egg** "H0rizon Minecraft (multi-instance)". The SPA recognises them
+**It only applies to servers using the H0rizon egg** "H0rizon Minecraft (multi-instance)". The web app recognises them
 by their startup command `sh .h0/boot.sh`. No server uses it yet: the owner imports the egg in the classic admin
 ([deploy/eggs/README.md](../deploy/eggs/README.md)).
 
@@ -347,7 +321,7 @@ through a variable and then starting could therefore boot the previous one. File
 on disk immediately [Verified: panel shared/src/models/server/mod.rs `batch_sync`; wings reinstall.rs
 `sync_configuration`, files/write.rs]. This also meant no extension work and no panel restart.
 
-### The flows (all core Calagopus APIs, `frontend/src/features/instances/api.ts`)
+### The flows (all core Calagopus APIs; v1 code: `h0rizon-v1/frontend/src/features/instances/api.ts`)
 - **Create**: if the server runs, stop it gracefully and wait (Wings's reinstall would otherwise kill it after
   30 s, which can cut a world save short); write `instances/<slug>/.h0/instance.json`, write `.h0/install` (and `.h0/active` for the first
   instance), then **reinstall** with `truncate_directory: false`. Wings runs the egg's installer
@@ -363,7 +337,7 @@ on disk immediately [Verified: panel shared/src/models/server/mod.rs `batch_sync
   never finished is dropped too.
 
 - **Duplicate**: core `files/copy` of `instances/<slug>` to a new folder (Wings copies whole directories, in the
-  background; the SPA waits for the socket's `operation completed`), then the copy's `instance.json` gets its new
+  background; the web app waits for the socket's `operation completed`), then the copy's `instance.json` gets its new
   name. No reinstall: `start.sh` runs from whatever folder it's in. Not offered for the active instance while the
   server runs.
 - **Back up one instance**: a normal core backup whose `ignored_files` lists the other `/instances/<slug>/`
@@ -376,23 +350,20 @@ on disk immediately [Verified: panel shared/src/models/server/mod.rs `batch_sync
 (queue + no truncate), and Backups → Restore hides "clean restore" there. The classic UI could still do it.
 
 ### Game root
-Pages that touch game files (Properties, server icon, Worlds, Players lists, the EULA prompt, Add-ons) ask
-`useGameRoot(server)` (`features/instances/gameRoot.tsx`) where the game lives: `/` on normal servers, or
+Pages that touch game files (Properties, server icon, Worlds, Players lists, the EULA prompt, Add-ons) must first
+ask where the game lives (v1: `useGameRoot`): `/` on normal servers, or
 `/instances/<active>` on instance servers (read from `.h0/active`, not the `active` link, which only updates at
-start). Any new code that touches game files must use it with `at(root, …)`.
+start). Any new code that touches game files must resolve paths against the game root.
 
 ---
 
-## 8. Add-ons (Modrinth)
+## 8. Marketplace installs
 
-`features/addons/` installs plugins and mods without the extension:
-1. The **browser** searches Modrinth's public API (allowed by the CSP), filtered by plugin/mod, loader and game
-   version (guessed from the egg, or from the active instance).
-2. On Install, H0rizon picks the newest matching release file; only `cdn.modrinth.com` files with safe names and a
-   sha512 hash are accepted.
-3. **Wings downloads it** (`files/pull`) into `plugins/` or `mods/` of the game root.
-4. H0rizon waits for the full size, compares Wings's sha512 fingerprint with Modrinth's, and deletes the file if it
-   doesn't match. Existing files are never overwritten.
+How a plugin or mod gets onto a server (v1 behaviour, to keep in the new app): the extension searches the providers
+server-side (Modrinth, Hangar, CurseForge with a key); the browser checks the file's host, name and hash; **Wings
+downloads it** (`files/pull`) into the game root's `plugins/` or `mods/`; the size and the strongest provider hash are
+compared with Wings's `files/fingerprint`, and a mismatch is deleted. Existing files are never overwritten. With
+extension v0.7 the install engine runs it as a durable job with rollback.
 
 ---
 
@@ -400,7 +371,7 @@ start). Any new code that touches game files must use it with `at(root, …)`.
 
 | What | How | Rollback |
 |---|---|---|
-| **SPA** | `deploy/deploy-frontend.sh`: typecheck, all tests, build, copy to `/srv/h0rizon-panel/releases/<UTC time>/` (keeping the last 2 days of hashed assets for open tabs), swap the `current` link, smoke-test through Caddy (index + entry script); auto-rollback on failure. No restart, no downtime. | `deploy/rollback-frontend.sh [release]` |
+| **Web app** | `deploy/deploy-frontend.sh` (rewritten for the new app in M0): typecheck, all tests, build, copy to `/srv/h0rizon-panel/releases/<UTC time>/` (keeping the last 2 days of hashed assets for open tabs), swap the `current` link, smoke-test through Caddy (index + entry script); auto-rollback on failure. No restart, no downtime. | `deploy/rollback-frontend.sh [release]` |
 | **Extension** | package → copy zip → `docker compose restart web` (section 6). Owner approval. | delete the zip, restart |
 | **Egg** | edit `install.sh`, run `build.py`, owner re-imports in the classic admin. A reinstall rewrites the launcher on existing servers. | import the previous JSON |
 | **Caddy** | owner approval; timestamped backup of `/etc/caddy/Caddyfile`, `caddy validate`, reload, then sync `deploy/caddy/Caddyfile.current` | restore the backup, reload |
@@ -423,13 +394,9 @@ Never edit `/srv/h0rizon-panel/` by hand (CLAUDE.md rule 10); commit and push wh
 
 ## 11. Testing
 
-- **Unit and component tests** (Vitest + Testing Library, 444 on 2026-11-12) run on every deploy. They mock
-  `fetch`, so they also pin the exact API calls (for example: instance creation writes its files first and
-  reinstalls with `truncate_directory: false`).
-- **Real browser** (`tools/visual/`, Playwright Chromium against the live build with a mocked API): screenshots,
-  axe accessibility in both themes, keyboard focus, high-contrast mode, reflow at 320 px, text leaks
-  (`undefined`/`NaN`), failing-API behaviour, captcha, passkeys, database browser, instances. Never with the owner's
-  account. See `tools/visual/README.md`.
+- **New app** (REBUILD_PLAN §4.7): Vitest + Testing Library + MSW unit tests that pin exact API calls; Playwright +
+  axe in `tools/visual/` with a mocked API, in Dark, Light and Charcoal at desktop and phone width. Never with the
+  owner's account.
 - **Extension**: `cargo test` (protocol, name and UUID checks with a fake game server).
 - **Egg**: installer and launcher run in throwaway Docker containers: Paper, Purpur, Vanilla and Fabric installs
   checked (2026-11-12), launcher refusals and Java guard checked. Not yet on Wings.
@@ -440,13 +407,11 @@ Never edit `/srv/h0rizon-panel/` by hand (CLAUDE.md rule 10); commit and push wh
 
 | I want to… | Look at |
 |---|---|
-| change a page | `frontend/src/features/<area>/`, then [FEATURES.md](FEATURES.md) for its rules and edge cases |
-| add a page | the feature folder + a route in `frontend/src/app/router.tsx` + the sidebar in `components/shell/nav.ts` |
-| call a new Calagopus endpoint | check it exists in `/openapi.json`, `npm run gen:api`, use `api` from `lib/api/client.ts` |
-| touch game files | `useGameRoot` + `at(root, …)` from `features/instances/gameRoot.tsx` |
+| build or change a page | `web/` (from M0) and [FEATURES.md](FEATURES.md); the look comes from the design system artifact |
+| call a new Calagopus endpoint | check it exists in `/openapi.json`, regenerate the types, use the typed client |
+| touch game files | resolve against the game root (instances) |
 | change the instance installer | `deploy/eggs/h0rizon-minecraft/install.sh` → `build.py` (the owner re-imports) |
 | add server-side logic | first check core can't do it (rule 6); then `extension/com_ofekassiag_h0rizon/src/`, rebuild with approval |
 | allow a new outside service | Caddy CSP (owner approval), then `deploy/caddy/Caddyfile.current` |
-| change colours or components | `frontend/src/styles/panel.css`, following `design/Panel_Design_System.html` |
-| change who may create servers | Account menu → Self-serve servers (after v0.2 is installed) |
+| change colours or components | the design system artifact first; then `packages/ds` (token sync) |
 | find out what's waiting on the owner | [STATUS.md](STATUS.md) and the owner table in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md) |
