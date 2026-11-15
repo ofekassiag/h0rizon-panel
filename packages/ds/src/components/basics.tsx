@@ -197,3 +197,16 @@ export function Tile({ name, hue, size }: { name: string; hue: number; size?: nu
     </span>
   );
 }
+
+/** The Horizon mark (artifact Menubar `.dk-logo`, LoginPage `.hz`): takes `currentColor`; the logo cell sets `brand`. */
+export function HorizonMark({ size = 26 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 48 32" width={size} height={(size * 32) / 48} aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M8 22.5V15.6c0-1.3.7-2.4 1.8-3l12.4-6.9c1.1-.6 2.5-.6 3.6 0l12.4 6.9c1.1.6 1.8 1.7 1.8 3v6.9h-5.4c-.6 0-1.1-.3-1.4-.8l-2.3-3.7c-.6-1-1.4-1.7-2.4-2.3l-3.1-1.7c-1-.6-2.2-.6-3.2 0l-3.1 1.7c-1 .6-1.8 1.3-2.4 2.3l-2.3 3.7c-.3.5-.8.8-1.4.8z"
+      />
+      <rect x="2" y="25.5" width="44" height="4.5" rx="2.25" fill="currentColor" />
+    </svg>
+  );
+}

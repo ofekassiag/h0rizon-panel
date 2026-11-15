@@ -37,10 +37,15 @@ echo "entry script $((SIZE / 1024)) KB gzip (budget ${BUDGET_KB} KB)"
 
 # Is Caddy serving the static site? In redirect mode (v1 retired) the root answers 302 to old.
 CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$SITE/" || true)
+REDIRECT=0
 if [ "$CODE" = "302" ] || [ "$CODE" = "301" ]; then
-  echo "panel. is in redirect mode (v1 retired). Build and tests passed; nothing deployed." >&2
-  echo "Going live needs the owner-approved Caddy static-site block (REBUILD_PLAN M1, deploy/caddy/README.md)." >&2
-  exit 2
+  if [ "${GO_LIVE:-0}" != "1" ]; then
+    echo "panel. is in redirect mode (v1 retired). Build and tests passed; nothing deployed." >&2
+    echo "Going live needs the owner-approved Caddy static-site block (REBUILD_PLAN M1, deploy/caddy/README.md)." >&2
+    echo "For that one-time switch: GO_LIVE=1 $0, then change Caddy, then smoke-test." >&2
+    exit 2
+  fi
+  REDIRECT=1   # GO_LIVE: stage the release now (nobody is served from it yet), Caddy is switched afterwards
 fi
 
 mkdir -p "$ROOT/releases/$ID"
@@ -62,6 +67,11 @@ smoke() {
   [ -n "$js" ] || return 1
   curl -fsS --max-time 10 -o /dev/null "$SITE$js" || return 1
 }
+if [ "$REDIRECT" = "1" ]; then
+  [ -f "$ROOT/current/index.html" ] && grep -q '/_h0/index-' "$ROOT/current/index.html" || { echo "staged release looks broken" >&2; exit 1; }
+  echo "staged $ID (panel. still redirects; switch Caddy next, then: curl -sI $SITE/)"
+  exit 0
+fi
 if ! smoke; then
   if [ -n "$PREV" ]; then
     ln -sfn "$PREV" "$ROOT/.current.tmp" && mv -Tf "$ROOT/.current.tmp" "$ROOT/current"

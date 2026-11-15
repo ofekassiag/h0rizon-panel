@@ -1,0 +1,426 @@
+// The signed-in frame (design system AppShell): title strip (Menubar) → NavBar (bar + rail fused in one `dock` shape)
+// → page. No contextual sidebar. Phones (<860px): strip with mark, search and bell; NavBar as a scrolling strip; a
+// bottom nav instead of the rail. Signed-out visitors go to /login?next=…; account gates (email, 2FA) come first.
+import { ApiError } from '@h0/core/api/client';
+import type { ApiServer } from '@h0/core/api/types';
+import { hue } from '@h0/core/hue';
+import {
+  Button,
+  EmptyState,
+  HorizonMark,
+  Icon,
+  IconButton,
+  type IconName,
+  Menu,
+  type MenuEntry,
+  RichDialog,
+  useTheme,
+} from '@h0/ds';
+import { Link, Navigate, Outlet, useLocation, useRouter } from '@tanstack/react-router';
+import { type ReactNode, useEffect, useState } from 'react';
+import { useAccount, useServers } from '@/api/queries';
+import { CLASSIC, classicUrl } from '@/app/handoff';
+import { TwoFactorGate, VerifyEmailGate } from '@/features/auth/AccountGates';
+import { useLogout } from '@/features/auth/session';
+import { useT } from '@/i18n';
+import { CommandPalette, usePaletteHotkey } from './CommandPalette';
+
+export interface NavLink {
+  to: string;
+  label: string;
+  icon: IconName;
+  external?: boolean;
+}
+
+/** Pages of the current place (the NavBar). Home for now; servers get theirs in M2. */
+const HOME_LINKS: NavLink[] = [
+  { to: '/', label: 'Overview', icon: 'gauge' },
+  { to: classicUrl('account-activity'), label: 'Activity', icon: 'clock', external: true },
+];
+
+function initials(name: string) {
+  return (
+    name
+      .replace(/[^A-Za-z0-9]/g, '')
+      .slice(0, 2)
+      .toUpperCase() || '?'
+  );
+}
+
+function ShellSkeleton() {
+  return <div className="dk h0-dk" aria-busy="true" role="status" aria-label="Loading" />;
+}
+
+/** Guards: signed in, then email verification / required 2FA (Calagopus 403s other routes until done). */
+export function RequireAccount({ children }: { children: ReactNode }) {
+  const account = useAccount();
+  const loc = useLocation();
+  if (account.isPending) return <ShellSkeleton />;
+  if (account.error) {
+    if (account.error instanceof ApiError && (account.error.status === 401 || account.error.status === 403)) {
+      // Never wrap the sign-in page itself: while this redirect is in flight the location is already /login, and
+      // nesting it again would grow `next` without end (it did, in a test: out of memory).
+      if (loc.pathname === '/login') return null;
+      return <Navigate to="/login" search={{ next: `${loc.pathname}${loc.searchStr ?? ''}` }} replace />;
+    }
+    return (
+      <main id="main" className="h0-page" tabIndex={-1}>
+        <EmptyState
+          icon="x"
+          title="The panel isn’t responding"
+          actions={
+            <>
+              <Button variant="primary" onClick={() => account.refetch()}>
+                Try again
+              </Button>
+              <a className="pbtn ol" href={CLASSIC}>
+                Open classic panel
+              </a>
+            </>
+          }
+        >
+          Calagopus didn’t answer. Try again in a moment.
+        </EmptyState>
+      </main>
+    );
+  }
+  const u = account.data;
+  if (u.require_email_verification && !u.email_verified) return <VerifyEmailGate email={u.email} />;
+  if (u.require_two_factor && !u.two_factor_satisfied) return <TwoFactorGate />;
+  return <>{children}</>;
+}
+
+function TitleStrip({ onSearch, onHelp }: { onSearch: () => void; onHelp: () => void }) {
+  const router = useRouter();
+  const { choice, setChoice } = useTheme();
+  const themeItems: MenuEntry[] = (
+    [
+      ['dark', 'Dark'],
+      ['light', 'Light'],
+      ['charcoal', 'Charcoal'],
+      ['system', 'Match system'],
+    ] as const
+  ).map(([v, label]) => ({
+    kind: 'check',
+    label,
+    checked: choice === v,
+    onCheckedChange: () => setChoice(v),
+  }));
+  const mt = (label: string) => (
+    <button className="mt" type="button">
+      {label}
+    </button>
+  );
+  return (
+    <header className="dk-top">
+      <Link className="dk-logo" to="/" aria-label="Home">
+        <HorizonMark size={26} />
+      </Link>
+      <span className="nav2">
+        <IconButton icon="arrl" label="Back" onClick={() => router.history.back()} />
+        <IconButton icon="arrr" label="Forward" onClick={() => router.history.forward()} />
+      </span>
+      <nav className="dk-mb" aria-label="Menu">
+        <Menu
+          align="start"
+          trigger={mt('File')}
+          items={[
+            { label: 'New server…', icon: 'plus', onSelect: () => location.assign(classicUrl('admin')) },
+            { kind: 'separator' },
+            {
+              label: 'Account settings',
+              icon: 'gear',
+              onSelect: () => location.assign(classicUrl('account')),
+            },
+          ]}
+        />
+        <Menu align="start" trigger={mt('View')} items={[{ kind: 'label', label: 'Theme' }, ...themeItems]} />
+        <Menu
+          align="start"
+          trigger={mt('Help')}
+          items={[
+            { label: 'Keyboard shortcuts', icon: 'help', shortcut: ['?'], onSelect: onHelp },
+            { label: 'Classic panel', icon: 'out', onSelect: () => location.assign(CLASSIC) },
+          ]}
+        />
+      </nav>
+      <button className="dk-cc" type="button" onClick={onSearch}>
+        <Icon name="search" size={14} />
+        <span>Search servers and pages…</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <div className="dk-end">
+        <Menu
+          trigger={<IconButton icon="bell" label="Notifications" />}
+          items={[{ kind: 'label', label: 'No notifications yet' }]}
+        />
+        <IconButton icon="help" label="Help" onClick={onHelp} />
+      </div>
+    </header>
+  );
+}
+
+function NavBar({ links, place, tile }: { links: NavLink[]; place: string; tile: ReactNode }) {
+  const loc = useLocation();
+  return (
+    <header className="tnav dk-bar">
+      <span className="ctx">
+        {tile}
+        <bdi>{place}</bdi>
+      </span>
+      <span className="vr" aria-hidden="true" />
+      <nav className="tn" aria-label={place}>
+        {links.map((l) =>
+          l.external ? (
+            <a key={l.label} href={l.to}>
+              <Icon name={l.icon} size={16} />
+              <span className="lb">{l.label}</span>
+            </a>
+          ) : (
+            <Link key={l.label} to={l.to} aria-current={loc.pathname === l.to ? 'page' : undefined}>
+              <Icon name={l.icon} size={16} />
+              <span className="lb">{l.label}</span>
+            </Link>
+          ),
+        )}
+      </nav>
+    </header>
+  );
+}
+
+function dotFor(s: ApiServer) {
+  if (s.is_suspended || s.status === 'install_failed') return 'error';
+  if (s.status === 'installing' || s.is_transferring) return 'starting';
+  return '';
+}
+
+function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
+  const loc = useLocation();
+  const b = (label: string, node: (c: string) => ReactNode) => (
+    <span key={label} className="tw hov">
+      {node('b')}
+      <span className="tt" data-side="right" role="tooltip">
+        {label}
+      </span>
+    </span>
+  );
+  return (
+    <nav className="railv dk-rail" aria-label="Main">
+      {b('Home', (c) => (
+        <Link className={c} to="/" aria-label="Home" aria-current={loc.pathname === '/' ? 'page' : undefined}>
+          <Icon name="home" size={20} />
+        </Link>
+      ))}
+      {b('Activity', (c) => (
+        <a className={c} href={classicUrl('account-activity')} aria-label="Activity">
+          <Icon name="clock" size={20} />
+        </a>
+      ))}
+      {admin
+        ? b('Admin', (c) => (
+            <a className={c} href={classicUrl('admin')} aria-label="Admin">
+              <Icon name="shield" size={20} />
+            </a>
+          ))
+        : null}
+      <hr />
+      {servers.slice(0, 12).map((s) => (
+        <span key={s.uuid} className="tw hov">
+          <Link
+            className={`st${loc.pathname.startsWith(`/servers/${s.uuid_short}`) ? ' on' : ''}`}
+            to="/servers/$id"
+            params={{ id: s.uuid_short }}
+            style={{ background: `hsl(${hue(s.name)} 50% 50% / .22)` }}
+          >
+            <span aria-hidden="true">{initials(s.name)}</span>
+            <span className="h0-sr">{s.name}</span>
+            {dotFor(s) ? <span className={`dot ${dotFor(s)}`} /> : null}
+          </Link>
+          <span className="tt" data-side="right" role="tooltip">
+            {s.name}
+          </span>
+        </span>
+      ))}
+    </nav>
+  );
+}
+
+function AccountButton({
+  name,
+  admin,
+  placement,
+}: {
+  name: string;
+  admin: boolean;
+  placement: 'rail' | 'phone';
+}) {
+  const logout = useLogout();
+  const { setChoice } = useTheme();
+  const t = useT();
+  return (
+    <Menu
+      side={placement === 'rail' ? 'right' : 'top'}
+      align="end"
+      header={
+        <div className="hd">
+          <span className="av">{initials(name)}</span>
+          <span>
+            <b>{name}</b>
+            <small>{admin ? 'Administrator' : 'Signed in'}</small>
+          </span>
+        </div>
+      }
+      items={[
+        { label: 'Account settings', icon: 'gear', onSelect: () => location.assign(classicUrl('account')) },
+        { kind: 'label', label: 'Appearance' },
+        { label: 'Dark', icon: 'sun', onSelect: () => setChoice('dark') },
+        { label: 'Light', icon: 'sun', onSelect: () => setChoice('light') },
+        { label: 'Charcoal', icon: 'sun', onSelect: () => setChoice('charcoal') },
+        { kind: 'separator' },
+        ...(admin
+          ? [
+              {
+                label: 'Admin area',
+                icon: 'shield' as const,
+                onSelect: () => location.assign(classicUrl('admin')),
+              },
+            ]
+          : []),
+        { label: t('handoff.open'), icon: 'out', onSelect: () => location.assign(CLASSIC) },
+        { kind: 'separator' },
+        { label: 'Log out', icon: 'out', onSelect: () => void logout() },
+      ]}
+      trigger={
+        placement === 'rail' ? (
+          <button className="dk-me" type="button">
+            <span aria-hidden="true">{initials(name)}</span>
+            <span className="h0-sr">Account: {name}</span>
+          </button>
+        ) : (
+          <button type="button">
+            <span className="pi2">
+              <Icon name="dots" size={20} />
+            </span>
+            More
+          </button>
+        )
+      }
+    />
+  );
+}
+
+function PhoneNav({ name, admin }: { name: string; admin: boolean }) {
+  const loc = useLocation();
+  return (
+    <nav className="phn-nav h0-phnav" aria-label="Main">
+      <Link to="/" aria-current={loc.pathname === '/' ? 'page' : undefined}>
+        <span className="pi2">
+          <Icon name="home" size={20} />
+        </span>
+        Home
+      </Link>
+      <a href={classicUrl('account-activity')}>
+        <span className="pi2">
+          <Icon name="clock" size={20} />
+        </span>
+        Activity
+      </a>
+      <AccountButton name={name} admin={admin} placement="phone" />
+    </nav>
+  );
+}
+
+/** Live region that announces the page title after in-app navigation (not on first load). */
+function RouteAnnouncer() {
+  const loc = useLocation();
+  const [text, setText] = useState('');
+  const [first, setFirst] = useState(true);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: announce on path change only
+  useEffect(() => {
+    if (first) return setFirst(false);
+    const t = setTimeout(() => setText(document.title), 100);
+    return () => clearTimeout(t);
+  }, [loc.pathname]);
+  return (
+    <div className="h0-sr" aria-live="polite">
+      {text}
+    </div>
+  );
+}
+
+export function AppShell() {
+  const account = useAccount();
+  const servers = useServers();
+  const [palette, setPalette] = useState(false);
+  const [help, setHelp] = useState(false);
+  usePaletteHotkey(
+    () => setPalette(true),
+    () => setHelp(true),
+  );
+  const u = account.data;
+  if (!u) return null;
+  const name = u.username;
+  const list = servers.data ?? [];
+  return (
+    <div className="dk h0-dk">
+      <TitleStrip onSearch={() => setPalette(true)} onHelp={() => setHelp(true)} />
+      <NavBar
+        links={HOME_LINKS}
+        place="Home"
+        tile={
+          <span className="tile">
+            <Icon name="home" size={16} />
+          </span>
+        }
+      />
+      <div className="dk-side">
+        <Rail servers={list} admin={u.admin} />
+        <AccountButton name={name} admin={u.admin} placement="rail" />
+      </div>
+      <main id="main" className="dk-c" tabIndex={-1}>
+        <Outlet />
+      </main>
+      <PhoneNav name={name} admin={u.admin} />
+      <RouteAnnouncer />
+      <CommandPalette open={palette} onOpenChange={setPalette} servers={list} />
+      <ShortcutsHelp open={help} onOpenChange={setHelp} />
+    </div>
+  );
+}
+
+function ShortcutsHelp({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  const rows: [string[], string][] = [
+    [['Ctrl', 'K'], 'Search servers and pages'],
+    [['?'], 'Show keyboard shortcuts'],
+    [['Esc'], 'Close a dialog or menu'],
+  ];
+  return (
+    <RichDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      size="sm"
+      icon="help"
+      title="Keyboard shortcuts"
+      footer={
+        <Button variant="primary" size="lg" onClick={() => onOpenChange(false)}>
+          Done
+        </Button>
+      }
+    >
+      <dl className="sum" style={{ margin: 0 }}>
+        {rows.map(([k, label]) => (
+          <div key={label}>
+            <dt>
+              <span className="kbdg">
+                {k.map((x) => (
+                  <kbd key={x}>{x}</kbd>
+                ))}
+              </span>
+            </dt>
+            <dd>{label}</dd>
+          </div>
+        ))}
+      </dl>
+    </RichDialog>
+  );
+}

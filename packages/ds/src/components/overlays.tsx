@@ -222,7 +222,7 @@ export function Menu({
   header?: ReactNode;
 }) {
   return (
-    <M.Root>
+    <M.Root modal={false}>
       <M.Trigger asChild>{trigger}</M.Trigger>
       <M.Portal>
         <M.Content className="pop h0-menu" align={align} side={side} sideOffset={6} collisionPadding={8}>

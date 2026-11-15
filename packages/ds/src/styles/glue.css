@@ -49,6 +49,44 @@ body {
   animation: toastin 200ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
+/* Stopped server cards: the artifact fades the whole meter block to 55 %, which drops the labels under 4.5:1
+   (axe, 2026-11-15). Fade only the bars; the words stay readable. */
+.hsc.off .hsc-m {
+  opacity: 1;
+}
+.hsc.off .hsc-m .mtr2 {
+  opacity: 0.55;
+}
+
+/* Links drawn as buttons or tiles (the artifact draws them as <button>): no underline, same layout. */
+a.pbtn,
+a.ib,
+.railv a.b,
+.railv a.st,
+a.dk-logo {
+  text-decoration: none;
+}
+.railv a.st {
+  color: var(--text);
+}
+a.pbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.railv a.b,
+.railv a.st {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+@media (min-width: 861px) {
+  .dk-top .nav2 {
+    display: flex;
+    gap: 2px;
+  }
+}
+
 .h0-sr {
   position: absolute;
   width: 1px;
@@ -96,6 +134,10 @@ body {
   }
   .h0-menu .r {
     height: 44px;
+  }
+  /* Server cards: one meter per row on phones, so values never overlap. */
+  .hsc-m {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 }
 

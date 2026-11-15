@@ -1,3 +1,4 @@
+import { setUnauthorizedHandler } from '@h0/core/api/client';
 import { initTheme, Toaster } from '@h0/ds';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
@@ -12,6 +13,8 @@ initTheme();
 applyLang(useLang.getState().lang);
 
 const client = makeQueryClient();
+// A 401 on any client route means the session ended: drop the account so RequireAccount sends to sign-in.
+setUnauthorizedHandler(() => void client.invalidateQueries({ queryKey: ['account'] }));
 const router = makeRouter();
 const el = document.getElementById('root');
 if (el) {
