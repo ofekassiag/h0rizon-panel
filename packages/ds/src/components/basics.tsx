@@ -1,0 +1,199 @@
+// Basic design-system pieces: Icon, Button, IconButton, Kbd, Spinner, Dot, Chip, Tile.
+// Markup and class names follow the artifact's component previews (Button, IconButton, Kbd, Spinner, StatusChip).
+import { type ButtonHTMLAttributes, forwardRef, type ReactNode } from 'react';
+import { cn } from '../cn';
+import { ICONS, type IconName } from '../icons';
+
+export type { IconName };
+
+export function Icon({
+  name,
+  size = 16,
+  label,
+}: {
+  name: IconName;
+  size?: 12 | 13 | 14 | 16 | 18 | 20 | 24 | 26;
+  label?: string;
+}) {
+  return (
+    <svg
+      className={`i i-${name}`}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: static, trusted path data from the design system
+      dangerouslySetInnerHTML={{ __html: ICONS[name] }}
+    />
+  );
+}
+
+export function Spinner({ size = 16, label = 'Loading' }: { size?: 12 | 16 | 24 | 32; label?: string }) {
+  return (
+    <svg
+      className={`spn s${size}`}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      role="status"
+      aria-label={label}
+    >
+      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+    </svg>
+  );
+}
+
+/** One key, or a combination when given several. */
+export function Kbd({ keys }: { keys: string | string[] }) {
+  const list = Array.isArray(keys) ? keys : [keys];
+  if (list.length === 1) return <kbd>{list[0]}</kbd>;
+  return (
+    <span className="kbdg">
+      {list.map((k) => (
+        <kbd key={k}>{k}</kbd>
+      ))}
+    </span>
+  );
+}
+
+export type ButtonVariant =
+  | 'primary'
+  | 'accent'
+  | 'secondary'
+  | 'outline'
+  | 'ghost'
+  | 'danger-outline'
+  | 'danger'
+  | 'link';
+const VARIANT: Record<ButtonVariant, string> = {
+  primary: 'wh',
+  accent: 'pri',
+  secondary: '',
+  outline: 'ol',
+  ghost: 'gh',
+  'danger-outline': 'ol dng',
+  danger: 'dfill',
+  link: 'lk',
+};
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: 'sm' | 'md' | 'lg';
+  icon?: IconName;
+  busy?: boolean;
+  /** Keyboard shortcut shown after the label. */
+  kbd?: string[];
+}
+
+/** Buttons: one white `primary` per view, `accent` for Start/Install/Send, `danger` only inside a confirm dialog. */
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variant = 'secondary',
+    size = 'md',
+    icon,
+    busy,
+    kbd,
+    className,
+    children,
+    disabled,
+    type = 'button',
+    ...rest
+  },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      className={cn(
+        'pbtn',
+        VARIANT[variant],
+        size === 'sm' && 'btn-sm',
+        size === 'lg' && 'btn-lg',
+        className,
+      )}
+      disabled={disabled || busy}
+      aria-busy={busy || undefined}
+      {...rest}
+    >
+      {busy ? <Spinner size={16} label="Working" /> : icon ? <Icon name={icon} size={14} /> : null}
+      {children}
+      {kbd ? <Kbd keys={kbd} /> : null}
+    </button>
+  );
+});
+
+export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  icon: IconName;
+  /** Required: icon buttons have no visible text. */
+  label: string;
+  variant?: 'plain' | 'outline' | 'soft' | 'accent' | 'danger';
+  size?: 'sm' | 'md' | 'lg';
+  pressed?: boolean;
+}
+const IB: Record<NonNullable<IconButtonProps['variant']>, string> = {
+  plain: '',
+  outline: 'ol',
+  soft: 'so',
+  accent: 'pri',
+  danger: 'dng',
+};
+
+export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
+  { icon, label, variant = 'plain', size = 'md', pressed, className, type = 'button', ...rest },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      className={cn('ib', IB[variant], size === 'sm' && 'ib-sm', size === 'lg' && 'ib-lg', className)}
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      {...rest}
+    >
+      <Icon name={icon} size={size === 'sm' ? 14 : size === 'lg' ? 18 : 16} />
+    </button>
+  );
+});
+
+export type DotTone = 'running' | 'starting' | 'stopping' | 'error' | 'idle';
+/** Status dot; always pair it with words. */
+export function Dot({ tone }: { tone: DotTone }) {
+  return <span className={cn('dot', tone !== 'idle' && tone)} aria-hidden="true" />;
+}
+
+export function Chip({ tone, children }: { tone?: DotTone; children: ReactNode }) {
+  return (
+    <span className="chip">
+      {tone ? <Dot tone={tone} /> : null}
+      {children}
+    </span>
+  );
+}
+
+/** Two-letter monogram tile on a hue at .22 alpha (server identity). */
+export function Tile({ name, hue, size }: { name: string; hue: number; size?: number }) {
+  const letters =
+    name
+      .replace(/[^A-Za-z0-9]/g, '')
+      .slice(0, 2)
+      .toUpperCase() || '?';
+  return (
+    <span
+      className="tile"
+      aria-hidden="true"
+      style={{
+        background: `hsl(${hue} 50% 50% / .22)`,
+        ...(size ? { width: size, height: size, borderRadius: size <= 28 ? 8 : undefined } : {}),
+      }}
+    >
+      {letters}
+    </span>
+  );
+}

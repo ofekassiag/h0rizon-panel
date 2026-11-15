@@ -1,0 +1,54 @@
+/* App styles: Tailwind for layout glue, the design system for everything visual (REBUILD_PLAN §3.3, §3.8).
+   Tailwind's preflight is off: the design system's bundle sets the base. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "@h0/ds/styles.css" layer(components);
+
+/* DS tokens as Tailwind theme values, so utilities use the same colours, radii and spacing. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-surf: var(--surf);
+  --color-text: var(--text);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+/* App glue (tokens only, logical properties). */
+.skip {
+  position: absolute;
+  inset-inline-start: 8px;
+  top: -60px;
+  z-index: 100;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+.skip:focus-visible {
+  top: 8px;
+}
+main:focus {
+  outline: none;
+}
+.h0-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.h0-page > .acard {
+  max-width: 440px;
+}

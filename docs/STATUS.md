@@ -10,8 +10,9 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   answering on panel. (Wings reports to it). Passkeys are tied to panel., so on old. sign in with a password.
 - The v1 code and old docs are in `/home/ubuntu/h0rizon-v1/` (read-only). The last v1 build is still on disk in
   `/srv/h0rizon-panel/releases/`, and its Caddy block is backed up in `/etc/caddy/Caddyfile.bak-20261115-202405`.
-- **The new app is being built from zero** ([REBUILD_PLAN.md](../REBUILD_PLAN.md)). Milestone M0 (foundations) is in
-  progress. Nothing of it is live yet.
+- **The new app is being built from zero** ([REBUILD_PLAN.md](../REBUILD_PLAN.md)). Milestone **M0 foundations is
+  built** (shared logic, design-system components, app skeleton, tests, real-browser checks): see FEATURES.md. Next is
+  M1 (shell, sign-in, Home). Nothing of it is live yet: going live needs your OK for the Caddy change (M1).
 - The H0rizon extension **v0.9** stays installed (Minecraft status, Mojang lookup, self-serve, player history, setup
   gate, marketplace providers, catalog, install engine, presets, community). The new app will use it.
 

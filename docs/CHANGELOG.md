@@ -5,6 +5,17 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-15
 
+### New app, milestone M0 (foundations; not deployed)
+- npm workspaces: `packages/core` (v1's proven logic and 160 tests, regenerated API types), `packages/ds` (design
+  system: token sync from pinned artifact files, React components on the artifact's classes, gallery), `web/`
+  (Vite, TanStack Router and Query, Zustand, i18n, MSW), `tools/visual` (Chromium with unpacked libraries and fonts).
+- Deploy script rewritten for `web/`: lint and a 150 KB entry budget added; it refuses to swap while panel. is in
+  redirect mode, so nothing goes live before the M1 Caddy change.
+- Real-browser gallery check: 3 themes × desktop/phone + dialog, axe 0 serious. It found dark `mute` under 4.5:1 on
+  dialog key hints, so the recorded deviation `#969da7` stays (now explicit in `sync-ds.mjs`).
+- The v1 archive's CLAUDE.md now says "retired, don't work here" (it was loaded automatically when a session entered
+  that folder).
+
 ### v1 retired; repo starts from zero (owner decision)
 - **panel.ofekassiag.com no longer serves v1.** Caddy redirects everything except the Calagopus paths to
   `https://old.ofekassiag.com/` (backup `/etc/caddy/Caddyfile.bak-20261115-202405`). `/api` keeps working, so Wings

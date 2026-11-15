@@ -1,0 +1,27 @@
+{
+  "name": "h0rizon",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/ds",
+    "web"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "biome check packages web",
+    "format": "biome format --write packages web",
+    "build": "npm run build -w web",
+    "dev": "npm run dev -w web",
+    "gen:api": "npm run gen:api -w @h0/core",
+    "sync:ds": "npm run sync -w @h0/ds"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.6",
+    "typescript": "~5.9"
+  }
+}

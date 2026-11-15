@@ -1,0 +1,352 @@
+// Overlays on Radix primitives with the artifact's classes: RichDialog (every pick-and-do flow), ConfirmDialog
+// (Dialog .rdlg-sm with the icon tile), Menu (.pop/.r), Select (.strig + .pop.slist).
+import { Dialog as D, DropdownMenu as M, Select as S } from 'radix-ui';
+import { type ReactNode, useState } from 'react';
+import { cn } from '../cn';
+import { Button, Icon, type IconName, Kbd } from './basics';
+
+export interface RichDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: ReactNode;
+  description?: ReactNode;
+  /** Icon disc in a header bar (bigger flows), or an icon tile with a meta row (confirm style). */
+  icon?: IconName;
+  iconTone?: 'neutral' | 'bad' | 'warn' | 'acc';
+  meta?: ReactNode;
+  /** Context strip under the header (a path, server or node). */
+  context?: ReactNode;
+  /** Optional segmented tab bar (ways of doing the same job, never navigation). */
+  tabs?: ReactNode;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  /** Footer start: a hint, link, step count or key hints. */
+  footerStart?: ReactNode;
+  /** Footer actions, right side: outline Cancel/Back and exactly one primary. */
+  footer?: ReactNode;
+  children?: ReactNode;
+}
+
+/** The standard dialog. Header and footer stay put; the body scrolls. On phones it is a bottom sheet (CSS). */
+export function RichDialog(p: RichDialogProps) {
+  const size = p.size ?? 'md';
+  const tileHeader = Boolean(p.iconTone || p.meta);
+  return (
+    <D.Root open={p.open} onOpenChange={p.onOpenChange}>
+      <D.Portal>
+        <D.Overlay className="scrim h0-scrim" />
+        <div className="h0-dlgwrap">
+          <D.Content
+            className={cn(
+              'pbox rdlg',
+              size === 'sm' && 'rdlg-sm',
+              size === 'lg' && 'rdlg-lg',
+              size === 'xl' && 'rdlg-xl',
+            )}
+            {...(p.description ? {} : { 'aria-describedby': undefined })}
+          >
+            {tileHeader ? (
+              <div className="dd-hd">
+                {p.icon ? (
+                  <span className={cn('dic', p.iconTone && p.iconTone !== 'neutral' && p.iconTone)}>
+                    <Icon name={p.icon} size={20} />
+                  </span>
+                ) : null}
+                <div className="rdlg-ti">
+                  <D.Title asChild>
+                    <h2>{p.title}</h2>
+                  </D.Title>
+                  {p.description ? (
+                    <D.Description asChild>
+                      <p>{p.description}</p>
+                    </D.Description>
+                  ) : null}
+                  {p.meta ? <div className="meta">{p.meta}</div> : null}
+                </div>
+                <D.Close className="rdlg-x" aria-label="Close">
+                  <Icon name="x" size={16} />
+                </D.Close>
+              </div>
+            ) : (
+              <div className={cn('rdlg-hd', p.icon && 'rdlg-hd-bar')}>
+                {p.icon ? (
+                  <span className="rdlg-ic">
+                    <Icon name={p.icon} size={16} />
+                  </span>
+                ) : null}
+                <div className="rdlg-ti">
+                  <D.Title asChild>
+                    <h2>{p.title}</h2>
+                  </D.Title>
+                  {p.description && !p.icon ? (
+                    <D.Description asChild>
+                      <p>{p.description}</p>
+                    </D.Description>
+                  ) : null}
+                </div>
+                <D.Close className="rdlg-x" aria-label="Close">
+                  <Icon name="x" size={16} />
+                </D.Close>
+              </div>
+            )}
+            {p.context ? <div className="rdlg-ctx">{p.context}</div> : null}
+            {p.tabs}
+            <div className="rdlg-body">
+              {p.description && p.icon && !tileHeader ? (
+                <D.Description asChild>
+                  <p className="mute">{p.description}</p>
+                </D.Description>
+              ) : null}
+              {p.children}
+            </div>
+            {p.footer || p.footerStart ? (
+              <div className="rdlg-ft">
+                {p.footerStart ? <span className="rdlg-ft-start">{p.footerStart}</span> : null}
+                {p.footer}
+              </div>
+            ) : null}
+          </D.Content>
+        </div>
+      </D.Portal>
+    </D.Root>
+  );
+}
+
+export interface ConfirmDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: ReactNode;
+  icon?: IconName;
+  tone?: 'neutral' | 'bad' | 'warn';
+  meta?: ReactNode;
+  children?: ReactNode;
+  /** The primary repeats the verb of the title ("Delete server"), never "OK". */
+  confirmLabel: string;
+  /** When set, the user must type this to enable the primary (permanent deletes). */
+  typeToConfirm?: string;
+  busy?: boolean;
+  onConfirm: () => void;
+}
+
+/** Confirm dialog. Destructive confirms use the `danger` fill and start focus on Cancel. */
+export function ConfirmDialog(p: ConfirmDialogProps) {
+  const [typed, setTyped] = useState('');
+  const danger = p.tone === 'bad' || p.tone === 'warn';
+  const blocked = p.typeToConfirm !== undefined && typed !== p.typeToConfirm;
+  return (
+    <RichDialog
+      open={p.open}
+      onOpenChange={(o) => {
+        if (!o) setTyped('');
+        p.onOpenChange(o);
+      }}
+      size="sm"
+      title={p.title}
+      description={p.description}
+      icon={p.icon ?? (p.tone === 'bad' ? 'trash' : p.tone === 'warn' ? 'stop' : 'help')}
+      iconTone={p.tone ?? 'neutral'}
+      meta={p.meta}
+      footerStart={
+        <span className="keys">
+          <Kbd keys="Esc" />
+          Cancel
+        </span>
+      }
+      footer={
+        <>
+          <D.Close asChild>
+            <Button variant="outline" size="lg" autoFocus={danger}>
+              Cancel
+            </Button>
+          </D.Close>
+          <Button
+            variant={danger ? 'danger' : 'primary'}
+            size="lg"
+            disabled={blocked}
+            busy={p.busy}
+            onClick={p.onConfirm}
+          >
+            {p.confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      {p.children}
+      {p.typeToConfirm !== undefined ? (
+        <div className="cfm">
+          <label htmlFor="h0-cfm">
+            Type <code>{p.typeToConfirm}</code> to confirm
+          </label>
+          <input
+            id="h0-cfm"
+            className="inp"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </div>
+      ) : null}
+    </RichDialog>
+  );
+}
+
+// ---- Menu ---------------------------------------------------------------------------------------------------
+
+export type MenuEntry =
+  | {
+      kind?: 'item';
+      label: string;
+      icon?: IconName;
+      shortcut?: string[];
+      danger?: boolean;
+      disabled?: boolean;
+      onSelect: () => void;
+    }
+  | { kind: 'separator' }
+  | { kind: 'label'; label: string }
+  | { kind: 'check'; label: string; checked: boolean; onCheckedChange: (v: boolean) => void };
+
+/** The one menu: glass `.pop`, 32px rows, Kbd shortcuts, destructive rows last after a separator. */
+export function Menu({
+  trigger,
+  items,
+  align = 'end',
+  side = 'bottom',
+  header,
+}: {
+  trigger: ReactNode;
+  items: MenuEntry[];
+  align?: 'start' | 'end' | 'center';
+  side?: 'top' | 'bottom' | 'left' | 'right';
+  header?: ReactNode;
+}) {
+  return (
+    <M.Root>
+      <M.Trigger asChild>{trigger}</M.Trigger>
+      <M.Portal>
+        <M.Content className="pop h0-menu" align={align} side={side} sideOffset={6} collisionPadding={8}>
+          {header}
+          {items.map((it, i) => {
+            const key = `${i}-${'label' in it ? it.label : 'sep'}`;
+            if (it.kind === 'separator')
+              return (
+                <M.Separator key={key} asChild>
+                  <hr />
+                </M.Separator>
+              );
+            if (it.kind === 'label')
+              return (
+                <M.Label key={key} className="ml">
+                  {it.label}
+                </M.Label>
+              );
+            if (it.kind === 'check')
+              return (
+                <M.CheckboxItem
+                  key={key}
+                  className="r"
+                  checked={it.checked}
+                  onCheckedChange={(v) => it.onCheckedChange(v === true)}
+                >
+                  <span className="ck">{it.checked ? <Icon name="check" size={14} /> : null}</span>
+                  {it.label}
+                </M.CheckboxItem>
+              );
+            return (
+              <M.Item
+                key={key}
+                className={cn('r', it.danger && 'dgr')}
+                disabled={it.disabled}
+                onSelect={it.onSelect}
+              >
+                {it.icon ? <Icon name={it.icon} size={16} /> : null}
+                {it.label}
+                {it.shortcut ? (
+                  <span className="k">
+                    <Kbd keys={it.shortcut} />
+                  </span>
+                ) : null}
+              </M.Item>
+            );
+          })}
+        </M.Content>
+      </M.Portal>
+    </M.Root>
+  );
+}
+
+// ---- Select -------------------------------------------------------------------------------------------------
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  /** Right-side muted value (a version, free space). */
+  aside?: string;
+  disabled?: boolean;
+}
+
+const EMPTY = '__h0_empty__'; // Radix forbids "" as an item value (v1 PITFALLS)
+
+/** One value from a list, in the shared menu surface. Never a native <select>. */
+export function Select({
+  value,
+  onChange,
+  options,
+  placeholder = 'Choose…',
+  label,
+  id,
+  disabled,
+  invalid,
+  width,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: SelectOption[];
+  placeholder?: string;
+  /** Accessible name when there is no visible <label for>. */
+  label?: string;
+  id?: string;
+  disabled?: boolean;
+  invalid?: boolean;
+  width?: number | string;
+}) {
+  const map = (v: string) => (v === '' ? EMPTY : v);
+  return (
+    <S.Root
+      value={value === '' && !options.some((o) => o.value === '') ? undefined : map(value)}
+      onValueChange={(v) => onChange(v === EMPTY ? '' : v)}
+      disabled={disabled}
+    >
+      <S.Trigger
+        className={cn('strig', invalid && 'err')}
+        id={id}
+        aria-label={label}
+        aria-invalid={invalid || undefined}
+        style={{ width }}
+      >
+        <S.Value placeholder={<span className="ph">{placeholder}</span>} />
+        <S.Icon asChild>
+          <span>
+            <Icon name="chev" size={16} />
+          </span>
+        </S.Icon>
+      </S.Trigger>
+      <S.Portal>
+        <S.Content className="pop slist" position="popper" sideOffset={6} collisionPadding={8}>
+          <S.Viewport className="sv">
+            {options.map((o) => (
+              <S.Item key={o.value} value={map(o.value)} disabled={o.disabled} className="r">
+                <S.ItemText>{o.label}</S.ItemText>
+                {o.aside ? <small>{o.aside}</small> : null}
+                <S.ItemIndicator className="ind">
+                  <Icon name="check" size={14} />
+                </S.ItemIndicator>
+              </S.Item>
+            ))}
+          </S.Viewport>
+        </S.Content>
+      </S.Portal>
+    </S.Root>
+  );
+}

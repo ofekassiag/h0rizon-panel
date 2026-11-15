@@ -5,6 +5,17 @@
 > `.det`, `tools/visual/*.mjs`) refer to `/home/ubuntu/h0rizon-v1/frontend/` and `/home/ubuntu/h0rizon-v1/tools/`,
 > not to this repo. When a lesson is ported into the new app, update its entry to the new file names.
 
+## New app (2026-11-15 onward)
+- **Never let Biome (or any formatter) touch `packages/ds/vendor/`.** Those are byte-exact artifact copies; `sync-ds.mjs`
+  checks their sha256 and refuses to run otherwise. `biome.json` excludes them; restore from the artifact if it trips.
+- **Mark workspace packages side-effect free** (`"sideEffects"` in their package.json). Without it the `@h0/ds` barrel
+  pulled the whole gallery into the entry chunk (151 KB → 119 KB gzip).
+- **The host has no system fonts** (removed in the 2026-11-14 cleanup): headless Chromium crashes ("Page crashed").
+  `tools/visual/setup.sh` unpacks DejaVu and fontconfig into `.cache` and `run.sh` sets `FONTCONFIG_FILE`.
+- axe in jsdom can't check colour contrast; only `tools/visual` (real Chromium) can. Run it after visual changes.
+
+## From v1
+
 Read the entries for the area you are about to change; each one cost real debugging time.
 [CLAUDE.md](../CLAUDE.md) links here. Add a new pitfall in the same change that fixes it.
 

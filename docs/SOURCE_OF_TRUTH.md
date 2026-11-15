@@ -217,5 +217,8 @@ Decisions not yet made are listed in [REBUILD_PLAN.md §9](../REBUILD_PLAN.md#9-
 
 
 ## Design token deviations
-- Dark theme `--mute` is `#969da7`, not the design system's `#868d97`: muted text on popovers and selected rows was 4.2–4.5:1 (axe in a real browser, 2026-11-11). [Verified: tools/visual/states.mjs]
-- Light theme `--bad` is `#b91c1c`, not the design system's `#dc2626`: red button text was 4.2:1 on button greys (axe in a real browser, 2026-11-10). [Verified: tools/visual/contrast.mjs]
+Applied in `packages/ds/scripts/sync-ds.mjs` (`DEVIATIONS`), re-measured 2026-11-15 with `tools/visual/ds.mjs`:
+- Dark theme `--mute` is `#969da7`, not the artifact's `#868d97`: muted text on `w2` fills over `surf` (dialog key
+  hints) fails 4.5:1 otherwise [Verified 2026-11-15: axe color-contrast in Chromium]. Propose it to the artifact.
+- v1's light `--bad` `#b91c1c` deviation is **not** applied: the gallery passes in Light with the artifact's value.
+  Re-check when red text appears on new surfaces.

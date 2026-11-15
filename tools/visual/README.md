@@ -1,0 +1,14 @@
+# tools/visual: real-browser checks for the new app
+
+Playwright Chromium against the **local build** (`web/dist`), served at the panel's own origin inside the browser.
+Every `/api` call is mocked; nothing reaches Calagopus, and the owner's account is never used.
+
+```bash
+./setup.sh                 # once: Playwright + Chromium libraries in .cache (no sudo)
+npm run build              # from the repo root
+./run.sh ds.mjs out/       # design-system gallery: 3 themes x desktop/phone + a dialog; screenshots + axe
+```
+
+- `lib.mjs`: `serve(page, routes)`, `axe(page)` (serious/critical only, colour contrast on), `open(browser, {theme,…})`.
+- Add one script per page or flow as the new app grows (REBUILD_PLAN §4.7). v1's scripts are in
+  `/home/ubuntu/h0rizon-v1/tools/visual/` for reference (they target the retired app).

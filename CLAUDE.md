@@ -67,12 +67,14 @@ source of truth** and is never deployed. Only use it to copy proven logic and te
 
 ## Repository layout
 ```
-REBUILD_PLAN.md  the plan                    extension/  Rust Calagopus extension (build via package.py; installed v0.9)
-deploy/          Caddy copy, deploy scripts,  docs/       everything linked above
-                 nightly backup, eggs/        research/   discovery notes
+web/             the new app (Vite, TanStack Router/Query)   extension/  Rust Calagopus extension (installed v0.9)
+packages/core/   pure logic + typed Calagopus client         deploy/     Caddy copy, deploy scripts, backup, eggs/
+packages/ds/     design system as React components           docs/       everything linked above
+tools/visual/    real-browser screenshots + axe (mocked API) research/   discovery notes
 ```
-The new app's folders (`web/`, `packages/core`, `packages/ds`, later `desktop/` and `tools/visual/`) are created by
-REBUILD_PLAN milestone M0.
+npm workspaces from the repo root: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run dev`,
+`npm run gen:api` (types from `/openapi.json`), `npm run sync:ds` (CSS from the pinned artifact files in
+`packages/ds/vendor/`; never edit or reformat those). `desktop/` comes in phase 2.
 
 ## Working conventions
 - The design system artifact wins over every other UI source. Pick-and-do flows are dialogs; browsing is pages.
