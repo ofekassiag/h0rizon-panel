@@ -1,5 +1,10 @@
 # H0rizon admin area: layout spec (for design)
 
+> **Note (2026-11-15).** The screens in this spec are now drawn in the design system artifact (AdminSidebar,
+> AdminOverview, AdminServerList, AdminServerDetail, AdminSettings and others). Where they differ, the artifact wins
+> (D-022). Building the admin area is milestone M6 of [REBUILD_PLAN.md](REBUILD_PLAN.md). Core has no impersonate
+> route, so "Impersonate" below is not buildable as written.
+
 Status: **Draft 2026-11-13.** This document lays out **what the admin area contains and how it's arranged**, so a
 design system and screens can be drawn from it. It deliberately says nothing about colours, type, spacing or
 component styling (that is the owner's design system), and nothing about implementation.

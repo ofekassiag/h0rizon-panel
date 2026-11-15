@@ -194,8 +194,9 @@ installed zip is byte-identical to `extension/dist/` and was built from the curr
 sha256 of both zips and a file-by-file compare of the zip's `.rs` files with `src/`]. It has no database tables, no
 migrations and no UI of its own (the `frontend/` part exists only because Calagopus requires one).
 
-> **Later versions:** v0.4 is installed (2026-11-12, includes v0.2 self-serve and v0.3 player history). **v0.5**
-> (marketplace providers, built 2026-11-13, not installed) adds server-side search for Modrinth, Hangar and CurseForge
+> **Later versions:** **v0.9 is installed** (2026-11-13; it includes v0.2 self-serve, v0.3 player history, v0.4 setup
+> gate, v0.5 marketplace providers, v0.6 catalog, v0.7 install engine and v0.8/v0.9 presets and community; its routes are
+> in the live `/openapi.json` [Verified 2026-11-15]). v0.5 added server-side search for Modrinth, Hangar and CurseForge
 > (`src/market.rs`); the SPA still installs through core `files/pull` + `files/fingerprint`. See
 > [extension/README.md](../extension/README.md) and [runbooks/extension-v0.5-marketplace.md](runbooks/extension-v0.5-marketplace.md).
 
@@ -284,8 +285,8 @@ keep running during it.
 **Rollback:** delete the zip from `build/extensions/` and restart `web`. The SPA notices (404 on the probe) and
 falls back. No data is involved.
 
-### v0.2: self-serve server creation (built, **not installed**)
-Version 0.2 is written, compiled and tested, and waits for the owner's go-ahead to install
+### v0.2: self-serve server creation (installed, part of v0.9)
+Version 0.2 was installed on 2026-11-12 and is part of every later version. It stays **off** until an admin switches it on
 ([runbook](runbooks/extension-v0.2-selfserve.md), [ADR 0005](decisions/0005-self-serve-creation.md)). It adds:
 
 - **Two tables** (migration `20261112080000_h0_selfserve`, applied automatically when the panel starts):

@@ -50,10 +50,13 @@ When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_
 | Why a decision was made | [docs/decisions/](docs/decisions/) (ADRs) |
 | Owner-only procedures (with backup + rollback) | [docs/runbooks/](docs/runbooks/) |
 | What changed and when | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
-| Marketplace v2 (catalog, install engine, presets, library, creators): plan, phases, decisions | [MARKETPLACE_PLAN.md](MARKETPLACE_PLAN.md) |
-| New admin area (replaces classic admin day to day; classic stays): layout spec for design | [ADMIN_PLAN.md](ADMIN_PLAN.md) |
-| Original architecture, specs, roadmap (reality wins where it differs) | [plan.md](plan.md) |
-| UI work | [design/](design/): `Panel_Design_System.html` (tokens/components, wins) and `Minecraft_server_panel.html` (screens) |
+| **Rebuild: one new frontend replacing `frontend/` and the stock UI, then desktop (Tauri) and nodes** (draft, awaiting owner approval) | [REBUILD_PLAN.md](REBUILD_PLAN.md) |
+| Marketplace v2 (catalog, install engine, presets, library, creators): plan, phases, decisions | [MARKETPLACE_PLAN.md](MARKETPLACE_PLAN.md) (backend still current; its §6 frontend structure is superseded by REBUILD_PLAN) |
+| New admin area: screen inventory | [ADMIN_PLAN.md](ADMIN_PLAN.md) (inventory still useful; the look is now in the design system's Admin components) |
+| Original architecture, specs, roadmap (historical; reality, ADRs and newer plans win) | [plan.md](plan.md) |
+| **UI work (wins)** | design system artifact https://claude.ai/artifact/QnwzGpiLHG5VjC4oiofQQ4: read it with the Artifact tool's `read` action (start at `project/README.md`), never WebFetch. It lists every component and screen, tokens for Dark / Light / Charcoal, dialog, chart and phone rules |
+| Older UI references (lose to the artifact) | [design/](design/) `Panel_Design_System.html`, `Minecraft_server_panel.html`; `research/design-tokens.md` |
+| Finished or superseded documents | [docs/archive/](docs/archive/): don't work from them |
 | Discovery notes (infra, API inventory, security) | [research/](research/) |
 | Frontend / extension / browser checks | [frontend/README.md](frontend/README.md), [extension/README.md](extension/README.md), [tools/visual/README.md](tools/visual/README.md) |
 
@@ -61,11 +64,14 @@ When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_
 ```
 frontend/    React 19 + Vite SPA            extension/   Rust Calagopus extension (build via package.py)
 deploy/      Caddy copy, deploy scripts,    tools/visual/ real-browser screenshots + axe (mocked API)
-             backups, eggs/                 design/      owner design references (don't edit; copy into code)
+             backups, eggs/                 design/      older owner design references (don't edit)
 docs/        everything linked above        research/    discovery notes
 ```
+REBUILD_PLAN.md proposes `packages/core`, `packages/ds`, `web/` and `desktop/`; they don't exist until the owner
+approves it.
 
 ## Working conventions
+- The design system artifact wins over `design/` (owner, 2026-11-15, D-022). Pick-and-do flows are dialogs.
 - Stack: React 19, TypeScript, Vite, Tailwind 4 (tokens from the design system), shadcn/ui on Radix (restyled to
   the design system, see frontend/README), Zustand, TanStack Query,
   react-router, Biome, Vitest + Testing Library. Backend: Rust, as a Calagopus extension (versions match core).

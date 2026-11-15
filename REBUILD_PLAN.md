@@ -21,7 +21,8 @@ Owner answers given before writing (2026-11-15):
 Contents: [1 Goals](#1-goals-and-non-goals) · [2 Parity inventory](#2-parity-inventory) ·
 [3 Architecture](#3-architecture-of-the-new-web-app) · [4 Phase 1: web](#4-phase-1-web) ·
 [5 Phase 2: desktop](#5-phase-2-desktop-app-tauri-v2) · [6 Phase 3: nodes](#6-phase-3-nodes) · [7 Risks](#7-risks) ·
-[8 Owner approvals](#8-every-point-that-needs-the-owners-approval) · [9 Open questions](#9-open-questions)
+[8 Owner approvals](#8-every-point-that-needs-the-owners-approval) · [9 Open questions](#9-open-questions) ·
+[10 Cross-cutting details](#10-cross-cutting-details) · [11 Docs](#11-docs-during-the-rebuild)
 
 ---
 
@@ -647,3 +648,37 @@ Done means: all of 3 works, numbers recorded in `research/windows-node-poc.md`, 
 9. Desktop D1: should the app also accept other panel URLs (any Calagopus panel), or panel.ofekassiag.com only?
 10. User-owned nodes: game ports by router port-forward, or a relay on the panel host?
 11. User-owned nodes: limit of nodes per user, and can their servers be shared with subusers?
+
+---
+
+## 10. Cross-cutting details
+
+- **Browser storage is shared** between the new app and `/v1` (same origin). Keys keep their current names
+  (`h0:draft:*`, `h0:draft-owner`, `h0:redact-addresses`, `h0:console-font`, `h0.players.*`, `h0.market.*`,
+  `h0:announcement:*`, `h0:upload:*`), so drafts, privacy mode and dismissals carry over. New keys get the same
+  prefixes. Every read and write stays in try/catch. [Proposed]
+- **Pop-out console** keeps the window name `h0-console-<id>`, so one window per server across both apps.
+- **PWA manifest** scope `/` belongs to the new app; `/v1` serves no manifest after the swap. [Proposed]
+- **Stale chunks**: keep the stale-chunk reload and the 2-day retention of old hashed assets for both apps
+  (deploy script). [Verified: deploy-frontend.sh keeps `-mtime -2` assets]
+- **Performance budget**: entry script under 150 KB compressed; every page lazy-loaded; charts and the editor only
+  on pages that need them. Checked in the deploy script. [Proposed]
+- **Browsers**: current Chrome, Edge, Firefox and Safari, plus WebView2 for the desktop app. [Proposed]
+- **CSP**: no change planned. No inline scripts, no `blob:` images, no inlined assets (`assetsInlineLimit: 0`)
+  (PITFALLS). Fonts are self-hosted.
+- **Extension detection**: keep the `profiles/_` probe (400 = installed, 404 = not) and per-feature probes, so the
+  new app works with or without each extension version.
+- **Accessibility**: skip link, route-change live region, focus return from menus to dialogs, forced-colors block;
+  all exist in v1 and move over.
+- **Security**: no privileged credentials in the bundle (rule 4); `safeNext` for post-login redirects; secrets are
+  write-only in every admin form; the deploy secret scan runs on both apps.
+
+## 11. Docs during the rebuild
+
+- Until the cut-over, `docs/FEATURES.md` keeps describing v1. Each milestone adds a "New app" section per area and
+  moves the v1 text there when that area leaves `/v1`. [Proposed]
+- HOW_IT_WORKS §4 gets a "Two apps" note at M1 and is rewritten at M9.
+- PITFALLS stays one file; entries name the app when they only apply to one.
+- When this plan is approved: D-023 in SOURCE_OF_TRUTH becomes "approved", and CLAUDE.md's stack and layout
+  sections point at `web/` and `packages/`.
+- Finished plans move to `docs/archive/` with a line in its README.

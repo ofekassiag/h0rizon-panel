@@ -1,8 +1,11 @@
 # H0rizon Panel: status at a glance
 
-For the owner. Updated 2026-11-12. Details live elsewhere: what changed is in [CHANGELOG.md](CHANGELOG.md), how each
+For the owner. Updated 2026-11-15. Details live elsewhere: what changed is in [CHANGELOG.md](CHANGELOG.md), how each
 page works is in [FEATURES.md](FEATURES.md), how the whole system fits together (including the extension) is in
 [HOW_IT_WORKS.md](HOW_IT_WORKS.md), and facts and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
+
+## Waiting for your review
+- **Rebuild plan** (2026-11-15, [REBUILD_PLAN.md](../REBUILD_PLAN.md)): one new web app replacing the current one and the classic UI, then a desktop app and nodes. Nothing is built. Open questions are in its §9.
 
 ## Built, waiting for your go-ahead
 - **Marketplace v2, part 1** (2026-11-13, [MARKETPLACE_PLAN.md](../MARKETPLACE_PLAN.md)): marketplace home, categories, item pages with screenshots, versions and compatibility, creator pages; datapacks and resource packs install too. Needs extension **v0.6** (panel restart, runbook `docs/runbooks/extension-v0.6-catalog.md`) and a frontend deploy. The install engine is extension **v0.7** (built, runbook `docs/runbooks/extension-v0.7-engine.md`); presets and community are extensions **v0.8/v0.9** (built, runbook `docs/runbooks/extension-v0.9-presets-community.md`). **Installed and deployed 2026-11-13** (extension v0.9, SPA 20261113-124324); the signed-in real-install test is still to do.

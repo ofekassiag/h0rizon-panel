@@ -1,4 +1,7 @@
 # Design tokens and UI structure
+
+> **Superseded (2026-11-15).** Extracted from the older `design/` files. The current tokens (Dark, Light, Charcoal)
+> are in the design system artifact `project/tokens.json` (D-022). Kept for history; don't copy values from here.
 Extracted from `design/Panel_Design_System.html` (DS, **authoritative**) and `design/Minecraft_server_panel.html` (prototype). Both are vanilla JS and CSS with no CDN scripts; Open Sans is loaded from Google Fonts.
 
 ## Color tokens

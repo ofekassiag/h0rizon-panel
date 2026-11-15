@@ -3,10 +3,19 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-15
+
+### Docs: rebuild plan and doc clean-up (no code or deploy)
+- New [REBUILD_PLAN.md](../REBUILD_PLAN.md): one new frontend (web at `/`, current app at `/v1`), Tauri desktop app, remote and local nodes. Draft, awaiting the owner.
+- The design system artifact is now the UI source (D-022); CLAUDE.md says where to read it and which docs are historical.
+- Archived finished documents in `docs/archive/` (the original planning prompt, the preset creator dialog plan).
+- Superseded notes on `plan.md`, `ADMIN_PLAN.md`, `research/design-tokens.md` and MARKETPLACE_PLAN §6.
+- Fixed stale "not installed" lines in HOW_IT_WORKS, FEATURES and PROJECT_OVERVIEW: extension v0.9 is installed and includes v0.2–v0.8.
+
 ## 2026-11-13
 
 ### Built, not deployed: preset creator dialog redesign
-- Save as preset is now a "preset creator" (plan `docs/plans/preset-creator-dialog.md`, owner references): live
+- Save as preset is now a "preset creator" (plan `docs/archive/preset-creator-dialog-2026-11-13.md`, owner references): live
   preview on the left (gradient hero with the marketplace card as it will look, contents card after reading),
   numbered step rows on the right (instance → what goes in, with file chips and Read → describe it, locked until
   read), segmented controls for visibility and kind, tag chips, and a "Before you share" tips panel that turns into

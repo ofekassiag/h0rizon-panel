@@ -1,5 +1,9 @@
 # H0rizon Panel: Technical Research & Implementation Plan
 
+> **Historical (2026-11-15).** The original blueprint. Where it differs from reality, the ADRs, HOW_IT_WORKS, FEATURES
+> and SOURCE_OF_TRUTH win. The frontend direction is now [REBUILD_PLAN.md](REBUILD_PLAN.md); the UI source is the design
+> system artifact (D-022), not `design/`.
+
 > Status: **Approved 2026-11-09** (living document) · Date: 2026-11-09 · Author: Claude (Opus 5.5) with the owner
 > Basis: Calagopus panel **1.2.9** (`550027d1613d0f2d7c8abc48dd7f768bfed05c71`), Wings **1.2.9** (`e01f67145a46cc41d95004b7d9fd1ad9f6a590f6`).
 > Tags: **[V]** = verified (the source is named next to it or in `research/`), **[P]** = proposed design, **[U]** = unverified or assumption, to be checked in the named phase.

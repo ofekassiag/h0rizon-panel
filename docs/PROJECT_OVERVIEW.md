@@ -14,7 +14,7 @@ network allocations, startup, settings, activity, and (later) a marketplace.
 a second user or permission system, billing, and changing core Calagopus tables.
 
 ## Feature map
-**Global (rail and dashboard):** Dashboard · Activity · Marketplace (Modrinth, pick a server) · servers rail · Account menu. (Self-serve "New server" is built as extension v0.2, not installed.)
+**Global (rail and dashboard):** Dashboard · Activity · Marketplace (Modrinth, pick a server) · servers rail · Account menu. (Self-serve "New server": extension v0.2, installed, off until an admin switches it on.)
 
 **Per server (sidebar):** Console (server home: overview + console merged) · Instances · Files · Players · Add-ons ·
 Properties · Databases · Schedules · Users · Backups · Network · Startup · Settings · Activity (plus History and Trash
@@ -28,7 +28,7 @@ pages reached from Console and Files).
 | Files and editor | `…/files/*` | no |
 | Backups, databases, schedules, subusers, allocations, startup, settings, activity | core client routes | no |
 | Instances (multi-instance) | files, reinstall (`truncate_directory: false`), power, docker-image + the H0rizon egg | **no** (built on core, ADR 0007) |
-| Self-serve server creation | admin `POST /api/admin/servers` (admin only) | **yes** (quota-checked create on behalf of user): built as v0.2, not installed |
+| Self-serve server creation | admin `POST /api/admin/servers` (admin only) | **yes** (quota-checked create on behalf of user): extension v0.2, installed (part of v0.9) |
 | First-run setup gate and wizard state | core install lock (`status`); retry route in the extension (v0.4) | **yes** (retry only) |
 | Software and version catalog | none | no for now: the egg installer asks Mojang/PaperMC/Purpur/Fabric itself; a cached catalog in the extension is optional later |
 | Online players, MOTD, version | none (console parsing only) | **yes, built** (v0.1: Server List Ping through the Wings tunnel) |
@@ -67,9 +67,10 @@ See [CLAUDE.md](../CLAUDE.md#repository-layout).
 | 8 | Marketplace | 🟡 Add-ons page (Modrinth search, server-side download with checksum) live since the CSP change of 2026-11-11, and the global `/market` page with a server picker (2026-11-12); the extension-backed marketplace (Modrinth/Hangar/CurseForge provider layer, extension v0.5, plus Source switch in the SPA) is **live since 2026-11-13** (v0.5 installed, SPA deployed; CurseForge waits for an API key); install records (`h0_market_installs`) and modpacks are left for later |
 | 9 | Testing and hardening | 🟡 543 tests: axe a11y suite (whole body, so portalled dialogs count; 0 serious/critical), design-token lint, permission names, route-vs-Caddy guard, stale-chunk reload. Three independent code reviews on 2026-11-10, all findings fixed (see [CHANGELOG.md](CHANGELOG.md)). Real-browser screenshots (Chromium, mocked API: `tools/visual/`) since 2026-11-10; they found missing History/Trash routes and CSP-blocked fonts and icons, all fixed. Deploys refuse secret-shaped strings in the bundle and the SPA rollback was tested live (2026-11-13). Not yet clicked through with a real account; resumable uploads, world import and passkeys not yet exercised live |
 | 10 | Production cutover of panel.ofekassiag.com | ✅ early cutover 2026-11-09 (owner request); hardening continues in Phase 9 |
-| 11 | Player history in the extension (v0.3) | ⏸ planned, not started (owner 2026-11-12: "add it to the plan but don't do it yet"): [ADR 0008](decisions/0008-server-side-player-history.md), plan.md §39. Until then the chart records players in the browser (D-019) |
+| 11 | Player history in the extension (v0.3) | ✅ built and installed 2026-11-12 (v0.3, now part of v0.9): [ADR 0008](decisions/0008-server-side-player-history.md), plan.md §39. Until then the chart records players in the browser (D-019) |
 
 ## Key documents
+- [REBUILD_PLAN.md](../REBUILD_PLAN.md): the proposed new frontend, desktop app and nodes (draft, awaiting approval)
 - [HOW_IT_WORKS.md](HOW_IT_WORKS.md): how the whole system works, including the extension and instances
 - [STATUS.md](STATUS.md): one-page status for the owner
 - [FEATURES.md](FEATURES.md): what each page does

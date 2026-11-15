@@ -343,6 +343,9 @@ There's no exec op. Nothing in a plan runs code on the host or in the container.
 
 ## 6. Frontend structure
 
+> **Note (2026-11-15):** this section describes the current `frontend/` app. The new app follows
+> [REBUILD_PLAN.md](REBUILD_PLAN.md) and the design system artifact. The backend parts of this plan are unchanged.
+
 Routes (react-router, under the existing shell):
 
 | Route | Page | Notes |
