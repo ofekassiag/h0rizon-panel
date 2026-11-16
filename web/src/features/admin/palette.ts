@@ -18,6 +18,7 @@ const PAGES: { label: string; to: string; adminPerm?: string }[] = [
   { label: 'Locations', to: '/manage/locations', adminPerm: 'locations.read' },
   { label: 'Nests & eggs', to: '/manage/eggs', adminPerm: 'nests.read' },
   { label: 'Backups', to: '/manage/backups', adminPerm: 'backup-configurations.read' },
+  { label: 'System › Extensions', to: '/manage/extensions', adminPerm: 'extensions.read' },
   { label: 'Settings › Announcements', to: '/manage/announcements', adminPerm: 'announcements.read' },
   { label: 'Marketplace › Queue', to: '/manage/market', adminPerm: 'settings.read' },
   { label: 'Self-serve', to: '/manage/selfserve', adminPerm: 'servers.read' },

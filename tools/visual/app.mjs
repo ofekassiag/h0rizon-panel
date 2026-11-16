@@ -579,6 +579,7 @@ const adminRoutes = [
   [/^\/api\/admin\/nodes\/n\d\/system\/overview$/, { version: '1.11.2', architecture: 'x86_64', kernel_version: '6.8', container_type: 'official', local_time: '', cpu: { name: 'AMD EPYC 7763', brand: '', vendor_id: '', frequency_mhz: 2450, cpu_count: 8 }, memory: {}, servers: {} }],
   [/^\/api\/admin\/nodes\/n\d\/servers$/, { servers: { total: 3, per_page: 100, page: 1, data: [aServers[0], aServers[1], aServers[5]] } }],
   [/^\/api\/admin\/nodes\/n\d\/allocations$/, { allocations: { total: 5, per_page: 100, page: 1, data: [25566, 25567, 25571, 25572, 25573].map((port, i) => ({ uuid: `al${port}`, ip: '10.0.1.4', ip_alias: i < 3 ? 'play.example.com' : null, port, server: i === 0 ? aServers[0] : i === 1 ? aServers[1] : i === 2 ? aServers[5] : null, created: '' })) } }],
+  [/^\/api\/admin\/extensions$/, { extensions: [{ package_name: 'com.ofekassiag.h0rizon', description: 'Marketplace, instances, self-serve and player history', authors: ['ofekassiag'], version: '0.9.4', metadata_toml: { package_name: 'com.ofekassiag.h0rizon', name: 'H0rizon', panel_version: '1.2.9' } }], disabled: [], pending_disabled: [], failed: {}, management_disabled: false }],
   [/^\/api\/admin\/system\/overview$/, { version: '1.2.9' }],
   [/^\/api\/admin\/system\/updates$/, { update_information: { panel_version: '1.2.9', latest_panel_version: '1.2.9', latest_wings_version: '1.11.3', latest_db_agent_version: '1', extensions: {} } }],
   [/^\/api\/admin\/system\/updates\/nodes$/, { outdated_nodes: { total: 1, per_page: 100, page: 1, data: [{ node: aNode(3, 'node3'), current_version: '1.11.2', latest_version: '1.11.3', update_available: true, upgradable: true, source: 'x' }] }, failed_nodes: 0 }],
@@ -752,6 +753,14 @@ const bkRoutes = [
   ...adminRoutes,
 ];
 await check('adminbackups', bkRoutes, '/manage/backups', 'dark', SIZES[0], (p) => p.getByText('412 of 418').waitFor());
+const extRoutes = [
+  [/^\/api\/admin\/extensions$/, { extensions: [
+    { package_name: 'com.ofekassiag.h0rizon', description: 'Marketplace, instances, self-serve and player history', authors: ['ofekassiag'], version: '0.9.4', metadata_toml: { package_name: 'com.ofekassiag.h0rizon', name: 'H0rizon', panel_version: '1.2.9' } },
+    { package_name: 'dev.example.discord', description: 'Posts server events to Discord', authors: ['example'], version: '1.3.0', metadata_toml: { package_name: 'dev.example.discord', name: 'Discord webhooks', panel_version: '1.2.8' } }],
+    disabled: ['dev.example.discord'], pending_disabled: [], failed: {}, management_disabled: false }],
+  ...adminRoutes,
+];
+await check('adminexts', extRoutes, '/manage/extensions', 'dark', SIZES[0], (p) => p.getByText('Discord webhooks').waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

@@ -221,8 +221,8 @@ Places where the app intentionally differs from a preview because the preview ha
 ## Admin area (M6, partial)
 - AdminOverview: Backup runs shows three bars (today, 7 days, 30 days): Calagopus keeps backup totals per period,
   not per night. Players online sums at most 40 servers' extension history. The toolbar keeps the panel's File /
-  View / Help menus (no Edit or Profiles menus exist yet). The sidebar version label reads "H0rizon" (the extension
-  has no version route). Marketplace's Featured, Flags and Sources are T1 lists (no DS screen of their own).
+  View / Help menus (no Edit or Profiles menus exist yet). The sidebar version label reads "H0rizon <version>" from the
+  extensions list (just "H0rizon" without extensions.read). Marketplace's Featured, Flags and Sources are T1 lists (no DS screen of their own).
 - AdminServerList: no Import dialog yet (it opens the classic admin), no card view, no "Open as owner".
   Transfer opens the classic admin.
 - AdminServerDetail: tabs are Overview, Build & limits and Startup; Network, Databases, Backups, Instances,

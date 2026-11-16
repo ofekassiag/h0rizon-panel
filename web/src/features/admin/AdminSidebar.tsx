@@ -11,7 +11,7 @@ import { CLASSIC } from '@/app/handoff';
 import { useLogout } from '@/features/auth/session';
 import { accountMenuItems } from '@/shell/accountMenu';
 import { useAlerts } from './alerts';
-import { useAdminServers, useAdminStats, useMarketQueue, useNodesLive } from './api';
+import { useAdminServers, useAdminStats, useH0Version, useMarketQueue, useNodesLive } from './api';
 import { SETTINGS_SECTIONS } from './Settings';
 
 const C = `${CLASSIC}/admin`;
@@ -49,6 +49,7 @@ export function AdminSidebar() {
   const loc = useLocation();
   const stats = useAdminStats().data;
   const queue = useMarketQueue().data;
+  const h0ver = useH0Version();
   const servers = useAdminServers().data ?? [];
   const health = useNodeHealth();
   const alerts = useAlerts();
@@ -205,7 +206,7 @@ export function AdminSidebar() {
           label: 'System',
           icon: 'bulb',
           sub: [
-            { label: 'Extensions', to: `${C}/extensions`, classic: true },
+            { label: 'Extensions', to: '/manage/extensions' },
             { label: 'Assets', to: `${C}/assets`, classic: true },
           ],
         },
@@ -265,7 +266,7 @@ export function AdminSidebar() {
       <Link to="/manage/nodes" className="asb-hd">
         <div className="row">
           <b>Admin</b>
-          <span className="ver">H0rizon</span>
+          <span className="ver">H0rizon{h0ver ? ` ${h0ver}` : ''}</span>
         </div>
         <span className="h0-sr">{nodesSentence}</span>
         <div className="nh-bar" aria-hidden="true">

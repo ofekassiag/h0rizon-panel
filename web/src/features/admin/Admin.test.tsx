@@ -880,4 +880,35 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(screen.getByText('S3 storage')).toBeInTheDocument();
     expect(container.ownerDocument.body.innerHTML).not.toMatch(/AKIA-SECRET-KEY|very-secret/);
   });
+
+  it('shows extensions read-only with their state', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/admin/extensions', () =>
+        HttpResponse.json({
+          extensions: [
+            {
+              package_name: 'com.ofekassiag.h0rizon',
+              description: 'H0rizon backend',
+              authors: ['ofek'],
+              version: '0.9.4',
+              metadata_toml: {
+                package_name: 'com.ofekassiag.h0rizon',
+                name: 'H0rizon',
+                panel_version: '1.2.9',
+              },
+            },
+          ],
+          disabled: [],
+          pending_disabled: [],
+          failed: {},
+          management_disabled: false,
+        }),
+      ),
+    );
+    renderApp('/manage/extensions');
+    expect(await screen.findByText('H0rizon', { selector: 'b' }, T)).toBeInTheDocument();
+    expect(screen.getByText('0.9.4')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Rebuild|Restart/ })).not.toBeInTheDocument();
+  });
 });

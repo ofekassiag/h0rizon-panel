@@ -141,6 +141,9 @@ The full target list, mapped to the design system, is the parity inventory in
   (name, email), Nodes, Eggs and Pages (every admin page and Settings section), each row with its type tag; groups
   the admin may not read are left out. The bell opens the alerts popover (unread dots, Mark all read, each row opens
   its page; the same alerts as Overview › Needs attention).
+  Extensions (`/manage/extensions`, read-only): each extension's status (on, off, off after restart, failed with
+  the reason), version and the panel version it was built for; add/rebuild/restart stay in the classic admin (they
+  restart the panel). The sidebar header shows the H0rizon extension's version.
   Backups (`/manage/backups`, read-only): backup targets with storage kind, last 30 days (successful of all, a dot
   for failures), data stored, paused; storage credentials are never shown. Adding and editing stay in the classic
   admin.

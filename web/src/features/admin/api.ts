@@ -1,9 +1,11 @@
 // Admin data: core `/api/admin/*` routes [Verified: openapi 1.2.9] and the extension's admin routes (v0.9:
 // market/queue → {presets, reports}, selfserve, curseforge). Lists are read whole (pages of 100) because the admin
 // pages count by state; a panel with thousands of servers would want server-side filters (Calagopus has none).
+
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminNode, AdminServer, AdminUser, ResourceUsage } from '@h0/core/api/types';
 import type { Manifest, PresetCard } from '@h0/core/marketPresets';
+import { canAdmin } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
 import { useQuery } from '@tanstack/react-query';
 
@@ -260,3 +262,17 @@ export const useEggNames = () =>
     retry: false,
     staleTime: 600_000,
   });
+
+/** The installed H0rizon extension's version, for the sidebar header ("H0rizon 0.9.4"); null without extensions.read. */
+export const useH0Version = () =>
+  useQuery({
+    queryKey: ['admin', 'extensions'],
+    enabled: canAdmin('extensions.read'),
+    queryFn: () =>
+      unwrap(api.GET('/api/admin/extensions')) as unknown as Promise<{
+        extensions: { package_name: string; version: string }[];
+      }>,
+    select: (d) => d.extensions.find((e) => e.package_name === 'com.ofekassiag.h0rizon')?.version ?? null,
+    retry: false,
+    staleTime: 600_000,
+  }).data ?? null;
