@@ -90,6 +90,15 @@ The full target list, mapped to the design system, is the parity inventory in
   binary files open read-only with a notice; images open in a viewer (signed download URL, checkerboard, pixelated).
   Drafts: unsaved edits are kept per file in this browser (`h0:draft:<server>:<path>`) and restored after a reload,
   with a warning when the file changed on the server since. Under 1100px the explorer is an overlay.
+- **Players (M4, 2026-11-16)** (`web/src/features/players/`, `/servers/:id/players`): the Players preview. Header
+  (online of max, whitelist on/off), Import list (whitelist JSON or names), Add to whitelist; tabs Online,
+  Whitelist, Operators, Banned, Everyone with counts and a Name/UUID search; table with pixel heads, op chip, UUID,
+  session (from the console's join lines), last seen (usercache) and who banned, play time (`<world>/stats/<uuid>.json`)
+  sorted most played first; the side card (head, op level, status, first joined, played, last seen, ban reason) with
+  Message, Teleport, Make operator / Remove op, Kick and Ban… (confirm with reason) / Unban. While the server runs the
+  page sends namespaced console commands (`minecraft:whitelist add`, `op`, `ban`, `kick`, `tell`, `tp`); while it is
+  stopped it edits whitelist.json, ops.json and banned-players.json (UUIDs from the extension's Mojang lookup). All
+  files are read under the game root. The NavBar shows the online count; the overview's "Manage" opens this page.
 - **Hand-off**: server pages not built yet (Schedules, Settings and the More items: Backups, Startup,
   Databases, Network, Users, Activity) open on the classic panel.
 - Checks (2026-11-16): core 201, ds 6, web 37 tests (MSW-pinned API calls); `tools/visual/app.mjs` (sign-in, two-step, Home, palette,

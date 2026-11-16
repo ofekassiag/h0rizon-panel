@@ -68,6 +68,7 @@ const files = (req) => {
   const data = dir === '/' ? ['plugins', 'world', 'world_nether', 'world_the_end', 'logs'].map((n) => e(n, true)).concat([e('server.properties'), e('ops.json')])
     : dir === '/plugins' ? [e('Essentials', true), e('LuckPerms', true), e('EssentialsX-2.21.0.jar', false, 1_200_000), e('LuckPerms-5.4.141.jar', false, 2_100_000)]
     : dir === '/plugins/Essentials' ? [e('backups', true, 0, 172_800_000), e('userdata', true, 0, 3_600_000), e('config.yml', false, 24_100, 180_000), e('worth.yml', false, 6_800, 259_200_000), e('kits.yml', false, 3_200, 432_000_000), e('items.csv', false, 412_000, 259_200_000), e('messages.properties', false, 18_000, 259_200_000), e('motd.txt', false, 400, 604_800_000)]
+    : dir === '/world/stats' ? ['069a79f4-44e9-4726-a5be-fca90e38aaf5', 'ec561538-f3fd-461d-aff5-086b22154bce', '853c80ef-3c37-49fd-aa49-938b674adae6'].map((u) => ({ ...e(`${u}.json`), created: '2026-03-12T10:00:00Z' }))
     : dir?.startsWith('/world') ? [e('level.dat'), e('region', true)] : [];
   return { is_filesystem_primary: true, is_filesystem_writable: true, is_filesystem_fast: true, uploads: [], entries: { total: data.length, per_page: 500, page: 1, data } };
 };
@@ -111,8 +112,15 @@ const serverRoutes = [
   [/\/announcements$/, { announcements: [] }],
   [/^\/api\/client\/servers\/10000000\/files\/contents$/, (req) => /config\.yml$/.test(new URL(req.url()).searchParams.get('file') ?? '')
     ? { raw: "# EssentialsX configuration\n\nops-name-color: '4'\nnickname-prefix: '~'\nmax-nick-length: 15\n\nteleport-cooldown: 0\nteleport-delay: 3\nheal-cooldown: 60\n\n# Homes\nsethome-multiple:\n  default: 3\n  vip: 5\n  staff: 10\n\nspawn-on-join: false\nrespawn-at-home: true\n\ncurrency-symbol: '$'\nstarting-balance: 100\nmax-money: 10000000000000\n\nchat:\n  format: '<{DISPLAYNAME}> {MESSAGE}'\n  radius: 0\n" }
-    : /\.properties$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: 'motd=A Minecraft Server\nmax-players=20\n' }
-    : [{ name: 'Steve', uuid: 'a', level: 4 }]],
+    : /\.properties$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: 'motd=A Minecraft Server\nmax-players=20\nwhite-list=true\nlevel-name=world\n' }
+    : /whitelist\.json$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: JSON.stringify([['Steve', '069a79f4-44e9-4726-a5be-fca90e38aaf5'], ['Alex_02', 'ec561538-f3fd-461d-aff5-086b22154bce'], ['Notch', '853c80ef-3c37-49fd-aa49-938b674adae6'], ['Herobrine', 'f84c6a79-0a4e-45e0-879b-cd49ebd4c4e2']].map(([name, uuid]) => ({ name, uuid }))) }
+    : /banned-players\.json$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: JSON.stringify([{ name: 'Griefer9', uuid: '5c1d2b3e-0000-4000-8000-000000000009', created: '2026-11-10 10:00:00 +0000', source: 'Steve', expires: 'forever', reason: 'Griefing spawn' }]) }
+    : /usercache\.json$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: JSON.stringify([['Steve', '069a79f4-44e9-4726-a5be-fca90e38aaf5', 0], ['Alex_02', 'ec561538-f3fd-461d-aff5-086b22154bce', 1], ['Notch', '853c80ef-3c37-49fd-aa49-938b674adae6', 0], ['Herobrine', 'f84c6a79-0a4e-45e0-879b-cd49ebd4c4e2', 4], ['Griefer9', '5c1d2b3e-0000-4000-8000-000000000009', 6]].map(([name, uuid, d]) => ({ name, uuid, expiresOn: new Date(Date.now() + 30 * 86_400_000 - d * 86_400_000).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' +0000') }))) }
+    : /stats\/069a79f4/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: '{"stats":{"minecraft:custom":{"minecraft:play_time":22464000}}}' }
+    : /stats\/ec561538/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: '{"stats":{"minecraft:custom":{"minecraft:play_time":2952000}}}' }
+    : /stats\/853c80ef/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: '{"stats":{"minecraft:custom":{"minecraft:play_time":3600}}}' }
+    : /server\.properties$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: 'motd=A Minecraft Server\nmax-players=20\nwhite-list=true\nlevel-name=world\n' }
+    : [{ name: 'Steve', uuid: '069a79f4-44e9-4726-a5be-fca90e38aaf5', level: 4 }]],
   [/^\/api\/client\/servers\/10000000\/startup\/variables$/, { variables: [{ env_variable: 'SERVER_JARFILE', value: 'paper-1.21.4-232.jar' }] }],
   [/^\/api\/client\/servers\/10000000\/activity$/, { activities: { total: 3, per_page: 3, page: 1, data: [
     { event: 'server:power.start', user: { username: 'steve' }, created: new Date(Date.now() - 7_200_000).toISOString(), properties: {} },
@@ -302,6 +310,9 @@ for (const theme of ['dark', 'light'])
 for (const theme of ['dark', 'light'])
   for (const size of SIZES)
     await check('backups', serverRoutes, '/servers/10000000/files?tab=backups', theme, size, (p) => p.getByText('Spawn rebuild done').waitFor());
+for (const theme of ['dark', 'light'])
+  for (const size of SIZES)
+    await check('players', serverRoutes, '/servers/10000000/players', theme, size, (p) => p.getByText('Operator · level 4').waitFor());
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)
 for (const theme of ['dark', 'light']) {

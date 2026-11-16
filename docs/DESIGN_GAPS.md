@@ -52,7 +52,7 @@ server" (admins).
 | Health card: TPS, outdated content, Java version factors | blocked / later | The score is computed from what we have (errors in the log, memory, CPU, disk, backups); TPS (M7), updates (M4) and Java-vs-software (M4) factors are left out and the dialog says so. |
 | Players "first join" | blocked | Needs player history by name (M7). Online time (from the console's join lines) and "op" (ops.json) are shown. |
 
-| Server NavBar Players, Content, Instances; More: Properties, Worlds | later (M4) | Their pages don't exist yet and have no classic page. The bar shows Overview, Files, Schedules, Settings; More holds the classic Backups, Startup, Databases, Network, Users and Activity until Files (M3) and Settings (M5) hold them as tabs, as the design does. |
+| Server NavBar Content, Instances; More: Properties, Worlds | later (M4) | Players is built (2026-11-16, with the online count). Their pages don't exist yet and have no classic page. The bar shows Overview, Files, Schedules, Settings; More holds the classic Backups, Startup, Databases, Network, Users and Activity until Files (M3) and Settings (M5) hold them as tabs, as the design does. |
 | UsageChart range control "Last hour" | deliberate | The card's ranges are Last 24 hours / 7 days / 30 days / 3 months (the design allows 2–4; its RangeControl example is "Last 3 months · Last 30 days · Last 7 days"). Longer history lives in the card instead of a separate view (owner, 2026-11-16); the live tiles cover the last minutes. |
 
 Done 2026-11-16 (later): Network and Disk strips on the usage chart's time axis with one hover line and one tooltip;
@@ -85,6 +85,15 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | Progress text "compressing world_nether…" | partial | Wings' `backup progress` frames carry bytes and files, not the current folder: the row shows "64 % · 1 200 files". |
 | Failed row reason ("disk quota reached") | blocked | The API keeps no failure reason; the row says "didn't finish". |
 | Automatic backups card | built on schedules | Calagopus has no automatic-backup setting: the card finds or creates an ordinary schedule (cron + save-all + create_backup) and edits its trigger and the step's ignored files. A custom cron shows as "A custom time set under Schedules". |
+
+## Players (M4, 2026-11-16)
+
+| What the preview shows | Status | Why / what it needs |
+|---|---|---|
+| Ping column and ping in the card, World column, Position, Client version, Inventory | blocked | Vanilla exposes none of these to the panel (no query, RCON or file holds per-player ping, world, live position or client version). They need a server-side plugin or extension work (M7); the columns show "—" and the card leaves the rows out. |
+| "· first join" on the session | later | Needs the first-join record (M7 player history); first joined (stats file creation) is in the card. |
+| Ban duration | blocked | Vanilla bans are permanent (no temp-ban command); the dialog asks for a reason only. |
+| Teleport target | built differently | The preview's button has no target; the dialog asks for a player or x y z (`minecraft:tp`). |
 
 ## SetupProgress
 

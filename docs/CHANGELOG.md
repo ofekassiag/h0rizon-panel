@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Players page (M4)**: the Players preview with whitelist/ops/bans/everyone, play time from stats files, actions
+  by console command (running) or file edit (stopped), Import list, NavBar online count. Visual check `players` axe
+  clean; tests for listing, whitelist add and ban.
 - **Files drafts and image viewer (M3)**: unsaved Advanced edits survive a reload; pictures open in a viewer. Backups left the server More menu (it is a Files tab now, as the design has it).
 - **Files Backups tab (M3)**: the Backups preview in the app (tiles, table with live progress, create, restore with
   a safety backup and never truncating, download, rename, lock, delete, automatic backups via a schedule). Socket

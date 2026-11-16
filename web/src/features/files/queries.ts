@@ -18,7 +18,12 @@ const PER_PAGE = 500;
 
 /** One folder, every page (Calagopus pages the listing; big folders are rare and capped at 10 pages). */
 export function useListing(id: string, dir: string, enabled = true) {
-  return useQuery({
+  return useQuery({ ...fileListQuery(id, dir), enabled });
+}
+
+/** Query options for one folder's listing (shared by Files, Players and other pages). */
+export function fileListQuery(id: string, dir: string) {
+  return {
     queryKey: fk.list(id, dir),
     queryFn: async () => {
       const out: Entry[] = [];
@@ -38,10 +43,9 @@ export function useListing(id: string, dir: string, enabled = true) {
       }
       return { entries: out, writable };
     },
-    enabled,
     staleTime: 10_000,
     retry: false,
-  });
+  };
 }
 
 export function useDirSizes(id: string, enabled: boolean) {

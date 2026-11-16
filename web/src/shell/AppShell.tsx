@@ -16,9 +16,11 @@ import {
   useSlider,
   useTheme,
 } from '@h0/ds';
+import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, Outlet, useLocation, useRouter } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandMark } from '@/api/branding';
+import { mcStatusQuery } from '@/api/h0rizon';
 import { useAccount, useServers } from '@/api/queries';
 import { CLASSIC, CLASSIC_NEW_SERVER, classicServerUrl, classicUrl } from '@/app/handoff';
 import { TwoFactorGate, VerifyEmailGate } from '@/features/auth/AccountGates';
@@ -32,6 +34,8 @@ export interface NavLink {
   label: string;
   icon: IconName;
   external?: boolean;
+  /** a small count after the label (NavBar `small`, e.g. players online) */
+  count?: number;
 }
 
 /** Pages of the current place (the NavBar). Home for now; servers get theirs in M2. */
@@ -47,11 +51,12 @@ const HOME_LINKS: NavLink[] = [
  * page and arrive in M4 (docs/DESIGN_GAPS.md). Backups and Startup sit in More until Files (M3) and Settings (M5)
  * hold them as tabs, as the design does.
  */
-function serverLinks(id: string): { links: NavLink[]; more: NavLink[] } {
+function serverLinks(id: string, players?: number): { links: NavLink[]; more: NavLink[] } {
   return {
     links: [
       { to: `/servers/${id}`, label: 'Overview', icon: 'gauge' },
       { to: `/servers/${id}/files`, label: 'Files', icon: 'folder' },
+      { to: `/servers/${id}/players`, label: 'Players', icon: 'users', count: players },
       { to: classicServerUrl(id, 'schedules'), label: 'Schedules', icon: 'calendar', external: true },
       { to: classicServerUrl(id, 'settings'), label: 'Settings', icon: 'gear', external: true },
     ],
@@ -235,6 +240,7 @@ function NavBar({
             >
               <Icon name={l.icon} size={16} />
               <span className="lb">{l.label}</span>
+              {l.count ? <small>{l.count}</small> : null}
             </Link>
           ),
         )}
@@ -440,18 +446,23 @@ export function AppShell() {
     () => setPalette(true),
     () => setHelp(true),
   );
+  const sid = /^\/servers\/([^/]+)/.exec(loc.pathname)?.[1];
+  // players online for the NavBar count: read from the cache the server pages fill (never fetched here)
+  const mc = useQuery(mcStatusQuery(sid ?? '', false));
   const u = account.data;
   if (!u) return null;
   const name = u.username;
   const list = servers.data ?? [];
-  const sid = /^\/servers\/([^/]+)/.exec(loc.pathname)?.[1];
   const current = sid ? list.find((x) => x.uuid_short === sid || x.uuid === sid) : undefined;
   return (
     <div className="dk h0-dk">
       <TitleStrip onSearch={() => setPalette(true)} onHelp={() => setHelp(true)} />
       {current ? (
         <NavBar
-          {...serverLinks(current.uuid_short)}
+          {...serverLinks(
+            current.uuid_short,
+            mc.data?.reachable ? (mc.data.players_online ?? undefined) : undefined,
+          )}
           place={current.name}
           tile={
             <span className="tile" style={{ background: `hsl(${hue(current.name)} 50% 50% / .22)` }}>

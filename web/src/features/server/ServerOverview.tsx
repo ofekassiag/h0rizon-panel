@@ -38,7 +38,7 @@ import {
   useSlider,
 } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
+import { Link, useParams } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { getPlayerHistory, type MinecraftStatus, useMinecraftStatus } from '@/api/h0rizon';
 import { classicServerUrl } from '@/app/handoff';
@@ -779,7 +779,9 @@ function PlayersCard({
     <>
       <div className="side-h">
         <h3>{online ? `Players · ${n} / ${max}` : 'Players'}</h3>
-        <a href={classicServerUrl(s.uuid_short, 'files')}>Manage</a>
+        <Link to="/servers/$id/players" params={{ id: s.uuid_short }}>
+          Manage
+        </Link>
       </div>
       {online && names.length ? (
         <div className="kvl">
