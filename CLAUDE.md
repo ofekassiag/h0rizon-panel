@@ -10,10 +10,10 @@ servers, permissions and server state; the stock UI lives on **https://old.ofeka
 Calagopus, not alongside it**: no fork, no duplicated business logic, no second backend. Our only backend code is a
 small Rust Calagopus extension (`com.ofekassiag.h0rizon`).
 
-**Where things stand (2026-11-15):** the first H0rizon app ("v1") is **retired**. Its code is outside this repo, in
-`/home/ubuntu/h0rizon-v1/` (read-only reference, see "Retired v1" below). The new app is being built **from zero**
-following [REBUILD_PLAN.md](REBUILD_PLAN.md). Until it ships, panel.ofekassiag.com redirects to old.ofekassiag.com
-(only `/api` and the other Calagopus paths still answer there). Status: [docs/STATUS.md](docs/STATUS.md).
+**Where things stand (2026-11-16):** the first H0rizon app ("v1") is **retired**. Its code is outside this repo, in
+`/home/ubuntu/h0rizon-v1/` (read-only reference, see "Retired v1" below). The new app, built **from zero**
+following [REBUILD_PLAN.md](REBUILD_PLAN.md), is live on panel.ofekassiag.com since M1 (2026-11-15); M2 (server
+overview and console) is built, M3 (Files) is next. Pages not built yet hand off to old.ofekassiag.com. Status: [docs/STATUS.md](docs/STATUS.md).
 
 ## Hard rules (never break)
 1. Never reset, truncate or hand-edit the Calagopus database. Never delete existing servers, users or volumes.

@@ -5,6 +5,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-16
 
+### Docs brought up to date
+- CLAUDE.md, PROJECT_OVERVIEW, HOW_IT_WORKS, FEATURES and STATUS no longer say panel. redirects to old. or that the
+  new app is unbuilt; they state M1 live, M2 built, M3 Files next, current test counts and the hand-off list.
+
 ### M2: console, lock and setup gates, prompts, history on the overview, pop-out
 - One layout per server (`features/server/ServerLayout.tsx`): one Wings socket for all its pages, the lock banner
   (installing, moving, restoring; progress from WS `install/transfer/backup restore progress`; "Acknowledge and

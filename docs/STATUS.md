@@ -7,8 +7,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 ## Right now
 - **The new H0rizon app is live on https://panel.ofekassiag.com** (2026-11-15, milestone M1, your approval): sign-in
   (passkey, password, two-step check, create account, forgot password, Turnstile), and Home (your servers with live
-  CPU, memory and disk, Start and Stop). Pages it doesn't have yet (a server's own pages, account settings, activity,
-  admin) open on **old.ofekassiag.com**, the classic panel, which keeps working as before.
+  CPU, memory and disk, Start and Stop). Pages it doesn't have yet (server Files, Schedules, Settings and the
+  other server pages, account settings, activity, admin) open on **old.ofekassiag.com**, the classic panel, which keeps working as before.
 - Not tried with a real account yet: sign in once and check Home shows your servers. Halevi was not touched.
 - The retired v1 code is in `/home/ubuntu/h0rizon-v1/` (read-only).
 - Login and Home were rebuilt to the design system you uploaded (now in `design-system/`, the source of truth). Its

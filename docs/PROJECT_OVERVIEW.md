@@ -18,7 +18,7 @@ billing, changing core Calagopus tables or source.
 flowchart LR
   B[Browser] -->|https| C[Caddy]
   C -->|panel. /api/*| P[Calagopus Panel :8000<br/>+ extension com.ofekassiag.h0rizon v0.9]
-  C -->|panel. other paths| R[redirect to old. until the new app ships]
+  C -->|panel. other paths| R[new H0rizon app, static files<br/>unbuilt pages hand off to old.]
   C -->|old. *| P
   C -->|node.ofekassiag.com| W[Wings :8080]
   P --> DB[(Postgres)]
@@ -26,14 +26,14 @@ flowchart LR
   P <--> W
   W --> D[Docker game containers]
 ```
-When the new app ships (REBUILD_PLAN M1), panel. serves it as static files again, same origin as `/api`.
+Since M1 (2026-11-15) panel. serves the new app as static files, same origin as `/api`.
 
 ## Phases
 | Phase | What | State |
 |---|---|---|
 | v1 (2026-11-09 → 2026-11-15) | first H0rizon SPA | **retired** 2026-11-15; code in `/home/ubuntu/h0rizon-v1/` |
 | Backend | extension v0.1 → v0.9 | installed (v0.9) |
-| 1 Web | new app, milestones M0–M11 | M0 in progress |
+| 1 Web | new app, milestones M0–M11 | M0–M1 done and live, M2 built, M3 next |
 | 2 Desktop | Tauri v2 app (D-M1…D-M4) | planned |
 | 3 Nodes | remote node onboarding; user-owned Windows nodes (N-M1…N-M5) | planned, local nodes later |
 

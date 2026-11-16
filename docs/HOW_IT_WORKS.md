@@ -2,7 +2,7 @@
 
 One document that explains the whole system end to end: what runs where, how a click in the browser turns into a
 Minecraft server doing something, what the H0rizon extension adds, how instances work, and how things are deployed,
-backed up and tested. Written 2026-11-12, updated 2026-11-15 (v1 retired; the new app is being built from zero, see REBUILD_PLAN.md).
+backed up and tested. Written 2026-11-12, updated 2026-11-16 (v1 retired; the new app is live since M1, M2 built, see REBUILD_PLAN.md).
 
 It explains *how*. For *what is built, page by page* see [FEATURES.md](FEATURES.md); for *facts and decisions*
 see [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md); for *what's waiting on the owner* see [STATUS.md](STATUS.md); for the
@@ -41,7 +41,7 @@ flowchart LR
 
 | Piece | What it is | Where it lives |
 |---|---|---|
-| **Web app** | the new H0rizon app (being built; v1 retired 2026-11-15) | source `web/` (from M0), served from `/srv/h0rizon-panel/current` |
+| **Web app** | the new H0rizon app (live since M1, 2026-11-15; v1 retired) | source `web/` (from M0), served from `/srv/h0rizon-panel/current` |
 | **Calagopus panel** | Rust backend + stock UI, version 1.2.9 | Docker, `/opt/calagopus-panel/compose.yml`, image `calagopus/panel:1.2.9-heavy` |
 | **H0rizon extension** | Rust code compiled into the Calagopus binary | source `extension/com_ofekassiag_h0rizon/`, installed zip in `/opt/calagopus-panel/build/extensions/` |
 | **Wings** | Calagopus's node daemon: runs game containers, files, console | systemd `wings.service`, config `/etc/calagopus-wings/config.yml` |

@@ -11,7 +11,7 @@ The full target list, mapped to the design system, is the parity inventory in
 - **Foundations (M0, 2026-11-15)**: npm workspaces `packages/core`, `packages/ds`, `web/`.
   - `packages/core`: v1's tested pure logic (Minecraft parsers, console, startup rules, schedules, firewall,
     permissions `can()`, WebSocket client, marketplace helpers, typed client from the live spec) plus `status.ts`
-    (`describeStatus`, `lockReason`), `chunks.ts` and `api/retry.ts` (rate-limit-aware query retries). 160 tests.
+    (`describeStatus`, `lockReason`), `chunks.ts` and `api/retry.ts` (rate-limit-aware query retries). 174 tests (2026-11-16).
   - `packages/ds`: tokens and the artifact's CSS generated from pinned copies (`npm run sync:ds`, sha256-checked),
     Open Sans self-hosted, and React components on the artifact's classes: Icon, Button, IconButton, Kbd, Spinner,
     Dot, Chip, Tile, Field, Input, Checkbox, CheckField, Switch, SwitchRow, Segmented, ToggleGroup, SearchPill, Alert,
@@ -20,10 +20,10 @@ The full target list, mapped to the design system, is the parity inventory in
     Phone rules: dialogs become bottom sheets, 44px menu rows, 16px inputs.
   - `web/`: TanStack Router (code-based route tree), TanStack Query (retry rules from core), Zustand, a typed i18n
     layer (`useT`, English source, Hebrew catalog for M8, `h0:lang`, `dir="rtl"`), MSW for tests.
-    Routes: `/` placeholder that links to the classic panel, `/ds` design-system gallery, not-found and route-error
+    Routes at M0: `/` placeholder (now Home), `/ds` design-system gallery, not-found and route-error
     pages (one reload on stale chunks). Hand-off table to the classic panel (`app/handoff.ts`, stock
     `/server/<uuidShort>/…`). `routes.test.ts` reads the Caddy copy so no route collides with Calagopus or stock paths.
-  - Checks: Biome clean; 173 unit tests; `tools/visual/ds.mjs` runs the gallery in 3 themes at 1440 and 390 px plus a
+  - Checks at M0: Biome clean; 173 unit tests; `tools/visual/ds.mjs` runs the gallery in 3 themes at 1440 and 390 px plus a
     dialog in a real browser: axe with colour contrast 0 serious/critical, no horizontal scroll [Verified 2026-11-15].
   - Entry script 119 KB gzip (budget 150 KB, enforced by the deploy script).
 
@@ -42,20 +42,20 @@ The full target list, mapped to the design system, is the parity inventory in
   while Calagopus blocks other routes. Signed-out visits go to `/login?next=<path>` (never nesting `/login`).
 - **Public pages (2026-11-16)** (`web/src/pages/public/`): `/status`, `/terms`, `/privacy`, linked from the sign-in footer; no sign-in needed.
 - **Motion**: sliding highlights on segmented controls, tabs, range pickers and the NavBar; sign-in/create-account slide; page fade-in; all off under reduced motion.
-- **Server overview (M2 start, 2026-11-16)** (`web/src/features/server/`): ServerOverview preview: header with power group, live tiles, console card (level tabs, filter, Share to mclo.gs, commands), Usage and players chart, Instance, Players, Uptime, When players are online, Recent events. See "Server pages" below.
+- **Server overview (M2, 2026-11-16)** (`web/src/features/server/`): ServerOverview preview: header with power group, live tiles, console card (level tabs, filter, Share to mclo.gs, commands), Usage and players chart, Instance, Players, Uptime, When players are online, Recent events. See "Server pages" below.
 - **Home (M1, rebuilt to the HomeOverview preview 2026-11-15; players, backups, chart, uptime, heatmap, Coming up added 2026-11-16)** (`web/src/features/home/`): memory alert above 90 %, side column (Needs attention, Recent activity, Shared with me), Cards/List; greeting, servers online, memory, disk and nodes tiles; All/Running/
   Stopped filter; cards with status (install, suspension and power combined), CPU/memory/disk meters (amber above
   90 %), copy address, Start (needs `control.start`) or Stop with a confirm (`control.stop`); hidden while locked.
-  Admins can include other users' servers. Resources refresh every 10 s while the tab is visible. Not yet: players,
-  usage chart, updates, picks, groups and bulk power (later milestones).
+  Admins can include other users' servers. Resources refresh every 10 s while the tab is visible. Not yet: updates, picks, groups and bulk power (later milestones).
 - **Server pages (M2, 2026-11-16)** (`web/src/features/server/`): a layout per server with one socket, the lock banner
   and the setup dialog; the overview's console (level tabs, filter, Share, ⋯ text size / timestamps / save / copy /
   pop out / clear, 1 000-line view, Jump to latest, power markers, command echo, completions, rejected commands);
   EULA and Java prompts (`files.create`, `startup.docker-image`, honouring `allow_overwriting_custom_docker_image`);
   usage card with four ranges and Network/Disk strips (shared hover); tiles highlight a measure; pop-out console at
   `/popout/:id`. Game files go through the game root (`.h0/active`).
-- **Hand-off**: server pages not built yet (Files, Schedules, Settings and the More items) open on the classic panel.
-- Checks: 30 web tests (MSW-pinned API calls); `tools/visual/app.mjs` (22 checks: sign-in, two-step, Home, palette,
+- **Hand-off**: server pages not built yet (Files, Schedules, Settings and the More items: Backups, Startup,
+  Databases, Network, Users, Activity) open on the classic panel.
+- Checks (2026-11-16): core 174, ds 6, web 30 tests (MSW-pinned API calls); `tools/visual/app.mjs` (sign-in, two-step, Home, palette,
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
 
