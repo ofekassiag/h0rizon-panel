@@ -4,6 +4,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Schedules closer to its preview**: Run history (server Activity searched for "schedule"; the activity page
+  takes `?q=`), next runs as "in 14 h 36 m" with "04:00 tomorrow", paused rows show Status · Paused, the edit hint
+  under the list, "already runs in this window" on Best time, Recent runs › All, and the failure box as the
+  preview's plain alert with View log.
 - **Menus match the Menu preview**: solid surface (no see-through blur), account row, Theme radios, Admin area with
   its out icon, Log out in red last (panel rail, phone and admin sidebar share `shell/accountMenu.ts`); View › Theme
   uses radios; checkbox rows use the small Checkbox.

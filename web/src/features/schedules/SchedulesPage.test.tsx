@@ -121,7 +121,8 @@ describe('Schedules', { timeout: 20_000 }, () => {
     expect(screen.getByRole('img', { name: 'Daily restart' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Map render, paused' })).toBeInTheDocument();
     expect(screen.getByText('Last run went fine')).toBeInTheDocument();
-    expect(screen.getByText(/Failed at step 1/)).toBeInTheDocument();
+    // a paused schedule shows its status instead of its last result (preview: Weekend event)
+    expect(screen.getAllByText('Paused').length).toBeGreaterThan(0);
     expect(screen.getByText('say Restarting soon')).toBeInTheDocument();
   });
 

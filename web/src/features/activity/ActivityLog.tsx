@@ -49,17 +49,20 @@ export function ActivityLog({
   fetch,
   people = false,
   fileName,
+  initialSearch = '',
 }: {
   queryKey: readonly unknown[];
   fetch: (q: { page: number; per_page: number; search?: string; user?: string }) => Promise<ActivityPage>;
   /** Show the Person filter and column (server logs; the account log is always you). */
   people?: boolean;
   fileName: string;
+  /** search to start with (e.g. "schedule" from Schedules › Run history) */
+  initialSearch?: string;
 }) {
   const [page, setPage] = useState(1);
   const [per, setPer] = useState(25);
-  const [find, setFind] = useState('');
-  const [search, setSearch] = useState('');
+  const [find, setFind] = useState(initialSearch);
+  const [search, setSearch] = useState(initialSearch);
   const [user, setUser] = useState<{ uuid: string; name: string } | null>(null);
   const [groups, setGroups] = useState<EventGroup[]>([]);
   // search after typing stops, like the SearchPill

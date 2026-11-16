@@ -162,6 +162,9 @@ const serverSettings = createRoute({
 const serverActivity = createRoute({
   getParentRoute: () => server,
   path: '/activity',
+  validateSearch: (s: Record<string, unknown>): { q?: string } => ({
+    q: typeof s.q === 'string' ? s.q : undefined,
+  }),
   component: ActivityPage,
 });
 const serverAny = createRoute({

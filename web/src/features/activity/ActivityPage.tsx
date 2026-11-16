@@ -3,13 +3,14 @@
 import { api, unwrap } from '@h0/core/api/client';
 import { can } from '@h0/core/permissions';
 import { EmptyState, Icon } from '@h0/ds';
-import { useParams } from '@tanstack/react-router';
+import { useParams, useSearch } from '@tanstack/react-router';
 import { useServer } from '@/features/server/queries';
 import { ActivityLog, type ActivityPage as Page } from './ActivityLog';
 
 export function ActivityPage() {
   const { id } = useParams({ strict: false }) as { id: string };
   const server = useServer(id);
+  const { q } = useSearch({ strict: false }) as { q?: string };
   const s = server.data;
   if (!s) return <div className="s2" aria-busy="true" />;
   return (
@@ -30,6 +31,7 @@ export function ActivityPage() {
       {can(s, 'activity.read') ? (
         <ActivityLog
           people
+          initialSearch={q}
           fileName={s.name.replace(/[^\w-]+/g, '-')}
           queryKey={['server', s.uuid_short, 'activity', 'log']}
           fetch={(query) =>

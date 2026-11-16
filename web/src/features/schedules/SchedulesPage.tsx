@@ -2,7 +2,6 @@
 // window from player history, the list with filters, Best time to restart and Recent runs. Creating and editing
 // happen in dialogs (./Editor.tsx), so the timeline stays put.
 import type { ApiServer } from '@h0/core/api/types';
-import { untilText } from '@h0/core/backups';
 import { can } from '@h0/core/permissions';
 import { type Action, describeStep, describeTrigger } from '@h0/core/schedules/model';
 import {
@@ -28,7 +27,7 @@ import {
   toast,
 } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useParams } from '@tanstack/react-router';
+import { Link, useParams } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
 import { getPlayerHistory } from '@/api/h0rizon';
 import { useServer } from '@/features/server/queries';
@@ -91,6 +90,24 @@ function markLabel(f: Full): string {
   if (p?.action) return p.action[0]?.toUpperCase() + p.action.slice(1);
   if (f.steps.some((x) => x.action.type === 'create_backup')) return 'Backup';
   return f.s.name.split(/\s+/)[0] ?? 'Run';
+}
+
+/** "in 36 m", "in 14 h 36 m", "in 2 d 3 h" (the preview's wording). */
+export function inText(at: Date, now: Date): string {
+  const m = Math.max(0, Math.round((at.getTime() - now.getTime()) / 60000));
+  if (m < 60) return `in ${m} m`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `in ${h} h${m % 60 ? ` ${m % 60} m` : ''}`;
+  return `in ${Math.floor(h / 24)} d${h % 24 ? ` ${h % 24} h` : ''}`;
+}
+
+/** "04:00", "04:00 tomorrow" or "Mon 04:00", in the server's time zone. */
+function whenText(at: Date, now: Date, tz: string): string {
+  const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: tz });
+  const t = at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz });
+  if (day(at) === day(now)) return t;
+  if (day(at) === day(new Date(now.getTime() + DAY))) return `${t} tomorrow`;
+  return `${at.toLocaleDateString('en-GB', { weekday: 'short', timeZone: tz })} ${t}`;
 }
 
 export function SchedulesPage() {
@@ -161,6 +178,16 @@ function Schedules({ s }: { s: ApiServer }) {
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, 5);
   const latestFail = recent.find((r) => !r.ok);
+  // a restart that already runs inside the quiet window (the Best time card says so)
+  const hourIn = (d: Date) =>
+    Number(d.toLocaleTimeString('en-GB', { hour: '2-digit', hour12: false, timeZone: tz }));
+  const inWindow = quiet
+    ? nexts.find(
+        (x) =>
+          kindOf(x.f.steps.map((st) => st.action)) === 'restart' &&
+          (hourIn(x.at) - quiet.start + 24) % 24 < 4,
+      )?.f
+    : undefined;
   const canEdit = can(s, 'schedules.update');
   const canCreate = can(s, 'schedules.create');
   const toggle = async (f: Full, on: boolean) => {
@@ -197,6 +224,16 @@ function Schedules({ s }: { s: ApiServer }) {
             ) : null}
           </div>
         </div>
+        <Link
+          className="pbtn ol"
+          to="/servers/$id/activity"
+          params={{ id }}
+          search={{ q: 'schedule' } as never}
+          aria-label="Run history"
+        >
+          <Icon name="clock" size={14} />
+          <span className="lbx">Run history</span>
+        </Link>
         {canCreate ? (
           <Button variant="primary" icon="plus" onClick={() => setPicking(true)}>
             New schedule
@@ -295,7 +332,7 @@ function Schedules({ s }: { s: ApiServer }) {
               <span key={n.f.s.uuid} className={`u c${slot(n.f)}`}>
                 <i />
                 {n.f.s.name}
-                <small>{untilText(n.at, now)}</small>
+                <small>{inText(n.at, now)}</small>
               </span>
             ))}
           </div>
@@ -416,6 +453,7 @@ function Schedules({ s }: { s: ApiServer }) {
               ))
             )}
           </div>
+          <span className="hint">Click a schedule to edit it. Each one has its colour on the timeline.</span>
         </div>
         <div>
           <section className="s2-side s2-best">
@@ -457,7 +495,10 @@ function Schedules({ s }: { s: ApiServer }) {
                   <span>18</span>
                   <span>24</span>
                 </div>
-                <span className="hint">From the last 4 weeks of players.</span>
+                <span className="hint">
+                  From the last 4 weeks of players.
+                  {inWindow ? ` ${inWindow.s.name} already runs in this window.` : ''}
+                </span>
               </>
             ) : (
               <span className="hint">
@@ -468,6 +509,9 @@ function Schedules({ s }: { s: ApiServer }) {
           <section className="s2-side">
             <div className="side-h">
               <h3>Recent runs</h3>
+              <Link to="/servers/$id/activity" params={{ id }} search={{ q: 'schedule' } as never}>
+                All
+              </Link>
             </div>
             <div className="s2-log">
               {recent.length ? (
@@ -487,9 +531,11 @@ function Schedules({ s }: { s: ApiServer }) {
               )}
             </div>
             {latestFail ? (
-              <Alert tone="error" icon="x" title={`${latestFail.f.s.name} failed`}>
-                {latestFail.f.steps.find((x) => x.error)?.error ?? 'A step stopped the run.'} The console
-                shows what happened.
+              <Alert icon="x" title={`${latestFail.f.s.name} failed`}>
+                {latestFail.f.steps.find((x) => x.error)?.error ?? 'A step stopped the run.'}{' '}
+                <Link className="lnk" to="/servers/$id" params={{ id }}>
+                  View log
+                </Link>
               </Alert>
             ) : null}
           </section>
@@ -579,7 +625,7 @@ function Row({
     // biome-ignore lint/a11y/noStaticElementInteractions: a mouse shortcut; the name below is the keyboard target
     // biome-ignore lint/a11y/useKeyWithClickEvents: the name button handles the keyboard
     <div
-      className={`s2-row ${c}`}
+      className={`s2-row ${c}${f.s.enabled ? '' : ' off'}`}
       onClick={(e) => {
         if ((e.target as HTMLElement).closest('button,[role=switch],[role=menu],a')) return;
         onOpen();
@@ -606,36 +652,42 @@ function Row({
           {f.steps.length > 4 ? <span className="mute">+{f.steps.length - 4}</span> : null}
         </div>
       </div>
-      <div className="s2-runs">
-        <span className="dts" aria-hidden="true">
-          {res === 'never' ? (
-            <i style={{ background: 'none', boxShadow: 'inset 0 0 0 1px var(--w3)' }} />
-          ) : (
-            <i className={res === 'failed' ? 'f' : undefined}>
-              <Icon name={res === 'failed' ? 'x' : 'check'} size={12} />
-            </i>
-          )}
-        </span>
-        <span className={res === 'failed' ? 'bad' : undefined}>
-          {res === 'never'
-            ? 'Hasn’t run yet'
-            : res === 'failed'
-              ? `Failed${failStep >= 0 ? ` at step ${failStep + 1}` : ''} · ${new Date(f.s.last_failure ?? '').toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz })}`
-              : 'Last run went fine'}
-        </span>
-      </div>
-      <div className="s2-nx">
-        Next
-        <b>{next ? untilText(next, now) : f.s.enabled ? 'Not timed' : 'Paused'}</b>
-        {next
-          ? next.toLocaleString('en-GB', {
-              hour: '2-digit',
-              minute: '2-digit',
-              weekday: next.getTime() - now.getTime() > DAY ? 'short' : undefined,
-              timeZone: tz,
-            })
-          : ''}
-      </div>
+      {!f.s.enabled ? (
+        <div className="s2-runs">
+          <span>Paused</span>
+        </div>
+      ) : (
+        <div className="s2-runs">
+          <span className="dts" aria-hidden="true">
+            {res === 'never' ? (
+              <i style={{ background: 'none', boxShadow: 'inset 0 0 0 1px var(--w3)' }} />
+            ) : (
+              <i className={res === 'failed' ? 'f' : undefined}>
+                <Icon name={res === 'failed' ? 'x' : 'check'} size={12} />
+              </i>
+            )}
+          </span>
+          <span className={res === 'failed' ? 'bad' : undefined}>
+            {res === 'never'
+              ? 'Hasn’t run yet'
+              : res === 'failed'
+                ? `Failed${failStep >= 0 ? ` at step ${failStep + 1}` : ''} · ${new Date(f.s.last_failure ?? '').toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz })}`
+                : 'Last run went fine'}
+          </span>
+        </div>
+      )}
+      {f.s.enabled ? (
+        <div className="s2-nx">
+          Next
+          <b>{next ? inText(next, now) : 'Not timed'}</b>
+          {next ? whenText(next, now, tz) : '—'}
+        </div>
+      ) : (
+        <div className="s2-nx">
+          Status
+          <b>Paused</b>—
+        </div>
+      )}
       <Switch label={f.s.name} checked={f.s.enabled} disabled={!canEdit} onChange={onToggle} />
       <Menu
         trigger={<IconButton icon="dots" label={`Actions for ${f.s.name}`} className="dm" />}
