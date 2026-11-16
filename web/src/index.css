@@ -199,3 +199,25 @@ main:focus {
   color: var(--mute);
   font-size: 12.5px;
 }
+
+/* Captcha slot (design system Captcha): Turnstile renders into a host that takes no room while it runs invisibly;
+   when Cloudflare shows its widget, the widget fills the 65px frame. */
+.cft {
+  position: relative;
+}
+.cft:has(> .h0-cft-host) {
+  padding: 0;
+  overflow: hidden;
+}
+.h0-cft-host {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+.h0-cft-idle {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}

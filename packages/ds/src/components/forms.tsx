@@ -25,7 +25,10 @@ export function Field({ label, hint, error, ok, aside, children }: FieldProps) {
     <div className="fl">
       {aside ? (
         <div className="lblrow">
-          <label htmlFor={id}>{label}</label>
+          {/* the preview sets this weight inline: a label beside a link keeps the weight of a plain label */}
+          <label htmlFor={id} style={{ fontWeight: 600 }}>
+            {label}
+          </label>
           <span className="hint">{aside}</span>
         </div>
       ) : (

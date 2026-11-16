@@ -19,7 +19,7 @@ import {
 import { Link, Navigate, Outlet, useLocation, useRouter } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useAccount, useServers } from '@/api/queries';
-import { CLASSIC, classicUrl } from '@/app/handoff';
+import { CLASSIC, classicServerUrl, classicUrl } from '@/app/handoff';
 import { TwoFactorGate, VerifyEmailGate } from '@/features/auth/AccountGates';
 import { useLogout } from '@/features/auth/session';
 import { useT } from '@/i18n';
@@ -37,6 +37,19 @@ const HOME_LINKS: NavLink[] = [
   { to: '/', label: 'Overview', icon: 'gauge' },
   { to: classicUrl('account-activity'), label: 'Activity', icon: 'clock', external: true },
 ];
+
+/** A server's pages (AppShell preview: Overview, Files, Players, Content, Instances, Schedules, Settings). Only
+ * Overview is built (M2); the others open their classic page until their milestone. */
+function serverLinks(id: string): NavLink[] {
+  return [
+    { to: `/servers/${id}`, label: 'Overview', icon: 'gauge' },
+    { to: classicServerUrl(id, 'files'), label: 'Files', icon: 'folder', external: true },
+    { to: classicServerUrl(id, 'backups'), label: 'Backups', icon: 'layers', external: true },
+    { to: classicServerUrl(id, 'schedules'), label: 'Schedules', icon: 'calendar', external: true },
+    { to: classicServerUrl(id, 'startup'), label: 'Startup', icon: 'play', external: true },
+    { to: classicServerUrl(id, 'settings'), label: 'Settings', icon: 'gear', external: true },
+  ];
+}
 
 function initials(name: string) {
   return (
@@ -349,6 +362,7 @@ function RouteAnnouncer() {
 }
 
 export function AppShell() {
+  const loc = useLocation();
   const account = useAccount();
   const servers = useServers();
   const [palette, setPalette] = useState(false);
@@ -361,18 +375,33 @@ export function AppShell() {
   if (!u) return null;
   const name = u.username;
   const list = servers.data ?? [];
+  const sid = /^\/servers\/([^/]+)/.exec(loc.pathname)?.[1];
+  const current = sid ? list.find((x) => x.uuid_short === sid || x.uuid === sid) : undefined;
   return (
     <div className="dk h0-dk">
       <TitleStrip onSearch={() => setPalette(true)} onHelp={() => setHelp(true)} />
-      <NavBar
-        links={HOME_LINKS}
-        place="Home"
-        tile={
-          <span className="tile">
-            <Icon name="home" size={16} />
-          </span>
-        }
-      />
+      {current ? (
+        <NavBar
+          links={serverLinks(current.uuid_short)}
+          place={current.name}
+          tile={
+            <span className="tile" style={{ background: `hsl(${hue(current.name)} 50% 50% / .22)` }}>
+              {initials(current.name)}
+              {dotFor(current) ? <span className={`dot ${dotFor(current)}`} /> : null}
+            </span>
+          }
+        />
+      ) : (
+        <NavBar
+          links={HOME_LINKS}
+          place="Home"
+          tile={
+            <span className="tile">
+              <Icon name="home" size={16} />
+            </span>
+          }
+        />
+      )}
       <div className="dk-side">
         <Rail servers={list} admin={u.admin} />
         <AccountButton name={name} admin={u.admin} placement="rail" />

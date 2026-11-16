@@ -2,8 +2,9 @@
 // Cloudflare's test key). Calagopus checks the token server-side: `captcha` in the body of POST /api/auth/login,
 // /auth/register and /auth/password/forgot [Verified: openapi 1.2.9]. Needs challenges.cloudflare.com in the CSP
 // script-src and frame-src (already there for v1). Other providers, or a script that can't load, hand off to old.
-// Design system Captcha: interaction-only shows the `.cft.inv` line and only grows the 65px `.cft` slot when
-// Cloudflare asks for a click; the primary button stays enabled and waits for the token ("Checking…").
+// Design system Captcha (LoginPage preview): the 65px `.cft` slot with the drawn states (Verifying…, Success!, Failed)
+// while Turnstile runs interaction-only; Cloudflare's own widget fills the slot only when it asks for a click (and
+// always on sign-up). The primary button stays enabled and waits for the token ("Checking…").
 import { Icon, Spinner } from '@h0/ds';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
@@ -91,38 +92,58 @@ function Widget(p: {
       if (id) window.turnstile?.remove(id);
     };
   }, [siteKey, generation, invisible]);
-  const full = !invisible || ask;
+  const shown = !invisible || ask; // Cloudflare's own widget is visible in the slot
+  const state = failed ? 'err' : p.token ? 'ok' : '';
   return (
-    <>
-      {/* the render target: the 65px slot when the widget shows, an unstyled host while it runs invisibly */}
-      <div ref={box} className={full ? 'cft' : undefined} role="group" aria-label="Cloudflare Turnstile" />
-      {full ? null : (
-        <div className="cft inv" role="status">
-          {failed ? (
-            <>
-              <Icon name="x" size={14} />
-              We couldn’t check you’re human.{' '}
-              <button type="button" className="lnk" onClick={p.onRetry}>
-                Try again
-              </button>
-            </>
-          ) : p.token ? (
-            <>
-              <Icon name="check" size={14} />
-              You’re verified
-            </>
-          ) : (
-            <>
-              <Spinner size={12} />
-              Checking you’re human…
-            </>
-          )}
-          <span className="ltr" style={{ marginInlineStart: 'auto' }}>
-            Cloudflare
-          </span>
-        </div>
+    <div className={`cft ${shown ? '' : state}`} role="group" aria-label="Cloudflare Turnstile">
+      {/* the render target: empty while Turnstile runs invisibly, Cloudflare's widget when it asks for a click */}
+      <div ref={box} className={shown ? 'h0-cft-host' : 'h0-cft-idle'} />
+      {shown ? null : failed ? (
+        <span className="bx" role="alert">
+          <Icon name="x" size={14} />
+        </span>
+      ) : (
+        <span className="bx">{p.token ? <Icon name="check" size={14} /> : <Spinner size={16} />}</span>
       )}
-    </>
+      {shown ? null : failed ? (
+        <span className="tx">
+          <span>
+            We couldn’t check you’re human.{' '}
+            <button type="button" className="lnk" onClick={p.onRetry}>
+              Try again
+            </button>
+          </span>
+        </span>
+      ) : (
+        <span className="tx" role="status">
+          {p.token ? 'Success!' : 'Verifying…'}
+        </span>
+      )}
+      {shown ? null : (
+        <span className="by ltr">
+          <b>CLOUDFLARE</b>
+          <span>
+            <a
+              className="lnk"
+              href="https://www.cloudflare.com/privacypolicy/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Privacy
+            </a>
+            {' · '}
+            <a
+              className="lnk"
+              href="https://www.cloudflare.com/website-terms/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Terms
+            </a>
+          </span>
+        </span>
+      )}
+    </div>
   );
 }
 

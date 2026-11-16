@@ -15,6 +15,7 @@ const DsPage = lazy(() => import('@/pages/DsPage').then((m) => ({ default: m.DsP
 // Every page is its own chunk, so the entry script stays under the 150 KB budget (deploy script).
 const LoginPage = lazyRouteComponent(() => import('@/features/auth/LoginPage'), 'LoginPage');
 const HomePage = lazyRouteComponent(() => import('@/features/home/HomePage'), 'HomePage');
+const ServerOverview = lazyRouteComponent(() => import('@/features/server/ServerOverview'), 'ServerOverview');
 const ServerHandoff = lazyRouteComponent(() => import('@/pages/ServerHandoff'), 'ServerHandoff');
 const SignedIn = lazyRouteComponent(() => import('@/shell/AppShell'), 'SignedInShell');
 
@@ -56,10 +57,10 @@ const app = createRoute({
   component: SignedIn,
 });
 const home = createRoute({ getParentRoute: () => app, path: '/', component: HomePage });
-const server = createRoute({ getParentRoute: () => app, path: '/servers/$id', component: ServerHandoff });
+const server = createRoute({ getParentRoute: () => app, path: '/servers/$id', component: ServerOverview });
 const serverAny = createRoute({
   getParentRoute: () => app,
-  path: '/servers/$id/$',
+  path: '/servers/$id/$section/$',
   component: ServerHandoff,
 });
 

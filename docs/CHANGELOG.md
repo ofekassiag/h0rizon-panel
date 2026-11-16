@@ -3,6 +3,35 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-16
+
+### Owner review: screens rebuilt one-to-one; Server overview live (start of M2)
+- **Why the earlier screens missed parts:** the design-system previews draw their charts, sparklines, player heads
+  and grass-block icons with `components/bundle.js` (`MinecraftPanel`). Our reference renders ran with JavaScript off,
+  so those parts were blank there, and the app had left them out too. The helper is now ported to React in
+  `packages/ds/src/components/charts.tsx` (Spark, TimeSeries, Bars, Ring, Heat, UptimeStrip, Head, Block: same
+  geometry, markup and classes). Running the zip's own scripts in the reference tool was blocked by the session's
+  safety classifier; `ref.mjs` still renders layout and colour only (owner decision pending, see STATUS).
+- Sign-in: the brand card's sparkline, the three pixel heads, "All systems normal" (shown once the panel answers);
+  the Cloudflare slot is now the design system's drawn `.cft` frame (Verifying… / Success! / Failed, CLOUDFLARE
+  Privacy · Terms) with Cloudflare's own widget filling it only when it asks for a click.
+- **Server overview** (`/servers/:id`, ServerOverview preview): header (grass-block icon, software · node · Live,
+  status, address copy, Start · Restart · Stop · Kill with confirmations, More), CPU/Memory tiles with live sparklines,
+  Disk bar, Uptime with today's 24-hour strip; console card (All/Errors/Warnings/Info/Chat with counts, filter,
+  Share to mclo.gs after a confirmation, command line with ↑/↓ history); "Usage and players" chart (Memory, CPU,
+  Players on a right axis, Offline bands, figures row, legend toggles, Table view, 1 h / 24 h / 7 d); side column:
+  Instance (software, jar, Java, egg), Players with heads and slots bar, 30-day Uptime, When players are online
+  (heatmap), Recent events. Data: Wings socket, resources/history, extension status + player history, activity log.
+  The NavBar shows the server's pages (other pages still open on the classic panel).
+- **Home:** players now (meta, tile, Players meter on running cards), Backups tile (count, size, last, OK/Failed),
+  "Players and memory" across all servers, Uptime across servers with legend, When players are online, Coming up
+  (next run of each enabled cron schedule, `packages/core/src/schedules/next.ts`).
+- Still not built, no data source yet: Health score card (M7), per-player online time, TPS, Updates and Picked for
+  your servers (marketplace, M4), "Unique players". Calagopus has no "Remember me" option (one server-wide session
+  length, `app.session_duration_seconds` [Verified: user_session.rs]).
+- Fixed: the catch-all server route (`/servers/$id/$`) also matched `/servers/$id`; it is now
+  `/servers/$id/$section/$`.
+
 ## 2026-11-15
 
 ### Design system moved into the repo; Login and Home rebuilt to its previews

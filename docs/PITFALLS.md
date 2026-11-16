@@ -89,3 +89,13 @@ Read the entries for the area you are about to change; each one cost real debugg
 - **Measure elements that mount late with a callback ref.** `AreaChart` measured its plot in a mount effect, but the plot box only appears after the loading skeleton, so the observer never attached: the SVG kept its 900 px default width, scaled up and grew too tall. A callback ref attaches whenever the box mounts.
 - **The console page sizes the log in JS** (`useFitConsole`). CSS can't know what sits above it (announcements, boot card, EULA/Java alerts). If you change the console card or chart chrome, re-check `tools/visual/console.mjs` at 1920×1080.
 - **Players over time are browser-only** (`lib/minecraft/playerHistory.ts`, localStorage). Don't present them as complete history.
+
+## Design-system previews are drawn by script (2026-11-16)
+`design-system/components/*/preview.html` fill empty `<div id=…>` and `data-head` placeholders from an inline script
+using `components/bundle.js`. Rendered without JS they look complete but lack every chart, sparkline, head and block
+icon, and a screen built from that render misses them (the owner caught this). Read each preview's `<script>` and
+build those parts with `@h0/ds` charts (D-027).
+
+## TanStack Router: a `/$` splat can match the empty rest (2026-11-16)
+`/servers/$id/$` also matched `/servers/$id`, so the new overview never showed. Give catch-alls at least one
+segment (`/servers/$id/$section/$`).

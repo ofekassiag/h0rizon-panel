@@ -1,0 +1,419 @@
+// Home sections from the HomeOverview preview that combine every server: players now, backups, "Players and
+// memory" (all servers), Uptime, When players are online and Coming up. Data per server: the extension's
+// minecraft/status and players/history, Calagopus resources/history, backups and schedules [Verified: openapi 1.2.9].
+import { api, unwrap } from '@h0/core/api/client';
+import type { ApiServer } from '@h0/core/api/types';
+import { bytes } from '@h0/core/format';
+import { bucketPlayers } from '@h0/core/minecraft/playerHistory';
+import { can } from '@h0/core/permissions';
+import { nextCronRun } from '@h0/core/schedules/next';
+import { EmptyState, Heat, Skeleton, TimeSeries, type UptimeState, UptimeStrip } from '@h0/ds';
+import { useQueries } from '@tanstack/react-query';
+import { useState } from 'react';
+import { type MinecraftStatus, mcStatusQuery } from '@/api/h0rizon';
+import { classicServerUrl } from '@/app/handoff';
+import { axisLabels, type HistPoint, runningShare, weekHeat } from '@/features/server/history';
+import { historyQuery, playersQuery } from '@/features/server/queries';
+
+const MiB = 1024 * 1024;
+
+/** Live players per server (running servers only); null = extension missing. */
+export function usePlayersNow(list: ApiServer[], running: (s: ApiServer) => boolean) {
+  const q = useQueries({ queries: list.map((s) => mcStatusQuery(s.uuid_short, running(s))) });
+  const byId = new Map<string, MinecraftStatus | null | undefined>(list.map((s, i) => [s.uuid, q[i]?.data]));
+  const known = q.some((x) => x.data);
+  const total = q.reduce((a, x) => a + (x.data?.reachable ? (x.data.players_online ?? 0) : 0), 0);
+  return { byId, known, total };
+}
+
+type Backup = { is_successful: boolean; bytes: number; created: string; completed?: string | null };
+
+/** Backups across servers: count, size, the latest, and whether the latest of each server succeeded. */
+export function useBackups(list: ApiServer[]) {
+  const q = useQueries({
+    queries: list.map((s) => ({
+      queryKey: ['server', s.uuid_short, 'backups', 'home'],
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/client/servers/{server}/backups', {
+            params: { path: { server: s.uuid_short }, query: { page: 1, per_page: 100, ungrouped: false } },
+          }),
+        ).then((d) => d.backups.data as Backup[]),
+      enabled: can(s, 'backups.read') && !s.is_suspended,
+      staleTime: 5 * 60_000,
+      retry: false,
+    })),
+  });
+  const all = q.flatMap((x) => x.data ?? []);
+  const loaded = q.some((x) => x.data);
+  const latest = all.reduce<Backup | null>((a, b) => (!a || b.created > a.created ? b : a), null);
+  const failed = q.some((x) => {
+    const d = x.data ?? [];
+    const last = d.reduce<Backup | null>((a, b) => (!a || b.created > a.created ? b : a), null);
+    return last != null && !last.is_successful && last.completed != null;
+  });
+  const limit = list.reduce((a, s) => a + (s.feature_limits?.backups ?? 0), 0);
+  return { loaded, count: all.length, size: all.reduce((a, b) => a + b.bytes, 0), latest, failed, limit };
+}
+
+const RANGES = [
+  { id: '1h', label: 'Last hour', seconds: 3_600 },
+  { id: '24h', label: 'Last 24 hours', seconds: 86_400 },
+  { id: '7d', label: 'Last 7 days', seconds: 604_800 },
+] as const;
+const POINTS = 96;
+
+/** Adds per-slice values across servers; a slice with no server reporting stays null (gap). */
+function addUp(rows: (number | null)[][], n: number): (number | null)[] {
+  return Array.from({ length: n }, (_, i) => {
+    let any = false;
+    let t = 0;
+    for (const r of rows) {
+      const v = r[i];
+      if (v != null) {
+        any = true;
+        t += v;
+      }
+    }
+    return any ? t : null;
+  });
+}
+
+export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
+  const [range, setRange] = useState<(typeof RANGES)[number]['id']>('24h');
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const [table, setTable] = useState(false);
+  const r = RANGES.find((x) => x.id === range) ?? RANGES[1];
+  const hist = useQueries({
+    queries: list.map((s) => historyQuery(s.uuid_short, r.seconds, POINTS, !s.is_suspended)),
+  });
+  const pl = useQueries({
+    queries: list.map((s) => playersQuery(s.uuid_short, r.seconds, POINTS, !s.is_suspended)),
+  });
+  const base = hist.find((h) => h.data?.points.length)?.data;
+  const pending = hist.some((h) => h.isPending) && !base;
+  const starts = base ? base.points.map((p) => new Date(p.start).getTime()) : [];
+  const n = starts.length;
+  const memLimit = list.reduce((a, s) => a + s.limits.memory * MiB, 0);
+  const memBytes = addUp(
+    hist.map((h) =>
+      (h.data?.points ?? []).map((p) =>
+        p.states && p.states.running + p.states.starting === 0 ? null : (p.memory_average_bytes ?? null),
+      ),
+    ),
+    n,
+  );
+  const players = addUp(
+    pl.map((q) =>
+      q.data
+        ? bucketPlayers(
+            q.data.map((p) => ({ t: new Date(p.start).getTime(), n: p.players, max: p.max_players })),
+            starts,
+          )
+        : [],
+    ),
+    n,
+  );
+  const slots = Math.max(1, ...players.map((v) => v ?? 0));
+  const memPct = memBytes.map((v) => (v == null || !memLimit ? null : (v / memLimit) * 100));
+  const peak = players.some((v) => v != null) ? Math.max(...players.map((v) => v ?? 0)) : null;
+  const memPeak = memBytes.some((v) => v != null) ? Math.max(...memBytes.map((v) => v ?? 0)) : null;
+  let run = 0;
+  let all = 0;
+  for (const h of hist)
+    for (const p of h.data?.points ?? []) {
+      const s = p.states;
+      if (!s) continue;
+      run += s.running;
+      all += s.running + s.offline + s.starting + s.stopping;
+    }
+  const online = all ? run / all : null;
+  const series = [
+    {
+      key: 'pl',
+      name: 'Players',
+      c: 3,
+      values: players,
+      kind: 'area' as const,
+      fill: 1,
+      max: Math.ceil(slots * 1.1),
+      fmt: (v: number) => `${Math.round(v)} players`,
+    },
+    {
+      key: 'mem',
+      name: 'Memory',
+      c: 1,
+      values: memPct,
+      kind: 'dash' as const,
+      fmt: (v: number) => `${Math.round(v)} %`,
+    },
+  ];
+  const visible = series.filter((x) => !hidden[x.key]);
+  const times = starts.map((t) =>
+    new Date(t).toLocaleString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }),
+  );
+  return (
+    <div className="ccard">
+      <div className="ccard-h">
+        <div className="grow">
+          <h3>Players and memory</h3>
+          <small>All servers, {r.label.toLowerCase()}</small>
+        </div>
+        <div className="rng" role="radiogroup" aria-label="Range">
+          {RANGES.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              role="radio"
+              aria-checked={range === x.id}
+              className={range === x.id ? 'on' : undefined}
+              onClick={() => setRange(x.id)}
+            >
+              {x.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="ex" style={{ gap: 8 }}>
+        <div className="figs">
+          <div>
+            <small>Player peak</small>
+            <b>{peak ?? '—'}</b>
+          </div>
+          <div>
+            <small>Memory peak</small>
+            <b>{memPeak == null ? '—' : bytes(memPeak)}</b>
+          </div>
+          <div>
+            <small>Online</small>
+            <b>{online == null ? '—' : `${Math.round(online * 100)} %`}</b>
+          </div>
+        </div>
+        <span className="grow" />
+        <div className="lg">
+          {series.map((x) => (
+            <button
+              key={x.key}
+              type="button"
+              aria-pressed={!hidden[x.key]}
+              onClick={() => setHidden((h) => ({ ...h, [x.key]: !h[x.key] }))}
+            >
+              <i className={`k c${x.c}${x.kind === 'dash' ? ' kd' : ''}`} />
+              {x.name}
+            </button>
+          ))}
+        </div>
+        <button type="button" className="pbtn ol" aria-pressed={table} onClick={() => setTable((t) => !t)}>
+          {table ? 'Chart' : 'Table'}
+        </button>
+      </div>
+      {pending ? (
+        <Skeleton w="100%" h={190} />
+      ) : !n ? (
+        <EmptyState icon="gauge" small title="No history yet">
+          Your nodes keep no resource history for these servers yet.
+        </EmptyState>
+      ) : table ? (
+        <div style={{ maxHeight: 240, overflow: 'auto' }}>
+          <table className="tbl">
+            <thead>
+              <tr>
+                <th>Time</th>
+                {visible.map((x) => (
+                  <th key={x.key}>{x.name}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {times.map((t, i) => (
+                <tr key={t}>
+                  <td>{t}</td>
+                  {visible.map((x) => {
+                    const v = x.values[i];
+                    return <td key={x.key}>{v == null ? '—' : x.fmt(v)}</td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : visible.length && base ? (
+        <TimeSeries
+          height={190}
+          label={`Players and memory across all servers, ${r.label.toLowerCase()}`}
+          series={visible}
+          labels={axisLabels(base.start, base.end)}
+          times={times}
+        />
+      ) : (
+        <EmptyState icon="gauge" small title="Every series is hidden" />
+      )}
+    </div>
+  );
+}
+
+/** Uptime across all servers, one segment per day: up when every sampled server ran all day. */
+export function UptimeAll({ list }: { list: ApiServer[] }) {
+  const q = useQueries({
+    queries: list.map((s) => historyQuery(s.uuid_short, 30 * 86_400, 30, !s.is_suspended)),
+  });
+  const per = q.map((h) => h.data?.points ?? []);
+  const states: UptimeState[] = Array.from({ length: 30 }, (_, i) => {
+    const shares = per
+      .map((pts) => (pts[i] ? runningShare(pts[i] as HistPoint) : null))
+      .filter((v): v is number => v != null);
+    if (!shares.length) return null;
+    const low = Math.min(...shares);
+    return low >= 0.99 ? 'up' : shares.some((v) => v > 0) ? 'part' : 'down';
+  });
+  const sampled = per
+    .flat()
+    .map(runningShare)
+    .filter((v): v is number => v != null);
+  const share = sampled.length ? sampled.reduce((a, b) => a + b, 0) / sampled.length : null;
+  return (
+    <>
+      <div className="side-h">
+        <h3>Uptime</h3>
+        <span className="hint">Last 30 days{share == null ? '' : ` · ${(share * 100).toFixed(1)} %`}</span>
+      </div>
+      {q.some((h) => h.isPending) && !sampled.length ? (
+        <Skeleton w="100%" h={24} />
+      ) : states.some((x) => x) ? (
+        <>
+          <UptimeStrip
+            states={states}
+            label={`Uptime across all servers, last 30 days${share == null ? '' : `: ${(share * 100).toFixed(1)} %`}`}
+          />
+          <div className="ulg" aria-hidden="true">
+            <span>
+              <i style={{ background: 'var(--ok)' }} />
+              Online
+            </span>
+            <span>
+              <i style={{ background: 'var(--warn)' }} />
+              Restarted
+            </span>
+            <span>
+              <i style={{ background: 'var(--bad)' }} />
+              Offline
+            </span>
+          </div>
+        </>
+      ) : (
+        <span className="hint">No history on your nodes yet.</span>
+      )}
+    </>
+  );
+}
+
+const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const HOURS = ['00', '', '', '06', '', '', '12', '', '', '18', '', ''];
+
+export function WhenOnlineAll({ list }: { list: ApiServer[] }) {
+  const q = useQueries({
+    queries: list.map((s) => playersQuery(s.uuid_short, 7 * 86_400, 7 * 24, !s.is_suspended)),
+  });
+  const samples: [number, number][] = q.flatMap((x) =>
+    (x.data ?? []).map((p): [number, number] => [new Date(p.start).getTime(), p.players]),
+  );
+  const rows = weekHeat(samples);
+  return (
+    <>
+      <div className="side-h">
+        <h3>When players are online</h3>
+        <span className="hint">All servers</span>
+      </div>
+      {rows ? (
+        <Heat
+          rows={rows}
+          rowLabels={WEEKDAYS}
+          colLabels={HOURS}
+          label="Players by weekday and hour, all servers"
+        />
+      ) : (
+        <span className="hint">
+          {q.some((x) => x.data === null)
+            ? 'Player history needs the H0rizon extension.'
+            : 'No players recorded yet.'}
+        </span>
+      )}
+    </>
+  );
+}
+
+type Schedule = {
+  uuid: string;
+  name: string;
+  enabled: boolean;
+  triggers: { type: string; schedule?: string }[];
+};
+
+export function ComingUp({ list }: { list: ApiServer[] }) {
+  const q = useQueries({
+    queries: list.map((s) => ({
+      queryKey: ['server', s.uuid_short, 'schedules', 'home'],
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/client/servers/{server}/schedules', {
+            params: { path: { server: s.uuid_short }, query: { page: 1, per_page: 50 } },
+          }),
+        ).then((d) => d.schedules.data as Schedule[]),
+      enabled: can(s, 'schedules.read') && !s.is_suspended,
+      staleTime: 5 * 60_000,
+      retry: false,
+    })),
+  });
+  const now = new Date();
+  const items = list
+    .flatMap((s, i) =>
+      (q[i]?.data ?? [])
+        .filter((x) => x.enabled)
+        .map((x) => {
+          const next = x.triggers
+            .map((t) => (t.type === 'cron' && t.schedule ? nextCronRun(t.schedule, now) : null))
+            .filter((d): d is Date => d != null)
+            .sort((a, b) => a.getTime() - b.getTime())[0];
+          return next ? { key: `${s.uuid}-${x.uuid}`, name: x.name, server: s, next } : null;
+        }),
+    )
+    .filter((x): x is NonNullable<typeof x> => x != null)
+    .sort((a, b) => a.next.getTime() - b.next.getTime())
+    .slice(0, 3);
+  if (!items.length) return null;
+  const when = (d: Date) =>
+    d.toDateString() === now.toDateString()
+      ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false })
+      : d.toLocaleDateString(undefined, {
+          weekday: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        });
+  return (
+    <>
+      <div className="side-h">
+        <h3>Coming up</h3>
+        <a href={classicServerUrl(items[0]?.server.uuid_short ?? '', 'schedules')}>Schedules</a>
+      </div>
+      <div className="kvl">
+        {items.map((x) => (
+          <div key={x.key} className="ev">
+            <span className="dot" />
+            <div className="grow">
+              {x.name}
+              <small>{x.server.name}</small>
+            </div>
+            <time dateTime={x.next.toISOString()}>{when(x.next)}</time>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}

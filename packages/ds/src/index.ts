@@ -1,6 +1,7 @@
 // @h0/ds: the design system as React components. Import the CSS once: `import '@h0/ds/styles.css'`.
 export { cn } from './cn';
 export * from './components/basics';
+export * from './components/charts';
 export * from './components/feedback';
 export * from './components/forms';
 export * from './components/overlays';

@@ -30,8 +30,10 @@ import {
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import type { MinecraftStatus } from '@/api/h0rizon';
 import { qk, useAccount, usePower, useServers } from '@/api/queries';
 import { classicUrl } from '@/app/handoff';
+import { ComingUp, PlayersMemoryCard, UptimeAll, useBackups, usePlayersNow, WhenOnlineAll } from './insights';
 
 type Filter = 'all' | 'running' | 'stopped';
 type Layout = 'cards' | 'list';
@@ -135,7 +137,7 @@ function PowerButton({ s, r }: { s: ApiServer; r: Res }) {
   );
 }
 
-function ServerCard({ s, r }: { s: ApiServer; r: Res }) {
+function ServerCard({ s, r, mc }: { s: ApiServer; r: Res; mc?: MinecraftStatus | null }) {
   const status = describeStatus(s, (r?.state ?? null) as PowerState | null);
   const addr = address(s);
   const memLimit = memLimitOf(s, r);
@@ -156,6 +158,13 @@ function ServerCard({ s, r }: { s: ApiServer; r: Res }) {
         <Chip tone={status.tone}>{status.label}</Chip>
       </div>
       <div className="hsc-m">
+        {mc?.reachable && isOn(r) ? (
+          <Meter
+            label="Players"
+            pct={mc.players_max ? ((mc.players_online ?? 0) / mc.players_max) * 100 : 0}
+            text={`${mc.players_online ?? 0} / ${mc.players_max ?? 0}`}
+          />
+        ) : null}
         <Meter
           label="CPU"
           pct={r ? (r.cpu_absolute / cpuOf) * 100 : 0}
@@ -166,11 +175,13 @@ function ServerCard({ s, r }: { s: ApiServer; r: Res }) {
           pct={memPct(s, r)}
           text={r ? `${bytes(r.memory_bytes)}${memLimit ? ` / ${bytes(memLimit)}` : ''}` : '–'}
         />
-        <Meter
-          label="Disk"
-          pct={r && diskLimit ? (r.disk_bytes / diskLimit) * 100 : 0}
-          text={r ? `${bytes(r.disk_bytes)}${diskLimit ? ` / ${bytes(diskLimit)}` : ''}` : '–'}
-        />
+        {mc?.reachable && isOn(r) ? null : (
+          <Meter
+            label="Disk"
+            pct={r && diskLimit ? (r.disk_bytes / diskLimit) * 100 : 0}
+            text={r ? `${bytes(r.disk_bytes)}${diskLimit ? ` / ${bytes(diskLimit)}` : ''}` : '–'}
+          />
+        )}
       </div>
       <div className="hsc-f">
         <span className="cap">{caption(s, r)}</span>
@@ -301,6 +312,14 @@ function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> 
         <EmptyState icon="check" small title="Nothing needs you" />
       )}
 
+      {list.length ? (
+        <>
+          <UptimeAll list={list} />
+          <WhenOnlineAll list={list} />
+          <ComingUp list={list} />
+        </>
+      ) : null}
+
       <div className="side-h">
         <h3>Recent activity</h3>
         <a href={classicUrl('account-activity')}>Activity</a>
@@ -387,6 +406,8 @@ export function HomePage() {
   const memUsed = sum(all, 'memory_bytes');
   const diskUsed = sum(all, 'disk_bytes');
   const nodes = new Set(list.map((s) => s.node_uuid)).size;
+  const players = usePlayersNow(list, (s) => byId.get(s.uuid)?.state === 'running');
+  const backups = useBackups(list);
   const name = account.data?.name_first || account.data?.username || '';
   const admin = account.data?.admin ?? false;
   const hot = list
@@ -405,6 +426,12 @@ export function HomePage() {
           <div className="meta">
             <span className={`dot${online ? ' running' : ''}`} aria-hidden="true" />
             {online} of {list.length} servers online
+            {players.known ? (
+              <>
+                <span aria-hidden="true">·</span>
+                {players.total} {players.total === 1 ? 'player' : 'players'} now
+              </>
+            ) : null}
             {nodes ? (
               <>
                 <span aria-hidden="true">·</span>
@@ -445,6 +472,17 @@ export function HomePage() {
             <small>of {list.length} servers</small>
           </b>
         </div>
+        {players.known ? (
+          <div className="st2 pad">
+            <div className="top2">Players now</div>
+            <b>
+              {players.total}
+              <small>
+                on {online} running {online === 1 ? 'server' : 'servers'}
+              </small>
+            </b>
+          </div>
+        ) : null}
         <div className="st2 pad">
           <div className="top2">
             Memory<span>{memLimit ? `${Math.round((memUsed / memLimit) * 100)} %` : ''}</span>
@@ -457,25 +495,54 @@ export function HomePage() {
             <i style={{ width: `${memLimit ? Math.min(100, (memUsed / memLimit) * 100) : 0}%` }} />
           </div>
         </div>
-        <div className="st2 pad">
-          <div className="top2">
-            Disk<span>{diskLimit ? `${Math.round((diskUsed / diskLimit) * 100)} %` : ''}</span>
+        {backups.loaded ? (
+          <div className="st2 pad">
+            <div className="top2">
+              Backups
+              {backups.count ? (
+                <span className="trend">
+                  <Icon name={backups.failed ? 'x' : 'check'} size={12} />
+                  {backups.failed ? 'Failed' : 'OK'}
+                </span>
+              ) : null}
+            </div>
+            <b>
+              {backups.count}
+              <small>
+                {bytes(backups.size)}
+                {backups.latest ? ` · last ${ago(backups.latest.created)}` : ''}
+              </small>
+            </b>
+            {backups.limit ? (
+              <div className="bar">
+                <i style={{ width: `${Math.min(100, (backups.count / backups.limit) * 100)}%` }} />
+              </div>
+            ) : null}
           </div>
-          <b>
-            {bytes(diskUsed)}
-            <small>{diskLimit ? `of ${bytes(diskLimit)}` : 'no limit'}</small>
-          </b>
-          <div className="bar">
-            <i style={{ width: `${diskLimit ? Math.min(100, (diskUsed / diskLimit) * 100) : 0}%` }} />
+        ) : null}
+        {players.known && backups.loaded ? null : (
+          <div className="st2 pad">
+            <div className="top2">
+              Disk<span>{diskLimit ? `${Math.round((diskUsed / diskLimit) * 100)} %` : ''}</span>
+            </div>
+            <b>
+              {bytes(diskUsed)}
+              <small>{diskLimit ? `of ${bytes(diskLimit)}` : 'no limit'}</small>
+            </b>
+            <div className="bar">
+              <i style={{ width: `${diskLimit ? Math.min(100, (diskUsed / diskLimit) * 100) : 0}%` }} />
+            </div>
           </div>
-        </div>
-        <div className="st2 pad">
-          <div className="top2">Nodes</div>
-          <b>
-            {nodes}
-            <small>in use</small>
-          </b>
-        </div>
+        )}
+        {!players.known && !backups.loaded ? (
+          <div className="st2 pad">
+            <div className="top2">Nodes</div>
+            <b>
+              {nodes}
+              <small>in use</small>
+            </b>
+          </div>
+        ) : null}
       </div>
 
       <div className="ov-g">
@@ -551,7 +618,7 @@ export function HomePage() {
           ) : layout === 'cards' ? (
             <div className="hm-srv">
               {shown.map((s) => (
-                <ServerCard key={s.uuid} s={s} r={byId.get(s.uuid)} />
+                <ServerCard key={s.uuid} s={s} r={byId.get(s.uuid)} mc={players.byId.get(s.uuid)} />
               ))}
             </div>
           ) : (
@@ -561,6 +628,7 @@ export function HomePage() {
               ))}
             </div>
           )}
+          {list.length ? <PlayersMemoryCard list={list} /> : null}
         </div>
         <SideColumn list={list} byId={byId} />
       </div>

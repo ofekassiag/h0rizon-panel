@@ -1,6 +1,6 @@
 # H0rizon Panel: status at a glance
 
-For the owner. Updated 2026-11-15. Details: what changed is in [CHANGELOG.md](CHANGELOG.md), the plan is
+For the owner. Updated 2026-11-16. Details: what changed is in [CHANGELOG.md](CHANGELOG.md), the plan is
 [REBUILD_PLAN.md](../REBUILD_PLAN.md), how the system fits together is [HOW_IT_WORKS.md](HOW_IT_WORKS.md), and facts
 and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
@@ -14,13 +14,16 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - Login and Home were rebuilt to the design system you uploaded (now in `design-system/`, the source of truth). Its
   stylesheet and tokens turned out byte-identical to what was used before; what changed is that the screens now follow
   the previews' markup in full.
-- Next is M2: the server pages (overview, console, power, history).
+- 2026-11-16, after your review: sign-in, Home and the new **server overview** now draw everything the previews
+  draw (charts, sparklines, heads, the Cloudflare frame). The server overview is the first M2 page; the rest of M2
+  (console page, history, pop-out, setup gate) is next.
 - Extension **v0.9** stays installed and unchanged.
 
 ## Waiting on you
 | # | What | Why it matters | Where |
 |---|---|---|---|
 | — | Review the open questions in REBUILD_PLAN §9 | they change later milestones | REBUILD_PLAN.md |
+| — | Allow the reference tool to run the design system's own preview scripts (offline, network blocked), so its screenshots show charts too | today the session's safety check blocks it; references show layout only | ask in the session |
 | — | Sign in once on panel.ofekassiag.com and tell me if anything looks wrong | first real-account check of the new app | — |
 | 13 | Sign-up protection: set up email (SMTP), verify your address, then require email verification | anyone can create an account today (Turnstile captcha is on) | [signup-protection.md](runbooks/signup-protection.md) |
 | — | Import the H0rizon egg in the classic admin and make a test server | instances only work on servers using it | `deploy/eggs/README.md` |

@@ -41,9 +41,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        "packages/ds/src/styles/**"
-      ],
+      "includes": ["packages/ds/src/styles/**"],
       "linter": {
         "rules": {
           "style": {

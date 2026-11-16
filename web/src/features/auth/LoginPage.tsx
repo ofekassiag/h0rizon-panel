@@ -13,7 +13,7 @@ import {
   serializeCredential,
   webauthnError,
 } from '@h0/core/webauthn';
-import { Button, Field, HorizonMark, Icon, Input, Segmented } from '@h0/ds';
+import { Button, Field, Head, HorizonMark, Icon, Input, rng, Segmented, Spark } from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { type FormEvent, Fragment, useEffect, useState } from 'react';
@@ -69,7 +69,13 @@ function PasswordInput(p: {
   );
 }
 
-function BrandPanel({ appName }: { appName: string }) {
+// the preview's sparkline data (LoginPage preview script: rng(4), 40 points, chart colour 3)
+const BRAND_SPARK = (() => {
+  const r = rng(4);
+  return Array.from({ length: 40 }, (_, i) => 10 + i * 0.3 + Math.sin(i / 4) * 4 + r() * 3);
+})();
+
+function BrandPanel({ appName, online }: { appName: string; online: boolean }) {
   // design system LoginPage: brand, headline, and the floating cards as a picture of what the panel does
   // (decorative, hidden from assistive tech, like the preview).
   return (
@@ -99,6 +105,9 @@ function BrandPanel({ appName }: { appName: string }) {
             </span>
             <span className="dot running" />
           </div>
+          <div className="sp">
+            <Spark values={BRAND_SPARK} c={3} />
+          </div>
           <small>18 of 40 players online</small>
         </div>
         <div className="lg2-c" style={{ insetInlineStart: 200, top: 150, width: 240 }}>
@@ -113,10 +122,22 @@ function BrandPanel({ appName }: { appName: string }) {
         </div>
         <div className="lg2-c" style={{ insetInlineStart: 30, top: 226 }}>
           <div className="row">
+            <span className="heads">
+              <Head name="Steve" size={22} />
+              <Head name="Alex" size={22} />
+              <Head name="Mia" size={22} />
+            </span>
             <small>Steve, Alex and 16 more are playing</small>
           </div>
         </div>
       </div>
+      {/* the panel answered its settings request, so it is up; node counts need a signed-in admin */}
+      {online ? (
+        <div className="lg2-st">
+          <span className="dot" />
+          All systems normal
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -430,7 +451,7 @@ export function LoginPage() {
   return (
     <main id="main" className="h0-auth" tabIndex={-1}>
       <div className="lg2">
-        <BrandPanel appName={appName} />
+        <BrandPanel appName={appName} online={settings.isSuccess} />
         <div className="lg2-f">{body}</div>
       </div>
     </main>

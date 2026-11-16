@@ -60,10 +60,10 @@ export type MinecraftStatus = {
 };
 
 /** Live game status via Server List Ping; `null` data = extension not installed (or no permission). */
-export function useMinecraftStatus(serverId: string, enabled: boolean) {
-  return useQuery({
+export function mcStatusQuery(serverId: string, enabled: boolean) {
+  return {
     queryKey: ['server', serverId, 'h0rizon', 'mc-status'],
-    queryFn: async () => {
+    queryFn: async (): Promise<MinecraftStatus | null> => {
       const { status, body } = await get<MinecraftStatus>(
         `/api/client/servers/${serverId}/h0rizon/minecraft/status`,
       );
@@ -77,7 +77,11 @@ export function useMinecraftStatus(serverId: string, enabled: boolean) {
     enabled: enabled && serverId !== '',
     refetchInterval: 15_000,
     retry: false,
-  });
+  };
+}
+
+export function useMinecraftStatus(serverId: string, enabled: boolean) {
+  return useQuery(mcStatusQuery(serverId, enabled));
 }
 
 export type PlayerHistoryPoint = { start: string; players: number; max_players: number };

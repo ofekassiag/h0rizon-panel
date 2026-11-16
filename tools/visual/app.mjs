@@ -26,6 +26,73 @@ const signedIn = [
   [/^\/api\/client\/servers\/10000000\/resources$/, res('running', 3.7 * 1024 ** 3)],
   [/^\/api\/client\/servers\/[0-9]+\/resources$/, res('offline', 0)],
 ];
+// The server page (ServerOverview): history from the preview's own curves, a fake Wings socket with log lines and stats.
+let seed = 7;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+function history(req) {
+  const q = new URL(req.url()).searchParams;
+  const n = Number(q.get('points')), start = Date.parse(q.get('start')), end = Date.parse(q.get('end'));
+  const step = (end - start) / n;
+  const points = Array.from({ length: n }, (_, i) => {
+    const w = Math.sin(i / 7) * 0.5 + 0.5, down = n > 40 && i > n * 0.42 && i < n * 0.47;
+    return { start: new Date(start + i * step).toISOString(), sampled_seconds: 60,
+      states: down ? { offline: 60, starting: 0, stopping: 0, running: 0 } : { offline: 0, starting: 0, stopping: 0, running: n === 30 && i === 11 ? 20 : 60 },
+      cpu_average: down ? null : (10 + w * 30 + rnd() * 14) * 2, cpu_max: null,
+      memory_average_bytes: down ? null : (28 + w * 22 + rnd() * 3) / 100 * 4 * 1024 ** 3, memory_max_bytes: null };
+  });
+  return { history: { resolution: step / 1000, points, limits: [] } };
+}
+function playersHistory(req) {
+  const q = new URL(req.url()).searchParams;
+  const n = Number(q.get('points')), start = Date.parse(q.get('start')), end = Date.parse(q.get('end'));
+  const step = (end - start) / n;
+  return { points: Array.from({ length: n }, (_, i) => {
+    const t = start + i * step, h = new Date(t).getHours(), w = Math.sin(i / 7) * 0.5 + 0.5;
+    return { start: new Date(t).toISOString(), players: Math.max(0, Math.round((h >= 17 ? 8 : h < 7 ? 0 : 3) + w * 6 + rnd() * 3)), max_players: 20 };
+  }) };
+}
+const LOG = ['[12:00:00 INFO]: Environment[sessionHost=https://sessionserver.mojang.com]', '[12:00:01 INFO]: Loading 14 plugins',
+  '[12:00:02 INFO]: [LuckPerms] Loading LuckPerms v5.4.141', '[12:00:03 WARN]: [EssentialsX] Version mismatch! Please update all EssentialsX jars.',
+  '[12:00:05 INFO]: Preparing level "world"', '[12:00:08 INFO]: Done (8.123s)! For help, type "help"', '[12:01:10 INFO]: Steve joined the game',
+  '[12:01:22 INFO]: <Steve> anyone up for the nether?', "[12:02:00 WARN]: Can't keep up! Is the server overloaded? Running 2034ms or 40 ticks behind",
+  '[12:03:41 ERROR]: Could not pass event PlayerInteractEvent to Shops v2.1.0',
+  'java.lang.NullPointerException: Cannot invoke "org.bukkit.Location.getWorld()" because "loc" is null',
+  '[12:04:02 INFO]: Alex_02 joined the game', '[12:04:30 INFO]: <Alex_02> hi!'];
+const serverRoutes = [
+  ...signedIn,
+  [/^\/api\/client\/servers\/10000000$/, { server: { ...servers[0], name: 'Survival', image: 'ghcr.io/pterodactyl/yolks:java_21', limits: { cpu: 400, memory: 4096, swap: 0, disk: 10240 } } }],
+  [/^\/api\/client\/servers\/10000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/1/ws' }],
+  [/^\/api\/client\/servers\/[0-9]+\/resources\/history$/, history],
+  [/^\/api\/client\/servers\/[0-9]+\/backups$/, { backups: { total: 2, per_page: 100, page: 1, data: [
+    { uuid: 'b1', name: 'nightly', is_successful: true, bytes: 1.2 * 1024 ** 3, created: new Date(Date.now() - 10_800_000).toISOString(), completed: new Date().toISOString() },
+    { uuid: 'b2', name: 'manual', is_successful: true, bytes: 0.8 * 1024 ** 3, created: new Date(Date.now() - 90_000_000).toISOString(), completed: new Date().toISOString() }] } }],
+  [/^\/api\/client\/servers\/10000000\/schedules$/, { schedules: { total: 2, per_page: 50, page: 1, data: [
+    { uuid: 's1', name: 'Nightly backup', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 3 * * *' }] },
+    { uuid: 's2', name: 'Restart with warning', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 6 * * *' }] }] } }],
+  [/\/h0rizon\/minecraft\/players\/history$/, playersHistory],
+  [/\/h0rizon\/minecraft\/status$/, { reachable: true, version: 'Paper 1.21.4', players_online: 3, players_max: 20, sample: [{ name: 'Steve', id: 'a' }, { name: 'Alex_02', id: 'b' }, { name: 'Notch', id: 'c' }] }],
+  [/^\/api\/client\/servers\/10000000\/startup\/variables$/, { variables: [{ env_variable: 'SERVER_JARFILE', value: 'paper-1.21.4-232.jar' }] }],
+  [/^\/api\/client\/servers\/10000000\/activity$/, { activities: { total: 3, per_page: 3, page: 1, data: [
+    { event: 'server:power.start', user: { username: 'steve' }, created: new Date(Date.now() - 7_200_000).toISOString(), properties: {} },
+    { event: 'server:file.write', user: { username: 'steve' }, created: new Date(Date.now() - 9_000_000).toISOString(), properties: {} },
+    { event: 'server:backup.complete', user: null, created: new Date(Date.now() - 30_000_000).toISOString(), properties: {} }] } }],
+];
+async function fakeWings(page) {
+  await page.routeWebSocket(/node\.example/, (ws) => {
+    const send = (event, ...args) => ws.send(JSON.stringify({ event, args }));
+    ws.onMessage((m) => {
+      const { event } = JSON.parse(String(m));
+      if (event === 'auth') send('auth success');
+      if (event === 'send logs') for (const l of LOG) send('console output', l);
+      if (event === 'send stats') {
+        let i = 0;
+        const tick = () => send('stats', JSON.stringify({ state: 'running', cpu_absolute: 30 + Math.sin(i / 5) * 12 + rnd() * 10, memory_bytes: (1.6 + Math.sin(i++ / 11) * 0.2 + rnd() * 0.05) * 1024 ** 3,
+          memory_limit_bytes: 4 * 1024 ** 3, disk_bytes: 2.9 * 1024 ** 3, network: { rx_bytes: 0, tx_bytes: 0 }, uptime: 7_200_000 }));
+        for (let k = 0; k < 40; k++) tick();
+      }
+    });
+  });
+}
 const signedOut = [
   [/^\/api\/settings$/, settings],
   [/^\/api\/client\/account$/, { status: 401, body: { errors: ['unauthorized'] } }],
@@ -35,10 +102,14 @@ const signedOut = [
 const b = await chromium.launch();
 let bad = 0;
 async function check(name, routes, path, theme, [width, height, tag], act) {
+  if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) return;
   const { ctx, page, errors } = await open(b, { theme, width, height });
   await serve(page, routes);
+  if (routes === serverRoutes) await fakeWings(page);
+  await page.route('https://challenges.cloudflare.com/**', (r) =>
+    r.fulfill({ contentType: 'text/javascript', body: 'window.turnstile={render:function(){return "w1"},remove:function(){}};' }));
   await page.goto(`${ORIGIN}${path}`, { waitUntil: 'networkidle' });
-  if (act) await act(page);
+  if (act) await act(page).catch(async (e) => { errors.push(`act: ${e.message.split("\n")[0]}`); console.log(await page.evaluate(() => document.body.innerText.slice(0, 600))); });
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${out}/${name}-${theme}-${tag}.png`, fullPage: tag === 'desktop' });
   const v = await axe(page);
@@ -56,9 +127,16 @@ for (const theme of THEMES) {
       await p.getByRole('button', { name: 'Sign in', exact: true }).click();
       await p.getByRole('heading', { name: 'Two-step check' }).waitFor();
     });
-    await check('home', signedIn, '/', theme, size, (p) => p.getByText('Your servers').waitFor());
+    await check('home', serverRoutes, '/', theme, size, (p) => p.getByText('Your servers').waitFor());
+    await check('server', serverRoutes, '/servers/10000000', theme, size, (p) => p.getByText('Usage and players').waitFor());
   }
 }
+// the Captcha slot while Turnstile works invisibly: a fake api.js that renders nothing and never calls back
+const captchaOut = signedOut.map(([re, v]) => [re, re.test('/api/settings') ? { ...settings, captcha_provider: { type: 'turnstile', site_key: 'test' } } : v]);
+for (const theme of THEMES)
+  await check('captcha', captchaOut, '/login', theme, SIZES[0], async (p) => {
+    await p.getByText('Verifying…').waitFor();
+  });
 // overlays on Home: palette and account menu (dark + light, desktop)
 for (const theme of ['dark', 'light']) {
   await check('palette', signedIn, '/', theme, SIZES[0], async (p) => {
