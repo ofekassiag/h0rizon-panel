@@ -20,6 +20,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   Checked with mock data in a real browser; not yet against a real server (Halevi stays read-only). Everything still missing from a screen is listed in
   [DESIGN_GAPS.md](DESIGN_GAPS.md).
 - Extension **v0.9** stays installed and unchanged.
+- **Next: M3 Files** (FileManager, FileManagerAdvanced, uploads, editor, viewers, trash, backups tab; REBUILD_PLAN §5). Not started; Files still opens on the classic panel.
 
 ## Waiting on you
 | # | What | Why it matters | Where |
