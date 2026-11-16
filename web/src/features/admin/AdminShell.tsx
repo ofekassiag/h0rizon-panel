@@ -1,10 +1,12 @@
 // The admin area's shell (design system AdminOverview "Shell"): the panel toolbar on top, AdminSidebar as the one
 // navigation, the page beside it. Under 860px the sidebar hides and `.anav-sel` opens the same tree in a sheet.
+
 import { hasAdmin } from '@h0/core/permissions';
 import { EmptyState, Icon, RichDialog } from '@h0/ds';
 import { Outlet, useLocation } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useState } from 'react';
 import { AdminSidebar } from './AdminSidebar';
+import { ProgressTray } from './Tray';
 
 const NAMES: [RegExp, string][] = [
   [/^\/manage\/?$/, 'Overview'],
@@ -55,6 +57,7 @@ export function AdminContent({ toolbar, extras }: { toolbar: ReactNode; extras?:
         </div>
       </RichDialog>
       {extras}
+      <ProgressTray />
     </div>
   );
 }

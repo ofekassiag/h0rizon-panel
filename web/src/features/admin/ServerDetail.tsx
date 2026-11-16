@@ -1,6 +1,7 @@
 // Admin › Servers › a server (design system AdminServerDetail, T2): `.ahd` status header with power and Open in
 // panel, `.astrip` live stats, `.tline` tabs (Overview, Build & limits, Startup, then More for the classic admin),
 // the Overview's usage chart, owner / node / egg cards, Danger zone, the `.kvl` facts list and a `.savebar`.
+
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
@@ -29,6 +30,7 @@ import { axisLabels, type HistPoint } from '@/features/server/history';
 import { historyQuery } from '@/features/server/queries';
 import { useNodesLive } from './api';
 import { adminState } from './Overview';
+import { ChangeOwnerDialog } from './Picker';
 import { deleteServer, power, setSuspended } from './ServerList';
 
 const ini = (n: string) =>
@@ -80,6 +82,7 @@ type Tab = 'overview' | 'build' | 'startup';
 function Detail({ s }: { s: AdminServer }) {
   const nav = useNavigate();
   const qc = useQueryClient();
+  const [ownerOpen, setOwnerOpen] = useState(false);
   const nodes = useNodesLive().data ?? [];
   const node = nodes.find((n) => n.node.uuid === s.node.uuid);
   const r = node?.resources[s.uuid];
@@ -309,6 +312,19 @@ function Detail({ s }: { s: AdminServer }) {
                   <small className="cap">
                     {s.owner.email} · 2FA {s.owner.totp_enabled ? 'on' : 'off'}
                   </small>
+                  {canAdmin('servers.update') ? (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        style={{ alignSelf: 'flex-start', marginTop: 6 }}
+                        onClick={() => setOwnerOpen(true)}
+                      >
+                        Change owner
+                      </Button>
+                      <ChangeOwnerDialog server={s} open={ownerOpen} onOpenChange={setOwnerOpen} />
+                    </>
+                  ) : null}
                 </div>
                 <div className="acard acard-b">
                   <small className="cap">Node</small>

@@ -574,6 +574,8 @@ const adminRoutes = [
   [/^\/api\/admin\/nodes\/n3\/system\/stats$/, { status: 502, body: { errors: ['unreachable'] } }],
   [/^\/api\/admin\/nodes\/n1\/servers\/resources$/, { resources: { [aServers[0].uuid]: admRes("running", 4.4e9), [aServers[1].uuid]: admRes("running", 3.1e9), [aServers[5].uuid]: admRes("offline", 0) } }],
   [/^\/api\/admin\/nodes\/n2\/servers\/resources$/, { resources: {} }],
+  [/^\/api\/admin\/nodes\/n3\/servers\/power$/, { status: 502, body: { errors: ['node3 isn’t answering'] } }],
+  [/^\/api\/admin\/nodes\/n\d\/servers\/power$/, {}],
   [/^\/api\/admin\/system\/overview$/, { version: '1.2.9' }],
   [/^\/api\/admin\/system\/updates$/, { update_information: { panel_version: '1.2.9', latest_panel_version: '1.2.9', latest_wings_version: '1.11.3', latest_db_agent_version: '1', extensions: {} } }],
   [/^\/api\/admin\/system\/updates\/nodes$/, { outdated_nodes: { total: 1, per_page: 100, page: 1, data: [{ node: aNode(3, 'node3'), current_version: '1.11.2', latest_version: '1.11.3', update_available: true, upgradable: true, source: 'x' }] }, failed_nodes: 0 }],
@@ -639,6 +641,17 @@ for (const size of SIZES)
     await p.getByRole('dialog', { name: 'Alerts' }).waitFor();
     await p.waitForTimeout(400);
   });
+for (const size of SIZES)
+  await check('admintray', adminRoutes, '/manage/servers', 'dark', size, async (p) => {
+    for (const n of ['survival-smp', 'skyblock', 'lobby-2', 'griefer-mc']) await p.getByRole('checkbox', { name: `Select ${n}` }).click();
+    await p.getByRole('button', { name: 'Restart' }).click();
+    await p.getByText(/4 of 4/).waitFor();
+  });
+await check('adminowner', adminRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], async (p) => {
+  await p.getByRole('button', { name: 'Change owner' }).click();
+  await p.getByRole('textbox', { name: 'Search users' }).fill('a');
+  await p.getByRole('radio', { name: /alex/ }).click();
+});
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

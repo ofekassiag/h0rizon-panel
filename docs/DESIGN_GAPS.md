@@ -234,6 +234,9 @@ Places where the app intentionally differs from a preview because the preview ha
   Storage and Player history sub-pages are not built; "Everything else" opens the classic admin settings. Captcha
   offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
   in the preview, split into Calagopus' `from_name` and `from_address`.
+- AdminDialogs: built are the Picker (D3, Change owner on a server) and the Progress tray (D8, bulk start, restart,
+  stop, kill, suspend and delete on the server list; power goes one server per call so each row has its own
+  result). The reveal-once secret (D6) and Import (D7) wait for features that use them (node tokens, egg import).
 - AdminSearch: Nodes and Eggs rows open the classic admin (no node or egg pages in the new app yet). Alert rows show
   what they are about instead of a time (alerts are worked out from live data, not stored with a time). No
   Ctrl Enter "New tab" key in the palette footer.

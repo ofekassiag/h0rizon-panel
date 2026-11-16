@@ -141,6 +141,8 @@ The full target list, mapped to the design system, is the parity inventory in
   (name, email), Nodes, Eggs and Pages (every admin page and Settings section), each row with its type tag; groups
   the admin may not read are left out. The bell opens the alerts popover (unread dots, Mark all read, each row opens
   its page; the same alerts as Overview › Needs attention).
+  Bulk actions on the server list run in the progress tray (one row per server with its result; minimise, close when
+  done). A server's Owner card has Change owner (user picker; `PATCH owner_uuid`).
   Create server (AdminCreateServer, D2; Servers › Create server): Start from (eggs, the H0rizon multi-instance egg
   first) and name, Owner (search), Placement (location, nodes with free memory/disk meters; maintenance, deployment
   off and unreachable nodes can't be picked; primary and extra addresses from the node's free allocations), Software

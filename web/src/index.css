@@ -1273,3 +1273,27 @@ button.h0-plainbtn {
 .cp2-b.h0-cp1 {
   grid-template-columns: minmax(0, 1fr);
 }
+/* Progress tray (AdminDialogs D8): bottom-right over every admin page; minimised it keeps its header and bar */
+.h0-tray {
+  position: fixed;
+  inset-inline-end: 16px;
+  bottom: 16px;
+  z-index: 45;
+  max-width: calc(100vw - 32px);
+}
+.h0-tray .tray-h .ib:first-of-type .i {
+  transition: transform var(--dur-fast);
+}
+.h0-tray.min .tray-h .ib:first-of-type .i {
+  transform: rotate(180deg);
+}
+@media (max-width: 860px) {
+  .h0-tray {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-tray .tray-h .ib:first-of-type .i {
+    transition: none;
+  }
+}

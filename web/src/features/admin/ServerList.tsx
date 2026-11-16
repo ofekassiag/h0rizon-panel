@@ -26,6 +26,7 @@ import { CLASSIC } from '@/app/handoff';
 import { adminKey, useAdminServers, useNodesLive } from './api';
 import { CreateServerDialog } from './CreateServer';
 import { adminState, powerMap } from './Overview';
+import { runInTray } from './Tray';
 
 const STATES: [string, string][] = [
   ['running', 'Running'],
@@ -127,6 +128,18 @@ export function ServerList() {
   const allOn = slice.length > 0 && slice.every((r) => sel.has(r.s.uuid));
   const someOn = slice.some((r) => sel.has(r.s.uuid));
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin'] });
+  /** Bulk work over several servers goes through the progress tray (D8): one row per server. */
+  const bulk = async (title: string, list: AdminServer[], f: (s: AdminServer) => Promise<unknown>) => {
+    setSel(new Set());
+    setConfirm(null);
+    const failed = await runInTray(
+      title,
+      list.map((s) => ({ id: s.uuid, name: s.name, s })),
+      (x) => f(x.s),
+    );
+    if (failed.length) toast({ title: `${failed.length} of ${list.length} didn’t work`, tone: 'error' });
+    await refresh();
+  };
   const run = async (label: string, f: () => Promise<unknown>) => {
     setBusy(true);
     try {
@@ -492,28 +505,38 @@ export function ServerList() {
           </span>
           <span className="sep" />
           <Button
+            aria-label="Start"
             variant="ghost"
             icon="play"
-            onClick={() => void run(`Starting ${picked.length} servers`, () => power(picked, 'start'))}
+            onClick={() => void bulk(`Starting ${picked.length} servers`, picked, (x) => power([x], 'start'))}
           >
             <span className="lbl">Start</span>
           </Button>
           <Button
+            aria-label="Restart"
             variant="ghost"
             icon="refresh"
-            onClick={() => void run(`Restarting ${picked.length} servers`, () => power(picked, 'restart'))}
+            onClick={() =>
+              void bulk(`Restarting ${picked.length} servers`, picked, (x) => power([x], 'restart'))
+            }
           >
             <span className="lbl">Restart</span>
           </Button>
           <Button
+            aria-label="Stop"
             variant="ghost"
             icon="stop"
-            onClick={() => void run(`Stopping ${picked.length} servers`, () => power(picked, 'stop'))}
+            onClick={() => void bulk(`Stopping ${picked.length} servers`, picked, (x) => power([x], 'stop'))}
           >
             <span className="lbl">Stop</span>
           </Button>
           {canAdmin('servers.update') ? (
-            <Button variant="ghost" icon="lock" onClick={() => setConfirm({ kind: 'suspend', list: picked })}>
+            <Button
+              aria-label="Suspend"
+              variant="ghost"
+              icon="lock"
+              onClick={() => setConfirm({ kind: 'suspend', list: picked })}
+            >
               <span className="lbl">Suspend</span>
             </Button>
           ) : null}
@@ -523,6 +546,7 @@ export function ServerList() {
               <button
                 type="button"
                 className="pbtn dng"
+                aria-label="Delete"
                 onClick={() => setConfirm({ kind: 'delete', list: picked })}
               >
                 <Icon name="trash" size={14} />
@@ -563,10 +587,13 @@ export function ServerList() {
         onConfirm={() => {
           if (!confirm) return;
           const l = confirm.list;
-          if (confirm.kind === 'delete')
-            void run(`${l.length === 1 ? l[0]?.name : `${l.length} servers`} deleted`, () =>
-              Promise.all(l.map(deleteServer)),
-            );
+          if (l.length > 1) {
+            if (confirm.kind === 'delete') void bulk(`Deleting ${l.length} servers`, l, deleteServer);
+            else if (confirm.kind === 'kill')
+              void bulk(`Killing ${l.length} servers`, l, (x) => power([x], 'kill'));
+            else void bulk(`Suspending ${l.length} servers`, l, (x) => setSuspended(x, true));
+          } else if (confirm.kind === 'delete')
+            void run(`${l[0]?.name} deleted`, () => Promise.all(l.map(deleteServer)));
           else if (confirm.kind === 'kill') void run('Killed', () => power(l, 'kill'));
           else void run('Suspended', () => Promise.all(l.map((s) => setSuspended(s, true))));
         }}

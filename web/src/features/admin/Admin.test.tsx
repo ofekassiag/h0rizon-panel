@@ -231,6 +231,7 @@ function setup() {
       HttpResponse.json({ history: { points: [] } }),
     ),
     http.patch('*/api/admin/servers/:id', rec),
+    http.post('*/api/admin/nodes/:n/servers/power', rec),
     http.put('*/api/admin/settings', rec),
     http.delete('*/api/admin/users/:id/two-factor', rec),
   );
@@ -427,5 +428,44 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.clear(box);
     await userEvent.type(box, 'email');
     expect(await screen.findByRole('option', { name: /Settings › Email/ }, T)).toBeInTheDocument();
+  });
+
+  it('runs bulk power in the progress tray, one row per server', async () => {
+    const calls = setup();
+    renderApp('/manage/servers');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select survival' }, T));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select lobby' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Start' }));
+    const tray = await screen.findByRole('status', { name: 'Starting 2 servers' }, T);
+    await waitFor(() => expect(within(tray).getByText(/2 of 2 · done/)).toBeInTheDocument(), T);
+    expect(within(tray).getByText('survival')).toBeInTheDocument();
+    expect(calls.filter((c) => c.path.endsWith('/servers/power'))).toHaveLength(2);
+    await userEvent.click(within(tray).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('status', { name: 'Starting 2 servers' })).not.toBeInTheDocument();
+  });
+
+  it('changes a server’s owner with the picker', async () => {
+    const calls = setup();
+    renderApp('/manage/servers/s1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Change owner' }, T));
+    const d = await screen.findByRole('dialog', { name: 'Change owner' });
+    expect(within(d).queryByRole('radio', { name: /steve/ })).not.toBeInTheDocument();
+    msw.use(
+      http.get('*/api/admin/users', () =>
+        HttpResponse.json(
+          page('users', [
+            { ...owner('alex'), suspended: false },
+            { ...owner('steve'), suspended: false },
+          ]),
+        ),
+      ),
+    );
+    await userEvent.type(within(d).getByRole('textbox', { name: 'Search users' }), 'al');
+    await userEvent.click(await within(d).findByRole('radio', { name: /alex/ }, T));
+    await userEvent.click(within(d).getByRole('button', { name: 'Make owner' }));
+    await waitFor(
+      () => expect(calls.find((c) => c.path.endsWith('/servers/s1'))?.body).toEqual({ owner_uuid: 'u-alex' }),
+      T,
+    );
   });
 });

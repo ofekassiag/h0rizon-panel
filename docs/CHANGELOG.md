@@ -4,6 +4,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Progress tray and Change owner (AdminDialogs D8, D3)**: bulk server actions show per-server progress in the
+  tray; Change owner picks a user. Bulk-bar buttons now have names on phones (they show icons only). Tests (tray
+  rows and close, owner change request); visual checks `admintray` (desktop, phone), `adminowner` axe clean. Not
+  deployed yet.
 - **Admin search and alerts (AdminSearch)**: Ctrl K in the admin area searches servers, users, nodes, eggs and
   admin pages; the bell opens the alerts popover. Test (bell, mark all read, search by name and by page); visual
   checks `adminsearch`, `adminbell` (desktop, phone) axe clean. Not deployed yet.
