@@ -81,9 +81,9 @@ const serverFiles = createRoute({
   path: '/files',
   validateSearch: (
     s: Record<string, unknown>,
-  ): { path?: string; tab?: 'browse' | 'trash'; view?: 'advanced' } => ({
+  ): { path?: string; tab?: 'browse' | 'backups' | 'trash'; view?: 'advanced' } => ({
     path: typeof s.path === 'string' ? s.path : undefined,
-    tab: s.tab === 'trash' ? 'trash' : undefined,
+    tab: s.tab === 'trash' || s.tab === 'backups' ? s.tab : undefined,
     view: s.view === 'advanced' ? 'advanced' : undefined,
   }),
   component: FilesPage,

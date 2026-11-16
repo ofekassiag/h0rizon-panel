@@ -59,6 +59,7 @@ import { LockBanner, useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
 import { Announcements } from '@/shell/Announcements';
 import { Advanced } from './Advanced';
+import { BackupHeaderActions, BackupsTab } from './BackupsTab';
 import {
   files,
   uploadTransport,
@@ -111,13 +112,14 @@ function Files({
     ? 'basic'
     : (viewParam ?? (storage.get('h0:fm:view') === 'advanced' ? 'advanced' : 'basic'));
   const [advOpen, setAdvOpen] = useState<string | undefined>();
+  const [createBk, setCreateBk] = useState(false);
   const go = (p: string, t: Tab = 'browse', v: 'basic' | 'advanced' = view) =>
     nav({
       to: '/servers/$id/files',
       params: { id: s.uuid_short },
       search: {
         path: norm(p) === '/' ? undefined : norm(p),
-        tab: t === 'trash' ? 'trash' : undefined,
+        tab: t === 'browse' ? undefined : t,
         view: v === 'advanced' ? 'advanced' : undefined,
       },
     });
@@ -159,6 +161,7 @@ function Files({
             ) : null}
           </div>
         </div>
+        {tab === 'backups' ? <BackupHeaderActions s={s} onCreate={() => setCreateBk(true)} /> : null}
         {tab === 'browse' ? (
           <>
             <span className="h0-desk">
@@ -231,9 +234,7 @@ function Files({
       <Tabs
         label="Files"
         value={tab}
-        onChange={(t) =>
-          t === 'backups' ? location.assign(classicServerUrl(s.uuid_short, 'backups')) : go(dir, t)
-        }
+        onChange={(t) => go(dir, t)}
         items={[
           { value: 'browse', label: tabLabel('folder', 'Browse') },
           ...(can(s, 'backups.read')
@@ -261,6 +262,8 @@ function Files({
           <LockBanner s={s} />
           {tab === 'trash' ? (
             <TrashView s={s} />
+          ) : tab === 'backups' ? (
+            <BackupsTab s={s} create={createBk} setCreate={setCreateBk} />
           ) : view === 'advanced' ? (
             <>
               {upload ? (
@@ -271,7 +274,7 @@ function Files({
                 dir={dir}
                 home={home}
                 go={(p) => go(p)}
-                onBackups={() => location.assign(classicServerUrl(s.uuid_short, 'backups'))}
+                onBackups={() => go(dir, 'backups')}
                 onNew={(k) => setAsk(k)}
                 openFirst={advOpen}
               />

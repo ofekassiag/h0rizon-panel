@@ -270,7 +270,68 @@ describe('Files', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Close config.yml (unsaved)' }));
     expect(await screen.findByRole('dialog', { name: 'Save changes to config.yml?' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Don’t save' }));
-    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'config.yml' })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('textbox', { name: 'config.yml' })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('lists backups and restores one without wiping the folder', async () => {
+    const calls = setup();
+    const done = new Date(Date.now() - 3_600_000).toISOString();
+    const b = (uuid: string, name: string, o = {}) => ({
+      uuid,
+      name,
+      kind: 'server',
+      ignored_files: [],
+      is_successful: true,
+      is_locked: false,
+      is_browsable: true,
+      is_streaming: false,
+      checksum: 'sha256:9f2c000000000000000000a71e',
+      bytes: 812 * 1024 ** 2,
+      files: 10,
+      metadata: {},
+      created: done,
+      completed: done,
+      ...o,
+    });
+    msw.use(
+      http.get('*/api/client/servers/:id/backups', () =>
+        HttpResponse.json({
+          backups: {
+            total: 2,
+            per_page: 100,
+            page: 1,
+            data: [
+              b('11111111-0000-4000-8000-000000000001', 'Nightly'),
+              b('11111111-0000-4000-8000-000000000002', 'Broken', { is_successful: false }),
+            ],
+          },
+        }),
+      ),
+      http.get('*/api/client/servers/:id/backups/usage', () =>
+        HttpResponse.json({ usage: { server: 1e9, database_instance: 0 } }),
+      ),
+      http.get('*/api/client/servers/:id/schedules', () =>
+        HttpResponse.json({ schedules: { total: 0, per_page: 100, page: 1, data: [] } }),
+      ),
+      http.post('*/api/client/servers/:id/backups/:b/restore', async ({ request, params }) => {
+        calls.push({ method: 'restore-backup', path: String(params.b), body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/servers/a4ed0a21/files?tab=backups');
+    expect(await screen.findByText('Nightly', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText(/sha256 9f2c…a71e/)).toBeInTheDocument();
+    expect(screen.getByText('Failed')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Restore Nightly?' });
+    await userEvent.click(within(dlg).getByRole('checkbox', { name: /Back up the current files first/ }));
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Restore' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'restore-backup')).toBeTruthy());
+    expect(calls.find((c) => c.method === 'restore-backup')?.body).toMatchObject({
+      truncate_directory: false,
+    });
   });
 
   it('hides write actions without permission', async () => {

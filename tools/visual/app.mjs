@@ -73,19 +73,32 @@ const files = (req) => {
 };
 const serverRoutes = [
   ...signedIn,
-  [/^\/api\/client\/servers\/10000000$/, { server: { ...servers[0], sftp_host: 'node1.example.com', sftp_port: 2022, name: 'Survival', image: 'ghcr.io/pterodactyl/yolks:java_21', limits: { cpu: 400, memory: 4096, swap: 0, disk: 10240 } } }],
+  [/^\/api\/client\/servers\/10000000$/, { server: { ...servers[0], feature_limits: { allocations: 1, databases: 0, backups: 5, schedules: 10 }, sftp_host: 'node1.example.com', sftp_port: 2022, name: 'Survival', image: 'ghcr.io/pterodactyl/yolks:java_21', limits: { cpu: 400, memory: 4096, swap: 0, disk: 10240 } } }],
   [/^\/api\/client\/servers\/10000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/1/ws' }],
   [/^\/api\/client\/servers\/20000000$/, { server: { ...servers[1], image: 'ghcr.io/pterodactyl/yolks:java_17', egg: { name: 'Paper', docker_images: { 'Java 17': 'ghcr.io/pterodactyl/yolks:java_17', 'Java 21': 'ghcr.io/pterodactyl/yolks:java_21' } } } }],
   [/^\/api\/client\/servers\/20000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/2/ws' }],
   [/^\/api\/client\/servers\/30000000$/, { server: { ...servers[2], egg: { name: 'H0rizon Minecraft' } } }],
   [/^\/api\/client\/servers\/30000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/3/ws' }],
   [/^\/api\/client\/servers\/[0-9]+\/resources\/history$/, history],
-  [/^\/api\/client\/servers\/[0-9]+\/backups$/, { backups: { total: 2, per_page: 100, page: 1, data: [
-    { uuid: 'b1', name: 'nightly', is_successful: true, bytes: 1.2 * 1024 ** 3, created: new Date(Date.now() - 10_800_000).toISOString(), completed: new Date().toISOString() },
-    { uuid: 'b2', name: 'manual', is_successful: true, bytes: 0.8 * 1024 ** 3, created: new Date(Date.now() - 90_000_000).toISOString(), completed: new Date().toISOString() }] } }],
+  [/^\/api\/client\/servers\/[0-9]+\/backups$/, (() => {
+    const bk = (uuid, name, h, o = {}) => ({ uuid, name, kind: 'server', ignored_files: [], is_successful: true, is_locked: false, is_browsable: true, is_streaming: false,
+      checksum: `sha256:${uuid.repeat(16).slice(0, 64)}`, bytes: 812 * 1024 ** 2, files: 1200, metadata: {}, created: new Date(Date.now() - h * 3_600_000).toISOString(), completed: new Date(Date.now() - h * 3_600_000 + 60_000).toISOString(), ...o });
+    return { backups: { total: 5, per_page: 100, page: 1, data: [
+      bk('a1', 'Manual backup', 0.02, { completed: null, is_successful: false, checksum: null, bytes: 0 }),
+      bk('b2', 'Automatic · 10:00', 3),
+      bk('c3', 'Before 1.21.4 update', 90, { is_locked: true, bytes: 798 * 1024 ** 2 }),
+      bk('d4', 'Automatic · 04:00', 9, { is_successful: false, checksum: null, bytes: 0 }),
+      bk('e5', 'Spawn rebuild done', 330, { is_locked: true, bytes: 744 * 1024 ** 2 })] } };
+  })()],
+  [/^\/api\/client\/servers\/[0-9]+\/backups\/usage$/, { usage: { server: 3.1 * 1024 ** 3, database_instance: 0 } }],
+  [/^\/api\/client\/servers\/10000000\/schedules\/s3\/steps$/, { schedule_steps: [
+    { uuid: 'st1', order: 1, created: '', action: { type: 'send_command', command: 'save-all' } },
+    { uuid: 'st2', order: 2, created: '', action: { type: 'create_backup', ignored_files: ['logs/', 'cache/', '*.tmp', 'dynmap/'] } }] }],
+  [/^\/api\/client\/servers\/10000000\/schedules\/[a-z0-9]+\/steps$/, { schedule_steps: [] }],
   [/^\/api\/client\/servers\/10000000\/schedules$/, { schedules: { total: 2, per_page: 50, page: 1, data: [
     { uuid: 's1', name: 'Nightly backup', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 3 * * *' }] },
-    { uuid: 's2', name: 'Restart with warning', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 6 * * *' }] }] } }],
+    { uuid: 's2', name: 'Restart with warning', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 6 * * *' }] },
+    { uuid: 's3', name: 'Automatic backups', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 */6 * * *' }] }] } }],
   [/\/h0rizon\/minecraft\/players\/history$/, playersHistory],
   [/\/h0rizon\/minecraft\/status$/, { reachable: true, version: 'Paper 1.21.4', players_online: 3, players_max: 20, sample: [{ name: 'Steve', id: 'a' }, { name: 'Alex_02', id: 'b' }, { name: 'Notch', id: 'c' }] }],
   [/^\/api\/client\/servers\/10000000\/files\/list$/, files],
@@ -286,6 +299,9 @@ for (const theme of ['dark', 'light'])
     await p.getByRole('textbox', { name: 'Find' }).fill('teleport');
     await p.getByText('1 of 2').waitFor();
   });
+for (const theme of ['dark', 'light'])
+  for (const size of SIZES)
+    await check('backups', serverRoutes, '/servers/10000000/files?tab=backups', theme, size, (p) => p.getByText('Spawn rebuild done').waitFor());
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)
 for (const theme of ['dark', 'light']) {

@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Files Backups tab (M3)**: the Backups preview in the app (tiles, table with live progress, create, restore with
+  a safety backup and never truncating, download, rename, lock, delete, automatic backups via a schedule). Socket
+  store now tracks `backup progress/completed/deleted`. Visual check `backups` (dark/light × desktop/phone) axe clean.
 - **Files Advanced view (M3)**: the FileManagerAdvanced editor (tree, tabs, highlighting, find/replace, go to line,
   quick open, minimap, status bar, restart to apply). Visual check `advanced` (dark/light) axe clean.
 - **Files page built (M3, not deployed)**: `/servers/:id/files` to the FileManager preview: browse, filter, sort,

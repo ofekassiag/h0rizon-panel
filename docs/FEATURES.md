@@ -56,8 +56,7 @@ The full target list, mapped to the design system, is the parity inventory in
   usage card with four ranges and Network/Disk strips (shared hover); tiles highlight a measure; pop-out console at
   `/popout/:id`. Game files go through the game root (`.h0/active`).
 - **Files (M3, built 2026-11-16, not deployed yet)** (`web/src/features/files/`, `/servers/:id/files?path=&tab=`):
-  the FileManager preview. Header (server, space used, SFTP state), tabs Browse · Backups (count; opens the classic
-  Backups page for now) · Trash (count). Browse: path strip (from "Game files" on instance servers) with copy path,
+  the FileManager preview. Header (server, space used, SFTP state), tabs Browse · Backups (count; the tab below) · Trash (count). Browse: path strip (from "Game files" on instance servers) with copy path,
   filter, refresh; table with folders first, natural name sort by Name/Size/Modified, type badges, "By" from the
   activity log, ⋯ menu (Open/Edit, Download, Rename, Move, Archive or Unpack here, Copy path, Delete); checkbox
   selection with the glass selection bar (Download as zip, Move, Archive, Delete, Esc clears); double-click or Enter
@@ -72,6 +71,14 @@ The full target list, mapped to the design system, is the parity inventory in
   route's permission (`files.read`, `files.read-content`, `files.create`, `files.update`, `files.delete`,
   `files.archive`, `files.sftp`, `backups.read`, `activity.read`). Phone: no Advanced switch, icon New buttons,
   Name and ⋯ only, selection bar above the bottom bar with icons only.
+- **Files, Backups tab (M3, 2026-11-16)** (`web/src/features/files/BackupsTab.tsx`, `?tab=backups`): the Backups
+  preview. Tiles: Slots (pips against the server's backup limit), Storage (`backups/usage`), Next automatic. Table:
+  lock, name with time and short checksum, size, status chip (In progress with live `backup progress` frames and a
+  5 s poll, Completed, Failed), Restore / Retry / Cancel, ⋯ (Download as tar.gz, Rename, Lock/Unlock, Delete).
+  Create backup (header, disabled while one runs) with name and paths to leave out. Restore confirms with the backup's
+  name and age, takes a safety backup first when a slot is free (waits for it to finish), then restores with
+  `truncate_directory: false` (rule 7). Automatic backups card edits or creates a Calagopus schedule (cron trigger,
+  save-all, create_backup with ignored files). Permissions: `backups.*`, `schedules.*`.
 - **Files, Advanced view (M3, 2026-11-16)** (`web/src/features/files/Advanced.tsx`, `?view=advanced`, remembered as
   `h0:fm:view`; desktop only): FileManagerAdvanced. Activity bar (Explorer, Search in files via `files/search`,
   Backups, Unsaved files with a count badge, editor settings), explorer tree loading folders on open (unsaved files

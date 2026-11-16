@@ -70,12 +70,21 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 |---|---|---|
 | FileManagerAdvanced: activity bar "Backups" and "Server" panels | partial | Backups opens the Backups tab (classic page until it is built); the Server panel's "restart to apply" is the status bar's "Restart to apply" button after a save while running. Editor settings menu: minimap on/off and Quick open. |
 | FileManagerAdvanced: Format | later | No formatter for server config files yet. Find, replace, go to line, quick open, save are built. |
-| Backups tab content | next (M3) | The tab shows the real count and opens the classic Backups page until the Backups tab is built. |
 | Storage "Upgrade" link | blocked | There is no plan or upgrade flow to link to. |
 | "By" avatar and name on every row | partial | Calagopus' listing has no author. The column shows who last wrote a path according to the latest 50 activity events (`activity.read`), else "—". |
 | Quick access details ("14 plugins", "latest.log · 2 min ago", "Opens in Properties") | partial | Sizes come from `files/directory-sizes` (top level only); plugin counts and the Properties page come in M4. server.properties opens the folder that holds it. |
 | Recent changes "· 2 lines" | blocked | Activity events carry no line counts. |
 | Title strip Edit/Profiles menus, NavBar Players/Content/Instances | later | Shell items, as on ServerOverview. |
+
+## Backups (M3, 2026-11-16)
+
+| What the preview shows | Status | Why / what it needs |
+|---|---|---|
+| Upload backup (header) | blocked | Calagopus 1.2.9 has no route to upload a backup archive (only create, download and export). |
+| Storage "of 20 GiB" with a bar and % | blocked | Calagopus has no backup storage limit; the tile shows the bytes in backups (`backups/usage`) and the count. |
+| Progress text "compressing world_nether…" | partial | Wings' `backup progress` frames carry bytes and files, not the current folder: the row shows "64 % · 1 200 files". |
+| Failed row reason ("disk quota reached") | blocked | The API keeps no failure reason; the row says "didn't finish". |
+| Automatic backups card | built on schedules | Calagopus has no automatic-backup setting: the card finds or creates an ordinary schedule (cron + save-all + create_backup) and edits its trigger and the step's ignored files. A custom cron shows as "A custom time set under Schedules". |
 
 ## SetupProgress
 

@@ -41,6 +41,8 @@ export interface ConsoleState {
   samples: { cpu: number; mem: number }[];
   socket: ServerSocket | null;
   work: LockWork;
+  /** running backups by uuid, from Wings `backup progress` frames */
+  backups: Record<string, { done: number; total: number; files: number }>;
 }
 
 let lineSeq = 0;
@@ -52,6 +54,7 @@ const initial = (): ConsoleState => ({
   samples: [],
   socket: null,
   work: { install: null, transfer: null, restore: null },
+  backups: {},
 });
 
 export function pushLine(
@@ -158,6 +161,31 @@ export function useServerSocket(id: string, enabled: boolean): StoreApi<ConsoleS
         }
       }),
       sock.on('transfer status', () => void qc.invalidateQueries({ queryKey: ['server', id] })),
+      // backups (Wings events, as the stock useServerBackupSocket reads them [Verified: release-1.2.9])
+      sock.on('backup started', () => void qc.invalidateQueries({ queryKey: ['server', id, 'backups'] })),
+      sock.on('backup progress', (uuid, raw) => {
+        try {
+          const p = structuredArg<{ bytes_processed: number; bytes_total: number; files_processed: number }>(
+            raw,
+          );
+          store.setState((st) => ({
+            backups: {
+              ...st.backups,
+              [String(uuid)]: { done: p.bytes_processed, total: p.bytes_total, files: p.files_processed },
+            },
+          }));
+        } catch {
+          /* malformed frame */
+        }
+      }),
+      sock.on('backup completed', (uuid) => {
+        store.setState((st) => {
+          const { [String(uuid)]: _done, ...rest } = st.backups;
+          return { backups: rest };
+        });
+        void qc.invalidateQueries({ queryKey: ['server', id, 'backups'] });
+      }),
+      sock.on('backup deleted', () => void qc.invalidateQueries({ queryKey: ['server', id, 'backups'] })),
       sock.on('backup restore started', () => {
         setWork(store, { restore: { done: 0, total: 0 } });
         void qc.invalidateQueries({ queryKey: ['server', id] });
