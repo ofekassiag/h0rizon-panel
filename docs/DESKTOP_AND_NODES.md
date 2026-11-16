@@ -6,8 +6,17 @@ milestones and risks stay in [REBUILD_PLAN.md §5](../REBUILD_PLAN.md#5-phase-2-
 [§6](../REBUILD_PLAN.md#6-phase-3-nodes). This file says what was chosen, which rules phase 1 code has to follow now,
 where the code stands today, and what has to be ready before each milestone. Written 2026-11-16. Tags as in CLAUDE.md.
 
-## 1. Chosen direction (all [Proposed] until the owner signs off; REBUILD_PLAN §9)
-- **Desktop = UI-only client (model A), D1 remote-origin mode first.** The Tauri window loads the panel URL and signs
+## 0. Owner goals (2026-11-16, D-028)
+- **A Discord-level desktop app.** It is a real app, not a wrapped web page: it opens instantly, lives in the tray,
+  sends native notifications, updates itself quietly, and feels polished everywhere.
+- **It starts offline.** The app opens with its own bundled UI and the last data it saw, even with no network, then
+  goes live when the panel answers. This replaces "D1 first": the desktop app is built in **D2 bundled mode** from
+  the start. The owner is in no rush.
+- **A 14-year-old can set up a local node.** No terminal, no config files, no router settings by default: one
+  "Host on this PC" button and plain-language steps.
+
+## 1. Chosen direction (revised by §0; still [Proposed] where marked)
+- ~~D1 first~~ (superseded by §0: D2 bundled from the start; details in §1a). Original note: **Desktop = UI-only client (model A), D1 remote-origin mode first.** The Tauri window loads the panel URL and signs
   in with the normal session cookie. Passkeys work, and no infrastructure changes are needed. A narrow Tauri
   capability exposes a short allowlist of native commands to that origin only. D2 (bundled UI with an API key from the
   keychain) comes later and only if the owner wants offline start.
@@ -18,6 +27,98 @@ where the code stands today, and what has to be ready before each milestone. Wri
   remote hostname that blocks `/api/remote/sftp/auth`, and SFTP is off on those nodes (REBUILD_PLAN §6.5 risk).
 - **No change to Calagopus core or Wings source**, ever (rule 6). Infrastructure steps (WireGuard hub, Caddy block,
   DNS) each need the owner's approval at the time (rule 2).
+
+## 1a. Discord-level desktop app [Proposed]
+**Offline start (D2).**
+- `web/` is built into the app, and the window loads it from the app's own origin.
+- The last data seen is cached locally: server list, statuses, last console lines, player counts. Each item is
+  stamped "as of …".
+- The app shows **Offline** or **Reconnecting** until the panel answers, then refreshes everything.
+- While offline, actions are greyed out with a reason. Nothing is queued silently.
+- Cache: TanStack Query persisted to IndexedDB, keyed per account. Sign out clears it. Secrets are never cached.
+
+**Sign-in without cookies across origins.**
+- The first sign-in uses the system browser. It opens `panel.…/desktop/link?challenge=…`. You sign in there as usual
+  (password, two-step, passkey).
+- The page creates a **scoped account API key**. The extension holds it under the challenge [Proposed ext route].
+- The app redeems the key with its verifier (PKCE-style), so the key never travels in a URL. The `h0rizon://` deep
+  link brings the app back to the front.
+- The key lives in the OS keychain. "Sign out" revokes it on the panel.
+- Needs:
+  - Caddy's CSRF guard to accept `Authorization` header requests from the app origin. A header request is not a
+    cookie request, so this is safe. It still needs Caddy approval.
+  - Wings WebSocket origin checks to work with the app origin, through the Wings proxy [Unverified, check in D-M1].
+
+**What makes it feel like Discord.** Each item is a D-M milestone check.
+- **Fast start:** the window shows in under 1 s, with a splash that matches the theme. There's no white flash: the
+  background comes from the DS token before the webview paints.
+- **Own title bar:** frameless window with the DS title strip (back/forward, Ctrl K) and native min/max/close
+  (Windows snap layouts kept). It remembers size and position.
+- **Tray:**
+  - Closing hides to the tray (a setting).
+  - The tray menu lists your servers with a status dot, plus Start/Stop and Open.
+  - The tray icon shows a dot when something needs you.
+- **Native notifications:** server crashed, stopped, started, backup done, player joined (opt-in per server). Clicking
+  one opens that page. Do-not-disturb is respected.
+- **Badge:** the taskbar overlay shows the count of attention items.
+- **Auto-start** with the system, minimized (a setting).
+- **Quiet auto-update:**
+  - It downloads in the background. A small "Restart to update" chip appears, as in Discord.
+  - The signed manifest has one `stable` channel for now.
+  - It rolls back if the new version fails to start.
+- **Deep links:** `h0rizon://server/<id>` and `h0rizon://server/<id>/console` (from emails, Discord messages, the
+  website's "Open in app").
+- **Shortcuts:**
+  - Ctrl K palette.
+  - Ctrl 1…9 for servers.
+  - An optional global push-to-command hotkey (off by default).
+- **Pop-out windows:** console, files and logs as native windows (from the `/popout/*` routes).
+- **Multiple accounts** (Discord-style switcher), stored per account in the keychain.
+- **Crash-safe:** a renderer crash reloads the window and keeps the tray alive. Logs go to the app folder with an
+  "Export logs for support" button.
+
+**Platforms:** Windows first (per-user NSIS install, no admin), then macOS and Linux. Code signing comes before
+anyone but the owner installs it. Otherwise SmartScreen scares users, which matters for the 14-year-old goal.
+
+## 1b. "Host on this PC": a local node a 14-year-old can set up [Proposed]
+**One button.** Desktop app → **Host on this PC** → a wizard in plain words, with one progress bar and no terminal.
+
+1. **Check this PC.** Windows 10 2004+ or 11, virtualization on, free disk and RAM. If virtualization is off, the
+   app shows a short guide with pictures for the user's PC maker (it reads the BIOS vendor) and a "Check again"
+   button. This is the only step that may need help.
+2. **Get ready.** The app enables WSL if needed. Windows shows **one** "Allow changes?" prompt, which the app
+   explains first. A restart may be needed: the app says so, reopens itself after the restart and carries on.
+3. **Install the H0rizon engine.**
+   - The app imports its own small Linux image (Docker Engine plus Wings 1.2.9), downloaded and checksum-verified.
+   - The user never sees the words WSL, Docker or Wings. It is "the H0rizon engine".
+4. **Connect to your account.**
+   - The app calls the extension's user-nodes route, gets an enrollment code and configures Wings and the WireGuard
+     tunnel itself.
+   - The user only sees "Connected to panel.ofekassiag.com ✓".
+   - No tokens or keys are ever shown.
+5. **Choose how friends join.**
+   - **Default: Easy (relay)**. Friends join at an address the app shows, with a Copy button. No router changes.
+   - **Advanced: open a port**. The app tries UPnP first, then shows a router guide.
+   - The relay bandwidth cost and limits are the owner's decision.
+6. **Make your first server.** The same New server dialog as the website, with this PC already picked as the
+   location.
+
+**After setup:**
+- The engine starts with the PC (a setting), and a **Pause hosting** button frees RAM.
+- RAM and disk limits are set with friendly sliders ("Use up to 4 GB for servers"), which write `.wslconfig` and the
+  node limits.
+- Updates to the engine come with app updates, applied when no server is running or after asking.
+- **Fix it** button: re-checks every step and repairs what broke, such as a missing image, the tunnel down or the
+  engine stopped. It says what it did.
+- **Remove hosting:** stops servers, offers to back up worlds to a folder, removes the image, resets the node token,
+  and deletes the user node (servers first, rule 1 spirit: never silently).
+
+**Safety:**
+- The node is user-owned and enrolls on the separate remote hostname that blocks `/api/remote/sftp/auth`. SFTP is off.
+- Game code runs in containers inside the Linux image, never as the user on Windows.
+
+**Success measure:** in the N-M2 PoC and N-M4 tests, a first-time user goes from installed app to a joinable server
+in **≤ 15 minutes with zero typed commands**, on three real PCs, one with virtualization off at the start.
 
 ## 2. Rules for phase 1 code, starting now
 These keep the web app desktop-ready at no extra cost. Code review checks them from M3 on.
@@ -45,15 +146,19 @@ These keep the web app desktop-ready at no extra cost. Code review checks them f
 7. **Node UI is node-agnostic.** Server pages never assume a node is public or has SFTP. They read the node's
    `public_url`/proxy and an `sftp` capability, and hide SFTP details when it is off. Allocation addresses come from
    the API, never from the panel's hostname.
-8. **CSP stays strict.** D1 needs no CSP change. Tauri injects its IPC into its own webview. If an IPC origin ever
-   has to be allowed, that is a Caddy change and needs owner approval.
+8. **CSP stays strict.** The bundled app has its own CSP in `tauri.conf.json`, and the panel CSP is unchanged.
+9. **Every read can render from cache.** Queries carry their `dataUpdatedAt`, and screens can show "as of …" and an
+   offline state. Actions are disabled with a reason while offline. This is needed for the offline start.
+10. **Auth is pluggable.** `api/client.ts` takes credentials from `platform` (a cookie on the web, a Bearer key on
+   desktop). No code reads `document.cookie` or assumes a cookie session.
 
 ### Platform adapter shape [Proposed]
 ```ts
 // packages/core/src/platform/index.ts
 export interface Platform {
   kind: 'web' | 'desktop'
-  apiBase(): string                                  // web: location.origin
+  apiBase(): string                                  // web: location.origin; desktop: the saved panel URL
+  auth(): { header?: string }                        // web: {} (cookie); desktop: Bearer key from the keychain
   saveFile(name: string, data: Blob): Promise<void>  // web: <a download>; desktop: dialog.save + fs write
   openWindow(path: string, name: string, features?: string): void // web: window.open; desktop: new WebviewWindow
   openExternal(url: string): void                    // web: window.open(noopener); desktop: shell.open (allowlisted)
@@ -75,6 +180,8 @@ export function platform(): Platform                 // picks desktop when windo
 | 6 uploads | not built | M3, by design |
 | 7 node-agnostic | overview reads allocations from the API | M5/M6 checks |
 | 8 CSP | strict, unchanged | keep |
+| 9 cache | TanStack Query in memory only; no offline state | M3: persisted-cache hook and an offline banner, behind a flag |
+| 10 auth | cookie only (good: nothing reads `document.cookie`) [Unverified, grep in M3] | M3: `platform.auth()` in client.ts |
 
 ## 4. Readiness by milestone
 | When | What becomes ready for desktop and nodes |
@@ -82,7 +189,7 @@ export function platform(): Platform                 // picks desktop when windo
 | **M3 Files** | platform adapter, storage helper, saveFile for downloads, resumable uploads from `File` objects |
 | **M5 Settings** | SFTP section driven by a node capability (hidden when off); network page shows allocation aliases from the API |
 | **M6 Admin** | remote nodes UI and onboarding (N-M1, REBUILD_PLAN §6.2): add-node wizard, verify-connection step, node health. This is the same UI a user-owned node reuses later |
-| **after phase 1** | D-M1 Tauri shell (D1, Windows), D-M2 adapters (tray, notifications, save dialog, auto-start, updater), D-M3 macOS/Linux |
+| **after phase 1** | D-M1 Tauri shell (D2 bundled, offline start, desktop sign-in, Windows), D-M2 adapters (tray, notifications, save dialog, auto-start, updater), D-M3 macOS/Linux |
 | **phase 3** | N-M2 PoC on a spare Windows 11 PC (REBUILD_PLAN §6.6), N-M3 extension user-owned nodes plus the separate remote hostname, N-M4 desktop node manager (WSL distro install, Wings start/stop/logs/update), N-M5 relay or port-forward guide |
 
 ## 5. Repository layout when it starts [Proposed]
@@ -95,9 +202,10 @@ packages/core/src/platform/  web and desktop implementations
 Desktop builds never ship credentials. The updater signing key and any code-signing certificate stay off the repo.
 
 ## 6. Owner decisions still open (also in REBUILD_PLAN §9)
-- D1 first, D2 later: agree?
-- Local node via WSL2 + Docker Engine: agree? Needs Windows 10 2004+ or 11 with virtualization on.
-- Players on a home PC: port-forward guide, or a relay through the panel host (bandwidth cost)?
+- ~~D1 first, D2 later~~: decided 2026-11-16, D2 with offline start (D-028).
+- Local node via WSL2 + Docker Engine, hidden behind "Host on this PC": agree? Needs Windows 10 2004+ or 11 with virtualization on.
+- Relay as the default way friends join (needed for the 14-year-old goal): approve the bandwidth cost and a per-user limit?
+- Extension route for desktop sign-in (`/desktop/link`, key redemption) and the Caddy rule for header-auth from the app origin: approve at D-M1.
 - WireGuard hub on the panel host, and the separate remote hostname for user nodes: approve when phase 3 starts
   (Caddy, DNS, host routing).
 - Code signing for other users: later, cost decision.

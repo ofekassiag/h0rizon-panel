@@ -402,6 +402,7 @@ extension versions (v1.0+), each an owner-approved install.
 ## 5. Phase 2: desktop app (Tauri v2)
 
 Readiness plan, phase-1 rules and the code audit: [docs/DESKTOP_AND_NODES.md](docs/DESKTOP_AND_NODES.md).
+**Owner decision 2026-11-16 (D-028): build D2 (bundled, offline start) from the start, Discord-level polish; local node setup must be easy enough for a 14-year-old. Where §5–6 below disagree, DESKTOP_AND_NODES.md wins.**
 
 ### 5.1 Which desktop model
 | | A) UI-only client, any panel URL | B) Bundled local panel (Calagopus + Postgres + Redis sidecars) | C) A now, B later |
@@ -450,7 +451,7 @@ D1 meets "done means" with no infra change. D2 stays a later option (offline she
 | D-M1 | Shell in D1 mode, Windows | the app opens panel.ofekassiag.com, the owner signs in (password, TOTP, passkey) and **every page works like the website** |
 | D-M2 | Adapters | tray with server status, native notifications, file save dialog for downloads, auto-start, updater from a private channel |
 | D-M3 | macOS and Linux builds | same checks on each |
-| D-M4 (later) | D2 bundled mode | only if the owner wants offline start; needs the approvals in §8 |
+| D-M4 | ~~D2 bundled mode~~ moved into D-M1 (D-028) | see DESKTOP_AND_NODES §1a |
 
 ---
 
