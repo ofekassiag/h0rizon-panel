@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Deployed** release 20261116-170902: Activity (server and account), the account page `/me`, two-step set-up from
+  the gate and the PermissionMatrix go live. Smoke test: /, /me, /activity, /market, a server's activity and
+  settings, /status, /terms, /privacy 200; old.ofekassiag.com 200; `live.mjs` login axe clean (desktop, phone).
 - **PermissionMatrix**: the design system's PermissionMatrix as a DS component (`@h0/ds` PermissionMatrix: filter,
   group select-all with a mixed state, Expand all, dangerous rows marked with an icon) on `GET /api/client/permissions`.
   Settings › Users › Change access has a Custom role that opens it; the classic "Fine-tune permissions" hand-off is
