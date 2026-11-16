@@ -7,7 +7,7 @@ import { bytes } from '@h0/core/format';
 import { bucketPlayers } from '@h0/core/minecraft/playerHistory';
 import { can } from '@h0/core/permissions';
 import { nextCronRun } from '@h0/core/schedules/next';
-import { EmptyState, Heat, Skeleton, TimeSeries, type UptimeState, UptimeStrip } from '@h0/ds';
+import { EmptyState, Heat, Skeleton, TimeSeries, type UptimeState, UptimeStrip, useSlider } from '@h0/ds';
 import { useQueries } from '@tanstack/react-query';
 import { useState } from 'react';
 import { type MinecraftStatus, mcStatusQuery } from '@/api/h0rizon';
@@ -84,6 +84,7 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const [table, setTable] = useState(false);
   const r = RANGES.find((x) => x.id === range) ?? RANGES[1];
+  const rangeSlide = useSlider<HTMLDivElement>(range);
   const hist = useQueries({
     queries: list.map((s) => historyQuery(s.uuid_short, r.seconds, POINTS, !s.is_suspended)),
   });
@@ -165,7 +166,7 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
           <h3>Players and memory</h3>
           <small>All servers, {r.label.toLowerCase()}</small>
         </div>
-        <div className="rng" role="radiogroup" aria-label="Range">
+        <div ref={rangeSlide} className="rng" role="radiogroup" aria-label="Range">
           {RANGES.map((x) => (
             <button
               key={x.id}

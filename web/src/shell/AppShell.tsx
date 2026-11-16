@@ -14,6 +14,7 @@ import {
   Menu,
   type MenuEntry,
   RichDialog,
+  useSlider,
   useTheme,
 } from '@h0/ds';
 import { Link, Navigate, Outlet, useLocation, useRouter } from '@tanstack/react-router';
@@ -188,6 +189,7 @@ function TitleStrip({ onSearch, onHelp }: { onSearch: () => void; onHelp: () => 
 
 function NavBar({ links, place, tile }: { links: NavLink[]; place: string; tile: ReactNode }) {
   const loc = useLocation();
+  const slide = useSlider<HTMLElement>(`${place}|${loc.pathname}`, 'nav');
   return (
     <header className="tnav dk-bar">
       <span className="ctx">
@@ -195,7 +197,7 @@ function NavBar({ links, place, tile }: { links: NavLink[]; place: string; tile:
         <bdi>{place}</bdi>
       </span>
       <span className="vr" aria-hidden="true" />
-      <nav className="tn" aria-label={place}>
+      <nav ref={slide} className="tn" aria-label={place}>
         {links.map((l) =>
           l.external ? (
             <a key={l.label} href={l.to}>
@@ -426,7 +428,8 @@ export function AppShell() {
         <Rail servers={list} admin={u.admin} />
         <AccountButton name={name} admin={u.admin} placement="rail" />
       </div>
-      <main id="main" className="dk-c" tabIndex={-1}>
+      {/* re-keyed per page so each page fades up as it arrives (motion rule); pages stay direct children (.dk-c > .ov) */}
+      <main key={loc.pathname} id="main" className="dk-c h0-in-up" tabIndex={-1}>
         <Outlet />
       </main>
       <PhoneNav name={name} admin={u.admin} />

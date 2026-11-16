@@ -36,6 +36,7 @@ import {
   TimeSeries,
   toast,
   UptimeStrip,
+  useSlider,
 } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
@@ -331,6 +332,7 @@ function ConsoleCard({ s, store }: { s: ApiServer; store: StoreApi<ConsoleState>
   const socket = useConsole(store, (x) => x.socket);
   const conn = useConsole(store, (x) => x.conn);
   const [level, setLevel] = useState<LogLevel | 'all'>('all');
+  const levelSlide = useSlider<HTMLDivElement>(level);
   const [filter, setFilter] = useState('');
   const [cmd, setCmd] = useState('');
   const [hist, setHist] = useState<string[]>([]);
@@ -389,7 +391,7 @@ function ConsoleCard({ s, store }: { s: ApiServer; store: StoreApi<ConsoleState>
   return (
     <div className="con cmdb">
       <div className="con-t">
-        <div className="tabs" role="tablist" aria-label="Log level">
+        <div ref={levelSlide} className="tabs" role="tablist" aria-label="Log level">
           {LEVEL_TABS.map((t) => (
             <button
               key={t.id}
@@ -532,6 +534,7 @@ function UsageCard({ s, mc }: { s: ApiServer; mc: MinecraftStatus | null | undef
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const [table, setTable] = useState(false);
   const r = RANGES.find((x) => x.id === range) ?? RANGES[1];
+  const rangeSlide = useSlider<HTMLDivElement>(range);
   const hist = useHistory(s.uuid_short, r.seconds, POINTS);
   const players = useQuery({
     queryKey: ['server', s.uuid_short, 'h0rizon', 'players-history', range],
@@ -607,7 +610,7 @@ function UsageCard({ s, mc }: { s: ApiServer; mc: MinecraftStatus | null | undef
           <h3>Usage and players</h3>
           <small>{r.label}, as a share of this server’s limits</small>
         </div>
-        <div className="rng" role="radiogroup" aria-label="Range">
+        <div ref={rangeSlide} className="rng" role="radiogroup" aria-label="Range">
           {RANGES.map((x) => (
             <button
               key={x.id}

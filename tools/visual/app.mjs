@@ -143,6 +143,34 @@ for (const theme of THEMES) {
     await check('server', serverRoutes, '/servers/10000000', theme, size, (p) => p.getByText('Usage and players').waitFor());
   }
 }
+// public pages (signed out; Status also signed in, with your nodes) and the sliding Sign in → Create account switch
+for (const theme of THEMES)
+  for (const size of SIZES) {
+    await check('status', signedOut, '/status', theme, size, (p) => p.getByText('Panel and sign-in').waitFor());
+    await check('terms', signedOut, '/terms', theme, size, (p) => p.getByRole('heading', { name: 'Terms of use' }).waitFor());
+    await check('privacy', signedOut, '/privacy', theme, size, (p) => p.getByRole('heading', { name: 'Privacy', level: 1 }).waitFor());
+  }
+await check('statusin', serverRoutes, '/status', 'dark', SIZES[0], (p) => p.getByText('node1').waitFor());
+// common-sense fix: the passkey key sits in the middle of its tile (the preview's CSS pushes it right)
+await check('pkcentre', signedOut, '/login', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('heading', { name: 'Welcome back' }).waitFor();
+  const off = await p.locator('.lg2-pk .ti').evaluate((t) => {
+    const a = t.getBoundingClientRect();
+    const b = t.querySelector('svg').getBoundingClientRect();
+    return Math.abs(a.left + a.width / 2 - (b.left + b.width / 2)) + Math.abs(a.top + a.height / 2 - (b.top + b.height / 2));
+  });
+  if (off > 1) throw new Error(`passkey key is ${off}px off centre`);
+});
+await check('slide', signedOut, '/login', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('heading', { name: 'Welcome back' }).waitFor();
+  const x = () => p.locator('.seg > .h0-ind').evaluate((e) => e.getBoundingClientRect().left);
+  const before = await x();
+  await p.getByRole('radio', { name: 'Create account' }).click();
+  await p.waitForTimeout(400);
+  const after = await x();
+  if (!(after > before + 40)) throw new Error(`indicator did not slide right (${before} → ${after})`);
+  await p.getByRole('heading', { name: 'Create your account' }).waitFor();
+});
 // the Captcha slot while Turnstile works invisibly: a fake api.js that renders nothing and never calls back
 const captchaOut = signedOut.map(([re, v]) => [re, re.test('/api/settings') ? { ...settings, captcha_provider: { type: 'turnstile', site_key: 'test' } } : v]);
 for (const theme of THEMES)

@@ -13,9 +13,11 @@ needs an owner decision or setting.
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | "Remember me **for 30 days**" | owner | The checkbox works (unchecked = signed out when the browser closes). The words "30 days" are only true when the session length is 30 days: Calagopus `app.session_duration_seconds`, default 7 days [Verified: settings/app.rs]. Set it to 2592000 in classic admin → Settings, then the label says "for 30 days". Until then it reads "Remember me". |
-| Footer links Terms, Privacy | owner | No terms or privacy text exists. Give the text (or a URL) and the links go in. |
-| Footer link Status | later (M7) | Needs a public status page (nodes up/down without signing in): an extension route. |
-| "All systems normal **· 3 nodes online**" | later (M7) | Node counts aren't public; same extension route as Status. "All systems normal" is shown. |
+| "All systems normal **· 3 nodes online**" | later (M7) | Node counts aren't public without signing in; needs an extension route. "All systems normal" is shown. |
+
+Done 2026-11-16: footer Terms, Privacy, Status links and their pages (`/terms`, `/privacy`, `/status`; owner reviews the
+legal wording). /status shows the panel to everyone and your nodes once signed in; nodes for signed-out visitors
+need the same extension route as the node count.
 
 ## HomeOverview
 
@@ -53,3 +55,18 @@ server" (admins).
 Done 2026-11-16: Health card and dialog (score from console errors, 24-hour CPU/memory, disk, backups); Content
 "14 plugins · 3 worlds"; players' online time and op; Recent events from the console (plugin errors with counts, last
 boot, "Started by Steve" when the activity log shows who pressed Start) merged with the activity log.
+
+## Pages without a preview
+
+| Page | How it was built |
+|---|---|
+| `/status`, `/terms`, `/privacy` | No design-system preview exists. Built from its tokens, the sign-in brand header and `.kvl` rows; ask the design system for a "Document" and "Status" preview if they should look different. |
+
+## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
+
+Places where the app intentionally differs from a preview because the preview has an obvious flaw. Fixes live in
+`packages/ds/src/styles/glue.css` (never in `design-system/`).
+
+| Where | Preview flaw | Fix |
+|---|---|---|
+| LoginPage passkey button | The key sits off-centre in its tile: `.lg2-pk .i:last-child { margin-inline-start: auto }` (for the chevron) also matches the key, the only child of `.ti`. | `.lg2-pk .ti > .i { margin: 0 }`: the key is centred. |

@@ -40,6 +40,8 @@ The full target list, mapped to the design system, is the parity inventory in
   auto-submits at six digits. `next` is same-origin only (`safeNext`).
 - **Account gates (M1)**: verify-your-email (resend, "I’ve verified it") and set-up-two-step screens replace the app
   while Calagopus blocks other routes. Signed-out visits go to `/login?next=<path>` (never nesting `/login`).
+- **Public pages (2026-11-16)** (`web/src/pages/public/`): `/status`, `/terms`, `/privacy`, linked from the sign-in footer; no sign-in needed.
+- **Motion**: sliding highlights on segmented controls, tabs, range pickers and the NavBar; sign-in/create-account slide; page fade-in; all off under reduced motion.
 - **Server overview (M2 start, 2026-11-16)** (`web/src/features/server/`): ServerOverview preview: header with power group, live tiles, console card (level tabs, filter, Share to mclo.gs, commands), Usage and players chart, Instance, Players, Uptime, When players are online, Recent events. Other server pages open on the classic panel.
 - **Home (M1, rebuilt to the HomeOverview preview 2026-11-15; players, backups, chart, uptime, heatmap, Coming up added 2026-11-16)** (`web/src/features/home/`): memory alert above 90 %, side column (Needs attention, Recent activity, Shared with me), Cards/List; greeting, servers online, memory, disk and nodes tiles; All/Running/
   Stopped filter; cards with status (install, suspension and power combined), CPU/memory/disk meters (amber above

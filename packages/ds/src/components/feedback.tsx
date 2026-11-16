@@ -1,9 +1,11 @@
 // Feedback: Alert, EmptyState, Skeleton, ProgressBar, Tooltip, Tabs, Toast (store + host).
 // Markup follows the artifact's Alert, EmptyState, Skeleton, ProgressBar, Tooltip, Tabs and Toast previews.
+
 import { Tabs as TabsPrimitive } from 'radix-ui';
 import { type CSSProperties, type ReactNode, useEffect, useId } from 'react';
 import { create } from 'zustand';
 import { cn } from '../cn';
+import { useSlider } from '../motion';
 import { Button, Icon, IconButton, type IconName, Spinner } from './basics';
 
 export type AlertTone = 'neutral' | 'info' | 'ok' | 'warn' | 'error';
@@ -179,13 +181,14 @@ export function Tabs<T extends string>({
   children?: ReactNode;
 }) {
   const cls = variant === 'line' ? 'tline' : variant === 'pill' ? cn('tl', full && 'full') : 'tvert';
+  const slide = useSlider<HTMLDivElement>(variant === 'vertical' ? null : value);
   return (
     <TabsPrimitive.Root
       value={value}
       onValueChange={(v) => onChange(v as T)}
       orientation={variant === 'vertical' ? 'vertical' : 'horizontal'}
     >
-      <TabsPrimitive.List className={cls} aria-label={label}>
+      <TabsPrimitive.List ref={slide} className={cls} aria-label={label}>
         {items.map((t) => (
           <TabsPrimitive.Trigger key={t.value} value={t.value} className={cn(t.value === value && 'on')}>
             {t.label}

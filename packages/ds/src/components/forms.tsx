@@ -1,7 +1,9 @@
 // Form pieces: Field (label + control + help/ok/error), Input, Checkbox, Switch, SwitchRow, Segmented, ToggleGroup,
 // SearchPill. Markup follows the artifact's Field, Checkbox, Toggles, Segmented, ToggleGroup and SearchPill previews.
+
 import { forwardRef, type InputHTMLAttributes, type ReactNode, useId } from 'react';
 import { cn } from '../cn';
+import { useSlider } from '../motion';
 import { Icon, type IconName } from './basics';
 
 export interface FieldProps {
@@ -248,8 +250,10 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (v: T) => void;
 }) {
+  const ref = useSlider<HTMLDivElement>(value);
   return (
     <div
+      ref={ref}
       className="seg"
       role="radiogroup"
       aria-label={label}

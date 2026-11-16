@@ -15,7 +15,7 @@ import {
 } from '@h0/core/webauthn';
 import { Button, CheckField, Field, Head, HorizonMark, Icon, Input, rng, Segmented, Spark } from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { type FormEvent, Fragment, useEffect, useState } from 'react';
 import { qk, usePublicSettings } from '@/api/queries';
 import { CLASSIC } from '@/app/handoff';
@@ -174,7 +174,10 @@ export function LoginPage() {
     await qc.invalidateQueries({ queryKey: qk.account });
     await nav({ to: target, replace: true });
   };
+  const [slideIn, setSlideIn] = useState('');
   const switchMode = (m: Mode) => {
+    const order: Record<Mode, number> = { signin: 0, register: 1, forgot: 1 };
+    setSlideIn(order[m] >= order[mode] ? 'h0-in-r' : 'h0-in-l');
     setMode(m);
     setErr(null);
     setSentReset(false);
@@ -286,6 +289,15 @@ export function LoginPage() {
 
   const footer = (
     <div className="lg2-ft">
+      <Link className="lnk hint" to="/terms">
+        Terms
+      </Link>
+      <Link className="lnk hint" to="/privacy">
+        Privacy
+      </Link>
+      <Link className="lnk hint" to="/status">
+        Status
+      </Link>
       <a className="lnk hint" href={CLASSIC}>
         Old panel
       </a>
@@ -323,133 +335,136 @@ export function LoginPage() {
             ]}
           />
         ) : null}
-        <div className="hd">
-          <h2>
-            {mode === 'signin'
-              ? 'Welcome back'
-              : mode === 'register'
-                ? 'Create your account'
-                : 'Reset your password'}
-          </h2>
-          <p>
-            {mode === 'signin'
-              ? 'Sign in to manage your servers.'
-              : mode === 'register'
-                ? 'It takes a minute.'
-                : 'We’ll email you a link to choose a new one.'}
-          </p>
+        {/* the view slides in from the side of the tab you moved to (Sign in ← → Create account) */}
+        <div key={mode} className={`lg2-box ${slideIn}`} style={{ maxWidth: 'none' }}>
+          <div className="hd">
+            <h2>
+              {mode === 'signin'
+                ? 'Welcome back'
+                : mode === 'register'
+                  ? 'Create your account'
+                  : 'Reset your password'}
+            </h2>
+            <p>
+              {mode === 'signin'
+                ? 'Sign in to manage your servers.'
+                : mode === 'register'
+                  ? 'It takes a minute.'
+                  : 'We’ll email you a link to choose a new one.'}
+            </p>
+          </div>
+          {mode === 'signin' && passkeyOn ? (
+            <>
+              <button className="lg2-pk" type="button" onClick={signInWithPasskey} disabled={busy}>
+                <span className="ti">
+                  <Icon name="key" size={18} />
+                </span>
+                <span>
+                  <b>Sign in with a passkey</b>
+                  <small>Face, fingerprint or security key</small>
+                </span>
+                <Icon name="chevr" size={16} />
+              </button>
+              <div className="or">or use your password</div>
+            </>
+          ) : null}
+          {mode === 'forgot' && sentReset ? (
+            <p className="mute" role="status">
+              If an account uses that address, a reset link is on its way. Check your inbox.
+            </p>
+          ) : null}
+          {mode !== 'forgot' ? (
+            <Field
+              label={mode === 'signin' ? 'Username or email' : 'Username'}
+              hint={mode === 'register' ? '3–15 letters, numbers or _' : undefined}
+            >
+              {({ id, describedBy }) => (
+                <Input
+                  id={id}
+                  lead="at"
+                  autoComplete="username"
+                  aria-describedby={describedBy}
+                  value={user}
+                  onChange={(e) => setUser(e.target.value)}
+                  autoFocus
+                />
+              )}
+            </Field>
+          ) : null}
+          {mode !== 'signin' ? (
+            <Field label="Email">
+              {({ id }) => (
+                <Input
+                  id={id}
+                  lead="mail"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              )}
+            </Field>
+          ) : null}
+          {mode !== 'forgot' ? (
+            <Field
+              label="Password"
+              aside={
+                mode === 'signin' ? (
+                  <button type="button" className="lnk" onClick={() => switchMode('forgot')}>
+                    Forgot password?
+                  </button>
+                ) : undefined
+              }
+              hint={mode === 'register' ? 'At least 8 characters' : undefined}
+            >
+              {({ id, describedBy }) => (
+                <PasswordInput
+                  id={id}
+                  describedBy={describedBy}
+                  value={password}
+                  onChange={setPassword}
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                />
+              )}
+            </Field>
+          ) : null}
+          {mode === 'signin' ? (
+            <CheckField checked={remember} onChange={setRemember} title="Remember me" />
+          ) : null}
+          {captcha.widget}
+          <ErrLine text={err} />
+          <Button type="submit" variant="primary" className="wfull" busy={busy || checking}>
+            {checking
+              ? 'Checking…'
+              : busy
+                ? mode === 'signin'
+                  ? 'Signing in…'
+                  : mode === 'register'
+                    ? 'Creating account…'
+                    : 'Sending…'
+                : mode === 'signin'
+                  ? 'Sign in'
+                  : mode === 'register'
+                    ? 'Create account'
+                    : 'Send reset link'}
+          </Button>
+          {mode === 'forgot' ? (
+            <div className="fine">
+              <button type="button" className="lnk" onClick={() => switchMode('signin')}>
+                Back to sign in
+              </button>
+            </div>
+          ) : mode === 'signin' && canRegister ? (
+            <div className="fine">
+              New here?{' '}
+              <button type="button" className="lnk" onClick={() => switchMode('register')}>
+                Create an account
+              </button>{' '}
+              · it takes a minute
+            </div>
+          ) : null}
+          {footer}
         </div>
-        {mode === 'signin' && passkeyOn ? (
-          <>
-            <button className="lg2-pk" type="button" onClick={signInWithPasskey} disabled={busy}>
-              <span className="ti">
-                <Icon name="key" size={18} />
-              </span>
-              <span>
-                <b>Sign in with a passkey</b>
-                <small>Face, fingerprint or security key</small>
-              </span>
-              <Icon name="chevr" size={16} />
-            </button>
-            <div className="or">or use your password</div>
-          </>
-        ) : null}
-        {mode === 'forgot' && sentReset ? (
-          <p className="mute" role="status">
-            If an account uses that address, a reset link is on its way. Check your inbox.
-          </p>
-        ) : null}
-        {mode !== 'forgot' ? (
-          <Field
-            label={mode === 'signin' ? 'Username or email' : 'Username'}
-            hint={mode === 'register' ? '3–15 letters, numbers or _' : undefined}
-          >
-            {({ id, describedBy }) => (
-              <Input
-                id={id}
-                lead="at"
-                autoComplete="username"
-                aria-describedby={describedBy}
-                value={user}
-                onChange={(e) => setUser(e.target.value)}
-                autoFocus
-              />
-            )}
-          </Field>
-        ) : null}
-        {mode !== 'signin' ? (
-          <Field label="Email">
-            {({ id }) => (
-              <Input
-                id={id}
-                lead="mail"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            )}
-          </Field>
-        ) : null}
-        {mode !== 'forgot' ? (
-          <Field
-            label="Password"
-            aside={
-              mode === 'signin' ? (
-                <button type="button" className="lnk" onClick={() => switchMode('forgot')}>
-                  Forgot password?
-                </button>
-              ) : undefined
-            }
-            hint={mode === 'register' ? 'At least 8 characters' : undefined}
-          >
-            {({ id, describedBy }) => (
-              <PasswordInput
-                id={id}
-                describedBy={describedBy}
-                value={password}
-                onChange={setPassword}
-                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-              />
-            )}
-          </Field>
-        ) : null}
-        {mode === 'signin' ? (
-          <CheckField checked={remember} onChange={setRemember} title="Remember me" />
-        ) : null}
-        {captcha.widget}
-        <ErrLine text={err} />
-        <Button type="submit" variant="primary" className="wfull" busy={busy || checking}>
-          {checking
-            ? 'Checking…'
-            : busy
-              ? mode === 'signin'
-                ? 'Signing in…'
-                : mode === 'register'
-                  ? 'Creating account…'
-                  : 'Sending…'
-              : mode === 'signin'
-                ? 'Sign in'
-                : mode === 'register'
-                  ? 'Create account'
-                  : 'Send reset link'}
-        </Button>
-        {mode === 'forgot' ? (
-          <div className="fine">
-            <button type="button" className="lnk" onClick={() => switchMode('signin')}>
-              Back to sign in
-            </button>
-          </div>
-        ) : mode === 'signin' && canRegister ? (
-          <div className="fine">
-            New here?{' '}
-            <button type="button" className="lnk" onClick={() => switchMode('register')}>
-              Create an account
-            </button>{' '}
-            · it takes a minute
-          </div>
-        ) : null}
-        {footer}
       </form>
     );
   }

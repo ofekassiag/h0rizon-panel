@@ -234,3 +234,135 @@ main:focus {
 .h0-side-link:hover {
   color: var(--text);
 }
+
+/* Public pages (Status, Terms, Privacy): no design-system preview exists, so they use its tokens, the sign-in brand
+   header and `.kvl` lists (docs/DESIGN_GAPS.md). */
+.h0-doc {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+}
+.h0-doc-h {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  max-width: 808px;
+  width: 100%;
+  margin: 0 auto;
+}
+.h0-doc-h .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text);
+  text-decoration: none;
+}
+.h0-doc-h .hz {
+  color: var(--brand, #f97316);
+  display: inline-flex;
+}
+.h0-doc-h nav {
+  margin-inline-start: auto;
+  display: flex;
+  gap: 4px;
+}
+.h0-doc-h nav a {
+  color: var(--mute);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 14px;
+  transition:
+    color var(--dur-fast),
+    background-color var(--dur-fast);
+}
+.h0-doc-h nav a:hover {
+  color: var(--text);
+  background: var(--w1);
+}
+.h0-doc-h nav a[aria-current="page"] {
+  color: var(--text);
+  background: var(--w2);
+}
+.h0-doc-c {
+  flex: 1;
+  max-width: 808px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  outline: none;
+}
+.h0-doc-c h1 {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+}
+.h0-doc-c h2 {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  margin-top: 12px;
+}
+.h0-doc-c p,
+.h0-doc-c li {
+  color: var(--mute);
+  line-height: 23px;
+}
+.h0-doc-c b {
+  color: var(--text);
+  font-weight: 600;
+}
+.h0-doc-c ul {
+  padding-inline-start: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: disc;
+}
+.h0-doc-c a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.h0-doc-c code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  background: var(--w1);
+  padding: 1px 5px;
+  border-radius: 5px;
+  color: var(--text);
+}
+.h0-doc-lead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--text) !important;
+}
+.h0-doc-c .kvl > div .grow small {
+  display: block;
+  color: var(--mute);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.h0-doc-f {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding: 20px;
+  font-size: 13px;
+}
+.h0-doc-f a {
+  color: var(--mute);
+}
+.h0-doc-f a:hover {
+  color: var(--text);
+}

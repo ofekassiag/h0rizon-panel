@@ -28,6 +28,7 @@ import {
   Tile,
   toast,
   UptimeStrip,
+  useSlider,
 } from '@h0/ds';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -426,6 +427,7 @@ export function HomePage() {
   const servers = useServers('', false);
   const [filter, setFilter] = useState<Filter>('all');
   const [layout, setLayout] = useState<Layout>('cards');
+  const filterSlide = useSlider<HTMLDivElement>(filter);
   const list = servers.data ?? [];
   const res = useQueries({
     queries: list.map((s) => ({
@@ -623,7 +625,7 @@ export function HomePage() {
         <div>
           <div className="hm-sec">
             <h2 className="h0-h3">Your servers</h2>
-            <div className="tabs" role="radiogroup" aria-label="Filter servers">
+            <div ref={filterSlide} className="tabs" role="radiogroup" aria-label="Filter servers">
               {(
                 [
                   ['all', 'All', list.length],
@@ -690,7 +692,7 @@ export function HomePage() {
               title={filter === 'running' ? 'No servers running' : 'Every server is running'}
             />
           ) : layout === 'cards' ? (
-            <div className="hm-srv">
+            <div key={`cards-${filter}`} className="hm-srv h0-in-up">
               {shown.map((s) => (
                 <ServerCard
                   key={s.uuid}
@@ -702,7 +704,7 @@ export function HomePage() {
               ))}
             </div>
           ) : (
-            <div className="igrp">
+            <div key={`list-${filter}`} className="igrp h0-in-up">
               {shown.map((s) => (
                 <ServerRow key={s.uuid} s={s} r={byId.get(s.uuid)} lastRan={lastRan.get(s.uuid)} />
               ))}

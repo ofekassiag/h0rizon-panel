@@ -79,6 +79,11 @@ npm workspaces from the repo root: `npm run typecheck`, `npm run lint`, `npm tes
 
 ## Working conventions
 - The design system (`design-system/`) wins over every other UI source. Pick-and-do flows are dialogs; browsing is pages.
+- Owner UI rules (2026-11-16): screens match their preview **one-to-one** (compare with `tools/visual/ref.mjs`);
+  everything left out goes in `docs/DESIGN_GAPS.md`. Apply **common sense** while copying: fix obvious preview flaws
+  (an off-centre icon is centred), listed under "Deliberate fixes" there. Use **motion**: sliding indicators on tabs,
+  segmented controls and nav bars, gentle content transitions, always honouring `prefers-reduced-motion`. The public
+  **Status, Terms and Privacy** pages must exist and stay accurate.
 - Stack: TypeScript, React 19, Vite, Tailwind 4 (DS tokens), shadcn/ui on Radix (restyled to the DS), Zustand
   (client state), TanStack Query (server state), TanStack Router, Biome, Vitest + Testing Library + MSW.
   Backend: Rust, as a Calagopus extension (versions match core).

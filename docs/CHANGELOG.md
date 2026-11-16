@@ -5,6 +5,19 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-16
 
+### Motion, public pages, centred passkey key (owner feedback)
+- Motion: a sliding highlight on every segmented control, tab bar, range picker and the NavBar (`useSlider` in
+  `packages/ds/src/motion.ts`; the NavBar uses the design system's own `.tnav .ind`). Sign in ↔ Create account slides
+  the highlight and the form in from that side; pages fade up on arrival; the Cards/List switch and filters fade.
+  All off under prefers-reduced-motion. A visual check fails if the highlight doesn't move.
+- New public pages: `/status` (panel response time; your nodes when signed in), `/terms`, `/privacy` (written from
+  what the panel really stores and which services it talks to; owner to review). Sign-in footer: Terms · Privacy ·
+  Status · Old panel, as the preview.
+- Passkey button: the key is centred in its tile. The preview's own CSS pushes it right (a rule meant for the chevron
+  also matches the key); fixed in glue CSS and listed under "Deliberate fixes" in DESIGN_GAPS.md. A visual check
+  measures it.
+- CLAUDE.md working conventions now carry the owner's UI rules (one-to-one, common sense, motion, public pages).
+
 ### Every gap listed; most of them filled (owner: "add them in due time, document what you haven't")
 - `docs/DESIGN_GAPS.md`: every part of LoginPage, HomeOverview and ServerOverview the app doesn't show yet, with the
   reason (blocked / later milestone / owner setting). CLAUDE.md points to it.

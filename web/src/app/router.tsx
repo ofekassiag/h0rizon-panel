@@ -17,6 +17,9 @@ const LoginPage = lazyRouteComponent(() => import('@/features/auth/LoginPage'), 
 const HomePage = lazyRouteComponent(() => import('@/features/home/HomePage'), 'HomePage');
 const ServerOverview = lazyRouteComponent(() => import('@/features/server/ServerOverview'), 'ServerOverview');
 const ServerHandoff = lazyRouteComponent(() => import('@/pages/ServerHandoff'), 'ServerHandoff');
+const StatusPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'StatusPage');
+const TermsPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'TermsPage');
+const PrivacyPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'PrivacyPage');
 const SignedIn = lazyRouteComponent(() => import('@/shell/AppShell'), 'SignedInShell');
 
 function Root() {
@@ -49,6 +52,10 @@ const login = createRoute({
   component: LoginPage,
 });
 const ds = createRoute({ getParentRoute: () => root, path: '/ds', component: DsPage });
+/** Public pages from the sign-in footer (no sign-in needed). */
+const status = createRoute({ getParentRoute: () => root, path: '/status', component: StatusPage });
+const terms = createRoute({ getParentRoute: () => root, path: '/terms', component: TermsPage });
+const privacy = createRoute({ getParentRoute: () => root, path: '/privacy', component: PrivacyPage });
 
 /** Everything behind sign-in shares the AppShell. */
 const app = createRoute({
@@ -64,7 +71,14 @@ const serverAny = createRoute({
   component: ServerHandoff,
 });
 
-export const routeTree = root.addChildren([login, ds, app.addChildren([home, server, serverAny])]);
+export const routeTree = root.addChildren([
+  login,
+  ds,
+  status,
+  terms,
+  privacy,
+  app.addChildren([home, server, serverAny]),
+]);
 
 export function makeRouter() {
   return createRouter({ routeTree, defaultPreload: 'intent', scrollRestoration: true });
