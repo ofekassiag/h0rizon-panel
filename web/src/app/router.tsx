@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 import { useBrandHead } from '@/api/branding';
+import { AnnouncementDetail, AnnouncementList } from '@/features/admin/AdminAnnouncements';
 import { AdminModeration } from '@/features/admin/Moderation';
 import { NodeDetail, NodeList } from '@/features/admin/Nodes';
 import { RoleDetail, RoleList } from '@/features/admin/Roles';
@@ -136,6 +137,16 @@ const manageNodes = createRoute({ getParentRoute: () => manage, path: '/nodes', 
 const manageNode = createRoute({ getParentRoute: () => manage, path: '/nodes/$id', component: NodeDetail });
 const manageRoles = createRoute({ getParentRoute: () => manage, path: '/roles', component: RoleList });
 const manageRole = createRoute({ getParentRoute: () => manage, path: '/roles/$id', component: RoleDetail });
+const manageAnns = createRoute({
+  getParentRoute: () => manage,
+  path: '/announcements',
+  component: AnnouncementList,
+});
+const manageAnn = createRoute({
+  getParentRoute: () => manage,
+  path: '/announcements/$id',
+  component: AnnouncementDetail,
+});
 const manageMarket = createRoute({
   getParentRoute: () => manage,
   path: '/market',
@@ -221,6 +232,8 @@ export const routeTree = root.addChildren([
       manageUser,
       manageSettings,
       manageMarket,
+      manageAnns,
+      manageAnn,
       manageRoles,
       manageRole,
       manageNodes,

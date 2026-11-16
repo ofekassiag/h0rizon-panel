@@ -141,6 +141,10 @@ The full target list, mapped to the design system, is the parity inventory in
   (name, email), Nodes, Eggs and Pages (every admin page and Settings section), each row with its type tag; groups
   the admin may not read are left out. The bell opens the alerts popover (unread dots, Mark all read, each row opens
   its page; the same alerts as Overview › Needs attention).
+  Announcements (`/manage/announcements`, Settings › Announcements): list (showing / scheduled / off, kind, who sees
+  it, window) and the editor (kind, title, Markdown text, show it, from/until in local time, dismissible) under a live
+  preview that is the exact Alert people see; Publish or save only changed fields; delete. Targeting and translations
+  are kept and edited in the classic admin. `/api/admin/announcements*` [Verified: openapi 1.2.9].
   Roles (`/manage/roles`): list (people, admin and server permission counts, two-step required), New role and
   Duplicate, and a role page (name, description, require two-step, the PermissionMatrix for admin permissions and for
   server permissions, save bar, delete with typed confirm). `/api/admin/roles*` [Verified: openapi 1.2.9].
@@ -165,7 +169,7 @@ The full target list, mapped to the design system, is the parity inventory in
   `A/presets/{id}/{approve|reject|remove}`, `A/reports/{id}/resolve`, `A/reviews/{id}/hide`,
   `A/publishers/{uuid}/{action}` [Verified: extension src/routes/presets.rs, community.rs].
   Everything else in the sidebar (locations, databases, mounts, devices, nests and eggs, backups, roles,
-  sign-in providers, announcements, other settings, extensions, assets) opens the classic admin, marked with the out icon.
+  sign-in providers, other settings, extensions, assets) opens the classic admin, marked with the out icon.
 - **Activity (M5, 2026-11-16)** (`web/src/features/activity/`): one activity table (design system Table: search,
   Type facet, Person facet, Export CSV of the page, rows per page, first/previous/next/last) shared by the server
   page `/servers/:id/activity` (NavBar More › Activity; the Overview's Recent events and Files' Recent changes link

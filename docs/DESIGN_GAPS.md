@@ -234,6 +234,9 @@ Places where the app intentionally differs from a preview because the preview ha
   Storage and Player history sub-pages are not built; "Everything else" opens the classic admin settings. Captcha
   offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
   in the preview, split into Calagopus' `from_name` and `from_address`.
+- Announcements (AdminSettings editor + preview, per REBUILD_PLAN §2.4): the preview card sits above the form (one
+  column) instead of beside it. Targeting by location, node, backup target or egg and the title/text translations
+  are shown but edited in the classic admin; "dismissible until" isn't offered yet.
 - Roles (no DS screen; T1 list + T3 fields + PermissionMatrix per D-031): people per role are counted from the admin
   user list (no per-role users call on the list page).
 - Nodes (no DS screen; built from T1/T2 per D-031): no Add node wizard (the node onboarding wizard of REBUILD_PLAN

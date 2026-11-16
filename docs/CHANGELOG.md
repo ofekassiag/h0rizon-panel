@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Admin Announcements**: `/manage/announcements` list and editor with a live preview (the same Alert people see).
+  Tests (publish body, only changed fields on save); visual checks `adminanns`, `adminann` (desktop, phone) axe
+  clean. Not deployed yet.
 - **Admin Roles**: `/manage/roles` list, New role / Duplicate, and the role page with the PermissionMatrix for admin
   and server permissions. Ctrl K lists Roles and Nodes pages. Test (two-step switch and save body); visual checks
   `adminroles` (desktop, phone), `adminrole` axe clean. Not deployed yet.

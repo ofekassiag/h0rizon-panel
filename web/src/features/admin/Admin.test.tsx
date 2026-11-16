@@ -105,6 +105,24 @@ const QUEUE = {
     },
   ],
 };
+const ANN = {
+  uuid: 'an1',
+  type: 'warning',
+  enabled: true,
+  enabled_start: null,
+  enabled_end: null,
+  dismissible: true,
+  dismissible_end: null,
+  title: 'Maintenance tonight',
+  title_translations: {},
+  content: 'Back by **midnight**.',
+  content_translations: {},
+  locations: [],
+  nodes: [],
+  backup_configurations: [],
+  eggs: [],
+  created: '',
+};
 const ROLE = {
   uuid: 'r1',
   name: 'Support',
@@ -242,6 +260,13 @@ function setup() {
     ),
     http.patch('*/api/admin/servers/:id', rec),
     http.patch('*/api/admin/roles/:id', rec),
+    http.patch('*/api/admin/announcements/:id', rec),
+    http.post('*/api/admin/announcements', async (a) => {
+      await rec(a);
+      return HttpResponse.json({ announcement: { ...ANN, uuid: 'an2' } });
+    }),
+    http.get('*/api/admin/announcements', () => HttpResponse.json(page('announcements', [ANN]))),
+    http.get('*/api/admin/announcements/:id', () => HttpResponse.json({ announcement: ANN })),
     http.get('*/api/admin/roles', () => HttpResponse.json(page('roles', [ROLE]))),
     http.get('*/api/admin/roles/:id', () => HttpResponse.json({ role: ROLE })),
     http.get('*/api/client/permissions', () =>
@@ -567,5 +592,37 @@ describe('Admin area', { timeout: 20_000 }, () => {
       admin_permissions: ['servers.read'],
       server_permissions: [],
     });
+  });
+
+  it('publishes an announcement and previews it live', async () => {
+    const calls = setup();
+    renderApp('/manage/announcements/new');
+    const title = await screen.findByRole('textbox', { name: 'Title' }, T);
+    await userEvent.type(title, 'Hello');
+    expect(screen.getAllByText('Hello').length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('radio', { name: 'Error' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    await waitFor(
+      () =>
+        expect(calls.some((c) => c.method === 'POST' && c.path === '/api/admin/announcements')).toBe(true),
+      T,
+    );
+    expect(calls.find((c) => c.path === '/api/admin/announcements')?.body).toMatchObject({
+      type: 'error',
+      title: 'Hello',
+      enabled: true,
+      dismissible: true,
+      eggs: [],
+    });
+  });
+
+  it('saves only the changed announcement fields', async () => {
+    const calls = setup();
+    renderApp('/manage/announcements');
+    await userEvent.click(await screen.findByRole('link', { name: 'Maintenance tonight' }, T));
+    await userEvent.click(await screen.findByRole('switch', { name: 'People can dismiss it' }, T));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/announcements/an1'))).toBe(true), T);
+    expect(calls.find((c) => c.path.endsWith('/announcements/an1'))?.body).toEqual({ dismissible: false });
   });
 });

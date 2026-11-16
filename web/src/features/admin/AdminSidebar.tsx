@@ -181,7 +181,7 @@ export function AdminSidebar() {
           adminPerm: 'settings.read',
           sub: [
             ...SETTINGS_SECTIONS.map((x) => ({ label: x.label, to: `/manage/settings/${x.id}` })),
-            { label: 'Announcements', to: `${C}/announcements`, classic: true },
+            { label: 'Announcements', to: '/manage/announcements' },
             { label: 'Everything else', to: `${C}/settings`, classic: true },
           ],
         },

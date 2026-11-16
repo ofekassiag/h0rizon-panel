@@ -99,3 +99,22 @@ export function Announcements({ server }: { server?: string }) {
     </div>
   );
 }
+
+/** How an announcement looks to people (the admin editor's live preview): the same Alert, without dismiss state. */
+export function AnnouncementPreview({ a }: { a: Announcement }) {
+  const tone = ANN_TONE[a.type];
+  return (
+    <div className="h0-ann">
+      <Alert
+        tone={tone}
+        icon={ICON[a.type]}
+        title={a.title || 'Title'}
+        action={
+          a.dismissible ? <IconButton icon="x" label="Dismiss (preview)" onClick={() => {}} /> : undefined
+        }
+      >
+        {a.content ? <Markdown text={a.content} /> : null}
+      </Alert>
+    </div>
+  );
+}

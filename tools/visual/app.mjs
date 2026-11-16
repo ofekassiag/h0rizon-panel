@@ -680,6 +680,20 @@ const roleRoutes = [
 for (const size of SIZES)
   await check('adminroles', roleRoutes, '/manage/roles', 'dark', size, (p) => p.getByText('Moderator').first().waitFor());
 await check('adminrole', roleRoutes, '/manage/roles/r1', 'dark', SIZES[0], (p) => p.getByText('Admin permissions').first().waitFor());
+const aAnn = (uuid, type, title, content, extra = {}) => ({ uuid, type, enabled: true, enabled_start: null, enabled_end: null, dismissible: true, dismissible_end: null, title, title_translations: {}, content, content_translations: {}, locations: [], nodes: [], backup_configurations: [], eggs: [], created: '2026-11-01T00:00:00Z', ...extra });
+const anns = [
+  aAnn('an1', 'warning', 'Maintenance tonight at 23:00', 'Servers restart for **Wings 1.11.3**. Back within 10 minutes.', { enabled_start: '2026-11-16T20:00:00Z', enabled_end: '2026-11-17T00:00:00Z' }),
+  aAnn('an2', 'info', 'New: marketplace presets', 'Share your setup with one click.', { nodes: [{}, {}] }),
+  aAnn('an3', 'error', 'Old Paper builds are unsafe', 'Update before Friday.', { enabled: false }),
+];
+const annRoutes = [
+  [/^\/api\/admin\/announcements$/, { announcements: { total: 3, per_page: 100, page: 1, data: anns } }],
+  [/^\/api\/admin\/announcements\/an1$/, { announcement: anns[0] }],
+  ...adminRoutes,
+];
+await check('adminanns', annRoutes, '/manage/announcements', 'dark', SIZES[0], (p) => p.getByText('Old Paper builds are unsafe').waitFor());
+for (const size of SIZES)
+  await check('adminann', annRoutes, '/manage/announcements/an1', 'dark', size, (p) => p.getByText('Preview').first().waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

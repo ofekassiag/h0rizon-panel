@@ -22,6 +22,7 @@ const NAMES: [RegExp, string][] = [
   [/^\/manage\/nodes/, 'Infrastructure › Nodes'],
   [/^\/manage\/market/, 'Marketplace › Moderation'],
   [/^\/manage\/settings/, 'Settings'],
+  [/^\/manage\/announcements/, 'Settings › Announcements'],
 ];
 
 export function AdminContent({ toolbar, extras }: { toolbar: ReactNode; extras?: ReactNode }) {
