@@ -3,7 +3,6 @@
 // Groups the admin may not read are left out (README: results respect permissions).
 import { canAdmin } from '@h0/core/permissions';
 import { useMemo } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import type { PaletteEntry } from '@/shell/CommandPalette';
 import { useAdminServers, useAdminUsers, useEggNames, useNodesLive } from './api';
 import { SETTINGS_SECTIONS } from './Settings';
@@ -17,6 +16,7 @@ const PAGES: { label: string; to: string; perm?: string }[] = [
   { label: 'Users › Roles', to: '/manage/roles', perm: 'roles.read' },
   { label: 'Nodes', to: '/manage/nodes', perm: 'nodes.read' },
   { label: 'Locations', to: '/manage/locations', perm: 'locations.read' },
+  { label: 'Nests & eggs', to: '/manage/eggs', perm: 'nests.read' },
   { label: 'Settings › Announcements', to: '/manage/announcements', perm: 'announcements.read' },
   { label: 'Marketplace › Queue', to: '/manage/market', perm: 'settings.read' },
   { label: 'Self-serve', to: '/manage/selfserve', perm: 'servers.read' },
@@ -84,7 +84,7 @@ export function useAdminPalette(open: boolean): PaletteEntry[] {
           label: e.name,
           icon: 'layers',
           tag: 'Egg',
-          href: `${CLASSIC}/admin/nests`,
+          to: '/manage/eggs',
         });
     for (const p of PAGES)
       if (!p.perm || canAdmin(p.perm))

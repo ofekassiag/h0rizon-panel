@@ -143,7 +143,7 @@ export function AdminSidebar() {
           icon: 'spark',
           adminPerm: 'nests.read',
           sub: [
-            { label: 'Nests & eggs', to: `${C}/nests`, classic: true },
+            { label: 'Nests & eggs', to: '/manage/eggs' },
             { label: 'Egg repositories', to: `${C}/egg-repositories`, classic: true },
             { label: 'Egg configurations', to: `${C}/egg-configurations`, classic: true },
           ],

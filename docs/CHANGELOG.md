@@ -4,6 +4,8 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Admin Nests & eggs (read-only)**: `/manage/eggs` list and egg pages (startup, images, variables, servers). Test;
+  visual checks `admineggs` (desktop, phone), `adminegg` axe clean. Not deployed yet.
 - **Marketplace Featured, Flags and Sources (admin)**: the sidebar's Marketplace now opens Queue, Featured, Flags and
   Sources. Tests (flag added beside the existing ones, CurseForge key removed without being shown); visual checks
   `adminfeatured`, `adminflags` (desktop, phone), `adminsources` axe clean. Not deployed yet.

@@ -780,4 +780,64 @@ describe('Admin area', { timeout: 20_000 }, () => {
       T,
     );
   });
+
+  it('lists eggs by nest and opens one read-only', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/admin/nests', () =>
+        HttpResponse.json(page('nests', [{ uuid: 'ns', name: 'Minecraft' }])),
+      ),
+      http.get('*/api/admin/nests/ns/eggs', () =>
+        HttpResponse.json(
+          page('eggs', [
+            {
+              uuid: 'e2',
+              name: 'H0rizon multi-instance',
+              author: 'ofek',
+              docker_images: { 'Java 21': 'img' },
+              startup_commands: {},
+              features: [],
+              created: '',
+            },
+          ]),
+        ),
+      ),
+      http.get('*/api/admin/nests/ns/eggs/e2', () =>
+        HttpResponse.json({
+          egg: {
+            uuid: 'e2',
+            name: 'H0rizon multi-instance',
+            author: 'ofek',
+            docker_images: { 'Java 21': 'ghcr.io/x:21' },
+            startup_commands: { Default: 'java -jar' },
+            features: ['eula'],
+            created: '2026-01-01T00:00:00Z',
+          },
+        }),
+      ),
+      http.get('*/api/admin/nests/ns/eggs/e2/variables', () =>
+        HttpResponse.json({
+          variables: [
+            {
+              name: 'Version',
+              env_variable: 'VERSION',
+              default_value: 'latest',
+              user_viewable: true,
+              user_editable: true,
+              is_secret: false,
+              rules: ['required'],
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/admin/nests/ns/eggs/e2/servers', () =>
+        HttpResponse.json(page('servers', [SERVERS[0]])),
+      ),
+    );
+    renderApp('/manage/eggs');
+    await userEvent.click(await screen.findByRole('link', { name: 'H0rizon multi-instance' }, T));
+    expect(await screen.findByText('ghcr.io/x:21', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: /Variables/ }));
+    expect(await screen.findByText('VERSION', {}, T)).toBeInTheDocument();
+  });
 });

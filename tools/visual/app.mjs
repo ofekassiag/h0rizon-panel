@@ -726,6 +726,22 @@ await check('adminfeatured', curRoutes, '/manage/market/featured', 'dark', SIZES
 for (const size of SIZES)
   await check('adminflags', curRoutes, '/manage/market/flags', 'dark', size, (p) => p.getByText('freeop-plugin').waitFor());
 await check('adminsources', curRoutes, '/manage/market/sources', 'dark', SIZES[0], (p) => p.getByText('Replace').waitFor());
+const eggFull = (uuid, name, author, imgs, extra = {}) => ({ uuid, name, author, description: null, docker_images: imgs, startup_commands: { Default: 'java -Xms128M -XX:MaxRAMPercentage=95.0 -jar {{SERVER_JARFILE}}' }, features: ['eula', 'java_version'], egg_repository_egg: null, created: '2026-01-02T00:00:00Z', ...extra });
+const eggRoutes = [
+  [/^\/api\/admin\/nests\/ns\/eggs$/, { eggs: { total: 3, per_page: 100, page: 1, data: [
+    eggFull('e1', 'Paper', 'parker@pterodactyl.io', { 'Java 21': 'ghcr.io/pterodactyl/yolks:java_21', 'Java 17': 'ghcr.io/pterodactyl/yolks:java_17' }, { description: 'High performance Spigot fork.' }),
+    eggFull('e2', 'H0rizon multi-instance', 'ofek', { 'Java 21': 'ghcr.io/pterodactyl/yolks:java_21' }, { description: 'Several worlds on one server.' }),
+    eggFull('e3', 'Fabric', 'support@pterodactyl.io', { 'Java 21': 'ghcr.io/pterodactyl/yolks:java_21' })] } }],
+  [/^\/api\/admin\/nests\/ns\/eggs\/e2$/, { egg: eggFull('e2', 'H0rizon multi-instance', 'ofek', { 'Java 21': 'ghcr.io/pterodactyl/yolks:java_21', 'Java 17': 'ghcr.io/pterodactyl/yolks:java_17' }, { description: 'Several worlds on one server.' }) }],
+  [/^\/api\/admin\/nests\/ns\/eggs\/e2\/variables$/, { variables: [
+    { name: 'Server jar', env_variable: 'SERVER_JARFILE', default_value: 'server.jar', user_viewable: true, user_editable: true, is_secret: false, rules: ['required', 'string', 'max:64'] },
+    { name: 'Active instance', env_variable: 'H0_INSTANCE', default_value: 'main', user_viewable: true, user_editable: false, is_secret: false, rules: ['required'] }] }],
+  [/^\/api\/admin\/nests\/ns\/eggs\/e2\/servers$/, { servers: { total: 1, per_page: 100, page: 1, data: [aServers[0]] } }],
+  ...adminRoutes,
+];
+for (const size of SIZES)
+  await check('admineggs', eggRoutes, '/manage/eggs', 'dark', size, (p) => p.getByText('Fabric').first().waitFor());
+await check('adminegg', eggRoutes, '/manage/eggs/ns/e2', 'dark', SIZES[0], (p) => p.getByText('Startup commands').waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

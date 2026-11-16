@@ -11,6 +11,7 @@ import {
 import { lazy, Suspense } from 'react';
 import { useBrandHead } from '@/api/branding';
 import { AnnouncementDetail, AnnouncementList } from '@/features/admin/AdminAnnouncements';
+import { EggDetail, EggList } from '@/features/admin/Eggs';
 import { LocationList } from '@/features/admin/Locations';
 import { MarketFeatured, MarketFlags, MarketSources } from '@/features/admin/MarketCuration';
 import { AdminModeration } from '@/features/admin/Moderation';
@@ -175,6 +176,12 @@ const manageSources = createRoute({
   path: '/market/sources',
   component: MarketSources,
 });
+const manageEggs = createRoute({ getParentRoute: () => manage, path: '/eggs', component: EggList });
+const manageEgg = createRoute({
+  getParentRoute: () => manage,
+  path: '/eggs/$nest/$id',
+  component: EggDetail,
+});
 const manageMarket = createRoute({
   getParentRoute: () => manage,
   path: '/market',
@@ -260,6 +267,8 @@ export const routeTree = root.addChildren([
       manageUser,
       manageSettings,
       manageMarket,
+      manageEggs,
+      manageEgg,
       manageFeatured,
       manageFlags,
       manageSources,
