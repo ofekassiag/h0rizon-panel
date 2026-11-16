@@ -40,6 +40,7 @@ overview and console) is built, M3 (Files) is next. Pages not built yet hand off
     and [docs/STATUS.md](docs/STATUS.md) too.
 
 ## Where to find information
+This file is a router: find the topic below and open that doc for detail. When a topic grows its own doc, add a row here.
 When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_OF_TRUTH.md`.
 
 | Need | Go to |
@@ -51,6 +52,11 @@ When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_
 | **UI: every component, screen, token and rule** | the design system in [`design-system/`](design-system/) (the owner's zip, byte-exact: start at `design-system/README.md`, then `components/<Comp>/README.md` and `preview.html`; `tools/visual/ref.mjs` screenshots a preview). Build every screen to its preview's markup, including what its script draws (D-027). It wins over anything else about the UI (D-022, D-026). Never edit it. **Anything a screen leaves out goes in [docs/DESIGN_GAPS.md](docs/DESIGN_GAPS.md)** with the reason |
 | How the whole system fits together (Caddy, Calagopus, Wings, extension, instances, backups) | [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) |
 | What the new app does, page by page | [docs/FEATURES.md](docs/FEATURES.md) |
+| Instances (multi-instance servers, `.h0/active`, game root, rule 7) | [HOW_IT_WORKS.md §7](docs/HOW_IT_WORKS.md#7-instances) |
+| Marketplace installs | [HOW_IT_WORKS.md §8](docs/HOW_IT_WORKS.md#8-marketplace-installs), [marketplace API](docs/marketplace-api-presets-community.md) |
+| Backups | [HOW_IT_WORKS.md §10](docs/HOW_IT_WORKS.md#10-backups) |
+| Desktop app (Tauri v2, phase 2) | [REBUILD_PLAN.md §5](REBUILD_PLAN.md#5-phase-2-desktop-app-tauri-v2) |
+| Nodes (remote, user-owned, local Windows; phase 3) | [REBUILD_PLAN.md §6](REBUILD_PLAN.md#6-phase-3-nodes) |
 | Calagopus and browser behaviour we learned the hard way | [docs/PITFALLS.md](docs/PITFALLS.md) |
 | Environment facts, locked decisions, owner action table | [docs/SOURCE_OF_TRUTH.md](docs/SOURCE_OF_TRUTH.md) |
 | Why a decision was made | [docs/decisions/](docs/decisions/) (ADRs) |
