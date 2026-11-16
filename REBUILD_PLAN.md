@@ -335,7 +335,7 @@ FEATURES, CHANGELOG, STATUS and SOURCE_OF_TRUTH (rule 11).
 | M3 | Files | FileManager, FileManagerAdvanced, uploads, editor, drafts, viewers, trash, backups tab; platform adapter and storage helper (DESKTOP_AND_NODES §2) | every FEATURES.md file behaviour has a test; resumable upload passes against the fake node |
 | M4 | Minecraft | Players, Worlds (list, import, icon), Configuration (properties, MOTD, yml controls), Instances + InstanceWizard + SoftwarePicker, Content, Marketplace v2 | all v0.6–v0.9 extension flows work against mocks and on a test server; rule 7 tests still pass |
 | M5 | Settings and the rest | ServerSettings (startup, Java, network, firewall, connections, databases, mounts, devices, automation, users, trash, SFTP, reinstall), Schedules, Activity, account pages (`/me`) | no server or account page hands off to old. |
-| M6 | Admin area | AdminSidebar shell and every §2.4 section, Self-serve, Moderation | an admin can do daily work without old.; every page has "Open in classic admin" |
+| M6 | Admin area | AdminSidebar shell and every §2.4 section, Self-serve, Moderation, Home hosting → Relay limits (D-030) | an admin can do daily work without old.; every page has "Open in classic admin" |
 | M7 | Extras (backend) | extension v1.0 (see §4.6) and their screens: Health score, NotificationCenter, Follow, Automation, Software builds, schedule insights, world map, pre-generation | each extra works with the extension and degrades to a clear empty state without it |
 | M8 | Hebrew | full Hebrew catalog (written copy, not machine-mirrored), RTL checks | every page passes the RTL visual check; owner signs off the copy |
 | M9 | Cut-over | hand-off table empty; full visual + axe matrix green; 2-week owner soak | owner says "cut over" |

@@ -139,7 +139,7 @@ anyone but the owner installs it. Otherwise SmartScreen scares users, which matt
 **Success measure:** in the N-M2 PoC and N-M4 tests, a first-time user goes from installed app to a joinable server
 in **≤ 15 minutes with zero typed commands**, on three real PCs, one with virtualization off at the start.
 
-## 1c. How friends join a server on a home PC: the relay question (owner decision pending)
+## 1c. How friends join a server on a home PC (decided 2026-11-16: automatic hybrid, D-030)
 **The problem.**
 - Friends have to reach the game port on the kid's PC.
 - Home routers block incoming connections. Some ISPs (mobile hotspots, some fibre and cable plans) use **CGNAT**:
@@ -186,13 +186,22 @@ in **≤ 15 minutes with zero typed commands**, on three real PCs, one with virt
    - The admin page shows relay traffic per user, with a kill switch.
    - Relayed ports are separate from your own servers' ports, so pausing the relay never touches Halevi.
 
-**What I need from you:** choose one of
-- A only
-- B only
-- the hybrid (recommended)
-- C as a fallback instead of A
-
-Also confirm or change the limits in step 5.
+**Decision (owner, 2026-11-16): the automatic hybrid.**
+- The limits in step 5 are only the starting defaults. **Admins change them in the admin area**, under Settings → Home
+  hosting → Relay:
+  - Global defaults: relayed servers online, player slots, monthly GB, warning %, port pool range, new-connection rate.
+  - Relay on/off for the whole panel.
+  - **Per-user overrides** on the user's admin page (same fields plus the "Hide my home address" default and a kill
+    switch).
+- Changes apply live: a lowered cap pauses the relay at the next check, never mid-session without a warning to the
+  server console.
+- Backend [Proposed]:
+  - Extension tables `h0_relay_settings` (global) and `h0_relay_user_limits` (overrides), plus traffic counters per
+    user and month.
+  - Admin routes under `/api/admin/h0rizon/relay*`, needing a new admin permission `h0rizon.relay`.
+  - The hub enforces the limits from these tables.
+- UI: built in M6 (admin) from DS components (Settings sections, SwitchRow, Field, Table for per-user traffic). The
+  hosting side ships with N-M3/N-M4.
 
 ## 2. Rules for phase 1 code, starting now
 These keep the web app desktop-ready at no extra cost. Code review checks them from M3 on.
@@ -262,7 +271,7 @@ export function platform(): Platform                 // picks desktop when windo
 |---|---|
 | **M3 Files** | platform adapter, storage helper, saveFile for downloads, resumable uploads from `File` objects |
 | **M5 Settings** | SFTP section driven by a node capability (hidden when off); network page shows allocation aliases from the API |
-| **M6 Admin** | remote nodes UI and onboarding (N-M1, REBUILD_PLAN §6.2): add-node wizard, verify-connection step, node health. This is the same UI a user-owned node reuses later |
+| **M6 Admin** | Home hosting → Relay settings and per-user limits (§1c); remote nodes UI and onboarding (N-M1, REBUILD_PLAN §6.2): add-node wizard, verify-connection step, node health. This is the same UI a user-owned node reuses later |
 | **after phase 1** | D-M1 Tauri shell (D2 bundled, offline start, desktop sign-in, Windows), D-M2 adapters (tray, notifications, save dialog, auto-start, updater), D-M3 macOS/Linux |
 | **phase 3** | N-M2 PoC on a spare Windows 11 PC (REBUILD_PLAN §6.6), N-M3 extension user-owned nodes plus the separate remote hostname, N-M4 desktop node manager (WSL distro install, Wings start/stop/logs/update), N-M5 relay or port-forward guide |
 
@@ -279,4 +288,4 @@ Desktop builds never ship credentials. The updater signing key and any code-sign
 - ~~D1 first, D2 later~~: decided 2026-11-16, D2 with offline start (D-028).
 - Approved 2026-11-16: WSL2 + Docker Engine node, desktop sign-in route and Caddy rule, WireGuard hub and separate
   remote hostname, code signing (§0). Each step is still announced and backed up when it is carried out.
-- **Open: how friends join (§1c)**: relay, direct, hybrid or a third-party tunnel, and the relay limits.
+- Decided 2026-11-16: how friends join = automatic hybrid, limits editable by admins (§1c, D-030). Nothing open in this file.

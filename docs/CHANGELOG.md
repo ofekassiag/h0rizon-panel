@@ -5,6 +5,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-16
 
+### Relay decided (D-030)
+- Hybrid: direct via UPnP first, relay as the fallback; relay limits editable by admins (global plus per user), built in M6.
+
 ### Desktop approvals and relay options (D-029)
 - Owner approved the desktop/node plan except the relay. The desktop app must look exactly like the panel.
   DESKTOP_AND_NODES §1c compares relay, direct (UPnP), third-party tunnel and LAN-only, with bandwidth estimates and a
