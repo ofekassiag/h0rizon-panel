@@ -790,6 +790,17 @@ for (const size of SIZES) await check('admindevices', devRoutes, '/manage/device
 await check('admindevnew', devRoutes, '/manage/devices', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'New device' }).click(); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(300); });
 for (const size of SIZES) await check('admineggrepos', devRoutes, '/manage/egg-repositories', 'dark', size, (p) => p.getByText('Pelican Minecraft').first().waitFor());
 await check('admineggreponew', devRoutes, '/manage/egg-repositories', 'light', SIZES[0], async (p) => { await p.getByRole('button', { name: 'New repository' }).click(); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(300); });
+const png = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><rect width="28" height="28" fill="#f97316"/></svg>');
+const assetRoutes = [
+  [/^\/api\/admin\/assets(\?.*)?$/, { assets: { total: 4, per_page: 100, page: 1, data: [
+    { name: 'emails', url: '/assets/emails', size: 0, is_directory: true, created: '1970-01-01T00:00:00Z' },
+    { name: 'images', url: '/assets/images', size: 0, is_directory: true, created: '1970-01-01T00:00:00Z' },
+    { name: 'logo.svg', url: png, size: 3481, is_directory: false, created: new Date(Date.now() - 2 * 86400e3).toISOString() },
+    { name: 'terms-2026.pdf', url: '/assets/terms-2026.pdf', size: 184320, is_directory: false, created: new Date(Date.now() - 9 * 86400e3).toISOString() },
+  ] } }],
+  ...adminRoutes,
+];
+for (const size of SIZES) await check('adminassets', assetRoutes, '/manage/assets', 'dark', size, (p) => p.getByText('terms-2026.pdf').first().waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

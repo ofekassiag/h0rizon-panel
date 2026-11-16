@@ -10,6 +10,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   Settings sections and the phone-padding fix from the last release). Tests core 245, ds 6, web 102; full visual
   suite 174 checks axe clean; entry script 135 KB gzip (budget 150). Smoke test: 19 pages including every new
   `/manage` page 200; old.ofekassiag.com 200; `live.mjs` axe clean.
+- **Admin Assets** (`/manage/assets`): browse the panel's public files by folder (breadcrumb), image thumbnails,
+  Upload (multipart PUT into the open folder), Copy link, Open and Delete. Test covers folder browsing, upload
+  target and delete names; visual check `adminassets` axe clean. Not deployed yet.
 - **Admin Devices and Egg repositories** (`/manage/devices`, `/manage/egg-repositories`): Devices is a T1 list with
   New / Edit (paths, read / write / make device files as the cgroup `rwm` string, owners can add it) and Delete.
   Egg repositories lists each Git repository (address shown without any `user:password@`), egg count, last sync and

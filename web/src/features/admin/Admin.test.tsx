@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { settings, user } from '@/test/fixtures';
 import { server as msw } from '@/test/msw';
 import { renderApp } from '@/test/render';
+import { crumbs } from './Assets';
 import { permWords } from './Devices';
 import { safeRepo } from './EggRepos';
 import { badPath } from './Mounts';
@@ -1107,5 +1108,71 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(html).not.toContain('repo-password');
     expect(html).not.toContain('cred-password');
     expect(html).toContain('Private');
+  });
+  it('browses, uploads into and deletes from assets', async () => {
+    const calls = setup();
+    expect(crumbs('images/logos')).toEqual([
+      ['images', 'images'],
+      ['logos', 'images/logos'],
+    ]);
+    msw.use(
+      http.get('*/api/admin/assets', ({ request }) => {
+        const dir = new URL(request.url).searchParams.get('directory') ?? '';
+        const data = dir
+          ? [
+              {
+                name: 'images/logo.png',
+                url: '/assets/images/logo.png',
+                size: 2048,
+                is_directory: false,
+                created: '2026-11-01T00:00:00Z',
+              },
+            ]
+          : [
+              {
+                name: 'images',
+                url: '/assets/images',
+                size: 0,
+                is_directory: true,
+                created: '1970-01-01T00:00:00Z',
+              },
+            ];
+        return HttpResponse.json({ assets: { total: data.length, per_page: 100, page: 1, data } });
+      }),
+      http.put('*/api/admin/assets', async ({ request }) => {
+        const form = await request.formData();
+        // jsdom's FormData drops the file name (a browser keeps it); check the part is a file
+        const f = form.get('files') as File;
+        calls.push({ method: 'PUT', path: new URL(request.url).search, body: f?.name });
+        return HttpResponse.json({ assets: [] });
+      }),
+      http.post('*/api/admin/assets/delete', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({ deleted: 1 });
+      }),
+    );
+    renderApp('/manage/assets');
+    await userEvent.click(await screen.findByRole('button', { name: 'images' }, T));
+    expect(await screen.findByText('logo.png', {}, T)).toBeTruthy();
+    await userEvent.upload(
+      screen.getByLabelText('Files to upload'),
+      new File(['x'], 'banner.png', { type: 'image/png' }),
+    );
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.method === 'PUT')).toEqual({
+          method: 'PUT',
+          path: '?directory=images',
+          body: expect.any(String),
+        }),
+      T,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for logo.png' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete…' }, T));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }, T));
+    await waitFor(
+      () => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ names: ['images/logo.png'] }),
+      T,
+    );
   });
 });

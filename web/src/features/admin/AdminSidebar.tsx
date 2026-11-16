@@ -207,7 +207,7 @@ export function AdminSidebar() {
           icon: 'bulb',
           sub: [
             { label: 'Extensions', to: '/manage/extensions' },
-            { label: 'Assets', to: `${C}/assets`, classic: true },
+            { label: 'Assets', to: '/manage/assets' },
           ],
         },
       ],
