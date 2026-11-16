@@ -1,0 +1,300 @@
+// Install one marketplace item (design system InstallDialog). The verdict is the engine's plan for the chosen
+// target (S/plan: blocked, incompatible, warnings, items with their required_by); Install starts the plan as a job
+// (S/jobs, the engine takes a restore point first) and follows it to the end.
+import type { ProviderId } from '@h0/core/market';
+import type { CategoryId } from '@h0/core/marketCatalog';
+import { compactNumber } from '@h0/core/marketCatalog';
+import { hueOf, type MarketTarget } from '@h0/core/marketCompat';
+import { getJob, isFinal, type Plan, planInstall, startJob } from '@h0/core/marketEngine';
+import { Button, Checkbox, Icon, Menu, RichDialog, toast } from '@h0/ds';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { targetLabel, useMarketTarget } from './target';
+
+export interface InstallItem {
+  provider: ProviderId;
+  project_id: string;
+  title: string;
+  category: CategoryId;
+  author?: string;
+  downloads?: number;
+  version_id?: string | null;
+  icon?: string | null;
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export function InstallDialog({ item, onClose }: { item: InstallItem | null; onClose: () => void }) {
+  const qc = useQueryClient();
+  const t = useMarketTarget();
+  const [opt, setOpt] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const target = t.target;
+  const plan = useQuery({
+    queryKey: [
+      'market',
+      'plan',
+      target?.server,
+      target?.instance,
+      item?.provider,
+      item?.project_id,
+      item?.version_id,
+      opt.join(','),
+    ],
+    queryFn: () =>
+      planInstall(
+        target?.server ?? '',
+        target?.instance ?? null,
+        [
+          {
+            category: item?.category ?? 'plugin',
+            provider: item?.provider ?? 'modrinth',
+            project_id: item?.project_id ?? '',
+            version_id: item?.version_id ?? null,
+          },
+        ],
+        { include_optional: opt },
+      ),
+    enabled: !!item && !!target,
+    retry: false,
+    staleTime: 30_000,
+  });
+  const p: Plan | null | undefined = plan.data;
+  const main = p?.items.find((i) => i.project_id === item?.project_id) ?? p?.items[0];
+  const deps = (p?.items ?? []).filter((i) => i !== main);
+  const verdict = verdictOf(p, plan.error as Error | null, !!target, deps.length);
+  const close = () => {
+    setOpt([]);
+    onClose();
+  };
+  const install = async () => {
+    if (!p || !target) return;
+    setBusy(true);
+    try {
+      let job = await startJob(target.server, p, { accept_destructive: false });
+      if (!job) throw new Error('This server’s marketplace engine is missing.');
+      close();
+      toast({ title: `Installing ${item?.title}…`, tone: 'working' });
+      const end = Date.now() + 10 * 60_000;
+      while (!isFinal(job.state) && Date.now() < end) {
+        await sleep(1500);
+        job = (await getJob(target.server, job.id)) ?? job;
+      }
+      if (job.state !== 'succeeded')
+        throw new Error(
+          typeof job.error === 'string' ? job.error : (job.error?.message ?? `It ended as ${job.state}.`),
+        );
+      toast({
+        title: `${item?.title} installed`,
+        description: p.summary.needs_restart ? 'Restart the server to load it.' : undefined,
+        tone: 'ok',
+      });
+      await qc.invalidateQueries({ queryKey: ['server', target.server, 'content'] });
+    } catch (e) {
+      toast({ title: 'Install failed', description: (e as Error)?.message, tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const n = 1 + deps.length;
+  return (
+    <RichDialog
+      open={!!item}
+      onOpenChange={(o) => !o && close()}
+      title={`Install ${item?.title ?? ''}`}
+      description={[
+        main?.version_number ? `v${main.version_number}` : null,
+        item?.category,
+        item ? `from ${PROVIDER[item.provider]}` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      tile={
+        <span
+          className="dic"
+          style={{
+            background: `linear-gradient(135deg,hsl(${hueOf(item?.title ?? '')} 55% 45%/.45),hsl(${(hueOf(item?.title ?? '') + 60) % 360} 55% 35%/.2))`,
+            color: 'var(--text)',
+          }}
+        >
+          {item?.icon ? (
+            <img src={item.icon} alt="" width={24} height={24} style={{ borderRadius: 6 }} />
+          ) : (
+            <Icon name="plug" size={18} />
+          )}
+        </span>
+      }
+      meta={
+        <>
+          {item?.downloads != null ? (
+            <span>
+              <Icon name="download" size={12} />
+              {compactNumber(item.downloads)}
+            </span>
+          ) : null}
+          {item?.author ? <span>by {item.author}</span> : null}
+        </>
+      }
+      size="sm"
+      footerStart={
+        <>
+          <span className="keys">
+            <kbd>Enter</kbd>Install
+          </span>
+          <span className="keys">
+            <kbd>Esc</kbd>Cancel
+          </span>
+        </>
+      }
+      footer={
+        <>
+          <Button variant="outline" onClick={close}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            busy={busy}
+            disabled={!p || !!p.blocked || verdict.tone === 'bad' || plan.isFetching}
+            onClick={() => void install()}
+          >
+            {n > 1 ? `Install ${n} items` : 'Install'}
+          </Button>
+        </>
+      }
+    >
+      <div className="fl">
+        <span className="h0-lbl">Install into</span>
+        <Menu
+          align="start"
+          trigger={
+            <button type="button" className="ddb" aria-label={`Install into ${targetLabel(target)}. Change`}>
+              <span>
+                {target
+                  ? target.instance
+                    ? `${target.serverName} › ${target.name}`
+                    : target.serverName
+                  : t.loading
+                    ? 'Loading…'
+                    : 'No server you can install into'}{' '}
+                {target?.software ? (
+                  <span className="mute">› {targetLabel(target).split(' · ')[1]}</span>
+                ) : null}
+              </span>
+              <Icon name="chev" size={14} />
+            </button>
+          }
+          items={[
+            ...t.servers.map((s) => ({
+              kind: 'check' as const,
+              label: s.name,
+              checked: s.uuid_short === target?.server && !target?.instance,
+              onCheckedChange: () => t.set({ server: s.uuid_short, instance: null }),
+            })),
+            ...(t.targets.some((x) => x.instance)
+              ? [
+                  { kind: 'separator' as const },
+                  { kind: 'label' as const, label: `Instances on ${target?.serverName ?? ''}` },
+                  ...t.targets
+                    .filter((x): x is MarketTarget & { instance: string } => !!x.instance)
+                    .map((x) => ({
+                      kind: 'check' as const,
+                      label: `${x.name}${x.active ? ' (running)' : ''}`,
+                      checked: x.instance === target?.instance,
+                      onCheckedChange: () => t.set({ server: x.server, instance: x.instance }),
+                    })),
+                ]
+              : []),
+          ]}
+        />
+      </div>
+      <div
+        className={`ban ${verdict.tone === 'ok' ? 'ok' : verdict.tone === 'bad' ? 'bad' : 'wn'}`}
+        role="status"
+      >
+        <Icon name={verdict.tone === 'ok' ? 'check' : verdict.tone === 'bad' ? 'x' : 'help'} size={16} />
+        <div>
+          <b>{verdict.title}</b>
+          {verdict.text ? <div className="hint">{verdict.text}</div> : null}
+        </div>
+      </div>
+      {deps.length || p?.optional?.length ? (
+        <div className="lst">
+          {deps.map((d) => (
+            <div className="lr" key={d.project_id}>
+              <Checkbox
+                label={`Install ${d.title ?? d.project_id} too`}
+                checked
+                disabled
+                onChange={() => {}}
+              />
+              <div className="grow">
+                <b>{d.title ?? d.project_id}</b>
+                <small>
+                  {d.version_number} · {opt.includes(d.project_id) ? 'optional' : 'required'}
+                </small>
+              </div>
+              <span className="cmp ok">
+                <Icon name="check" size={13} />
+                Compatible
+              </span>
+            </div>
+          ))}
+          {(p?.optional ?? [])
+            .filter((o) => !deps.some((d) => d.project_id === o.project_id))
+            .map((o) => (
+              <div className="lr" key={o.project_id}>
+                <Checkbox
+                  label={`Also install ${o.project_id}`}
+                  checked={opt.includes(o.project_id)}
+                  onChange={(v) => setOpt(v ? [...opt, o.project_id] : opt.filter((x) => x !== o.project_id))}
+                />
+                <div className="grow">
+                  <b>{o.project_id}</b>
+                  <small>
+                    optional, suggested by{' '}
+                    {Array.isArray(o.required_by) ? o.required_by.join(', ') : String(o.required_by)}
+                  </small>
+                </div>
+              </div>
+            ))}
+        </div>
+      ) : null}
+    </RichDialog>
+  );
+}
+
+const PROVIDER: Record<ProviderId, string> = {
+  modrinth: 'Modrinth',
+  hangar: 'Hangar',
+  curseforge: 'CurseForge',
+};
+
+function verdictOf(p: Plan | null | undefined, err: Error | null, hasTarget: boolean, deps: number) {
+  if (!hasTarget) return { tone: 'warn', title: 'Pick a server', text: 'Choose where to install it.' };
+  if (err) return { tone: 'bad', title: 'Couldn’t check this item', text: err.message };
+  if (p === undefined) return { tone: 'warn', title: 'Checking compatibility…', text: '' };
+  if (p === null)
+    return {
+      tone: 'bad',
+      title: 'The marketplace engine isn’t on this server',
+      text: 'Ask an admin to update the H0rizon extension.',
+    };
+  if (p.blocked) return { tone: 'bad', title: 'Can’t install here', text: p.blocked.reason };
+  const inc = p.incompatible?.[0];
+  if (inc) return { tone: 'bad', title: 'Not compatible', text: inc.reasons.join(' ') };
+  if (p.conflicts.length)
+    return { tone: 'warn', title: 'Check the conflicts', text: p.conflicts.map((c) => c.text).join(' ') };
+  if (deps)
+    return {
+      tone: 'warn',
+      title: `Needs ${deps} ${deps === 1 ? 'dependency' : 'dependencies'}`,
+      text: 'They’re installed with it.',
+    };
+  if (p.warnings.length)
+    return { tone: 'warn', title: 'Compatible, with a note', text: p.warnings.map((w) => w.text).join(' ') };
+  return {
+    tone: 'ok',
+    title: 'Compatible',
+    text: p.summary.needs_restart ? 'Loads after the next restart.' : '',
+  };
+}

@@ -110,6 +110,15 @@ The full target list, mapped to the design system, is the parity inventory in
   `level-name`, restarts when running). New world (name, type, seed → `level-name`, `level-type`, `level-seed`).
   Upload world (zip, resumable, unpacked into the game root). Game rules: four common ones with friendly names and
   "All N" (search), changed with `/gamerule` while the server runs.
+- **Marketplace (M4, 2026-11-16)** (`web/src/features/market/`, `/market`, `/market/:provider/:id`, side rail
+  Marketplace): MarketplaceHome with search (`/` focuses it), Install into (servers and their instances, from the
+  engine's targets, remembered per browser), category pills, a featured hero (rotates every 7 s, pauses on hover and
+  under reduced motion), shelves from the extension's home feed with a verdict per card (Works on …, Not marked for
+  …, Fabric only, Installs as a new instance), and Browse (loader from the target, Minecraft version, Only
+  compatible, inner search, sort, pages of 20). MarketItemPage: header, Overview (safe Markdown), Gallery, Versions,
+  Dependencies, Install card with the verdict, Details. InstallDialog: Install into, the engine's plan as the
+  verdict (blocked, incompatible, conflicts, dependencies, warnings), required and optional dependencies, Install
+  starts the job and follows it. Content's Browse marketplace opens it.
 - **Content (M4, 2026-11-16)** (`web/src/features/content/`, `/servers/:id/content`, NavBar Content): the Content
   preview. Tabs Plugins (Mods on modded software), Datapacks, Resource pack, Updates. Rows come from the extension's
   installed view (manifest items and unknown jars) plus jars in `plugins/.disabled` (or `mods/.disabled`). Each row:

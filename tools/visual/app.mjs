@@ -327,6 +327,26 @@ const instRoutes = [
     : { directory_sizes: { name: '/', size: 5.1 * 1024 ** 3, children: [] } }],
   ...serverRoutes,
 ];
+
+// Marketplace (catalog from the extension; nothing reaches Modrinth)
+const mHit = (id, title, author, desc, dl, o = {}) => ({ project_id: id, slug: id, title, author, description: desc, downloads: dl, categories: ['paper', 'spigot', 'utility'], versions: ['1.21.4', '1.21.1'], provider: 'modrinth', follows: Math.round(dl / 900), date_modified: new Date(Date.now() - 2 * 86_400_000).toISOString(), ...o });
+const mHits = [
+  mHit('warpmaster', 'Warp Master', 'NovaDev', 'Warps, homes and teleport requests with per-rank limits.', 412_000),
+  mHit('luckperms', 'LuckPerms', 'lucko', 'Permissions with groups, tracks and a web editor.', 9_800_000, { categories: ['paper', 'spigot', 'velocity', 'admin-tools'] }),
+  mHit('chunky', 'Chunky', 'pop4959', 'Pre-generates chunks so new areas load without lag.', 3_100_000, { categories: ['paper', 'fabric', 'world-generation'] }),
+  mHit('coreprotect', 'CoreProtect', 'Intelli', 'Fast block logging and rollback, so grief can be undone in one command.', 6_200_000, { categories: ['paper', 'admin-tools', 'protection'] }),
+  mHit('sodium', 'Sodium', 'jellysquid', 'Rendering engine that boosts frame rates.', 48_000_000, { categories: ['fabric', 'optimization'] }),
+];
+const marketRoutes = [
+  [/^\/api\/client\/servers\/10000000\/h0rizon\/market\/targets$/, { targets: [{ instance: null, name: 'survival-smp', root: '/', software: 'paper', version: '1.21.4', active: true }] }],
+  [/^\/api\/client\/servers\/[0-9]+\/h0rizon\/market\/targets$/, { targets: [] }],
+  [/^\/api\/client\/h0rizon\/market\/home$/, { sections: [{ id: 'featured', title: 'Popular for Paper 1.21.4', items: mHits }, { id: 'new', title: 'New this week', items: [...mHits].reverse() }] }],
+  [/^\/api\/client\/h0rizon\/market\/modrinth\/search$/, { hits: mHits.slice(0, 4), total_hits: 4212, offset: 0 }],
+  [/^\/api\/client\/h0rizon\/market\/modrinth\/projects\/warpmaster$/, { provider: 'modrinth', project_id: 'warpmaster', slug: 'warpmaster', title: 'Warp Master', description: 'Warps, homes and teleport requests with GUIs.', body: 'Warp Master gives your players **warps**, homes and teleport requests.\n\n- Warps menu with icons and categories\n- Homes with per-rank limits\n- Teleport requests with a cooldown you control\n\nRestart the server after installing.', body_format: 'markdown', icon_url: null, gallery: [], authors: [{ id: 'nova', name: 'NovaDev' }], license: { id: 'MIT', name: 'MIT' }, links: { page: 'https://modrinth.com/plugin/warpmaster', source: 'https://github.com/example/warpmaster', issues: null }, categories: ['utility'], game_versions: ['1.20.6', '1.21.1', '1.21.4'], loaders: ['paper', 'purpur'], downloads: 320_000, followers: 4800, published: '2025-01-01T00:00:00Z', updated: new Date(Date.now() - 3 * 86_400_000).toISOString(), category: 'plugin' }],
+  [/^\/api\/client\/h0rizon\/market\/modrinth\/projects\/warpmaster\/versions$/, { versions: [{ id: 'v241', name: '2.4.1', version_number: '2.4.1', version_type: 'release', game_versions: ['1.21.4'], loaders: ['paper', 'purpur'], date_published: new Date(Date.now() - 3 * 86_400_000).toISOString(), files: [], dependencies: [{ project_id: 'vault', dependency_type: 'required', name: 'Vault' }] }, { id: 'v240', name: '2.4.0', version_number: '2.4.0', version_type: 'beta', game_versions: ['1.21.1'], loaders: ['paper'], date_published: new Date(Date.now() - 30 * 86_400_000).toISOString(), files: [] }] }],
+  [/^\/api\/client\/servers\/10000000\/h0rizon\/market\/plan$/, { plan: { sha256: 'p', target: { instance: null, root: '/' }, summary: { download_bytes: 420_000, adds: 2, replaces: 0, removes: 0, needs_restart: true }, restore_point: { kind: 'snapshot' }, ops: [], items: [{ category: 'plugin', provider: 'modrinth', project_id: 'warpmaster', version_id: 'v241', version_number: '2.4.1', title: 'Warp Master', required_by: [] }, { category: 'plugin', provider: 'modrinth', project_id: 'vault', version_id: 'v', version_number: '1.7.3', title: 'Vault', required_by: ['warpmaster'] }], warnings: [], conflicts: [], blocked: null } }],
+  ...serverRoutes,
+];
 const setupRoute = (body) => [/\/h0rizon\/servers\/30000000\/setup$/, body];
 for (const size of SIZES) {
   await check('console', serverRoutes, '/servers/10000000', 'dark', size, async (p) => {
@@ -438,6 +458,15 @@ await check('instswitch', instRoutes, '/servers/10000000/instances', 'dark', SIZ
 for (const theme of ['dark', 'light'])
   for (const size of SIZES)
     await check('content', [[/^\/api\/client\/servers\/10000000\/files\/list$/, (req) => new URL(req.url()).searchParams.get('directory') === '/plugins/.disabled' ? { entries: { total: 1, per_page: 500, page: 1, data: [{ name: 'WorldEdit-7.3.6.jar', file: true, directory: false, size: 3_100_000 }] } } : files(req)], ...serverRoutes], '/servers/10000000/content', theme, size, (p) => p.getByText('Warp Master').first().waitFor());
+for (const theme of ['dark', 'light'])
+  for (const size of SIZES)
+    await check('market', marketRoutes, '/market', theme, size, (p) => p.getByText('New this week').waitFor());
+await check('marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], (p) => p.getByText('Restart the server after installing.').waitFor());
+await check('marketinstall', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], async (p) => {
+  await p.getByText('Restart the server after installing.').waitFor();
+  await p.getByRole('button', { name: 'Install', exact: true }).click();
+  await p.getByText('Needs 1 dependency').waitFor();
+});
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)
 for (const theme of ['dark', 'light']) {

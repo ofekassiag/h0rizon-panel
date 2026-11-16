@@ -26,6 +26,8 @@ const Popout = lazyRouteComponent(() => import('@/shell/AppShell'), 'SignedInBar
 const FilesPage = lazyRouteComponent(() => import('@/features/files/FilesPage'), 'FilesPage');
 const PlayersPage = lazyRouteComponent(() => import('@/features/players/PlayersPage'), 'PlayersPage');
 const WorldsPage = lazyRouteComponent(() => import('@/features/worlds/WorldsPage'), 'WorldsPage');
+const MarketPage = lazyRouteComponent(() => import('@/features/market/MarketPage'), 'MarketPage');
+const ItemPage = lazyRouteComponent(() => import('@/features/market/ItemPage'), 'ItemPage');
 const ContentPage = lazyRouteComponent(() => import('@/features/content/ContentPage'), 'ContentPage');
 const InstancesPage = lazyRouteComponent(() => import('@/features/instances/InstancesPage'), 'InstancesPage');
 const SettingsPage = lazyRouteComponent(() => import('@/features/settings/SettingsPage'), 'SettingsPage');
@@ -79,6 +81,12 @@ const app = createRoute({
 });
 const home = createRoute({ getParentRoute: () => app, path: '/', component: HomePage });
 /** One layout per server: the shared socket, the lock banner and the setup dialog (ServerLayout). */
+const market = createRoute({ getParentRoute: () => app, path: '/market', component: MarketPage });
+const marketItem = createRoute({
+  getParentRoute: () => app,
+  path: '/market/$provider/$id',
+  component: ItemPage,
+});
 const server = createRoute({ getParentRoute: () => app, path: '/servers/$id', component: ServerLayout });
 const serverIndex = createRoute({ getParentRoute: () => server, path: '/', component: ServerOverview });
 const serverFiles = createRoute({
@@ -124,6 +132,8 @@ export const routeTree = root.addChildren([
   privacy,
   app.addChildren([
     home,
+    market,
+    marketItem,
     server.addChildren([
       serverIndex,
       serverFiles,

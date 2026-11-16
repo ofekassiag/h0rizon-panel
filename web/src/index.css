@@ -998,3 +998,30 @@ button.irow {
 .atb .r.off .cn-nm b {
   color: var(--mute);
 }
+
+/* Marketplace: result titles read as text (the row is the link target), and a shelf card opens its item from
+   anywhere except its own button */
+.brw .t a.h0-plain {
+  color: inherit;
+  text-decoration: none;
+}
+.brw .t a.h0-plain:hover {
+  text-decoration: underline;
+}
+.gc {
+  position: relative;
+}
+.gc .h0-cardbtn {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.gc .gc-f .pbtn {
+  position: relative;
+  z-index: 1;
+}

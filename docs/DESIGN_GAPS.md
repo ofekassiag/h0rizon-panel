@@ -146,6 +146,20 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | Recently changed "Alex installed …", "Steve turned off …", Activity link | partial | From the manifest's install times (no names); turning things on or off shows in the restart Alert instead. |
 | Restart button in the Alert | changed | The Alert lists what waits; restarting is the header's power control, so it isn't repeated. |
 
+## Marketplace: MarketplaceHome, MarketItemPage, InstallDialog (M4, 2026-11-16)
+
+| What the preview shows | Status | Why / what it needs |
+|---|---|---|
+| Category pill counts (31K plugins …) | blocked | The catalog API returns no per-category totals; the browse header shows the search total instead. |
+| Presets shelf, Presets and Worlds pills, Publish preset, My library | later (M5+) | The preset and library routes exist in the extension; their pages (PresetApplyDialog, PresetPublishWizard, library) come later. Shown disabled with "soon" or a reason. |
+| Hero "FEATURED PRESET" with installs | partial | The hero shows the first four items of the first home shelf for the target's kind; admin-featured items come with the admin pages. |
+| Installed badge on cards | later | Needs the target's installed set on the home page (Content has it). |
+| Browse CATEGORY facet with counts | blocked | No facet counts from the catalog; the filter column has Loader (from the target), Minecraft version and Only compatible. |
+| Item page tabs Alternatives, Reviews; Add to collection, Report | later | Community features (extension v0.9 routes) come with M5. |
+| Item page Install into as a picker | changed | It shows the current target; the install dialog has the picker. |
+| Rich provider descriptions (headings, images, tables) | partial | Provider text is untrusted: the safe Markdown renderer keeps paragraphs, lists, bold and links only. |
+| Modpack "Set up" (opens InstanceWizard with the pack) | later | Opens the item page for now; modpack instances come with presets. |
+
 ## SetupProgress
 
 | What the preview shows | Status | Why / what it needs |

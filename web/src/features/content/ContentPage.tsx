@@ -385,9 +385,10 @@ function Content({ s }: { s: ApiServer }) {
         >
           <span className="lbx">Check for updates</span>
         </Button>
-        <Button variant="primary" icon="store" disabled title="The marketplace comes with Marketplace v2">
+        <Link className="pbtn wh" to="/market" search={{ category: modded ? 'mod' : 'plugin' } as never}>
+          <Icon name="store" size={14} />
           Browse marketplace
-        </Button>
+        </Link>
       </div>
       <Tabs
         label="Content"

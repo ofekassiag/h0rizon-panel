@@ -1,0 +1,160 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { HttpResponse, http } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { server, settings, user } from '@/test/fixtures';
+import { server as msw } from '@/test/msw';
+import { renderApp } from '@/test/render';
+
+const T = { timeout: 5000 };
+const hit = (o: Record<string, unknown>) => ({
+  project_id: 'x',
+  slug: 'x',
+  title: 'X',
+  description: 'Does things.',
+  author: 'someone',
+  downloads: 1000,
+  categories: ['paper', 'utility'],
+  versions: ['1.21.4'],
+  provider: 'modrinth',
+  ...o,
+});
+
+function setup() {
+  const calls: { method: string; path: string; body: unknown }[] = [];
+  const rec =
+    (resp: Record<string, unknown>) =>
+    async ({ request }: { request: Request }) => {
+      const u = new URL(request.url);
+      const text = await request.text();
+      calls.push({
+        method: request.method,
+        path: `${u.pathname}${u.search}`,
+        body: text ? JSON.parse(text) : null,
+      });
+      return HttpResponse.json(resp);
+    };
+  msw.use(
+    http.get('*/api/settings', () => HttpResponse.json(settings)),
+    http.get('*/api/client/account', () => HttpResponse.json({ user })),
+    http.get('*/api/announcements', () => HttpResponse.json({ announcements: [] })),
+    http.get('*/api/client/servers', () =>
+      HttpResponse.json({ servers: { total: 1, per_page: 100, page: 1, data: [server()] } }),
+    ),
+    http.get('*/api/client/servers/:id/h0rizon/market/targets', () =>
+      HttpResponse.json({
+        targets: [
+          {
+            instance: null,
+            name: 'survival-smp',
+            root: '/',
+            software: 'paper',
+            version: '1.21.4',
+            active: true,
+          },
+        ],
+      }),
+    ),
+    http.get('*/api/client/h0rizon/market/home', () =>
+      HttpResponse.json({
+        sections: [
+          {
+            id: 'featured',
+            title: 'Popular for Paper',
+            items: [
+              hit({ project_id: 'ess', slug: 'essentialsx', title: 'EssentialsX' }),
+              hit({ project_id: 'sod', title: 'Sodium', categories: ['fabric'] }),
+            ],
+          },
+        ],
+      }),
+    ),
+    http.get('*/api/client/h0rizon/market/modrinth/search', ({ request }) => {
+      const q = new URL(request.url).searchParams;
+      return HttpResponse.json({
+        hits: [hit({ project_id: 'lp', slug: 'luckperms', title: `LuckPerms ${q.get('q') ?? ''}`.trim() })],
+        total_hits: 1,
+        offset: 0,
+      });
+    }),
+    http.post(
+      '*/api/client/servers/:id/h0rizon/market/plan',
+      rec({
+        plan: {
+          sha256: 'p1',
+          target: { instance: null, root: '/' },
+          summary: { download_bytes: 1, adds: 2, replaces: 0, removes: 0, needs_restart: true },
+          restore_point: { kind: 'snapshot' },
+          ops: [],
+          items: [
+            {
+              category: 'plugin',
+              provider: 'modrinth',
+              project_id: 'ess',
+              version_id: 'v',
+              version_number: '2.21.0',
+              title: 'EssentialsX',
+              required_by: [],
+            },
+            {
+              category: 'plugin',
+              provider: 'modrinth',
+              project_id: 'vault',
+              version_id: 'v2',
+              version_number: '1.7.3',
+              title: 'Vault',
+              required_by: ['ess'],
+            },
+          ],
+          warnings: [],
+          conflicts: [],
+          blocked: null,
+        },
+      }),
+    ),
+    http.post(
+      '*/api/client/servers/:id/h0rizon/market/jobs',
+      rec({
+        job: {
+          id: 'j',
+          state: 'succeeded',
+          step: 1,
+          total: 1,
+          created_at: '',
+          updated_at: '',
+          can_cancel: false,
+          can_rollback: true,
+        },
+      }),
+    ),
+  );
+  return calls;
+}
+
+describe('Marketplace', { timeout: 20_000 }, () => {
+  it('shows the featured shelf with verdicts and browses with filters for the target', async () => {
+    setup();
+    renderApp('/market');
+    expect(await screen.findByRole('heading', { name: 'Popular for Paper' }, T)).toBeInTheDocument();
+    expect(await screen.findByText('Fabric only', {}, T)).toBeInTheDocument();
+    expect(screen.getAllByText('Works on 1.21.4').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /Install into survival-smp/ })).toBeInTheDocument();
+    expect(await screen.findByText('LuckPerms', {}, T)).toBeInTheDocument();
+  });
+
+  it('installs with its dependency through a plan and a job', async () => {
+    const calls = setup();
+    renderApp('/market');
+    await userEvent.click(await screen.findByRole('button', { name: 'Install EssentialsX' }, T));
+    const dlg = await screen.findByRole('dialog', { name: 'Install EssentialsX' });
+    expect(await within(dlg).findByText('Needs 1 dependency', {}, T)).toBeInTheDocument();
+    expect(within(dlg).getByText('Vault')).toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Install 2 items' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/market/jobs'))).toBe(true), T);
+    expect(calls.find((c) => c.path.endsWith('/market/plan'))?.body).toMatchObject({
+      target: null,
+      items: [{ category: 'plugin', provider: 'modrinth', project_id: 'ess' }],
+    });
+    expect(calls.find((c) => c.path.endsWith('/market/jobs'))?.body).toMatchObject({ plan_sha256: 'p1' });
+  });
+});

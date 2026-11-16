@@ -4,6 +4,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Marketplace (M4)**: MarketplaceHome, MarketItemPage and InstallDialog on the existing M0 catalog and engine
+  clients (`@h0/core/marketCatalog`, `marketEngine`); new `@h0/core/marketCompat` (quick card verdicts) with tests.
+  Page tests (shelves and verdicts, install with a dependency via plan and job). Visual checks `market`
+  (dark/light × desktop/phone), `marketitem`, `marketinstall` axe clean. Not deployed yet.
 - **Content page (M4)**: the Content design on the extension's installed view, update and remove plans and jobs,
   and core file renames for on/off (see FEATURES). `@h0/core/content` (rows, boot-log status, dependencies) with
   tests; page tests (list, turn off, update via a job, remove warns about dependants). Visual check `content`

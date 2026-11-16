@@ -307,6 +307,16 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
           <Icon name="home" size={20} />
         </Link>
       ))}
+      {b('Marketplace', (c) => (
+        <Link
+          className={c}
+          to="/market"
+          aria-label="Marketplace"
+          aria-current={loc.pathname.startsWith('/market') ? 'page' : undefined}
+        >
+          <Icon name="store" size={20} />
+        </Link>
+      ))}
       {b('Activity', (c) => (
         <a className={c} href={classicUrl('account-activity')} aria-label="Activity">
           <Icon name="clock" size={20} />
