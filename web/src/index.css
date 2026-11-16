@@ -1297,3 +1297,7 @@ button.h0-plainbtn {
     transition: none;
   }
 }
+/* admin T2 pages: the tab panel starts 16px under the tab bar (the `.adm2` column gap) */
+.adm2 .tline + .tpanel {
+  margin-top: 16px;
+}

@@ -3,7 +3,6 @@
 // Read state is per browser (`h0:admin-read`), as the alerts are recomputed on every load.
 import type { IconName } from '@h0/ds';
 import { useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import { useAdminServers, useMarketQueue, useNodesLive } from './api';
 
 export interface Alert {
@@ -39,7 +38,7 @@ export function useAlerts() {
         icon: 'panel',
         title: `${n.node.name} is unreachable`,
         sub: `${n.node.location.name} · ${affected} ${affected === 1 ? 'server' : 'servers'} affected`,
-        action: { label: 'Open node', href: `${CLASSIC}/admin/nodes/${n.node.uuid}` },
+        action: { label: 'Open node', to: `/manage/nodes/${n.node.uuid}` },
       });
     } else if (n.node.maintenance_enabled)
       items.push({
@@ -48,7 +47,7 @@ export function useAlerts() {
         icon: 'panel',
         title: `${n.node.name} is in maintenance`,
         sub: 'New servers are not placed on it.',
-        action: { label: 'Open node', href: `${CLASSIC}/admin/nodes/${n.node.uuid}` },
+        action: { label: 'Open node', to: `/manage/nodes/${n.node.uuid}` },
       });
   }
   for (const s of servers.filter(

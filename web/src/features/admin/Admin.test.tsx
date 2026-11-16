@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { settings, user } from '@/test/fixtures';
 import { server as msw } from '@/test/msw';
 import { renderApp } from '@/test/render';
+import { parsePorts } from './Nodes';
 
 const T = { timeout: 5000 };
 const loc = { uuid: 'l1', name: 'Frankfurt', backup_configuration: null, created: '' };
@@ -231,6 +232,25 @@ function setup() {
       HttpResponse.json({ history: { points: [] } }),
     ),
     http.patch('*/api/admin/servers/:id', rec),
+    http.patch('*/api/admin/nodes/:id', rec),
+    http.post('*/api/admin/nodes/:id/allocations', rec),
+    http.get('*/api/admin/nodes/:id/servers', () => HttpResponse.json(page('servers', [SERVERS[0]]))),
+    http.get('*/api/admin/nodes/:id/allocations', () =>
+      HttpResponse.json(
+        page('allocations', [
+          { uuid: 'a1', ip: '10.0.0.1', port: 25565, server: { uuid: 's1', name: 'survival' }, created: '' },
+          { uuid: 'a2', ip: '10.0.0.1', port: 25566, server: null, created: '' },
+        ]),
+      ),
+    ),
+    http.get('*/api/admin/nodes/:id/system/overview', () =>
+      HttpResponse.json({
+        version: '1.11.3',
+        architecture: 'x86_64',
+        kernel_version: '6',
+        cpu: { name: 'EPYC', cpu_count: 4 },
+      }),
+    ),
     http.post('*/api/admin/nodes/:n/servers/power', rec),
     http.put('*/api/admin/settings', rec),
     http.delete('*/api/admin/users/:id/two-factor', rec),
@@ -467,5 +487,46 @@ describe('Admin area', { timeout: 20_000 }, () => {
       () => expect(calls.find((c) => c.path.endsWith('/servers/s1'))?.body).toEqual({ owner_uuid: 'u-alex' }),
       T,
     );
+  });
+
+  it('lists nodes and puts one in maintenance', async () => {
+    const calls = setup();
+    renderApp('/manage/nodes');
+    expect(await screen.findByText('Unreachable', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for node1' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Maintenance…' }));
+    const d = await screen.findByRole('dialog', { name: 'Put node1 in maintenance?' });
+    await userEvent.click(within(d).getByRole('button', { name: 'Start maintenance' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/nodes/n1'))?.body).toEqual({ maintenance_enabled: true }),
+      T,
+    );
+  });
+
+  it('adds a port range to a node', async () => {
+    const calls = setup();
+    renderApp('/manage/nodes/n1');
+    expect(await screen.findByText('Wings 1.11.3', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Allocations' }));
+    expect(await screen.findByRole('link', { name: 'survival' }, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Add addresses' }));
+    const d = await screen.findByRole('dialog', { name: 'Add addresses' });
+    await userEvent.type(within(d).getByLabelText('Ports'), '25570-25572, 25580');
+    await userEvent.click(within(d).getByRole('button', { name: 'Add 4' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/nodes/n1/allocations'))).toBe(true), T);
+    expect(calls.find((c) => c.path.endsWith('/allocations'))?.body).toEqual({
+      ip: '10.0.0.1',
+      ip_alias: null,
+      ports: [25570, 25571, 25572, 25580],
+    });
+  });
+
+  it('reads port lists and ranges', () => {
+    expect(parsePorts('25565, 25570-25572')).toEqual([25565, 25570, 25571, 25572]);
+    expect(parsePorts('70000')).toBeNull();
+    expect(parsePorts('10-5')).toBeNull();
+    expect(parsePorts('abc')).toBeNull();
+    expect(parsePorts('')).toBeNull();
   });
 });

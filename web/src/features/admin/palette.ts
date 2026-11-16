@@ -66,7 +66,7 @@ export function useAdminPalette(open: boolean): PaletteEntry[] {
           sub: `${n.node.location.name}${n.stats ? '' : ' · not answering'}`,
           icon: 'panel',
           tag: 'Node',
-          href: `${CLASSIC}/admin/nodes`,
+          to: `/manage/nodes/${n.node.uuid}`,
         });
     if (canAdmin('nests.read'))
       for (const e of eggs?.eggs ?? [])

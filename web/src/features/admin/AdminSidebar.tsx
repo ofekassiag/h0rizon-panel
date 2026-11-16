@@ -125,7 +125,12 @@ export function AdminSidebar() {
           adminPerm: 'nodes.read',
           dot: health.bad || health.warn ? 'wdt' : undefined,
           sub: [
-            { label: 'Nodes', to: `${C}/nodes`, classic: true, warn: !!(health.bad || health.warn) },
+            {
+              label: 'Nodes',
+              to: '/manage/nodes',
+              count: health.total || undefined,
+              warn: !!(health.bad || health.warn),
+            },
             { label: 'Locations', to: `${C}/locations`, classic: true },
             { label: 'Databases', to: `${C}/database-hosts`, classic: true },
             { label: 'Mounts', to: `${C}/mounts`, classic: true },
@@ -242,7 +247,7 @@ export function AdminSidebar() {
   const nodesSentence = `Nodes: ${health.ok} online, ${health.warn} degraded, ${health.bad} offline. Open nodes`;
   return (
     <aside className="asb">
-      <a href={`${C}/nodes`} className="asb-hd">
+      <Link to="/manage/nodes" className="asb-hd">
         <div className="row">
           <b>Admin</b>
           <span className="ver">H0rizon</span>
@@ -271,7 +276,7 @@ export function AdminSidebar() {
             {health.bad}
           </span>
         </div>
-      </a>
+      </Link>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between the links and buttons inside */}
       <nav className="asb-nav" aria-label="Admin" onKeyDown={keys}>
         {visible.map((g) => (

@@ -341,9 +341,9 @@ function NodeHealth({
           <h3>Node health</h3>
           <small>Used vs total</small>
         </div>
-        <a className="pbtn ol btn-sm" href={`${CLASSIC}/admin/nodes`}>
+        <Link className="pbtn ol btn-sm" to="/manage/nodes">
           All nodes
-        </a>
+        </Link>
       </div>
       <div className="r h">
         <span>Node</span>

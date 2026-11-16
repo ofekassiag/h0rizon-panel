@@ -4,6 +4,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Admin Nodes**: `/manage/nodes` list and node pages (live load, servers, facts, maintenance, allocations with port
+  ranges). Sidebar Nodes, the node-health header, Overview › All nodes, alerts and Ctrl K now open them. Admin T2 tab
+  panels start 16px under the tabs. Tests (maintenance request, add a range, port parsing); visual checks
+  `adminnodes` (desktop, phone), `adminnode`, `adminnode-alloc` axe clean. Not deployed yet.
 - **Progress tray and Change owner (AdminDialogs D8, D3)**: bulk server actions show per-server progress in the
   tray; Change owner picks a user. Bulk-bar buttons now have names on phones (they show icons only). Tests (tray
   rows and close, owner change request); visual checks `admintray` (desktop, phone), `adminowner` axe clean. Not

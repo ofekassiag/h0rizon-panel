@@ -576,6 +576,9 @@ const adminRoutes = [
   [/^\/api\/admin\/nodes\/n2\/servers\/resources$/, { resources: {} }],
   [/^\/api\/admin\/nodes\/n3\/servers\/power$/, { status: 502, body: { errors: ['node3 isn’t answering'] } }],
   [/^\/api\/admin\/nodes\/n\d\/servers\/power$/, {}],
+  [/^\/api\/admin\/nodes\/n\d\/system\/overview$/, { version: '1.11.2', architecture: 'x86_64', kernel_version: '6.8', container_type: 'official', local_time: '', cpu: { name: 'AMD EPYC 7763', brand: '', vendor_id: '', frequency_mhz: 2450, cpu_count: 8 }, memory: {}, servers: {} }],
+  [/^\/api\/admin\/nodes\/n\d\/servers$/, { servers: { total: 3, per_page: 100, page: 1, data: [aServers[0], aServers[1], aServers[5]] } }],
+  [/^\/api\/admin\/nodes\/n\d\/allocations$/, { allocations: { total: 5, per_page: 100, page: 1, data: [25566, 25567, 25571, 25572, 25573].map((port, i) => ({ uuid: `al${port}`, ip: '10.0.1.4', ip_alias: i < 3 ? 'play.example.com' : null, port, server: i === 0 ? aServers[0] : i === 1 ? aServers[1] : i === 2 ? aServers[5] : null, created: '' })) } }],
   [/^\/api\/admin\/system\/overview$/, { version: '1.2.9' }],
   [/^\/api\/admin\/system\/updates$/, { update_information: { panel_version: '1.2.9', latest_panel_version: '1.2.9', latest_wings_version: '1.11.3', latest_db_agent_version: '1', extensions: {} } }],
   [/^\/api\/admin\/system\/updates\/nodes$/, { outdated_nodes: { total: 1, per_page: 100, page: 1, data: [{ node: aNode(3, 'node3'), current_version: '1.11.2', latest_version: '1.11.3', update_available: true, upgradable: true, source: 'x' }] }, failed_nodes: 0 }],
@@ -651,6 +654,13 @@ await check('adminowner', adminRoutes, `/manage/servers/${aServers[0].uuid}`, 'd
   await p.getByRole('button', { name: 'Change owner' }).click();
   await p.getByRole('textbox', { name: 'Search users' }).fill('a');
   await p.getByRole('radio', { name: /alex/ }).click();
+});
+for (const size of SIZES)
+  await check('adminnodes', adminRoutes, '/manage/nodes', 'dark', size, (p) => p.getByText('Unreachable').first().waitFor());
+await check('adminnode', adminRoutes, '/manage/nodes/n1', 'dark', SIZES[0], (p) => p.getByText('Wings 1.11.2').waitFor());
+await check('adminnode-alloc', adminRoutes, '/manage/nodes/n1', 'light', SIZES[0], async (p) => {
+  await p.getByRole('tab', { name: 'Allocations' }).click();
+  await p.getByText('creative').first().waitFor();
 });
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];

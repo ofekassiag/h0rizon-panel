@@ -141,6 +141,11 @@ The full target list, mapped to the design system, is the parity inventory in
   (name, email), Nodes, Eggs and Pages (every admin page and Settings section), each row with its type tag; groups
   the admin may not read are left out. The bell opens the alerts popover (unread dots, Mark all read, each row opens
   its page; the same alerts as Overview › Needs attention).
+  Nodes (T1/T2, `/manage/nodes`): list with state (online, maintenance, unreachable), location, address, servers, CPU
+  and memory/disk meters, search, row menu (Open, Maintenance with confirm / End maintenance, classic admin); a node
+  with live strip, Overview (its servers with state, facts: location, address, SFTP, new servers, backups, limits,
+  machine and Wings version) and Allocations (all/free, add ports and ranges, remove free ones). Add node and the
+  node's configuration, token and tunnel stay in the classic admin.
   Bulk actions on the server list run in the progress tray (one row per server with its result; minimise, close when
   done). A server's Owner card has Change owner (user picker; `PATCH owner_uuid`).
   Create server (AdminCreateServer, D2; Servers › Create server): Start from (eggs, the H0rizon multi-instance egg
@@ -156,7 +161,7 @@ The full target list, mapped to the design system, is the parity inventory in
   Reports: resolve with a note, optionally hiding a reported review. Extension routes `A/queue`,
   `A/presets/{id}/{approve|reject|remove}`, `A/reports/{id}/resolve`, `A/reviews/{id}/hide`,
   `A/publishers/{uuid}/{action}` [Verified: extension src/routes/presets.rs, community.rs].
-  Everything else in the sidebar (nodes, locations, databases, mounts, devices, nests and eggs, backups, roles,
+  Everything else in the sidebar (locations, databases, mounts, devices, nests and eggs, backups, roles,
   sign-in providers, announcements, other settings, extensions, assets) opens the classic admin, marked with the out icon.
 - **Activity (M5, 2026-11-16)** (`web/src/features/activity/`): one activity table (design system Table: search,
   Type facet, Person facet, Export CSV of the page, rows per page, first/previous/next/last) shared by the server

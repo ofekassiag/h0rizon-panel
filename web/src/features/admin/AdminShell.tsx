@@ -16,6 +16,8 @@ const NAMES: [RegExp, string][] = [
   [/^\/manage\/servers/, 'Servers › All servers'],
   [/^\/manage\/users\/./, 'Users › User'],
   [/^\/manage\/users/, 'Users › All users'],
+  [/^\/manage\/nodes\/./, 'Infrastructure › Node'],
+  [/^\/manage\/nodes/, 'Infrastructure › Nodes'],
   [/^\/manage\/market/, 'Marketplace › Moderation'],
   [/^\/manage\/settings/, 'Settings'],
 ];
