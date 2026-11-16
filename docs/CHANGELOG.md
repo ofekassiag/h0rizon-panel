@@ -4,6 +4,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Content page (M4)**: the Content design on the extension's installed view, update and remove plans and jobs,
+  and core file renames for on/off (see FEATURES). `@h0/core/content` (rows, boot-log status, dependencies) with
+  tests; page tests (list, turn off, update via a job, remove warns about dependants). Visual check `content`
+  (dark/light × desktop/phone) axe clean, with two deliberate contrast fixes. Not deployed yet.
 - **Instances page and New instance wizard (M4)**: the Instances, InstanceWizard and Switch instance designs on core
   file/power/install routes (see FEATURES). `@h0/core/instances` ported from v1 with tests (plus `javaFor`,
   `patchMeta`, `activated`/`origin` in instance.json). Settings › Reinstall queues the active instance on instance

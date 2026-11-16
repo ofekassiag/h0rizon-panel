@@ -104,6 +104,17 @@ const serverRoutes = [
   [/^\/api\/client\/servers\/30000000$/, { server: { ...servers[2], egg: { name: 'H0rizon Minecraft' } } }],
   [/^\/api\/client\/servers\/30000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/3/ws' }],
   [/^\/api\/client\/servers\/[0-9]+\/resources\/history$/, history],
+  [/^\/api\/client\/servers\/10000000\/h0rizon\/market\/installed$/, (() => {
+    const it = (o) => ({ category: 'plugin', provider: 'modrinth', version_id: 'v', size: 2_400_000, origin: 'marketplace', installed_at: new Date(Date.now() - 3_600_000).toISOString(), required_by: [], update: false, latest_version_number: null, flag: null, icon_url: null, ...o });
+    return { channel: 'release', unknown: [{ path: 'plugins/Shops-2.1.0.jar', size: 820_000 }], items: [
+      it({ project_id: 'lp', title: 'LuckPerms', version_number: '5.4.141', path: 'plugins/LuckPerms-Bukkit-5.4.141.jar', update: true, latest_version_number: '5.4.145', required_by: ['ess', 'wm'] }),
+      it({ project_id: 'ess', title: 'EssentialsX', provider: 'hangar', version_number: '2.20.1', path: 'plugins/EssentialsX-2.20.1.jar', update: true, latest_version_number: '2.21.0' }),
+      it({ project_id: 'vault', title: 'Vault', provider: 'spigot', version_number: '1.7.3', path: 'plugins/Vault.jar', required_by: ['ess', 'wm'] }),
+      it({ project_id: 'wm', title: 'Warp Master', version_number: '2.4.1', path: 'plugins/WarpMaster-2.4.1.jar', installed_at: new Date(Date.now() - 240_000).toISOString() }),
+      it({ project_id: 'we', title: 'WorldEdit', version_number: '7.3.6', path: 'plugins/WorldEdit-7.3.6.jar', update: true, latest_version_number: '7.3.8' }),
+      it({ category: 'datapack', project_id: 'dp', title: 'Terralith', version_number: '2.5.4', path: 'world/datapacks/Terralith.zip' }),
+    ] };
+  })()],
   [/^\/api\/client\/servers\/10000000\/startup\/variables$/, { variables: [
     { env_variable: 'SERVER_JARFILE', name: 'Server jar', description: 'Set by Server jar above.', value: 'paper-1.21.4-232.jar', is_editable: true, is_secret: false },
     { env_variable: 'MINECRAFT_VERSION', name: 'Version', description: 'Used when reinstalling.', value: '1.21.4', is_editable: true, is_secret: false },
@@ -424,6 +435,9 @@ await check('instswitch', instRoutes, '/servers/10000000/instances', 'dark', SIZ
   await p.getByRole('button', { name: 'Switch to' }).first().click();
   await p.getByRole('dialog').waitFor();
 });
+for (const theme of ['dark', 'light'])
+  for (const size of SIZES)
+    await check('content', [[/^\/api\/client\/servers\/10000000\/files\/list$/, (req) => new URL(req.url()).searchParams.get('directory') === '/plugins/.disabled' ? { entries: { total: 1, per_page: 500, page: 1, data: [{ name: 'WorldEdit-7.3.6.jar', file: true, directory: false, size: 3_100_000 }] } } : files(req)], ...serverRoutes], '/servers/10000000/content', theme, size, (p) => p.getByText('Warp Master').first().waitFor());
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)
 for (const theme of ['dark', 'light']) {

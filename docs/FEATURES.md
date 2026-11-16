@@ -110,6 +110,15 @@ The full target list, mapped to the design system, is the parity inventory in
   `level-name`, restarts when running). New world (name, type, seed → `level-name`, `level-type`, `level-seed`).
   Upload world (zip, resumable, unpacked into the game root). Game rules: four common ones with friendly names and
   "All N" (search), changed with `/gamerule` while the server runs.
+- **Content (M4, 2026-11-16)** (`web/src/features/content/`, `/servers/:id/content`, NavBar Content): the Content
+  preview. Tabs Plugins (Mods on modded software), Datapacks, Resource pack, Updates. Rows come from the extension's
+  installed view (manifest items and unknown jars) plus jars in `plugins/.disabled` (or `mods/.disabled`). Each row:
+  on/off switch (moves the jar in or out of `.disabled/`), name, version, source chip (Modrinth, Hangar, CurseForge,
+  SpigotMC, Uploaded), status from the boot log, update button, menu (Open page, Configure in Files, Update,
+  Remove). Filter, Status and Source facets, Update all (dialog with each version jump), pages of 25. Updates and
+  removes run as marketplace plans and jobs (restore point first). Remove lists dependants. Upload jar, Check for
+  updates. Side: restart Alert for changes since the last start, Health (loaded count, flagged items, errors,
+  updates), Dependencies (from `required_by`), Recently changed. Instance servers use the active instance.
 - **Instances (M4, 2026-11-16)** (`web/src/features/instances/`, `/servers/:id/instances`, NavBar Instances with
   the count): the Instances preview for servers on the H0rizon egg (others get an explanation). Active instance card
   (software, build, Java, folder, worlds, plugins or mods, size, players now, active since, Files), other instances

@@ -61,6 +61,7 @@ function serverLinks(
       { to: `/servers/${id}`, label: 'Overview', icon: 'gauge' },
       { to: `/servers/${id}/files`, label: 'Files', icon: 'folder' },
       { to: `/servers/${id}/players`, label: 'Players', icon: 'users', count: players },
+      { to: `/servers/${id}/content`, label: 'Content', icon: 'store' },
       { to: `/servers/${id}/instances`, label: 'Instances', icon: 'box', count: instances },
       { to: classicServerUrl(id, 'schedules'), label: 'Schedules', icon: 'calendar', external: true },
       { to: `/servers/${id}/settings`, label: 'Settings', icon: 'gear' },

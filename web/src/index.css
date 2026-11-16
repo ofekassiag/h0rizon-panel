@@ -976,3 +976,25 @@ main:focus {
 .nw .sws-vp .swp-v > button {
   flex: none;
 }
+
+/* Content: Health rows read left to right, also when the row is a button */
+.igrp .irow-c {
+  text-align: start;
+}
+button.irow {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+/* Content: a turned-off row fades its tile, switch and chip, not its text (the DS 60 % row fade fails 4.5:1) */
+.atb .r.off {
+  opacity: 1;
+}
+.atb .r.off .cn-ic {
+  opacity: 0.6;
+}
+.atb .r.off .cn-nm b {
+  color: var(--mute);
+}

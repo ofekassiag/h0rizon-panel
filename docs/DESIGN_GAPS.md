@@ -135,6 +135,17 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | Modpack start, Vanilla "start with a copy of the world" | later | Modpacks come with Marketplace v2; Copy from → Worlds covers the copy. |
 | "Keep Survival running" | changed | Installing needs a reinstall, which stops the server for a minute or two; the active instance starts again afterwards and the text says so. |
 
+## Content (M4, 2026-11-16)
+
+| What the preview shows | Status | Why / what it needs |
+|---|---|---|
+| Browse marketplace | later (Marketplace v2) | Shown disabled with the reason until the marketplace pages exist. |
+| One-line plugin descriptions | partial | The installed view has no description; the row shows the jar file name (or a flag note). |
+| "Version mismatch" status, Health "Checked 4 min ago" | partial | Needs a compatibility check per installed version (extension `diagnose`); the status comes from the boot log: Loaded, Not loaded, Errors since HH:MM, Restart to load, Disabled, Running (when the log doesn't reach back to the boot). |
+| Menu: Versions | later | Picking an older version needs the item page from Marketplace v2. |
+| Recently changed "Alex installed …", "Steve turned off …", Activity link | partial | From the manifest's install times (no names); turning things on or off shows in the restart Alert instead. |
+| Restart button in the Alert | changed | The Alert lists what waits; restarting is the header's power control, so it isn't repeated. |
+
 ## SetupProgress
 
 | What the preview shows | Status | Why / what it needs |
@@ -164,5 +175,7 @@ Places where the app intentionally differs from a preview because the preview ha
 |---|---|---|
 | Usage chart: disk colour | The colour slots are memory, CPU, players, network in and out; disk has none. | Disk uses the neutral chart ink (`.c6` → `--chart-line`), so it never borrows another measure's colour. |
 | Lock banner | — | Uses Alert (info / err) with the state as the title, the reason, live progress and the matching Calagopus unlock; no per-page 409 handling. |
+| Content turned-off rows | The DS fades the whole row to 60 %, which drops names, versions and chips below 4.5:1. | Only the tile fades; the name turns muted (web/src/index.css). |
+| Content Health rows | `.irow-c` inherited centred text when the row is a button. | Rows align to the start. |
 | ServerSettings startup command, Light | `.sst-cmd .v` (accent text on a 14 % accent tint) misses 4.5:1. | Light uses the accent darkened 20 % for the variable text (web/src/index.css). |
 | LoginPage passkey button | The key sits off-centre in its tile: `.lg2-pk .i:last-child { margin-inline-start: auto }` (for the chevron) also matches the key, the only child of `.ti`. | `.lg2-pk .ti > .i { margin: 0 }`: the key is centred. |
