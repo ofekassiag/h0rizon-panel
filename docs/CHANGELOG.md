@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Deployed** release 20261116-125520 with `deploy/deploy-frontend.sh`: M3 Files (Basic, Advanced, Trash, Backups,
+  uploads), announcements and branding, Players, Worlds and Settings go live. Smoke test: /, a server's settings,
+  /status, /terms, /privacy 200; old.ofekassiag.com 200; `live.mjs` login axe clean (desktop, phone).
 - **Server settings page**: the ServerSettings preview at `/servers/:id/settings` with all twelve sections, a sticky
   section index and one save bar (see FEATURES). NavBar Settings opens it; Startup, Databases, Network and Users left
   More. New `@h0/core/serverConfig` (line-preserving YAML get/set, startup resolution, Aikar flags, Java versions)
