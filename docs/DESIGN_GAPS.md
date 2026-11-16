@@ -64,6 +64,18 @@ Done 2026-11-16: Health card and dialog (score from console errors, 24-hour CPU/
 "14 plugins · 3 worlds"; players' online time and op; Recent events from the console (plugin errors with counts, last
 boot, "Started by Steve" when the activity log shows who pressed Start) merged with the activity log.
 
+## FileManager (M3, 2026-11-16)
+
+| What the preview shows | Status | Why / what it needs |
+|---|---|---|
+| Advanced view (FileManagerAdvanced: tree, tabs, editor, find, minimap) | next (M3) | The switch is shown with Advanced disabled ("coming soon"). Text files open in an edit dialog meanwhile (README: "Advanced or the Rename / edit Dialogs"). |
+| Backups tab content | next (M3) | The tab shows the real count and opens the classic Backups page until the Backups tab is built. |
+| Storage "Upgrade" link | blocked | There is no plan or upgrade flow to link to. |
+| "By" avatar and name on every row | partial | Calagopus' listing has no author. The column shows who last wrote a path according to the latest 50 activity events (`activity.read`), else "—". |
+| Quick access details ("14 plugins", "latest.log · 2 min ago", "Opens in Properties") | partial | Sizes come from `files/directory-sizes` (top level only); plugin counts and the Properties page come in M4. server.properties opens the folder that holds it. |
+| Recent changes "· 2 lines" | blocked | Activity events carry no line counts. |
+| Title strip Edit/Profiles menus, NavBar Players/Content/Instances | later | Shell items, as on ServerOverview. |
+
 ## SetupProgress
 
 | What the preview shows | Status | Why / what it needs |

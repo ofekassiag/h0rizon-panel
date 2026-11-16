@@ -37,18 +37,22 @@ function setup(state = 'running', perms = ['*'], announcements: unknown[] = []) 
 describe('Home', () => {
   it('shows admin announcements with Markdown and remembers a dismissal', async () => {
     localStorage.clear();
-    setup('running', ['*'], [
-      {
-        uuid: '7d1a1c56-0000-4000-8000-000000000001',
-        type: 'warning',
-        dismissible: true,
-        dismissible_end: null,
-        title: 'Maintenance tonight',
-        title_translations: {},
-        content: 'Back at **22:00**. [Status](/status)',
-        content_translations: {},
-      },
-    ]);
+    setup(
+      'running',
+      ['*'],
+      [
+        {
+          uuid: '7d1a1c56-0000-4000-8000-000000000001',
+          type: 'warning',
+          dismissible: true,
+          dismissible_end: null,
+          title: 'Maintenance tonight',
+          title_translations: {},
+          content: 'Back at **22:00**. [Status](/status)',
+          content_translations: {},
+        },
+      ],
+    );
     renderApp('/');
     const title = await screen.findByText('Maintenance tonight');
     const box = title.closest('.alert') as HTMLElement;

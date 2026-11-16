@@ -260,7 +260,7 @@ export function platform(): Platform                 // picks desktop when windo
 | 3 hostnames | hand-off goes through `app/handoff.ts` | keep |
 | 4 storage | **done 2026-11-16**: `packages/core/src/storage.ts`; remember.ts, Console.tsx, i18n, playerHistory.ts, redact.ts use it. ds `theme.ts` and the before-paint `theme.js` keep their own guarded calls (ds does not depend on core) | keep |
 | 5 pop-outs | `/popout/:id` is a route | keep |
-| 6 uploads | not built | M3, by design |
+| 6 uploads | **done 2026-11-16**: `@h0/core/upload` takes plain `File`/`Blob` and a transport, so a Tauri file dialog can feed it | keep |
 | 7 node-agnostic | overview reads allocations from the API | M5/M6 checks |
 | 8 CSP | strict, unchanged | keep |
 | 9 cache | TanStack Query in memory only; no offline state | M3: persisted-cache hook and an offline banner, behind a flag |

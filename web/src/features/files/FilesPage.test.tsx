@@ -1,0 +1,256 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { HttpResponse, http } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { server, settings, user } from '@/test/fixtures';
+import { server as msw } from '@/test/msw';
+import { renderApp } from '@/test/render';
+
+const entry = (name: string, o: Record<string, unknown> = {}) => ({
+  name,
+  mode: '-rw-r--r--',
+  mode_bits: '644',
+  size: 1200,
+  size_physical: 4096,
+  editable: true,
+  inner_editable: false,
+  directory: false,
+  file: true,
+  symlink: false,
+  virtual: false,
+  mime: 'text/plain',
+  created: '2026-11-01T00:00:00Z',
+  modified: new Date(Date.now() - 3 * 60_000).toISOString(),
+  ...o,
+});
+const dir = (name: string) => entry(name, { directory: true, file: false, size: 0, editable: false });
+
+const TREE: Record<string, unknown[]> = {
+  '/': [
+    entry('server.properties'),
+    dir('plugins'),
+    dir('world'),
+    entry('paper.jar', { editable: false, size: 5e7 }),
+  ],
+  '/plugins': [entry('config.yml'), entry('worth.yml')],
+};
+
+function setup(perms = ['*']) {
+  const calls: { method: string; path: string; body?: unknown; query?: string }[] = [];
+  msw.use(
+    http.get('*/api/settings', () => HttpResponse.json(settings)),
+    http.get('*/api/client/account', () => HttpResponse.json({ user })),
+    http.get('*/api/announcements', () => HttpResponse.json({ announcements: [] })),
+    http.get('*/api/client/servers', () =>
+      HttpResponse.json({
+        servers: {
+          total: 1,
+          per_page: 100,
+          page: 1,
+          data: [server({ permissions: perms, is_owner: perms[0] === '*' })],
+        },
+      }),
+    ),
+    http.get('*/api/client/servers/:id', () =>
+      HttpResponse.json({
+        server: server({
+          permissions: perms,
+          is_owner: perms[0] === '*',
+          sftp_host: 'node1.example.com',
+          sftp_port: 2022,
+        }),
+      }),
+    ),
+    http.get('*/api/client/servers/:id/announcements', () => HttpResponse.json({ announcements: [] })),
+    http.get('*/api/client/servers/:id/websocket', () =>
+      HttpResponse.json({ token: 't', socket: 'wss://x/ws' }),
+    ),
+    http.get('*/api/client/servers/:id/activity', () =>
+      HttpResponse.json({
+        activities: {
+          total: 1,
+          per_page: 25,
+          page: 1,
+          data: [
+            {
+              event: 'server:file.write',
+              data: { file: '/plugins/config.yml' },
+              user,
+              is_api: false,
+              is_schedule: false,
+              created: new Date().toISOString(),
+            },
+          ],
+        },
+      }),
+    ),
+    http.get('*/api/client/servers/:id/files/list', ({ request }) => {
+      const d = new URL(request.url).searchParams.get('directory') ?? '/';
+      const data = TREE[d] ?? [];
+      return HttpResponse.json({
+        is_filesystem_primary: true,
+        is_filesystem_writable: true,
+        is_filesystem_fast: true,
+        entries: { total: data.length, per_page: 500, page: 1, data },
+        uploads: [],
+      });
+    }),
+    http.get('*/api/client/servers/:id/files/directory-sizes', () =>
+      HttpResponse.json({
+        directory_sizes: {
+          name: '/',
+          size: 3e9,
+          size_physical: 3e9,
+          files_size: 5e7,
+          inaccessible_size: 0,
+          other_size: 0,
+          other_count: 0,
+          truncated: false,
+          children: [
+            { name: 'world', size: 2e9 },
+            { name: 'plugins', size: 4e8 },
+          ],
+        },
+      }),
+    ),
+    http.get('*/api/client/servers/:id/files/trash', () =>
+      HttpResponse.json({
+        entries: {
+          total: 1,
+          per_page: 100,
+          page: 1,
+          data: [
+            {
+              uuid: '11111111-1111-4111-8111-111111111111',
+              name: 'old-spawn',
+              path: '/old-spawn',
+              directory: true,
+              file: false,
+              size: 10,
+              deleted: new Date().toISOString(),
+            },
+          ],
+        },
+      }),
+    ),
+    http.get('*/api/client/servers/:id/files/contents', () => HttpResponse.text('debug: false\n')),
+    http.post('*/api/client/servers/:id/files/write', async ({ request }) => {
+      calls.push({
+        method: 'write',
+        path: new URL(request.url).searchParams.get('file') ?? '',
+        body: await request.text(),
+      });
+      return HttpResponse.json({});
+    }),
+    http.post('*/api/client/servers/:id/files/delete', async ({ request }) => {
+      const body = await request.json();
+      calls.push({ method: 'delete', path: '', body });
+      return HttpResponse.json({ deleted: 2, entries: [{}, {}] });
+    }),
+    http.post('*/api/client/servers/:id/files/create-directory', async ({ request }) => {
+      calls.push({ method: 'mkdir', path: '', body: await request.json() });
+      return HttpResponse.json({});
+    }),
+    http.post('*/api/client/servers/:id/files/trash/restore', async ({ request }) => {
+      calls.push({ method: 'restore', path: '', body: await request.json() });
+      return HttpResponse.json({});
+    }),
+  );
+  return calls;
+}
+
+describe('Files', () => {
+  it('lists a folder (folders first), opens a sub-folder and shows the side column', async () => {
+    setup();
+    renderApp('/servers/a4ed0a21/files');
+    const rows = await screen.findAllByRole('checkbox', { name: /^Select (?!all)/ }, { timeout: 5000 });
+    expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
+      'Select plugins',
+      'Select world',
+      'Select paper.jar',
+      'Select server.properties',
+    ]);
+    expect(screen.getByText('2 folders · 2 files · 47.7 MiB')).toBeInTheDocument();
+    expect(
+      await screen.findByText('sftp://node1.example.com:2022', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(`${user.username}.a4ed0a21`)).toBeInTheDocument();
+    expect(await screen.findByRole('img', { name: /Worlds 1\.9 GiB/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('link', { name: 'plugins', hidden: false }));
+    expect(await screen.findByRole('checkbox', { name: 'Select config.yml' })).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Path' })).getByText('plugins')).toHaveAttribute(
+      'aria-current',
+      'location',
+    );
+  });
+
+  it('selects files, shows the selection bar, and deletes to the trash after a confirm', async () => {
+    const calls = setup();
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select all' }, { timeout: 5000 }));
+    const bar = screen.getByRole('toolbar', { name: '2 selected' });
+    await userEvent.click(within(bar).getByRole('button', { name: 'Delete' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete', hidden: false }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'delete')).toBeTruthy());
+    expect(calls.find((c) => c.method === 'delete')?.body).toEqual({
+      root: '/plugins',
+      files: ['config.yml', 'worth.yml'],
+      permanent: false,
+    });
+    expect(await screen.findByText('Moved 2 to the Trash')).toBeInTheDocument();
+  });
+
+  it('edits a text file and saves with Ctrl+S', async () => {
+    const calls = setup();
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Actions for config.yml' }, { timeout: 5000 }),
+    );
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    const box = await screen.findByRole('textbox', { name: 'Contents of config.yml' });
+    await waitFor(() => expect(box).toHaveValue('debug: false\n'));
+    await userEvent.clear(box);
+    await userEvent.type(box, 'debug: true{Control>}s{/Control}');
+    await waitFor(() => expect(calls.find((c) => c.method === 'write')).toBeTruthy());
+    expect(calls.find((c) => c.method === 'write')).toMatchObject({
+      path: '/plugins/config.yml',
+      body: 'debug: true',
+    });
+  });
+
+  it('creates a folder and checks the name first', async () => {
+    const calls = setup();
+    renderApp('/servers/a4ed0a21/files');
+    await userEvent.click(await screen.findByRole('button', { name: 'New folder' }, { timeout: 5000 }));
+    const input = await screen.findByRole('textbox', { name: 'Name' });
+    await userEvent.type(input, 'plugins{Enter}');
+    expect(await screen.findByText('Something with that name is already here.')).toBeInTheDocument();
+    await userEvent.clear(input);
+    await userEvent.type(input, 'backups{Enter}');
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'mkdir')?.body).toEqual({ root: '/', name: 'backups' }),
+    );
+  });
+
+  it('lists the trash and restores an item', async () => {
+    const calls = setup();
+    renderApp('/servers/a4ed0a21/files?tab=trash');
+    expect(await screen.findByText('old-spawn', {}, { timeout: 5000 })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'restore')?.body).toEqual({
+        entries: [{ uuid: '11111111-1111-4111-8111-111111111111', path: null }],
+        overwrite: false,
+      }),
+    );
+  });
+
+  it('hides write actions without permission', async () => {
+    setup(['files.read', 'files.read-content']);
+    renderApp('/servers/a4ed0a21/files');
+    await screen.findByRole('checkbox', { name: 'Select plugins' }, { timeout: 5000 });
+    expect(screen.queryByRole('button', { name: 'Upload' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New folder' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /Trash/ })).not.toBeInTheDocument();
+  });
+});

@@ -23,6 +23,7 @@ const PopoutConsole = lazyRouteComponent(
   'PopoutConsole',
 );
 const Popout = lazyRouteComponent(() => import('@/shell/AppShell'), 'SignedInBare');
+const FilesPage = lazyRouteComponent(() => import('@/features/files/FilesPage'), 'FilesPage');
 const ServerHandoff = lazyRouteComponent(() => import('@/pages/ServerHandoff'), 'ServerHandoff');
 const StatusPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'StatusPage');
 const TermsPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'TermsPage');
@@ -75,6 +76,15 @@ const home = createRoute({ getParentRoute: () => app, path: '/', component: Home
 /** One layout per server: the shared socket, the lock banner and the setup dialog (ServerLayout). */
 const server = createRoute({ getParentRoute: () => app, path: '/servers/$id', component: ServerLayout });
 const serverIndex = createRoute({ getParentRoute: () => server, path: '/', component: ServerOverview });
+const serverFiles = createRoute({
+  getParentRoute: () => server,
+  path: '/files',
+  validateSearch: (s: Record<string, unknown>): { path?: string; tab?: 'browse' | 'trash' } => ({
+    path: typeof s.path === 'string' ? s.path : undefined,
+    tab: s.tab === 'trash' ? 'trash' : undefined,
+  }),
+  component: FilesPage,
+});
 const serverAny = createRoute({
   getParentRoute: () => server,
   path: '$section/$',
@@ -91,7 +101,7 @@ export const routeTree = root.addChildren([
   status,
   terms,
   privacy,
-  app.addChildren([home, server.addChildren([serverIndex, serverAny])]),
+  app.addChildren([home, server.addChildren([serverIndex, serverFiles, serverAny])]),
   bare.addChildren([popout]),
 ]);
 

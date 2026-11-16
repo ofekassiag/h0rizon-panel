@@ -530,3 +530,108 @@ main:focus {
   background-size: cover;
   background-position: center;
 }
+
+/* Files (features/files/FilesPage.tsx), on the design system's FileManager classes. */
+.h0-sort {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.h0-sort:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.fm2-path .h0-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+}
+.ftbl .tr:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.ftbl .nm2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.ftbl .nm2 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.h0-dropping .drop {
+  color: var(--text);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+.h0-fm-empty {
+  padding: 28px 12px;
+}
+.h0-ups {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.h0-ups-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.h0-editor {
+  width: 100%;
+  min-height: min(60vh, 560px);
+  padding: 12px;
+  resize: vertical;
+  font-size: 13px;
+  line-height: 20px;
+  tab-size: 2;
+  white-space: pre;
+}
+.h0-linkbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  color: var(--mute);
+  font-size: 13px;
+}
+.h0-linkbtn:hover {
+  color: var(--text);
+}
+/* the Tabs root and the active panel keep the page's 16px rhythm (.fm2 gap) */
+.fm2 > [data-orientation],
+.fm2 [role="tabpanel"] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.h0-linkbtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.h0-trash .tr {
+  grid-template-columns: 28px minmax(0, 2.4fr) 1fr 1.2fr auto;
+}
+@media (max-width: 860px) {
+  .h0-desk {
+    display: none;
+  }
+  /* FileManager README: on phones the selection bar sits above the bottom bar, icons only */
+  .fm2 .selpop {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+  .fm2 .selpop .lbl,
+  .fm2 .selpop kbd {
+    display: none;
+  }
+}

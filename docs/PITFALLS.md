@@ -107,3 +107,17 @@ segment (`/servers/$id/$section/$`).
 - Charts stacked on one time axis share `hover`/`onHover`; strips use `compact` or their plot is ~20 px tall (the
   bottom margin is for axis labels). A vertical SVG line has no width, so Playwright's `:visible` never matches it.
 - Smooth `scrollIntoView` moves the page after a click; measure positions only after it settles.
+
+## Files and CSS (2026-11-16)
+- **App CSS beats the design system no matter the specificity.** `web/src/index.css` imports the DS stylesheet into
+  `@layer components`; everything in `index.css` itself is unlayered and wins. `all: unset` on a helper class
+  therefore undid the DS phone rule that hides table columns. Reset only the properties you mean (background,
+  border, padding, font, color), never `all`.
+- **A signed Wings URL works 5 times** (`api.max_jwt_uses`). Resumable uploads make one request per 8 MiB chunk,
+  so `@h0/core/upload` fetches a fresh `files/upload` URL every 4 requests and on a 401/403. Downloads need one URL
+  per click.
+- **TanStack `<Link>` marks itself active by prefix.** `/servers/x` is "active" on `/servers/x/files` unless the link
+  has `activeOptions={{ exact: true }}`; the NavBar uses exact matching.
+- **Deleting files goes to Calagopus' trash** (`files/delete` with `permanent: false`) unless the panel or server
+  turned the trash off; then the response's `entries` is empty and the files are gone. Say which in the toast.
+

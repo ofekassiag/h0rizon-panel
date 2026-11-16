@@ -9,6 +9,8 @@ export interface Platform {
   /** Extra request headers for auth. Web: none (the HttpOnly session cookie). */
   auth(): { header?: string };
   saveFile(name: string, data: Blob): Promise<void>;
+  /** Starts a download from a signed URL (a Wings download link); the server names the file. */
+  download(url: string): void;
   /** Opens an app route (for example `/popout/<id>`) as its own window; returns false when it was blocked. */
   openWindow(path: string, name: string, features?: string): boolean;
   /** Opens an external http(s) link without giving it access to this window. */
@@ -41,6 +43,16 @@ const web: Platform = {
     a.remove();
     // let the download start before the URL goes away
     setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  },
+  download(url) {
+    if (!isHttp(url)) return;
+    const a = document.createElement('a');
+    a.href = url;
+    a.rel = 'noopener';
+    a.download = '';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
   },
   openWindow(path, name, features) {
     if (!path.startsWith('/') || path.startsWith('//')) return false; // app routes only

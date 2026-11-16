@@ -55,9 +55,26 @@ The full target list, mapped to the design system, is the parity inventory in
   EULA and Java prompts (`files.create`, `startup.docker-image`, honouring `allow_overwriting_custom_docker_image`);
   usage card with four ranges and Network/Disk strips (shared hover); tiles highlight a measure; pop-out console at
   `/popout/:id`. Game files go through the game root (`.h0/active`).
-- **Hand-off**: server pages not built yet (Files, Schedules, Settings and the More items: Backups, Startup,
+- **Files (M3, built 2026-11-16, not deployed yet)** (`web/src/features/files/`, `/servers/:id/files?path=&tab=`):
+  the FileManager preview. Header (server, space used, SFTP state), tabs Browse · Backups (count; opens the classic
+  Backups page for now) · Trash (count). Browse: path strip (from "Game files" on instance servers) with copy path,
+  filter, refresh; table with folders first, natural name sort by Name/Size/Modified, type badges, "By" from the
+  activity log, ⋯ menu (Open/Edit, Download, Rename, Move, Archive or Unpack here, Copy path, Delete); checkbox
+  selection with the glass selection bar (Download as zip, Move, Archive, Delete, Esc clears); double-click or Enter
+  opens; drop zone and drag-and-drop upload. New folder / New file / Rename / Move dialogs check names
+  (`@h0/core/files` `nameError`, duplicates). Text files up to 4 MiB open in an edit dialog (Ctrl+S, "Save changes?"
+  on close). Delete confirms and moves to Calagopus' trash (`permanent: false`); the Trash tab restores, deletes
+  forever or empties (type "empty"). Side column: Storage (one bar split Worlds / Plugins / Logs / Other from
+  `files/directory-sizes`), Quick access, Recent changes (file events in words), SFTP (host, `username.uuidShort`,
+  copy buttons, Connect over SFTP dialog with an `sftp://` link). Uploads are resumable (`@h0/core/upload`: HEAD
+  offset, PATCH chunks of 8 MiB with `Upload-Offset`/`Upload-Length`/`Upload-Complete`, 409 resync, expired-URL
+  refresh, retries with backoff), three files at a time, with a progress card and Cancel. Every button checks the
+  route's permission (`files.read`, `files.read-content`, `files.create`, `files.update`, `files.delete`,
+  `files.archive`, `files.sftp`, `backups.read`, `activity.read`). Phone: no Advanced switch, icon New buttons,
+  Name and ⋯ only, selection bar above the bottom bar with icons only.
+- **Hand-off**: server pages not built yet (Schedules, Settings and the More items: Backups, Startup,
   Databases, Network, Users, Activity) open on the classic panel.
-- Checks (2026-11-16): core 174, ds 6, web 30 tests (MSW-pinned API calls); `tools/visual/app.mjs` (sign-in, two-step, Home, palette,
+- Checks (2026-11-16): core 201, ds 6, web 37 tests (MSW-pinned API calls); `tools/visual/app.mjs` (sign-in, two-step, Home, palette,
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
 

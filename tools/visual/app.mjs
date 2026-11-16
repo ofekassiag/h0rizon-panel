@@ -64,15 +64,16 @@ const LOG = [`[${at(121)} INFO]: Environment[sessionHost=https://sessionserver.m
   `[${at(25)} INFO]: Alex_02 joined the game`, `[${at(24)} INFO]: <Alex_02> hi!`, `[${at(3)} INFO]: Notch joined the game`];
 const files = (req) => {
   const dir = new URL(req.url()).searchParams.get('directory');
-  const e = (name, directory = false) => ({ name, directory, mode: '', mode_bits: '', size: 1, size_physical: 1, editable: !directory, inner_editable: false, file: !directory, symlink: false, mime: '', created: '', modified: '' });
+  const e = (name, directory = false, size = 24_100, ago = 180_000) => ({ name, directory, mode: '', mode_bits: '', size: directory ? 0 : size, size_physical: size, editable: !directory, inner_editable: false, file: !directory, symlink: false, mime: '', created: '', modified: new Date(Date.now() - ago).toISOString() });
   const data = dir === '/' ? ['plugins', 'world', 'world_nether', 'world_the_end', 'logs'].map((n) => e(n, true)).concat([e('server.properties'), e('ops.json')])
     : dir === '/plugins' ? Array.from({ length: 14 }, (_, k) => e(`Plugin${k}.jar`))
+    : dir === '/plugins/Essentials' ? [e('backups', true, 0, 172_800_000), e('userdata', true, 0, 3_600_000), e('config.yml', false, 24_100, 180_000), e('worth.yml', false, 6_800, 259_200_000), e('kits.yml', false, 3_200, 432_000_000), e('items.csv', false, 412_000, 259_200_000), e('messages.properties', false, 18_000, 259_200_000), e('motd.txt', false, 400, 604_800_000)]
     : dir?.startsWith('/world') ? [e('level.dat'), e('region', true)] : [];
   return { is_filesystem_primary: true, is_filesystem_writable: true, is_filesystem_fast: true, uploads: [], entries: { total: data.length, per_page: 500, page: 1, data } };
 };
 const serverRoutes = [
   ...signedIn,
-  [/^\/api\/client\/servers\/10000000$/, { server: { ...servers[0], name: 'Survival', image: 'ghcr.io/pterodactyl/yolks:java_21', limits: { cpu: 400, memory: 4096, swap: 0, disk: 10240 } } }],
+  [/^\/api\/client\/servers\/10000000$/, { server: { ...servers[0], sftp_host: 'node1.example.com', sftp_port: 2022, name: 'Survival', image: 'ghcr.io/pterodactyl/yolks:java_21', limits: { cpu: 400, memory: 4096, swap: 0, disk: 10240 } } }],
   [/^\/api\/client\/servers\/10000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/1/ws' }],
   [/^\/api\/client\/servers\/20000000$/, { server: { ...servers[1], image: 'ghcr.io/pterodactyl/yolks:java_17', egg: { name: 'Paper', docker_images: { 'Java 17': 'ghcr.io/pterodactyl/yolks:java_17', 'Java 21': 'ghcr.io/pterodactyl/yolks:java_21' } } } }],
   [/^\/api\/client\/servers\/20000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/2/ws' }],
@@ -88,11 +89,19 @@ const serverRoutes = [
   [/\/h0rizon\/minecraft\/players\/history$/, playersHistory],
   [/\/h0rizon\/minecraft\/status$/, { reachable: true, version: 'Paper 1.21.4', players_online: 3, players_max: 20, sample: [{ name: 'Steve', id: 'a' }, { name: 'Alex_02', id: 'b' }, { name: 'Notch', id: 'c' }] }],
   [/^\/api\/client\/servers\/10000000\/files\/list$/, files],
+  [/^\/api\/client\/servers\/10000000\/files\/directory-sizes$/, { directory_sizes: { name: '/', size: 2.9 * 1024 ** 3, size_physical: 0, files_size: 0.1 * 1024 ** 3, inaccessible_size: 0, other_size: 0, other_count: 0, truncated: false,
+    children: [{ name: 'world', size: 1.2 * 1024 ** 3 }, { name: 'world_nether', size: 0.7 * 1024 ** 3 }, { name: 'plugins', size: 412 * 1024 ** 2 }, { name: 'logs', size: 380 * 1024 ** 2 }, { name: 'cache', size: 110 * 1024 ** 2 }] } }],
+  [/^\/api\/client\/servers\/10000000\/files\/trash$/, { entries: { total: 3, per_page: 100, page: 1, data: [
+    { uuid: 't1', name: 'old-spawn', path: '/world/old-spawn', directory: true, file: false, size: 52_000_000, deleted: new Date(Date.now() - 86_400_000).toISOString() },
+    { uuid: 't2', name: 'latest.log', path: '/logs/latest.log', directory: false, file: true, size: 1_200_000, deleted: new Date(Date.now() - 7_200_000).toISOString() },
+    { uuid: 't3', name: 'shops.yml', path: '/plugins/Shops/shops.yml', directory: false, file: true, size: 8_000, deleted: new Date(Date.now() - 600_000).toISOString() }] } }],
+  [/\/announcements$/, { announcements: [] }],
   [/^\/api\/client\/servers\/10000000\/files\/contents$/, [{ name: 'Steve', uuid: 'a', level: 4 }]],
   [/^\/api\/client\/servers\/10000000\/startup\/variables$/, { variables: [{ env_variable: 'SERVER_JARFILE', value: 'paper-1.21.4-232.jar' }] }],
   [/^\/api\/client\/servers\/10000000\/activity$/, { activities: { total: 3, per_page: 3, page: 1, data: [
     { event: 'server:power.start', user: { username: 'steve' }, created: new Date(Date.now() - 7_200_000).toISOString(), properties: {} },
-    { event: 'server:file.write', user: { username: 'steve' }, created: new Date(Date.now() - 9_000_000).toISOString(), properties: {} },
+    { event: 'server:file.write', user: { username: 'steve' }, created: new Date(Date.now() - 9_000_000).toISOString(), data: { file: '/plugins/Essentials/config.yml' } },
+    { event: 'server:file.trash', user: { username: 'alex' }, created: new Date(Date.now() - 90_000_000).toISOString(), data: { directory: '/world', files: ['old-spawn'] } },
     { event: 'server:backup.complete', user: null, created: new Date(Date.now() - 30_000_000).toISOString(), properties: {} }] } }],
 ];
 // Server 2 stopped on the EULA (with a Starting → Stopped marker); server 3 is installing (setup / lock checks).
@@ -170,6 +179,11 @@ for (const theme of THEMES) {
     });
     await check('home', serverRoutes, '/', theme, size, (p) => p.getByText('Your servers').waitFor());
     await check('server', serverRoutes, '/servers/10000000', theme, size, (p) => p.getByText('Usage and players').waitFor());
+    await check('files', serverRoutes, '/servers/10000000/files?path=%2Fplugins%2FEssentials', theme, size, async (p) => {
+      await p.getByRole('checkbox', { name: 'Select config.yml' }).click();
+      await p.getByRole('checkbox', { name: 'Select worth.yml' }).click();
+      await p.getByRole('toolbar', { name: '2 selected' }).waitFor();
+    });
   }
 }
 // public pages (signed out; Status also signed in, with your nodes) and the sliding Sign in → Create account switch
@@ -257,6 +271,7 @@ for (const theme of THEMES)
   await check('captcha', captchaOut, '/login', theme, SIZES[0], async (p) => {
     await p.getByText('Verifying…').waitFor();
   });
+await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)
 for (const theme of ['dark', 'light']) {
   await check('palette', signedIn, '/', theme, SIZES[0], async (p) => {

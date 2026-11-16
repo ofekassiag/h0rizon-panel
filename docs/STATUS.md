@@ -7,7 +7,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 ## Right now
 - **The new H0rizon app is live on https://panel.ofekassiag.com** (2026-11-15, milestone M1, your approval): sign-in
   (passkey, password, two-step check, create account, forgot password, Turnstile), and Home (your servers with live
-  CPU, memory and disk, Start and Stop). Pages it doesn't have yet (server Files, Schedules, Settings and the
+  CPU, memory and disk, Start and Stop). Pages it doesn't have yet live (server Files, Schedules, Settings and the
   other server pages, account settings, activity, admin) open on **old.ofekassiag.com**, the classic panel, which keeps working as before.
 - Not tried with a real account yet: sign in once and check Home shows your servers. Halevi was not touched.
 - The retired v1 code is in `/home/ubuntu/h0rizon-v1/` (read-only).
@@ -20,7 +20,10 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   Checked with mock data in a real browser; not yet against a real server (Halevi stays read-only). Everything still missing from a screen is listed in
   [DESIGN_GAPS.md](DESIGN_GAPS.md).
 - Extension **v0.9** stays installed and unchanged.
-- **Next: M3 Files** (FileManager, FileManagerAdvanced, uploads, editor, viewers, trash, backups tab; REBUILD_PLAN §5). Not started; Files still opens on the classic panel.
+- **M3 Files in progress** (2026-11-16): the Files page is built (browse, upload with resume, edit, rename, move,
+  archive, delete to trash, Trash tab, SFTP details) and checked with mock data in a real browser. Admin
+  announcements and your branding (logo, banner) now show in the app too. **Not deployed yet**: the live site still
+  sends Files to the classic panel. Still to do in M3: the Advanced (editor) view and the Backups tab.
 
 ## Waiting on you
 | # | What | Why it matters | Where |

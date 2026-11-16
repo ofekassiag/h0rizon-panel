@@ -51,7 +51,7 @@ function serverLinks(id: string): { links: NavLink[]; more: NavLink[] } {
   return {
     links: [
       { to: `/servers/${id}`, label: 'Overview', icon: 'gauge' },
-      { to: classicServerUrl(id, 'files'), label: 'Files', icon: 'folder', external: true },
+      { to: `/servers/${id}/files`, label: 'Files', icon: 'folder' },
       { to: classicServerUrl(id, 'schedules'), label: 'Schedules', icon: 'calendar', external: true },
       { to: classicServerUrl(id, 'settings'), label: 'Settings', icon: 'gear', external: true },
     ],
@@ -228,7 +228,12 @@ function NavBar({
               <span className="lb">{l.label}</span>
             </a>
           ) : (
-            <Link key={l.label} to={l.to} aria-current={loc.pathname === l.to ? 'page' : undefined}>
+            <Link
+              key={l.label}
+              to={l.to}
+              activeOptions={{ exact: true }}
+              aria-current={loc.pathname === l.to ? 'page' : undefined}
+            >
               <Icon name={l.icon} size={16} />
               <span className="lb">{l.label}</span>
             </Link>
