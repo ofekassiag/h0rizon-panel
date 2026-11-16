@@ -279,6 +279,43 @@ await check('pkcentre', signedOut, '/login', 'dark', SIZES[0], async (p) => {
   if (off > 1) throw new Error(`passkey key is ${off}px off centre`);
 });
 // M2: console, pop-out, lock and setup, EULA prompt, history (dark; console also on phone)
+
+// Instances: survival-smp on the H0rizon egg with three instances (overrides come first; the rest falls through)
+const instMeta = {
+  survival: { name: 'Survival', software: 'paper', version: '1.21.4', build: '232', java: 21, installed: '2026-10-12T09:00:00Z', activated: '2026-10-12T09:00:00Z', created: '2026-10-12T08:50:00Z' },
+  skyblock: { name: 'Skyblock 1.21', software: 'purpur', version: '1.21.4', java: 21, installed: '2026-11-13T10:00:00Z', activated: '2026-11-14T10:00:00Z', created: '2026-11-13T09:55:00Z', origin: 'copied from Survival' },
+  'modded-test': { name: 'Modded test', software: 'fabric', version: '1.20.1', java: 17, installed: '2026-10-24T10:00:00Z', created: '2026-10-24T09:50:00Z' },
+  snapshot: { name: 'Snapshot 25w46a', software: 'vanilla', version: '25w46a', java: 21, created: '2026-11-15T09:50:00Z' },
+};
+const instEntry = (name, directory = false) => ({ name, directory, file: !directory, mode: '', mode_bits: '', size: 1000, size_physical: 1000, editable: !directory, inner_editable: false, symlink: false, mime: '', created: '', modified: '' });
+const instList = (dirs, extra = []) => ({ is_filesystem_primary: true, is_filesystem_writable: true, is_filesystem_fast: true, uploads: [], entries: { total: 0, per_page: 500, page: 1, data: [...dirs.map((d) => instEntry(d, true)), ...extra.map((f) => instEntry(f))] } });
+const instRoutes = [
+  [/^\/api\/client\/servers\/10000000$/, { server: { ...servers[0], startup: 'sh .h0/boot.sh', image: 'ghcr.io/ptero-eggs/yolks:java_21', egg: { name: 'H0rizon Minecraft', docker_images: { 'Java 17': 'ghcr.io/ptero-eggs/yolks:java_17', 'Java 21': 'ghcr.io/ptero-eggs/yolks:java_21' } }, limits: { cpu: 400, memory: 4096, swap: 0, disk: 10240 }, sftp_host: 'node1.example.com', sftp_port: 2022, name: 'survival-smp' } }],
+  [/^\/api\/client\/servers\/10000000\/files\/list$/, (req) => {
+    const d = new URL(req.url()).searchParams.get('directory');
+    if (d === '/instances') return instList(Object.keys(instMeta));
+    if (d === '/instances/survival') return instList(['world', 'world_nether', 'world_the_end', 'plugins'], ['server.properties', 'ops.json', 'whitelist.json']);
+    if (d === '/instances/survival/plugins') return instList([], Array.from({ length: 14 }, (_, i) => `plugin-${i}.jar`));
+    if (d === '/instances/skyblock') return instList(['world', 'plugins'], ['server.properties']);
+    if (d === '/instances/skyblock/plugins') return instList([], Array.from({ length: 9 }, (_, i) => `p-${i}.jar`));
+    if (d === '/instances/modded-test') return instList(['world', 'mods'], ['server.properties']);
+    if (d === '/instances/modded-test/mods') return instList([], Array.from({ length: 112 }, (_, i) => `m-${i}.jar`));
+    if (d === '/instances/snapshot') return instList(['.h0']);
+    return files(req);
+  }],
+  [/^\/api\/client\/servers\/10000000\/files\/contents$/, (req) => {
+    const f = new URL(req.url()).searchParams.get('file') ?? '';
+    if (f === '/.h0/active') return { raw: 'survival\n' };
+    if (f === '/.h0/install') return { raw: 'snapshot\n' };
+    const m = /^\/instances\/([a-z0-9-]+)\/\.h0\/instance\.json$/.exec(f);
+    if (m && instMeta[m[1]]) return { raw: JSON.stringify(instMeta[m[1]]) };
+    return { status: 404, body: { errors: ['not found'] } };
+  }],
+  [/^\/api\/client\/servers\/10000000\/files\/directory-sizes$/, (req) => new URL(req.url()).searchParams.get('directory') === '/instances'
+    ? { directory_sizes: { name: '/instances', size: 5.1 * 1024 ** 3, children: [{ name: 'survival', size: 2.9 * 1024 ** 3 }, { name: 'modded-test', size: 1.8 * 1024 ** 3 }, { name: 'skyblock', size: 412 * 1024 ** 2 }, { name: 'snapshot', size: 96 * 1024 ** 2 }] } }
+    : { directory_sizes: { name: '/', size: 5.1 * 1024 ** 3, children: [] } }],
+  ...serverRoutes,
+];
 const setupRoute = (body) => [/\/h0rizon\/servers\/30000000\/setup$/, body];
 for (const size of SIZES) {
   await check('console', serverRoutes, '/servers/10000000', 'dark', size, async (p) => {
@@ -373,6 +410,19 @@ await check('settings-dirty', serverRoutes, '/servers/10000000/settings', 'dark'
   await p.getByText('s12_coreprotect').waitFor();
   await p.getByRole('radio', { name: '17' }).click();
   await p.getByText(/Unsaved changes/).waitFor();
+});
+for (const theme of ['dark', 'light'])
+  for (const size of SIZES)
+    await check('instances', instRoutes, '/servers/10000000/instances', theme, size, (p) => p.getByText('Modded test').first().waitFor());
+await check('instwizard', instRoutes, '/servers/10000000/instances', 'dark', SIZES[0], async (p) => {
+  await p.getByText('Modded test').first().waitFor();
+  await p.getByRole('button', { name: 'New instance' }).first().click();
+  await p.getByRole('dialog', { name: 'New instance' }).waitFor();
+});
+await check('instswitch', instRoutes, '/servers/10000000/instances', 'dark', SIZES[0], async (p) => {
+  await p.getByText('Modded test').first().waitFor();
+  await p.getByRole('button', { name: 'Switch to' }).first().click();
+  await p.getByRole('dialog').waitFor();
 });
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)

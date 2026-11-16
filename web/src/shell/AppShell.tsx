@@ -51,12 +51,17 @@ const HOME_LINKS: NavLink[] = [
  * page and arrive in M4 (docs/DESIGN_GAPS.md). Backups and Startup sit in More until Files (M3) and Settings (M5)
  * hold them as tabs, as the design does.
  */
-function serverLinks(id: string, players?: number): { links: NavLink[]; more: NavLink[] } {
+function serverLinks(
+  id: string,
+  players?: number,
+  instances?: number,
+): { links: NavLink[]; more: NavLink[] } {
   return {
     links: [
       { to: `/servers/${id}`, label: 'Overview', icon: 'gauge' },
       { to: `/servers/${id}/files`, label: 'Files', icon: 'folder' },
       { to: `/servers/${id}/players`, label: 'Players', icon: 'users', count: players },
+      { to: `/servers/${id}/instances`, label: 'Instances', icon: 'box', count: instances },
       { to: classicServerUrl(id, 'schedules'), label: 'Schedules', icon: 'calendar', external: true },
       { to: `/servers/${id}/settings`, label: 'Settings', icon: 'gear' },
     ],
@@ -458,6 +463,12 @@ export function AppShell() {
   const sid = /^\/servers\/([^/]+)/.exec(loc.pathname)?.[1];
   // players online for the NavBar count: read from the cache the server pages fill (never fetched here)
   const mc = useQuery(mcStatusQuery(sid ?? '', false));
+  // the Instances page's list, from the cache only (counted once it has been opened)
+  const inst = useQuery<{ items: unknown[] } | null>({
+    queryKey: ['server', sid ?? '', 'instances'],
+    queryFn: () => null,
+    enabled: false,
+  });
   const u = account.data;
   if (!u) return null;
   const name = u.username;
@@ -471,6 +482,7 @@ export function AppShell() {
           {...serverLinks(
             current.uuid_short,
             mc.data?.reachable ? (mc.data.players_online ?? undefined) : undefined,
+            inst.data?.items.length || undefined,
           )}
           place={current.name}
           tile={

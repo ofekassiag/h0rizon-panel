@@ -26,6 +26,7 @@ const Popout = lazyRouteComponent(() => import('@/shell/AppShell'), 'SignedInBar
 const FilesPage = lazyRouteComponent(() => import('@/features/files/FilesPage'), 'FilesPage');
 const PlayersPage = lazyRouteComponent(() => import('@/features/players/PlayersPage'), 'PlayersPage');
 const WorldsPage = lazyRouteComponent(() => import('@/features/worlds/WorldsPage'), 'WorldsPage');
+const InstancesPage = lazyRouteComponent(() => import('@/features/instances/InstancesPage'), 'InstancesPage');
 const SettingsPage = lazyRouteComponent(() => import('@/features/settings/SettingsPage'), 'SettingsPage');
 const ServerHandoff = lazyRouteComponent(() => import('@/pages/ServerHandoff'), 'ServerHandoff');
 const StatusPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'StatusPage');
@@ -93,6 +94,11 @@ const serverFiles = createRoute({
 });
 const serverPlayers = createRoute({ getParentRoute: () => server, path: '/players', component: PlayersPage });
 const serverWorlds = createRoute({ getParentRoute: () => server, path: '/worlds', component: WorldsPage });
+const serverInstances = createRoute({
+  getParentRoute: () => server,
+  path: '/instances',
+  component: InstancesPage,
+});
 const serverSettings = createRoute({
   getParentRoute: () => server,
   path: '/settings',
@@ -116,7 +122,15 @@ export const routeTree = root.addChildren([
   privacy,
   app.addChildren([
     home,
-    server.addChildren([serverIndex, serverFiles, serverPlayers, serverWorlds, serverSettings, serverAny]),
+    server.addChildren([
+      serverIndex,
+      serverFiles,
+      serverPlayers,
+      serverWorlds,
+      serverInstances,
+      serverSettings,
+      serverAny,
+    ]),
   ]),
   bare.addChildren([popout]),
 ]);

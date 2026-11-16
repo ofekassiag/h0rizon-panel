@@ -121,6 +121,20 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | Firewall rule notes ("Bot attack 9 Nov") | blocked | Firewall rules have no note field. |
 | Content order Databases → Mounts → Network | fixed | The preview's index lists Network before Mounts but its cards are the other way; the app follows the index. |
 
+## Instances and InstanceWizard (M4, 2026-11-16)
+
+| What the preview shows | Status | Why / what it needs |
+|---|---|---|
+| Import (header), "Or start from: A preset / Import" | later (Marketplace v2) | No preset install flow yet; shown disabled with the reason. A zip can be uploaded in Files and unpacked into `instances/`. |
+| Export as preset | later (Marketplace v2, PresetPublishWizard) | Disabled with the reason. |
+| "Needs 6 GiB, plan has 4" | partial | Calagopus has no per-instance memory need. The card says why it can't run when it isn't installed, is queued, or needs a Java image the egg doesn't offer. |
+| "Players get a 30 s warning" | changed | Switching stops the server right away (no countdown command); step 1 says players are disconnected. |
+| Switch history "Steve switched…", Activity link | partial | Built from instance.json times (`activated`, `created`, `origin`), so no names; the link goes to the Overview. The Activity page comes in M5. |
+| Folia, Spigot, NeoForge, Forge, Quilt, Velocity, BungeeCord, Waterfall | blocked | The egg's installer sets up Paper, Purpur, Fabric and Vanilla only; the others are greyed with "Not on this server's installer yet". Proxy's Connect servers panel needs a proxy install. |
+| Version dates, Long support chip, build picker | partial | No version API in the app yet: a fixed release list with the Java each needs, any typed version or snapshot id, and "Latest stable" (the installer picks the build). |
+| Modpack start, Vanilla "start with a copy of the world" | later | Modpacks come with Marketplace v2; Copy from → Worlds covers the copy. |
+| "Keep Survival running" | changed | Installing needs a reinstall, which stops the server for a minute or two; the active instance starts again afterwards and the text says so. |
+
 ## SetupProgress
 
 | What the preview shows | Status | Why / what it needs |

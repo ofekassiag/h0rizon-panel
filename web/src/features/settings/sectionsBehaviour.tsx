@@ -7,6 +7,8 @@
 // application/src/server/mod.rs]); a client can't change it, so the row only says what the node does.
 import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
+import { ACTIVE_FILE, QUEUE_FILE, SLUG_RE } from '@h0/core/instances';
+import { trimLine } from '@h0/core/minecraft/gameRoot';
 import { can } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
 import { PRESETS } from '@h0/core/presets';
@@ -30,6 +32,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useAccount } from '@/api/queries';
 import { classicAdminServerUrl, classicServerUrl } from '@/app/handoff';
+import { readText, writeText } from '@/features/server/queries';
 import { Row, Section, Unit, usePending, useRefreshServer } from './kit';
 import { fail } from './sectionsResources';
 
@@ -615,6 +618,13 @@ export function Danger({ s, multi }: { s: ApiServer; multi: boolean }) {
         onConfirm={async () => {
           setOpen(false);
           try {
+            if (multi) {
+              // the egg's installer only installs a queued instance: queue the active one (HOW_IT_WORKS §7)
+              const slug = trimLine(await readText(id, ACTIVE_FILE));
+              if (!slug || !SLUG_RE.test(slug))
+                throw new Error('No active instance to reinstall. Pick one in Instances.');
+              await writeText(id, QUEUE_FILE, `${slug}\n`);
+            }
             await unwrap(
               api.POST('/api/client/servers/{server}/settings/install', {
                 params: P(id),

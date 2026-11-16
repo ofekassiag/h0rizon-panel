@@ -100,6 +100,7 @@ function setup(o: Record<string, unknown> = {}) {
     }),
     http.get('*/api/client/servers/:id/files/contents', ({ request }) => {
       const f = new URL(request.url).searchParams.get('file');
+      if (f === '/.h0/active') return HttpResponse.text('survival\n');
       if (f === '/server.properties')
         return HttpResponse.text(
           '#Minecraft\nmotd=§aHello\ndifficulty=normal\nmax-players=20\npvp=true\nwhite-list=false\n',
@@ -255,10 +256,15 @@ describe('Server settings', { timeout: 20_000 }, () => {
     const dlg = await screen.findByRole('dialog');
     expect(within(dlg).queryByRole('checkbox', { name: /Wipe/ })).not.toBeInTheDocument();
     await userEvent.click(within(dlg).getByRole('button', { name: 'Reinstall' }));
-    await waitFor(() =>
-      expect(calls.find((c) => c.path.endsWith('/settings/install'))?.body).toMatchObject({
-        truncate_directory: false,
-      }),
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/settings/install'))?.body).toMatchObject({
+          truncate_directory: false,
+        }),
+      T,
     );
+    const q = calls.find((c) => c.path.includes('/files/write'));
+    expect(decodeURIComponent(q?.path ?? '')).toContain('file=/.h0/install');
+    expect(q?.body).toBe('survival\n');
   });
 });

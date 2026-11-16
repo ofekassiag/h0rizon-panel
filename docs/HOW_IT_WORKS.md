@@ -309,7 +309,8 @@ by their startup command `sh .h0/boot.sh`. No server uses it yet: the owner impo
 ├─ active -> instances/<slug>    convenience link, refreshed at each start
 └─ instances/
    └─ <slug>/
-      ├─ .h0/instance.json   {name, software, version, created}  + {build, java, installed} from the installer
+      ├─ .h0/instance.json   {name, software, version, created, origin?} + {build, java, installed} from the installer
+      │                      + activated (set by the panel on each switch)
       ├─ .h0/start.sh        written by the installer: checks Java, then runs the server jar
       ├─ server.jar, server.properties, world/, plugins/ or mods/, …
 ```

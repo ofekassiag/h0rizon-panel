@@ -12,7 +12,7 @@ export function Icon({
   label,
 }: {
   name: IconName;
-  size?: 12 | 13 | 14 | 16 | 18 | 20 | 24 | 26;
+  size?: 12 | 13 | 14 | 16 | 18 | 20 | 24 | 26 | 30;
   label?: string;
 }) {
   return (

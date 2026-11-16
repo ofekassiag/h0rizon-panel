@@ -4,6 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Instances page and New instance wizard (M4)**: the Instances, InstanceWizard and Switch instance designs on core
+  file/power/install routes (see FEATURES). `@h0/core/instances` ported from v1 with tests (plus `javaFor`,
+  `patchMeta`, `activated`/`origin` in instance.json). Settings › Reinstall queues the active instance on instance
+  servers. Visual checks `instances` (dark/light × desktop/phone), `instwizard`, `instswitch` axe clean; page tests
+  for switch (backup first, order), create (rule 7, copy before queue) and non-instance servers. Not deployed yet.
 - **Deployed** release 20261116-125520 with `deploy/deploy-frontend.sh`: M3 Files (Basic, Advanced, Trash, Backups,
   uploads), announcements and branding, Players, Worlds and Settings go live. Smoke test: /, a server's settings,
   /status, /terms, /privacy 200; old.ofekassiag.com 200; `live.mjs` login axe clean (desktop, phone).

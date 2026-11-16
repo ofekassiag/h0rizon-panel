@@ -954,3 +954,25 @@ main:focus {
 [data-theme="light"] .sst-cmd .v {
   color: color-mix(in srgb, var(--accent) 80%, #000);
 }
+
+/* InstanceWizard: group captions look like the preview's `.fl > label` (they caption groups, not one control) */
+.fl > .h0-lbl {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.rdlg-body.h0-p0 {
+  padding: 0;
+}
+.rdlg-ft-start:has(.keys) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* InstanceWizard: the preview's version list shows about four rows and scrolls */
+.nw .sws-vp .swp-v {
+  max-height: 172px;
+}
+.nw .sws-vp .swp-v > button {
+  flex: none;
+}

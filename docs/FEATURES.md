@@ -110,6 +110,17 @@ The full target list, mapped to the design system, is the parity inventory in
   `level-name`, restarts when running). New world (name, type, seed → `level-name`, `level-type`, `level-seed`).
   Upload world (zip, resumable, unpacked into the game root). Game rules: four common ones with friendly names and
   "All N" (search), changed with `/gamerule` while the server runs.
+- **Instances (M4, 2026-11-16)** (`web/src/features/instances/`, `/servers/:id/instances`, NavBar Instances with
+  the count): the Instances preview for servers on the H0rizon egg (others get an explanation). Active instance card
+  (software, build, Java, folder, worlds, plugins or mods, size, players now, active since, Files), other instances
+  as cards with Switch to (disabled with the reason), storage split per instance, switch history from instance.json.
+  Switch dialog (ServerDialogs): stops, starts, address, Back up first (an instance-only backup) → stop, backup,
+  write `.h0/active`, Java image when needed, start. Menu: Rename, Duplicate (foreground `files/copy`), Back up this
+  instance, Reinstall software, Delete (to the trash, type the name). New instance wizard (InstanceWizard): type
+  rail, software tiles (unsupported ones greyed), versions with find and Releases/Snapshots, what runs here; name and
+  folder, Copy from the active instance (worlds, plugins or mods when the kind matches, player lists,
+  server.properties), keep or switch; review with the install queue. Create = stop, write instance.json, copy,
+  queue, non-truncating reinstall (rule 7). Settings › Reinstall on an instance server now queues the active one.
 - **Server settings (M4/M5, 2026-11-16)** (`web/src/features/settings/`, `/servers/:id/settings`, NavBar Settings):
   the ServerSettings preview. One page of cards with a sticky section index (scroll spy) and one save bar for
   every unsaved field ("Unsaved changes · …", Discard, Save; warns before leaving). Fields wait for Save; list actions
