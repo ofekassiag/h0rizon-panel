@@ -533,6 +533,54 @@ await check('permmatrix', permRoutes, '/servers/10000000/settings', 'dark', SIZE
   await d.getByRole('button', { name: 'Expand all' }).click();
   await d.getByText('files.delete').waitFor();
 });
+// Admin area (/manage): overview, servers, a server, users
+const loc1 = { uuid: 'l1', name: 'Frankfurt', backup_configuration: null, created: '2026-01-01T00:00:00Z' };
+const aNode = (n, name, extra = {}) => ({ uuid: `n${n}`, name, location: { ...loc1, name: n === 3 ? 'Helsinki' : 'Frankfurt' }, backup_configuration: n === 3 ? null : { uuid: 'b', name: 'Daily S3' }, deployment_enabled: true, maintenance_enabled: false, url: `https://node${n}.example.com`, sftp_port: 2022, memory: 65536, disk: 1048576, created: '2026-01-01T00:00:00Z', ...extra });
+const aOwner = (u) => ({ uuid: `u-${u}`, username: u, email: `${u}@example.com`, admin: u === 'steve', totp_enabled: u === 'steve', role: null, created: '2026-01-02T00:00:00Z' });
+const aSrv = (i, name, node, owner, egg, extra = {}) => ({ uuid: `${i}a000000-0000-0000-0000-00000000000${i}`, uuid_short: `${i}a000000`, name, node: aNode(node, `node${node}`), owner: aOwner(owner), egg: { uuid: 'e', name: egg }, nest: { uuid: 'ns', name: 'Minecraft' }, allocation: { ip: `10.0.${node}.4`, ip_alias: null, port: 25565 + i }, status: null, is_suspended: false, is_transferring: false, limits: { cpu: 200, memory: 6144, swap: 0, disk: 40960, memory_overhead: 0 }, feature_limits: { allocations: 2, databases: 2, backups: 5, schedules: 10 }, startup: 'java -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}', image: 'ghcr.io/pterodactyl/yolks:java_21', created: '2026-03-03T00:00:00Z', external_id: null, backup_configuration: null, timezone: null, ...extra });
+const aServers = [
+  aSrv(1, 'survival-smp', 1, 'steve', 'H0rizon multi-instance'),
+  aSrv(2, 'skyblock', 1, 'alex', 'Purpur'),
+  aSrv(3, 'lobby-2', 2, 'steve', 'Paper', { status: 'install_failed' }),
+  aSrv(4, 'griefer-mc', 2, 'xx_pvp', 'Vanilla', { is_suspended: true }),
+  aSrv(5, 'modded-fabric', 3, 'alex', 'Fabric', { is_transferring: true }),
+  aSrv(6, 'creative', 1, 'mia', 'Paper'),
+];
+const admRes = (state, mem) => ({ state, memory_bytes: mem, memory_limit_bytes: 6442450944, disk_bytes: 18e9, cpu_absolute: 34, cpu_limit_absolute: 200, uptime: 187_000_000, network: { rx_bytes: 4e9, tx_bytes: 9e9 } });
+const nstats = (mu, du) => ({ stats: { cpu: { used: 34, threads: 8, model: 'x' }, memory: { used: mu, used_process: 0, total: 68719476736 }, disk: { used: du, total: 1099511627776, read: 0, reading_rate: 0, written: 0, writing_rate: 0 }, network: {} } });
+const adminRoutes = [
+  [/^\/api\/client\/account$/, { user: { ...user, admin: true, role: null } }],
+  [/^\/api\/admin\/stats\/general$/, { stats: { users: 248, servers: 6, locations: 2, nodes: 3, nest_eggs: 34, database_hosts: 1, backup_configurations: 2, roles: 3 } }],
+  [/^\/api\/admin\/stats\/backups$/, { all_time: { total: 900, successful: 880, failed: 20 }, today: { total: 30, successful: 29, failed: 1 }, week: { total: 210, successful: 206, failed: 4 }, month: { total: 418, successful: 412, failed: 6 } }],
+  [/^\/api\/admin\/servers$/, { servers: { total: aServers.length, per_page: 100, page: 1, data: aServers } }],
+  [/^\/api\/admin\/servers\/1a000000/, { server: aServers[0] }],
+  [/^\/api\/admin\/nodes$/, { nodes: { total: 3, per_page: 100, page: 1, data: [aNode(1, 'node1'), aNode(2, 'node2'), aNode(3, 'node3')] } }],
+  [/^\/api\/admin\/nodes\/n1\/system\/stats$/, nstats(48e9, 520e9)],
+  [/^\/api\/admin\/nodes\/n2\/system\/stats$/, nstats(60e9, 400e9)],
+  [/^\/api\/admin\/nodes\/n3\/system\/stats$/, { status: 502, body: { errors: ['unreachable'] } }],
+  [/^\/api\/admin\/nodes\/n1\/servers\/resources$/, { resources: { [aServers[0].uuid]: admRes("running", 4.4e9), [aServers[1].uuid]: admRes("running", 3.1e9), [aServers[5].uuid]: admRes("offline", 0) } }],
+  [/^\/api\/admin\/nodes\/n2\/servers\/resources$/, { resources: {} }],
+  [/^\/api\/admin\/system\/overview$/, { version: '1.2.9' }],
+  [/^\/api\/admin\/system\/updates$/, { update_information: { panel_version: '1.2.9', latest_panel_version: '1.2.9', latest_wings_version: '1.11.3', latest_db_agent_version: '1', extensions: {} } }],
+  [/^\/api\/admin\/system\/updates\/nodes$/, { outdated_nodes: { total: 1, per_page: 100, page: 1, data: [{ node: aNode(3, 'node3'), current_version: '1.11.2', latest_version: '1.11.3', update_available: true, upgradable: true, source: 'x' }] }, failed_nodes: 0 }],
+  [/^\/api\/admin\/settings$/, { settings: { mail_mode: { type: 'smtp' }, captcha_provider: { type: 'none' }, app: {} } }],
+  [/^\/api\/admin\/nests$/, { nests: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'ns', name: 'Minecraft' }] } }],
+  [/^\/api\/admin\/nests\/ns\/eggs$/, { eggs: { total: 3, per_page: 100, page: 1, data: [{ uuid: 'e1', name: 'Paper' }, { uuid: 'e2', name: 'H0rizon multi-instance' }, { uuid: 'e3', name: 'Fabric' }] } }],
+  [/^\/api\/admin\/h0rizon\/market\/queue$/, { presets: [{}, {}, {}, {}, {}], reports: [{}, {}] }],
+  [/^\/api\/admin\/activity$/, { activities: { total: 3, per_page: 5, page: 1, data: [
+    { event: 'server:suspend', user: { uuid: 'u-steve', username: 'steve' }, is_api: false, ip: '10.0.0.4', data: { name: 'griefer-mc' }, created: new Date(Date.now() - 240_000).toISOString() },
+    { event: 'user:create', user: { uuid: 'u-alex', username: 'alex' }, is_api: false, impersonator: { username: 'steve' }, data: { username: 'noa' }, created: new Date(Date.now() - 3_600_000).toISOString() },
+    { event: 'egg-repository:sync', user: null, is_api: true, data: {}, created: new Date(Date.now() - 30_000_000).toISOString() }] } }],
+  [/^\/api\/admin\/users$/, { users: { total: 4, per_page: 100, page: 1, data: ['steve', 'alex', 'mia', 'xx_pvp'].map((u) => ({ ...aOwner(u), name_first: u === 'steve' ? 'Steve' : null, email_verified: true, suspended: u === 'xx_pvp', two_factor_methods: u === 'steve' ? ['totp'] : [], language: 'en', has_password: true })) } }],
+  [/^\/api\/client\/servers\/[^/]+\/resources\/history$/, { history: { points: [] } }],
+  ...serverRoutes,
+];
+for (const theme of ['dark', 'light'])
+  for (const size of SIZES)
+    await check('admin', adminRoutes, '/manage', theme, size, (p) => p.getByText('Node health').first().waitFor());
+await check('adminservers', adminRoutes, '/manage/servers', 'dark', SIZES[0], (p) => p.getByText('griefer-mc').first().waitFor());
+await check('adminserver', adminRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], (p) => p.getByText('Danger zone').first().waitFor());
+await check('adminusers', adminRoutes, '/manage/users', 'dark', SIZES[0], (p) => p.getByText('xx_pvp').first().waitFor());
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)
 for (const theme of ['dark', 'light']) {

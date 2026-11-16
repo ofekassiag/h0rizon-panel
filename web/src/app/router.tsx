@@ -37,6 +37,13 @@ const AccountActivity = lazyRouteComponent(
   () => import('@/features/activity/AccountActivity'),
   'AccountActivity',
 );
+const AdminOverview = lazyRouteComponent(() => import('@/features/admin/Overview'), 'AdminOverview');
+const AdminAlerts = lazyRouteComponent(() => import('@/features/admin/Alerts'), 'AlertsPage');
+const AdminActivity = lazyRouteComponent(() => import('@/features/admin/AdminActivity'), 'AdminActivity');
+const AdminServers = lazyRouteComponent(() => import('@/features/admin/ServerList'), 'ServerList');
+const AdminServer = lazyRouteComponent(() => import('@/features/admin/ServerDetail'), 'ServerDetail');
+const AdminUsers = lazyRouteComponent(() => import('@/features/admin/Users'), 'UserList');
+const AdminUser = lazyRouteComponent(() => import('@/features/admin/Users'), 'UserDetail');
 const SettingsPage = lazyRouteComponent(() => import('@/features/settings/SettingsPage'), 'SettingsPage');
 const ServerHandoff = lazyRouteComponent(() => import('@/pages/ServerHandoff'), 'ServerHandoff');
 const StatusPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'StatusPage');
@@ -96,6 +103,30 @@ const marketItem = createRoute({
 });
 const me = createRoute({ getParentRoute: () => app, path: '/me', component: AccountPage });
 const activity = createRoute({ getParentRoute: () => app, path: '/activity', component: AccountActivity });
+/** The admin area (`/manage`; `/admin` is the classic admin's, Caddy). AppShell swaps in the admin shell here. */
+const manage = createRoute({ getParentRoute: () => app, path: '/manage' });
+const manageIndex = createRoute({ getParentRoute: () => manage, path: '/', component: AdminOverview });
+const manageAlerts = createRoute({ getParentRoute: () => manage, path: '/alerts', component: AdminAlerts });
+const manageActivity = createRoute({
+  getParentRoute: () => manage,
+  path: '/activity',
+  component: AdminActivity,
+});
+const manageServers = createRoute({
+  getParentRoute: () => manage,
+  path: '/servers',
+  validateSearch: (s: Record<string, unknown>): { state?: string } => ({
+    state: typeof s.state === 'string' ? s.state : undefined,
+  }),
+  component: AdminServers,
+});
+const manageServer = createRoute({
+  getParentRoute: () => manage,
+  path: '/servers/$id',
+  component: AdminServer,
+});
+const manageUsers = createRoute({ getParentRoute: () => manage, path: '/users', component: AdminUsers });
+const manageUser = createRoute({ getParentRoute: () => manage, path: '/users/$id', component: AdminUser });
 const server = createRoute({ getParentRoute: () => app, path: '/servers/$id', component: ServerLayout });
 const serverIndex = createRoute({ getParentRoute: () => server, path: '/', component: ServerOverview });
 const serverFiles = createRoute({
@@ -153,6 +184,15 @@ export const routeTree = root.addChildren([
     home,
     me,
     activity,
+    manage.addChildren([
+      manageIndex,
+      manageAlerts,
+      manageActivity,
+      manageServers,
+      manageServer,
+      manageUsers,
+      manageUser,
+    ]),
     market,
     marketItem,
     server.addChildren([

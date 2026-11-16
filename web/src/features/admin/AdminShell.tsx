@@ -1,0 +1,60 @@
+// The admin area's shell (design system AdminOverview "Shell"): the panel toolbar on top, AdminSidebar as the one
+// navigation, the page beside it. Under 860px the sidebar hides and `.anav-sel` opens the same tree in a sheet.
+import { hasAdmin } from '@h0/core/permissions';
+import { EmptyState, Icon, RichDialog } from '@h0/ds';
+import { Outlet, useLocation } from '@tanstack/react-router';
+import { type ReactNode, useEffect, useState } from 'react';
+import { AdminSidebar } from './AdminSidebar';
+
+const NAMES: [RegExp, string][] = [
+  [/^\/manage\/?$/, 'Overview'],
+  [/^\/manage\/alerts/, 'Alerts'],
+  [/^\/manage\/activity/, 'Activity'],
+  [/^\/manage\/servers\/./, 'Servers › Server'],
+  [/^\/manage\/servers/, 'Servers › All servers'],
+  [/^\/manage\/users\/./, 'Users › User'],
+  [/^\/manage\/users/, 'Users › All users'],
+  [/^\/manage\/market/, 'Marketplace › Moderation'],
+  [/^\/manage\/settings/, 'Settings'],
+];
+
+export function AdminContent({ toolbar, extras }: { toolbar: ReactNode; extras?: ReactNode }) {
+  const loc = useLocation();
+  const [sheet, setSheet] = useState(false);
+  // the sheet closes once a page is picked
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs on navigation
+  useEffect(() => setSheet(false), [loc.pathname, loc.searchStr]);
+  const name = NAMES.find(([re]) => re.test(loc.pathname))?.[1] ?? 'Admin';
+  return (
+    <div className="dk dks h0-dk h0-adm">
+      {toolbar}
+      <AdminSidebar />
+      <main key={loc.pathname} id="main" className="dk-c h0-in-up" tabIndex={-1}>
+        <button
+          type="button"
+          className="strig anav-sel h0-anav"
+          aria-haspopup="dialog"
+          onClick={() => setSheet(true)}
+        >
+          <span>{name}</span>
+          <Icon name="chev" size={14} />
+        </button>
+        {hasAdmin() ? (
+          <Outlet />
+        ) : (
+          <div className="adm2">
+            <EmptyState icon="lock" title="This area is for admins">
+              Your account has no admin permissions. Ask the owner if you need some.
+            </EmptyState>
+          </div>
+        )}
+      </main>
+      <RichDialog open={sheet} onOpenChange={setSheet} title="Admin" size="sm" bodyClass="h0-p0">
+        <div className="h0-asheet">
+          <AdminSidebar />
+        </div>
+      </RichDialog>
+      {extras}
+    </div>
+  );
+}

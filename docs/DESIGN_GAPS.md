@@ -187,6 +187,7 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 |---|---|
 | Pop-out console (`/popout/:id`) | The Console card filling the window, with the CommandInput preview's `.cbk-h` header (status, "Console · name") and the power group. |
 | Server Activity (`/servers/:id/activity`) and account Activity (`/activity`) | The Table preview (`.dtx` toolbar with SearchPill and dashed facet buttons, `.acard.atb` rows, `.pgft` footer), with an Export CSV outline button in the toolbar. No sortable columns: Calagopus returns newest first only. The Type facet filters the loaded page only (Calagopus has no event-type filter). |
+| Admin users (`/manage/users`, `/manage/users/:id`) | The T1 list (AdminServerList parts) and T2 detail (AdminServerDetail parts); no user preview exists. |
 | Account (`/me`) | The ServerSettings layout (`.fm2-h`, `.sst` + `.tvert` index, `.acard` sections, `.frow` rows, `.sst-us` lists), every change in a RichDialog or ConfirmDialog, the TwoFactorStep `.otp` boxes for the authenticator code. The QR code is drawn on a white plate so it scans in every theme. Missing for now: command snippets and the account `settings` blob (no design for either), choosing individual API-key permissions (read-only or everything you can do; the classic panel has the full matrix). |
 | `/status`, `/terms`, `/privacy` | No design-system preview exists. Built from its tokens, the sign-in brand header and `.kvl` rows; ask the design system for a "Document" and "Status" preview if they should look different. |
 
@@ -207,3 +208,14 @@ Places where the app intentionally differs from a preview because the preview ha
 | Content Health rows | `.irow-c` inherited centred text when the row is a button. | Rows align to the start. |
 | ServerSettings startup command, Light | `.sst-cmd .v` (accent text on a 14 % accent tint) misses 4.5:1. | Light uses the accent darkened 20 % for the variable text (web/src/index.css). |
 | LoginPage passkey button | The key sits off-centre in its tile: `.lg2-pk .i:last-child { margin-inline-start: auto }` (for the chevron) also matches the key, the only child of `.ti`. | `.lg2-pk .ti > .i { margin: 0 }`: the key is centred. |
+
+## Admin area (M6, partial)
+- AdminOverview: Backup runs shows three bars (today, 7 days, 30 days): Calagopus keeps backup totals per period,
+  not per night. Players online sums at most 40 servers' extension history. The toolbar keeps the panel's File /
+  View / Help menus (no Edit or Profiles menus exist yet). The sidebar version label reads "H0rizon" (the extension
+  has no version route). Marketplace and Self-serve are left out of the sidebar until their pages are built.
+- AdminServerList: no Import / Create dialog yet (both open the classic admin), no card view, no "Open as owner".
+  Transfer opens the classic admin.
+- AdminServerDetail: tabs are Overview, Build & limits and Startup; Network, Databases, Backups, Instances,
+  Content, Preset and More are not built (the classic admin and the panel's own server pages cover them). Players
+  in the stat strip is replaced by Network (the admin has no player count without opening each server).

@@ -1,0 +1,203 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { HttpResponse, http } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { settings, user } from '@/test/fixtures';
+import { server as msw } from '@/test/msw';
+import { renderApp } from '@/test/render';
+
+const T = { timeout: 5000 };
+const loc = { uuid: 'l1', name: 'Frankfurt', backup_configuration: null, created: '' };
+const node = (n: number) => ({
+  uuid: `n${n}`,
+  name: `node${n}`,
+  location: loc,
+  backup_configuration: { uuid: 'b', name: 'S3' },
+  maintenance_enabled: false,
+  memory: 1,
+  disk: 1,
+  created: '',
+});
+const owner = (u: string) => ({
+  uuid: `u-${u}`,
+  username: u,
+  email: `${u}@x.com`,
+  admin: false,
+  totp_enabled: false,
+  created: '',
+});
+const srv = (i: number, name: string, extra: Record<string, unknown> = {}) => ({
+  uuid: `s${i}`,
+  uuid_short: `s${i}000000`,
+  name,
+  node: node(i === 3 ? 2 : 1),
+  owner: owner(i === 2 ? 'alex' : 'steve'),
+  egg: { name: 'Paper' },
+  nest: { name: 'Minecraft' },
+  allocation: null,
+  status: null,
+  is_suspended: false,
+  is_transferring: false,
+  limits: { cpu: 100, memory: 1024, disk: 1024, swap: 0, memory_overhead: 0 },
+  feature_limits: { allocations: 1, databases: 0, backups: 1, schedules: 1 },
+  startup: 'java',
+  image: 'java_21',
+  created: '2026-01-01T00:00:00Z',
+  ...extra,
+});
+const SERVERS = [srv(1, 'survival'), srv(2, 'skyblock'), srv(3, 'lobby', { status: 'install_failed' })];
+const page = <T,>(key: string, data: T[]) => ({
+  [key]: { total: data.length, per_page: 100, page: 1, data },
+});
+
+function setup() {
+  const calls: { method: string; path: string; body: unknown }[] = [];
+  const rec = async ({ request }: { request: Request }) => {
+    const text = await request.text();
+    calls.push({
+      method: request.method,
+      path: new URL(request.url).pathname,
+      body: text ? JSON.parse(text) : null,
+    });
+    return HttpResponse.json({});
+  };
+  msw.use(
+    http.get('*/api/settings', () => HttpResponse.json(settings)),
+    http.get('*/api/client/account', () => HttpResponse.json({ user: { ...user, admin: true } })),
+    http.get('*/api/announcements', () => HttpResponse.json({ announcements: [] })),
+    http.get('*/api/client/servers', () => HttpResponse.json(page('servers', []))),
+    http.get('*/api/admin/stats/general', () =>
+      HttpResponse.json({
+        stats: {
+          users: 12,
+          servers: 3,
+          nodes: 2,
+          nest_eggs: 4,
+          roles: 1,
+          locations: 1,
+          database_hosts: 0,
+          backup_configurations: 1,
+        },
+      }),
+    ),
+    http.get('*/api/admin/stats/backups', () => HttpResponse.json({ errors: ['x'] }, { status: 500 })),
+    http.get('*/api/admin/servers', () => HttpResponse.json(page('servers', SERVERS))),
+    http.get('*/api/admin/servers/:id', () => HttpResponse.json({ server: SERVERS[0] })),
+    http.get('*/api/admin/nodes', () => HttpResponse.json(page('nodes', [node(1), node(2)]))),
+    http.get('*/api/admin/nodes/n1/system/stats', () =>
+      HttpResponse.json({
+        stats: { cpu: { used: 10, threads: 4 }, memory: { used: 1, total: 2 }, disk: { used: 1, total: 2 } },
+      }),
+    ),
+    http.get('*/api/admin/nodes/n2/system/stats', () =>
+      HttpResponse.json({ errors: ['down'] }, { status: 502 }),
+    ),
+    http.get('*/api/admin/nodes/:n/servers/resources', () =>
+      HttpResponse.json({
+        resources: {
+          s1: {
+            state: 'running',
+            memory_bytes: 1,
+            disk_bytes: 1,
+            cpu_absolute: 1,
+            uptime: 1,
+            network: { rx_bytes: 0, tx_bytes: 0 },
+          },
+        },
+      }),
+    ),
+    http.get('*/api/admin/system/overview', () => HttpResponse.json({ version: '1.2.9' })),
+    http.get('*/api/admin/system/updates', () => HttpResponse.json({ update_information: null })),
+    http.get('*/api/admin/system/updates/nodes', () =>
+      HttpResponse.json({ outdated_nodes: page('x', []).x, failed_nodes: 0 }),
+    ),
+    http.get('*/api/admin/settings', () =>
+      HttpResponse.json({ settings: { mail_mode: { type: 'none' }, captcha_provider: { type: 'none' } } }),
+    ),
+    http.get('*/api/admin/nests', () => HttpResponse.json(page('nests', []))),
+    http.get('*/api/admin/h0rizon/market/queue', () => HttpResponse.json({ presets: [], reports: [] })),
+    http.get('*/api/admin/activity', () => HttpResponse.json(page('activities', []))),
+    http.get('*/api/admin/users', () =>
+      HttpResponse.json(
+        page('users', [
+          {
+            ...owner('steve'),
+            email_verified: true,
+            suspended: false,
+            two_factor_methods: ['totp'],
+            totp_enabled: true,
+          },
+        ]),
+      ),
+    ),
+    http.get('*/api/admin/users/:id', () =>
+      HttpResponse.json({
+        user: {
+          ...owner('steve'),
+          email_verified: true,
+          suspended: false,
+          two_factor_methods: ['totp'],
+          totp_enabled: true,
+          language: 'en',
+        },
+      }),
+    ),
+    http.get('*/api/client/servers/:id/h0rizon/minecraft/players/history', () =>
+      HttpResponse.json({ errors: ['x'] }, { status: 404 }),
+    ),
+    http.get('*/api/client/servers/:id/resources/history', () =>
+      HttpResponse.json({ history: { points: [] } }),
+    ),
+    http.patch('*/api/admin/servers/:id', rec),
+    http.delete('*/api/admin/users/:id/two-factor', rec),
+  );
+  return calls;
+}
+
+describe('Admin area', { timeout: 20_000 }, () => {
+  it('shows the overview with what needs attention and servers by state', async () => {
+    setup();
+    renderApp('/manage');
+    expect(await screen.findByText('node2 is unreachable', {}, T)).toBeInTheDocument();
+    expect(screen.getByText('Install failed on lobby')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Admin' })).toBeInTheDocument();
+    expect(await screen.findByText('Captcha on sign-up', {}, T)).toBeInTheDocument();
+  });
+
+  it('filters servers by state and suspends one', async () => {
+    const calls = setup();
+    renderApp('/manage/servers?state=install_failed');
+    expect(await screen.findByRole('link', { name: 'lobby' }, T)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'survival' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove status filter' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for skyblock' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Suspend…' }));
+    const d = await screen.findByRole('dialog', { name: 'Suspend skyblock?' });
+    await userEvent.click(within(d).getByRole('button', { name: 'Suspend' }));
+    await waitFor(
+      () => expect(calls.find((c) => c.path.endsWith('/servers/s2'))?.body).toEqual({ suspended: true }),
+      T,
+    );
+  });
+
+  it('saves changed limits on a server', async () => {
+    const calls = setup();
+    renderApp('/manage/servers/s1');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Build & limits' }, T));
+    const mem = screen.getByRole('textbox', { name: 'Memory' });
+    await userEvent.clear(mem);
+    await userEvent.type(mem, '2048');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/servers/s1'))).toBe(true), T);
+    expect(calls[0]?.body).toMatchObject({ limits: { memory: 2048 } });
+  });
+
+  it('turns off a user’s two-step sign-in', async () => {
+    const calls = setup();
+    renderApp('/manage/users/u-steve');
+    await userEvent.click(await screen.findByRole('button', { name: 'Turn off…' }, T));
+    const d = await screen.findByRole('dialog', { name: /Turn off two-step/ });
+    await userEvent.click(within(d).getByRole('button', { name: 'Turn off' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true), T);
+  });
+});

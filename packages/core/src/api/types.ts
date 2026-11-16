@@ -24,3 +24,8 @@ export type PowerState = 'offline' | 'starting' | 'stopping' | 'running';
 export function serverStatus(server: ApiServer): ServerStatus {
   return (server.status as ServerStatus | undefined) ?? null;
 }
+
+export type AdminServer = S['AdminApiServer'];
+export type AdminNode = S['AdminApiNode'];
+export type AdminUser = S['AdminApiUser'];
+export type AdminRole = S['AdminApiRole'];

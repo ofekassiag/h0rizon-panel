@@ -11,10 +11,23 @@ let account: { admin: boolean; role: readonly string[] } = { admin: false, role:
 /** Called when the account loads (lib/api/queries.ts useAccount). */
 export function setAccountPermissions(a: {
   admin?: boolean;
-  role?: { server_permissions?: readonly string[] } | null;
+  role?: { server_permissions?: readonly string[]; admin_permissions?: readonly string[] } | null;
 }) {
   account = { admin: !!a.admin, role: a.role?.server_permissions ?? [] };
+  adminPerms = a.role?.admin_permissions ?? [];
 }
+
+let adminPerms: readonly string[] = [];
+
+/** Admin-area permission: root admins have all; others what their role grants (`servers.read`, `users.update`…). */
+export function canAdmin(perm: string): boolean {
+  if (account.admin) return true;
+  const [group] = perm.split('.');
+  return adminPerms.includes(perm) || adminPerms.includes(`${group}.*`);
+}
+
+/** Whether the admin area opens at all for this account. */
+export const hasAdmin = () => account.admin || adminPerms.length > 0;
 
 export function can(server: Pick<ApiServer, 'permissions' | 'is_owner'>, perm: string): boolean {
   if (server.is_owner || account.admin) return true;

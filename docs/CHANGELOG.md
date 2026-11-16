@@ -4,6 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Admin area started (M6)**: `/manage` with the AdminSidebar shell, Overview, Alerts, Activity, Servers (list
+  and detail with limits), Users (list and detail). `@h0/core/permissions` gained `canAdmin` / `hasAdmin` (role
+  admin permissions; names checked against Calagopus `shared/src/permissions.rs`). Rail Admin and the account
+  menu's Admin area open it. Tests (overview, filter and suspend, save limits, turn off a user's 2FA); visual checks
+  `admin` (dark/light × desktop/phone), `adminservers`, `adminserver`, `adminusers` axe clean.
 - **Deployed** release 20261116-170902: Activity (server and account), the account page `/me`, two-step set-up from
   the gate and the PermissionMatrix go live. Smoke test: /, /me, /activity, /market, a server's activity and
   settings, /status, /terms, /privacy 200; old.ofekassiag.com 200; `live.mjs` login axe clean (desktop, phone).

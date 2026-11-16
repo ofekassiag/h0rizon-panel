@@ -119,6 +119,21 @@ The full target list, mapped to the design system, is the parity inventory in
   Opening hours, Lag clean-up, Blank). Editor: name and colour, When (hourly, daily, weekly days, cron), Then in
   order (add, insert, edit, move, remove; command, power, backup, wait), Only if the server is running, Next runs,
   Run now, Delete, Ctrl S. Saves with core schedule and step routes (only changed steps are patched).
+- **Admin area (M6 started, 2026-11-16)** (`web/src/features/admin/`, `/manage`; rail Admin and account menu ›
+  Admin area): the AdminOverview shell (toolbar, AdminSidebar with node health, folding sections remembered per
+  browser, arrow keys, account row; `.anav-sel` sheet on phones). Overview: Needs attention (unreachable or
+  maintenance nodes, failed installs and restores, marketplace queue; Mark all read per browser), KPI tiles, servers
+  by state (open the filtered list), Players online (extension history summed over up to 40 servers; 24 h / 30 days
+  / 90 days), Backup runs (today, 7 and 30 days), Node health (CPU, memory, disk meters from each node's live stats),
+  Recent admin activity, Setup checklist (SMTP, captcha, a backup configuration per node, the H0rizon egg, the
+  extension) and Updates (panel and Wings, Recheck). Alerts page; Activity (shared activity table). Servers (T1):
+  search, Status / Node / Egg filter chips, table with state first, owner, node, egg, address, memory meter, tags,
+  row menu (Open, Open in panel, power, Suspend, Transfer in classic, Delete with typed confirm), pager and the
+  bulk bar (start, restart, stop, suspend, delete). A server (T2): header with power and Open in panel, live strip,
+  Overview (usage chart, owner / node / egg cards, danger zone, facts), Build & limits (save bar), Startup. Users (T1)
+  and a user (T2: verify email, send password reset, turn off two-step, suspend; owned servers; activity).
+  Everything else in the sidebar (nodes, locations, databases, mounts, devices, nests and eggs, backups, roles,
+  sign-in providers, settings, announcements, extensions, assets) opens the classic admin, marked with the out icon.
 - **Activity (M5, 2026-11-16)** (`web/src/features/activity/`): one activity table (design system Table: search,
   Type facet, Person facet, Export CSV of the page, rows per page, first/previous/next/last) shared by the server
   page `/servers/:id/activity` (NavBar More › Activity; the Overview's Recent events and Files' Recent changes link

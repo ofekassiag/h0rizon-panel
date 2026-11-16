@@ -23,6 +23,7 @@ import { BrandMark } from '@/api/branding';
 import { mcStatusQuery } from '@/api/h0rizon';
 import { useAccount, useServers } from '@/api/queries';
 import { CLASSIC, CLASSIC_NEW_SERVER, classicUrl } from '@/app/handoff';
+import { AdminContent } from '@/features/admin/AdminShell';
 import { TwoFactorGate, VerifyEmailGate } from '@/features/auth/AccountGates';
 import { clearRemember, sessionShouldEnd } from '@/features/auth/remember';
 import { useLogout } from '@/features/auth/session';
@@ -329,9 +330,9 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
       ))}
       {admin
         ? b('Admin', (c) => (
-            <a className={c} href={classicUrl('admin')} aria-label="Admin">
+            <Link className={c} to="/manage" aria-label="Admin">
               <Icon name="shield" size={20} />
-            </a>
+            </Link>
           ))
         : null}
       <hr />
@@ -401,7 +402,7 @@ function AccountButton({
               {
                 label: 'Admin area',
                 icon: 'shield' as const,
-                onSelect: () => location.assign(classicUrl('admin')),
+                onSelect: () => void router.navigate({ to: '/manage' }),
               },
             ]
           : []),
@@ -490,6 +491,19 @@ export function AppShell() {
   if (!u) return null;
   const name = u.username;
   const list = servers.data ?? [];
+  if (loc.pathname === '/manage' || loc.pathname.startsWith('/manage/'))
+    return (
+      <AdminContent
+        toolbar={<TitleStrip onSearch={() => setPalette(true)} onHelp={() => setHelp(true)} />}
+        extras={
+          <>
+            <RouteAnnouncer />
+            <CommandPalette open={palette} onOpenChange={setPalette} servers={list} />
+            <ShortcutsHelp open={help} onOpenChange={setHelp} />
+          </>
+        }
+      />
+    );
   const current = sid ? list.find((x) => x.uuid_short === sid || x.uuid === sid) : undefined;
   return (
     <div className="dk h0-dk">
