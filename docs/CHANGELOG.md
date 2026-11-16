@@ -4,6 +4,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Deployed** release 20261116-221111: admin Settings, marketplace moderation and the phone padding fix go live.
+  Tests core 245, ds 6, web 80; full visual suite 140 checks axe clean; smoke test /, /me, /manage,
+  /manage/settings/email, /manage/market, /manage/servers, /status, /terms, /privacy 200; old.ofekassiag.com 200;
+  `live.mjs` axe clean.
 - **Marketplace moderation (AdminModeration)**: `/manage/market` with the queue, reports and the keyboard-driven
   review dialog (approve, hide, reject with a note; publisher verify/suspend; resolve reports, hide a reported
   review). Sidebar H0rizon › Marketplace with the waiting count; the overview's "Open queue" now opens it. Tests:
