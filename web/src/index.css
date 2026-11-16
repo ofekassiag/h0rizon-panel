@@ -221,3 +221,16 @@ main:focus {
   height: 0;
   overflow: hidden;
 }
+
+/* a button in a side header that looks like the design system's `.side-h a` */
+.h0-side-link {
+  color: var(--mute);
+  font-size: 13px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.h0-side-link:hover {
+  color: var(--text);
+}

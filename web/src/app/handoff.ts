@@ -40,3 +40,10 @@ export function classicServerUrl(uuidShort: string, section: ServerSection): str
 export function classicUrl(page: GlobalPage): string {
   return `${CLASSIC}${GLOBAL[page]}`;
 }
+
+/** Classic admin pages for one server, and "new server" [Verified: stock AdminServers.tsx routes `/:id/*`, `/new`]. */
+export function classicAdminServerUrl(uuid: string): string {
+  if (!/^[0-9a-f-]{36}$/i.test(uuid)) return `${CLASSIC}/admin/servers`;
+  return `${CLASSIC}/admin/servers/${uuid}`;
+}
+export const CLASSIC_NEW_SERVER = `${CLASSIC}/admin/servers/new`;

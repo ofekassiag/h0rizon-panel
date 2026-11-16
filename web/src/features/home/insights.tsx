@@ -371,7 +371,7 @@ export function ComingUp({ list }: { list: ApiServer[] }) {
     })),
   });
   const now = new Date();
-  const items = list
+  const runs = list
     .flatMap((s, i) =>
       (q[i]?.data ?? [])
         .filter((x) => x.enabled)
@@ -380,12 +380,19 @@ export function ComingUp({ list }: { list: ApiServer[] }) {
             .map((t) => (t.type === 'cron' && t.schedule ? nextCronRun(t.schedule, now) : null))
             .filter((d): d is Date => d != null)
             .sort((a, b) => a.getTime() - b.getTime())[0];
-          return next ? { key: `${s.uuid}-${x.uuid}`, name: x.name, server: s, next } : null;
+          return next ? { name: x.name, server: s, next } : null;
         }),
     )
-    .filter((x): x is NonNullable<typeof x> => x != null)
-    .sort((a, b) => a.next.getTime() - b.next.getTime())
-    .slice(0, 3);
+    .filter((x): x is NonNullable<typeof x> => x != null);
+  // the same schedule on several servers at the same time is one row ("skyblock, survival-smp")
+  const grouped = new Map<string, { key: string; name: string; servers: ApiServer[]; next: Date }>();
+  for (const r of runs) {
+    const k = `${r.name}|${r.next.getTime()}`;
+    const g = grouped.get(k);
+    if (g) g.servers.push(r.server);
+    else grouped.set(k, { key: k, name: r.name, servers: [r.server], next: r.next });
+  }
+  const items = [...grouped.values()].sort((a, b) => a.next.getTime() - b.next.getTime()).slice(0, 3);
   if (!items.length) return null;
   const when = (d: Date) =>
     d.toDateString() === now.toDateString()
@@ -400,7 +407,7 @@ export function ComingUp({ list }: { list: ApiServer[] }) {
     <>
       <div className="side-h">
         <h3>Coming up</h3>
-        <a href={classicServerUrl(items[0]?.server.uuid_short ?? '', 'schedules')}>Schedules</a>
+        <a href={classicServerUrl(items[0]?.servers[0]?.uuid_short ?? '', 'schedules')}>Schedules</a>
       </div>
       <div className="kvl">
         {items.map((x) => (
@@ -408,7 +415,7 @@ export function ComingUp({ list }: { list: ApiServer[] }) {
             <span className="dot" />
             <div className="grow">
               {x.name}
-              <small>{x.server.name}</small>
+              <small>{x.servers.map((v) => v.name).join(', ')}</small>
             </div>
             <time dateTime={x.next.toISOString()}>{when(x.next)}</time>
           </div>
@@ -416,4 +423,154 @@ export function ComingUp({ list }: { list: ApiServer[] }) {
       </div>
     </>
   );
+}
+
+/** Players across all servers over the last 48 h (96 slices a day): today's line, peak, and the change vs. yesterday. */
+export function usePlayersDay(list: ApiServer[]) {
+  const q = useQueries({
+    queries: list.map((s) => playersQuery(s.uuid_short, 2 * 86_400, 2 * POINTS, !s.is_suspended)),
+  });
+  const rows = q.map((x) => x.data ?? null);
+  if (!rows.some((r) => r?.length)) return null;
+  const n = 2 * POINTS;
+  const total: (number | null)[] = Array.from({ length: n }, (_, i) => {
+    let any = false;
+    let t = 0;
+    for (const r of rows) {
+      const p = r?.[i];
+      if (p) {
+        any = true;
+        t += p.players;
+      }
+    }
+    return any ? t : null;
+  });
+  const startOf = (i: number) => rows.find((r) => r?.[i])?.[i]?.start;
+  const today = total.slice(POINTS);
+  let peak = -1;
+  let peakAt: string | undefined;
+  today.forEach((v, i) => {
+    if (v != null && v > peak) {
+      peak = v;
+      peakAt = startOf(POINTS + i);
+    }
+  });
+  let lastI = -1;
+  for (let i = today.length - 1; i >= 0; i--)
+    if (today[i] != null) {
+      lastI = i;
+      break;
+    }
+  const now = lastI >= 0 ? (today[lastI] as number) : null;
+  const before = lastI >= 0 ? total[lastI] : null;
+  const trend =
+    now != null && before != null && before > 0 ? Math.round(((now - before) / before) * 100) : null;
+  return {
+    spark: today.map((v) => v ?? 0),
+    peak: peak >= 0 ? peak : null,
+    peakAt: peakAt
+      ? new Date(peakAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false })
+      : null,
+    trend,
+  };
+}
+
+/** Today's uptime strip across servers (24 hourly slices): up when every sampled server ran the whole hour. */
+export function useFleetDay(list: ApiServer[]) {
+  const q = useQueries({ queries: list.map((s) => historyQuery(s.uuid_short, 86_400, 24, !s.is_suspended)) });
+  const per = q.map((h) => h.data?.points ?? []);
+  const states: UptimeState[] = Array.from({ length: 24 }, (_, i) => {
+    const shares = per
+      .map((pts) => (pts[i] ? runningShare(pts[i] as HistPoint) : null))
+      .filter((v): v is number => v != null);
+    if (!shares.length) return null;
+    return Math.min(...shares) >= 0.99 ? 'up' : shares.some((v) => v > 0) ? 'part' : 'down';
+  });
+  return states.some((x) => x) ? states : null;
+}
+
+/**
+ * When each server last ran, for "Stopped 3 days ago": the end of its last running slice, from hourly history for
+ * the last day (same query as the fleet strip) and daily history before that. A server that ran in the current
+ * hour gets `0` (caption "Stopped recently": the exact minute isn't known).
+ */
+export function useLastRunning(list: ApiServer[]) {
+  const daily = useQueries({
+    queries: list.map((s) => historyQuery(s.uuid_short, 30 * 86_400, 30, !s.is_suspended)),
+  });
+  const hourly = useQueries({
+    queries: list.map((s) => historyQuery(s.uuid_short, 86_400, 24, !s.is_suspended)),
+  });
+  const lastEnd = (d: { start: number; end: number; points: HistPoint[] } | undefined) => {
+    if (!d) return null;
+    const step = (d.end - d.start) / Math.max(1, d.points.length);
+    for (let k = d.points.length - 1; k >= 0; k--) {
+      const p = d.points[k] as HistPoint;
+      if ((p.states?.running ?? 0) > 0)
+        return { end: new Date(p.start).getTime() + step, current: k === d.points.length - 1 };
+    }
+    return null;
+  };
+  const out = new Map<string, number>();
+  list.forEach((s, i) => {
+    const h = lastEnd(hourly[i]?.data);
+    if (h) {
+      out.set(s.uuid, h.current ? 0 : h.end);
+      return;
+    }
+    const d = lastEnd(daily[i]?.data);
+    if (d) out.set(s.uuid, d.end);
+  });
+  return out;
+}
+
+type ServerEvent = { event: string; created: string; user?: { username: string } | null; server: ApiServer };
+
+/** The latest activity across your servers (3 per server, newest first). */
+export function useServersActivity(list: ApiServer[]) {
+  const shown = list.filter((s) => can(s, 'activity.read') && !s.is_suspended).slice(0, 12);
+  const q = useQueries({
+    queries: shown.map((s) => ({
+      queryKey: ['server', s.uuid_short, 'activity', 'overview'],
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/client/servers/{server}/activity', {
+            params: { path: { server: s.uuid_short }, query: { page: 1, per_page: 3 } },
+          }),
+        ).then((d) => d.activities.data),
+      staleTime: 30_000,
+      retry: false,
+    })),
+  });
+  const all: ServerEvent[] = q.flatMap((x, i) =>
+    (x.data ?? []).map((a) => ({
+      event: a.event,
+      created: a.created,
+      user: a.user,
+      server: shown[i] as ApiServer,
+    })),
+  );
+  return {
+    pending: q.some((x) => x.isPending),
+    items: all.sort((a, b) => (a.created < b.created ? 1 : -1)).slice(0, 3),
+  };
+}
+
+const PERM_WORDS: [string, string][] = [
+  ['control', 'Console'],
+  ['files', 'Files'],
+  ['backups', 'Backups'],
+  ['schedules', 'Schedules'],
+  ['startup', 'Startup'],
+  ['database', 'Databases'],
+  ['allocations', 'Network'],
+  ['users', 'Users'],
+  ['settings', 'Settings'],
+];
+
+/** "Console, Files" from a subuser's permission list (`*` = everything). */
+export function permissionSummary(perms: readonly string[]): string {
+  if (perms.includes('*')) return 'Full access';
+  const words = PERM_WORDS.filter(([p]) => perms.some((x) => x.startsWith(`${p}.`))).map(([, w]) => w);
+  return words.length ? words.join(', ') : 'View only';
 }

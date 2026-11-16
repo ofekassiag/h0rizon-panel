@@ -25,10 +25,12 @@ import {
   ConfirmDialog,
   EmptyState,
   Head,
+  HealthGauge,
   Heat,
   Icon,
   IconButton,
   Menu,
+  RichDialog,
   Skeleton,
   Spark,
   TimeSeries,
@@ -43,7 +45,9 @@ import { getPlayerHistory, type MinecraftStatus, useMinecraftStatus } from '@/ap
 import { usePower } from '@/api/queries';
 import { classicServerUrl } from '@/app/handoff';
 import { address } from '@/features/home/HomePage';
+import { healthScore } from './health';
 import { axisLabels, type HistPoint, summarise, uptimeStates, weekHeat } from './history';
+import { atToday, joinTimes, lastBoot, type PluginError, pluginErrors } from './logFacts';
 import { type ConsoleState, useConsole, useServerSocket } from './socket';
 
 const MiB = 1024 * 1024;
@@ -720,8 +724,54 @@ function useJar(s: ApiServer) {
   return v?.value || v?.default_value || null;
 }
 
+type Entry = { name: string; directory: boolean };
+
+function listDir(s: ApiServer, directory: string) {
+  return unwrap(
+    api.GET('/api/client/servers/{server}/files/list', {
+      params: {
+        path: { server: s.uuid_short },
+        query: { directory, page: 1, per_page: 500, sort: 'name_asc' },
+      },
+    }),
+  ).then((d) => d.entries.data as Entry[]);
+}
+
+const NOT_WORLDS =
+  /^(plugins|mods|config|logs|libraries|cache|versions|crash-reports|bundler|\..*|defaultconfigs|kubejs|journeymap|resourcepacks|shaderpacks)$/i;
+
+/** "14 plugins · 3 worlds": jars in plugins/ or mods/, and root folders holding a level.dat. */
+function useContent(s: ApiServer) {
+  return useQuery({
+    queryKey: ['server', s.uuid_short, 'files', 'content-counts'],
+    queryFn: async () => {
+      const root = await listDir(s, '/');
+      const has = (n: string) => root.some((e) => e.directory && e.name === n);
+      const kind = has('plugins') ? 'plugins' : has('mods') ? 'mods' : null;
+      const jars = kind
+        ? (await listDir(s, `/${kind}`)).filter((e) => !e.directory && /\.jar$/i.test(e.name)).length
+        : 0;
+      const dirs = root.filter((e) => e.directory && !NOT_WORLDS.test(e.name)).slice(0, 10);
+      const worlds = (
+        await Promise.all(
+          dirs.map((e) =>
+            listDir(s, `/${e.name}`)
+              .then((l) => l.some((x) => x.name === 'level.dat'))
+              .catch(() => false),
+          ),
+        )
+      ).filter(Boolean).length;
+      return { kind, jars, worlds };
+    },
+    enabled: can(s, 'files.read') && !s.is_suspended,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
 function InstanceCard({ s, software, sub }: { s: ApiServer; software: string; sub: string }) {
   const jar = useJar(s);
+  const content = useContent(s).data;
   const java = /java[_:-]?(\d+)/i.exec(s.image ?? '')?.[1];
   return (
     <>
@@ -762,6 +812,21 @@ function InstanceCard({ s, software, sub }: { s: ApiServer; software: string; su
           <dt>Java</dt>
           <dd>{java ? `Java ${java}` : 'Custom image'}</dd>
         </div>
+        {content && (content.kind || content.worlds) ? (
+          <div>
+            <dt>Content</dt>
+            <dd>
+              {[
+                content.kind
+                  ? `${content.jars} ${content.kind === 'mods' ? (content.jars === 1 ? 'mod' : 'mods') : content.jars === 1 ? 'plugin' : 'plugins'}`
+                  : null,
+                content.worlds ? `${content.worlds} ${content.worlds === 1 ? 'world' : 'worlds'}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt>Egg</dt>
           <dd>{s.egg.name}</dd>
@@ -771,15 +836,41 @@ function InstanceCard({ s, software, sub }: { s: ApiServer; software: string; su
   );
 }
 
+function useOps(s: ApiServer) {
+  return useQuery({
+    queryKey: ['server', s.uuid_short, 'files', 'ops.json'],
+    queryFn: async () => {
+      const r = await api.GET('/api/client/servers/{server}/files/contents', {
+        params: { path: { server: s.uuid_short }, query: { file: '/ops.json' } },
+        parseAs: 'text',
+      });
+      if (!r.response.ok) return new Set<string>();
+      try {
+        const list = JSON.parse(String(r.data ?? '[]')) as { name?: string }[];
+        return new Set(list.map((x) => (x.name ?? '').toLowerCase()));
+      } catch {
+        return new Set<string>();
+      }
+    },
+    enabled: can(s, 'files.read-content') && !s.is_suspended,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
 function PlayersCard({
   s,
   power,
   mc,
+  plain,
 }: {
   s: ApiServer;
   power: PowerState | null;
   mc: MinecraftStatus | null | undefined;
+  plain: string[];
 }) {
+  const ops = useOps(s).data;
+  const joined = useMemo(() => joinTimes(plain), [plain]);
   const online = power === 'running' && mc?.reachable;
   const names = mc?.sample ?? [];
   const n = mc?.players_online ?? 0;
@@ -797,6 +888,14 @@ function PlayersCard({
               <Head name={p.name} size={28} />
               <div className="grow">
                 <b>{p.name}</b>
+                {(() => {
+                  const t = joined.get(p.name);
+                  const parts = [
+                    t != null ? `Online ${uptime(Date.now() - atToday(t).getTime())}` : null,
+                    ops?.has(p.name.toLowerCase()) ? 'op' : null,
+                  ].filter(Boolean);
+                  return parts.length ? <small>{parts.join(' · ')}</small> : null;
+                })()}
               </div>
               <span className="cap">Online</span>
             </div>
@@ -903,7 +1002,15 @@ function WhenOnlineCard({ s }: { s: ApiServer }) {
 const EVENT_DOT = (event: string) =>
   /crash|fail|error|kill/.test(event) ? 'error' : /power\.start|started/.test(event) ? 'running' : '';
 
-function EventsCard({ s }: { s: ApiServer }) {
+function EventsCard({
+  s,
+  errors,
+  boot,
+}: {
+  s: ApiServer;
+  errors: PluginError[];
+  boot: ReturnType<typeof lastBoot>;
+}) {
   const q = useQuery({
     queryKey: ['server', s.uuid_short, 'activity', 'overview'],
     queryFn: () =>
@@ -916,22 +1023,75 @@ function EventsCard({ s }: { s: ApiServer }) {
     staleTime: 30_000,
     retry: false,
   });
+  // console facts (plugin errors, the last boot) next to the activity log, newest first
+  const hm = (t: number) =>
+    new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+  const events = [
+    ...errors
+      .filter((e) => e.last != null)
+      .map((e) => {
+        const at = atToday(e.last as number).getTime();
+        return {
+          key: `err-${e.plugin}`,
+          dot: 'error',
+          title: `Plugin error in ${e.plugin}`,
+          sub: `${e.kind ?? 'Error'} · ${e.count} ${e.count === 1 ? 'time' : 'times'}`,
+          at,
+          when: hm(at),
+        };
+      }),
+    ...(boot?.at != null
+      ? [
+          {
+            key: 'boot',
+            dot: 'running',
+            title: (() => {
+              // who pressed Start: a power.start in the activity log within 10 minutes before the boot finished
+              const bootAt = atToday(boot.at).getTime();
+              const who = (q.data ?? []).find(
+                (x) =>
+                  /power\.start/.test(x.event) &&
+                  x.user?.username &&
+                  bootAt - new Date(x.created).getTime() < 10 * 60_000 &&
+                  bootAt >= new Date(x.created).getTime() - 60_000,
+              );
+              return who?.user?.username ? `Started by ${who.user.username}` : 'Started';
+            })(),
+            sub: `Done in ${boot.seconds.toFixed(1)} s`,
+            at: atToday(boot.at).getTime(),
+            when: hm(atToday(boot.at).getTime()),
+          },
+        ]
+      : []),
+    ...(q.data ?? [])
+      .filter((a) => !(boot?.at != null && /power\.start/.test(a.event)))
+      .map((a) => ({
+        key: `${a.event}-${a.created}`,
+        dot: EVENT_DOT(a.event),
+        title: a.user?.username ? `${eventLabel(a.event)} by ${a.user.username}` : eventLabel(a.event),
+        sub: a.user?.username ? 'From the activity log' : 'By the system',
+        at: new Date(a.created).getTime(),
+        when: ago(a.created),
+      })),
+  ]
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 3);
   return (
     <>
       <div className="side-h">
         <h3>Recent events</h3>
         <a href={classicServerUrl(s.uuid_short, 'activity')}>Activity</a>
       </div>
-      {q.data?.length ? (
+      {events.length ? (
         <div className="kvl">
-          {q.data.map((a) => (
-            <div key={`${a.event}-${a.created}`} className="ev">
-              <span className={`dot ${EVENT_DOT(a.event)}`} />
+          {events.map((e) => (
+            <div key={e.key} className="ev">
+              <span className={`dot ${e.dot}`} />
               <div className="grow">
-                {eventLabel(a.event)}
-                <small>{a.user?.username ? `by ${a.user.username}` : 'by the system'}</small>
+                {e.title}
+                <small>{e.sub}</small>
               </div>
-              <time dateTime={a.created}>{ago(a.created)}</time>
+              <time dateTime={new Date(e.at).toISOString()}>{e.when}</time>
             </div>
           ))}
         </div>
@@ -942,6 +1102,113 @@ function EventsCard({ s }: { s: ApiServer }) {
           title={q.isPending && can(s, 'activity.read') ? 'Loading…' : 'No recent events'}
         />
       )}
+    </>
+  );
+}
+
+function HealthCard({
+  s,
+  errors,
+  stats,
+  day,
+}: {
+  s: ApiServer;
+  errors: PluginError[];
+  stats: ConsoleState['stats'];
+  day: HistPoint[] | undefined;
+}) {
+  const [open, setOpen] = useState(false);
+  const backups = useQuery({
+    queryKey: ['server', s.uuid_short, 'backups', 'home'],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/client/servers/{server}/backups', {
+          params: { path: { server: s.uuid_short }, query: { page: 1, per_page: 100, ungrouped: false } },
+        }),
+      ).then((d) => d.backups.data as { created: string; is_successful: boolean }[]),
+    enabled: can(s, 'backups.read') && !s.is_suspended,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const sum = day ? summarise(day) : null;
+  const memLimit = s.limits.memory * MiB;
+  const memAvg = (() => {
+    const v = (day ?? []).map((p) => p.memory_average_bytes).filter((x): x is number => x != null);
+    return v.length && memLimit ? v.reduce((a, b) => a + b, 0) / v.length / memLimit : null;
+  })();
+  const ok = (backups.data ?? []).filter((b) => b.is_successful).map((b) => new Date(b.created).getTime());
+  const { score, factors } = healthScore({
+    errors,
+    crashes7d: 0,
+    memAvg,
+    cpuAvg: sum?.cpuAvg != null ? sum.cpuAvg / (s.limits.cpu || 100) : null,
+    disk: stats && s.limits.disk ? stats.disk_bytes / (s.limits.disk * MiB) : null,
+    lastBackup: backups.data ? (ok.length ? Math.max(...ok) : null) : undefined,
+  });
+  const fine = ['CPU', 'memory', 'backups', 'disk'].filter(
+    (w) => !factors.some((f) => f.label.toLowerCase().includes(w.toLowerCase())),
+  );
+  const top = factors.slice(0, 2);
+  return (
+    <>
+      <div className="side-h">
+        <h3>Health · {score}</h3>
+        <button type="button" className="h0-side-link" onClick={() => setOpen(true)}>
+          Details
+        </button>
+      </div>
+      <button type="button" className="hs-card" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <HealthGauge score={score} />
+        <span className="hs-t">
+          <b>
+            {factors.length
+              ? `${factors.length} ${factors.length === 1 ? 'thing' : 'things'} to fix`
+              : 'All good'}
+          </b>
+          {top.map((f) => (
+            <span key={f.key} className="hs-f">
+              <i className={f.tone} />
+              <span>{f.label}</span>
+              <em>+{f.points}</em>
+            </span>
+          ))}
+          {fine.length ? (
+            <span className="hs-f">
+              <i className="ok" />
+              <span>{fine.join(', ')} fine</span>
+            </span>
+          ) : null}
+        </span>
+        <Icon name="chevr" size={16} />
+      </button>
+      <RichDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Health · ${score}`}
+        description="Starts at 100; each problem below takes points off. Recalculated from the console, the last 24 hours and your backups."
+        icon="gauge"
+        size="sm"
+      >
+        <div style={{ display: 'grid', placeItems: 'center', padding: '8px 0 16px' }}>
+          <HealthGauge score={score} size={160} />
+        </div>
+        <div className="kvl">
+          {factors.length ? (
+            factors.map((f) => (
+              <div key={f.key} className="hs-f">
+                <i className={f.tone} />
+                <span className="grow">{f.label}</span>
+                <em>+{f.points}</em>
+              </div>
+            ))
+          ) : (
+            <div>Nothing to fix.</div>
+          )}
+        </div>
+        <p className="hint" style={{ marginTop: 12 }}>
+          Not counted yet: TPS, waiting updates and the Java version.
+        </p>
+      </RichDialog>
     </>
   );
 }
@@ -960,15 +1227,18 @@ export function ServerOverview() {
   const lines = useConsole(store, (x) => x.lines);
   const mc = useMinecraftStatus(id, power === 'running');
   const day = useHistory(id, 86_400, 24, !!s);
-  const head = useMemo(
+  const plain = useMemo(
     () =>
-      lines.slice(0, 400).map((l) =>
+      lines.map((l) =>
         parseAnsi(l.text)
           .map((x) => x.text)
           .join(''),
       ),
     [lines],
   );
+  const head = useMemo(() => plain.slice(0, 400), [plain]);
+  const errors = useMemo(() => pluginErrors(plain), [plain]);
+  const boot = useMemo(() => lastBoot(plain), [plain]);
   if (server.isError)
     return (
       <EmptyState icon="x" title="Couldn’t open this server">
@@ -994,10 +1264,11 @@ export function ServerOverview() {
         </div>
         <div>
           <InstanceCard s={s} software={d.name} sub={sub} />
-          <PlayersCard s={s} power={power} mc={mc.data} />
+          <HealthCard s={s} errors={errors} stats={stats} day={day.data?.points} />
+          <PlayersCard s={s} power={power} mc={mc.data} plain={plain} />
           <UptimeCard s={s} />
           <WhenOnlineCard s={s} />
-          <EventsCard s={s} />
+          <EventsCard s={s} errors={errors} boot={boot} />
         </div>
       </div>
     </div>

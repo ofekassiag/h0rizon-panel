@@ -24,16 +24,30 @@ import {
   type IconName,
   Segmented,
   Skeleton,
+  Spark,
   Tile,
   toast,
+  UptimeStrip,
 } from '@h0/ds';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { MinecraftStatus } from '@/api/h0rizon';
 import { qk, useAccount, usePower, useServers } from '@/api/queries';
-import { classicUrl } from '@/app/handoff';
-import { ComingUp, PlayersMemoryCard, UptimeAll, useBackups, usePlayersNow, WhenOnlineAll } from './insights';
+import { CLASSIC_NEW_SERVER, classicAdminServerUrl, classicUrl } from '@/app/handoff';
+import {
+  ComingUp,
+  PlayersMemoryCard,
+  permissionSummary,
+  UptimeAll,
+  useBackups,
+  useFleetDay,
+  useLastRunning,
+  usePlayersDay,
+  usePlayersNow,
+  useServersActivity,
+  WhenOnlineAll,
+} from './insights';
 
 type Filter = 'all' | 'running' | 'stopped';
 type Layout = 'cards' | 'list';
@@ -81,10 +95,15 @@ function Meter({ label, pct, text }: { label: string; pct: number; text: string 
 }
 
 /** The footer caption: uptime while running, else what the server is doing. */
-function caption(s: ApiServer, r: Res): string {
+function caption(s: ApiServer, r: Res, lastRan?: number): string {
   const st = describeStatus(s, (r?.state ?? null) as PowerState | null);
   if (r?.state === 'running') return `Up ${uptime(r.uptime)}`;
-  if (st.label === 'Offline') return 'Stopped';
+  if (st.label === 'Offline')
+    return lastRan === 0
+      ? 'Stopped recently'
+      : lastRan
+        ? `Stopped ${ago(new Date(lastRan).toISOString())}`
+        : 'Stopped';
   return st.label;
 }
 
@@ -137,7 +156,17 @@ function PowerButton({ s, r }: { s: ApiServer; r: Res }) {
   );
 }
 
-function ServerCard({ s, r, mc }: { s: ApiServer; r: Res; mc?: MinecraftStatus | null }) {
+function ServerCard({
+  s,
+  r,
+  mc,
+  lastRan,
+}: {
+  s: ApiServer;
+  r: Res;
+  mc?: MinecraftStatus | null;
+  lastRan?: number;
+}) {
   const status = describeStatus(s, (r?.state ?? null) as PowerState | null);
   const addr = address(s);
   const memLimit = memLimitOf(s, r);
@@ -184,7 +213,7 @@ function ServerCard({ s, r, mc }: { s: ApiServer; r: Res; mc?: MinecraftStatus |
         )}
       </div>
       <div className="hsc-f">
-        <span className="cap">{caption(s, r)}</span>
+        <span className="cap">{caption(s, r, lastRan)}</span>
         <span className="grow" />
         <Link
           to="/servers/$id"
@@ -203,7 +232,7 @@ function ServerCard({ s, r, mc }: { s: ApiServer; r: Res; mc?: MinecraftStatus |
   );
 }
 
-function ServerRow({ s, r }: { s: ApiServer; r: Res }) {
+function ServerRow({ s, r, lastRan }: { s: ApiServer; r: Res; lastRan?: number }) {
   const status = describeStatus(s, (r?.state ?? null) as PowerState | null);
   return (
     <div className="irow sm">
@@ -213,7 +242,7 @@ function ServerRow({ s, r }: { s: ApiServer; r: Res }) {
           <b>{s.name}</b>
         </Link>
         <small>
-          {s.egg?.name ?? 'Server'} · {s.node_name} · {caption(s, r)}
+          {s.egg?.name ?? 'Server'} · {s.node_name} · {caption(s, r, lastRan)}
         </small>
       </span>
       <span className="irow-a">
@@ -261,6 +290,15 @@ export function attentionItems(list: ApiServer[], byId: Map<string, Res>): Atten
         sub: `${s.name} · ${bytes(r.memory_bytes)} of ${bytes(memLimitOf(s, r))}`,
         id,
       });
+    if (r?.state === 'starting' && r.uptime > 180_000)
+      out.push({
+        key: `${id}-slow`,
+        tone: 'warn',
+        icon: 'clock',
+        title: 'Slow start',
+        sub: `${s.name} · starting for ${Math.round(r.uptime / 60_000)} min`,
+        id,
+      });
     if (s.node_maintenance_enabled)
       out.push({
         key: `${id}-mt`,
@@ -277,14 +315,7 @@ export function attentionItems(list: ApiServer[], byId: Map<string, Res>): Atten
 function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> }) {
   const items = attentionItems(list, byId);
   const shared = list.filter((s) => !s.is_owner);
-  const activity = useQuery({
-    queryKey: ['account', 'activity', 'home'],
-    queryFn: () =>
-      unwrap(api.GET('/api/client/account/activity', { params: { query: { page: 1, per_page: 4 } } })).then(
-        (d) => d.activities.data,
-      ),
-    staleTime: 60_000,
-  });
+  const activity = useServersActivity(list);
   return (
     <div>
       <div className="side-h">
@@ -324,18 +355,22 @@ function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> 
         <h3>Recent activity</h3>
         <a href={classicUrl('account-activity')}>Activity</a>
       </div>
-      {activity.isPending ? (
+      {activity.pending && !activity.items.length ? (
         <Skeleton w="100%" h={48} />
-      ) : activity.isError || !activity.data?.length ? (
+      ) : !activity.items.length ? (
         <EmptyState icon="clock" small title="No recent activity" />
       ) : (
         <div className="kvl">
-          {activity.data.map((a) => (
-            <div key={`${a.created}-${a.event}`} className="ev">
-              <span className="dot running" aria-hidden="true" />
+          {activity.items.map((a) => (
+            <div key={`${a.server.uuid}-${a.created}-${a.event}`} className="ev">
+              <span
+                className={`dot ${/crash|fail|error|kill/.test(a.event) ? 'error' : 'running'}`}
+                aria-hidden="true"
+              />
               <div className="grow">
+                {a.user?.username ? `${a.user.username}: ` : ''}
                 {eventLabel(a.event)}
-                {a.ip ? <small>{a.ip}</small> : null}
+                <small>{a.server.name}</small>
               </div>
               <time dateTime={a.created}>{ago(a.created)}</time>
             </div>
@@ -358,9 +393,7 @@ function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> 
                     <Link to="/servers/$id" params={{ id: s.uuid_short }} className="h0-cardlink">
                       <b>{s.name}</b>
                     </Link>
-                    <small>
-                      {s.egg?.name ?? 'Server'} · {s.node_name}
-                    </small>
+                    <small>{permissionSummary(s.permissions)}</small>
                   </div>
                   <Chip tone={st.tone}>{st.label}</Chip>
                 </div>
@@ -371,6 +404,17 @@ function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> 
       ) : null}
     </div>
   );
+}
+
+/** 03:00 today, else "Mon 03:00", else a date. */
+function shortWhen(iso: string): string {
+  const d = new Date(iso);
+  const now = new Date();
+  const hm = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+  if (d.toDateString() === now.toDateString()) return hm;
+  if (now.getTime() - d.getTime() < 6 * 86_400_000)
+    return `${d.toLocaleDateString(undefined, { weekday: 'short' })} ${hm}`;
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 function sum(list: Res[], k: 'memory_bytes' | 'disk_bytes') {
@@ -408,6 +452,9 @@ export function HomePage() {
   const nodes = new Set(list.map((s) => s.node_uuid)).size;
   const players = usePlayersNow(list, (s) => byId.get(s.uuid)?.state === 'running');
   const backups = useBackups(list);
+  const day = usePlayersDay(list);
+  const fleetDay = useFleetDay(list);
+  const lastRan = useLastRunning(list);
   const name = account.data?.name_first || account.data?.username || '';
   const admin = account.data?.admin ?? false;
   const hot = list
@@ -441,7 +488,7 @@ export function HomePage() {
           </div>
         </div>
         {admin ? (
-          <a className="pbtn wh" href={classicUrl('admin')}>
+          <a className="pbtn wh" href={CLASSIC_NEW_SERVER}>
             <Icon name="plus" size={14} />
             New server
           </a>
@@ -453,9 +500,15 @@ export function HomePage() {
           tone="warn"
           title={`${hot.s.name} is using ${Math.round(hot.pct)} % of its memory`}
           action={
-            <Link to="/servers/$id" params={{ id: hot.s.uuid_short }} className="pbtn ol">
-              Open server
-            </Link>
+            admin ? (
+              <a className="pbtn ol" href={classicAdminServerUrl(hot.s.uuid)}>
+                Add memory
+              </a>
+            ) : (
+              <Link to="/servers/$id" params={{ id: hot.s.uuid_short }} className="pbtn ol">
+                Open server
+              </Link>
+            )
           }
         >
           It may lag when more players join. Add memory or restart it at a quiet time.
@@ -471,16 +524,37 @@ export function HomePage() {
             {online}
             <small>of {list.length} servers</small>
           </b>
+          {fleetDay ? (
+            <div style={{ marginTop: 'auto' }}>
+              <UptimeStrip states={fleetDay} small label="Servers online, last 24 hours" />
+            </div>
+          ) : null}
         </div>
         {players.known ? (
-          <div className="st2 pad">
-            <div className="top2">Players now</div>
+          <div className={day ? 'st2' : 'st2 pad'}>
+            <div className="top2">
+              Players now
+              {day?.trend != null ? (
+                <span className="trend">
+                  <Icon name={day.trend >= 0 ? 'up' : 'chev'} size={12} />
+                  {day.trend >= 0 ? '+' : ''}
+                  {day.trend} %
+                </span>
+              ) : null}
+            </div>
             <b>
               {players.total}
               <small>
-                on {online} running {online === 1 ? 'server' : 'servers'}
+                {day?.peak != null && day.peakAt
+                  ? `peak ${day.peak} at ${day.peakAt}`
+                  : `on ${online} running ${online === 1 ? 'server' : 'servers'}`}
               </small>
             </b>
+            {day ? (
+              <div className="sp">
+                <Spark values={day.spark} c={3} />
+              </div>
+            ) : null}
           </div>
         ) : null}
         <div className="st2 pad">
@@ -510,7 +584,7 @@ export function HomePage() {
               {backups.count}
               <small>
                 {bytes(backups.size)}
-                {backups.latest ? ` · last ${ago(backups.latest.created)}` : ''}
+                {backups.latest ? ` · last ${shortWhen(backups.latest.created)}` : ''}
               </small>
             </b>
             {backups.limit ? (
@@ -618,13 +692,19 @@ export function HomePage() {
           ) : layout === 'cards' ? (
             <div className="hm-srv">
               {shown.map((s) => (
-                <ServerCard key={s.uuid} s={s} r={byId.get(s.uuid)} mc={players.byId.get(s.uuid)} />
+                <ServerCard
+                  key={s.uuid}
+                  s={s}
+                  r={byId.get(s.uuid)}
+                  mc={players.byId.get(s.uuid)}
+                  lastRan={lastRan.get(s.uuid)}
+                />
               ))}
             </div>
           ) : (
             <div className="igrp">
               {shown.map((s) => (
-                <ServerRow key={s.uuid} s={s} r={byId.get(s.uuid)} />
+                <ServerRow key={s.uuid} s={s} r={byId.get(s.uuid)} lastRan={lastRan.get(s.uuid)} />
               ))}
             </div>
           )}

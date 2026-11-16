@@ -16,14 +16,16 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   the previews' markup in full.
 - 2026-11-16, after your review: sign-in, Home and the new **server overview** now draw everything the previews
   draw (charts, sparklines, heads, the Cloudflare frame). The server overview is the first M2 page; the rest of M2
-  (console page, history, pop-out, setup gate) is next.
+  (console page, history, pop-out, setup gate) is next. Everything still missing from a screen is listed in
+  [DESIGN_GAPS.md](DESIGN_GAPS.md).
 - Extension **v0.9** stays installed and unchanged.
 
 ## Waiting on you
 | # | What | Why it matters | Where |
 |---|---|---|---|
 | — | Review the open questions in REBUILD_PLAN §9 | they change later milestones | REBUILD_PLAN.md |
-| — | Allow the reference tool to run the design system's own preview scripts (offline, network blocked), so its screenshots show charts too | today the session's safety check blocks it; references show layout only | ask in the session |
+| — | Optional: set the session length to 30 days (classic admin → Settings → session duration 2592000) | then the sign-in checkbox can say "Remember me for 30 days" as the design does | classic admin |
+| — | Optional: give Terms and Privacy text (or links) | the sign-in footer shows them in the design | — |
 | — | Sign in once on panel.ofekassiag.com and tell me if anything looks wrong | first real-account check of the new app | — |
 | 13 | Sign-up protection: set up email (SMTP), verify your address, then require email verification | anyone can create an account today (Turnstile captcha is on) | [signup-protection.md](runbooks/signup-protection.md) |
 | — | Import the H0rizon egg in the classic admin and make a test server | instances only work on servers using it | `deploy/eggs/README.md` |

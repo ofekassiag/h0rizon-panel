@@ -17,10 +17,11 @@ import {
   useTheme,
 } from '@h0/ds';
 import { Link, Navigate, Outlet, useLocation, useRouter } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useAccount, useServers } from '@/api/queries';
-import { CLASSIC, classicServerUrl, classicUrl } from '@/app/handoff';
+import { CLASSIC, CLASSIC_NEW_SERVER, classicServerUrl, classicUrl } from '@/app/handoff';
 import { TwoFactorGate, VerifyEmailGate } from '@/features/auth/AccountGates';
+import { clearRemember, sessionShouldEnd } from '@/features/auth/remember';
 import { useLogout } from '@/features/auth/session';
 import { useT } from '@/i18n';
 import { CommandPalette, usePaletteHotkey } from './CommandPalette';
@@ -68,6 +69,18 @@ function ShellSkeleton() {
 export function RequireAccount({ children }: { children: ReactNode }) {
   const account = useAccount();
   const loc = useLocation();
+  const logout = useLogout();
+  const [ending] = useState(sessionShouldEnd);
+  const ended = useRef(false);
+  // "Remember me" was off and the browser was closed since: end the session (features/auth/remember.ts)
+  useEffect(() => {
+    if (ending && account.data && !ended.current) {
+      ended.current = true;
+      clearRemember();
+      void logout();
+    }
+  }, [ending, account.data, logout]);
+  if (ending && account.data) return <ShellSkeleton />;
   if (account.isPending) return <ShellSkeleton />;
   if (account.error) {
     if (account.error instanceof ApiError && (account.error.status === 401 || account.error.status === 403)) {
@@ -254,6 +267,13 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
           </span>
         </span>
       ))}
+      {admin
+        ? b('Create server', (c) => (
+            <a className={c} href={CLASSIC_NEW_SERVER} aria-label="Create server">
+              <Icon name="plus" size={20} />
+            </a>
+          ))
+        : null}
     </nav>
   );
 }

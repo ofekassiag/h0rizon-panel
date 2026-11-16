@@ -47,7 +47,7 @@ The full target list, mapped to the design system, is the parity inventory in
   Admins can include other users' servers. Resources refresh every 10 s while the tab is visible. Not yet: players,
   usage chart, updates, picks, groups and bulk power (later milestones).
 - **Hand-off**: `/servers/<id>` and every page not built yet open the same job on the classic panel.
-- Checks: 23 web tests (MSW-pinned API calls); `tools/visual/app.mjs` (22 checks: sign-in, two-step, Home, palette,
+- Checks: 30 web tests (MSW-pinned API calls); `tools/visual/app.mjs` (22 checks: sign-in, two-step, Home, palette,
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
 

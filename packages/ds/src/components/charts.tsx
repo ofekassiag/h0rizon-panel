@@ -414,3 +414,61 @@ export function Block({ size = 24 }: { size?: number }) {
     </svg>
   );
 }
+
+/** Health band words and classes (design system HealthScore): 0–39 Poor, 40–69 Fair, 70–89 Good, 90–100 Excellent. */
+export function healthBand(score: number): { word: string; cls: 'bd' | 'wn' | 'ok' } {
+  if (score < 40) return { word: 'Poor', cls: 'bd' };
+  if (score < 70) return { word: 'Fair', cls: 'wn' };
+  if (score < 90) return { word: 'Good', cls: 'ok' };
+  return { word: 'Excellent', cls: 'ok' };
+}
+
+/** HealthScore gauge (`.hg`): a 270° ticked arc from bad through warn to ok, a marker at the score, number + band. */
+export function HealthGauge({ score, size = 92 }: { score: number; size?: number }) {
+  const id = `hgs${cleanId(useId())}`;
+  const s = Math.max(0, Math.min(100, Math.round(score)));
+  const band = healthBand(s);
+  const at = (pts: number, r: number): [number, number] => {
+    const a = ((135 + 270 * (pts / 100)) * Math.PI) / 180;
+    return [100 + r * Math.cos(a), 100 + r * Math.sin(a)];
+  };
+  const ticks: ReactNode[] = [];
+  for (let p = 0; p <= 100; p += 5) {
+    const long = p % 25 === 0;
+    const [x1, y1] = at(p, long ? 74 : 76);
+    const [x2, y2] = at(p, long ? 82 : 84);
+    ticks.push(<line key={p} x1={x1.toFixed(1)} y1={y1.toFixed(1)} x2={x2.toFixed(1)} y2={y2.toFixed(1)} />);
+  }
+  const [mx, my] = at(s, 80);
+  return (
+    <span
+      className="hg"
+      style={{ ['--s' as string]: `${size}px` }}
+      role="img"
+      aria-label={`Health score ${s} of 100, ${band.word}`}
+    >
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <defs>
+          <linearGradient id={id} gradientUnits="userSpaceOnUse" x1="20" y1="0" x2="180" y2="0">
+            <stop offset="0" style={{ stopColor: 'var(--bad)' }} />
+            <stop offset=".5" style={{ stopColor: 'var(--warn)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--ok)' }} />
+          </linearGradient>
+        </defs>
+        <path
+          d="M43.4,156.6 A80,80 0 1 1 156.6,156.6"
+          fill="none"
+          stroke={`url(#${id})`}
+          strokeWidth="16"
+          strokeLinecap="round"
+        />
+        <g className="hg-t">{ticks}</g>
+        <circle className="hg-m" cx={mx.toFixed(1)} cy={my.toFixed(1)} r="12" />
+      </svg>
+      <span className="hg-c">
+        <b>{s}</b>
+        <em className={band.cls}>{band.word}</em>
+      </span>
+    </span>
+  );
+}

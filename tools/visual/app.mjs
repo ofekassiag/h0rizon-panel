@@ -51,13 +51,23 @@ function playersHistory(req) {
     return { start: new Date(t).toISOString(), players: Math.max(0, Math.round((h >= 17 ? 8 : h < 7 ? 0 : 3) + w * 6 + rnd() * 3)), max_players: 20 };
   }) };
 }
-const LOG = ['[12:00:00 INFO]: Environment[sessionHost=https://sessionserver.mojang.com]', '[12:00:01 INFO]: Loading 14 plugins',
-  '[12:00:02 INFO]: [LuckPerms] Loading LuckPerms v5.4.141', '[12:00:03 WARN]: [EssentialsX] Version mismatch! Please update all EssentialsX jars.',
-  '[12:00:05 INFO]: Preparing level "world"', '[12:00:08 INFO]: Done (8.123s)! For help, type "help"', '[12:01:10 INFO]: Steve joined the game',
-  '[12:01:22 INFO]: <Steve> anyone up for the nether?', "[12:02:00 WARN]: Can't keep up! Is the server overloaded? Running 2034ms or 40 ticks behind",
-  '[12:03:41 ERROR]: Could not pass event PlayerInteractEvent to Shops v2.1.0',
+const at = (minAgo) => new Date(Date.now() - minAgo * 60_000).toTimeString().slice(0, 8);
+const LOG = [`[${at(121)} INFO]: Environment[sessionHost=https://sessionserver.mojang.com]`, `[${at(121)} INFO]: Loading 14 plugins`,
+  `[${at(121)} INFO]: [LuckPerms] Loading LuckPerms v5.4.141`, `[${at(121)} WARN]: [EssentialsX] Version mismatch! Please update all EssentialsX jars.`,
+  `[${at(120)} INFO]: Preparing level "world"`, `[${at(120)} INFO]: Done (8.123s)! For help, type "help"`, `[${at(118)} INFO]: Steve joined the game`,
+  `[${at(117)} INFO]: <Steve> anyone up for the nether?`, `[${at(60)} WARN]: Can't keep up! Is the server overloaded? Running 2034ms or 40 ticks behind`,
+  `[${at(40)} ERROR]: Could not pass event PlayerInteractEvent to Shops v2.1.0`,
   'java.lang.NullPointerException: Cannot invoke "org.bukkit.Location.getWorld()" because "loc" is null',
-  '[12:04:02 INFO]: Alex_02 joined the game', '[12:04:30 INFO]: <Alex_02> hi!'];
+  `[${at(35)} ERROR]: Could not pass event PlayerInteractEvent to Shops v2.1.0`, `[${at(30)} ERROR]: Could not pass event BlockBreakEvent to Shops v2.1.0`,
+  `[${at(25)} INFO]: Alex_02 joined the game`, `[${at(24)} INFO]: <Alex_02> hi!`, `[${at(3)} INFO]: Notch joined the game`];
+const files = (req) => {
+  const dir = new URL(req.url()).searchParams.get('directory');
+  const e = (name, directory = false) => ({ name, directory, mode: '', mode_bits: '', size: 1, size_physical: 1, editable: !directory, inner_editable: false, file: !directory, symlink: false, mime: '', created: '', modified: '' });
+  const data = dir === '/' ? ['plugins', 'world', 'world_nether', 'world_the_end', 'logs'].map((n) => e(n, true)).concat([e('server.properties'), e('ops.json')])
+    : dir === '/plugins' ? Array.from({ length: 14 }, (_, k) => e(`Plugin${k}.jar`))
+    : dir?.startsWith('/world') ? [e('level.dat'), e('region', true)] : [];
+  return { is_filesystem_primary: true, is_filesystem_writable: true, is_filesystem_fast: true, uploads: [], entries: { total: data.length, per_page: 500, page: 1, data } };
+};
 const serverRoutes = [
   ...signedIn,
   [/^\/api\/client\/servers\/10000000$/, { server: { ...servers[0], name: 'Survival', image: 'ghcr.io/pterodactyl/yolks:java_21', limits: { cpu: 400, memory: 4096, swap: 0, disk: 10240 } } }],
@@ -71,6 +81,8 @@ const serverRoutes = [
     { uuid: 's2', name: 'Restart with warning', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 6 * * *' }] }] } }],
   [/\/h0rizon\/minecraft\/players\/history$/, playersHistory],
   [/\/h0rizon\/minecraft\/status$/, { reachable: true, version: 'Paper 1.21.4', players_online: 3, players_max: 20, sample: [{ name: 'Steve', id: 'a' }, { name: 'Alex_02', id: 'b' }, { name: 'Notch', id: 'c' }] }],
+  [/^\/api\/client\/servers\/10000000\/files\/list$/, files],
+  [/^\/api\/client\/servers\/10000000\/files\/contents$/, [{ name: 'Steve', uuid: 'a', level: 4 }]],
   [/^\/api\/client\/servers\/10000000\/startup\/variables$/, { variables: [{ env_variable: 'SERVER_JARFILE', value: 'paper-1.21.4-232.jar' }] }],
   [/^\/api\/client\/servers\/10000000\/activity$/, { activities: { total: 3, per_page: 3, page: 1, data: [
     { event: 'server:power.start', user: { username: 'steve' }, created: new Date(Date.now() - 7_200_000).toISOString(), properties: {} },

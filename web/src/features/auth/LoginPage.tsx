@@ -13,13 +13,14 @@ import {
   serializeCredential,
   webauthnError,
 } from '@h0/core/webauthn';
-import { Button, Field, Head, HorizonMark, Icon, Input, rng, Segmented, Spark } from '@h0/ds';
+import { Button, CheckField, Field, Head, HorizonMark, Icon, Input, rng, Segmented, Spark } from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { type FormEvent, Fragment, useEffect, useState } from 'react';
 import { qk, usePublicSettings } from '@/api/queries';
 import { CLASSIC } from '@/app/handoff';
 import { type Factor, firstFactor, safeNext, validateRegister } from './next';
+import { markSignIn, rememberChoice } from './remember';
 import { useCaptchaField } from './Turnstile';
 
 type Mode = 'signin' | 'register' | 'forgot';
@@ -167,7 +168,9 @@ export function LoginPage() {
   const passkeyOn = s?.webauthn?.enabled !== false && passkeysSupported();
   const discoverable = s?.webauthn?.allow_discoverable !== false;
 
+  const [remember, setRemember] = useState(rememberChoice);
   const done = async () => {
+    markSignIn(remember);
     await qc.invalidateQueries({ queryKey: qk.account });
     await nav({ to: target, replace: true });
   };
@@ -410,6 +413,9 @@ export function LoginPage() {
               />
             )}
           </Field>
+        ) : null}
+        {mode === 'signin' ? (
+          <CheckField checked={remember} onChange={setRemember} title="Remember me" />
         ) : null}
         {captcha.widget}
         <ErrLine text={err} />

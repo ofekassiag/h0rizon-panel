@@ -8,7 +8,7 @@ Every `/api` call is mocked; nothing reaches Calagopus, and the owner's account 
 npm run build              # from the repo root
 ./run.sh ds.mjs out/       # design-system gallery: 3 themes x desktop/phone + a dialog; screenshots + axe
 ./run.sh app.mjs out/      # the app's pages with mocked API: 3 themes x desktop/phone; screenshots + axe
-./run.sh ref.mjs out/ref/ HomeOverview LoginPage   # the design system's own previews (JS off), to compare against
+./run.sh ref.mjs out/ref/ HomeOverview LoginPage   # the design system's own previews with their scripts and Open Sans (network blocked)
 ```
 
 - `lib.mjs`: `serve(page, routes)`, `axe(page)` (serious/critical only, colour contrast on), `open(browser, {theme,…})`.

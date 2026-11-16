@@ -5,6 +5,18 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-16
 
+### Every gap listed; most of them filled (owner: "add them in due time, document what you haven't")
+- `docs/DESIGN_GAPS.md`: every part of LoginPage, HomeOverview and ServerOverview the app doesn't show yet, with the
+  reason (blocked / later milestone / owner setting). CLAUDE.md points to it.
+- `tools/visual/ref.mjs` now runs the previews' own scripts (owner approved; network blocked) and serves Open Sans
+  locally, so references show charts, heads and the right font (they had fallen back to DejaVu).
+- Sign-in: "Remember me" (unchecked = signed out when the browser closes; `features/auth/remember.ts`).
+- Home: Players now peak, trend and sparkline; Servers online 24-hour strip; "Add memory" for admins; "Stopped 3 days
+  ago"; Slow start in Needs attention; Coming up grouped across servers; Recent activity from your servers; shared
+  servers show what you can do there; rail "Create server" for admins; Backups "last 03:00".
+- Server overview: Health card and dialog (design system rules, from the facts we have), Content "14 plugins ·
+  3 worlds", players' online time and op, plugin errors and the last boot in Recent events.
+
 ### Owner review: screens rebuilt one-to-one; Server overview live (start of M2)
 - **Why the earlier screens missed parts:** the design-system previews draw their charts, sparklines, player heads
   and grass-block icons with `components/bundle.js` (`MinecraftPanel`). Our reference renders ran with JavaScript off,
