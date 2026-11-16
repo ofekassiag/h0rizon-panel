@@ -25,7 +25,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   plus admin announcements and your branding. Checked with mock data in a real browser. **Live since 2026-11-16**
   (release 20261116-125520).
 - **M4 so far** (2026-11-16): Players, Worlds and the full server Settings page are **live** (release
-  20261116-125520). Instances, Content and the Marketplace are built; M5 Schedules is built (not deployed yet). Activity and the account pages are next.
+  20261116-125520). Instances, Content, the Marketplace and Schedules are **live** (release 20261116-163433). Activity and the account pages are next.
 
 ## Waiting on you
 | # | What | Why it matters | Where |

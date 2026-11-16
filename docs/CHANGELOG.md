@@ -4,24 +4,27 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Deployed** release 20261116-163433: Instances, Content, Marketplace and Schedules go live. Smoke test: /, /market,
+  a server's schedules, instances and content, /status, /terms, /privacy 200; old.ofekassiag.com 200; `live.mjs` login
+  axe clean (desktop, phone).
 - **Schedules page (M5)**: the Schedules design with timeline, list, side column, templates and the sentence-style
   editor on core schedule routes (see FEATURES). `@h0/core/schedules/page` (window runs, quiet window, colour,
   kind, last result) with tests; `nextCronRuns` takes an optional end so the timeline scans only its window. Page
   tests (list, switch, create from a template, edit a step). Visual checks `schedules` (dark/light ×
-  desktop/phone) and `schedEditor` axe clean. NavBar Schedules opens it. Not deployed yet.
+  desktop/phone) and `schedEditor` axe clean. NavBar Schedules opens it. Live in 20261116-163433.
 - **Marketplace (M4)**: MarketplaceHome, MarketItemPage and InstallDialog on the existing M0 catalog and engine
   clients (`@h0/core/marketCatalog`, `marketEngine`); new `@h0/core/marketCompat` (quick card verdicts) with tests.
   Page tests (shelves and verdicts, install with a dependency via plan and job). Visual checks `market`
-  (dark/light × desktop/phone), `marketitem`, `marketinstall` axe clean. Not deployed yet.
+  (dark/light × desktop/phone), `marketitem`, `marketinstall` axe clean. Live in 20261116-163433.
 - **Content page (M4)**: the Content design on the extension's installed view, update and remove plans and jobs,
   and core file renames for on/off (see FEATURES). `@h0/core/content` (rows, boot-log status, dependencies) with
   tests; page tests (list, turn off, update via a job, remove warns about dependants). Visual check `content`
-  (dark/light × desktop/phone) axe clean, with two deliberate contrast fixes. Not deployed yet.
+  (dark/light × desktop/phone) axe clean, with two deliberate contrast fixes. Live in 20261116-163433.
 - **Instances page and New instance wizard (M4)**: the Instances, InstanceWizard and Switch instance designs on core
   file/power/install routes (see FEATURES). `@h0/core/instances` ported from v1 with tests (plus `javaFor`,
   `patchMeta`, `activated`/`origin` in instance.json). Settings › Reinstall queues the active instance on instance
   servers. Visual checks `instances` (dark/light × desktop/phone), `instwizard`, `instswitch` axe clean; page tests
-  for switch (backup first, order), create (rule 7, copy before queue) and non-instance servers. Not deployed yet.
+  for switch (backup first, order), create (rule 7, copy before queue) and non-instance servers. Live in 20261116-163433.
 - **Deployed** release 20261116-125520 with `deploy/deploy-frontend.sh`: M3 Files (Basic, Advanced, Trash, Backups,
   uploads), announcements and branding, Players, Worlds and Settings go live. Smoke test: /, a server's settings,
   /status, /terms, /privacy 200; old.ofekassiag.com 200; `live.mjs` login axe clean (desktop, phone).
