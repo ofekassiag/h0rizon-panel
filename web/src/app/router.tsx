@@ -12,6 +12,7 @@ import { lazy, Suspense } from 'react';
 import { useBrandHead } from '@/api/branding';
 import { AdminModeration } from '@/features/admin/Moderation';
 import { NodeDetail, NodeList } from '@/features/admin/Nodes';
+import { RoleDetail, RoleList } from '@/features/admin/Roles';
 import { AdminSettings } from '@/features/admin/Settings';
 import { useT } from '@/i18n';
 import { NotFound, RouteError } from '@/pages/system';
@@ -133,6 +134,8 @@ const manageUsers = createRoute({ getParentRoute: () => manage, path: '/users', 
 const manageUser = createRoute({ getParentRoute: () => manage, path: '/users/$id', component: AdminUser });
 const manageNodes = createRoute({ getParentRoute: () => manage, path: '/nodes', component: NodeList });
 const manageNode = createRoute({ getParentRoute: () => manage, path: '/nodes/$id', component: NodeDetail });
+const manageRoles = createRoute({ getParentRoute: () => manage, path: '/roles', component: RoleList });
+const manageRole = createRoute({ getParentRoute: () => manage, path: '/roles/$id', component: RoleDetail });
 const manageMarket = createRoute({
   getParentRoute: () => manage,
   path: '/market',
@@ -218,6 +221,8 @@ export const routeTree = root.addChildren([
       manageUser,
       manageSettings,
       manageMarket,
+      manageRoles,
+      manageRole,
       manageNodes,
       manageNode,
       manageSettingsSection,

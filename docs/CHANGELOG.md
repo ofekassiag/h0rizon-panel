@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Admin Roles**: `/manage/roles` list, New role / Duplicate, and the role page with the PermissionMatrix for admin
+  and server permissions. Ctrl K lists Roles and Nodes pages. Test (two-step switch and save body); visual checks
+  `adminroles` (desktop, phone), `adminrole` axe clean. Not deployed yet.
 - **Admin Nodes**: `/manage/nodes` list and node pages (live load, servers, facts, maintenance, allocations with port
   ranges). Sidebar Nodes, the node-health header, Overview › All nodes, alerts and Ctrl K now open them. Admin T2 tab
   panels start 16px under the tabs. Tests (maintenance request, add a range, port parsing); visual checks

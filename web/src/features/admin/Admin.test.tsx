@@ -105,6 +105,15 @@ const QUEUE = {
     },
   ],
 };
+const ROLE = {
+  uuid: 'r1',
+  name: 'Support',
+  description: null,
+  require_two_factor: false,
+  admin_permissions: ['servers.read'],
+  server_permissions: [],
+  created: '',
+};
 const SMTP_PASS = 'hunter2-smtp-secret';
 const ADMIN_SETTINGS = {
   app: {
@@ -232,6 +241,20 @@ function setup() {
       HttpResponse.json({ history: { points: [] } }),
     ),
     http.patch('*/api/admin/servers/:id', rec),
+    http.patch('*/api/admin/roles/:id', rec),
+    http.get('*/api/admin/roles', () => HttpResponse.json(page('roles', [ROLE]))),
+    http.get('*/api/admin/roles/:id', () => HttpResponse.json({ role: ROLE })),
+    http.get('*/api/client/permissions', () =>
+      HttpResponse.json({
+        user_permissions: {},
+        server_permissions: {
+          control: { description: '', permissions: { console: 'Send commands', start: 'Start' } },
+        },
+        admin_permissions: {
+          servers: { description: '', permissions: { read: 'View servers', update: 'Edit servers' } },
+        },
+      }),
+    ),
     http.patch('*/api/admin/nodes/:id', rec),
     http.post('*/api/admin/nodes/:id/allocations', rec),
     http.get('*/api/admin/nodes/:id/servers', () => HttpResponse.json(page('servers', [SERVERS[0]]))),
@@ -528,5 +551,21 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(parsePorts('10-5')).toBeNull();
     expect(parsePorts('abc')).toBeNull();
     expect(parsePorts('')).toBeNull();
+  });
+
+  it('edits a role’s permissions with the matrix', async () => {
+    const calls = setup();
+    renderApp('/manage/roles');
+    await userEvent.click(await screen.findByRole('link', { name: 'Support' }, T));
+    expect(await screen.findByText('Admin permissions', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: 'Require two-step sign-in' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/roles/r1'))).toBe(true), T);
+    expect(calls.find((c) => c.path.endsWith('/roles/r1'))?.body).toMatchObject({
+      name: 'Support',
+      require_two_factor: true,
+      admin_permissions: ['servers.read'],
+      server_permissions: [],
+    });
   });
 });

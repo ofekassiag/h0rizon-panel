@@ -662,6 +662,24 @@ await check('adminnode-alloc', adminRoutes, '/manage/nodes/n1', 'light', SIZES[0
   await p.getByRole('tab', { name: 'Allocations' }).click();
   await p.getByText('creative').first().waitFor();
 });
+const aRole = (uuid, name, description, admin, server, tfa = false) => ({ uuid, name, description, require_two_factor: tfa, admin_permissions: admin, server_permissions: server, created: '2026-01-02T00:00:00Z' });
+const aRoles = [
+  aRole('r1', 'Support', 'Helps with tickets and stuck servers', ['servers.read', 'servers.update', 'users.read', 'activity.read'], ['control.console', 'control.start', 'control.restart', 'files.read'], true),
+  aRole('r2', 'Moderator', 'Marketplace queue', ['settings.read', 'settings.update'], []),
+];
+const roleRoutes = [
+  [/^\/api\/admin\/roles$/, { roles: { total: 2, per_page: 100, page: 1, data: aRoles } }],
+  [/^\/api\/admin\/roles\/r1$/, { role: aRoles[0] }],
+  [/^\/api\/client\/permissions$/, { user_permissions: {}, admin_permissions: {
+    servers: { description: '', permissions: { create: 'Create servers', read: 'View servers', update: 'Edit servers', delete: 'Delete servers' } },
+    users: { description: '', permissions: { create: 'Create users', read: 'View users', update: 'Edit users', delete: 'Delete users' } },
+    settings: { description: '', permissions: { read: 'View settings', update: 'Change settings' } },
+    activity: { description: '', permissions: { read: 'View admin activity' } } }, server_permissions: permRoutes[0][1].server_permissions }],
+  ...adminRoutes,
+];
+for (const size of SIZES)
+  await check('adminroles', roleRoutes, '/manage/roles', 'dark', size, (p) => p.getByText('Moderator').first().waitFor());
+await check('adminrole', roleRoutes, '/manage/roles/r1', 'dark', SIZES[0], (p) => p.getByText('Admin permissions').first().waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

@@ -141,6 +141,9 @@ The full target list, mapped to the design system, is the parity inventory in
   (name, email), Nodes, Eggs and Pages (every admin page and Settings section), each row with its type tag; groups
   the admin may not read are left out. The bell opens the alerts popover (unread dots, Mark all read, each row opens
   its page; the same alerts as Overview › Needs attention).
+  Roles (`/manage/roles`): list (people, admin and server permission counts, two-step required), New role and
+  Duplicate, and a role page (name, description, require two-step, the PermissionMatrix for admin permissions and for
+  server permissions, save bar, delete with typed confirm). `/api/admin/roles*` [Verified: openapi 1.2.9].
   Nodes (T1/T2, `/manage/nodes`): list with state (online, maintenance, unreachable), location, address, servers, CPU
   and memory/disk meters, search, row menu (Open, Maintenance with confirm / End maintenance, classic admin); a node
   with live strip, Overview (its servers with state, facts: location, address, SFTP, new servers, backups, limits,
