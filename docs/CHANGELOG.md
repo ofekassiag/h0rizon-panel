@@ -4,6 +4,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Deployed** release 20261116-212450: the admin area (`/manage`: Overview, Alerts, Activity, Servers, Users), solid
+  menus, Schedules closer to its preview, the wide-screen cap and the PermissionMatrix go live. Full visual suite
+  134 checks axe clean; smoke test: /, /me, /activity, /manage, /manage/servers, /manage/users, /market, a server's
+  schedules and activity, /status, /terms, /privacy 200; old.ofekassiag.com 200; `live.mjs` axe clean.
 - **Design system catalog** (`docs/DESIGN_SYSTEM_CATALOG.md`): all 89 components by group, what each is for, key
   classes, and the `@h0/ds` component or file that already implements it; CLAUDE.md routes to it.
 - **Wide screens**: page content stops at 1440px and is centred (side padding on the shell's content area), so

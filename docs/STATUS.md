@@ -29,7 +29,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **M5 is built and live** (2026-11-16, release 20261116-170902): Schedules (live), server and account Activity, and the account page `/me`
   (profile, email, password, two-step, passkeys, sessions, connected accounts, SSH and API keys). No server or
   account page hands off to the classic panel any more (only the admin area does).
-- **M6 started** (2026-11-16): the admin area `/manage` with Overview, Alerts, Activity, Servers and Users; the
+- **M6 started and live** (2026-11-16, release 20261116-212450): the admin area `/manage` with Overview, Alerts, Activity, Servers and Users; the
   other admin sections still open the classic admin.
 
 ## Waiting on you
