@@ -4,6 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Marketplace moderation (AdminModeration)**: `/manage/market` with the queue, reports and the keyboard-driven
+  review dialog (approve, hide, reject with a note; publisher verify/suspend; resolve reports, hide a reported
+  review). Sidebar H0rizon › Marketplace with the waiting count; the overview's "Open queue" now opens it. Tests:
+  reject needs a note and posts it, resolving a report hides the review first. Visual checks `adminmod` (desktop,
+  phone), `adminmod-review` axe clean.
 - **Admin Settings (T3)**: `/manage/settings/$section` for General, Accounts & sign-up, Passkeys, Email (with Send
   test), Captcha, Activity & privacy and Limits, following the AdminSettings preview. Saves only the changed fields;
   secrets are write-only because Calagopus' GET returns them in clear (PITFALLS). Tests: only changed fields are

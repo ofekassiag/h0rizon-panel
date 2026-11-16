@@ -215,6 +215,8 @@ Places where the app intentionally differs from a preview because the preview ha
 | Content Health rows | `.irow-c` inherited centred text when the row is a button. | Rows align to the start. |
 | ServerSettings startup command, Light | `.sst-cmd .v` (accent text on a 14 % accent tint) misses 4.5:1. | Light uses the accent darkened 20 % for the variable text (web/src/index.css). |
 | LoginPage passkey button | The key sits off-centre in its tile: `.lg2-pk .i:last-child { margin-inline-start: auto }` (for the chevron) also matches the key, the only child of `.ti`. | `.lg2-pk .ti > .i { margin: 0 }`: the key is centred. |
+- AdminModeration on phones: the generic `.atb .r` phone grid (a 28px tile column, `!important`) overrode `.mq-t`'s
+  own phone columns and squeezed the item into 28px; `.mq-t` now wins (item + Review, as its README says; glue.css).
 
 ## Admin area (M6, partial)
 - AdminOverview: Backup runs shows three bars (today, 7 days, 30 days): Calagopus keeps backup totals per period,
@@ -232,5 +234,13 @@ Places where the app intentionally differs from a preview because the preview ha
   Storage and Player history sub-pages are not built; "Everything else" opens the classic admin settings. Captcha
   offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
   in the preview, split into Calagopus' `from_name` and `from_address`.
+- AdminModeration: tabs are Queue and Reports (the extension has no Flagged or Decided lists); no Rules button
+  (no auto-approve rules exist). KPIs: "Decided this week" is replaced by "Oldest waiting" (no decision history
+  route); average wait is of what is waiting now. Publisher record shows published presets, installs and reports
+  (no approved/rejected counts or 2FA state in the extension's publisher route). Signals are reports, "World
+  included" and the add-on count (no jar fingerprinting or op detection exists). Automatic checks are what the
+  extension really runs (submit-time secret scan and rules, known sources); "test start" shows as not available
+  (test_boot isn't built). The decision list has no "Approve with a warning" (no route); Hide maps to the
+  extension's `remove`. The sidebar's Marketplace has no Featured / Flags / Sources sub-pages yet.
 - Phones: the shell's content area keeps the design system's own 12px/8px side padding (the wide-screen rule had
   set it to 0 in release 20261116-212450; fixed).

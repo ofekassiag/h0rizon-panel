@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 import { useBrandHead } from '@/api/branding';
+import { AdminModeration } from '@/features/admin/Moderation';
 import { AdminSettings } from '@/features/admin/Settings';
 import { useT } from '@/i18n';
 import { NotFound, RouteError } from '@/pages/system';
@@ -129,6 +130,11 @@ const manageServer = createRoute({
 });
 const manageUsers = createRoute({ getParentRoute: () => manage, path: '/users', component: AdminUsers });
 const manageUser = createRoute({ getParentRoute: () => manage, path: '/users/$id', component: AdminUser });
+const manageMarket = createRoute({
+  getParentRoute: () => manage,
+  path: '/market',
+  component: AdminModeration,
+});
 const manageSettings = createRoute({
   getParentRoute: () => manage,
   path: '/settings',
@@ -208,6 +214,7 @@ export const routeTree = root.addChildren([
       manageUsers,
       manageUser,
       manageSettings,
+      manageMarket,
       manageSettingsSection,
     ]),
     market,

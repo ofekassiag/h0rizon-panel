@@ -3,6 +3,8 @@
 // pages count by state; a panel with thousands of servers would want server-side filters (Calagopus has none).
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminNode, AdminServer, AdminUser, ResourceUsage } from '@h0/core/api/types';
+import type { Manifest, PresetCard } from '@h0/core/marketPresets';
+import { platform } from '@h0/core/platform';
 import { useQuery } from '@tanstack/react-query';
 
 type Page<T> = { total: number; per_page: number; page: number; data: T[] };
@@ -180,17 +182,67 @@ export const useAdminSettings = () =>
   });
 
 /** Marketplace items waiting for review (extension v0.9); null when the extension doesn't answer. */
+export interface QueueItem {
+  preset: PresetCard;
+  version: string;
+  version_id?: string;
+  changelog: string;
+  manifest: Manifest;
+  submitted_at: string;
+}
+export interface MarketReport {
+  id: string;
+  target_kind: 'listing' | 'review' | 'preset' | 'publisher';
+  target_ref: string;
+  reason: string;
+  body: string;
+  reporter_name: string;
+  created_at: string;
+}
+export interface MarketQueue {
+  presets: QueueItem[];
+  reports: MarketReport[];
+}
+
+/** Extension admin routes (A = /api/admin/h0rizon/market) aren't in the generated client; plain JSON
+ * [Verified: extension src/routes/presets.rs `admin::queue`, `admin::moderate`; src/routes/community.rs]. */
+export const marketAdmin = <T>(method: 'GET' | 'POST', path: string, body?: unknown) =>
+  h0json<T>(method, `/api/admin/h0rizon/market/${path}`, body);
+
+/** A JSON call to an extension route, with core's `{errors}` turned into an Error. */
+export async function h0json<T>(method: 'GET' | 'POST', url: string, body?: unknown): Promise<T> {
+  const auth = platform().auth();
+  const r = await globalThis.fetch(
+    new Request(new URL(url, platform().apiBase()), {
+      method,
+      credentials: 'same-origin',
+      headers: {
+        Accept: 'application/json',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(auth.header ? { Authorization: auth.header } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    }),
+  );
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((data as { errors?: string[] }).errors?.[0] ?? `HTTP ${r.status}`);
+  return data as T;
+}
+
+const queueQuery = {
+  queryKey: adminKey.queue,
+  // null = the extension (or the permission) isn't there
+  queryFn: () => marketAdmin<MarketQueue>('GET', 'queue').catch(() => null),
+  retry: false,
+  staleTime: 60_000,
+} as const;
+/** The whole queue (moderation page). */
+export const useMarketQueueData = () => useQuery(queueQuery);
+/** Just the counts (overview, alerts, sidebar). */
 export const useMarketQueue = () =>
   useQuery({
-    queryKey: adminKey.queue,
-    queryFn: async () => {
-      const r = await fetch('/api/admin/h0rizon/market/queue', { credentials: 'include' });
-      if (!r.ok) return null;
-      const j = (await r.json()) as { presets?: unknown[]; reports?: unknown[] };
-      return { presets: j.presets?.length ?? 0, reports: j.reports?.length ?? 0 };
-    },
-    retry: false,
-    staleTime: 60_000,
+    ...queueQuery,
+    select: (q: MarketQueue | null) => (q ? { presets: q.presets.length, reports: q.reports.length } : null),
   });
 
 export const useEggNames = () =>

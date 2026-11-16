@@ -11,7 +11,7 @@ import { CLASSIC } from '@/app/handoff';
 import { useLogout } from '@/features/auth/session';
 import { accountMenuItems } from '@/shell/accountMenu';
 import { useAlerts } from './alerts';
-import { useAdminServers, useAdminStats, useNodesLive } from './api';
+import { useAdminServers, useAdminStats, useMarketQueue, useNodesLive } from './api';
 import { SETTINGS_SECTIONS } from './Settings';
 
 const C = `${CLASSIC}/admin`;
@@ -48,6 +48,7 @@ export function useNodeHealth() {
 export function AdminSidebar() {
   const loc = useLocation();
   const stats = useAdminStats().data;
+  const queue = useMarketQueue().data;
   const servers = useAdminServers().data ?? [];
   const health = useNodeHealth();
   const alerts = useAlerts();
@@ -149,6 +150,19 @@ export function AdminSidebar() {
           to: `${C}/backup-configurations`,
           classic: true,
           adminPerm: 'backup-configurations.read',
+        },
+      ],
+    },
+    {
+      label: 'H0rizon',
+      items: [
+        {
+          id: 'market',
+          label: 'Marketplace',
+          icon: 'store',
+          to: '/manage/market',
+          adminPerm: 'settings.read',
+          queue: queue ? queue.presets + queue.reports : undefined,
         },
       ],
     },
@@ -272,6 +286,13 @@ export function AdminSidebar() {
                       role="img"
                       aria-label={it.dot === 'dt' ? 'Unread' : 'Needs attention'}
                     />
+                  </span>
+                ) : it.queue ? (
+                  <span className="tl2">
+                    <span className="q">
+                      {it.queue}
+                      <span className="h0-sr"> waiting</span>
+                    </span>
                   </span>
                 ) : it.classic ? (
                   <span className="tl2">

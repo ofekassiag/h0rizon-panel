@@ -128,3 +128,6 @@ segment (`/servers/$id/$section/$`).
   shows "Set" / "Not set" and sends the fetched value back only when the admin did not replace or remove it.
 - PUT merges: every top-level section and every field inside it is optional, so send only what changed. `mail_mode`
   and `captcha_provider` are tagged unions and are sent whole.
+- **A layered `!important` beats an unlayered one.** The DS stylesheet is in `@layer components`, so an
+  `!important` in `web/src/index.css` cannot override a DS `!important` (the cascade flips for important
+  declarations). Put such overrides in `packages/ds/src/styles/glue.css`, inside the layer, with more specificity.

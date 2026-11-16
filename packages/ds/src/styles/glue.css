@@ -351,3 +351,20 @@ a.pbtn {
   margin-inline-start: auto;
   flex: none;
 }
+
+/* AdminModeration on phones (deliberate fix): the DS's generic `.atb .r` phone grid (28px tile column, !important)
+   beats `.mq-t`'s own phone columns (item + Review), squeezing the item into 28px. Let `.mq-t` win, as its README says. Lives here because a
+   layered !important beats an unlayered one. */
+@media (max-width: 860px) {
+  .atb.mq-t .r[class] {
+    grid-template-columns: var(--cols) !important;
+  }
+  .mq-t .r > :first-child {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .mq-t .r > :last-child {
+    grid-column: 2;
+    justify-self: end;
+  }
+}

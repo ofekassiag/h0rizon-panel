@@ -137,6 +137,13 @@ The full target list, mapped to the design system, is the parity inventory in
   `/api/admin/settings` with only the changed fields [Verified: openapi 1.2.9, every field optional]. Secrets (SMTP
   password, captcha secret key) are write-only: "Set" / "Not set", Replace in a masked dialog, Remove; the stored
   value is sent back unchanged otherwise and never rendered. Read-only without `settings.update`.
+  Marketplace moderation (`/manage/market`, sidebar H0rizon › Marketplace with the waiting count): the queue
+  page (waiting, reports open, oldest and average wait; Queue and Reports tabs; Find) and the review dialog
+  (card as it will look, gallery, checks, what changed since the published version, changelog, publisher card with
+  verify / suspend, reports, Approve / Hide / Reject with a note and quick reasons, Skip, J / K / A keys).
+  Reports: resolve with a note, optionally hiding a reported review. Extension routes `A/queue`,
+  `A/presets/{id}/{approve|reject|remove}`, `A/reports/{id}/resolve`, `A/reviews/{id}/hide`,
+  `A/publishers/{uuid}/{action}` [Verified: extension src/routes/presets.rs, community.rs].
   Everything else in the sidebar (nodes, locations, databases, mounts, devices, nests and eggs, backups, roles,
   sign-in providers, announcements, other settings, extensions, assets) opens the classic admin, marked with the out icon.
 - **Activity (M5, 2026-11-16)** (`web/src/features/activity/`): one activity table (design system Table: search,

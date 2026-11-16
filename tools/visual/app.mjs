@@ -548,6 +548,20 @@ const aServers = [
 ];
 const admRes = (state, mem) => ({ state, memory_bytes: mem, memory_limit_bytes: 6442450944, disk_bytes: 18e9, cpu_absolute: 34, cpu_limit_absolute: 200, uptime: 187_000_000, network: { rx_bytes: 4e9, tx_bytes: 9e9 } });
 const nstats = (mu, du) => ({ stats: { cpu: { used: 34, threads: 8, model: 'x' }, memory: { used: mu, used_process: 0, total: 68719476736 }, disk: { used: du, total: 1099511627776, read: 0, reading_rate: 0, written: 0, writing_rate: 0 }, network: {} } });
+const mqCard = (id, name, version, pub = 'steve', extra = {}) => ({ id, slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, summary: 'One island, a tree and a chest. Challenges and a shop included.', tags: [], kind: 'preset', software: 'paper', version, publisher: { uuid: `p-${pub}`, name: pub, verified: pub === 'NovaDev' }, downloads: 12400, rating: { avg: 4.8, count: 210 }, health: null, verified_build: false, cover_url: null, updated_at: '', ...extra });
+const mqManifest = (comps, world = false) => ({ schema: 'h0preset/1', name: 'x', version: '1', game: 'minecraft', software: { id: 'paper', version: '1.21.4' }, components: comps.map((c) => { const [t, v] = c.split('@'); return { id: t, category: 'plugin', provider: 'modrinth', project: t.toLowerCase(), version: v, required: true, title: t }; }), world: world ? { provider: 'local', project: 'w', version: '1', mode: 'new-only' } : null });
+const mqAgo = (h) => new Date(Date.now() - h * 3_600_000).toISOString();
+const mqItems = [
+  { preset: mqCard('q1', 'Skyblock Classic', '1.1.4'), version: '1.2.0', changelog: 'Fixes the shop crash on 1.21.4.', manifest: mqManifest(['EssentialsX@2.21', 'Vault@1.7', 'Shops@2.1.0']), submitted_at: mqAgo(2) },
+  { preset: mqCard('q2', 'Warp Master', '', 'NovaDev'), version: '2.4.1', changelog: '', manifest: mqManifest(['Warps@2.4.1']), submitted_at: mqAgo(5) },
+  { preset: mqCard('q3', 'Cozy Farms Pack', '', 'lena_mc', { kind: 'bundle' }), version: '1.0.0', changelog: '', manifest: mqManifest(['Farms@1.0', 'Seasons@3.2'], true), submitted_at: mqAgo(9) },
+  { preset: mqCard('q4', 'PvP Arena Kit', '', 'arenaguy'), version: '3.0.0', changelog: '', manifest: mqManifest(['Arena@3.0', 'Kits@1.1']), submitted_at: mqAgo(26) },
+  { preset: mqCard('q5', 'Shop GUI+', '', 'brainsynder'), version: '5.2.0', changelog: '', manifest: mqManifest(['ShopGUI@5.2.0']), submitted_at: mqAgo(30) },
+];
+const mqReports = [
+  { id: 'r1', target_kind: 'preset', target_ref: 'q1', reason: 'broken', body: 'Shop plugin crashes on 1.21.4.', reporter_name: 'mia', created_at: mqAgo(40) },
+  { id: 'r2', target_kind: 'review', target_ref: 'rv9', reason: 'spam', body: 'Cheap coins at …', reporter_name: 'alex', created_at: mqAgo(3) },
+];
 const adminRoutes = [
   [/^\/api\/client\/account$/, { user: { ...user, admin: true, role: null } }],
   [/^\/api\/admin\/stats\/general$/, { stats: { users: 248, servers: 6, locations: 2, nodes: 3, nest_eggs: 34, database_hosts: 1, backup_configurations: 2, roles: 3 } }],
@@ -570,7 +584,10 @@ const adminRoutes = [
   } }],
   [/^\/api\/admin\/nests$/, { nests: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'ns', name: 'Minecraft' }] } }],
   [/^\/api\/admin\/nests\/ns\/eggs$/, { eggs: { total: 3, per_page: 100, page: 1, data: [{ uuid: 'e1', name: 'Paper' }, { uuid: 'e2', name: 'H0rizon multi-instance' }, { uuid: 'e3', name: 'Fabric' }] } }],
-  [/^\/api\/admin\/h0rizon\/market\/queue$/, { presets: [{}, {}, {}, {}, {}], reports: [{}, {}] }],
+  [/^\/api\/admin\/h0rizon\/market\/queue$/, { presets: mqItems, reports: mqReports }],
+  [/^\/api\/client\/h0rizon\/market\/presets\/skyblock-classic$/, { preset: { ...mqCard('q1', 'Skyblock Classic', '1.1.4'), current_version: '1.1.4', status: 'published', gallery: [], manifest: mqManifest(['EssentialsX@2.20', 'WorldEdit@7.3', 'Vault@1.7']) } }],
+  [/^\/api\/client\/h0rizon\/market\/presets\//, { status: 404, body: { errors: ['not found'] } }],
+  [/^\/api\/client\/h0rizon\/market\/publishers\//, { publisher: { uuid: 'p-steve', name: 'steve', verified: false, joined: '2025-03-02T00:00:00Z' }, presets: [{}, {}, {}] }],
   [/^\/api\/admin\/activity$/, { activities: { total: 3, per_page: 5, page: 1, data: [
     { event: 'server:suspend', user: { uuid: 'u-steve', username: 'steve' }, is_api: false, ip: '10.0.0.4', data: { name: 'griefer-mc' }, created: new Date(Date.now() - 240_000).toISOString() },
     { event: 'user:create', user: { uuid: 'u-alex', username: 'alex' }, is_api: false, impersonator: { username: 'steve' }, data: { username: 'noa' }, created: new Date(Date.now() - 3_600_000).toISOString() },
@@ -588,6 +605,12 @@ await check('adminusers', adminRoutes, '/manage/users', 'dark', SIZES[0], (p) =>
 for (const size of SIZES)
   await check('adminsettings', adminRoutes, '/manage/settings/email', 'dark', size, (p) => p.getByText('Host and port').first().waitFor());
 await check('adminsettings-acct', adminRoutes, '/manage/settings/accounts', 'light', SIZES[0], (p) => p.getByText('Two-step sign-in').first().waitFor());
+for (const size of SIZES)
+  await check('adminmod', adminRoutes, '/manage/market', 'dark', size, (p) => p.getByText('Cozy Farms Pack').first().waitFor());
+await check('adminmod-review', adminRoutes, '/manage/market', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('button', { name: 'Start reviewing' }).click();
+  await p.getByText('Shops 2.1.0').waitFor();
+});
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

@@ -50,6 +50,60 @@ const page = <T,>(key: string, data: T[]) => ({
   [key]: { total: data.length, per_page: 100, page: 1, data },
 });
 
+const card = (id: string, name: string) => ({
+  id,
+  slug: id,
+  name,
+  summary: 'An island.',
+  tags: [],
+  kind: 'preset',
+  software: 'paper',
+  version: '',
+  publisher: { uuid: 'p1', name: 'steve', verified: false },
+  downloads: 3,
+  rating: { avg: null, count: 0 },
+  health: null,
+  verified_build: false,
+  cover_url: null,
+  updated_at: '',
+});
+const manifest = {
+  schema: 'h0preset/1',
+  name: 'x',
+  version: '1.0.0',
+  game: 'minecraft',
+  software: { id: 'paper', version: '1.21.4' },
+  components: [],
+};
+const QUEUE = {
+  presets: [
+    {
+      preset: card('pr1', 'Skyblock Classic'),
+      version: '1.0.0',
+      changelog: '',
+      manifest,
+      submitted_at: '2026-11-16T10:00:00Z',
+    },
+    {
+      preset: card('pr2', 'Warp Master'),
+      version: '2.0.0',
+      changelog: '',
+      manifest,
+      submitted_at: '2026-11-16T11:00:00Z',
+    },
+  ],
+  reports: [
+    {
+      id: 'rp1',
+      target_kind: 'review',
+      target_ref: 'rv1',
+      reason: 'spam',
+      body: 'Buy gold',
+      reporter_name: 'alex',
+      created_at: '2026-11-16T09:00:00Z',
+    },
+  ],
+};
 const SMTP_PASS = 'hunter2-smtp-secret';
 const ADMIN_SETTINGS = {
   app: {
@@ -136,7 +190,14 @@ function setup() {
     ),
     http.get('*/api/admin/settings', () => HttpResponse.json({ settings: ADMIN_SETTINGS })),
     http.get('*/api/admin/nests', () => HttpResponse.json(page('nests', []))),
-    http.get('*/api/admin/h0rizon/market/queue', () => HttpResponse.json({ presets: [], reports: [] })),
+    http.get('*/api/admin/h0rizon/market/queue', () => HttpResponse.json(QUEUE)),
+    http.get('*/api/client/h0rizon/market/presets/:slug', () =>
+      HttpResponse.json({ errors: ['x'] }, { status: 404 }),
+    ),
+    http.get('*/api/client/h0rizon/market/publishers/:uuid', () =>
+      HttpResponse.json({ publisher: { uuid: 'p1', name: 'steve', verified: false }, presets: [{}] }),
+    ),
+    http.post('*/api/admin/h0rizon/market/*', rec),
     http.get('*/api/admin/activity', () => HttpResponse.json(page('activities', []))),
     http.get('*/api/admin/users', () =>
       HttpResponse.json(
@@ -251,5 +312,31 @@ describe('Admin area', { timeout: 20_000 }, () => {
       mail_mode: { type: 'smtp', host: 'mail.example.com', password: SMTP_PASS },
     });
     expect(container.ownerDocument.body.innerHTML).not.toContain(SMTP_PASS);
+  });
+
+  it('reviews the queue: reject needs a note, approve moves on', async () => {
+    const calls = setup();
+    renderApp('/manage/market');
+    await userEvent.click(await screen.findByRole('button', { name: 'Start reviewing' }, T));
+    const d = await screen.findByRole('dialog', { name: 'Skyblock Classic 1.0.0' });
+    await userEvent.click(within(d).getByRole('radio', { name: /Reject/ }));
+    expect(within(d).getByRole('button', { name: 'Reject and next' })).toBeDisabled();
+    await userEvent.click(within(d).getByRole('button', { name: 'Not original' }));
+    await userEvent.click(within(d).getByRole('button', { name: 'Reject and next' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/presets/pr1/reject'))).toBe(true), T);
+    expect(calls.find((c) => c.path.endsWith('/reject'))?.body).toEqual({ reason: 'Not original.' });
+  });
+
+  it('resolves a report', async () => {
+    const calls = setup();
+    renderApp('/manage/market');
+    await userEvent.click(await screen.findByRole('tab', { name: /Reports/ }, T));
+    await userEvent.click(await screen.findByRole('button', { name: 'Resolve report rp1' }, T));
+    const d = await screen.findByRole('dialog', { name: 'Resolve report' });
+    await userEvent.type(within(d).getByRole('textbox'), 'Hid the spam');
+    await userEvent.click(within(d).getByRole('checkbox', { name: 'Also hide the review' }));
+    await userEvent.click(within(d).getByRole('button', { name: 'Resolve' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/reports/rp1/resolve'))).toBe(true), T);
+    expect(calls.find((c) => c.path.endsWith('/reviews/rv1/hide'))?.body).toEqual({ reason: 'Hid the spam' });
   });
 });

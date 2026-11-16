@@ -153,7 +153,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | AdminSearch | Admin Ctrl K groups and the alerts popover (`.pop.alr`) | — (Alerts page: `admin/Alerts.tsx`) |
 | AdminCreateServer | Create-server stepper (D2) | — |
 | AdminDialogs | Picker (D3), reveal-once secret (D6), import (D7), progress tray (D8) | — |
-| AdminModeration | Marketplace queue + review dialog | — |
+| AdminModeration | Marketplace queue + review dialog | `features/admin/Moderation.tsx` (queue table, reports, review dialog `.mrv`) |
 | PermissionMatrix | Groups of permissions with select-all and filter | `@h0/ds PermissionMatrix` (used in Settings › Users › Custom) |
 
 Keep this file current: when a component gets a React version or a first screen, update its row in the same change.

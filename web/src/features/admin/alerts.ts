@@ -69,7 +69,7 @@ export function useAlerts() {
       icon: 'store',
       title: `${queue.presets + queue.reports} marketplace ${queue.presets + queue.reports === 1 ? 'item' : 'items'} waiting`,
       sub: `${queue.presets} ${queue.presets === 1 ? 'preset' : 'presets'}, ${queue.reports} ${queue.reports === 1 ? 'report' : 'reports'}`,
-      action: { label: 'Open queue', href: `${CLASSIC}/admin` },
+      action: { label: 'Open queue', to: '/manage/market' },
     });
   const unread = items.filter((i) => !read.has(i.id)).length;
   const markAll = () => {
