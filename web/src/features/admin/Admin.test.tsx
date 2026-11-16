@@ -339,4 +339,74 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/reports/rp1/resolve'))).toBe(true), T);
     expect(calls.find((c) => c.path.endsWith('/reviews/rv1/hide'))?.body).toEqual({ reason: 'Hid the spam' });
   });
+
+  it('creates a server through the stepper', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/nests', () =>
+        HttpResponse.json(page('nests', [{ uuid: 'ns', name: 'Minecraft' }])),
+      ),
+      http.get('*/api/admin/nests/ns/eggs', () =>
+        HttpResponse.json(
+          page('eggs', [
+            { uuid: 'e1', name: 'Paper' },
+            { uuid: 'e2', name: 'H0rizon multi-instance' },
+          ]),
+        ),
+      ),
+      http.get('*/api/admin/nests/ns/eggs/e2', () =>
+        HttpResponse.json({
+          egg: {
+            startup_commands: { Default: 'java -jar server.jar' },
+            docker_images: { 'Java 21': 'ghcr.io/x/java:21' },
+          },
+        }),
+      ),
+      http.get('*/api/admin/nests/ns/eggs/e2/variables', () =>
+        HttpResponse.json({
+          variables: [
+            { env_variable: 'VERSION', name: 'Version', default_value: 'latest', is_secret: false },
+          ],
+        }),
+      ),
+      http.get('*/api/admin/nodes/n1/allocations/available', () =>
+        HttpResponse.json(page('allocations', [{ uuid: 'a1', ip: '10.0.0.1', port: 25565, created: '' }])),
+      ),
+      http.post('*/api/admin/servers', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/api/admin/servers', body: await request.json() });
+        return HttpResponse.json({ server: { uuid: 's9', name: 'newbie' } });
+      }),
+    );
+    renderApp('/manage/servers');
+    await userEvent.click(await screen.findByRole('button', { name: 'Create server' }, T));
+    const d = await screen.findByRole('dialog', { name: 'Create server' });
+    await userEvent.type(within(d).getByLabelText('Name'), 'newbie');
+    await userEvent.click(await within(d).findByRole('radio', { name: /H0rizon multi-instance/ }, T));
+    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    await userEvent.click(await within(d).findByRole('radio', { name: /steve/ }, T));
+    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    await userEvent.click(await within(d).findByRole('radio', { name: /node1/ }, T));
+    (await within(d).findByRole('combobox', { name: 'Primary allocation' }, T)).focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByRole('option', { name: '10.0.0.1:25565' }, T));
+    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    expect(await within(d).findByDisplayValue('java -jar server.jar', {}, T)).toBeInTheDocument();
+    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    await userEvent.click(within(d).getByRole('button', { name: 'Create server' }));
+    await waitFor(
+      () => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/admin/servers')).toBe(true),
+      T,
+    );
+    expect(calls.find((c) => c.path === '/api/admin/servers')?.body).toMatchObject({
+      name: 'newbie',
+      egg_uuid: 'e2',
+      owner_uuid: 'u-steve',
+      node_uuid: 'n1',
+      allocation_uuid: 'a1',
+      image: 'ghcr.io/x/java:21',
+      variables: [{ env_variable: 'VERSION', value: 'latest' }],
+    });
+    expect(await screen.findByRole('link', { name: 'Open server' }, T)).toBeInTheDocument();
+  });
 });

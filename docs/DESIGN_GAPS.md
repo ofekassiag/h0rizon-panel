@@ -223,7 +223,7 @@ Places where the app intentionally differs from a preview because the preview ha
   not per night. Players online sums at most 40 servers' extension history. The toolbar keeps the panel's File /
   View / Help menus (no Edit or Profiles menus exist yet). The sidebar version label reads "H0rizon" (the extension
   has no version route). Marketplace and Self-serve are left out of the sidebar until their pages are built.
-- AdminServerList: no Import / Create dialog yet (both open the classic admin), no card view, no "Open as owner".
+- AdminServerList: no Import dialog yet (it opens the classic admin), no card view, no "Open as owner".
   Transfer opens the classic admin.
 - AdminServerDetail: tabs are Overview, Build & limits and Startup; Network, Databases, Backups, Instances,
   Content, Preset and More are not built (the classic admin and the panel's own server pages cover them). Players
@@ -234,6 +234,10 @@ Places where the app intentionally differs from a preview because the preview ha
   Storage and Player history sub-pages are not built; "Everything else" opens the classic admin settings. Captcha
   offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
   in the preview, split into Calagopus' `from_name` and `from_address`.
+- AdminCreateServer: node rows say how many servers run there but not the Wings version (that needs a call per
+  node to the updates route). Step 1 offers eggs but not a preset (applying a preset happens on the server's own
+  Instances page after the install). No backup-configuration or self-serve plan prefill; limits start at 4 GB
+  memory, 20 GB disk, 200 % CPU.
 - AdminModeration: tabs are Queue and Reports (the extension has no Flagged or Decided lists); no Rules button
   (no auto-approve rules exist). KPIs: "Decided this week" is replaced by "Oldest waiting" (no decision history
   route); average wait is of what is waiting now. Publisher record shows published presets, installs and reports

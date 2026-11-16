@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Create server (AdminCreateServer)**: Servers › Create server opens the six-step stepper (start from, owner,
+  placement, software, limits, review) and shows install progress after Create. Test walks every step and checks
+  the request; visual checks `admincreate` (desktop, phone) axe clean. Not deployed yet.
 - **Deployed** release 20261116-221111: admin Settings, marketplace moderation and the phone padding fix go live.
   Tests core 245, ds 6, web 80; full visual suite 140 checks axe clean; smoke test /, /me, /manage,
   /manage/settings/email, /manage/market, /manage/servers, /status, /terms, /privacy 200; old.ofekassiag.com 200;

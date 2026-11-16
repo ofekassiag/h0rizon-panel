@@ -535,7 +535,7 @@ await check('permmatrix', permRoutes, '/servers/10000000/settings', 'dark', SIZE
 });
 // Admin area (/manage): overview, servers, a server, users
 const loc1 = { uuid: 'l1', name: 'Frankfurt', backup_configuration: null, created: '2026-01-01T00:00:00Z' };
-const aNode = (n, name, extra = {}) => ({ uuid: `n${n}`, name, location: { ...loc1, name: n === 3 ? 'Helsinki' : 'Frankfurt' }, backup_configuration: n === 3 ? null : { uuid: 'b', name: 'Daily S3' }, deployment_enabled: true, maintenance_enabled: false, url: `https://node${n}.example.com`, sftp_port: 2022, memory: 65536, disk: 1048576, created: '2026-01-01T00:00:00Z', ...extra });
+const aNode = (n, name, extra = {}) => ({ uuid: `n${n}`, name, location: { ...loc1, ...(n === 3 ? { uuid: 'loc-hel' } : {}), name: n === 3 ? 'Helsinki' : 'Frankfurt' }, backup_configuration: n === 3 ? null : { uuid: 'b', name: 'Daily S3' }, deployment_enabled: true, maintenance_enabled: false, url: `https://node${n}.example.com`, sftp_port: 2022, memory: 65536, disk: 1048576, created: '2026-01-01T00:00:00Z', ...extra });
 const aOwner = (u) => ({ uuid: `u-${u}`, username: u, email: `${u}@example.com`, admin: u === 'steve', totp_enabled: u === 'steve', role: null, created: '2026-01-02T00:00:00Z' });
 const aSrv = (i, name, node, owner, egg, extra = {}) => ({ uuid: `${i}a000000-0000-0000-0000-00000000000${i}`, uuid_short: `${i}a000000`, name, node: aNode(node, `node${node}`), owner: aOwner(owner), egg: { uuid: 'e', name: egg }, nest: { uuid: 'ns', name: 'Minecraft' }, allocation: { ip: `10.0.${node}.4`, ip_alias: null, port: 25565 + i }, status: null, is_suspended: false, is_transferring: false, limits: { cpu: 200, memory: 6144, swap: 0, disk: 40960, memory_overhead: 0 }, feature_limits: { allocations: 2, databases: 2, backups: 5, schedules: 10 }, startup: 'java -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}', image: 'ghcr.io/pterodactyl/yolks:java_21', created: '2026-03-03T00:00:00Z', external_id: null, backup_configuration: null, timezone: null, ...extra });
 const aServers = [
@@ -583,6 +583,9 @@ const adminRoutes = [
     app: { name: 'H0rizon', url: 'https://panel.ofekassiag.com', language: 'en', registration_enabled: true, email_verification_required: true, password_login_enabled: true, two_factor_requirement: 'admins', email_two_factor_enabled: true, session_duration_seconds: 2592000 },
   } }],
   [/^\/api\/admin\/nests$/, { nests: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'ns', name: 'Minecraft' }] } }],
+  [/^\/api\/admin\/nests\/ns\/eggs\/e2$/, { egg: { uuid: 'e2', name: 'H0rizon multi-instance', startup_commands: { Default: 'java -Xms128M -jar server.jar' }, docker_images: { 'Java 21': 'ghcr.io/pterodactyl/yolks:java_21' } } }],
+  [/^\/api\/admin\/nests\/ns\/eggs\/e2\/variables$/, { variables: [{ env_variable: 'VERSION', name: 'Version', default_value: 'latest', is_secret: false }] }],
+  [/^\/api\/admin\/nodes\/n\d\/allocations\/available$/, { allocations: { total: 3, per_page: 100, page: 1, data: [25567, 25568, 25569].map((port) => ({ uuid: `al${port}`, ip: '10.0.1.4', ip_alias: null, port, created: '' })) } }],
   [/^\/api\/admin\/nests\/ns\/eggs$/, { eggs: { total: 3, per_page: 100, page: 1, data: [{ uuid: 'e1', name: 'Paper' }, { uuid: 'e2', name: 'H0rizon multi-instance' }, { uuid: 'e3', name: 'Fabric' }] } }],
   [/^\/api\/admin\/h0rizon\/market\/queue$/, { presets: mqItems, reports: mqReports }],
   [/^\/api\/client\/h0rizon\/market\/presets\/skyblock-classic$/, { preset: { ...mqCard('q1', 'Skyblock Classic', '1.1.4'), current_version: '1.1.4', status: 'published', gallery: [], manifest: mqManifest(['EssentialsX@2.20', 'WorldEdit@7.3', 'Vault@1.7']) } }],
@@ -611,6 +614,18 @@ await check('adminmod-review', adminRoutes, '/manage/market', 'dark', SIZES[0], 
   await p.getByRole('button', { name: 'Start reviewing' }).click();
   await p.getByText('Shops 2.1.0').waitFor();
 });
+for (const size of SIZES)
+  await check('admincreate', adminRoutes, '/manage/servers', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: 'Create server' }).click();
+    const d = p.getByRole('dialog');
+    await d.getByLabel('Name').fill('survival');
+    await d.getByRole('radio', { name: /H0rizon multi-instance/ }).click();
+    await d.getByRole('button', { name: 'Continue' }).click();
+    await d.getByRole('radio', { name: /steve/ }).click();
+    await d.getByRole('button', { name: 'Continue' }).click();
+    await d.getByRole('radio', { name: /node1/ }).click();
+    await d.getByText('Primary allocation').waitFor();
+  });
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

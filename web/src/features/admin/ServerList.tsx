@@ -1,7 +1,8 @@
 // Admin › Servers (design system AdminServerList, T1): header with the count, toolbar (search, filter chips,
 // + Filter, Clear), the `.acard.atb` table (status first, name + short id, owner, node, egg, address, memory meter,
-// H0rizon tags, row menu), the pager and the floating `.selpop` bulk bar. Create and Import open the classic admin
-// until the create-server dialog ships.
+// H0rizon tags, row menu), the pager and the floating `.selpop` bulk bar. Create opens the create-server stepper
+// (CreateServer.tsx); Import opens the classic admin.
+
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
@@ -23,6 +24,7 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
 import { adminKey, useAdminServers, useNodesLive } from './api';
+import { CreateServerDialog } from './CreateServer';
 import { adminState, powerMap } from './Overview';
 
 const STATES: [string, string][] = [
@@ -80,6 +82,7 @@ export function ServerList() {
   const pw = powerMap(nodes);
   const mem = new Map<string, number>();
   for (const n of nodes) for (const [k, v] of Object.entries(n.resources)) mem.set(k, v.memory_bytes);
+  const [creating, setCreating] = useState(false);
   const [find, setFind] = useState('');
   const [fNode, setFNode] = useState<string[]>([]);
   const [fEgg, setFEgg] = useState<string[]>([]);
@@ -239,10 +242,10 @@ export function ServerList() {
               <Icon name="upload" size={14} />
               Import
             </a>
-            <a className="pbtn wh" href={`${CLASSIC}/admin/servers/new`}>
-              <Icon name="plus" size={14} />
+            <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
               Create server
-            </a>
+            </Button>
+            <CreateServerDialog open={creating} onOpenChange={setCreating} />
           </>
         ) : null}
       </div>
