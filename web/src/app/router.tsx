@@ -12,6 +12,7 @@ import { lazy, Suspense } from 'react';
 import { useBrandHead } from '@/api/branding';
 import { AnnouncementDetail, AnnouncementList } from '@/features/admin/AdminAnnouncements';
 import { LocationList } from '@/features/admin/Locations';
+import { MarketFeatured, MarketFlags, MarketSources } from '@/features/admin/MarketCuration';
 import { AdminModeration } from '@/features/admin/Moderation';
 import { NodeDetail, NodeList } from '@/features/admin/Nodes';
 import { RoleDetail, RoleList } from '@/features/admin/Roles';
@@ -159,6 +160,21 @@ const manageSelfServe = createRoute({
   path: '/selfserve',
   component: SelfServe,
 });
+const manageFeatured = createRoute({
+  getParentRoute: () => manage,
+  path: '/market/featured',
+  component: MarketFeatured,
+});
+const manageFlags = createRoute({
+  getParentRoute: () => manage,
+  path: '/market/flags',
+  component: MarketFlags,
+});
+const manageSources = createRoute({
+  getParentRoute: () => manage,
+  path: '/market/sources',
+  component: MarketSources,
+});
 const manageMarket = createRoute({
   getParentRoute: () => manage,
   path: '/market',
@@ -244,6 +260,9 @@ export const routeTree = root.addChildren([
       manageUser,
       manageSettings,
       manageMarket,
+      manageFeatured,
+      manageFlags,
+      manageSources,
       manageSelfServe,
       manageLocations,
       manageAnns,

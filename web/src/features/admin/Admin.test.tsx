@@ -273,6 +273,22 @@ function setup() {
     ),
     http.patch('*/api/admin/servers/:id', rec),
     http.patch('*/api/admin/roles/:id', rec),
+    http.get('*/api/admin/h0rizon/market/flags', () =>
+      HttpResponse.json({
+        items: [
+          {
+            provider: 'modrinth',
+            project_id: 'badplugin',
+            version_id: null,
+            level: 'malicious',
+            note: 'Steals ops',
+          },
+        ],
+      }),
+    ),
+    http.put('*/api/admin/h0rizon/market/flags', rec),
+    http.get('*/api/admin/h0rizon/market/curseforge', () => HttpResponse.json({ configured: true })),
+    http.put('*/api/admin/h0rizon/market/curseforge', rec),
     http.get('*/api/admin/h0rizon/selfserve', () => HttpResponse.json({ config: SS })),
     http.put('*/api/admin/h0rizon/selfserve', rec),
     http.get('*/api/admin/h0rizon/quotas', () =>
@@ -722,5 +738,46 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(checkConfig({ ...SS, memory_mb: 100 })).toMatch(/Memory/);
     expect(checkConfig({ ...SS, port_end: 25000 })).toMatch(/ends before/);
     expect(checkConfig({ ...SS, enabled: true })).toMatch(/node and an egg/);
+  });
+
+  it('adds a flag and keeps the existing ones', async () => {
+    const calls = setup();
+    renderApp('/manage/market/flags');
+    expect(await screen.findByText('badplugin', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Flag a project' }));
+    const d = await screen.findByRole('dialog', { name: 'Flag a project' });
+    await userEvent.type(within(d).getByLabelText('Project id or slug'), 'oldlib');
+    await userEvent.type(within(d).getByLabelText('Note'), 'Has a known exploit');
+    await userEvent.click(within(d).getByRole('button', { name: 'Flag' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/market/flags'))).toBe(true), T);
+    expect(calls.find((c) => c.path.endsWith('/market/flags'))?.body).toEqual({
+      items: [
+        {
+          provider: 'modrinth',
+          project_id: 'badplugin',
+          version_id: null,
+          level: 'malicious',
+          note: 'Steals ops',
+        },
+        {
+          provider: 'modrinth',
+          project_id: 'oldlib',
+          version_id: null,
+          level: 'vulnerable',
+          note: 'Has a known exploit',
+        },
+      ],
+    });
+  });
+
+  it('removes the CurseForge key without ever showing it', async () => {
+    const calls = setup();
+    renderApp('/manage/market/sources');
+    expect(await screen.findByRole('button', { name: 'Replace' }, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await waitFor(
+      () => expect(calls.find((c) => c.path.endsWith('/curseforge'))?.body).toEqual({ api_key: null }),
+      T,
+    );
   });
 });

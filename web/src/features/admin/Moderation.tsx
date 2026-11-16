@@ -17,7 +17,6 @@ import {
   toast,
 } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import { adminKey, h0json, type MarketReport, marketAdmin, type QueueItem, useMarketQueueData } from './api';
 
@@ -98,9 +97,7 @@ export function AdminModeration() {
   return (
     <div className="adm2">
       <nav className="crumb" aria-label="Breadcrumb">
-        <Link className="cr" to="/manage/market">
-          Marketplace
-        </Link>
+        <span>Marketplace</span>
         <Icon name="chevr" size={14} />
         <span>Queue</span>
       </nav>

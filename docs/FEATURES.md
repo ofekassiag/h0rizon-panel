@@ -141,6 +141,10 @@ The full target list, mapped to the design system, is the parity inventory in
   (name, email), Nodes, Eggs and Pages (every admin page and Settings section), each row with its type tag; groups
   the admin may not read are left out. The bell opens the alerts popover (unread dots, Mark all read, each row opens
   its page; the same alerts as Overview › Needs attention).
+  Marketplace curation (sidebar Marketplace › Featured, Flags, Sources): Featured (projects per home section and
+  category, reorder, remove, add), Flags (malicious / vulnerable / deprecated per project or version, with a note),
+  Sources (Modrinth and Hangar on; the CurseForge key write-only: Set / Replace / Remove). Extension
+  `/api/admin/h0rizon/market/{featured,flags,curseforge}` [Verified: extension src/routes/admin.rs].
   Self-serve (`/manage/selfserve`, sidebar H0rizon › Self-serve): on/off, node, egg, memory, disk, CPU, port range,
   backups and schedules for self-served servers (checked like the extension before saving), and quotas per person
   (change, remove, give someone one). Settings › Player history switches the extension's player-count recorder.

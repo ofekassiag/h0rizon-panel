@@ -165,9 +165,18 @@ export function AdminSidebar() {
           id: 'market',
           label: 'Marketplace',
           icon: 'store',
-          to: '/manage/market',
           adminPerm: 'settings.read',
           queue: queue ? queue.presets + queue.reports : undefined,
+          sub: [
+            {
+              label: 'Queue',
+              to: '/manage/market',
+              count: queue ? queue.presets + queue.reports : undefined,
+            },
+            { label: 'Featured', to: '/manage/market/featured' },
+            { label: 'Flags', to: '/manage/market/flags' },
+            { label: 'Sources', to: '/manage/market/sources' },
+          ],
         },
         {
           id: 'selfserve',
@@ -208,7 +217,7 @@ export function AdminSidebar() {
     .map((g) => ({ ...g, items: g.items.filter((i) => !i.adminPerm || canAdmin(i.adminPerm)) }))
     .filter((g) => g.items.length);
   const isCur = (to: string, search?: Record<string, string>) => {
-    if (to === '/manage') return loc.pathname === '/manage';
+    if (to === '/manage' || to === '/manage/market') return loc.pathname === to;
     if (search?.state)
       return loc.pathname === to && (loc.search as { state?: string }).state === search.state;
     if (to === '/manage/servers')

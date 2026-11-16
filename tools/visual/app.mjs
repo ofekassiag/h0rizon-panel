@@ -709,6 +709,23 @@ const ssRoutes = [
 for (const size of SIZES)
   await check('adminselfserve', ssRoutes, '/manage/selfserve', 'dark', size, (p) => p.getByText('Quotas').waitFor());
 await check('adminplayers', ssRoutes, '/manage/settings/players', 'dark', SIZES[0], (p) => p.getByText('Record player counts').first().waitFor());
+const curRoutes = [
+  [/^\/api\/admin\/h0rizon\/market\/featured$/, { items: [
+    { id: 'f1', section: 'featured', provider: 'modrinth', project_id: 'essentialsx', position: 0, note: 'The basics' },
+    { id: 'f2', section: 'featured', provider: 'hangar', project_id: 'ViaVersion', position: 1, note: null },
+    { id: 'f3', section: 'plugin', provider: 'modrinth', project_id: 'luckperms', position: 0, note: null }] }],
+  [/^\/api\/admin\/h0rizon\/market\/flags$/, { items: [
+    { id: 'g1', provider: 'modrinth', project_id: 'freeop-plugin', version_id: null, level: 'malicious', note: 'Gives the author op on every server' },
+    { id: 'g2', provider: 'curseforge', project_id: '238222', version_id: '4021200', level: 'vulnerable', note: 'Log4Shell; update to 1.18.1' },
+    { id: 'g3', provider: 'hangar', project_id: 'OldEconomy', version_id: null, level: 'deprecated', note: 'Abandoned; use Vault' }] }],
+  [/^\/api\/admin\/h0rizon\/market\/curseforge$/, { configured: true }],
+  [/^\/api\/client\/h0rizon\/market\/categories$/, { categories: [{ id: 'plugin', label: 'Plugins' }, { id: 'mod', label: 'Mods' }] }],
+  ...adminRoutes,
+];
+await check('adminfeatured', curRoutes, '/manage/market/featured', 'dark', SIZES[0], (p) => p.getByText('luckperms').waitFor());
+for (const size of SIZES)
+  await check('adminflags', curRoutes, '/manage/market/flags', 'dark', size, (p) => p.getByText('freeop-plugin').waitFor());
+await check('adminsources', curRoutes, '/manage/market/sources', 'dark', SIZES[0], (p) => p.getByText('Replace').waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

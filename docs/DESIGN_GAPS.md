@@ -222,7 +222,7 @@ Places where the app intentionally differs from a preview because the preview ha
 - AdminOverview: Backup runs shows three bars (today, 7 days, 30 days): Calagopus keeps backup totals per period,
   not per night. Players online sums at most 40 servers' extension history. The toolbar keeps the panel's File /
   View / Help menus (no Edit or Profiles menus exist yet). The sidebar version label reads "H0rizon" (the extension
-  has no version route). Marketplace has no Featured / Flags / Sources sub-pages yet.
+  has no version route). Marketplace's Featured, Flags and Sources are T1 lists (no DS screen of their own).
 - AdminServerList: no Import dialog yet (it opens the classic admin), no card view, no "Open as owner".
   Transfer opens the classic admin.
 - AdminServerDetail: tabs are Overview, Build & limits and Startup; Network, Databases, Backups, Instances,
@@ -259,6 +259,6 @@ Places where the app intentionally differs from a preview because the preview ha
   included" and the add-on count (no jar fingerprinting or op detection exists). Automatic checks are what the
   extension really runs (submit-time secret scan and rules, known sources); "test start" shows as not available
   (test_boot isn't built). The decision list has no "Approve with a warning" (no route); Hide maps to the
-  extension's `remove`. The sidebar's Marketplace has no Featured / Flags / Sources sub-pages yet.
+  extension's `remove`.
 - Phones: the shell's content area keeps the design system's own 12px/8px side padding (the wide-screen rule had
   set it to 0 in release 20261116-212450; fixed).

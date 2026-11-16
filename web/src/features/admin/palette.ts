@@ -20,6 +20,9 @@ const PAGES: { label: string; to: string; perm?: string }[] = [
   { label: 'Settings › Announcements', to: '/manage/announcements', perm: 'announcements.read' },
   { label: 'Marketplace › Queue', to: '/manage/market', perm: 'settings.read' },
   { label: 'Self-serve', to: '/manage/selfserve', perm: 'servers.read' },
+  { label: 'Marketplace › Featured', to: '/manage/market/featured', perm: 'settings.read' },
+  { label: 'Marketplace › Flags', to: '/manage/market/flags', perm: 'settings.read' },
+  { label: 'Marketplace › Sources (CurseForge key)', to: '/manage/market/sources', perm: 'settings.read' },
   ...SETTINGS_SECTIONS.map((s) => ({
     label: `Settings › ${s.label}`,
     to: `/manage/settings/${s.id}`,
