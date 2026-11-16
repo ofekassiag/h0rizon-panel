@@ -234,6 +234,9 @@ Places where the app intentionally differs from a preview because the preview ha
   Storage and Player history sub-pages are not built; "Everything else" opens the classic admin settings. Captcha
   offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
   in the preview, split into Calagopus' `from_name` and `from_address`.
+- AdminSearch: Nodes and Eggs rows open the classic admin (no node or egg pages in the new app yet). Alert rows show
+  what they are about instead of a time (alerts are worked out from live data, not stored with a time). No
+  Ctrl Enter "New tab" key in the palette footer.
 - AdminCreateServer: node rows say how many servers run there but not the Wings version (that needs a call per
   node to the updates route). Step 1 offers eggs but not a preset (applying a preset happens on the server's own
   Instances page after the install). No backup-configuration or self-serve plan prefill; limits start at 4 GB

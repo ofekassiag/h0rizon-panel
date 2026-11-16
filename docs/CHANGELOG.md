@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Admin search and alerts (AdminSearch)**: Ctrl K in the admin area searches servers, users, nodes, eggs and
+  admin pages; the bell opens the alerts popover. Test (bell, mark all read, search by name and by page); visual
+  checks `adminsearch`, `adminbell` (desktop, phone) axe clean. Not deployed yet.
 - **Create server (AdminCreateServer)**: Servers › Create server opens the six-step stepper (start from, owner,
   placement, software, limits, review) and shows install progress after Create. Test walks every step and checks
   the request; visual checks `admincreate` (desktop, phone) axe clean. Not deployed yet.

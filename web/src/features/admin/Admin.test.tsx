@@ -409,4 +409,23 @@ describe('Admin area', { timeout: 20_000 }, () => {
     });
     expect(await screen.findByRole('link', { name: 'Open server' }, T)).toBeInTheDocument();
   });
+
+  it('searches admin groups with Ctrl K and lists alerts under the bell', async () => {
+    setup();
+    renderApp('/manage');
+    expect(await screen.findByText('node2 is unreachable', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^Alerts, \d+ unread$/ }));
+    const pop = await screen.findByRole('dialog', { name: 'Alerts' });
+    expect(within(pop).getByText('Install failed on lobby')).toBeInTheDocument();
+    await userEvent.click(within(pop).getByRole('button', { name: 'Mark all read' }));
+    expect(screen.getByRole('button', { name: 'Alerts' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await userEvent.keyboard('{Control>}k{/Control}');
+    const box = await screen.findByRole('combobox', { name: 'Search everything' });
+    await userEvent.type(box, 'skyb');
+    expect(await screen.findByRole('option', { name: /skyblock/ }, T)).toBeInTheDocument();
+    await userEvent.clear(box);
+    await userEvent.type(box, 'email');
+    expect(await screen.findByRole('option', { name: /Settings › Email/ }, T)).toBeInTheDocument();
+  });
 });

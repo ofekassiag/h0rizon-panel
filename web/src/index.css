@@ -1247,3 +1247,29 @@ button.h0-plainbtn {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* CommandPalette: each row is wrapped for its group label, so the button fills the list's width itself; the admin
+   rows' `.tt2` type tag (AdminSearch) sits on the right as on the preview's `.pi` rows */
+.h0-cp .cp2-r {
+  width: 100%;
+}
+.cp2-r .tt2 {
+  font-size: 12px;
+  color: var(--mute);
+  padding: 0 7px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--w3);
+  line-height: 20px;
+}
+/* AdminSearch › Alerts: rows are links to their page */
+.alr a.arow {
+  color: var(--text);
+  text-decoration: none;
+}
+.alr a.arow:hover,
+.alr a.arow:focus-visible {
+  background: var(--w1);
+}
+/* the admin palette (AdminSearch) is one column: its preview has no side pane */
+.cp2-b.h0-cp1 {
+  grid-template-columns: minmax(0, 1fr);
+}

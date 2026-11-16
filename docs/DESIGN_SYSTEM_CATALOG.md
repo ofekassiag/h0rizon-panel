@@ -150,7 +150,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | AdminSettings | T3 settings page (`.frow`, secrets, cron, save bar) | `features/admin/Settings.tsx` (sections, write-only `Secret`, save bar); no cron field yet |
 | AdminStates | Empty, filtered empty, error, no permission, stale, loading | `@h0/ds EmptyState`; `.stale` markup in `admin/Overview.tsx` |
 | AdminStatusBadges | State chips and `.atag` tags (`.dot.prog .dot.susp`, `.atag.ol`) | `admin/Overview.tsx` (`adminState`) |
-| AdminSearch | Admin Ctrl K groups and the alerts popover (`.pop.alr`) | — (Alerts page: `admin/Alerts.tsx`) |
+| AdminSearch | Admin Ctrl K groups and the alerts popover (`.pop.alr`) | `admin/palette.ts` + `shell/CommandPalette.tsx` (`extra` rows with `.tt2`), `admin/AlertsBell.tsx`; Alerts page `admin/Alerts.tsx` |
 | AdminCreateServer | Create-server stepper (D2) | `features/admin/CreateServer.tsx` (`.wzst` steps, `.pick-r` rows with `.mtr` meters, install progress) |
 | AdminDialogs | Picker (D3), reveal-once secret (D6), import (D7), progress tray (D8) | — |
 | AdminModeration | Marketplace queue + review dialog | `features/admin/Moderation.tsx` (queue table, reports, review dialog `.mrv`) |

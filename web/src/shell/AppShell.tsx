@@ -1,6 +1,7 @@
 // The signed-in frame (design system AppShell): title strip (Menubar) → NavBar (bar + rail fused in one `dock` shape)
 // → page. No contextual sidebar. Phones (<860px): strip with mark, search and bell; NavBar as a scrolling strip; a
 // bottom nav instead of the rail. Signed-out visitors go to /login?next=…; account gates (email, 2FA) come first.
+
 import { ApiError } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
 import { hue } from '@h0/core/hue';
@@ -25,6 +26,8 @@ import { mcStatusQuery } from '@/api/h0rizon';
 import { useAccount, useServers } from '@/api/queries';
 import { CLASSIC, CLASSIC_NEW_SERVER, classicUrl } from '@/app/handoff';
 import { AdminContent } from '@/features/admin/AdminShell';
+import { AlertsBell } from '@/features/admin/AlertsBell';
+import { useAdminPalette } from '@/features/admin/palette';
 import { TwoFactorGate, VerifyEmailGate } from '@/features/auth/AccountGates';
 import { clearRemember, sessionShouldEnd } from '@/features/auth/remember';
 import { useLogout } from '@/features/auth/session';
@@ -140,7 +143,16 @@ export function RequireAccount({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-function TitleStrip({ onSearch, onHelp }: { onSearch: () => void; onHelp: () => void }) {
+function TitleStrip({
+  onSearch,
+  onHelp,
+  bell,
+}: {
+  onSearch: () => void;
+  onHelp: () => void;
+  /** the admin area's alerts popover in place of the notifications menu */
+  bell?: ReactNode;
+}) {
   const router = useRouter();
   const { choice, setChoice } = useTheme();
   const themeItems: MenuEntry[] = (
@@ -196,14 +208,18 @@ function TitleStrip({ onSearch, onHelp }: { onSearch: () => void; onHelp: () => 
       </nav>
       <button className="dk-cc" type="button" onClick={onSearch}>
         <Icon name="search" size={14} />
-        <span>Search servers and pages…</span>
+        <span>
+          {bell ? 'Search everything: servers, users, nodes, settings…' : 'Search servers and pages…'}
+        </span>
         <kbd>Ctrl K</kbd>
       </button>
       <div className="dk-end">
-        <Menu
-          trigger={<IconButton icon="bell" label="Notifications" />}
-          items={[{ kind: 'label', label: 'No notifications yet' }]}
-        />
+        {bell ?? (
+          <Menu
+            trigger={<IconButton icon="bell" label="Notifications" />}
+            items={[{ kind: 'label', label: 'No notifications yet' }]}
+          />
+        )}
         <IconButton icon="help" label="Help" onClick={onHelp} />
       </div>
     </header>
@@ -480,11 +496,13 @@ export function AppShell() {
   if (loc.pathname === '/manage' || loc.pathname.startsWith('/manage/'))
     return (
       <AdminContent
-        toolbar={<TitleStrip onSearch={() => setPalette(true)} onHelp={() => setHelp(true)} />}
+        toolbar={
+          <TitleStrip onSearch={() => setPalette(true)} onHelp={() => setHelp(true)} bell={<AlertsBell />} />
+        }
         extras={
           <>
             <RouteAnnouncer />
-            <CommandPalette open={palette} onOpenChange={setPalette} servers={list} />
+            <AdminPalette open={palette} onOpenChange={setPalette} servers={list} />
             <ShortcutsHelp open={help} onOpenChange={setHelp} />
           </>
         }
@@ -589,4 +607,10 @@ export function SignedInShell() {
       <AppShell />
     </RequireAccount>
   );
+}
+
+/** Ctrl K in the admin area: the admin groups (AdminSearch). Mounted only there, so the lists load only there. */
+function AdminPalette(p: { open: boolean; onOpenChange: (o: boolean) => void; servers: ApiServer[] }) {
+  const extra = useAdminPalette(p.open);
+  return <CommandPalette {...p} extra={extra} />;
 }

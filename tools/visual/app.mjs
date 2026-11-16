@@ -626,6 +626,19 @@ for (const size of SIZES)
     await d.getByRole('radio', { name: /node1/ }).click();
     await d.getByText('Primary allocation').waitFor();
   });
+await check('adminsearch', adminRoutes, '/manage', 'dark', SIZES[0], async (p) => {
+  await p.getByText('Node health').first().waitFor();
+  await p.keyboard.press('Control+k');
+  await p.getByRole('combobox', { name: 'Search everything' }).fill('10.0');
+  await p.getByRole('option').first().waitFor();
+});
+for (const size of SIZES)
+  await check('adminbell', adminRoutes, '/manage', 'dark', size, async (p) => {
+    await p.getByText('Node health').first().waitFor();
+    await p.getByRole('button', { name: /^Alerts, / }).click();
+    await p.getByRole('dialog', { name: 'Alerts' }).waitFor();
+    await p.waitForTimeout(400);
+  });
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

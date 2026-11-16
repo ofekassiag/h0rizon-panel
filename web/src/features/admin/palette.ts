@@ -1,0 +1,93 @@
+// Admin Ctrl K (design system AdminSearch): the CommandPalette with admin groups — Servers (name, short id,
+// IP:port), Users (name, email), Nodes, Eggs, Pages ("Settings › Email") — each row with a `.tt2` type tag.
+// Groups the admin may not read are left out (README: results respect permissions).
+import { canAdmin } from '@h0/core/permissions';
+import { useMemo } from 'react';
+import { CLASSIC } from '@/app/handoff';
+import type { PaletteEntry } from '@/shell/CommandPalette';
+import { useAdminServers, useAdminUsers, useEggNames, useNodesLive } from './api';
+import { SETTINGS_SECTIONS } from './Settings';
+
+const PAGES: { label: string; to: string; perm?: string }[] = [
+  { label: 'Overview', to: '/manage' },
+  { label: 'Alerts', to: '/manage/alerts' },
+  { label: 'Activity', to: '/manage/activity', perm: 'activity.read' },
+  { label: 'Servers', to: '/manage/servers', perm: 'servers.read' },
+  { label: 'Users', to: '/manage/users', perm: 'users.read' },
+  { label: 'Marketplace › Queue', to: '/manage/market', perm: 'settings.read' },
+  ...SETTINGS_SECTIONS.map((s) => ({
+    label: `Settings › ${s.label}`,
+    to: `/manage/settings/${s.id}`,
+    perm: 'settings.read',
+  })),
+];
+
+export function useAdminPalette(open: boolean): PaletteEntry[] {
+  const servers = useAdminServers().data;
+  const users = useAdminUsers().data;
+  const nodes = useNodesLive().data;
+  const eggs = useEggNames().data;
+  return useMemo(() => {
+    if (!open) return [];
+    const out: PaletteEntry[] = [];
+    if (canAdmin('servers.read'))
+      for (const s of servers ?? [])
+        out.push({
+          id: `s:${s.uuid}`,
+          group: 'Servers',
+          label: s.name,
+          sub: [
+            s.uuid_short,
+            s.allocation ? `${s.allocation.ip_alias || s.allocation.ip}:${s.allocation.port}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          icon: 'box',
+          tag: 'Server',
+          to: `/manage/servers/${s.uuid}`,
+        });
+    if (canAdmin('users.read'))
+      for (const u of users ?? [])
+        out.push({
+          id: `u:${u.uuid}`,
+          group: 'Users',
+          label: u.username,
+          sub: u.email,
+          icon: 'users',
+          tag: 'User',
+          to: `/manage/users/${u.uuid}`,
+        });
+    if (canAdmin('nodes.read'))
+      for (const n of nodes ?? [])
+        out.push({
+          id: `n:${n.node.uuid}`,
+          group: 'Nodes',
+          label: n.node.name,
+          sub: `${n.node.location.name}${n.stats ? '' : ' · not answering'}`,
+          icon: 'panel',
+          tag: 'Node',
+          href: `${CLASSIC}/admin/nodes`,
+        });
+    if (canAdmin('nests.read'))
+      for (const e of eggs?.eggs ?? [])
+        out.push({
+          id: `e:${e.uuid}`,
+          group: 'Eggs',
+          label: e.name,
+          icon: 'layers',
+          tag: 'Egg',
+          href: `${CLASSIC}/admin/nests`,
+        });
+    for (const p of PAGES)
+      if (!p.perm || canAdmin(p.perm))
+        out.push({
+          id: `p:${p.to}`,
+          group: 'Pages',
+          label: p.label,
+          icon: p.label.startsWith('Settings') ? 'gear' : 'list',
+          tag: 'Page',
+          to: p.to,
+        });
+    return out;
+  }, [open, servers, users, nodes, eggs]);
+}

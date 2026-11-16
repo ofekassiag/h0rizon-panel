@@ -8,12 +8,27 @@ import { Dialog as D } from 'radix-ui';
 import { useEffect, useMemo, useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
 
+/** Extra rows a place adds (the admin area: servers, users, nodes, eggs, pages; AdminSearch). */
+export interface PaletteEntry {
+  id: string;
+  group: string;
+  label: string;
+  sub?: string;
+  icon: IconName;
+  /** `.tt2` type tag on the right ("Server", "User", "Page") */
+  tag: string;
+  /** an app route, or `href` for a page outside the app (the classic admin) */
+  to?: string;
+  href?: string;
+}
+
 interface Item {
   id: string;
-  group: 'Servers' | 'Pages';
+  group: string;
   label: string;
   sub?: string;
   icon?: IconName;
+  tag?: string;
   tile?: { text: string; hue: number };
   run: () => void;
 }
@@ -51,10 +66,13 @@ export function CommandPalette({
   open,
   onOpenChange,
   servers,
+  extra,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   servers: ApiServer[];
+  /** replaces the default rows (the admin area brings its own groups) */
+  extra?: PaletteEntry[];
 }) {
   const nav = useNavigate();
   const [q, setQ] = useState('');
@@ -65,58 +83,75 @@ export function CommandPalette({
       close();
       location.assign(href);
     };
-    const all: Item[] = [
-      ...servers.map<Item>((s) => ({
-        id: s.uuid,
-        group: 'Servers',
-        label: s.name,
-        sub: s.node_name,
-        tile: {
-          text: s.name
-            .replace(/[^A-Za-z0-9]/g, '')
-            .slice(0, 2)
-            .toUpperCase(),
-          hue: hue(s.name),
-        },
-        run: () => {
-          close();
-          void nav({ to: '/servers/$id', params: { id: s.uuid_short } });
-        },
-      })),
-      {
-        id: 'home',
-        group: 'Pages',
-        label: 'Home',
-        icon: 'home',
-        run: () => {
-          close();
-          void nav({ to: '/' });
-        },
-      },
-      {
-        id: 'account',
-        group: 'Pages',
-        label: 'Account settings',
-        icon: 'gear',
-        run: () => {
-          close();
-          void nav({ to: '/me' });
-        },
-      },
-      {
-        id: 'activity',
-        group: 'Pages',
-        label: 'Account activity',
-        icon: 'clock',
-        run: () => {
-          close();
-          void nav({ to: '/activity' });
-        },
-      },
-      { id: 'classic', group: 'Pages', label: 'Classic panel', icon: 'out', run: go(CLASSIC) },
-    ];
-    return q.trim() ? all.filter((i) => matches(`${i.label} ${i.sub ?? ''}`, q)) : all;
-  }, [servers, q, nav, onOpenChange]);
+    const all: Item[] = extra
+      ? extra.map((e) => ({
+          ...e,
+          run: () => {
+            close();
+            if (e.href) location.assign(e.href);
+            else void nav({ to: e.to as never });
+          },
+        }))
+      : [
+          ...servers.map<Item>((s) => ({
+            id: s.uuid,
+            group: 'Servers',
+            label: s.name,
+            sub: s.node_name,
+            tile: {
+              text: s.name
+                .replace(/[^A-Za-z0-9]/g, '')
+                .slice(0, 2)
+                .toUpperCase(),
+              hue: hue(s.name),
+            },
+            run: () => {
+              close();
+              void nav({ to: '/servers/$id', params: { id: s.uuid_short } });
+            },
+          })),
+          {
+            id: 'home',
+            group: 'Pages',
+            label: 'Home',
+            icon: 'home',
+            run: () => {
+              close();
+              void nav({ to: '/' });
+            },
+          },
+          {
+            id: 'account',
+            group: 'Pages',
+            label: 'Account settings',
+            icon: 'gear',
+            run: () => {
+              close();
+              void nav({ to: '/me' });
+            },
+          },
+          {
+            id: 'activity',
+            group: 'Pages',
+            label: 'Account activity',
+            icon: 'clock',
+            run: () => {
+              close();
+              void nav({ to: '/activity' });
+            },
+          },
+          { id: 'classic', group: 'Pages', label: 'Classic panel', icon: 'out', run: go(CLASSIC) },
+        ];
+    const hits = q.trim() ? all.filter((i) => matches(`${i.label} ${i.sub ?? ''} ${i.tag ?? ''}`, q)) : all;
+    // long admin lists: a few per group until the query narrows them
+    if (!extra) return hits;
+    const per = new Map<string, number>();
+    return hits.filter((i) => {
+      const n = (per.get(i.group) ?? 0) + 1;
+      per.set(i.group, n);
+      return n <= (q.trim() ? 8 : 4);
+    });
+  }, [servers, extra, q, nav, onOpenChange]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset the highlight whenever the query changes
   useEffect(() => setSel(0), [q]);
   useEffect(() => {
@@ -145,18 +180,20 @@ export function CommandPalette({
             <div className="cp2-in">
               <Icon name="search" size={18} />
               <input
-                aria-label="Search servers and pages"
+                aria-label={extra ? 'Search everything' : 'Search servers and pages'}
                 role="combobox"
                 aria-expanded="true"
                 aria-controls="h0-cp-list"
                 aria-activedescendant={items[sel] ? `h0-cp-${items[sel].id}` : undefined}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search servers and pages…"
+                placeholder={
+                  extra ? 'Search everything: servers, users, nodes, settings…' : 'Search servers and pages…'
+                }
               />
               <kbd>Esc</kbd>
             </div>
-            <div className="cp2-b">
+            <div className={extra ? 'cp2-b h0-cp1' : 'cp2-b'}>
               <div className="cp2-l" role="listbox" id="h0-cp-list" aria-label="Results">
                 {items.length === 0 ? <div className="ml">No results for “{q}”</div> : null}
                 {items.map((it, i) => {
@@ -196,6 +233,7 @@ export function CommandPalette({
                           {it.label}
                           {it.sub ? <small>{it.sub}</small> : null}
                         </span>
+                        {it.tag ? <span className="tt2">{it.tag}</span> : null}
                       </button>
                     </div>
                   );
