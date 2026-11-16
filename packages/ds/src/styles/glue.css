@@ -275,3 +275,32 @@ a.pbtn {
     animation: none;
   }
 }
+
+/* PermissionMatrix: the chevron is a real toggle button (the preview draws a span); it turns 90° when open */
+.pm-tg {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+  border-radius: 4px;
+  transition: transform 0.18s ease;
+}
+.pm-tg[aria-expanded="true"] {
+  transform: rotate(90deg);
+}
+.pm-tg:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.pm-bad {
+  color: var(--bad);
+  display: inline-flex;
+  vertical-align: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pm-tg {
+    transition: none;
+  }
+}

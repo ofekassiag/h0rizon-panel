@@ -182,13 +182,12 @@ The full target list, mapped to the design system, is the parity inventory in
   (`settings/auto-start`), kill if stuck stopping (`settings/auto-kill`), crash restarts explained (Wings does it).
   Storage & trash: retention days and early-empty threshold (`settings/trash`, Use default), SFTP address. Users:
   subusers with their preset (Viewer, Moderator, Developer, Co-owner or Custom), invite by email with a preset,
-  change access, remove; fine-tuning opens the classic permission matrix. Danger zone: Reinstall (wipe optional,
+  change access, remove; Custom opens the PermissionMatrix (filter, groups with select-all, Expand all; only what you have yourself can be granted). Danger zone: Reinstall (wipe optional,
   never on multi-instance servers, rule 7), Move and Delete open the classic admin for admins. Export settings
   downloads a JSON summary (no secret variables). Startup, Databases, Network and Users left the More menu.
 - **NavBar More** shows the page it holds when you are on it (`.more.cur`) and opens app pages without a reload.
 - **Hand-off** (2026-11-16): every server and account page is built. What still opens the classic panel: the
-  permission matrix (Settings › Users › Edit permissions), the admin area (New server, Admin), and the account
-  menu's "Open in classic panel".
+  admin area (New server, Admin) and the "Open in classic panel" menu items.
 - Checks (2026-11-16): core 201, ds 6, web 37 tests (MSW-pinned API calls); `tools/visual/app.mjs` (sign-in, two-step, Home, palette,
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].

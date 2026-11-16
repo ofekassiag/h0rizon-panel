@@ -4,6 +4,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **PermissionMatrix**: the design system's PermissionMatrix as a DS component (`@h0/ds` PermissionMatrix: filter,
+  group select-all with a mixed state, Expand all, dangerous rows marked with an icon) on `GET /api/client/permissions`.
+  Settings › Users › Change access has a Custom role that opens it; the classic "Fine-tune permissions" hand-off is
+  gone. Test (edit through the matrix, PATCH body) and visual check `permmatrix` axe clean.
 - **Activity and account pages (M5)**: server Activity `/servers/:id/activity` and account Activity `/activity` on
   one shared table (search, Type and Person facets, CSV export, paging); `@h0/core/activity` gained `eventGroup`,
   `eventTone`, `eventActor` with tests. Account page `/me` (profile, avatar, email, password, authenticator app with

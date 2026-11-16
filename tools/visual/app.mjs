@@ -516,6 +516,23 @@ await check('accttotp', acctRoutes, '/me', 'dark', SIZES[0], async (p) => {
   await p.getByRole('button', { name: 'Create key' }).click();
   await p.getByRole('dialog', { name: 'Create an API key' }).waitFor();
 });
+// Settings › Users › Change access › Custom: the PermissionMatrix
+const permRoutes = [
+  [/^\/api\/client\/permissions$/, { user_permissions: {}, admin_permissions: {}, server_permissions: {
+    control: { description: '', permissions: { 'read-console': 'See the console and its history', console: 'Send console commands', start: 'Start the server', stop: 'Stop the server', restart: 'Restart the server' } },
+    files: { description: '', permissions: { read: 'List files and folders', 'read-content': 'Open and download files', create: 'Upload and create files', update: 'Edit and rename files', delete: 'Delete files' } },
+    backups: { description: '', permissions: { read: 'See backups', create: 'Make backups', restore: 'Restore backups', delete: 'Delete backups' } },
+    schedules: { description: '', permissions: { read: 'See schedules', create: 'Create schedules', update: 'Edit schedules', delete: 'Delete schedules' } } } }],
+  ...serverRoutes,
+];
+await check('permmatrix', permRoutes, '/servers/10000000/settings', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('button', { name: 'Actions for Mia' }).click();
+  await p.getByRole('menuitem', { name: 'Change access…' }).click();
+  const d = p.getByRole('dialog', { name: 'Access for Mia' });
+  await d.getByRole('radio', { name: 'Custom' }).click();
+  await d.getByRole('button', { name: 'Expand all' }).click();
+  await d.getByText('files.delete').waitFor();
+});
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)
 for (const theme of ['dark', 'light']) {

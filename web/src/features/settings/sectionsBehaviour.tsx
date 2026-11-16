@@ -23,6 +23,7 @@ import {
   Input,
   Menu,
   type MenuEntry,
+  PermissionMatrix,
   RichDialog,
   Switch,
   ToggleGroup,
@@ -30,8 +31,9 @@ import {
 } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { toGroups, usePermissionCatalog } from '@/api/permissions';
 import { useAccount } from '@/api/queries';
-import { classicAdminServerUrl, classicServerUrl } from '@/app/handoff';
+import { classicAdminServerUrl } from '@/app/handoff';
 import { readText, writeText } from '@/features/server/queries';
 import { Row, Section, Unit, usePending, useRefreshServer } from './kit';
 import { fail } from './sectionsResources';
@@ -311,11 +313,6 @@ export function Users({ s }: { s: ApiServer }) {
     ...(can(s, 'subusers.update')
       ? [{ label: 'Change access…', icon: 'shield', onSelect: () => setEdit(u) } as MenuEntry]
       : []),
-    {
-      label: 'Fine-tune permissions',
-      icon: 'out' as const,
-      onSelect: () => platform().openExternal(classicServerUrl(id, 'users')),
-    },
     ...(can(s, 'subusers.delete')
       ? [
           { kind: 'separator' } as MenuEntry,
@@ -375,11 +372,9 @@ export function Users({ s }: { s: ApiServer }) {
       )}
       <Row
         label="Presets"
-        hint={`${PRESETS.map((p) => p.label).join(', ')}. Each can be fine-tuned in the permission matrix.`}
+        hint={`${PRESETS.map((p) => p.label).join(', ')}, or Custom to pick each permission in the matrix (Change access).`}
       >
-        <a className="pbtn ol btn-sm" href={classicServerUrl(id, 'users')} target="_blank" rel="noreferrer">
-          Edit permissions
-        </a>
+        <span />
       </Row>
       <AccessDialog
         s={s}
@@ -436,14 +431,19 @@ function AccessDialog({
   const id = s.uuid_short;
   const [email, setEmail] = useState('');
   const [preset, setPreset] = useState<string | null>(null);
+  const [custom, setCustom] = useState<Set<string> | null>(null);
   const [busy, setBusy] = useState(false);
-  const current = sub ? presetOf(sub.permissions)?.id : 'viewer';
-  const pick = preset ?? current ?? '';
+  const catalog = usePermissionCatalog();
+  const current = sub ? (presetOf(sub.permissions)?.id ?? 'custom') : 'viewer';
+  const pick = preset ?? current;
   const chosen = PRESETS.find((p) => p.id === pick);
+  // the matrix starts from what they have, or from the preset that was picked before switching to Custom
+  const grants = custom ?? new Set(sub?.permissions ?? chosen?.perms ?? []);
   const okEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const close = () => {
     setEmail('');
     setPreset(null);
+    setCustom(null);
     onClose();
   };
   const missing = chosen ? chosen.perms.filter((k) => !can(s, k)) : [];
@@ -453,7 +453,7 @@ function AccessDialog({
       onOpenChange={(o) => !o && close()}
       title={mode === 'edit' ? `Access for ${sub?.user.username ?? ''}` : 'Invite a user'}
       icon={mode === 'edit' ? 'shield' : 'users'}
-      size="sm"
+      size={pick === 'custom' ? 'lg' : 'sm'}
       footer={
         <>
           <Button variant="outline" onClick={close}>
@@ -462,12 +462,12 @@ function AccessDialog({
           <Button
             variant="primary"
             busy={busy}
-            disabled={!chosen || (mode === 'invite' && !okEmail)}
+            disabled={(pick === 'custom' ? !grants.size : !chosen) || (mode === 'invite' && !okEmail)}
             onClick={async () => {
-              if (!chosen) return;
+              if (pick !== 'custom' && !chosen) return;
               setBusy(true);
               try {
-                const permissions = grantable(s, chosen.perms);
+                const permissions = grantable(s, pick === 'custom' ? [...grants] : (chosen?.perms ?? []));
                 if (mode === 'invite')
                   await unwrap(
                     api.POST('/api/client/servers/{server}/subusers', {
@@ -513,21 +513,39 @@ function AccessDialog({
       ) : null}
       <Field
         label="Role"
-        hint={
-          chosen?.help ??
-          'Their permissions don’t match a preset. Pick one to replace them, or fine-tune them in the classic panel.'
-        }
+        hint={chosen?.help ?? 'Pick exactly what they may do. You can only hand out what you have yourself.'}
       >
         {() => (
           <ToggleGroup
             label="Role"
             outline
             value={pick}
-            onChange={setPreset}
-            options={PRESETS.map((p) => ({ value: p.id, label: p.label }))}
+            onChange={(v) => {
+              if (v === 'custom' && !custom) setCustom(new Set(sub?.permissions ?? chosen?.perms ?? []));
+              setPreset(v);
+            }}
+            options={[
+              ...PRESETS.map((p) => ({ value: p.id, label: p.label })),
+              { value: 'custom', label: 'Custom' },
+            ]}
           />
         )}
       </Field>
+      {pick === 'custom' ? (
+        catalog.data ? (
+          <PermissionMatrix
+            title="Server permissions"
+            sub={sub ? sub.user.username : 'new user'}
+            groups={toGroups(catalog.data.server_permissions, (k) => !can(s, k))}
+            value={grants}
+            onChange={setCustom}
+          />
+        ) : (
+          <p className="hint">
+            {catalog.isError ? 'The permission list isn’t available.' : 'Loading permissions…'}
+          </p>
+        )
+      ) : null}
       {missing.length ? (
         <p className="hint">
           <Icon name="help" size={12} /> You can only hand out what you have yourself, so {missing.length} of

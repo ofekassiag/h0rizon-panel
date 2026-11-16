@@ -2,6 +2,7 @@
 // proves who you are (email, password, two-step, passkeys) sends the current password, as core requires.
 import { api, unwrap } from '@h0/core/api/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { toGroups, usePermissionCatalog } from '@/api/permissions';
 import { qk } from '@/api/queries';
 
 export const ak = {
@@ -11,7 +12,6 @@ export const ak = {
   passkeys: ['account', 'security-keys'] as const,
   oauth: ['account', 'oauth-links'] as const,
   providers: ['account', 'oauth-providers'] as const,
-  perms: ['permissions'] as const,
 };
 
 const page = { query: { page: 1, per_page: 100 } } as never;
@@ -97,21 +97,16 @@ export const useOauthLinks = () =>
   });
 
 /** Permission keys a user may grant an API key (`GET /api/client/permissions`). */
-export const usePermissionKeys = () =>
-  useQuery({
-    queryKey: ak.perms,
-    queryFn: () =>
-      unwrap(api.GET('/api/client/permissions')).then((d) => {
-        const flat = (g: unknown) =>
-          Object.entries((g ?? {}) as Record<string, { permissions?: Record<string, string> }>).flatMap(
-            ([grp, v]) => Object.keys(v.permissions ?? {}).map((p) => `${grp}.${p}`),
-          );
-        const r = d as unknown as Record<string, unknown>;
-        return { user: flat(r.user_permissions), server: flat(r.server_permissions) };
-      }),
-    staleTime: 3600_000,
-    retry: false,
-  });
+export function usePermissionKeys() {
+  const q = usePermissionCatalog();
+  const flat = (r: Parameters<typeof toGroups>[0]) => toGroups(r).flatMap((g) => g.items.map((i) => i.key));
+  return {
+    ...q,
+    data: q.data
+      ? { user: flat(q.data.user_permissions), server: flat(q.data.server_permissions) }
+      : undefined,
+  };
+}
 
 /** Refetches the account (header name, avatar, two-step state) after a change. */
 export function useRefreshAccount() {

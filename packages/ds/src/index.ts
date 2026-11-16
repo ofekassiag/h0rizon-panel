@@ -5,6 +5,7 @@ export * from './components/charts';
 export * from './components/feedback';
 export * from './components/forms';
 export * from './components/overlays';
+export * from './components/PermissionMatrix';
 export { ThemePicker } from './components/ThemePicker';
 export { Gallery } from './Gallery';
 export { ICONS } from './icons';

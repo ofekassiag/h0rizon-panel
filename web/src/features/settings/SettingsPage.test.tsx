@@ -183,6 +183,20 @@ function setup(o: Record<string, unknown> = {}) {
     http.put('*/api/client/servers/:id/settings/auto-kill', ({ request }) => rec(request)),
     http.put('*/api/client/servers/:id/firewall', ({ request }) => rec(request)),
     http.post('*/api/client/servers/:id/subusers', ({ request }) => rec(request)),
+    http.patch('*/api/client/servers/:id/subusers/:u', ({ request }) => rec(request)),
+    http.get('*/api/client/permissions', () =>
+      HttpResponse.json({
+        user_permissions: {},
+        admin_permissions: {},
+        server_permissions: {
+          control: {
+            description: 'Console and power',
+            permissions: { 'read-console': 'See the console', console: 'Send commands', start: 'Start the server' },
+          },
+          files: { description: 'Files', permissions: { read: 'List files', delete: 'Delete files' } },
+        },
+      }),
+    ),
     http.post('*/api/client/servers/:id/files/write', ({ request }) => rec(request)),
   );
   return calls;
@@ -266,5 +280,23 @@ describe('Server settings', { timeout: 20_000 }, () => {
     const q = calls.find((c) => c.path.includes('/files/write'));
     expect(decodeURIComponent(q?.path ?? '')).toContain('file=/.h0/install');
     expect(q?.body).toBe('survival\n');
+  });
+
+  it('changes a user’s access in the permission matrix', async () => {
+    const calls = setup();
+    renderApp('/servers/a4ed0a21/settings');
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Alex' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Change access…' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Access for Alex' });
+    // Alex's one permission matches no preset, so the matrix is open on Custom
+    expect(within(dlg).getByRole('radio', { name: 'Custom' })).toBeChecked();
+    expect(await within(dlg).findByText('1 of 5 allowed', { exact: false }, T)).toBeInTheDocument();
+    await userEvent.type(within(dlg).getByRole('textbox', { name: 'Filter permissions' }), 'files');
+    await userEvent.click(within(dlg).getByRole('checkbox', { name: 'Files group' }));
+    expect(within(dlg).getByRole('img', { name: 'Dangerous' })).toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Save access' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/subusers/u-2'))).toBe(true), T);
+    const body = calls.find((c) => c.path.endsWith('/subusers/u-2'))?.body as { permissions: string[] };
+    expect(body.permissions.sort()).toEqual(['control.read-console', 'files.delete', 'files.read']);
   });
 });
