@@ -20,10 +20,10 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   Checked with mock data in a real browser; not yet against a real server (Halevi stays read-only). Everything still missing from a screen is listed in
   [DESIGN_GAPS.md](DESIGN_GAPS.md).
 - Extension **v0.9** stays installed and unchanged.
-- **M3 Files in progress** (2026-11-16): the Files page is built (browse, upload with resume, edit, rename, move,
-  archive, delete to trash, Trash tab, SFTP details) and checked with mock data in a real browser. Admin
-  announcements and your branding (logo, banner) now show in the app too. **Not deployed yet**: the live site still
-  sends Files to the classic panel. Still to do in M3: the Advanced (editor) view and the Backups tab.
+- **M3 Files is built** (2026-11-16): Files (Basic and the Advanced editor with drafts and an image viewer),
+  uploads with resume, Trash, and the Backups tab (live progress, restore with a safety backup, automatic backups),
+  plus admin announcements and your branding. Checked with mock data in a real browser. **Not deployed yet**: it goes
+  live at the end of this session, as you asked.
 
 ## Waiting on you
 | # | What | Why it matters | Where |
