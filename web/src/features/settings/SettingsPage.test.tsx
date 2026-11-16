@@ -191,7 +191,11 @@ function setup(o: Record<string, unknown> = {}) {
         server_permissions: {
           control: {
             description: 'Console and power',
-            permissions: { 'read-console': 'See the console', console: 'Send commands', start: 'Start the server' },
+            permissions: {
+              'read-console': 'See the console',
+              console: 'Send commands',
+              start: 'Start the server',
+            },
           },
           files: { description: 'Files', permissions: { read: 'List files', delete: 'Delete files' } },
         },
