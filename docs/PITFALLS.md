@@ -133,3 +133,4 @@ segment (`/servers/$id/$section/$`).
   declarations). Put such overrides in `packages/ds/src/styles/glue.css`, inside the layer, with more specificity.
 - `GET /api/admin/backup-configurations` includes each target's `backup_configs` (S3 keys and the like). Treat it
   like the settings secrets: never render or log it; the Backups page shows only `backup_disk`.
+- `GET /api/admin/oauth-providers` includes each provider's `client_secret`; never render or log it.

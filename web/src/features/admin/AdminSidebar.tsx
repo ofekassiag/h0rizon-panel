@@ -116,7 +116,7 @@ export function AdminSidebar() {
           sub: [
             { label: 'All users', to: '/manage/users', count: stats?.users },
             { label: 'Roles', to: '/manage/roles' },
-            { label: 'Sign-in providers', to: `${C}/oauth-providers`, classic: true },
+            { label: 'Sign-in providers', to: '/manage/sign-in-providers' },
           ],
         },
         {

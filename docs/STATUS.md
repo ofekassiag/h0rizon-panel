@@ -30,7 +30,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   (profile, email, password, two-step, passkeys, sessions, connected accounts, SSH and API keys). No server or
   account page hands off to the classic panel any more (only the admin area does).
 - **M6 started and live** (2026-11-16, release 20261116-212450): the admin area `/manage` with Overview, Alerts, Activity, Servers and Users; the
-  other admin sections still open the classic admin. Release 20261116-221111 added admin Settings (T3) and marketplace moderation. Built since, not deployed yet: Create server, admin Ctrl K and the alerts popover, the progress tray and Change owner, Nodes, Roles, Announcements, Locations, Self-serve and Player history, marketplace Featured / Flags / Sources, Nests & eggs, Backups and Extensions (read-only).
+  other admin sections still open the classic admin. Release 20261116-221111 added admin Settings (T3) and marketplace moderation. Built since, not deployed yet: Create server, admin Ctrl K and the alerts popover, the progress tray and Change owner, Nodes, Roles, Announcements, Locations, Sign-in providers, Self-serve and Player history, marketplace Featured / Flags / Sources, Nests & eggs, Backups and Extensions (read-only).
 
 ## Waiting on you
 | # | What | Why it matters | Where |

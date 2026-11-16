@@ -163,6 +163,9 @@ The full target list, mapped to the design system, is the parity inventory in
   it, window) and the editor (kind, title, Markdown text, show it, from/until in local time, dismissible) under a live
   preview that is the exact Alert people see; Publish or save only changed fields; delete. Targeting and translations
   are kept and edited in the classic admin. `/api/admin/announcements*` [Verified: openapi 1.2.9].
+  Sign-in providers (`/manage/sign-in-providers`): each OAuth provider with switches for on and shown on the sign-in
+  page (one field per PATCH); the client secret is never rendered. Adding, discovery, mappings and credentials stay
+  in the classic admin.
   Roles (`/manage/roles`): list (people, admin and server permission counts, two-step required), New role and
   Duplicate, and a role page (name, description, require two-step, the PermissionMatrix for admin permissions and for
   server permissions, save bar, delete with typed confirm). `/api/admin/roles*` [Verified: openapi 1.2.9].

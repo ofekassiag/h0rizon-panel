@@ -765,6 +765,13 @@ const extRoutes = [
   ...adminRoutes,
 ];
 await check('adminexts', extRoutes, '/manage/extensions', 'dark', SIZES[0], (p) => p.getByText('Discord webhooks').waitFor());
+const oauthRoutes = [
+  [/^\/api\/admin\/oauth-providers$/, { oauth_providers: { total: 2, per_page: 100, page: 1, data: [
+    { uuid: 'o1', name: 'Discord', description: 'Most players use this', enabled: true, login_viewable: true, login_only: false, login_bypass_two_factor: false, user_manageable: true, auth_url: 'https://discord.com/oauth2/authorize' },
+    { uuid: 'o2', name: 'Company SSO', description: null, enabled: false, login_viewable: false, login_only: true, login_bypass_two_factor: true, user_manageable: false, auth_url: 'https://sso.example.com/authorize' }] } }],
+  ...adminRoutes,
+];
+await check('adminoauth', oauthRoutes, '/manage/sign-in-providers', 'dark', SIZES[0], (p) => p.getByText('Company SSO').waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

@@ -14,6 +14,7 @@ const PAGES: { label: string; to: string; adminPerm?: string }[] = [
   { label: 'Servers', to: '/manage/servers', adminPerm: 'servers.read' },
   { label: 'Users', to: '/manage/users', adminPerm: 'users.read' },
   { label: 'Users › Roles', to: '/manage/roles', adminPerm: 'roles.read' },
+  { label: 'Users › Sign-in providers', to: '/manage/sign-in-providers', adminPerm: 'oauth-providers.read' },
   { label: 'Nodes', to: '/manage/nodes', adminPerm: 'nodes.read' },
   { label: 'Locations', to: '/manage/locations', adminPerm: 'locations.read' },
   { label: 'Nests & eggs', to: '/manage/eggs', adminPerm: 'nests.read' },

@@ -925,4 +925,42 @@ describe('Admin area', { timeout: 20_000 }, () => {
       ratelimits: { auth_login: { hits: 10, window_seconds: 60 } },
     });
   });
+
+  it('switches a sign-in provider without showing its secret', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/oauth-providers', () =>
+        HttpResponse.json(
+          page('oauth_providers', [
+            {
+              uuid: 'o1',
+              name: 'Discord',
+              enabled: true,
+              login_viewable: true,
+              login_only: false,
+              login_bypass_two_factor: false,
+              user_manageable: true,
+              auth_url: 'https://discord.com/oauth2/authorize',
+              client_id: '123',
+              client_secret: 'discord-client-secret',
+            },
+          ]),
+        ),
+      ),
+      http.patch('*/api/admin/oauth-providers/:id', async ({ request }) => {
+        calls.push({ method: 'PATCH', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    const { container } = renderApp('/manage/sign-in-providers');
+    await userEvent.click(await screen.findByRole('switch', { name: 'Show Discord on the sign-in page' }, T));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/oauth-providers/o1'))?.body).toEqual({
+          login_viewable: false,
+        }),
+      T,
+    );
+    expect(container.ownerDocument.body.innerHTML).not.toContain('discord-client-secret');
+  });
 });
