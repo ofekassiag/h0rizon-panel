@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { settings, user } from '@/test/fixtures';
 import { server as msw } from '@/test/msw';
 import { renderApp } from '@/test/render';
+import { badPath } from './Mounts';
 import { parsePorts } from './Nodes';
 import { checkConfig } from './SelfServe';
 
@@ -962,5 +963,75 @@ describe('Admin area', { timeout: 20_000 }, () => {
       T,
     );
     expect(container.ownerDocument.body.innerHTML).not.toContain('discord-client-secret');
+  });
+  it('checks mount paths', () => {
+    expect(badPath('/srv/maps')).toBeNull();
+    expect(badPath('srv/maps')).toMatch(/absolute/);
+    expect(badPath('/srv/../etc')).toMatch(/\.\./);
+  });
+
+  it('creates a mount', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/mounts', () => HttpResponse.json(page('mounts', []))),
+      http.post('*/api/admin/mounts', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/manage/mounts');
+    await userEvent.click(await screen.findByRole('button', { name: 'New mount' }, T));
+    const dlg = await screen.findByRole('dialog', {}, T);
+    await userEvent.type(within(dlg).getByLabelText('Name'), 'Maps');
+    await userEvent.type(within(dlg).getByLabelText('Folder on the node'), '/srv/maps');
+    await userEvent.type(within(dlg).getByLabelText('Where servers see it'), '/home/container/maps');
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST')).toBeTruthy(), T);
+    expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+      name: 'Maps',
+      description: null,
+      source: '/srv/maps',
+      target: '/home/container/maps',
+      read_only: true,
+      user_mountable: false,
+    });
+  });
+
+  it('switches a database host without showing its credentials', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/database-hosts', () =>
+        HttpResponse.json(
+          page('database_hosts', [
+            {
+              uuid: 'd1',
+              name: 'db-main',
+              type: 'mysql',
+              deployment_enabled: true,
+              maintenance_enabled: false,
+              public_host: 'db.example.com',
+              public_port: 3306,
+              credentials: { host: '10.0.0.5', username: 'root', password: 'db-root-password' },
+            },
+          ]),
+        ),
+      ),
+      http.patch('*/api/admin/database-hosts/:id', async ({ request }) => {
+        calls.push({ method: 'PATCH', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    const { container } = renderApp('/manage/databases');
+    await userEvent.click(await screen.findByRole('switch', { name: 'db-main in maintenance' }, T));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/database-hosts/d1'))?.body).toEqual({
+          maintenance_enabled: true,
+        }),
+      T,
+    );
+    const html = container.ownerDocument.body.innerHTML;
+    expect(html).not.toContain('db-root-password');
+    expect(html).not.toContain('10.0.0.5');
   });
 });

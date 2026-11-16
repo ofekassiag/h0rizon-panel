@@ -10,6 +10,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   Settings sections and the phone-padding fix from the last release). Tests core 245, ds 6, web 102; full visual
   suite 174 checks axe clean; entry script 135 KB gzip (budget 150). Smoke test: 19 pages including every new
   `/manage` page 200; old.ofekassiag.com 200; `live.mjs` axe clean.
+- **Admin Mounts and Databases** (`/manage/mounts`, `/manage/databases`): Mounts is a T1 list with New / Edit
+  (name, description, node folder, where servers see it, read only, owners can add it; paths must be absolute with no
+  `..`) and Delete; which nodes and eggs use a mount stays in the classic admin. Databases lists database hosts with
+  switches for new databases and maintenance; host credentials are never rendered (test). Visual checks
+  `adminmounts`, `adminmountnew`, `admindbs` axe clean. Not deployed yet.
 - **Admin Sign-in providers**: on/off and sign-in page switches per provider; secret never shown (test). Visual check
   `adminoauth` axe clean.
 - **Admin Settings follow the preview's list**: new Servers and Rate limits sections; per-account caps moved into

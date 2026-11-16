@@ -234,6 +234,10 @@ Places where the app intentionally differs from a preview because the preview ha
   Calagopus has no digest setting and we add no backend for it yet. Sign-in providers and Storage are not built; "Everything else" opens the classic admin settings. Captcha
   offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
   in the preview, split into Calagopus' `from_name` and `from_address`.
+- Mounts and Databases (T1 per D-031, no DS screen of their own): Mounts edits in a Dialog; choosing which nodes and
+  eggs use a mount stays in the classic admin. Databases only switches new databases and maintenance; adding a host
+  and its credentials (never shown) stay in the classic admin. On phones the path and switch columns hide, as on
+  every T1 list. The dialog's switch rows use `.frow` with a narrow control column so labels don't wrap per word.
 - Nests & eggs (T1/T2 per D-031) is read-only: importing, editing variables, the install script and config files,
   egg repositories and egg configurations stay in the classic admin.
 - Announcements (AdminSettings editor + preview, per REBUILD_PLAN §2.4): the preview card sits above the form (one

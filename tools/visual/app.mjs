@@ -772,6 +772,14 @@ const oauthRoutes = [
   ...adminRoutes,
 ];
 await check('adminoauth', oauthRoutes, '/manage/sign-in-providers', 'dark', SIZES[0], (p) => p.getByText('Company SSO').waitFor());
+const mountRoutes = [
+  [/^\/api\/admin\/mounts$/, { mounts: { total: 2, per_page: 100, page: 1, data: [{ uuid: 'm1', name: 'Shared maps', description: 'Event maps for every lobby', source: '/srv/shared/maps', target: '/home/container/maps', read_only: true, user_mountable: true, created: '' }, { uuid: 'm2', name: 'Mod cache', description: null, source: '/srv/cache/mods', target: '/home/container/.cache', read_only: false, user_mountable: false, created: '' }] } }],
+  [/^\/api\/admin\/database-hosts$/, { database_hosts: { total: 2, per_page: 100, page: 1, data: [{ uuid: 'd1', name: 'db-fsn-1', type: 'mysql', deployment_enabled: true, maintenance_enabled: false, public_host: 'db.example.com', public_port: 3306, credentials: { host: '10.0.0.5', password: 'x' }, created: '' }, { uuid: 'd2', name: 'pg-hel-1', type: 'postgres', deployment_enabled: false, maintenance_enabled: true, public_host: null, public_port: null, credentials: {}, created: '' }] } }],
+  ...adminRoutes,
+];
+for (const size of SIZES) await check('adminmounts', mountRoutes, '/manage/mounts', 'dark', size, (p) => p.getByText('Shared maps').first().waitFor());
+await check('adminmountnew', mountRoutes, '/manage/mounts', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'New mount' }).click(); await p.getByRole('dialog').waitFor(); await p.getByLabel('Folder on the node').fill('srv/x'); await p.waitForTimeout(300); });
+for (const size of SIZES) await check('admindbs', mountRoutes, '/manage/databases', 'dark', size, (p) => p.getByText('db-fsn-1').waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

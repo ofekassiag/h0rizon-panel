@@ -163,6 +163,12 @@ The full target list, mapped to the design system, is the parity inventory in
   it, window) and the editor (kind, title, Markdown text, show it, from/until in local time, dismissible) under a live
   preview that is the exact Alert people see; Publish or save only changed fields; delete. Targeting and translations
   are kept and edited in the classic admin. `/api/admin/announcements*` [Verified: openapi 1.2.9].
+  Mounts (`/manage/mounts`): list with New / Edit dialog (name, description, node folder → path in the server, read
+  only, owners can add it; absolute paths only) and Delete. Node and egg assignment stays in the classic admin.
+  `GET/POST /api/admin/mounts`, `PATCH/DELETE /api/admin/mounts/{mount}` [Verified: openapi 1.2.9].
+  Databases (`/manage/databases`): database hosts (kind, public address) with switches for taking new databases and
+  maintenance (one field per PATCH); `credentials` is never rendered. Adding a host stays in the classic admin.
+  `GET /api/admin/database-hosts`, `PATCH /api/admin/database-hosts/{database_host}` [Verified: openapi 1.2.9].
   Sign-in providers (`/manage/sign-in-providers`): each OAuth provider with switches for on and shown on the sign-in
   page (one field per PATCH); the client secret is never rendered. Adding, discovery, mappings and credentials stay
   in the classic admin.

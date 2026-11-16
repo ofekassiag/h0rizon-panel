@@ -17,6 +17,7 @@ import { Extensions } from '@/features/admin/Extensions';
 import { LocationList } from '@/features/admin/Locations';
 import { MarketFeatured, MarketFlags, MarketSources } from '@/features/admin/MarketCuration';
 import { AdminModeration } from '@/features/admin/Moderation';
+import { DatabaseHosts, MountList } from '@/features/admin/Mounts';
 import { NodeDetail, NodeList } from '@/features/admin/Nodes';
 import { RoleDetail, RoleList } from '@/features/admin/Roles';
 import { SelfServe } from '@/features/admin/SelfServe';
@@ -159,6 +160,16 @@ const manageLocations = createRoute({
   path: '/locations',
   component: LocationList,
 });
+const manageMounts = createRoute({
+  getParentRoute: () => manage,
+  path: '/mounts',
+  component: MountList,
+});
+const manageDatabases = createRoute({
+  getParentRoute: () => manage,
+  path: '/databases',
+  component: DatabaseHosts,
+});
 const manageSelfServe = createRoute({
   getParentRoute: () => manage,
   path: '/selfserve',
@@ -295,6 +306,8 @@ export const routeTree = root.addChildren([
       manageSources,
       manageSelfServe,
       manageLocations,
+      manageMounts,
+      manageDatabases,
       manageAnns,
       manageAnn,
       manageRoles,
