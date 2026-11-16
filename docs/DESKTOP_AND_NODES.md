@@ -255,16 +255,16 @@ export function platform(): Platform                 // picks desktop when windo
 ## 3. Where the code stands today (audit 2026-11-16)
 | Rule | Today | Fix in |
 |---|---|---|
-| 1 adapter | none yet. `window.open` in Console.tsx and popout.ts; clipboard in HomePage, ServerOverview, Console; `createObjectURL` in Console (Save log) | M3: add `platform/` and move these call sites (M3 adds downloads, so it is the natural point) |
-| 2 API base | `api/client.ts` uses `location.origin` (good). `vscode.ts` and `auth/next.ts` also read it: `next.ts` is a same-origin check (fine); `vscode.ts` should take `apiBase()` | M3 |
+| 1 adapter | **done 2026-11-16**: `packages/core/src/platform.ts` (web half; `kind` detects Tauri). Console save/share, pop-out, and every copy button use it | desktop half in D-M1 |
+| 2 API base | `api/client.ts` uses `location.origin` (good). `vscode.ts` and `auth/next.ts` also read it: `next.ts` is a same-origin check (fine); `vscode.ts` now takes `apiBase()` (**done 2026-11-16**) | keep |
 | 3 hostnames | hand-off goes through `app/handoff.ts` | keep |
-| 4 storage | direct `localStorage` in remember.ts, Console.tsx, i18n, playerHistory.ts, redact.ts, ds theme.ts | M3: one `storage` helper; theme.js before paint stays as it is |
+| 4 storage | **done 2026-11-16**: `packages/core/src/storage.ts`; remember.ts, Console.tsx, i18n, playerHistory.ts, redact.ts use it. ds `theme.ts` and the before-paint `theme.js` keep their own guarded calls (ds does not depend on core) | keep |
 | 5 pop-outs | `/popout/:id` is a route | keep |
 | 6 uploads | not built | M3, by design |
 | 7 node-agnostic | overview reads allocations from the API | M5/M6 checks |
 | 8 CSP | strict, unchanged | keep |
 | 9 cache | TanStack Query in memory only; no offline state | M3: persisted-cache hook and an offline banner, behind a flag |
-| 10 auth | cookie only (good: nothing reads `document.cookie`) [Unverified, grep in M3] | M3: `platform.auth()` in client.ts |
+| 10 auth | `client.ts` adds `platform().auth()` headers (**done 2026-11-16**; web sends none). Only `remember.ts` touches `document.cookie`, for its own `h0_live` marker, never the session [Verified: grep 2026-11-16] | keep |
 
 ## 4. Readiness by milestone
 | When | What becomes ready for desktop and nodes |

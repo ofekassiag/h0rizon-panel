@@ -11,6 +11,7 @@ import { serverStatus } from '@h0/core/api/types';
 import { bytes, uptime } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
 import { can } from '@h0/core/permissions';
+import { platform } from '@h0/core/platform';
 import { describeStatus, lockReason } from '@h0/core/status';
 import { ago } from '@h0/core/time';
 import {
@@ -74,8 +75,8 @@ const memPct = (s: ApiServer, r: Res) => {
 const isOn = (r: Res) => r?.state === 'running' || r?.state === 'starting';
 
 function copyAddress(addr: string) {
-  navigator.clipboard
-    ?.writeText(addr)
+  platform()
+    .copy(addr)
     .then(() => toast({ title: 'Address copied', tone: 'ok' }))
     .catch(() => toast({ title: 'Couldn’t copy', tone: 'error' }));
 }

@@ -4,6 +4,7 @@
  * doesn't store any, so this only covers the time a panel tab was open on the server; gaps show as gaps.
  * Kept for 7 days in localStorage, at most one sample per minute per server.
  */
+import { storage } from '../storage';
 export type PlayerSample = { t: number; n: number; max: number };
 
 const KEY = (id: string) => `h0.players.${id}`;
@@ -12,7 +13,7 @@ const EVERY_MS = 60_000;
 
 export function readPlayerSamples(serverId: string): PlayerSample[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY(serverId)) ?? '[]');
+    const raw = storage.json<unknown>(KEY(serverId), []);
     return Array.isArray(raw)
       ? raw.filter(
           (x): x is PlayerSample =>
@@ -34,11 +35,7 @@ export function recordPlayers(serverId: string, n: number, max: number, now = Da
     last.n = Math.max(last.n, n);
     last.max = max;
   } else list.push({ t: now, n, max });
-  try {
-    localStorage.setItem(KEY(serverId), JSON.stringify(list));
-  } catch {
-    /* private mode or full: the chart just has no players line */
-  }
+  storage.setJson(KEY(serverId), list); // private mode or full: the chart just has no players line
 }
 
 /**

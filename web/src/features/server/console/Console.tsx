@@ -9,6 +9,8 @@ import { classify, type LogLevel } from '@h0/core/console/levels';
 import { fitLog, pasteLog } from '@h0/core/mclogs';
 import { checkCommand, isMinecraftEgg, type Suggestion, suggest } from '@h0/core/minecraft/commands';
 import { can } from '@h0/core/permissions';
+import { platform } from '@h0/core/platform';
+import { storage } from '@h0/core/storage';
 import { ConfirmDialog, Icon, IconButton, type IconName, Menu, toast, useSlider } from '@h0/ds';
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { StoreApi } from 'zustand';
@@ -29,21 +31,8 @@ const SIZES = { s: 11.5, m: 12.5, l: 14 } as const;
 type Size = keyof typeof SIZES;
 const MARKER_ICON: Record<string, IconName> = { ok: 'play', err: 'x', warn: 'bulb' };
 
-function stored<T extends string>(key: string, ok: readonly T[], fallback: T): T {
-  try {
-    const v = localStorage.getItem(key) as T | null;
-    return v && ok.includes(v) ? v : fallback;
-  } catch {
-    return fallback;
-  }
-}
-function store(key: string, v: string) {
-  try {
-    localStorage.setItem(key, v);
-  } catch {
-    /* private window */
-  }
-}
+const stored = storage.pick;
+const store = storage.set;
 
 const hms = (t: number) =>
   new Date(t).toLocaleTimeString('en-GB', {
@@ -66,19 +55,14 @@ interface Row {
 }
 
 function copy(text: string, what: string) {
-  navigator.clipboard
-    ?.writeText(text)
+  platform()
+    .copy(text)
     .then(() => toast({ title: `${what} copied`, tone: 'ok' }))
     .catch(() => toast({ title: 'Couldn’t copy', tone: 'error' }));
 }
 
 function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void platform().saveFile(name, new Blob([text], { type: 'text/plain' }));
 }
 
 function Highlight({ s }: { s: Suggestion }) {
@@ -213,7 +197,7 @@ export function Console({
     try {
       const r = await pasteLog(fitLog(output.map((l) => l.text).join('\n')).text);
       copy(r.url, 'Log link');
-      window.open(r.url, '_blank', 'noopener');
+      platform().openExternal(r.url);
     } catch (e) {
       toast({ title: 'Couldn’t share the log', description: (e as Error).message, tone: 'error' });
     } finally {

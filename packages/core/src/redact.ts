@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { storage } from './storage';
 
 /**
  * "Redact addresses" privacy mode (stock lib/network/redact.ts + plugins/privacy @550027d): hides IP literals
@@ -55,21 +56,11 @@ export function redactLine(line: string): string {
   });
 }
 
-const read = () => {
-  try {
-    return globalThis.localStorage?.getItem(KEY) === '1';
-  } catch {
-    return false;
-  }
-};
+const read = () => storage.get(KEY) === '1';
 export const useRedact = create<{ on: boolean; set: (on: boolean) => void }>((set) => ({
   on: read(),
   set: (on) => {
-    try {
-      globalThis.localStorage?.setItem(KEY, on ? '1' : '0');
-    } catch {
-      /* private mode: keep it for this tab only */
-    }
+    storage.set(KEY, on ? '1' : '0'); // private mode: kept for this tab only
     set({ on });
   },
 }));

@@ -1,5 +1,6 @@
 // Tiny typed message catalog (REBUILD_PLAN §3.3). English is the source; Hebrew is written copy, not machine-mirrored
 // (milestone M8). Every user-facing string goes through t() so adding a language is translation work only.
+import { storage } from '@h0/core/storage';
 import { create } from 'zustand';
 import { en, type MessageKey } from './en';
 import { he } from './he';
@@ -9,11 +10,7 @@ const CATALOGS: Record<Lang, Partial<Record<MessageKey, string>>> = { en, he };
 const KEY = 'h0:lang';
 
 function read(): Lang {
-  try {
-    return localStorage.getItem(KEY) === 'he' ? 'he' : 'en';
-  } catch {
-    return 'en';
-  }
+  return storage.get(KEY) === 'he' ? 'he' : 'en';
 }
 
 export function applyLang(lang: Lang) {
@@ -25,11 +22,7 @@ export function applyLang(lang: Lang) {
 export const useLang = create<{ lang: Lang; setLang: (l: Lang) => void }>((set) => ({
   lang: read(),
   setLang: (lang) => {
-    try {
-      localStorage.setItem(KEY, lang);
-    } catch {
-      /* storage unavailable */
-    }
+    storage.set(KEY, lang);
     applyLang(lang);
     set({ lang });
   },

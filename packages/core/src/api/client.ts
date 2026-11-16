@@ -1,4 +1,5 @@
 import createClient, { type Middleware } from 'openapi-fetch';
+import { platform } from '../platform';
 import type { paths } from './schema';
 
 /**
@@ -57,6 +58,12 @@ export function setUnauthorizedHandler(fn: () => void) {
 }
 
 const authMiddleware: Middleware = {
+  onRequest({ request }) {
+    // web: the session cookie; desktop: a scoped API key (DESKTOP_AND_NODES §2 rule 10)
+    const { header } = platform().auth();
+    if (header) request.headers.set('Authorization', header);
+    return request;
+  },
   onResponse({ response, request }) {
     if (response.status === 401 && !new URL(request.url).pathname.startsWith('/api/auth/'))
       onUnauthorized?.();
@@ -65,7 +72,7 @@ const authMiddleware: Middleware = {
 };
 
 export const api = createClient<paths>({
-  baseUrl: typeof window === 'undefined' ? 'http://localhost' : window.location.origin,
+  baseUrl: platform().apiBase(),
   credentials: 'same-origin',
   // resolve fetch per call (testable, and picks up any runtime polyfill)
   fetch: (req) => globalThis.fetch(req),

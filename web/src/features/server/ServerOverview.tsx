@@ -16,6 +16,7 @@ import { at } from '@h0/core/minecraft/gameRoot';
 import { bucketPlayers, readPlayerSamples } from '@h0/core/minecraft/playerHistory';
 import { detectSoftware } from '@h0/core/minecraft/software';
 import { can } from '@h0/core/permissions';
+import { platform } from '@h0/core/platform';
 import { describeStatus } from '@h0/core/status';
 import { ago } from '@h0/core/time';
 import {
@@ -81,8 +82,8 @@ function useHistory(id: string, seconds: number, points: number, enabled = true)
 }
 
 function copy(text: string, what: string) {
-  navigator.clipboard
-    ?.writeText(text)
+  platform()
+    .copy(text)
     .then(() => toast({ title: `${what} copied`, tone: 'ok' }))
     .catch(() => toast({ title: 'Couldn’t copy', tone: 'error' }));
 }
