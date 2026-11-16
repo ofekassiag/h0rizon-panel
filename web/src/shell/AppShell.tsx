@@ -4,6 +4,7 @@
 import { ApiError } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
 import { hue } from '@h0/core/hue';
+import { hasAdmin } from '@h0/core/permissions';
 import {
   Button,
   EmptyState,
@@ -28,6 +29,7 @@ import { TwoFactorGate, VerifyEmailGate } from '@/features/auth/AccountGates';
 import { clearRemember, sessionShouldEnd } from '@/features/auth/remember';
 import { useLogout } from '@/features/auth/session';
 import { useT } from '@/i18n';
+import { accountMenuItems } from './accountMenu';
 import { CommandPalette, usePaletteHotkey } from './CommandPalette';
 
 export interface NavLink {
@@ -149,10 +151,10 @@ function TitleStrip({ onSearch, onHelp }: { onSearch: () => void; onHelp: () => 
       ['system', 'Match system'],
     ] as const
   ).map(([v, label]) => ({
-    kind: 'check',
+    kind: 'radio',
     label,
     checked: choice === v,
-    onCheckedChange: () => setChoice(v),
+    onSelect: () => setChoice(v),
   }));
   const mt = (label: string) => (
     <button className="mt" type="button">
@@ -374,42 +376,26 @@ function AccountButton({
   placement: 'rail' | 'phone';
 }) {
   const logout = useLogout();
-  const { setChoice } = useTheme();
+  const { choice, setChoice } = useTheme();
   const t = useT();
   const router = useRouter();
+  const me = useAccount().data;
   return (
     <Menu
       side={placement === 'rail' ? 'right' : 'top'}
       align="end"
-      header={
-        <div className="hd">
-          <span className="av">{initials(name)}</span>
-          <span>
-            <b>{name}</b>
-            <small>{admin ? 'Administrator' : 'Signed in'}</small>
-          </span>
-        </div>
-      }
-      items={[
-        { label: 'Account settings', icon: 'gear', onSelect: () => void router.navigate({ to: '/me' }) },
-        { kind: 'label', label: 'Appearance' },
-        { label: 'Dark', icon: 'sun', onSelect: () => setChoice('dark') },
-        { label: 'Light', icon: 'sun', onSelect: () => setChoice('light') },
-        { label: 'Charcoal', icon: 'sun', onSelect: () => setChoice('charcoal') },
-        { kind: 'separator' },
-        ...(admin
-          ? [
-              {
-                label: 'Admin area',
-                icon: 'shield' as const,
-                onSelect: () => void router.navigate({ to: '/manage' }),
-              },
-            ]
-          : []),
-        { label: t('handoff.open'), icon: 'out', onSelect: () => location.assign(CLASSIC) },
-        { kind: 'separator' },
-        { label: 'Log out', icon: 'out', onSelect: () => void logout() },
-      ]}
+      items={accountMenuItems({
+        name,
+        email: me?.email,
+        role: admin ? 'Admin' : (me?.role?.name ?? null),
+        admin: admin || hasAdmin(),
+        choice,
+        setChoice,
+        go: (to) => void router.navigate({ to: to as never }),
+        classicLabel: t('handoff.open'),
+        classicHref: CLASSIC,
+        logout: () => void logout(),
+      })}
       trigger={
         placement === 'rail' ? (
           <button className="dk-me" type="button">

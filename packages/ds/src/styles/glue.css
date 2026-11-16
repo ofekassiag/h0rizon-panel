@@ -304,3 +304,50 @@ a.pbtn {
     transition: none;
   }
 }
+
+/* Menus are solid (owner, 2026-11-16: "the Menu preview is how menus look, not blur"). The preview draws the
+   glass `pop` over the plain page, so we paint exactly that colour over `bg` and drop the backdrop blur: the page
+   behind never shows through. Covers every menu, Select list and submenu (they all use .pop). */
+.pop {
+  background: linear-gradient(var(--pop), var(--pop)), var(--bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* account row at the top of the account menu (Menu preview `.r.me`) */
+.pop .r.me {
+  height: auto;
+  padding: 8px;
+  margin-bottom: 4px;
+  background: var(--w1);
+  gap: 10px;
+}
+.pop .r.me .av {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: var(--w3);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+}
+.pop .r.me b {
+  display: block;
+  font-size: 14px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pop .r.me small {
+  display: block;
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pop .r.me .chip {
+  margin-inline-start: auto;
+  flex: none;
+}

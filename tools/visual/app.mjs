@@ -592,6 +592,7 @@ for (const theme of ['dark', 'light']) {
   await check('acct', signedIn, '/', theme, SIZES[0], async (p) => {
     await p.getByText('Your servers').waitFor();
     await p.getByRole('button', { name: /^Account:/ }).first().click();
+    await p.waitForTimeout(250);
     await p.getByRole('menu').waitFor();
   });
 }

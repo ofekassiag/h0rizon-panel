@@ -220,13 +220,22 @@ export type MenuEntry =
       label: string;
       icon?: IconName;
       shortcut?: string[];
+      /** muted value on the right (`small.d`), e.g. the current language */
+      value?: string;
+      /** icon on the right (`.k`), e.g. `out` for a page that leaves the app */
+      end?: IconName;
       danger?: boolean;
       disabled?: boolean;
       onSelect: () => void;
     }
   | { kind: 'separator' }
   | { kind: 'label'; label: string }
-  | { kind: 'check'; label: string; checked: boolean; onCheckedChange: (v: boolean) => void };
+  /** menuitemcheckbox: a small Checkbox (README) */
+  | { kind: 'check'; label: string; icon?: IconName; checked: boolean; onCheckedChange: (v: boolean) => void }
+  /** menuitemradio: `.ck` check on the left (README); one of a group is checked */
+  | { kind: 'radio'; label: string; checked: boolean; onSelect: () => void }
+  /** the account row (`.r.me`): avatar tile, name, a muted line, a role chip */
+  | { kind: 'me'; initials: string; name: string; sub?: string; chip?: string; onSelect?: () => void };
 
 /** The one menu: glass `.pop`, 32px rows, Kbd shortcuts, destructive rows last after a separator. */
 export function Menu({
@@ -268,11 +277,39 @@ export function Menu({
                   key={key}
                   className="r"
                   checked={it.checked}
+                  onSelect={(e) => e.preventDefault()}
                   onCheckedChange={(v) => it.onCheckedChange(v === true)}
+                >
+                  <span className={cn('cb', it.checked && 'on')} aria-hidden="true" />
+                  {it.icon ? <Icon name={it.icon} size={16} /> : null}
+                  {it.label}
+                </M.CheckboxItem>
+              );
+            if (it.kind === 'radio')
+              return (
+                <M.Item
+                  key={key}
+                  className="r"
+                  role="menuitemradio"
+                  aria-checked={it.checked}
+                  onSelect={it.onSelect}
                 >
                   <span className="ck">{it.checked ? <Icon name="check" size={14} /> : null}</span>
                   {it.label}
-                </M.CheckboxItem>
+                </M.Item>
+              );
+            if (it.kind === 'me')
+              return (
+                <M.Item key={key} className="r me" onSelect={it.onSelect}>
+                  <span className="av" aria-hidden="true">
+                    {it.initials}
+                  </span>
+                  <span style={{ minWidth: 0 }}>
+                    <b>{it.name}</b>
+                    {it.sub ? <small>{it.sub}</small> : null}
+                  </span>
+                  {it.chip ? <span className="chip">{it.chip}</span> : null}
+                </M.Item>
               );
             return (
               <M.Item
@@ -283,9 +320,14 @@ export function Menu({
               >
                 {it.icon ? <Icon name={it.icon} size={16} /> : null}
                 {it.label}
+                {it.value ? <small className="d">{it.value}</small> : null}
                 {it.shortcut ? (
                   <span className="k">
                     <Kbd keys={it.shortcut} />
+                  </span>
+                ) : it.end ? (
+                  <span className="k" style={it.value ? { marginInlineStart: 6 } : undefined}>
+                    <Icon name={it.end} size={14} />
                   </span>
                 ) : null}
               </M.Item>

@@ -8,6 +8,7 @@ import { type KeyboardEvent, useState } from 'react';
 import { useAccount } from '@/api/queries';
 import { CLASSIC } from '@/app/handoff';
 import { useLogout } from '@/features/auth/session';
+import { accountMenuItems } from '@/shell/accountMenu';
 import { useAlerts } from './alerts';
 import { useAdminServers, useAdminStats, useNodesLive } from './api';
 
@@ -363,7 +364,7 @@ function AdminAccount({ unread }: { unread: number }) {
   const me = useAccount().data;
   const router = useRouter();
   const logout = useLogout();
-  const { setChoice } = useTheme();
+  const { choice, setChoice } = useTheme();
   const name = me?.username ?? '';
   const ini =
     name
@@ -374,18 +375,21 @@ function AdminAccount({ unread }: { unread: number }) {
     <Menu
       side="top"
       align="start"
-      items={[
-        { label: 'Back to the panel', icon: 'home', onSelect: () => void router.navigate({ to: '/' }) },
-        { label: 'Account settings', icon: 'gear', onSelect: () => void router.navigate({ to: '/me' }) },
-        { kind: 'label', label: 'Appearance' },
-        { label: 'Dark', icon: 'sun', onSelect: () => setChoice('dark') },
-        { label: 'Light', icon: 'sun', onSelect: () => setChoice('light') },
-        { label: 'Charcoal', icon: 'sun', onSelect: () => setChoice('charcoal') },
-        { kind: 'separator' },
-        { label: 'Open classic admin', icon: 'out', onSelect: () => location.assign(C) },
-        { kind: 'separator' },
-        { label: 'Log out', icon: 'out', onSelect: () => void logout() },
-      ]}
+      items={accountMenuItems({
+        name,
+        email: me?.email,
+        role: me?.admin ? 'Owner' : (me?.role?.name ?? 'Staff'),
+        admin: true,
+        choice,
+        setChoice,
+        go: (to) => void router.navigate({ to: to as never }),
+        extra: [
+          { label: 'Back to the panel', icon: 'home', onSelect: () => void router.navigate({ to: '/' }) },
+        ],
+        classicLabel: 'Open classic admin',
+        classicHref: C,
+        logout: () => void logout(),
+      })}
       trigger={
         <button type="button" className="asb-acc">
           <span className="av" aria-hidden="true">

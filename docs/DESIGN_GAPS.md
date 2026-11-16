@@ -192,6 +192,11 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | `/status`, `/terms`, `/privacy` | No design-system preview exists. Built from its tokens, the sign-in brand header and `.kvl` rows; ask the design system for a "Document" and "Status" preview if they should look different. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
+- Menus (2026-11-16, owner: "under Menu in the design system is how you make menus, not blur"): every `.pop`
+  (menus, Select lists, submenus) is solid. It paints the `pop` colour over `bg`, which is exactly what the Menu
+  preview shows, and drops the `blur-menu` backdrop, so the page never shows through. The Menu component gained
+  the preview's parts: the account row `.r.me`, `menuitemradio` rows with `.ck`, a small Checkbox for
+  `menuitemcheckbox`, `small.d` values and `.k` icons. The account menus use the preview's order.
 - FileManagerAdvanced: line numbers at full opacity in the muted colour (the preview's 70 % fails 4.5:1 contrast);
   tree folders are buttons with `aria-expanded` instead of `<details>` (the native element replayed the fade-in on
   every render and needs no tree role it can't keyboard-drive); editor tabs are buttons in a toolbar, so the close

@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Menus match the Menu preview**: solid surface (no see-through blur), account row, Theme radios, Admin area with
+  its out icon, Log out in red last (panel rail, phone and admin sidebar share `shell/accountMenu.ts`); View › Theme
+  uses radios; checkbox rows use the small Checkbox.
 - **Admin area started (M6)**: `/manage` with the AdminSidebar shell, Overview, Alerts, Activity, Servers (list
   and detail with limits), Users (list and detail). `@h0/core/permissions` gained `canAdmin` / `hasAdmin` (role
   admin permissions; names checked against Calagopus `shared/src/permissions.rs`). Rail Admin and the account
