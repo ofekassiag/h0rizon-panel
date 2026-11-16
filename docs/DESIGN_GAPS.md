@@ -241,6 +241,8 @@ Places where the app intentionally differs from a preview because the preview ha
 - Devices and Egg repositories (T1 per D-031, no DS screen of their own): Devices mirrors Mounts. Egg repositories
   adds public repositories only (credentials stay in the classic admin and are never shown); browsing a repository's
   eggs and installing them opens the classic admin.
+- Egg configurations (T1 per D-031) is read only: the matcher tree editor and the config sections stay in the
+  classic admin; the order number sits in the row's leading tile.
 - Assets (T1 per D-031, no DS screen of its own; FileManager is for server files): one page of 100 per folder, no
   search, no multi-select, no new-folder (Calagopus has no endpoint for an empty folder; uploading creates them).
 - Nests & eggs (T1/T2 per D-031) is read-only: importing, editing variables, the install script and config files,

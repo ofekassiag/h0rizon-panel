@@ -10,6 +10,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   Settings sections and the phone-padding fix from the last release). Tests core 245, ds 6, web 102; full visual
   suite 174 checks axe clean; entry script 135 KB gzip (budget 150). Smoke test: 19 pages including every new
   `/manage` page 200; old.ofekassiag.com 200; `live.mjs` axe clean.
+- **Admin Egg configurations** (`/manage/egg-configurations`): read-only list in apply order, with which servers
+  each rule applies to in words ("1 node and not 1 location") and what it changes (ports, custom startup, page
+  order, firewall, private network). Later rules win [Verified: shared/src/models/egg_configuration.rs merge].
+  Visual check `admineggcfg` axe clean. Not deployed yet.
 - **Admin Assets** (`/manage/assets`): browse the panel's public files by folder (breadcrumb), image thumbnails,
   Upload (multipart PUT into the open folder), Copy link, Open and Delete. Test covers folder browsing, upload
   target and delete names; visual check `adminassets` axe clean. Not deployed yet.

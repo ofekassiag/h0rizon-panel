@@ -7,6 +7,7 @@ import { server as msw } from '@/test/msw';
 import { renderApp } from '@/test/render';
 import { crumbs } from './Assets';
 import { permWords } from './Devices';
+import { describeMatcher } from './EggConfigs';
 import { safeRepo } from './EggRepos';
 import { badPath } from './Mounts';
 import { parsePorts } from './Nodes';
@@ -1174,5 +1175,19 @@ describe('Admin area', { timeout: 20_000 }, () => {
       () => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ names: ['images/logo.png'] }),
       T,
     );
+  });
+  it('describes egg configuration matchers in words', () => {
+    expect(describeMatcher({ type: 'all' })).toBe('All servers');
+    expect(describeMatcher({ type: 'eggs', eggs: ['a', 'b'] })).toBe('2 eggs');
+    expect(
+      describeMatcher({
+        type: 'and',
+        matchers: [
+          { type: 'nodes', nodes: ['n'] },
+          { type: 'not', matcher: { type: 'locations', locations: ['l'] } },
+        ],
+      }),
+    ).toBe('1 node and not 1 location');
+    expect(describeMatcher({ type: 'not', matcher: { type: 'all' } })).toBe('No servers');
   });
 });

@@ -14,6 +14,7 @@ import { AnnouncementDetail, AnnouncementList } from '@/features/admin/AdminAnno
 import { Assets } from '@/features/admin/Assets';
 import { BackupTargets } from '@/features/admin/BackupTargets';
 import { DeviceList } from '@/features/admin/Devices';
+import { EggConfigList } from '@/features/admin/EggConfigs';
 import { EggRepoList } from '@/features/admin/EggRepos';
 import { EggDetail, EggList } from '@/features/admin/Eggs';
 import { Extensions } from '@/features/admin/Extensions';
@@ -178,6 +179,11 @@ const manageDevices = createRoute({
   path: '/devices',
   component: DeviceList,
 });
+const manageEggConfigs = createRoute({
+  getParentRoute: () => manage,
+  path: '/egg-configurations',
+  component: EggConfigList,
+});
 const manageEggRepos = createRoute({
   getParentRoute: () => manage,
   path: '/egg-repositories',
@@ -329,6 +335,7 @@ export const routeTree = root.addChildren([
       manageDevices,
       manageAssets,
       manageEggRepos,
+      manageEggConfigs,
       manageAnns,
       manageAnn,
       manageRoles,

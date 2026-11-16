@@ -177,6 +177,8 @@ The full target list, mapped to the design system, is the parity inventory in
   Auto-sync switch), Sync now, Delete, New repository (public; private ones and installing eggs stay in the classic
   admin). `GET/POST /api/admin/egg-repositories`, `GET …/counts`, `PATCH/DELETE …/{egg_repository}`,
   `POST …/{egg_repository}/sync` [Verified: openapi 1.2.9].
+  Egg configurations (`/manage/egg-configurations`): read-only, ordered, with "Applies to" and "Changes" in words;
+  editing stays in the classic admin. `GET /api/admin/egg-configurations` [Verified: openapi 1.2.9].
   Assets (`/manage/assets`): the panel's public files by folder, with Upload (several at once, into the open folder),
   Copy link, Open and Delete; shows the first 100 per folder. `GET /api/admin/assets`, `PUT /api/admin/assets`
   (multipart), `POST /api/admin/assets/delete` [Verified: openapi 1.2.9, backend routes/api/admin/assets].

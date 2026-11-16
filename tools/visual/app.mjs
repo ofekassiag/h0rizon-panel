@@ -801,6 +801,15 @@ const assetRoutes = [
   ...adminRoutes,
 ];
 for (const size of SIZES) await check('adminassets', assetRoutes, '/manage/assets', 'dark', size, (p) => p.getByText('terms-2026.pdf').first().waitFor());
+const ecRoutes = [
+  [/^\/api\/admin\/egg-configurations(\?.*)?$/, { egg_configurations: { total: 3, per_page: 100, page: 1, data: [
+    { uuid: 'c1', name: 'Defaults', description: 'Everyone gets a firewall', order: 0, matcher: { type: 'all' }, config_features: { firewall: true, private_network: null }, created: '' },
+    { uuid: 'c2', name: 'Modded packs', description: null, order: 10, matcher: { type: 'or', matchers: [{ type: 'eggs', eggs: ['a', 'b', 'c'] }, { type: 'nests', nests: ['x'] }] }, config_startup: { allow_custom_startup_command: true }, config_allocations: { }, created: '' },
+    { uuid: 'c3', name: 'Helsinki lockdown', description: 'No private network outside Frankfurt', order: 20, matcher: { type: 'and', matchers: [{ type: 'nodes', nodes: ['n1'] }, { type: 'not', matcher: { type: 'locations', locations: ['l1'] } }] }, config_features: { firewall: null, private_network: false }, config_routes: { order: [] }, created: '' },
+  ] } }],
+  ...adminRoutes,
+];
+for (const size of SIZES) await check('admineggcfg', ecRoutes, '/manage/egg-configurations', 'dark', size, (p) => p.getByText('Modded packs').first().waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

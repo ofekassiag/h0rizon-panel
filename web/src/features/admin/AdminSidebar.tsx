@@ -146,7 +146,7 @@ export function AdminSidebar() {
           sub: [
             { label: 'Nests & eggs', to: '/manage/eggs' },
             { label: 'Egg repositories', to: '/manage/egg-repositories' },
-            { label: 'Egg configurations', to: `${C}/egg-configurations`, classic: true },
+            { label: 'Egg configurations', to: '/manage/egg-configurations' },
           ],
         },
         {
