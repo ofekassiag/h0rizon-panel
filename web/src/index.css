@@ -635,3 +635,180 @@ main:focus {
     display: none;
   }
 }
+
+/* Advanced file manager (features/files/Advanced.tsx) on the design system's .ide classes. The editor scrolls in
+   .h0-escroll (gutter and text together); a transparent textarea sits over the highlighted lines. */
+.h0-ide .ecode {
+  overflow: hidden;
+}
+.h0-escroll {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  overflow: auto;
+}
+.h0-escroll .etext {
+  position: relative;
+  overflow: visible;
+  min-width: max-content;
+  padding-bottom: 40px;
+}
+.h0-eta {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 4px 0 0 4px;
+  border: 0;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+  font: inherit;
+  line-height: 20px;
+  white-space: pre;
+  tab-size: 2;
+}
+.h0-eta::selection {
+  background: rgba(37, 99, 235, 0.35);
+  color: transparent;
+}
+.h0-ide .etext .l {
+  tab-size: 2;
+}
+.h0-ide .etab {
+  cursor: pointer;
+}
+.h0-ide .etab:focus-visible,
+.h0-ide .tn:focus-visible,
+.h0-crumbbtn:focus-visible,
+.h0-sbbtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.h0-ide .etab .x {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+/* an unsaved tab shows the dot; hovering swaps it for the × (README) */
+.h0-ide .etab .x.h0-dx .i,
+.h0-ide .etab:hover .x.h0-dx .dirty {
+  display: none;
+}
+.h0-ide .etab:hover .x.h0-dx .i {
+  display: block;
+}
+.h0-ide .etab .x .dirty {
+  margin: 0;
+}
+.h0-ide .tn {
+  background: none;
+  border: 0;
+  font: inherit;
+}
+.h0-ide .tn.on,
+.h0-ide .tn:hover {
+  background: var(--w2);
+}
+.h0-ide .tn:not(.on):hover {
+  background: var(--w1);
+}
+.h0-sect {
+  background: none;
+  border: 0;
+  font-family: inherit;
+  width: 100%;
+  cursor: pointer;
+  text-align: start;
+}
+.h0-ide-empty {
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+.h0-ide-blank {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+.h0-ide-search {
+  padding: 0 10px 8px;
+}
+.h0-crumbbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.h0-crumbbtn:hover {
+  color: var(--text);
+}
+.h0-kp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.h0-sbbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.h0-quick {
+  margin-top: 10px;
+  max-height: 320px;
+  overflow: auto;
+}
+.h0-ide .efind input + input {
+  width: 120px;
+}
+/* README: under 1100px the explorer collapses to an overlay */
+@media (max-width: 1100px) {
+  .h0-ide {
+    grid-template-columns: 44px minmax(0, 1fr);
+    position: relative;
+  }
+  .h0-ide .ide-ex {
+    display: none;
+  }
+  .h0-ide.ex-open .ide-ex {
+    display: flex;
+    position: absolute;
+    z-index: 5;
+    top: 0;
+    bottom: 26px;
+    inset-inline-start: 44px;
+    width: 260px;
+    box-shadow: var(--shadow-float);
+  }
+}
+.h0-etabbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.h0-etabbtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* deliberate fix: the preview dims line numbers to 70 % opacity, which fails 4.5:1; muted at full opacity passes */
+.h0-ide .egut {
+  opacity: 1;
+}

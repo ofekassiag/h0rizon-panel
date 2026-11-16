@@ -24,6 +24,7 @@ import {
 import { bytes } from '@h0/core/format';
 import { can } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
+import { storage } from '@h0/core/storage';
 import { ago } from '@h0/core/time';
 import { uploadFile } from '@h0/core/upload';
 import {
@@ -57,6 +58,7 @@ import { readText, useGameRoot, useServer, writeText } from '@/features/server/q
 import { LockBanner, useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
 import { Announcements } from '@/shell/Announcements';
+import { Advanced } from './Advanced';
 import {
   files,
   uploadTransport,
@@ -81,23 +83,43 @@ const fail = (title: string) => (e: unknown) =>
 
 export function FilesPage() {
   const { id } = useParams({ strict: false }) as { id: string };
-  const search = useSearch({ strict: false }) as { path?: string; tab?: Tab };
+  const search = useSearch({ strict: false }) as { path?: string; tab?: Tab; view?: 'advanced' };
   const server = useServer(id);
   const s = server.data;
   if (!s) return <div className="fm2" aria-busy="true" />;
-  return <Files s={s} path={search.path} tab={search.tab ?? 'browse'} />;
+  return <Files s={s} path={search.path} tab={search.tab ?? 'browse'} view={search.view} />;
 }
 
-function Files({ s, path, tab }: { s: ApiServer; path?: string; tab: Tab }) {
+function Files({
+  s,
+  path,
+  tab,
+  view: viewParam,
+}: {
+  s: ApiServer;
+  path?: string;
+  tab: Tab;
+  view?: 'advanced';
+}) {
   const nav = useNavigate();
   const { root } = useGameRoot(s);
   const home = root ?? '/';
   const dir = norm(path ?? home);
-  const go = (p: string, t: Tab = 'browse') =>
+  // Advanced is desktop only (README); the choice is remembered per browser
+  const phone = useNarrow();
+  const view: 'basic' | 'advanced' = phone
+    ? 'basic'
+    : (viewParam ?? (storage.get('h0:fm:view') === 'advanced' ? 'advanced' : 'basic'));
+  const [advOpen, setAdvOpen] = useState<string | undefined>();
+  const go = (p: string, t: Tab = 'browse', v: 'basic' | 'advanced' = view) =>
     nav({
       to: '/servers/$id/files',
       params: { id: s.uuid_short },
-      search: { path: norm(p) === '/' ? undefined : norm(p), tab: t === 'trash' ? 'trash' : undefined },
+      search: {
+        path: norm(p) === '/' ? undefined : norm(p),
+        tab: t === 'trash' ? 'trash' : undefined,
+        view: v === 'advanced' ? 'advanced' : undefined,
+      },
     });
   const store = useServerStore();
   const stats = useConsole(store, (x) => x.stats);
@@ -143,8 +165,11 @@ function Files({ s, path, tab }: { s: ApiServer; path?: string; tab: Tab }) {
               <ToggleGroup
                 label="View"
                 outline
-                value="basic"
-                onChange={() => {}}
+                value={view}
+                onChange={(v) => {
+                  storage.set('h0:fm:view', v);
+                  go(dir, 'browse', v);
+                }}
                 options={[
                   {
                     value: 'basic',
@@ -163,8 +188,6 @@ function Files({ s, path, tab }: { s: ApiServer; path?: string; tab: Tab }) {
                         Advanced
                       </>
                     ),
-                    disabled: true,
-                    aria: 'Advanced (coming soon)',
                   },
                 ]}
               />
@@ -238,6 +261,28 @@ function Files({ s, path, tab }: { s: ApiServer; path?: string; tab: Tab }) {
           <LockBanner s={s} />
           {tab === 'trash' ? (
             <TrashView s={s} />
+          ) : view === 'advanced' ? (
+            <>
+              {upload ? (
+                <Uploads s={s} dir={dir} list={Array.from(upload)} onDone={() => setUpload(null)} />
+              ) : null}
+              <Advanced
+                s={s}
+                dir={dir}
+                home={home}
+                go={(p) => go(p)}
+                onBackups={() => location.assign(classicServerUrl(s.uuid_short, 'backups'))}
+                onNew={(k) => setAsk(k)}
+                openFirst={advOpen}
+              />
+              <NewDialog
+                s={s}
+                dir={dir}
+                ask={ask}
+                setAsk={setAsk}
+                onCreated={(p, kind) => kind === 'file' && setAdvOpen(p)}
+              />
+            </>
           ) : (
             <Browse
               s={s}
@@ -795,6 +840,59 @@ function Browse({
 }
 
 /* ---------------- dialogs ---------------- */
+
+/** True below 860px (the design system's phone width), live. */
+function useNarrow(): boolean {
+  const q = '(max-width: 860px)';
+  const [m, setM] = useState(() => typeof matchMedia === 'function' && matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== 'function') return;
+    const mq = matchMedia(q);
+    const f = () => setM(mq.matches);
+    mq.addEventListener('change', f);
+    return () => mq.removeEventListener('change', f);
+  }, []);
+  return m;
+}
+
+/** New file / New folder for the Advanced view (Basic has its own, with rename and move). */
+function NewDialog({
+  s,
+  dir,
+  ask,
+  setAsk,
+  onCreated,
+}: {
+  s: ApiServer;
+  dir: string;
+  ask: null | 'folder' | 'file';
+  setAsk: (v: null | 'folder' | 'file') => void;
+  onCreated: (path: string, kind: 'file' | 'folder') => void;
+}) {
+  const list = useListing(s.uuid_short, dir, ask !== null);
+  const refresh = useRefreshFiles(s.uuid_short);
+  return (
+    <NameDialog
+      open={ask !== null}
+      mode={ask ?? 'file'}
+      dir={dir}
+      initial=""
+      taken={new Set((list.data?.entries ?? []).map((e) => e.name))}
+      count={1}
+      onClose={() => setAsk(null)}
+      onSubmit={async (value) => {
+        const name = value.trim();
+        const kind = ask ?? 'file';
+        if (kind === 'folder') await files.mkdir(s.uuid_short, dir, name);
+        else await writeText(s.uuid_short, join(dir, name), '');
+        toast({ title: kind === 'folder' ? 'Folder created' : 'File created', tone: 'ok' });
+        await refresh();
+        setAsk(null);
+        onCreated(join(dir, name), kind);
+      }}
+    />
+  );
+}
 
 function NameDialog({
   open,

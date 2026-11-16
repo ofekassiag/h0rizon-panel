@@ -19,6 +19,7 @@ export async function serve(page, routes = []) {
       const m = routes.find(([re]) => re.test(u.pathname));
       if (!m) return r.fulfill({ status: 404, contentType: 'application/json', body: '{"errors":["not mocked"]}' });
       const v = typeof m[1] === 'function' ? m[1](r.request()) : m[1];
+      if (v && typeof v === 'object' && 'raw' in v) return r.fulfill({ status: 200, contentType: 'text/plain', body: v.raw });
       const status = v && typeof v === 'object' && 'status' in v ? v.status : 200;
       const body = v && typeof v === 'object' && 'status' in v ? v.body : v;
       return r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body ?? {}) });

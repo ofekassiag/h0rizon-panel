@@ -66,7 +66,7 @@ const files = (req) => {
   const dir = new URL(req.url()).searchParams.get('directory');
   const e = (name, directory = false, size = 24_100, ago = 180_000) => ({ name, directory, mode: '', mode_bits: '', size: directory ? 0 : size, size_physical: size, editable: !directory, inner_editable: false, file: !directory, symlink: false, mime: '', created: '', modified: new Date(Date.now() - ago).toISOString() });
   const data = dir === '/' ? ['plugins', 'world', 'world_nether', 'world_the_end', 'logs'].map((n) => e(n, true)).concat([e('server.properties'), e('ops.json')])
-    : dir === '/plugins' ? Array.from({ length: 14 }, (_, k) => e(`Plugin${k}.jar`))
+    : dir === '/plugins' ? [e('Essentials', true), e('LuckPerms', true), e('EssentialsX-2.21.0.jar', false, 1_200_000), e('LuckPerms-5.4.141.jar', false, 2_100_000)]
     : dir === '/plugins/Essentials' ? [e('backups', true, 0, 172_800_000), e('userdata', true, 0, 3_600_000), e('config.yml', false, 24_100, 180_000), e('worth.yml', false, 6_800, 259_200_000), e('kits.yml', false, 3_200, 432_000_000), e('items.csv', false, 412_000, 259_200_000), e('messages.properties', false, 18_000, 259_200_000), e('motd.txt', false, 400, 604_800_000)]
     : dir?.startsWith('/world') ? [e('level.dat'), e('region', true)] : [];
   return { is_filesystem_primary: true, is_filesystem_writable: true, is_filesystem_fast: true, uploads: [], entries: { total: data.length, per_page: 500, page: 1, data } };
@@ -96,7 +96,10 @@ const serverRoutes = [
     { uuid: 't2', name: 'latest.log', path: '/logs/latest.log', directory: false, file: true, size: 1_200_000, deleted: new Date(Date.now() - 7_200_000).toISOString() },
     { uuid: 't3', name: 'shops.yml', path: '/plugins/Shops/shops.yml', directory: false, file: true, size: 8_000, deleted: new Date(Date.now() - 600_000).toISOString() }] } }],
   [/\/announcements$/, { announcements: [] }],
-  [/^\/api\/client\/servers\/10000000\/files\/contents$/, [{ name: 'Steve', uuid: 'a', level: 4 }]],
+  [/^\/api\/client\/servers\/10000000\/files\/contents$/, (req) => /config\.yml$/.test(new URL(req.url()).searchParams.get('file') ?? '')
+    ? { raw: "# EssentialsX configuration\n\nops-name-color: '4'\nnickname-prefix: '~'\nmax-nick-length: 15\n\nteleport-cooldown: 0\nteleport-delay: 3\nheal-cooldown: 60\n\n# Homes\nsethome-multiple:\n  default: 3\n  vip: 5\n  staff: 10\n\nspawn-on-join: false\nrespawn-at-home: true\n\ncurrency-symbol: '$'\nstarting-balance: 100\nmax-money: 10000000000000\n\nchat:\n  format: '<{DISPLAYNAME}> {MESSAGE}'\n  radius: 0\n" }
+    : /\.properties$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: 'motd=A Minecraft Server\nmax-players=20\n' }
+    : [{ name: 'Steve', uuid: 'a', level: 4 }]],
   [/^\/api\/client\/servers\/10000000\/startup\/variables$/, { variables: [{ env_variable: 'SERVER_JARFILE', value: 'paper-1.21.4-232.jar' }] }],
   [/^\/api\/client\/servers\/10000000\/activity$/, { activities: { total: 3, per_page: 3, page: 1, data: [
     { event: 'server:power.start', user: { username: 'steve' }, created: new Date(Date.now() - 7_200_000).toISOString(), properties: {} },
@@ -270,6 +273,18 @@ const captchaOut = signedOut.map(([re, v]) => [re, re.test('/api/settings') ? { 
 for (const theme of THEMES)
   await check('captcha', captchaOut, '/login', theme, SIZES[0], async (p) => {
     await p.getByText('Verifying…').waitFor();
+  });
+for (const theme of ['dark', 'light'])
+  await check('advanced', serverRoutes, '/servers/10000000/files?path=%2Fplugins%2FEssentials&view=advanced', theme, SIZES[0], async (p) => {
+    await p.getByRole('button', { name: 'config.yml' }).click();
+    const ed = p.getByRole('textbox', { name: 'config.yml' });
+    await ed.waitFor();
+    await ed.click({ position: { x: 200, y: 130 } });
+    await p.keyboard.press('End');
+    await p.keyboard.type(' ');
+    await p.keyboard.press('Control+f');
+    await p.getByRole('textbox', { name: 'Find' }).fill('teleport');
+    await p.getByText('1 of 2').waitFor();
   });
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)

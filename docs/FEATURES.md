@@ -72,6 +72,15 @@ The full target list, mapped to the design system, is the parity inventory in
   route's permission (`files.read`, `files.read-content`, `files.create`, `files.update`, `files.delete`,
   `files.archive`, `files.sftp`, `backups.read`, `activity.read`). Phone: no Advanced switch, icon New buttons,
   Name and ⋯ only, selection bar above the bottom bar with icons only.
+- **Files, Advanced view (M3, 2026-11-16)** (`web/src/features/files/Advanced.tsx`, `?view=advanced`, remembered as
+  `h0:fm:view`; desktop only): FileManagerAdvanced. Activity bar (Explorer, Search in files via `files/search`,
+  Backups, Unsaved files with a count badge, editor settings), explorer tree loading folders on open (unsaved files
+  marked M), editor tabs with unsaved dot (× on hover; closing asks Save / Don't save / Cancel), breadcrumb with the
+  YAML key path, editor with line numbers, current line, syntax colours (`@h0/core/highlight`: YAML, properties,
+  JSON, TOML), find (Ctrl+F, Enter/Shift+Enter, "1 of 2"), replace (Ctrl+H), go to line (Ctrl+G), quick open by name
+  (Ctrl+P), Tab indents with the file's unit, Ctrl+S saves (toast), minimap, status bar (Connected, N unsaved, Ln/Col,
+  indentation, UTF-8, LF/CRLF, language, "Restart to apply" after saving while running, with a confirm). Big or
+  binary files open read-only with a notice. Under 1100px the explorer is an overlay.
 - **Hand-off**: server pages not built yet (Schedules, Settings and the More items: Backups, Startup,
   Databases, Network, Users, Activity) open on the classic panel.
 - Checks (2026-11-16): core 201, ds 6, web 37 tests (MSW-pinned API calls); `tools/visual/app.mjs` (sign-in, two-step, Home, palette,

@@ -79,9 +79,12 @@ const serverIndex = createRoute({ getParentRoute: () => server, path: '/', compo
 const serverFiles = createRoute({
   getParentRoute: () => server,
   path: '/files',
-  validateSearch: (s: Record<string, unknown>): { path?: string; tab?: 'browse' | 'trash' } => ({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { path?: string; tab?: 'browse' | 'trash'; view?: 'advanced' } => ({
     path: typeof s.path === 'string' ? s.path : undefined,
     tab: s.tab === 'trash' ? 'trash' : undefined,
+    view: s.view === 'advanced' ? 'advanced' : undefined,
   }),
   component: FilesPage,
 });

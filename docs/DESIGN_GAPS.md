@@ -68,7 +68,8 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Advanced view (FileManagerAdvanced: tree, tabs, editor, find, minimap) | next (M3) | The switch is shown with Advanced disabled ("coming soon"). Text files open in an edit dialog meanwhile (README: "Advanced or the Rename / edit Dialogs"). |
+| FileManagerAdvanced: activity bar "Backups" and "Server" panels | partial | Backups opens the Backups tab (classic page until it is built); the Server panel's "restart to apply" is the status bar's "Restart to apply" button after a save while running. Editor settings menu: minimap on/off and Quick open. |
+| FileManagerAdvanced: Format | later | No formatter for server config files yet. Find, replace, go to line, quick open, save are built. |
 | Backups tab content | next (M3) | The tab shows the real count and opens the classic Backups page until the Backups tab is built. |
 | Storage "Upgrade" link | blocked | There is no plan or upgrade flow to link to. |
 | "By" avatar and name on every row | partial | Calagopus' listing has no author. The column shows who last wrote a path according to the latest 50 activity events (`activity.read`), else "—". |
@@ -93,6 +94,10 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | `/status`, `/terms`, `/privacy` | No design-system preview exists. Built from its tokens, the sign-in brand header and `.kvl` rows; ask the design system for a "Document" and "Status" preview if they should look different. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
+- FileManagerAdvanced: line numbers at full opacity in the muted colour (the preview's 70 % fails 4.5:1 contrast);
+  tree folders are buttons with `aria-expanded` instead of `<details>` (the native element replayed the fade-in on
+  every render and needs no tree role it can't keyboard-drive); editor tabs are buttons in a toolbar, so the close
+  button isn't nested inside a tab.
 
 Places where the app intentionally differs from a preview because the preview has an obvious flaw. Fixes live in
 `packages/ds/src/styles/glue.css` (never in `design-system/`).

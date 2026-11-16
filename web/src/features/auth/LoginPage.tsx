@@ -697,7 +697,6 @@ function OtpBoxes({ value, bad, onChange }: { value: string; bad: boolean; onCha
         aria-invalid={bad || undefined}
         inputMode="numeric"
         autoComplete="one-time-code"
-        // biome-ignore lint/a11y/noAutofocus: the only field of this step
         autoFocus
         maxLength={6}
         value={value}

@@ -245,6 +245,34 @@ describe('Files', () => {
     );
   });
 
+  it('opens a file in the Advanced editor, marks it unsaved and saves with Ctrl+S', async () => {
+    const calls = setup();
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins&view=advanced');
+    await userEvent.click(await screen.findByRole('button', { name: 'config.yml' }, { timeout: 5000 }));
+    const ed = await screen.findByRole('textbox', { name: 'config.yml' });
+    await waitFor(() => expect(ed).toHaveValue('debug: false\n'));
+    await userEvent.click(ed);
+    await userEvent.type(ed, '#');
+    expect(await screen.findByRole('button', { name: 'Close config.yml (unsaved)' })).toBeInTheDocument();
+    expect(screen.getByText('1 unsaved')).toBeInTheDocument();
+    await userEvent.keyboard('{Control>}s{/Control}');
+    await waitFor(() => expect(calls.find((c) => c.method === 'write')).toBeTruthy());
+    expect(await screen.findByText('All saved')).toBeInTheDocument();
+  });
+
+  it('asks before closing an unsaved tab', async () => {
+    setup();
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins&view=advanced');
+    await userEvent.click(await screen.findByRole('button', { name: 'config.yml' }, { timeout: 5000 }));
+    const ed = await screen.findByRole('textbox', { name: 'config.yml' });
+    await waitFor(() => expect(ed).toHaveValue('debug: false\n'));
+    await userEvent.type(ed, 'x');
+    await userEvent.click(screen.getByRole('button', { name: 'Close config.yml (unsaved)' }));
+    expect(await screen.findByRole('dialog', { name: 'Save changes to config.yml?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Don’t save' }));
+    await waitFor(() => expect(screen.queryByRole('textbox', { name: 'config.yml' })).not.toBeInTheDocument());
+  });
+
   it('hides write actions without permission', async () => {
     setup(['files.read', 'files.read-content']);
     renderApp('/servers/a4ed0a21/files');

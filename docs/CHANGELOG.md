@@ -4,6 +4,8 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Files Advanced view (M3)**: the FileManagerAdvanced editor (tree, tabs, highlighting, find/replace, go to line,
+  quick open, minimap, status bar, restart to apply). Visual check `advanced` (dark/light) axe clean.
 - **Files page built (M3, not deployed)**: `/servers/:id/files` to the FileManager preview: browse, filter, sort,
   select, download (zip for several), new folder/file, rename, move, archive/unpack, delete to Calagopus' trash,
   Trash tab (restore, delete forever, empty), text edit dialog, resumable drag-and-drop uploads, Storage / Quick
