@@ -5,6 +5,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-16
 
+### Desktop approvals and relay options (D-029)
+- Owner approved the desktop/node plan except the relay. The desktop app must look exactly like the panel.
+  DESKTOP_AND_NODES §1c compares relay, direct (UPnP), third-party tunnel and LAN-only, with bandwidth estimates and a
+  recommended automatic hybrid with per-user limits.
+
 ### Desktop goals decided (D-028)
 - Owner: Discord-level app, offline start (D2 from the start), local node a 14-year-old can set up. DESKTOP_AND_NODES
   gains §0 goals, §1a app features, §1b the "Host on this PC" wizard with a ≤ 15-minute, zero-command success measure,

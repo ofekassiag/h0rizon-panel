@@ -14,6 +14,25 @@ where the code stands today, and what has to be ready before each milestone. Wri
   the start. The owner is in no rush.
 - **A 14-year-old can set up a local node.** No terminal, no config files, no router settings by default: one
   "Host on this PC" button and plain-language steps.
+- **The desktop app looks exactly like the panel.** It runs the same `web/` code with the same design system,
+  screens, themes and motion, one-to-one with the website. Desktop-only parts are built from DS components with the
+  same look:
+  - the window frame (the DS title strip)
+  - the tray menu
+  - the "Restart to update" chip
+  - the "Host on this PC" wizard (RichDialog stepper)
+
+  Native OS surfaces (notifications, tray menu) use the DS's wording and icons as far as the OS allows. Any difference
+  goes in `docs/DESIGN_GAPS.md`.
+- **Approved (owner, 2026-11-16):**
+  - D2 offline start
+  - the WSL2 + Docker Engine local node behind "Host on this PC"
+  - the desktop sign-in extension route and the Caddy header-auth rule
+  - the WireGuard hub and the separate remote hostname for user nodes
+  - code signing before other people install the app
+
+  Each infrastructure or extension step is still announced and backed up when it is carried out (rules 2 and 10).
+  **The relay is not decided yet; see §1c.**
 
 ## 1. Chosen direction (revised by §0; still [Proposed] where marked)
 - ~~D1 first~~ (superseded by §0: D2 bundled from the start; details in §1a). Original note: **Desktop = UI-only client (model A), D1 remote-origin mode first.** The Tauri window loads the panel URL and signs
@@ -120,6 +139,61 @@ anyone but the owner installs it. Otherwise SmartScreen scares users, which matt
 **Success measure:** in the N-M2 PoC and N-M4 tests, a first-time user goes from installed app to a joinable server
 in **≤ 15 minutes with zero typed commands**, on three real PCs, one with virtualization off at the start.
 
+## 1c. How friends join a server on a home PC: the relay question (owner decision pending)
+**The problem.**
+- Friends have to reach the game port on the kid's PC.
+- Home routers block incoming connections. Some ISPs (mobile hotspots, some fibre and cable plans) use **CGNAT**:
+  the home has no public IP of its own, so opening a port is impossible however good the router guide is.
+- The console and files are not affected. They already go out from the PC through the WireGuard tunnel.
+
+**The four ways.**
+| | A. Relay through the panel host | B. Direct: open a port (UPnP, else a guide) | C. Third-party tunnel (e.g. playit.gg) | D. Same network only |
+|---|---|---|---|---|
+| How | the friend connects to `panel-host-IP:port`. The panel host forwards TCP/UDP over the existing WireGuard tunnel to the PC | the app asks the router to open the port (UPnP). The friend connects to the home's public IP | the app runs a third-party agent that gives a public address | friends on the same Wi-Fi join `192.168.x.x` |
+| Works for a 14-year-old | always, zero steps | only if UPnP is on and there's no CGNAT. Otherwise router menus | yes, but it needs an account with another company | yes, at home only |
+| Works behind CGNAT | yes | **no** | yes | n/a |
+| Cost to you | panel host bandwidth (below) | none | none, or their paid plan | none |
+| Lag | + the round trip to the panel host's region (fine if it is near the players, worse if far) | lowest | depends on their nearest relay | lowest |
+| Hides the kid's home IP | **yes** | no: friends see the home IP | yes | n/a |
+| Attacks (DDoS) land on | **your panel host**, which can take the panel down for everyone | the kid's home connection | the third party | n/a |
+| Infra work | Docker/firewall forwarding on the panel host, a port pool (approved hub; the forwarding rules are part of it) | none | none on our side; a new outside dependency | none |
+| Bedrock / UDP | yes (UDP forwarded too) | yes | on some plans [Unverified] | yes |
+
+**Bandwidth, roughly [Unverified, measured in the N-M2 PoC].**
+- One Java player uses about 0.1–0.5 Mbit/s while playing and a few Mbit/s while loading new chunks. That is roughly
+  **50–250 MB per player-hour**.
+- Through the relay, the panel host carries that traffic in and out.
+- Example: a busy kid server with 5 players, 3 h a day, 30 days ≈ 450 player-hours ≈ **20–110 GB a month**.
+- Ten such users ≈ 0.2–1.1 TB a month.
+- Oracle Cloud's free tier includes 10 TB of outbound data a month [Unverified for this tenancy: check the billing
+  page]. So the cost is likely zero at small scale. The bigger risk is attacks and load, not money.
+
+**Recommendation: automatic hybrid, with limits.**
+1. After setup, the app tries **B** (UPnP). The panel host then checks from outside whether the port answers.
+2. If the port answers, the server goes **Direct**. The app shows the home IP and a note: "friends will see your
+   home's address".
+3. If it doesn't answer (CGNAT, UPnP off), the server falls back to **A** (Relay) automatically. The kid sees one
+   address with a Copy button either way.
+4. A **"Hide my home address"** switch forces Relay even when Direct works. It defaults **on** for accounts marked
+   under 16 (the panel has no age field, so this is a per-user admin setting) [Proposed].
+5. Relay limits, admin-set per user (defaults to confirm):
+   - 1 relayed server online at a time
+   - 10 player slots
+   - 100 GB a month, with a warning at 80 % and "relay paused, Direct still works" at 100 %
+   - ports from a dedicated pool (e.g. 40000–40999)
+   - rate-limited new connections per IP
+6. Abuse handling:
+   - The admin page shows relay traffic per user, with a kill switch.
+   - Relayed ports are separate from your own servers' ports, so pausing the relay never touches Halevi.
+
+**What I need from you:** choose one of
+- A only
+- B only
+- the hybrid (recommended)
+- C as a fallback instead of A
+
+Also confirm or change the limits in step 5.
+
 ## 2. Rules for phase 1 code, starting now
 These keep the web app desktop-ready at no extra cost. Code review checks them from M3 on.
 
@@ -203,9 +277,6 @@ Desktop builds never ship credentials. The updater signing key and any code-sign
 
 ## 6. Owner decisions still open (also in REBUILD_PLAN §9)
 - ~~D1 first, D2 later~~: decided 2026-11-16, D2 with offline start (D-028).
-- Local node via WSL2 + Docker Engine, hidden behind "Host on this PC": agree? Needs Windows 10 2004+ or 11 with virtualization on.
-- Relay as the default way friends join (needed for the 14-year-old goal): approve the bandwidth cost and a per-user limit?
-- Extension route for desktop sign-in (`/desktop/link`, key redemption) and the Caddy rule for header-auth from the app origin: approve at D-M1.
-- WireGuard hub on the panel host, and the separate remote hostname for user nodes: approve when phase 3 starts
-  (Caddy, DNS, host routing).
-- Code signing for other users: later, cost decision.
+- Approved 2026-11-16: WSL2 + Docker Engine node, desktop sign-in route and Caddy rule, WireGuard hub and separate
+  remote hostname, code signing (§0). Each step is still announced and backed up when it is carried out.
+- **Open: how friends join (§1c)**: relay, direct, hybrid or a third-party tunnel, and the relay limits.
