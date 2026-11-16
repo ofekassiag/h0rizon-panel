@@ -62,12 +62,35 @@ const LOG = [`[${at(121)} INFO]: Environment[sessionHost=https://sessionserver.m
   'java.lang.NullPointerException: Cannot invoke "org.bukkit.Location.getWorld()" because "loc" is null',
   `[${at(35)} ERROR]: Could not pass event PlayerInteractEvent to Shops v2.1.0`, `[${at(30)} ERROR]: Could not pass event BlockBreakEvent to Shops v2.1.0`,
   `[${at(25)} INFO]: Alex_02 joined the game`, `[${at(24)} INFO]: <Alex_02> hi!`, `[${at(3)} INFO]: Notch joined the game`];
+import { gzipSync } from 'node:zlib';
+function nbtBytes(root) {
+  const out = [];
+  const u16 = (n) => out.push((n >> 8) & 255, n & 255);
+  const i32 = (n) => out.push((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255);
+  const str = (x) => { const b = Buffer.from(x); u16(b.length); out.push(...b); };
+  const typeOf = (v) => (typeof v === 'bigint' ? 4 : typeof v === 'number' ? 3 : typeof v === 'string' ? 8 : 10);
+  const val = (v) => {
+    if (typeof v === 'bigint') { const b = Buffer.alloc(8); b.writeBigInt64BE(v); out.push(...b); }
+    else if (typeof v === 'number') i32(v); else if (typeof v === 'string') str(v); else comp(v);
+  };
+  const comp = (o) => { for (const [k, v] of Object.entries(o)) { out.push(typeOf(v)); str(k); val(v); } out.push(0); };
+  out.push(10); str(''); comp(root);
+  return gzipSync(Buffer.from(out));
+}
+const LEVEL_DAT = nbtBytes({ Data: { LevelName: 'world', SpawnX: 0, SpawnZ: 0, Difficulty: 2, GameType: 0, BorderSize: 6000, Version: { Name: '1.21.4' },
+  WorldGenSettings: { seed: -4172140003311204111n, dimensions: { 'minecraft:overworld': { generator: { type: 'minecraft:noise', settings: 'minecraft:overworld' } } } },
+  GameRules: { keepInventory: 'false', doDaylightCycle: 'true', mobGriefing: 'true', doFireTick: 'false', randomTickSpeed: '3', doWeatherCycle: 'true' } } });
+const FLAT_DAT = nbtBytes({ Data: { LevelName: 'creative_flat', GameType: 1, Version: { Name: '1.21.4' }, LastPlayed: BigInt(Date.now() - 21 * 86_400_000),
+  WorldGenSettings: { seed: 1n, dimensions: { 'minecraft:overworld': { generator: { type: 'minecraft:flat' } } } } } });
 const files = (req) => {
   const dir = new URL(req.url()).searchParams.get('directory');
   const e = (name, directory = false, size = 24_100, ago = 180_000) => ({ name, directory, mode: '', mode_bits: '', size: directory ? 0 : size, size_physical: size, editable: !directory, inner_editable: false, file: !directory, symlink: false, mime: '', created: '', modified: new Date(Date.now() - ago).toISOString() });
   const data = dir === '/' ? ['plugins', 'world', 'world_nether', 'world_the_end', 'logs'].map((n) => e(n, true)).concat([e('server.properties'), e('ops.json')])
     : dir === '/plugins' ? [e('Essentials', true), e('LuckPerms', true), e('EssentialsX-2.21.0.jar', false, 1_200_000), e('LuckPerms-5.4.141.jar', false, 2_100_000)]
     : dir === '/plugins/Essentials' ? [e('backups', true, 0, 172_800_000), e('userdata', true, 0, 3_600_000), e('config.yml', false, 24_100, 180_000), e('worth.yml', false, 6_800, 259_200_000), e('kits.yml', false, 3_200, 432_000_000), e('items.csv', false, 412_000, 259_200_000), e('messages.properties', false, 18_000, 259_200_000), e('motd.txt', false, 400, 604_800_000)]
+    : dir === '/world/region' ? [-3, -2, -1, 0, 1, 2].flatMap((x) => [-2, -1, 0, 1, 2].filter((z) => Math.abs(x) + Math.abs(z) < 5).map((z) => e(`r.${x}.${z}.mca`, false, 9_000_000)))
+    : dir === '/world_nether/DIM-1/region' ? [e('r.0.0.mca'), e('r.-1.0.mca'), e('r.0.-1.mca')]
+    : dir === '/world' ? [e('region', true), e('playerdata', true), e('stats', true), e('level.dat', false, 4000, 120_000)]
     : dir === '/world/stats' ? ['069a79f4-44e9-4726-a5be-fca90e38aaf5', 'ec561538-f3fd-461d-aff5-086b22154bce', '853c80ef-3c37-49fd-aa49-938b674adae6'].map((u) => ({ ...e(`${u}.json`), created: '2026-03-12T10:00:00Z' }))
     : dir?.startsWith('/world') ? [e('level.dat'), e('region', true)] : [];
   return { is_filesystem_primary: true, is_filesystem_writable: true, is_filesystem_fast: true, uploads: [], entries: { total: data.length, per_page: 500, page: 1, data } };
@@ -103,14 +126,21 @@ const serverRoutes = [
   [/\/h0rizon\/minecraft\/players\/history$/, playersHistory],
   [/\/h0rizon\/minecraft\/status$/, { reachable: true, version: 'Paper 1.21.4', players_online: 3, players_max: 20, sample: [{ name: 'Steve', id: 'a' }, { name: 'Alex_02', id: 'b' }, { name: 'Notch', id: 'c' }] }],
   [/^\/api\/client\/servers\/10000000\/files\/list$/, files],
-  [/^\/api\/client\/servers\/10000000\/files\/directory-sizes$/, { directory_sizes: { name: '/', size: 2.9 * 1024 ** 3, size_physical: 0, files_size: 0.1 * 1024 ** 3, inaccessible_size: 0, other_size: 0, other_count: 0, truncated: false,
+  [/^\/api\/client\/servers\/10000000\/files\/directory-sizes$/, (req) => new URL(req.url()).searchParams.get('depth') === '2' ? { directory_sizes: { name: '/', size: 2.6e9, size_physical: 0, files_size: 0, inaccessible_size: 0, other_size: 0, other_count: 0, truncated: false, children: [
+    { name: 'world', size: 1.5e9, children: [{ name: 'region', size: 1.4e9 }, { name: 'playerdata', size: 1e6 }] },
+    { name: 'world_nether', size: 3.3e8, children: [{ name: 'DIM-1', size: 3.3e8 }] },
+    { name: 'world_the_end', size: 9.2e7, children: [{ name: 'DIM1', size: 9.2e7 }] },
+    { name: 'creative_flat', size: 4.3e7, children: [{ name: 'region', size: 4e7 }] },
+    { name: 'plugins', size: 4.3e8, children: [] }, { name: 'logs', size: 4e8, children: [] }] } } : { directory_sizes: { name: '/', size: 2.9 * 1024 ** 3, size_physical: 0, files_size: 0.1 * 1024 ** 3, inaccessible_size: 0, other_size: 0, other_count: 0, truncated: false,
     children: [{ name: 'world', size: 1.2 * 1024 ** 3 }, { name: 'world_nether', size: 0.7 * 1024 ** 3 }, { name: 'plugins', size: 412 * 1024 ** 2 }, { name: 'logs', size: 380 * 1024 ** 2 }, { name: 'cache', size: 110 * 1024 ** 2 }] } }],
   [/^\/api\/client\/servers\/10000000\/files\/trash$/, { entries: { total: 3, per_page: 100, page: 1, data: [
     { uuid: 't1', name: 'old-spawn', path: '/world/old-spawn', directory: true, file: false, size: 52_000_000, deleted: new Date(Date.now() - 86_400_000).toISOString() },
     { uuid: 't2', name: 'latest.log', path: '/logs/latest.log', directory: false, file: true, size: 1_200_000, deleted: new Date(Date.now() - 7_200_000).toISOString() },
     { uuid: 't3', name: 'shops.yml', path: '/plugins/Shops/shops.yml', directory: false, file: true, size: 8_000, deleted: new Date(Date.now() - 600_000).toISOString() }] } }],
   [/\/announcements$/, { announcements: [] }],
-  [/^\/api\/client\/servers\/10000000\/files\/contents$/, (req) => /config\.yml$/.test(new URL(req.url()).searchParams.get('file') ?? '')
+  [/^\/api\/client\/servers\/10000000\/files\/contents$/, (req) => /^\/world\/level\.dat$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { bin: LEVEL_DAT }
+    : /creative_flat\/level\.dat$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { bin: FLAT_DAT }
+    : /config\.yml$/.test(new URL(req.url()).searchParams.get('file') ?? '')
     ? { raw: "# EssentialsX configuration\n\nops-name-color: '4'\nnickname-prefix: '~'\nmax-nick-length: 15\n\nteleport-cooldown: 0\nteleport-delay: 3\nheal-cooldown: 60\n\n# Homes\nsethome-multiple:\n  default: 3\n  vip: 5\n  staff: 10\n\nspawn-on-join: false\nrespawn-at-home: true\n\ncurrency-symbol: '$'\nstarting-balance: 100\nmax-money: 10000000000000\n\nchat:\n  format: '<{DISPLAYNAME}> {MESSAGE}'\n  radius: 0\n" }
     : /\.properties$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: 'motd=A Minecraft Server\nmax-players=20\nwhite-list=true\nlevel-name=world\n' }
     : /whitelist\.json$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: JSON.stringify([['Steve', '069a79f4-44e9-4726-a5be-fca90e38aaf5'], ['Alex_02', 'ec561538-f3fd-461d-aff5-086b22154bce'], ['Notch', '853c80ef-3c37-49fd-aa49-938b674adae6'], ['Herobrine', 'f84c6a79-0a4e-45e0-879b-cd49ebd4c4e2']].map(([name, uuid]) => ({ name, uuid }))) }
@@ -313,6 +343,9 @@ for (const theme of ['dark', 'light'])
 for (const theme of ['dark', 'light'])
   for (const size of SIZES)
     await check('players', serverRoutes, '/servers/10000000/players', theme, size, (p) => p.getByText('Operator · level 4').waitFor());
+for (const theme of ['dark', 'light'])
+  for (const size of SIZES)
+    await check('worlds', serverRoutes, '/servers/10000000/worlds', theme, size, (p) => p.getByText('-4172140003311204111').waitFor());
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)
 for (const theme of ['dark', 'light']) {

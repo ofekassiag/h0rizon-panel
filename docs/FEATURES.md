@@ -99,6 +99,18 @@ The full target list, mapped to the design system, is the parity inventory in
   page sends namespaced console commands (`minecraft:whitelist add`, `op`, `ban`, `kick`, `tell`, `tp`); while it is
   stopped it edits whitelist.json, ops.json and banned-players.json (UUIDs from the extension's Mojang lookup). All
   files are read under the game root. The NavBar shows the online count; the overview's "Manage" opens this page.
+- **Worlds (M4, 2026-11-16)** (`web/src/features/worlds/`, `/servers/:id/worlds`, NavBar More › Worlds): the Worlds
+  preview. Worlds are game-root folders with a `region` folder (Paper's `_nether`/`_the_end` folders join their
+  world); sizes from `files/directory-sizes` (depth 2). level.dat (gzipped NBT, `@h0/core/minecraft/nbt` +
+  `world.ts`) gives seed, spawn, border, difficulty, game mode, hardcore, version, generator type and game rules.
+  Default world card: Loaded chip, "Saved …" from level.dat's time, dimension tabs with sizes, a region map (one cell
+  per region file, border, spawn, online players' positions from playerdata, zoom, coordinates under the pointer,
+  full-map dialog), legend, facts, Download (zip), Back up now, Reset <dimension>… (stopped server only, optional
+  backup first, type the world name; region/entities/poi go to the Trash; same seed). Other worlds: Load (sets
+  `level-name`, restarts when running). New world (name, type, seed → `level-name`, `level-type`, `level-seed`).
+  Upload world (zip, resumable, unpacked into the game root). Game rules: four common ones with friendly names and
+  "All N" (search), changed with `/gamerule` while the server runs.
+- **NavBar More** shows the page it holds when you are on it (`.more.cur`) and opens app pages without a reload.
 - **Hand-off**: server pages not built yet (Schedules, Settings and the More items: Backups, Startup,
   Databases, Network, Users, Activity) open on the classic panel.
 - Checks (2026-11-16): core 201, ds 6, web 37 tests (MSW-pinned API calls); `tools/visual/app.mjs` (sign-in, two-step, Home, palette,

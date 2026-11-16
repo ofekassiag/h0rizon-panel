@@ -61,6 +61,7 @@ function serverLinks(id: string, players?: number): { links: NavLink[]; more: Na
       { to: classicServerUrl(id, 'settings'), label: 'Settings', icon: 'gear', external: true },
     ],
     more: [
+      { to: `/servers/${id}/worlds`, label: 'Worlds', icon: 'globe' },
       { to: classicServerUrl(id, 'startup'), label: 'Startup', icon: 'play', external: true },
       { to: classicServerUrl(id, 'databases'), label: 'Databases', icon: 'box', external: true },
       { to: classicServerUrl(id, 'network'), label: 'Network', icon: 'globe', external: true },
@@ -216,6 +217,7 @@ function NavBar({
   tile: ReactNode;
 }) {
   const loc = useLocation();
+  const router = useRouter();
   const slide = useSlider<HTMLElement>(`${place}|${loc.pathname}`, 'nav');
   return (
     <header className="tnav dk-bar">
@@ -249,17 +251,28 @@ function NavBar({
         <span className="tnm">
           <Menu
             align="end"
-            trigger={
-              <button type="button" className="more" aria-haspopup="menu" aria-label="More pages">
-                <span className="lb">More</span>
-                <Icon name="chev" size={14} />
-              </button>
-            }
+            trigger={(() => {
+              // the More button shows the page it holds when you are on it (NavBar `.more.cur`)
+              const cur = more.find((l) => !l.external && loc.pathname === l.to);
+              return (
+                <button
+                  type="button"
+                  className={cur ? 'more cur' : 'more'}
+                  aria-haspopup="menu"
+                  aria-label={cur ? `More pages, ${cur.label} open` : 'More pages'}
+                >
+                  {cur ? <Icon name={cur.icon} size={16} /> : null}
+                  <span className="lb">{cur ? cur.label : 'More'}</span>
+                  <Icon name="chev" size={14} />
+                </button>
+              );
+            })()}
             items={more.map((l) => ({
               label: l.label,
               icon: l.icon,
               onSelect: () => {
-                window.location.href = l.to;
+                if (l.external) window.location.href = l.to;
+                else void router.navigate({ to: l.to });
               },
             }))}
           />

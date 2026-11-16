@@ -866,3 +866,86 @@ main:focus {
   box-shadow: inset 0 0 0 1px var(--w1);
   background: repeating-conic-gradient(var(--w1) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
 }
+
+/* Worlds (features/worlds/WorldsPage.tsx): the map is a region grid; sizes use the map's width (cqw) so blocks
+   stay square. */
+.h0-map {
+  container-type: inline-size;
+  background: #1b2a3a;
+}
+.h0-map.big {
+  margin: 0;
+  aspect-ratio: 16 / 10;
+}
+.h0-reg {
+  position: absolute;
+  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+}
+.h0-map-msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 13px;
+}
+.h0-map .tools button {
+  border: 0;
+  cursor: pointer;
+}
+.h0-map .pin {
+  z-index: 1;
+}
+.h0-ell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.h0-wd-new {
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  width: 100%;
+  cursor: pointer;
+}
+.h0-wd-new small {
+  display: block;
+  color: var(--mute);
+}
+.h0-rule-num {
+  width: 90px;
+  height: 32px;
+}
+.h0-rules-all {
+  margin-top: 12px;
+  max-height: 50vh;
+  overflow: auto;
+}
+.h0-map-layer {
+  position: absolute;
+  inset: 0;
+}
+.h0-rowbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+.h0-rowbtn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* the whole row is the button's hit area */
+.wd-o .new {
+  position: relative;
+}
+.h0-stretch::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}

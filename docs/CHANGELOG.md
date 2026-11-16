@@ -4,6 +4,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Worlds page (M4)**: the Worlds preview: worlds from the files, level.dat facts (new NBT reader), region map with
+  border, spawn and players, dimension sizes, download, back up, reset a dimension, load another world, new world,
+  upload a world, game rules. DS icon set gains archive, bolt, grip, map (paths copied from the previews). Visual
+  check `worlds` axe clean; tests.
 - **Players page (M4)**: the Players preview with whitelist/ops/bans/everyone, play time from stats files, actions
   by console command (running) or file edit (stopped), Import list, NavBar online count. Visual check `players` axe
   clean; tests for listing, whitelist add and ban.

@@ -95,6 +95,16 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | Ban duration | blocked | Vanilla bans are permanent (no temp-ban command); the dialog asks for a reason only. |
 | Teleport target | built differently | The preview's button has no target; the dialog asks for a player or x y z (`minecraft:tp`). |
 
+## Worlds (M4, 2026-11-16)
+
+| What the preview shows | Status | Why / what it needs |
+|---|---|---|
+| Biome-coloured terrain map | partial | Rendering terrain needs every chunk's biomes from the region files (megabytes per region). The map draws one cell per region file that exists (the generated area, 512×512 blocks each) with the border, spawn and online players from playerdata; terrain needs the extension (M7, world map). |
+| Pre-generation card (Pause / Stop, lit circle) | later (M7) | Needs a pre-generator (Chunky) and the extension's pre-generation API. Hidden until then. |
+| Other worlds thumbnails | picture | A small pattern per world (flat worlds checkered), like the preview's; not their terrain. |
+| "Imported from event_2025.zip" | blocked | Nothing records where a world came from. The line shows type, size and when it was last played. |
+| Game rules while stopped | partial | Changing a rule sends `/gamerule` (applies now); editing level.dat offline would need an NBT writer, so the switches are disabled while the server is stopped. |
+
 ## SetupProgress
 
 | What the preview shows | Status | Why / what it needs |
