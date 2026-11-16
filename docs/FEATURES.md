@@ -87,7 +87,9 @@ The full target list, mapped to the design system, is the parity inventory in
   JSON, TOML), find (Ctrl+F, Enter/Shift+Enter, "1 of 2"), replace (Ctrl+H), go to line (Ctrl+G), quick open by name
   (Ctrl+P), Tab indents with the file's unit, Ctrl+S saves (toast), minimap, status bar (Connected, N unsaved, Ln/Col,
   indentation, UTF-8, LF/CRLF, language, "Restart to apply" after saving while running, with a confirm). Big or
-  binary files open read-only with a notice. Under 1100px the explorer is an overlay.
+  binary files open read-only with a notice; images open in a viewer (signed download URL, checkerboard, pixelated).
+  Drafts: unsaved edits are kept per file in this browser (`h0:draft:<server>:<path>`) and restored after a reload,
+  with a warning when the file changed on the server since. Under 1100px the explorer is an overlay.
 - **Hand-off**: server pages not built yet (Schedules, Settings and the More items: Backups, Startup,
   Databases, Network, Users, Activity) open on the classic panel.
 - Checks (2026-11-16): core 201, ds 6, web 37 tests (MSW-pinned API calls); `tools/visual/app.mjs` (sign-in, two-step, Home, palette,

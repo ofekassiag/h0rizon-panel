@@ -56,7 +56,6 @@ function serverLinks(id: string): { links: NavLink[]; more: NavLink[] } {
       { to: classicServerUrl(id, 'settings'), label: 'Settings', icon: 'gear', external: true },
     ],
     more: [
-      { to: classicServerUrl(id, 'backups'), label: 'Backups', icon: 'layers', external: true },
       { to: classicServerUrl(id, 'startup'), label: 'Startup', icon: 'play', external: true },
       { to: classicServerUrl(id, 'databases'), label: 'Databases', icon: 'box', external: true },
       { to: classicServerUrl(id, 'network'), label: 'Network', icon: 'globe', external: true },

@@ -260,6 +260,20 @@ describe('Files', () => {
     expect(await screen.findByText('All saved')).toBeInTheDocument();
   });
 
+  it('restores an unsaved draft after a reload', async () => {
+    setup();
+    localStorage.setItem(
+      'h0:draft:a4ed0a21:/plugins/config.yml',
+      JSON.stringify({ text: 'debug: true\n', saved: 'debug: false\n' }),
+    );
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins&view=advanced');
+    await userEvent.click(await screen.findByRole('button', { name: 'config.yml' }, { timeout: 5000 }));
+    const ed = await screen.findByRole('textbox', { name: 'config.yml' });
+    await waitFor(() => expect(ed).toHaveValue('debug: true\n'));
+    expect(screen.getByText('1 unsaved')).toBeInTheDocument();
+    localStorage.clear();
+  });
+
   it('asks before closing an unsaved tab', async () => {
     setup();
     renderApp('/servers/a4ed0a21/files?path=%2Fplugins&view=advanced');

@@ -37,13 +37,17 @@ import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, us
 import { readText, writeText } from '@/features/server/queries';
 import { useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
-import { fk, useListing, useRefreshFiles } from './queries';
+import { files, fk, useListing, useRefreshFiles } from './queries';
 
 const LH = 20; // .etext .l height
+const IMAGE = /\.(png|jpe?g|gif|webp|bmp|ico|svg)$/i;
+const draftKey = (id: string, path: string) => `h0:draft:${id}:${path}`;
 const MAX_HIGHLIGHT_LINES = 20_000;
 
 interface Doc {
   path: string;
+  /** an image shown in the viewer (signed download URL) */
+  image?: string;
   /** null while loading; undefined = read-only notice instead of the editor */
   text: string | null | undefined;
   saved: string;
@@ -107,6 +111,19 @@ export function Advanced({
       setActive(path);
       setExOpen(false);
       if (docs.some((d) => d.path === path)) return;
+      // viewers: images open as a picture instead of the editor (README "viewers", M3)
+      if (IMAGE.test(path) && can(s, 'files.read-content')) {
+        setDocs((d) => [...d, { path, text: undefined, saved: '', notice: 'Loading the picture…' }]);
+        try {
+          const url = await files.downloadUrl(id, parent(path), [baseName(path)], false);
+          setDocs((d) => d.map((x) => (x.path === path ? { ...x, image: url, notice: undefined } : x)));
+        } catch {
+          setDocs((d) =>
+            d.map((x) => (x.path === path ? { ...x, notice: 'Couldn’t load the picture.' } : x)),
+          );
+        }
+        return;
+      }
       const ro =
         e && !canEdit(e as Entry)
           ? e.size > 4 * 1024 * 1024
@@ -130,7 +147,23 @@ export function Advanced({
                   text: undefined,
                   notice: 'Couldn’t open the file. It may have been moved, or it isn’t text.',
                 }
-              : { ...x, text: t, saved: t }
+              : (() => {
+                  // drafts: unsaved edits survive a reload (this browser only)
+                  const dr = storage.json<{ text: string; saved: string } | null>(draftKey(id, path), null);
+                  if (dr && dr.text !== t) {
+                    toast({
+                      title: `Restored unsaved changes to ${baseName(path)}`,
+                      description:
+                        dr.saved !== t
+                          ? 'The file changed on the server since; check before saving.'
+                          : undefined,
+                      tone: 'info',
+                    });
+                    return { ...x, text: dr.text, saved: t };
+                  }
+                  if (dr) storage.remove(draftKey(id, path));
+                  return { ...x, text: t, saved: t };
+                })()
             : x,
         ),
       );
@@ -144,7 +177,14 @@ export function Advanced({
   }, [openFirst]);
 
   const setText = (path: string, text: string) =>
-    setDocs((d) => d.map((x) => (x.path === path ? { ...x, text } : x)));
+    setDocs((d) =>
+      d.map((x) => {
+        if (x.path !== path) return x;
+        if (text === x.saved) storage.remove(draftKey(id, path));
+        else storage.setJson(draftKey(id, path), { text, saved: x.saved });
+        return { ...x, text };
+      }),
+    );
 
   const save = async (path = active) => {
     const d = docs.find((x) => x.path === path);
@@ -153,6 +193,7 @@ export function Advanced({
       await writeText(id, d.path, d.text);
       const text = d.text;
       setDocs((all) => all.map((x) => (x.path === d.path ? { ...x, saved: text } : x)));
+      storage.remove(draftKey(id, d.path));
       toast({ title: `Saved ${baseName(d.path)}`, tone: 'ok' });
       if (power === 'running' || power === 'starting') setNeedsRestart(true);
       void qc.invalidateQueries({ queryKey: fk.list(id, parent(d.path)) });
@@ -165,6 +206,7 @@ export function Advanced({
   const close = (path: string, force = false) => {
     const d = docs.find((x) => x.path === path);
     if (!force && d && typeof d.text === 'string' && d.text !== d.saved) return setClosing(path);
+    storage.remove(draftKey(id, path));
     setDocs((all) => {
       const left = all.filter((x) => x.path !== path);
       if (active === path) setActive(left[left.length - 1]?.path ?? null);
@@ -935,6 +977,12 @@ function Editor({
     return (
       <div className="h0-ide-blank">
         <Skeleton w="60%" h={14} />
+      </div>
+    );
+  if (doc.image)
+    return (
+      <div className="h0-ide-blank h0-viewer">
+        <img src={doc.image} alt={baseName(doc.path)} />
       </div>
     );
   if (doc.text === undefined)
