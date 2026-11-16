@@ -37,6 +37,7 @@ import { useState } from 'react';
 import type { MinecraftStatus } from '@/api/h0rizon';
 import { qk, useAccount, usePower, useServers } from '@/api/queries';
 import { CLASSIC_NEW_SERVER, classicAdminServerUrl, classicUrl } from '@/app/handoff';
+import { Announcements } from '@/shell/Announcements';
 import {
   ComingUp,
   PlayersMemoryCard,
@@ -498,6 +499,7 @@ export function HomePage() {
         ) : null}
       </div>
 
+      <Announcements />
       {hot ? (
         <Alert
           tone="warn"

@@ -488,3 +488,45 @@ main:focus {
     transition: none;
   }
 }
+
+/* Admin announcements (shell/Announcements.tsx): a stack of DS Alerts; admin Markdown inside the description. */
+.h0-anns {
+  display: grid;
+  gap: 8px;
+}
+.h0-ann .ad p {
+  margin: 0;
+}
+.h0-ann .ad p + p,
+.h0-ann .ad p + ul,
+.h0-ann .ad ul + p {
+  margin-top: 6px;
+}
+.h0-ann .ad a {
+  color: var(--accent-text);
+  text-underline-offset: 3px;
+}
+.h0-ann .ad code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--w1);
+}
+
+/* Admin branding (api/branding.tsx): the light icon shows only on the light theme. */
+.h0-bm {
+  display: block;
+  object-fit: contain;
+}
+.h0-bm-l,
+[data-theme="light"] .h0-bm-d {
+  display: none;
+}
+[data-theme="light"] .h0-bm-l {
+  display: block;
+}
+.lg2-art.h0-banner {
+  background-size: cover;
+  background-position: center;
+}

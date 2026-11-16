@@ -4,6 +4,7 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Announcements and branding** (ADMIN_CUSTOMISATION §3, M3 part): admin announcements show on Home and the server overview (dismiss rules as stock, Hebrew translations, safe Markdown); a custom panel icon and banner from Calagopus settings replace the Horizon mark, favicon and sign-in hero when set. Nothing changes until an admin sets them.
 - **M3 start: platform adapter and storage helper** (DESKTOP_AND_NODES §2 rules 1, 2, 4, 10). `@h0/core/platform` (save file, windows, external links, copy, API base, auth headers) and `@h0/core/storage` (guarded `localStorage`). Console save and share, the pop-out, copy buttons, remember-me, language, redaction and player history moved onto them. No visible change.
 
 ### Admin customisation planned (D-031)

@@ -8,6 +8,7 @@ import {
   Outlet,
 } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
+import { useBrandHead } from '@/api/branding';
 import { useT } from '@/i18n';
 import { NotFound, RouteError } from '@/pages/system';
 
@@ -30,6 +31,7 @@ const SignedIn = lazyRouteComponent(() => import('@/shell/AppShell'), 'SignedInS
 
 function Root() {
   const t = useT();
+  useBrandHead();
   return (
     <>
       <a className="skip" href="#main">

@@ -5,6 +5,7 @@
 //   register: POST /api/auth/register (sets the session cookie); forgot: POST /api/auth/password/forgot
 // The reset link in the email opens /auth/reset-password, which Caddy sends to old. with the token.
 import { ApiError, api, unwrap } from '@h0/core/api/client';
+import { branding } from '@h0/core/branding';
 import {
   passkeysSupported,
   requestOptions,
@@ -13,10 +14,11 @@ import {
   serializeCredential,
   webauthnError,
 } from '@h0/core/webauthn';
-import { Button, CheckField, Field, Head, HorizonMark, Icon, Input, rng, Segmented, Spark } from '@h0/ds';
+import { Button, CheckField, Field, Head, Icon, Input, rng, Segmented, Spark } from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { type FormEvent, Fragment, useEffect, useState } from 'react';
+import { BrandMark, useBranding } from '@/api/branding';
 import { qk, usePublicSettings } from '@/api/queries';
 import { CLASSIC } from '@/app/handoff';
 import { type Factor, firstFactor, safeNext, validateRegister } from './next';
@@ -77,14 +79,24 @@ const BRAND_SPARK = (() => {
 })();
 
 function BrandPanel({ appName, online }: { appName: string; online: boolean }) {
+  const b = useBranding();
   // design system LoginPage: brand, headline, and the floating cards as a picture of what the panel does
   // (decorative, hidden from assistive tech, like the preview).
   return (
-    <div className="lg2-art">
+    <div
+      className={b.banner ? 'lg2-art h0-banner' : 'lg2-art'}
+      style={
+        b.banner
+          ? {
+              backgroundImage: `linear-gradient(rgb(0 0 0 / .35), rgb(0 0 0 / .55)), url("${encodeURI(b.banner)}")`,
+            }
+          : undefined
+      }
+    >
       <div>
         <div className="brand">
           <span className="hz">
-            <HorizonMark size={30} />
+            <BrandMark size={30} />
           </span>
           {appName}
         </div>
@@ -161,7 +173,7 @@ export function LoginPage() {
   const [sentReset, setSentReset] = useState(false);
   const target = safeNext(search.next ?? null);
   const s = settings.data;
-  const appName = s?.app?.name ?? 'H0rizon';
+  const appName = branding(s?.app).name;
   const captcha = useCaptchaField(s?.captcha_provider, mode === 'signin');
   const native = s != null && !captcha.unavailable && s.app?.password_login_enabled !== false;
   const canRegister = native && !!s?.app?.registration_enabled;

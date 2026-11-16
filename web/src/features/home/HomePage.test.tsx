@@ -6,9 +6,10 @@ import { resources, server, settings, user } from '@/test/fixtures';
 import { server as msw } from '@/test/msw';
 import { renderApp } from '@/test/render';
 
-function setup(state = 'running', perms = ['*']) {
+function setup(state = 'running', perms = ['*'], announcements: unknown[] = []) {
   const power: unknown[] = [];
   msw.use(
+    http.get('*/api/announcements', () => HttpResponse.json({ announcements })),
     http.get('*/api/settings', () => HttpResponse.json(settings)),
     http.get('*/api/client/account', () => HttpResponse.json({ user })),
     http.get('*/api/client/servers', () =>
@@ -34,6 +35,30 @@ function setup(state = 'running', perms = ['*']) {
 }
 
 describe('Home', () => {
+  it('shows admin announcements with Markdown and remembers a dismissal', async () => {
+    localStorage.clear();
+    setup('running', ['*'], [
+      {
+        uuid: '7d1a1c56-0000-4000-8000-000000000001',
+        type: 'warning',
+        dismissible: true,
+        dismissible_end: null,
+        title: 'Maintenance tonight',
+        title_translations: {},
+        content: 'Back at **22:00**. [Status](/status)',
+        content_translations: {},
+      },
+    ]);
+    renderApp('/');
+    const title = await screen.findByText('Maintenance tonight');
+    const box = title.closest('.alert') as HTMLElement;
+    expect(within(box).getByText('22:00').tagName).toBe('STRONG');
+    expect(within(box).getByRole('link', { name: 'Status' })).toHaveAttribute('href', '/status');
+    await userEvent.click(within(box).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText('Maintenance tonight')).not.toBeInTheDocument();
+    expect(localStorage.getItem('h0:ann:7d1a1c56-0000-4000-8000-000000000001')).toBe('null');
+  });
+
   it('lists servers with live status and stops one after a confirm', async () => {
     const power = setup('running');
     renderApp('/');

@@ -43,6 +43,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { getPlayerHistory, type MinecraftStatus, useMinecraftStatus } from '@/api/h0rizon';
 import { classicServerUrl } from '@/app/handoff';
 import { address } from '@/features/home/HomePage';
+import { Announcements } from '@/shell/Announcements';
 import { Console } from './console/Console';
 import { openConsolePopout } from './console/popout';
 import { healthScore } from './health';
@@ -1158,6 +1159,7 @@ export function ServerOverview() {
   return (
     <div className="ov">
       <Header s={s} power={power} conn={conn} software={software} />
+      <Announcements server={s.uuid} />
       <LockBanner s={s} />
       <EulaPrompt s={s} power={power} />
       <JavaPrompt s={s} power={power} />

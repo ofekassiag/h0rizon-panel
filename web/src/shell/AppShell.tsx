@@ -7,7 +7,6 @@ import { hue } from '@h0/core/hue';
 import {
   Button,
   EmptyState,
-  HorizonMark,
   Icon,
   IconButton,
   type IconName,
@@ -19,6 +18,7 @@ import {
 } from '@h0/ds';
 import { Link, Navigate, Outlet, useLocation, useRouter } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { BrandMark } from '@/api/branding';
 import { useAccount, useServers } from '@/api/queries';
 import { CLASSIC, CLASSIC_NEW_SERVER, classicServerUrl, classicUrl } from '@/app/handoff';
 import { TwoFactorGate, VerifyEmailGate } from '@/features/auth/AccountGates';
@@ -154,7 +154,7 @@ function TitleStrip({ onSearch, onHelp }: { onSearch: () => void; onHelp: () => 
   return (
     <header className="dk-top">
       <Link className="dk-logo" to="/" aria-label="Home">
-        <HorizonMark size={26} />
+        <BrandMark size={26} />
       </Link>
       <span className="nav2">
         <IconButton icon="arrl" label="Back" onClick={() => router.history.back()} />
