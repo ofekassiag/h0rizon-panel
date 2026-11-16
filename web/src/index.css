@@ -1200,3 +1200,16 @@ button.h0-plainbtn {
 .adm2 .atb .r[class] {
   cursor: default;
 }
+
+/* Wide screens (owner, 2026-11-16: "on a 4K screen it looks so stretched"): page content stops growing at
+   1440px (the previews are drawn at 1280) and is centred. Done with the content area's side padding, so every page
+   keeps its own layout; % padding is measured against the content area's width. */
+.h0-dk > .dk-c {
+  padding-inline-start: max(12px, calc((100% - 1440px) / 2));
+  padding-inline-end: max(8px, calc((100% - 1440px) / 2));
+}
+@media (max-width: 860px) {
+  .h0-dk > .dk-c {
+    padding-inline: 0;
+  }
+}

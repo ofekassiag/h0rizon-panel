@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Wide screens**: page content stops at 1440px and is centred (side padding on the shell's content area), so
+  4K and ultrawide windows no longer stretch cards and charts. Visual checks `wide-home`, `wide-server`,
+  `wide-admin` at 2560×1440, axe clean.
 - **Schedules closer to its preview**: Run history (server Activity searched for "schedule"; the activity page
   takes `?q=`), next runs as "in 14 h 36 m" with "04:00 tomorrow", paused rows show Status · Paused, the edit hint
   under the list, "already runs in this window" on Best time, Recent runs › All, and the failure box as the

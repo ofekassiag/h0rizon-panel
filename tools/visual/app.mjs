@@ -581,6 +581,11 @@ for (const theme of ['dark', 'light'])
 await check('adminservers', adminRoutes, '/manage/servers', 'dark', SIZES[0], (p) => p.getByText('griefer-mc').first().waitFor());
 await check('adminserver', adminRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], (p) => p.getByText('Danger zone').first().waitFor());
 await check('adminusers', adminRoutes, '/manage/users', 'dark', SIZES[0], (p) => p.getByText('xx_pvp').first().waitFor());
+// wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
+const WIDE = [2560, 1440, 'wide'];
+await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());
+await check('wide-server', serverRoutes, '/servers/10000000', 'dark', WIDE, (p) => p.getByText('Recent events').first().waitFor());
+await check('wide-admin', adminRoutes, '/manage', 'dark', WIDE, (p) => p.getByText('Node health').first().waitFor());
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)
 for (const theme of ['dark', 'light']) {

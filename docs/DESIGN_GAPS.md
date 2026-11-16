@@ -192,6 +192,8 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | `/status`, `/terms`, `/privacy` | No design-system preview exists. Built from its tokens, the sign-in brand header and `.kvl` rows; ask the design system for a "Document" and "Status" preview if they should look different. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
+- Wide screens (owner, 2026-11-16): previews are drawn at 1280px; past 1440px of content the page is centred
+  instead of stretching (`.h0-dk > .dk-c` side padding). The toolbar and NavBar still span the window.
 - Menus (2026-11-16, owner: "under Menu in the design system is how you make menus, not blur"): every `.pop`
   (menus, Select lists, submenus) is solid. It paints the `pop` colour over `bg`, which is exactly what the Menu
   preview shows, and drops the `blur-menu` backdrop, so the page never shows through. The Menu component gained
