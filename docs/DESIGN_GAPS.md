@@ -226,3 +226,11 @@ Places where the app intentionally differs from a preview because the preview ha
 - AdminServerDetail: tabs are Overview, Build & limits and Startup; Network, Databases, Backups, Instances,
   Content, Preset and More are not built (the classic admin and the panel's own server pages cover them). Players
   in the stat strip is replaced by Network (the admin has no player count without opening each server).
+- AdminSettings: sections are the ones Calagopus has settings for (General, Accounts & sign-up, Passkeys, Email,
+  Captcha, Activity & privacy, Limits). The preview's Digest card (a daily alert email on a cron) is left out:
+  Calagopus has no digest setting and we add no backend for it yet. Servers, Sign-in providers, Rate limits,
+  Storage and Player history sub-pages are not built; "Everything else" opens the classic admin settings. Captcha
+  offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
+  in the preview, split into Calagopus' `from_name` and `from_address`.
+- Phones: the shell's content area keeps the design system's own 12px/8px side padding (the wide-screen rule had
+  set it to 0 in release 20261116-212450; fixed).

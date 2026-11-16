@@ -1,5 +1,6 @@
 // Route tree (TanStack Router, code-based). Every page is declared here; routes.test.ts checks nothing collides
 // with paths Caddy sends to Calagopus or to the classic panel (REBUILD_PLAN §3.5).
+
 import {
   createRootRoute,
   createRoute,
@@ -9,6 +10,7 @@ import {
 } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 import { useBrandHead } from '@/api/branding';
+import { AdminSettings } from '@/features/admin/Settings';
 import { useT } from '@/i18n';
 import { NotFound, RouteError } from '@/pages/system';
 
@@ -127,6 +129,16 @@ const manageServer = createRoute({
 });
 const manageUsers = createRoute({ getParentRoute: () => manage, path: '/users', component: AdminUsers });
 const manageUser = createRoute({ getParentRoute: () => manage, path: '/users/$id', component: AdminUser });
+const manageSettings = createRoute({
+  getParentRoute: () => manage,
+  path: '/settings',
+  component: AdminSettings,
+});
+const manageSettingsSection = createRoute({
+  getParentRoute: () => manage,
+  path: '/settings/$section',
+  component: AdminSettings,
+});
 const server = createRoute({ getParentRoute: () => app, path: '/servers/$id', component: ServerLayout });
 const serverIndex = createRoute({ getParentRoute: () => server, path: '/', component: ServerOverview });
 const serverFiles = createRoute({
@@ -195,6 +207,8 @@ export const routeTree = root.addChildren([
       manageServer,
       manageUsers,
       manageUser,
+      manageSettings,
+      manageSettingsSection,
     ]),
     market,
     marketItem,

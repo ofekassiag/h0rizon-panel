@@ -50,6 +50,29 @@ const page = <T,>(key: string, data: T[]) => ({
   [key]: { total: data.length, per_page: 100, page: 1, data },
 });
 
+const SMTP_PASS = 'hunter2-smtp-secret';
+const ADMIN_SETTINGS = {
+  app: {
+    name: 'H0rizon',
+    url: 'https://panel.example.com',
+    language: 'en',
+    registration_enabled: true,
+    two_factor_requirement: 'none',
+  },
+  mail_mode: {
+    type: 'smtp',
+    host: 'smtp.example.com',
+    port: 587,
+    tls_mode: 'start_tls',
+    username: 'mailer',
+    password: SMTP_PASS,
+    from_address: 'no-reply@example.com',
+    from_name: null,
+    skip_cert_validation: false,
+  },
+  captcha_provider: { type: 'none' },
+};
+
 function setup() {
   const calls: { method: string; path: string; body: unknown }[] = [];
   const rec = async ({ request }: { request: Request }) => {
@@ -111,9 +134,7 @@ function setup() {
     http.get('*/api/admin/system/updates/nodes', () =>
       HttpResponse.json({ outdated_nodes: page('x', []).x, failed_nodes: 0 }),
     ),
-    http.get('*/api/admin/settings', () =>
-      HttpResponse.json({ settings: { mail_mode: { type: 'none' }, captcha_provider: { type: 'none' } } }),
-    ),
+    http.get('*/api/admin/settings', () => HttpResponse.json({ settings: ADMIN_SETTINGS })),
     http.get('*/api/admin/nests', () => HttpResponse.json(page('nests', []))),
     http.get('*/api/admin/h0rizon/market/queue', () => HttpResponse.json({ presets: [], reports: [] })),
     http.get('*/api/admin/activity', () => HttpResponse.json(page('activities', []))),
@@ -149,6 +170,7 @@ function setup() {
       HttpResponse.json({ history: { points: [] } }),
     ),
     http.patch('*/api/admin/servers/:id', rec),
+    http.put('*/api/admin/settings', rec),
     http.delete('*/api/admin/users/:id/two-factor', rec),
   );
   return calls;
@@ -199,5 +221,35 @@ describe('Admin area', { timeout: 20_000 }, () => {
     const d = await screen.findByRole('dialog', { name: /Turn off two-step/ });
     await userEvent.click(within(d).getByRole('button', { name: 'Turn off' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true), T);
+  });
+
+  it('saves only the changed settings section', async () => {
+    const calls = setup();
+    renderApp('/manage/settings/accounts');
+    await userEvent.click(await screen.findByRole('switch', { name: 'Anyone can create an account' }, T));
+    await userEvent.click(screen.getByRole('radio', { name: 'Admins' }));
+    expect(screen.getByText(/Unsaved changes · 2 fields/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true), T);
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+      app: { registration_enabled: false, two_factor_requirement: 'admins' },
+    });
+  });
+
+  it('never shows the SMTP password and keeps it unless replaced', async () => {
+    const calls = setup();
+    const { container } = renderApp('/manage/settings/email');
+    expect(await screen.findByRole('button', { name: 'Replace' }, T)).toBeInTheDocument();
+    expect(screen.getByText('Set')).toBeInTheDocument();
+    expect(container.ownerDocument.body.innerHTML).not.toContain(SMTP_PASS);
+    const host = screen.getByRole('textbox', { name: 'Host' });
+    await userEvent.clear(host);
+    await userEvent.type(host, 'mail.example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true), T);
+    expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({
+      mail_mode: { type: 'smtp', host: 'mail.example.com', password: SMTP_PASS },
+    });
+    expect(container.ownerDocument.body.innerHTML).not.toContain(SMTP_PASS);
   });
 });

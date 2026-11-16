@@ -1,0 +1,792 @@
+// Admin › Settings (design system AdminSettings, T3): one sub-page per section, `.acard` sections of `.frow` field
+// rows, write-only secrets (`.secret`), and the `.savebar`. Core route only: GET/PUT /api/admin/settings
+// [Verified: openapi 1.2.9; PUT merges the sections it is given, backend/src/routes/api/admin/settings.rs].
+// Calagopus GET returns the SMTP password and captcha secret in clear (only the PUT reply is censored), so secrets
+// are never rendered: the page shows "Set" / "Not set" and keeps the stored value unless it is replaced or removed.
+import { api, unwrap } from '@h0/core/api/client';
+import { canAdmin } from '@h0/core/permissions';
+import {
+  Button,
+  EmptyState,
+  Field,
+  Icon,
+  Input,
+  RichDialog,
+  Select,
+  Skeleton,
+  Switch,
+  ToggleGroup,
+  toast,
+} from '@h0/ds';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link, useParams } from '@tanstack/react-router';
+import { type ReactNode, useState } from 'react';
+import { useAccount } from '@/api/queries';
+import { CLASSIC } from '@/app/handoff';
+import { adminKey, useAdminSettings } from './api';
+
+type Obj = Record<string, unknown>;
+type FieldDef =
+  | { kind: 'text'; path: string; label: string; hint?: string; mono?: boolean; placeholder?: string }
+  | { kind: 'number'; path: string; label: string; hint?: string; unit?: string; scale?: number }
+  | { kind: 'switch'; path: string; label: string; hint?: string }
+  | {
+      kind: 'choice';
+      path: string;
+      label: string;
+      hint?: string;
+      options: { value: string; label: string }[];
+    }
+  | {
+      kind: 'select';
+      path: string;
+      label: string;
+      hint?: string;
+      options: { value: string; label: string }[];
+    };
+interface Card {
+  title: string;
+  sub: string;
+  fields: FieldDef[];
+}
+interface Section {
+  id: string;
+  label: string;
+  cards: Card[];
+}
+
+export const SETTINGS_SECTIONS: Section[] = [
+  {
+    id: 'general',
+    label: 'General',
+    cards: [
+      {
+        title: 'Panel',
+        sub: 'The name and address people see.',
+        fields: [
+          {
+            kind: 'text',
+            path: 'app.name',
+            label: 'Name',
+            hint: 'In the title bar, emails and the sign-in page.',
+          },
+          {
+            kind: 'text',
+            path: 'app.url',
+            label: 'Address',
+            hint: 'Used in emails and passkeys.',
+            mono: true,
+          },
+          {
+            kind: 'text',
+            path: 'app.language',
+            label: 'Default language',
+            hint: 'A language code, like en.',
+            mono: true,
+          },
+        ],
+      },
+      {
+        title: 'Link previews',
+        sub: 'What chat apps and search engines show for the panel.',
+        fields: [
+          { kind: 'text', path: 'metadata.description', label: 'Description' },
+          {
+            kind: 'text',
+            path: 'metadata.theme_color',
+            label: 'Theme colour',
+            mono: true,
+            placeholder: '#000000',
+          },
+          { kind: 'switch', path: 'metadata.indexable', label: 'Let search engines index it' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'accounts',
+    label: 'Accounts & sign-up',
+    cards: [
+      {
+        title: 'Sign-up',
+        sub: 'Who can make an account and what they must confirm.',
+        fields: [
+          { kind: 'switch', path: 'app.registration_enabled', label: 'Anyone can create an account' },
+          {
+            kind: 'switch',
+            path: 'app.email_verification_required',
+            label: 'Require a verified email',
+            hint: 'Needs working email (Settings › Email).',
+          },
+          { kind: 'switch', path: 'app.password_login_enabled', label: 'Sign in with a password' },
+        ],
+      },
+      {
+        title: 'Two-step sign-in',
+        sub: 'A second step after the password.',
+        fields: [
+          {
+            kind: 'choice',
+            path: 'app.two_factor_requirement',
+            label: 'Required for',
+            options: [
+              { value: 'none', label: 'Nobody' },
+              { value: 'admins', label: 'Admins' },
+              { value: 'all_users', label: 'Everyone' },
+            ],
+          },
+          { kind: 'switch', path: 'app.email_two_factor_enabled', label: 'Allow codes by email' },
+        ],
+      },
+      {
+        title: 'Sessions',
+        sub: 'How long people stay signed in.',
+        fields: [
+          {
+            kind: 'number',
+            path: 'app.session_duration_seconds',
+            label: 'Session length',
+            unit: 'days',
+            scale: 86_400,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'passkeys',
+    label: 'Passkeys',
+    cards: [
+      {
+        title: 'Passkeys',
+        sub: 'Sign in with a fingerprint, face or security key.',
+        fields: [
+          { kind: 'switch', path: 'webauthn.enabled', label: 'Allow passkeys' },
+          { kind: 'switch', path: 'webauthn.allow_discoverable', label: 'Sign in without typing a username' },
+          {
+            kind: 'text',
+            path: 'webauthn.rp_id',
+            label: 'Domain (RP ID)',
+            hint: 'Passkeys work on this domain and its subdomains, e.g. ofekassiag.com covers panel. and old.',
+            mono: true,
+          },
+          {
+            kind: 'text',
+            path: 'webauthn.rp_origin',
+            label: 'Origin',
+            hint: 'The full address, with https://.',
+            mono: true,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'email',
+    label: 'Email',
+    cards: [],
+  },
+  {
+    id: 'captcha',
+    label: 'Captcha',
+    cards: [],
+  },
+  {
+    id: 'activity',
+    label: 'Activity & privacy',
+    cards: [
+      {
+        title: 'Activity logs',
+        sub: 'How long each log keeps its events.',
+        fields: [
+          {
+            kind: 'number',
+            path: 'activity.admin_log_retention_days',
+            label: 'Admin activity',
+            unit: 'days',
+          },
+          {
+            kind: 'number',
+            path: 'activity.user_log_retention_days',
+            label: 'Account activity',
+            unit: 'days',
+          },
+          {
+            kind: 'number',
+            path: 'activity.server_log_retention_days',
+            label: 'Server activity',
+            unit: 'days',
+          },
+          {
+            kind: 'switch',
+            path: 'activity.server_log_admin_activity',
+            label: 'Log what admins do on servers',
+          },
+          { kind: 'switch', path: 'activity.server_log_schedule_activity', label: 'Log schedule runs' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'limits',
+    label: 'Limits',
+    cards: [
+      {
+        title: 'Per account',
+        sub: 'How many of each a person may make.',
+        fields: [
+          { kind: 'number', path: 'user.max_api_key_count', label: 'API keys' },
+          { kind: 'number', path: 'user.max_ssh_key_count', label: 'SSH keys' },
+          { kind: 'number', path: 'user.max_security_key_count', label: 'Passkeys' },
+          { kind: 'switch', path: 'user.allow_changing_avatar', label: 'People may change their picture' },
+        ],
+      },
+      {
+        title: 'Per server',
+        sub: 'Caps that apply to every server.',
+        fields: [
+          { kind: 'number', path: 'server.max_subuser_count', label: 'Users' },
+          { kind: 'number', path: 'server.max_schedule_step_count', label: 'Steps per schedule' },
+          { kind: 'number', path: 'server.max_firewall_rule_count', label: 'Firewall rules' },
+          {
+            kind: 'switch',
+            path: 'server.allow_viewing_installation_logs',
+            label: 'Owners can read install logs',
+          },
+        ],
+      },
+    ],
+  },
+];
+
+const get = (o: Obj | undefined, path: string): unknown =>
+  path.split('.').reduce<unknown>((v, k) => (v && typeof v === 'object' ? (v as Obj)[k] : undefined), o);
+
+export function AdminSettings() {
+  const { section = 'general' } = useParams({ strict: false }) as { section?: string };
+  const q = useAdminSettings();
+  const sec = SETTINGS_SECTIONS.find((s) => s.id === section) ?? SETTINGS_SECTIONS[0];
+  if (!sec) return null;
+  return (
+    <div className="adm2">
+      <nav className="crumb" aria-label="Breadcrumb">
+        <Link className="cr" to="/manage/settings/$section" params={{ section: 'general' }}>
+          Settings
+        </Link>
+        <Icon name="chevr" size={14} />
+        <span>{sec.label}</span>
+      </nav>
+      <div className="scr-h">
+        <div className="grow">
+          <h2>Settings</h2>
+          <p>Panel-wide behaviour. Changes apply to everyone.</p>
+        </div>
+        <a className="pbtn ol" href={`${CLASSIC}/admin/settings`}>
+          <Icon name="out" size={14} />
+          Open in classic admin
+        </a>
+      </div>
+      {q.isError ? (
+        <EmptyState icon="lock" title="Settings aren’t available">
+          {(q.error as Error).message}
+        </EmptyState>
+      ) : !q.data ? (
+        <Skeleton w="100%" h={320} />
+      ) : (
+        // keyed by section so a switch starts from the saved values
+        <Editor key={sec.id} sec={sec} saved={q.data as Obj} />
+      )}
+    </div>
+  );
+}
+
+function Editor({ sec, saved }: { sec: Section; saved: Obj }) {
+  const qc = useQueryClient();
+  const ro = !canAdmin('settings.update');
+  const [draft, setDraft] = useState<Record<string, unknown>>({});
+  const [mail, setMail] = useState<Obj | null>(null);
+  const [captcha, setCaptcha] = useState<Obj | null>(null);
+  const [busy, setBusy] = useState(false);
+  const val = (path: string) => (path in draft ? draft[path] : get(saved, path));
+  const set = (path: string, v: unknown) => {
+    const n = { ...draft };
+    if (JSON.stringify(v) === JSON.stringify(get(saved, path))) delete n[path];
+    else n[path] = v;
+    setDraft(n);
+  };
+  const changed = Object.keys(draft).length + (mail ? 1 : 0) + (captcha ? 1 : 0);
+  const discard = () => {
+    setDraft({});
+    setMail(null);
+    setCaptcha(null);
+  };
+  const save = async () => {
+    const body: Obj = {};
+    for (const [path, v] of Object.entries(draft)) {
+      const [t, ...rest] = path.split('.');
+      const key = t as string;
+      const o = (body[key] ?? {}) as Obj;
+      o[rest.join('.')] = v;
+      body[key] = o;
+    }
+    if (mail) body.mail_mode = mail;
+    if (captcha) body.captcha_provider = captcha;
+    setBusy(true);
+    try {
+      await unwrap(api.PUT('/api/admin/settings', { body: body as never }));
+      toast({ title: 'Settings saved', tone: 'ok' });
+      discard();
+      await qc.invalidateQueries({ queryKey: adminKey.settings });
+      await qc.invalidateQueries({ queryKey: ['settings'] });
+    } catch (e) {
+      toast({ title: 'Couldn’t save the settings', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="aset solo">
+        <div className="acol">
+          {sec.id === 'email' ? (
+            <EmailCard saved={saved.mail_mode as Obj} draft={mail} onChange={setMail} ro={ro} />
+          ) : sec.id === 'captcha' ? (
+            <CaptchaCard
+              saved={saved.captcha_provider as Obj}
+              draft={captcha}
+              onChange={setCaptcha}
+              ro={ro}
+            />
+          ) : (
+            sec.cards.map((c) => (
+              <div className="acard" key={c.title}>
+                <div className="acard-h">
+                  <div className="grow">
+                    <h3>{c.title}</h3>
+                    <small>{c.sub}</small>
+                  </div>
+                </div>
+                {c.fields.map((f) => (
+                  <Row key={f.path} label={f.label} hint={f.hint}>
+                    <Control f={f} value={val(f.path)} onChange={(v) => set(f.path, v)} ro={ro} />
+                  </Row>
+                ))}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+      {changed ? (
+        <div className="savebar" role="region" aria-label="Unsaved changes">
+          <span className="grow">
+            <span className="dot" />
+            Unsaved changes · {changed} {changed === 1 ? 'field' : 'fields'}
+          </span>
+          <Button variant="ghost" onClick={discard} disabled={busy}>
+            Discard
+          </Button>
+          <Button variant="primary" busy={busy} onClick={() => void save()}>
+            Save
+          </Button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function Row({
+  label,
+  hint,
+  children,
+  extra,
+}: {
+  label: string;
+  hint?: ReactNode;
+  children: ReactNode;
+  extra?: ReactNode;
+}) {
+  return (
+    <div className="frow">
+      <div className="fl2">
+        <b>{label}</b>
+        {hint ? <small>{hint}</small> : null}
+      </div>
+      <div className="ctl">{children}</div>
+      {extra}
+    </div>
+  );
+}
+
+function Control({
+  f,
+  value,
+  onChange,
+  ro,
+}: {
+  f: FieldDef;
+  value: unknown;
+  onChange: (v: unknown) => void;
+  ro: boolean;
+}) {
+  if (f.kind === 'switch')
+    return <Switch label={f.label} checked={!!value} disabled={ro} onChange={onChange} />;
+  if (f.kind === 'choice')
+    return (
+      <ToggleGroup
+        label={f.label}
+        outline
+        value={String(value ?? '')}
+        onChange={(v) => !ro && onChange(v)}
+        options={f.options}
+      />
+    );
+  if (f.kind === 'select')
+    return (
+      <Select
+        label={f.label}
+        value={String(value ?? '')}
+        onChange={onChange}
+        options={f.options}
+        disabled={ro}
+      />
+    );
+  if (f.kind === 'number') {
+    const scale = f.scale ?? 1;
+    const shown = typeof value === 'number' ? String(Math.round(value / scale)) : '';
+    return (
+      <div className="ig2" style={{ flex: '0 0 160px' }}>
+        <input
+          aria-label={f.label}
+          inputMode="numeric"
+          disabled={ro}
+          value={shown}
+          onChange={(e) => {
+            const n = e.target.value.replace(/\D/g, '');
+            onChange(n === '' ? 0 : Number(n) * scale);
+          }}
+        />
+        {f.unit ? <span>{f.unit}</span> : null}
+      </div>
+    );
+  }
+  return (
+    <Input
+      aria-label={f.label}
+      mono={f.mono}
+      placeholder={f.placeholder}
+      disabled={ro}
+      value={String(value ?? '')}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
+/** A write-only secret (`.secret`): Set / Not set, Replace opens a masked field, Remove clears it on Save. */
+function Secret({
+  label,
+  isSet,
+  onReplace,
+  onRemove,
+  ro,
+}: {
+  label: string;
+  isSet: boolean;
+  onReplace: (v: string) => void;
+  onRemove?: () => void;
+  ro: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [v, setV] = useState('');
+  return (
+    <div className="secret">
+      <span className="st">
+        {isSet ? <Icon name="check" size={13} /> : null}
+        {isSet ? 'Set' : 'Not set'}
+      </span>
+      {ro ? null : (
+        <>
+          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+            {isSet ? 'Replace' : 'Set'}
+          </Button>
+          {isSet && onRemove ? (
+            <Button variant="ghost" size="sm" onClick={onRemove} style={{ color: 'var(--bad)' }}>
+              Remove
+            </Button>
+          ) : null}
+        </>
+      )}
+      <RichDialog
+        open={open}
+        onOpenChange={(o) => {
+          if (!o) setV('');
+          setOpen(o);
+        }}
+        size="sm"
+        icon="key"
+        title={`${isSet ? 'Replace' : 'Set'} ${label.toLowerCase()}`}
+        description="Stored encrypted and never shown again."
+        footer={
+          <>
+            <Button variant="outline" size="lg" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="lg"
+              disabled={!v}
+              onClick={() => {
+                onReplace(v);
+                setV('');
+                setOpen(false);
+              }}
+            >
+              Use it
+            </Button>
+          </>
+        }
+      >
+        <Field label={label} hint="Saved with the rest when you press Save.">
+          {({ id }) => (
+            <Input
+              id={id}
+              type="password"
+              autoComplete="new-password"
+              value={v}
+              onChange={(e) => setV(e.target.value)}
+            />
+          )}
+        </Field>
+      </RichDialog>
+    </div>
+  );
+}
+
+function EmailCard({
+  saved,
+  draft,
+  onChange,
+  ro,
+}: {
+  saved: Obj;
+  draft: Obj | null;
+  onChange: (m: Obj | null) => void;
+  ro: boolean;
+}) {
+  const me = useAccount().data;
+  const m = draft ?? saved;
+  const smtp = m.type === 'smtp';
+  const [testing, setTesting] = useState(false);
+  // every edit starts from the saved object, so the stored password goes back unchanged unless replaced
+  const edit = (patch: Obj) => {
+    const n = { ...m, ...patch };
+    onChange(JSON.stringify(n) === JSON.stringify(saved) ? null : n);
+  };
+  return (
+    <div className="acard">
+      <div className="acard-h">
+        <div className="grow">
+          <h3>Email</h3>
+          <small>Used for password resets, verification and sign-in codes.</small>
+        </div>
+        {saved.type !== 'none' ? (
+          <Button
+            variant="outline"
+            size="sm"
+            icon="at"
+            busy={testing}
+            disabled={!!draft}
+            onClick={async () => {
+              setTesting(true);
+              try {
+                await unwrap(api.POST('/api/admin/system/email/test', { body: { email: me?.email ?? '' } }));
+                toast({ title: 'Test email sent', description: `To ${me?.email}.`, tone: 'ok' });
+              } catch (e) {
+                toast({ title: 'The test email failed', description: (e as Error).message, tone: 'error' });
+              } finally {
+                setTesting(false);
+              }
+            }}
+          >
+            Send test
+          </Button>
+        ) : null}
+      </div>
+      <Row label="Mode" hint={smtp ? 'SMTP sends through your own mail server.' : 'No email is sent.'}>
+        <Select
+          label="Mode"
+          disabled={ro}
+          value={String(m.type)}
+          onChange={(v) =>
+            onChange(
+              v === saved.type
+                ? null
+                : v === 'smtp'
+                  ? {
+                      type: 'smtp',
+                      host: '',
+                      port: 587,
+                      tls_mode: 'start_tls',
+                      username: null,
+                      password: null,
+                      from_address: '',
+                      from_name: null,
+                      skip_cert_validation: false,
+                    }
+                  : { type: v },
+            )
+          }
+          options={[
+            { value: 'none', label: 'Off' },
+            { value: 'smtp', label: 'SMTP' },
+            ...(m.type !== 'none' && m.type !== 'smtp'
+              ? [{ value: String(m.type), label: String(m.type) }]
+              : []),
+          ]}
+        />
+      </Row>
+      {smtp ? (
+        <>
+          <Row label="Host and port">
+            <Input
+              aria-label="Host"
+              mono
+              disabled={ro}
+              value={String(m.host ?? '')}
+              onChange={(e) => edit({ host: e.target.value })}
+            />
+            <div className="ig2" style={{ flex: '0 0 96px' }}>
+              <input
+                aria-label="Port"
+                inputMode="numeric"
+                disabled={ro}
+                value={String(m.port ?? '')}
+                onChange={(e) => edit({ port: Number(e.target.value.replace(/\D/g, '') || 0) })}
+              />
+            </div>
+          </Row>
+          <Row label="Encryption">
+            <ToggleGroup
+              label="Encryption"
+              outline
+              value={String(m.tls_mode ?? 'start_tls')}
+              onChange={(v) => !ro && edit({ tls_mode: v })}
+              options={[
+                { value: 'none', label: 'None' },
+                { value: 'start_tls', label: 'STARTTLS' },
+                { value: 'implicit_tls', label: 'Implicit TLS' },
+              ]}
+            />
+          </Row>
+          <Row label="Username">
+            <Input
+              aria-label="Username"
+              disabled={ro}
+              value={String(m.username ?? '')}
+              onChange={(e) => edit({ username: e.target.value || null })}
+            />
+          </Row>
+          <Row label="Password" hint="Stored encrypted. Never shown again.">
+            <Secret
+              label="SMTP password"
+              isSet={!!m.password}
+              ro={ro}
+              onReplace={(v) => edit({ password: v })}
+              onRemove={() => edit({ password: null })}
+            />
+          </Row>
+          <Row label="From" hint="Name and address people see.">
+            <Input
+              aria-label="From"
+              placeholder="H0rizon <no-reply@example.com>"
+              disabled={ro}
+              value={m.from_name ? `${m.from_name} <${m.from_address ?? ''}>` : String(m.from_address ?? '')}
+              onChange={(e) => edit(parseFrom(e.target.value))}
+            />
+          </Row>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+/** One "Name <address>" field (the preview's) for Calagopus' two: from_name and from_address. */
+export function parseFrom(v: string): { from_name: string | null; from_address: string } {
+  const m = /^(.*?)\s*<([^>]*)>$/.exec(v);
+  return m?.[1] ? { from_name: m[1], from_address: m[2] ?? '' } : { from_name: null, from_address: v };
+}
+
+function CaptchaCard({
+  saved,
+  draft,
+  onChange,
+  ro,
+}: {
+  saved: Obj;
+  draft: Obj | null;
+  onChange: (m: Obj | null) => void;
+  ro: boolean;
+}) {
+  const c = draft ?? saved;
+  const edit = (patch: Obj) => {
+    const n = { ...c, ...patch };
+    onChange(JSON.stringify(n) === JSON.stringify(saved) ? null : n);
+  };
+  return (
+    <div className="acard">
+      <div className="acard-h">
+        <div className="grow">
+          <h3>Captcha</h3>
+          <small>Stops bots on sign-up, sign-in and password reset.</small>
+        </div>
+      </div>
+      <Row label="Provider" hint="Cloudflare Turnstile is free and invisible for most people.">
+        <Select
+          label="Provider"
+          disabled={ro}
+          value={String(c.type)}
+          onChange={(v) =>
+            onChange(
+              v === saved.type
+                ? null
+                : v === 'turnstile'
+                  ? { type: 'turnstile', site_key: '', secret_key: '' }
+                  : { type: v },
+            )
+          }
+          options={[
+            { value: 'none', label: 'Off' },
+            { value: 'turnstile', label: 'Cloudflare Turnstile' },
+            ...(c.type !== 'none' && c.type !== 'turnstile'
+              ? [{ value: String(c.type), label: String(c.type) }]
+              : []),
+          ]}
+        />
+      </Row>
+      {c.type === 'turnstile' ? (
+        <>
+          <Row label="Site key" hint="Public; from the Turnstile dashboard.">
+            <Input
+              aria-label="Site key"
+              mono
+              disabled={ro}
+              value={String(c.site_key ?? '')}
+              onChange={(e) => edit({ site_key: e.target.value })}
+            />
+          </Row>
+          <Row label="Secret key" hint="Stored encrypted. Never shown again.">
+            <Secret
+              label="Secret key"
+              isSet={!!c.secret_key}
+              ro={ro}
+              onReplace={(v) => edit({ secret_key: v })}
+            />
+          </Row>
+        </>
+      ) : c.type !== 'none' ? (
+        <Row label="Other provider" hint="Change it in the classic admin.">
+          <span />
+        </Row>
+      ) : null}
+    </div>
+  );
+}

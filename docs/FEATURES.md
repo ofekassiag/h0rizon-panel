@@ -132,8 +132,13 @@ The full target list, mapped to the design system, is the parity inventory in
   bulk bar (start, restart, stop, suspend, delete). A server (T2): header with power and Open in panel, live strip,
   Overview (usage chart, owner / node / egg cards, danger zone, facts), Build & limits (save bar), Startup. Users (T1)
   and a user (T2: verify email, send password reset, turn off two-step, suspend; owned servers; activity).
+  Settings (T3, `/manage/settings/$section`): General, Accounts & sign-up, Passkeys, Email (SMTP with Send test),
+  Captcha (Turnstile), Activity & privacy, Limits; `.frow` rows, a save bar that counts changed fields, and PUT
+  `/api/admin/settings` with only the changed fields [Verified: openapi 1.2.9, every field optional]. Secrets (SMTP
+  password, captcha secret key) are write-only: "Set" / "Not set", Replace in a masked dialog, Remove; the stored
+  value is sent back unchanged otherwise and never rendered. Read-only without `settings.update`.
   Everything else in the sidebar (nodes, locations, databases, mounts, devices, nests and eggs, backups, roles,
-  sign-in providers, settings, announcements, extensions, assets) opens the classic admin, marked with the out icon.
+  sign-in providers, announcements, other settings, extensions, assets) opens the classic admin, marked with the out icon.
 - **Activity (M5, 2026-11-16)** (`web/src/features/activity/`): one activity table (design system Table: search,
   Type facet, Person facet, Export CSV of the page, rows per page, first/previous/next/last) shared by the server
   page `/servers/:id/activity` (NavBar More › Activity; the Overview's Recent events and Files' Recent changes link

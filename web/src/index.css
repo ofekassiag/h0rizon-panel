@@ -1208,8 +1208,4 @@ button.h0-plainbtn {
   padding-inline-start: max(12px, calc((100% - 1440px) / 2));
   padding-inline-end: max(8px, calc((100% - 1440px) / 2));
 }
-@media (max-width: 860px) {
-  .h0-dk > .dk-c {
-    padding-inline: 0;
-  }
-}
+/* below 860px the max() falls back to the DS's own 12px/8px phone padding */

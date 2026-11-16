@@ -30,7 +30,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   (profile, email, password, two-step, passkeys, sessions, connected accounts, SSH and API keys). No server or
   account page hands off to the classic panel any more (only the admin area does).
 - **M6 started and live** (2026-11-16, release 20261116-212450): the admin area `/manage` with Overview, Alerts, Activity, Servers and Users; the
-  other admin sections still open the classic admin.
+  other admin sections still open the classic admin. Built since, not deployed yet: admin Settings (T3).
 
 ## Waiting on you
 | # | What | Why it matters | Where |

@@ -147,7 +147,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | AdminSidebar | The admin navigation (`.asb`) | `features/admin/AdminSidebar.tsx` |
 | AdminServerList | T1 list page (servers; also users, nodes, eggs…) | `features/admin/ServerList.tsx`, `Users.tsx` |
 | AdminServerDetail | T2 detail page (`.ahd .astrip .tline .danger .kvl`) | `features/admin/ServerDetail.tsx`, `Users.tsx` (UserDetail) |
-| AdminSettings | T3 settings page (`.frow`, secrets, cron, save bar) | — |
+| AdminSettings | T3 settings page (`.frow`, secrets, cron, save bar) | `features/admin/Settings.tsx` (sections, write-only `Secret`, save bar); no cron field yet |
 | AdminStates | Empty, filtered empty, error, no permission, stale, loading | `@h0/ds EmptyState`; `.stale` markup in `admin/Overview.tsx` |
 | AdminStatusBadges | State chips and `.atag` tags (`.dot.prog .dot.susp`, `.atag.ol`) | `admin/Overview.tsx` (`adminState`) |
 | AdminSearch | Admin Ctrl K groups and the alerts popover (`.pop.alr`) | — (Alerts page: `admin/Alerts.tsx`) |

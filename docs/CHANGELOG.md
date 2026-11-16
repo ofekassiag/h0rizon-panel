@@ -4,6 +4,13 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Admin Settings (T3)**: `/manage/settings/$section` for General, Accounts & sign-up, Passkeys, Email (with Send
+  test), Captcha, Activity & privacy and Limits, following the AdminSettings preview. Saves only the changed fields;
+  secrets are write-only because Calagopus' GET returns them in clear (PITFALLS). Tests: only changed fields are
+  sent; the SMTP password is never in the page and goes back unchanged. Visual checks `adminsettings` (desktop,
+  phone), `adminsettings-acct` (light) axe clean.
+- **Phone padding fix**: the wide-screen rule had removed the content area's side padding on phones; the design
+  system's 12px/8px is back.
 - **Deployed** release 20261116-212450: the admin area (`/manage`: Overview, Alerts, Activity, Servers, Users), solid
   menus, Schedules closer to its preview, the wide-screen cap and the PermissionMatrix go live. Full visual suite
   134 checks axe clean; smoke test: /, /me, /activity, /manage, /manage/servers, /manage/users, /market, a server's

@@ -121,3 +121,10 @@ segment (`/servers/$id/$section/$`).
 - **Deleting files goes to Calagopus' trash** (`files/delete` with `permanent: false`) unless the panel or server
   turned the trash off; then the response's `entries` is empty and the files are gone. Say which in the toast.
 
+## Admin settings (2026-11-16)
+- **`GET /api/admin/settings` returns secrets in clear**: the SMTP password and the captcha `secret_key` [Verified:
+  Calagopus 1.2.9 `backend/src/routes/api/admin/settings.rs`; only the PUT reply goes through `censored()`, whose
+  placeholder is an empty string]. Never render, log or put these values in a query devtools dump; the Settings page
+  shows "Set" / "Not set" and sends the fetched value back only when the admin did not replace or remove it.
+- PUT merges: every top-level section and every field inside it is optional, so send only what changed. `mail_mode`
+  and `captcha_provider` are tagged unions and are sent whole.

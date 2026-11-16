@@ -563,7 +563,11 @@ const adminRoutes = [
   [/^\/api\/admin\/system\/overview$/, { version: '1.2.9' }],
   [/^\/api\/admin\/system\/updates$/, { update_information: { panel_version: '1.2.9', latest_panel_version: '1.2.9', latest_wings_version: '1.11.3', latest_db_agent_version: '1', extensions: {} } }],
   [/^\/api\/admin\/system\/updates\/nodes$/, { outdated_nodes: { total: 1, per_page: 100, page: 1, data: [{ node: aNode(3, 'node3'), current_version: '1.11.2', latest_version: '1.11.3', update_available: true, upgradable: true, source: 'x' }] }, failed_nodes: 0 }],
-  [/^\/api\/admin\/settings$/, { settings: { mail_mode: { type: 'smtp' }, captcha_provider: { type: 'none' }, app: {} } }],
+  [/^\/api\/admin\/settings$/, { settings: {
+    mail_mode: { type: 'smtp', host: 'smtp.postmarkapp.com', port: 587, tls_mode: 'start_tls', username: 'pm-token', password: 'x-secret', from_address: 'no-reply@ofekassiag.com', from_name: 'H0rizon', skip_cert_validation: false },
+    captcha_provider: { type: 'none' },
+    app: { name: 'H0rizon', url: 'https://panel.ofekassiag.com', language: 'en', registration_enabled: true, email_verification_required: true, password_login_enabled: true, two_factor_requirement: 'admins', email_two_factor_enabled: true, session_duration_seconds: 2592000 },
+  } }],
   [/^\/api\/admin\/nests$/, { nests: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'ns', name: 'Minecraft' }] } }],
   [/^\/api\/admin\/nests\/ns\/eggs$/, { eggs: { total: 3, per_page: 100, page: 1, data: [{ uuid: 'e1', name: 'Paper' }, { uuid: 'e2', name: 'H0rizon multi-instance' }, { uuid: 'e3', name: 'Fabric' }] } }],
   [/^\/api\/admin\/h0rizon\/market\/queue$/, { presets: [{}, {}, {}, {}, {}], reports: [{}, {}] }],
@@ -581,6 +585,9 @@ for (const theme of ['dark', 'light'])
 await check('adminservers', adminRoutes, '/manage/servers', 'dark', SIZES[0], (p) => p.getByText('griefer-mc').first().waitFor());
 await check('adminserver', adminRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], (p) => p.getByText('Danger zone').first().waitFor());
 await check('adminusers', adminRoutes, '/manage/users', 'dark', SIZES[0], (p) => p.getByText('xx_pvp').first().waitFor());
+for (const size of SIZES)
+  await check('adminsettings', adminRoutes, '/manage/settings/email', 'dark', size, (p) => p.getByText('Host and port').first().waitFor());
+await check('adminsettings-acct', adminRoutes, '/manage/settings/accounts', 'light', SIZES[0], (p) => p.getByText('Two-step sign-in').first().waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

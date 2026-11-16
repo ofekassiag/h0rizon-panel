@@ -1,6 +1,7 @@
 // AdminSidebar (design system AdminSidebar): node health header, Overview / Alerts / Activity, the Manage, H0rizon
 // and Platform groups with sections that fold open, and the account row. Pages the new admin hasn't built yet
 // open the classic admin (marked with the out icon); sections the admin may not see are left out.
+
 import { canAdmin } from '@h0/core/permissions';
 import { Icon, type IconName, Menu, useTheme } from '@h0/ds';
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
@@ -11,6 +12,7 @@ import { useLogout } from '@/features/auth/session';
 import { accountMenuItems } from '@/shell/accountMenu';
 import { useAlerts } from './alerts';
 import { useAdminServers, useAdminStats, useNodesLive } from './api';
+import { SETTINGS_SECTIONS } from './Settings';
 
 const C = `${CLASSIC}/admin`;
 
@@ -159,8 +161,9 @@ export function AdminSidebar() {
           icon: 'gear',
           adminPerm: 'settings.read',
           sub: [
+            ...SETTINGS_SECTIONS.map((x) => ({ label: x.label, to: `/manage/settings/${x.id}` })),
             { label: 'Announcements', to: `${C}/announcements`, classic: true },
-            { label: 'All settings', to: `${C}/settings`, classic: true },
+            { label: 'Everything else', to: `${C}/settings`, classic: true },
           ],
         },
         {
