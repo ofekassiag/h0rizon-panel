@@ -1,0 +1,27 @@
+<!-- @dsCard group="Overlays" height=660 width=1180 -->
+
+<div class="pv" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(500px,100%),1fr));gap:24px;align-items:start">
+ <div class="pbox rdlg" role="dialog" aria-label="Connect over SFTP">
+  <div class="rdlg-hd rdlg-hd-bar"><span class="rdlg-ic"><svg class="i i-folder" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><div class="rdlg-ti"><h2>Connect over SFTP</h2></div><button class="rdlg-x" aria-label="Close"><svg class="i i-x" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="rtabs" role="tablist"><button class="on" role="tab" aria-selected="true">Desktop app</button><button role="tab">Command line</button></div>
+  <div class="rdlg-body">
+   <p class="mute">Use FileZilla, WinSCP or Cyberduck. Sign in with your panel password.</p>
+   <div class="row2"><div class="fl"><label>Host</label><div class="copyrow"><code>node1.ofekassiag.com</code><button class="ib" aria-label="Copy host"><svg class="i i-copy" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg></button></div></div><div class="fl"><label>Port</label><div class="copyrow"><code>2022</code><button class="ib" aria-label="Copy port"><svg class="i i-copy" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg></button></div></div></div>
+   <div class="fl"><label>Username</label><div class="copyrow"><code>ofekassiag.8f3a21c4</code><button class="ib" aria-label="Copy username"><svg class="i i-copy" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg></button></div><span class="hint">Only works for this server. Each server has its own username.</span></div>
+   <div class="ban"><svg class="i i-lock" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg><div><b>Password sign-in is off for your account</b><div class="hint">Add an SSH key under Account › Security to connect.</div></div></div>
+  </div>
+  <div class="rdlg-ft"><a class="rdlg-ft-start lnk hint" href="#">How to connect</a><button class="pbtn wh">Done</button></div>
+ </div>
+ <div class="pbox rdlg" role="dialog" aria-label="Schedule a restart">
+  <div class="rdlg-hd"><div class="rdlg-ti"><h2>Schedule a restart</h2><p>Restarts warn players first and skip if the server is offline.</p></div><button class="rdlg-x" aria-label="Close"><svg class="i i-x" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="rdlg-body">
+   <div class="secn">When</div>
+   <div class="fl"><label>Days</label><div class="days" role="group" aria-label="Days"><button class="on" aria-pressed="true">M</button><button class="on" aria-pressed="true">T</button><button class="on" aria-pressed="true">W</button><button class="on" aria-pressed="true">T</button><button class="on" aria-pressed="true">F</button><button aria-pressed="false">S</button><button aria-pressed="false">S</button></div></div>
+   <div class="row2"><div class="fl"><label for="tm">Time</label><input id="tm" class="inp" value="04:00"></div><div class="fl"><label>Time zone</label><button class="strig" style="width:100%"><span>Europe/Berlin</span><svg class="i i-chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div></div>
+   <div class="secn">Before restarting</div>
+   <div class="lst"><div class="swr"><div class="grow"><b>Warn players</b><small>Chat message 5 and 1 minutes before</small></div><button role="switch" aria-checked="true" aria-label="Warn players"><span class="sw on"><i></i></span></button></div><div class="swr"><div class="grow"><b>Back up first</b><small>Uses 1 of 3 backup slots</small></div><button role="switch" aria-checked="false" aria-label="Back up first"><span class="sw"><i></i></span></button></div></div>
+  </div>
+  <div class="rdlg-ft"><span class="rdlg-ft-start hint">Next run: Mon 04:00</span><button class="pbtn ol">Cancel</button><button class="pbtn wh">Create schedule</button></div>
+ </div>
+</div>
+<script></script>

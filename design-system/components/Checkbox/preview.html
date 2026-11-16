@@ -1,0 +1,26 @@
+<!-- @dsCard group="Forms" height=520 -->
+
+<div class="pv" style="display:flex;flex-direction:column;gap:22px;max-width:640px">
+ <div class="ex" style="gap:18px">
+  <button class="cb" role="checkbox" aria-checked="false" aria-label="Off"></button>
+  <button class="cb on" role="checkbox" aria-checked="true" aria-label="On"></button>
+  <button class="cb mix" role="checkbox" aria-checked="mixed" aria-label="Mixed"></button>
+  <button class="cb" role="checkbox" aria-checked="false" aria-invalid="true" aria-label="Invalid"></button>
+  <button class="cb on" role="checkbox" aria-checked="true" disabled aria-label="Disabled"></button>
+ </div>
+ <div style="display:flex;flex-direction:column;gap:14px" class="ckl">
+  <label class="ckf"><button class="cb on" role="checkbox" aria-checked="true"></button><span><b>Accept the Minecraft EULA</b><small>Required to start the server. Read it at aka.ms/MinecraftEULA.</small></span></label>
+  <label class="ckf"><button class="cb" role="checkbox" aria-checked="false"></button><span><b>Delete old world files</b><small>Removes world, world_nether and world_the_end.</small></span></label>
+  <label class="ckf dis"><button class="cb" role="checkbox" aria-checked="false" disabled></button><span><b>Enable online mode</b><small>Locked by your host.</small></span></label>
+ </div>
+ <div class="ckgrid ckl">
+  <label class="ckf ckcard"><button class="cb on" role="checkbox" aria-checked="true"></button><span><b>Plugins</b><small>9 jars · 24 MB</small></span></label>
+  <label class="ckf ckcard"><button class="cb on" role="checkbox" aria-checked="true"></button><span><b>Configs</b><small>bukkit.yml, paper-global.yml</small></span></label>
+  <label class="ckf ckcard"><button class="cb" role="checkbox" aria-checked="false"></button><span><b>World</b><small>148 MB</small></span></label>
+ </div>
+</div>
+<script>
+
+document.querySelectorAll('.ckl .ckf:not(.dis)').forEach(function(l){l.addEventListener('click',function(e){e.preventDefault();var b=l.querySelector('.cb');var on=!b.classList.contains('on');b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});});
+
+</script>

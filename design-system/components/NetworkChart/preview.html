@@ -1,0 +1,12 @@
+<!-- @dsCard group="Charts" height=330 -->
+
+<div class="pv"><div class="ccard">
+ <div class="ccard-h"><div class="grow"><h3>Network</h3><small>Last hour · KB/s</small></div><div class="lg"><button aria-pressed="true"><i class="k c4"></i>In</button><button aria-pressed="true"><i class="k c5 kd"></i>Out</button></div></div>
+ <div id="nc"></div>
+</div></div>
+<script>
+
+var C=MinecraftPanel.charts,r=C.rng(5),a=[],b=[],t=[];for(var i=0;i<60;i++){a.push(12+Math.sin(i/6)*6+r()*6);b.push(30+Math.sin(i/9+1)*12+r()*10);t.push('18:'+(i<10?'0':'')+i);}
+C.timeseries({el:'nc',height:180,label:'Network in and out, last hour',series:[{name:'In',c:4,values:a,kind:'line',max:60,fmt:function(v){return Math.round(v)+' KB/s'}},{name:'Out',c:5,values:b,kind:'dash',max:60,fmt:function(v){return Math.round(v)+' KB/s'}}],labels:['18:00','18:15','18:30','18:45','19:00'],times:t,rightAxis:['60','0']});
+
+</script>

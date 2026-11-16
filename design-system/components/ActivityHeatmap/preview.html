@@ -1,0 +1,14 @@
+<!-- @dsCard group="Charts" height=330 -->
+
+<div class="pv"><div class="ccard">
+ <div class="ccard-h"><div class="grow"><h3>When players are online</h3><small>Average players by hour, last 4 weeks · Europe/Berlin</small></div><div class="hscale">Less<i style="opacity:.07"></i><i style="opacity:.2"></i><i style="opacity:.38"></i><i style="opacity:.62"></i><i style="opacity:.92"></i>More</div></div>
+ <div id="hm"></div>
+ <div class="hint">Quietest: Tue 04:00–07:00. A good time for restarts and backups.</div>
+</div></div>
+<script>
+
+var C=MinecraftPanel.charts,r=C.rng(11),rows=[];for(var d=0;d<7;d++){var row=[];for(var h=0;h<24;h++){var base=Math.max(0,Math.sin((h-8)/24*Math.PI*2-1.2))*.75+(h>=18&&h<=23?.25:0);if(d>=5)base+=.15*(h>11&&h<18);row.push(Math.min(1,Math.max(0,base+r()*.15-(h<7?.3:0))));}rows.push(row);}
+var cols=[];for(var c=0;c<24;c++)cols.push(c%6===0?(c<10?'0':'')+c+':00':'');
+C.heat('hm',rows,['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],cols,{c:3,label:'Players by weekday and hour; busiest evenings 19:00 to 23:00'});
+
+</script>

@@ -1,0 +1,12 @@
+<!-- @dsCard group="Charts" height=200 -->
+
+<div class="pv"><div class="ccard">
+ <div class="ccard-h"><div class="grow"><h3>Uptime</h3><small>Last 90 days · 99.4 % online</small></div></div>
+ <div id="ub"></div>
+ <div class="ex" style="justify-content:space-between"><div class="ulg"><span><i style="background:var(--ok)"></i>Online</span><span><i style="background:var(--warn)"></i>Restarted</span><span><i style="background:var(--bad)"></i>Offline</span><span><i style="background:var(--w2)"></i>No data</span></div><span class="hint">90 days ago · Today</span></div>
+</div></div>
+<script>
+
+var s=[];for(var i=0;i<90;i++)s.push(i<6?null:i===41?'down':(i%13===0?'part':'up'));MinecraftPanel.charts.uptime('ub',s,{label:'Uptime last 90 days: one outage 49 days ago'});
+
+</script>

@@ -5,6 +5,21 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-15
 
+### Design system moved into the repo; Login and Home rebuilt to its previews
+- The owner's design system zip is now `design-system/` (byte-exact; sha256 pinned in `VERSION.json`) and is the UI
+  source of truth (D-026). `packages/ds/vendor/` is gone; `npm run sync:ds` reads `design-system/`. Its tokens and
+  stylesheet are identical to the files used before, so colours and components did not change.
+- Sign-in: brand panel shows the preview's floating cards; Turnstile runs invisibly as a "Checking you're human…"
+  line and only grows to the full slot when Cloudflare asks for a click; Sign in waits for the token ("Checking…")
+  instead of failing; "New here? Create an account" line; footer link "Old panel". Two-step: six code boxes, "Code
+  changes in N s", "Sent to…" row for email codes, "Lost your phone? Use a recovery code".
+- Home: alert when a server is above 90 % of its memory; meta shows nodes; Cards/List switch; server cards show uptime
+  and a console button; side column with Needs attention (failed installs/restores, suspended, memory, node
+  maintenance), Recent activity (your account's activity) and Shared with me. The admin-only "Other users' servers"
+  switch is gone (the preview has none; admins see every server in the admin area).
+- `tools/visual/ref.mjs` renders design-system previews for side-by-side comparison. Checks: 19 web tests, 22 visual
+  checks with axe 0 serious in 3 themes × desktop/phone.
+
 ### New app live on panel.ofekassiag.com (milestone M1, owner approved "Yes, at M1")
 - Shell, sign-in (passkey, password, two-step, create account, forgot password, Turnstile), account gates and Home
   are live. Other pages open on the classic panel.

@@ -8,7 +8,7 @@
       "!**/dist",
       "!packages/core/src/api/schema.d.ts",
       "!packages/ds/src/generated",
-      "!packages/ds/vendor",
+      "!design-system",
       "!web/public"
     ]
   },

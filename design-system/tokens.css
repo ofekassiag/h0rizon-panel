@@ -1,0 +1,264 @@
+/* Minecraft Panel — generated from tokens.json */
+:root, [data-theme="dark"] {
+  --bg: #000000; /* Canvas: the main content area. True black on OLED in dark, white in light. */
+  --chrome: #000000; /* Window behind the rail and NavBar, framing the content area. Soft blue-gray in light. */
+  --rail: #000000; /* Server rail background. Always equals chrome. */
+  --side: #07080a; /* Admin nav base, under the t1/t2 tint gradient. The panel itself has no contextual sidebar (the NavBar replaced it). */
+  --card: #0b0d10; /* Cards, lists, console and code editor. Separate with a w1 hairline ring, never a drop shadow. */
+  --input: #14161a; /* Recessed fields, the command composer and dropdown triggers. */
+  --surf: #101318; /* Dialogs, the create-server wizard and the search palette. Always opaque. */
+  --text: #f2f3f5; /* Primary text on bg, card, surf and side (18.9:1 dark, 16.5:1 light). Also the fill of the single white primary button. */
+  --mute: #868d97; /* Secondary text, captions, section labels and icons on bg, card and chrome (6.3:1 dark, 6.0:1 light). */
+  --line: #23262c; /* Borders of menus, toasts and dialogs; menu separators. */
+  --w1: rgba(255,255,255,.06); /* Overlay 1: row hover, hairline rings on cards and lists, table row separators. */
+  --w2: rgba(255,255,255,.10); /* Overlay 2: selected row, active tab, chips, the secondary button, progress track. */
+  --w3: rgba(255,255,255,.12); /* Overlay 3: strong rings (outline button, segmented control), switch off, step connectors. */
+  --accent: #2f6df0; /* Focus ring, progress fills, active step, Start/Install accent button and send button. #2f6df0 in dark: 4.6:1 on bg and 4.6:1 under a white label; 4.2:1 on card, so blue text uses `accent-text` instead; not for small body text on cards. Light keeps #2563eb. */
+  --ok: #22c55e; /* Status only: Running, done, compatible. Always beside a text label. */
+  --warn: #f5b942; /* Status only: Starting, caution, console WARN lines. */
+  --bad: #f87171; /* Status only: Crashed, errors, destructive text and the confirm-delete fill. */
+  --t1: rgba(52,110,200,.18); /* Sidebar tint gradient, top. */
+  --t2: rgba(110,80,200,.15); /* Sidebar tint gradient, bottom. */
+  --hero-a: #1d3a8a; /* Wizard hero banner gradient start (135deg). */
+  --hero-b: #5b3fd0; /* Wizard hero banner gradient end. */
+  --pop: rgba(14,16,20,.72); /* Glass surface for menus and toasts only, always with blur-menu and a line border. */
+  --syn-key: #7cc4ff; /* Code editor: property names and keys (server.properties, YAML, JSON). */
+  --syn-str: #7fd3b8; /* Code editor: quoted strings. */
+  --syn-num: #f0b35f; /* Code editor: numbers. */
+  --syn-bool: #c4a1ff; /* Code editor: true, false, null. */
+  --syn-cm: #7a818c; /* Code editor: comments, in italics. */
+  --on-accent: #ffffff; /* Labels and glyphs on accent fills: accent button, send button, active step, checked checkbox (4.6:1 dark, 5.2:1 light). */
+  --accent-text: #5a8ff5; /* Addition. Blue text, links and small blue icons on any surface (Mark all as read, menu actions like New server, the console prompt, info icons). 6.2:1 on dark `card`, 5.7:1 on Charcoal `card`, and the same as `accent` in Light (4.9:1). Fills, focus rings, progress and the accent button keep `accent`. */
+  --on-bad: #000000; /* Label on a `bad` fill (the confirm-delete button): 7.6:1 on dark `bad`, 4.8:1 on light `bad`. */
+  --chart-line: var(--text); /* Addition. Fallback stroke for a chart line with no series slot. Series use chart-1 to chart-5. */
+  --chart-fill: rgba(242,243,245,.42); /* Addition. Top stop of the area-chart fill; it fades to transparent at the baseline. The back series uses it at full strength, the front series at half. */
+  --chart-grid: var(--w1); /* Addition. Horizontal gridlines in charts. */
+  --chart-1: #3987e5; /* Addition. Chart series slot 1 (blue); by default Memory. Slots are used in order 1 to 5 and follow the entity, never its rank. Validated as a set for colour-blind separation on dark and light cards. Never a status colour. */
+  --chart-2: #d95926; /* Addition. Chart series slot 2 (orange); by default CPU. Slots are used in order 1 to 5 and follow the entity, never its rank. Validated as a set for colour-blind separation on dark and light cards. Never a status colour. */
+  --chart-3: #199e70; /* Addition. Chart series slot 3 (aqua); by default Players. Slots are used in order 1 to 5 and follow the entity, never its rank. Validated as a set for colour-blind separation on dark and light cards. Never a status colour. */
+  --chart-4: #9085e9; /* Addition. Chart series slot 4 (violet); by default Network in. Slots are used in order 1 to 5 and follow the entity, never its rank. Validated as a set for colour-blind separation on dark and light cards. Never a status colour. */
+  --chart-5: #d55181; /* Addition. Chart series slot 5 (magenta); by default Network out. Slots are used in order 1 to 5 and follow the entity, never its rank. Validated as a set for colour-blind separation on dark and light cards. Never a status colour. */
+  --dock: #0e1014; /* Addition. Fill of the fused NavBar + Rail shape under the title strip. Sits directly on `bg` with no ring, so the join has no seam. */
+  --brand: #f47b2a; /* Addition. The Horizon mark only (logo, favicon, app icon). Never for UI state, buttons or focus; those stay `accent`. */
+  --shadow-float: 0 14px 36px rgba(0,0,0,.5); /* Menus, toasts and dialogs only. Cards never take a shadow. */
+}
+[data-theme="light"] {
+  --bg: #ffffff;
+  --chrome: #edf1f9;
+  --rail: #edf1f9;
+  --side: #f8f9fc;
+  --card: #f6f8fb;
+  --input: #edf0f6;
+  --surf: #fbfbfd;
+  --text: #1b1f27;
+  --mute: #5b6472;
+  --line: #e1e5ed;
+  --w1: rgba(20,30,60,.045);
+  --w2: rgba(20,30,60,.07);
+  --w3: rgba(20,30,60,.10);
+  --accent: #2563eb;
+  --ok: #15803d;
+  --warn: #a16207;
+  --bad: #dc2626;
+  --t1: rgba(80,140,230,.10);
+  --t2: rgba(150,110,230,.08);
+  --hero-a: #7fb0ff;
+  --hero-b: #c9b8ff;
+  --pop: rgba(255,255,255,.94);
+  --syn-key: #1d4ed8;
+  --syn-str: #0f766e;
+  --syn-num: #b45309;
+  --syn-bool: #7c3aed;
+  --syn-cm: #5b6472;
+  --on-accent: #ffffff;
+  --accent-text: var(--accent);
+  --on-bad: #ffffff;
+  --chart-line: var(--text);
+  --chart-fill: rgba(27,31,39,.20);
+  --chart-grid: var(--w2);
+  --chart-1: #2a78d6;
+  --chart-2: #eb6834;
+  --chart-3: #1baf7a;
+  --chart-4: #6250d6;
+  --chart-5: #e87ba4;
+  --dock: #e9eef7;
+  --brand: #f47b2a;
+  --shadow-float: 0 12px 32px rgba(20,30,60,.14);
+}
+[data-theme="charcoal"] {
+  --bg: #151515;
+  --chrome: #161819;
+  --rail: #1a1c1e;
+  --side: #161819;
+  --card: #1e1f20;
+  --input: #111111;
+  --surf: #2a2a2a;
+  --text: #ececec;
+  --mute: #afafaf;
+  --line: #2c2d2f;
+  --w1: rgba(255,255,255,.05);
+  --w2: rgba(255,255,255,.08);
+  --w3: rgba(255,255,255,.13);
+  --accent: #0a74da;
+  --ok: #10a37f;
+  --warn: #f5b942;
+  --bad: #ef6b6b;
+  --t1: rgba(10,116,218,.14);
+  --t2: rgba(140,120,230,.10);
+  --hero-a: #164a80;
+  --hero-b: #2a2a2a;
+  --pop: rgba(42,42,42,.92);
+  --syn-key: #7ab7ff;
+  --syn-str: #8fd8b0;
+  --syn-num: #f0b36a;
+  --syn-bool: #c7a4ff;
+  --syn-cm: #8f8f8f;
+  --on-accent: #ffffff;
+  --accent-text: #4a9bf0;
+  --on-bad: #000000;
+  --chart-line: var(--text);
+  --chart-fill: rgba(236,236,236,.32);
+  --chart-grid: var(--w1);
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #9085e9;
+  --chart-5: #d55181;
+  --dock: #1a1c1e;
+  --brand: #f47b2a;
+}
+:root {
+  --space-1: 2px; /* Hairline gaps, chip internals. */
+  --space-2: 4px; /* Row vertical padding, label-to-field gap. */
+  --space-3: 6px; /* Segmented gap, menu padding. */
+  --space-4: 8px; /* Minimum gap between controls; menu row padding. */
+  --space-5: 10px; /* Row icon gap, tile radius pairing. */
+  --space-6: 12px; /* Card vertical padding, grid gap, row horizontal padding. */
+  --space-7: 14px; /* List row horizontal padding. */
+  --space-8: 16px; /* Card horizontal padding, page gutter. */
+  --space-9: 20px; /* Pill button padding, wizard content gutter. */
+  --space-10: 24px; /* Dialog horizontal padding, section spacing. */
+  --radius-bar: 2px; /* Progress bars and their fill. */
+  --radius-step: 3px; /* Wizard progress dots. */
+  --radius-check: 5px; /* Checkbox. */
+  --radius-sm: 8px; /* Buttons, icon buttons, menu rows, kbd. */
+  --radius-md: 10px; /* Rows, tiles, tabs, segmented buttons, footer buttons. */
+  --radius-input: 12px; /* Inputs, search pill, rail. */
+  --radius-lg: 14px; /* Cards, menus, sidebar, toasts, chips. */
+  --radius-list: 16px; /* Grouped lists. */
+  --radius-bubble: 20px; /* Message bubbles. */
+  --radius-xl: 22px; /* Command composer, search palette, sheets. */
+  --radius-dialog: 20px; /* Every dialog: Dialog, RichDialog, DetailDialog, wizards, palette. */
+  --radius-full: 9999px; /* Status dots, avatars, send button, pill buttons. */
+  --blur-menu: 6px; /* backdrop-filter on menus (pop). */
+  --blur-dialog: 12px; /* backdrop-filter on toasts and dialog scrims. */
+  --dur-fast: 150ms; /* Switch thumb, hover fades. */
+  --dur-base: 200ms; /* Sidebar slide-over. */
+  --dur-slow: 600ms; /* Progress bar fills. */
+  --font-sans: "Open Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
+  --text-wizard-title: 600 24px/32px var(--font-sans); /* Large display numbers and the sign-in title. Wizards use dialog-heading like every dialog. */
+  --text-stat-value: 600 24px/32px var(--font-sans); /* The big number on KPI cards. */
+  --text-page-title: 600 20px/28px var(--font-sans); /* Page headers, item-page titles, stat figures. */
+  --text-dialog-heading: 600 18px/26px var(--font-sans); /* Every dialog title: Dialog, RichDialog, DetailDialog. */
+  --text-sidebar-title: 600 19px/28px var(--font-sans); /* Sidebar header. */
+  --text-dialog-title: 600 16px/24px var(--font-sans); /* Card titles and section headings inside dialogs. */
+  --text-topbar-title: 600 15px/25px var(--font-sans); /* Top bar: name / Section. */
+  --text-body: 400 14px/23px var(--font-sans); /* Default text, rows, buttons. */
+  --text-section-label: 400 13.5px/20px var(--font-sans); /* Sidebar sections and table headers, in mute. */
+  --text-small: 400 13px/18px var(--font-sans); /* Chips, field labels, meta text. */
+  --text-caption: 400 12.5px/18px var(--font-sans); /* Descriptions under titles, stat labels, kbd hints; in mute. */
+  --text-micro: 600 11px/14px var(--font-sans); /* Monogram avatars, count badges, bottom-bar labels. Nothing smaller. */
+  --text-console: 400 12.5px/20px var(--font-mono); /* Console log and code editor only. */
+}
+.wizard-title {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.stat-value {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.page-title {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.dialog-heading {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.sidebar-title {
+  font-family: var(--font-sans);
+  font-size: 19px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.dialog-title {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.topbar-title {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 25px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 23px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.section-label {
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.micro {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.console {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}

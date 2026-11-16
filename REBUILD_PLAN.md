@@ -7,9 +7,8 @@ Tags: **[Verified: source]** checked in this session against the named source ·
 this plan · **[Unverified]** believed true, must be checked in the milestone that needs it.
 
 Sources read: `CLAUDE.md`, `docs/HOW_IT_WORKS.md`, `docs/STATUS.md`, `docs/FEATURES.md`, `docs/SOURCE_OF_TRUTH.md`,
-`docs/PITFALLS.md`, `ADMIN_PLAN.md`, `MARKETPLACE_PLAN.md`, the design system artifact
-(https://claude.ai/artifact/QnwzGpiLHG5VjC4oiofQQ4, `project/README.md`, `tokens.json` and component READMEs, version
-1794769685-27c7), the live `/openapi.json` (547 paths on 2026-11-15), the Calagopus panel and Wings sources at
+`docs/PITFALLS.md`, `ADMIN_PLAN.md`, `MARKETPLACE_PLAN.md`, the design system (then the artifact version
+1794769685-27c7; since 2026-11-15 the owner's zip in `design-system/`, same tokens and stylesheet, D-026), the live `/openapi.json` (547 paths on 2026-11-15), the Calagopus panel and Wings sources at
 `release-1.2.9` (`/home/ubuntu/h0rizon-dev/`), and the Calagopus docs MCP server.
 
 Owner answers given before writing (2026-11-15):

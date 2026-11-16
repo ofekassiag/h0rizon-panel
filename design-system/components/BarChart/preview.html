@@ -1,0 +1,11 @@
+<!-- @dsCard group="Charts" height=330 -->
+
+<div class="pv"><div class="ccard">
+ <div class="ccard-h"><div class="grow"><h3>Peak players</h3><small>Highest count each day, last 7 days</small></div><div class="rng"><button class="on">7 days</button><button>30 days</button></div></div>
+ <div id="bc"></div>
+</div></div>
+<script>
+
+MinecraftPanel.charts.bars('bc',[11,9,14,12,18,20,15],['Fri','Sat','Sun','Mon','Tue','Wed','Today'],{hi:5,c:3,label:'Peak players per day; highest 20 on Wednesday'});
+
+</script>

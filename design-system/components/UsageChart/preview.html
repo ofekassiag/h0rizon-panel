@@ -1,0 +1,20 @@
+<!-- @dsCard group="Charts" height=420 -->
+
+<div class="pv"><div class="ccard">
+ <div class="ccard-h"><div class="grow"><h3>Usage and players</h3><small>Last 24 hours, as a share of this server’s limits</small></div>
+  <div class="rng"><button>Last hour</button><button class="on">Last 24 hours</button><button>Last 7 days</button></div></div>
+ <div class="figs"><div><small>Online</small><b>97 %</b></div><div><small>CPU average</small><b>34 %</b></div><div><small>Memory peak</small><b>2.9 GiB</b></div><div><small>Player peak</small><b>15 / 20</b></div></div>
+ <div class="ex" style="gap:8px"><div class="lg"><button aria-pressed="true"><i class="k c1"></i>Memory</button><button aria-pressed="true"><i class="k c2"></i>CPU</button><button aria-pressed="true"><i class="k c3 kd"></i>Players</button></div><span class="grow"></span><button class="pbtn ol"><svg class="i i-list" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Table</button></div>
+ <div id="uc"></div>
+</div></div>
+<script>
+
+var C=MinecraftPanel.charts,r=C.rng(7),n=96,mem=[],cpu=[],pl=[],times=[];
+for(var i=0;i<n;i++){var w=Math.sin(i/7)*.5+.5,down=i>40&&i<45,spike=i%23===0?18:0;
+ mem.push(down?null:28+w*22+r()*3+spike*.4);cpu.push(down?null:10+w*30+r()*14+spike);
+ pl.push(down?null:Math.max(0,Math.round(3+w*10+r()*4-(i%32<6?6:0))));
+ var h=(19+Math.floor(i/4))%24,m=(i%4)*15;times.push('Nov 13, '+(h<10?'0':'')+h+':'+(m<10?'0':'')+m);}
+
+C.timeseries({el:'uc',height:220,label:'Memory, CPU and players, last 24 hours',series:[{name:'Memory',values:mem,kind:'area',fill:1,fmt:function(v){return Math.round(v)+' %'}},{name:'CPU',values:cpu,kind:'area',fill:.5,fmt:function(v){return Math.round(v)+' %'}},{name:'Players',values:pl,kind:'dash',max:20,fmt:function(v){return v+' / 20'}}],labels:['19:00','23:00','03:00','07:00','11:00','15:00','19:00'],times:times,rightAxis:['20','0'],pin:62});
+
+</script>

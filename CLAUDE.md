@@ -48,7 +48,7 @@ When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_
 | Calagopus behaviour, auth, extension traits | source, panel + wings `release-1.2.9` in `/home/ubuntu/h0rizon-dev/` (read-only copies; pins in SOURCE_OF_TRUTH), https://github.com/calagopus |
 | Calagopus intended usage | docs MCP server (`query_pages`/`get_pages`) or https://calagopus.com/docs |
 | **What we are building and in what order** | [REBUILD_PLAN.md](REBUILD_PLAN.md) |
-| **UI: every component, screen, token and rule** | design system artifact https://claude.ai/artifact/QnwzGpiLHG5VjC4oiofQQ4. Read it with the Artifact tool's `read` action (start at `project/README.md`), never WebFetch. It wins over anything else about the UI (D-022) |
+| **UI: every component, screen, token and rule** | the design system in [`design-system/`](design-system/) (the owner's zip, byte-exact: start at `design-system/README.md`, then `components/<Comp>/README.md` and `preview.html`; `tools/visual/ref.mjs` screenshots a preview). Build every screen to its preview's markup. It wins over anything else about the UI (D-022, D-026). Never edit it |
 | How the whole system fits together (Caddy, Calagopus, Wings, extension, instances, backups) | [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) |
 | What the new app does, page by page | [docs/FEATURES.md](docs/FEATURES.md) |
 | Calagopus and browser behaviour we learned the hard way | [docs/PITFALLS.md](docs/PITFALLS.md) |
@@ -67,17 +67,18 @@ source of truth** and is never deployed. Only use it to copy proven logic and te
 
 ## Repository layout
 ```
+design-system/   the UI source of truth (owner's zip)
 web/             the new app (Vite, TanStack Router/Query)   extension/  Rust Calagopus extension (installed v0.9)
 packages/core/   pure logic + typed Calagopus client         deploy/     Caddy copy, deploy scripts, backup, eggs/
 packages/ds/     design system as React components           docs/       everything linked above
 tools/visual/    real-browser screenshots + axe (mocked API) research/   discovery notes
 ```
 npm workspaces from the repo root: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `npm run dev`,
-`npm run gen:api` (types from `/openapi.json`), `npm run sync:ds` (CSS from the pinned artifact files in
-`packages/ds/vendor/`; never edit or reformat those). `desktop/` comes in phase 2.
+`npm run gen:api` (types from `/openapi.json`), `npm run sync:ds` (CSS from `design-system/`, sha256-checked against
+`design-system/VERSION.json`; never edit or reformat that folder). `desktop/` comes in phase 2.
 
 ## Working conventions
-- The design system artifact wins over every other UI source. Pick-and-do flows are dialogs; browsing is pages.
+- The design system (`design-system/`) wins over every other UI source. Pick-and-do flows are dialogs; browsing is pages.
 - Stack: TypeScript, React 19, Vite, Tailwind 4 (DS tokens), shadcn/ui on Radix (restyled to the DS), Zustand
   (client state), TanStack Query (server state), TanStack Router, Biome, Vitest + Testing Library + MSW.
   Backend: Rust, as a Calagopus extension (versions match core).

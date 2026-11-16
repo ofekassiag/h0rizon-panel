@@ -6,8 +6,12 @@
 > not to this repo. When a lesson is ported into the new app, update its entry to the new file names.
 
 ## New app (2026-11-15 onward)
-- **Never let Biome (or any formatter) touch `packages/ds/vendor/`.** Those are byte-exact artifact copies; `sync-ds.mjs`
-  checks their sha256 and refuses to run otherwise. `biome.json` excludes them; restore from the artifact if it trips.
+- **Never let Biome (or any formatter) touch `design-system/`.** It is the owner's design system, byte-exact; `sync-ds.mjs`
+  checks the sha256 in `design-system/VERSION.json` and refuses to run otherwise. `biome.json` excludes it; restore it
+  from git if it trips.
+- **Build screens from the preview markup, not from memory of the classes.** M1 used the right stylesheet but left out
+  parts of the previews (brand-panel cards, Home side column, OTP boxes), and the result read as "the wrong design
+  system". Render the preview with `tools/visual/ref.mjs` and compare screenshots before calling a screen done.
 - **Mark workspace packages side-effect free** (`"sideEffects"` in their package.json). Without it the `@h0/ds` barrel
   pulled the whole gallery into the entry chunk (151 KB → 119 KB gzip).
 - **The host has no system fonts** (removed in the 2026-11-14 cleanup): headless Chromium crashes ("Page crashed").

@@ -63,7 +63,7 @@ describe('sign in', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'pw-12345678');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByRole('heading', { name: 'Two-step check' })).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Code'), '123456');
+    await userEvent.type(screen.getByLabelText('6-digit code'), '123456');
     await waitFor(() =>
       expect(checkpoint).toEqual({ code: '123456', confirmation_token: 'tok-1', method: 'totp' }),
     );

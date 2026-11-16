@@ -139,6 +139,19 @@ main:focus {
   width: 100%;
   max-width: 400px;
 }
+/* TwoFactorStep .otp: the real input lies over the six boxes, invisible, so typing and paste land in it. */
+.h0-otp {
+  position: relative;
+}
+.h0-otp > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  border: 0;
+  font-size: 16px;
+  cursor: text;
+}
 .h0-code {
   font-size: 20px;
   letter-spacing: 0.3em;

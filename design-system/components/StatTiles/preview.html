@@ -1,0 +1,15 @@
+<!-- @dsCard group="Charts" height=150 -->
+
+<div class="pv"><div class="tiles4">
+ <div class="st2"><div class="top2">CPU<span class="trend">live</span></div><b>37.5 %<small>of 400 %</small></b><div class="sp" id="s1"></div></div>
+ <div class="st2"><div class="top2">Memory<span class="trend">live</span></div><b>1.8 GiB<small>of 4 GiB</small></b><div class="sp" id="s2"></div></div>
+ <div class="st2 pad"><div class="top2">Disk<span>29 %</span></div><b>2.9 GiB<small>of 10 GiB</small></b><div class="bar"><i style="width:29%"></i></div></div>
+ <div class="st2 pad"><div class="top2">Uptime<span>99.2 % today</span></div><b>2h 0m<small>since 17:43</small></b><div id="s4" style="margin-top:auto"></div></div>
+</div></div>
+<script>
+
+var C=MinecraftPanel.charts,r=C.rng(3),a=[],b=[];for(var i=0;i<60;i++){a.push(30+Math.sin(i/5)*12+r()*10);b.push(42+Math.sin(i/11)*5+r()*2);}
+C.spark('s1',a,0,2);C.spark('s2',b,0,1);
+var u=[];for(var j=0;j<24;j++)u.push(j===17?'part':'up');C.uptime('s4',u,{label:'Last 24 hours: online except one restart',small:true});
+
+</script>

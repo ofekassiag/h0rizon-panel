@@ -21,6 +21,9 @@ function setup(state = 'running', perms = ['*']) {
         },
       }),
     ),
+    http.get('*/api/client/account/activity', () =>
+      HttpResponse.json({ activities: { total: 0, per_page: 4, page: 1, data: [] } }),
+    ),
     http.get('*/api/client/servers/:id/resources', () => HttpResponse.json(resources(state))),
     http.post('*/api/client/servers/:id/power', async ({ request, params }) => {
       power.push({ id: params.id, ...((await request.json()) as object) });
@@ -38,7 +41,7 @@ describe('Home', () => {
       .map((l) => l.closest('article'))
       .find(Boolean) as HTMLElement;
     await waitFor(() => expect(within(card).getByText('Running')).toBeInTheDocument());
-    expect(screen.getByText('1 of 1 servers online')).toBeInTheDocument();
+    expect(screen.getByText(/1 of 1 servers online/)).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Stop' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Stop server' }));
     await waitFor(() => expect(power).toEqual([{ id: 'a4ed0a21', action: 'stop' }]));
@@ -52,5 +55,18 @@ describe('Home', () => {
       .find(Boolean) as HTMLElement;
     await waitFor(() => expect(within(card).getByText('Offline')).toBeInTheDocument());
     expect(within(card).queryByRole('button', { name: 'Start' })).toBeNull();
+  });
+
+  it('flags a server near its memory limit and lists it under Needs attention', async () => {
+    const r = resources('running');
+    setup('running');
+    msw.use(
+      http.get('*/api/client/servers/:id/resources', () =>
+        HttpResponse.json({ resources: { ...r.resources, memory_bytes: 0.95 * 4096 * 1024 * 1024 } }),
+      ),
+    );
+    renderApp('/');
+    expect(await screen.findByText(/survival-smp is using 95 % of its memory/)).toBeInTheDocument();
+    expect(screen.getByText('Memory at 95 %')).toBeInTheDocument();
   });
 });

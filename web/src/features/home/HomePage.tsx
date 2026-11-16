@@ -1,21 +1,41 @@
-// Home (design system HomeOverview, M1 scope): greeting and meta, stat tiles across servers, "Your servers" with
-// All/Running/Stopped tabs and server cards (status, CPU/memory/disk meters, copy address, Start/Stop).
-// Later milestones add players, the usage chart, updates, picks and the side column (REBUILD_PLAN §2.2).
+// Home, built to the design system's HomeOverview preview (design-system/components/HomeOverview/preview.html):
+// header (greeting, meta, New server), a warning alert when a server is near its memory limit, four stat tiles,
+// then the .ov-g grid: "Your servers" (All/Running/Stopped tabs, Cards/List) on the left; the side column with
+// Needs attention, Recent activity and Shared with me on the right. Sections the preview shows that have no data
+// source yet (players, uptime, usage chart, schedules, updates, picks) come with later milestones (REBUILD_PLAN §2.2).
 
+import { eventLabel } from '@h0/core/activity';
 import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer, PowerState, ResourceUsage } from '@h0/core/api/types';
-import { bytes } from '@h0/core/format';
+import { serverStatus } from '@h0/core/api/types';
+import { bytes, uptime } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
 import { can } from '@h0/core/permissions';
 import { describeStatus, lockReason } from '@h0/core/status';
-import { Button, Chip, ConfirmDialog, EmptyState, IconButton, Skeleton, Switch, Tile, toast } from '@h0/ds';
-import { useQueries } from '@tanstack/react-query';
+import { ago } from '@h0/core/time';
+import {
+  Alert,
+  Button,
+  Chip,
+  ConfirmDialog,
+  EmptyState,
+  Icon,
+  IconButton,
+  type IconName,
+  Segmented,
+  Skeleton,
+  Tile,
+  toast,
+} from '@h0/ds';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { qk, useAccount, usePower, useServers } from '@/api/queries';
 import { classicUrl } from '@/app/handoff';
 
 type Filter = 'all' | 'running' | 'stopped';
+type Layout = 'cards' | 'list';
+type Res = ResourceUsage | undefined;
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -28,8 +48,23 @@ export function address(s: ApiServer): string | null {
   return `${a.ip_alias || a.ip}:${a.port}`;
 }
 
-function Meter({ label, value, of, text }: { label: string; value: number; of: number; text: string }) {
-  const pct = of > 0 ? Math.min(100, (value / of) * 100) : 0;
+const MiB = 1024 * 1024;
+const memLimitOf = (s: ApiServer, r: Res) => s.limits.memory * MiB || r?.memory_limit_bytes || 0;
+const memPct = (s: ApiServer, r: Res) => {
+  const lim = memLimitOf(s, r);
+  return r && lim ? (r.memory_bytes / lim) * 100 : 0;
+};
+const isOn = (r: Res) => r?.state === 'running' || r?.state === 'starting';
+
+function copyAddress(addr: string) {
+  navigator.clipboard
+    ?.writeText(addr)
+    .then(() => toast({ title: 'Address copied', tone: 'ok' }))
+    .catch(() => toast({ title: 'Couldn’t copy', tone: 'error' }));
+}
+
+function Meter({ label, pct, text }: { label: string; pct: number; text: string }) {
+  const w = Math.max(0, Math.min(100, pct));
   return (
     <div>
       <small>
@@ -37,30 +72,77 @@ function Meter({ label, value, of, text }: { label: string; value: number; of: n
         <em>{text}</em>
       </small>
       <span className="mtr2" role="img" aria-label={`${label} ${text}`}>
-        <i className={pct > 90 ? 'wn' : undefined} style={{ width: `${pct}%` }} />
+        <i className={w > 90 ? 'wn' : undefined} style={{ width: `${w}%` }} />
       </span>
     </div>
   );
 }
 
-function ServerCard({ s, r }: { s: ApiServer; r: ResourceUsage | undefined }) {
+/** The footer caption: uptime while running, else what the server is doing. */
+function caption(s: ApiServer, r: Res): string {
+  const st = describeStatus(s, (r?.state ?? null) as PowerState | null);
+  if (r?.state === 'running') return `Up ${uptime(r.uptime)}`;
+  if (st.label === 'Offline') return 'Stopped';
+  return st.label;
+}
+
+/** Start or Stop, as the preview: plain Stop (confirmed), accent Start; nothing while locked or without permission. */
+function PowerButton({ s, r }: { s: ApiServer; r: Res }) {
   const power = usePower(s.uuid_short);
   const [confirmStop, setConfirmStop] = useState(false);
-  const state = (r?.state ?? null) as PowerState | null;
-  const status = describeStatus(s, state);
   const locked = s.is_suspended || lockReason(s) !== null;
-  const running = state === 'running' || state === 'starting';
-  const addr = address(s);
-  const memLimit = s.limits.memory * 1024 * 1024; // MiB → bytes; 0 = unlimited
-  const diskLimit = s.limits.disk * 1024 * 1024;
+  const running = isOn(r);
   const run = (action: 'start' | 'stop') =>
     power.mutate(action, {
       onSuccess: () =>
         toast({ title: action === 'start' ? `Starting ${s.name}` : `Stopping ${s.name}`, tone: 'ok' }),
       onError: (e) => toast({ title: `Couldn’t ${action} ${s.name}`, description: e.message, tone: 'error' }),
     });
+  if (locked) return null;
+  if (running) {
+    if (!can(s, 'control.stop')) return null;
+    return (
+      <>
+        <Button
+          icon="stop"
+          busy={power.isPending}
+          disabled={r?.state === 'starting'}
+          onClick={() => setConfirmStop(true)}
+        >
+          Stop
+        </Button>
+        <ConfirmDialog
+          open={confirmStop}
+          onOpenChange={setConfirmStop}
+          tone="warn"
+          icon="stop"
+          title={`Stop ${s.name}?`}
+          description="Players are disconnected. The world is saved first."
+          confirmLabel="Stop server"
+          onConfirm={() => {
+            setConfirmStop(false);
+            run('stop');
+          }}
+        />
+      </>
+    );
+  }
+  if (!can(s, 'control.start')) return null;
   return (
-    <article className={`hsc${running ? '' : ' off'}`}>
+    <Button variant="accent" icon="play" busy={power.isPending} onClick={() => run('start')}>
+      Start
+    </Button>
+  );
+}
+
+function ServerCard({ s, r }: { s: ApiServer; r: Res }) {
+  const status = describeStatus(s, (r?.state ?? null) as PowerState | null);
+  const addr = address(s);
+  const memLimit = memLimitOf(s, r);
+  const diskLimit = s.limits.disk * MiB;
+  const cpuOf = s.limits.cpu || 100;
+  return (
+    <article className={`hsc${isOn(r) ? '' : ' off'}`}>
       <div className="hsc-h">
         <Tile name={s.name} hue={hue(s.name)} />
         <div className="grow">
@@ -76,76 +158,211 @@ function ServerCard({ s, r }: { s: ApiServer; r: ResourceUsage | undefined }) {
       <div className="hsc-m">
         <Meter
           label="CPU"
-          value={r?.cpu_absolute ?? 0}
-          of={s.limits.cpu || 100}
+          pct={r ? (r.cpu_absolute / cpuOf) * 100 : 0}
           text={r ? `${Math.round(r.cpu_absolute)} %` : '–'}
         />
         <Meter
           label="Memory"
-          value={r?.memory_bytes ?? 0}
-          of={memLimit || r?.memory_limit_bytes || 1}
+          pct={memPct(s, r)}
           text={r ? `${bytes(r.memory_bytes)}${memLimit ? ` / ${bytes(memLimit)}` : ''}` : '–'}
         />
         <Meter
           label="Disk"
-          value={r?.disk_bytes ?? 0}
-          of={diskLimit || 1}
+          pct={r && diskLimit ? (r.disk_bytes / diskLimit) * 100 : 0}
           text={r ? `${bytes(r.disk_bytes)}${diskLimit ? ` / ${bytes(diskLimit)}` : ''}` : '–'}
         />
       </div>
       <div className="hsc-f">
-        <span className="cap">{addr ?? 'No address'}</span>
+        <span className="cap">{caption(s, r)}</span>
         <span className="grow" />
+        <Link
+          to="/servers/$id"
+          params={{ id: s.uuid_short }}
+          className="ib"
+          aria-label={`Open ${s.name} console`}
+        >
+          <Icon name="list" size={16} />
+        </Link>
         {addr ? (
-          <IconButton
-            icon="copy"
-            label={`Copy ${s.name} address`}
-            onClick={() =>
-              navigator.clipboard
-                ?.writeText(addr)
-                .then(() => toast({ title: 'Address copied', tone: 'ok' }))
-                .catch(() => toast({ title: 'Couldn’t copy', tone: 'error' }))
-            }
-          />
+          <IconButton icon="copy" label={`Copy ${s.name} address`} onClick={() => copyAddress(addr)} />
         ) : null}
-        {locked ? null : running ? (
-          can(s, 'control.stop') ? (
-            <Button busy={power.isPending} onClick={() => setConfirmStop(true)} icon="stop">
-              Stop
-            </Button>
-          ) : null
-        ) : can(s, 'control.start') ? (
-          <Button variant="accent" icon="play" busy={power.isPending} onClick={() => run('start')}>
-            Start
-          </Button>
-        ) : null}
+        <PowerButton s={s} r={r} />
       </div>
-      <ConfirmDialog
-        open={confirmStop}
-        onOpenChange={setConfirmStop}
-        tone="warn"
-        icon="stop"
-        title={`Stop ${s.name}?`}
-        description="Players are disconnected. The world is saved first."
-        confirmLabel="Stop server"
-        onConfirm={() => {
-          setConfirmStop(false);
-          run('stop');
-        }}
-      />
     </article>
   );
 }
 
-function sum(list: (ResourceUsage | undefined)[], k: 'memory_bytes' | 'disk_bytes') {
+function ServerRow({ s, r }: { s: ApiServer; r: Res }) {
+  const status = describeStatus(s, (r?.state ?? null) as PowerState | null);
+  return (
+    <div className="irow sm">
+      <Tile name={s.name} hue={hue(s.name)} />
+      <span className="irow-c">
+        <Link to="/servers/$id" params={{ id: s.uuid_short }} className="h0-cardlink">
+          <b>{s.name}</b>
+        </Link>
+        <small>
+          {s.egg?.name ?? 'Server'} · {s.node_name} · {caption(s, r)}
+        </small>
+      </span>
+      <span className="irow-a">
+        <Chip tone={status.tone}>{status.label}</Chip>
+        <PowerButton s={s} r={r} />
+      </span>
+    </div>
+  );
+}
+
+interface Attention {
+  key: string;
+  tone: 'bad' | 'warn';
+  icon: IconName;
+  title: string;
+  sub: string;
+  id: string;
+}
+
+/** What needs the user, from facts we have: failed installs/restores, suspension, memory over 90 %, maintenance. */
+export function attentionItems(list: ApiServer[], byId: Map<string, Res>): Attention[] {
+  const out: Attention[] = [];
+  for (const s of list) {
+    const r = byId.get(s.uuid);
+    const st = serverStatus(s);
+    const id = s.uuid_short;
+    if (st === 'install_failed' || st === 'backup_restore_failed')
+      out.push({
+        key: `${id}-st`,
+        tone: 'bad',
+        icon: 'x',
+        title: st === 'install_failed' ? 'Install failed' : 'Restore failed',
+        sub: `${s.name} · locked until it’s fixed`,
+        id,
+      });
+    if (s.is_suspended)
+      out.push({ key: `${id}-sus`, tone: 'bad', icon: 'shield', title: 'Suspended', sub: s.name, id });
+    const pct = memPct(s, r);
+    if (r && isOn(r) && pct > 90)
+      out.push({
+        key: `${id}-mem`,
+        tone: 'warn',
+        icon: 'gauge',
+        title: `Memory at ${Math.round(pct)} %`,
+        sub: `${s.name} · ${bytes(r.memory_bytes)} of ${bytes(memLimitOf(s, r))}`,
+        id,
+      });
+    if (s.node_maintenance_enabled)
+      out.push({
+        key: `${id}-mt`,
+        tone: 'warn',
+        icon: 'clock',
+        title: 'Node maintenance',
+        sub: `${s.name} · ${s.node_name}`,
+        id,
+      });
+  }
+  return out;
+}
+
+function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> }) {
+  const items = attentionItems(list, byId);
+  const shared = list.filter((s) => !s.is_owner);
+  const activity = useQuery({
+    queryKey: ['account', 'activity', 'home'],
+    queryFn: () =>
+      unwrap(api.GET('/api/client/account/activity', { params: { query: { page: 1, per_page: 4 } } })).then(
+        (d) => d.activities.data,
+      ),
+    staleTime: 60_000,
+  });
+  return (
+    <div>
+      <div className="side-h">
+        <h3>Needs attention</h3>
+        <span className="hint">{items.length || ''}</span>
+      </div>
+      {items.length ? (
+        <div className="igrp">
+          {items.map((a) => (
+            <Link key={a.key} to="/servers/$id" params={{ id: a.id }} className="irow sm">
+              <span className={`irow-m ${a.tone}`}>
+                <Icon name={a.icon} size={16} />
+              </span>
+              <span className="irow-c">
+                <b>{a.title}</b>
+                <small>{a.sub}</small>
+              </span>
+              <span className="irow-a">
+                <Icon name="chevr" size={16} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <EmptyState icon="check" small title="Nothing needs you" />
+      )}
+
+      <div className="side-h">
+        <h3>Recent activity</h3>
+        <a href={classicUrl('account-activity')}>Activity</a>
+      </div>
+      {activity.isPending ? (
+        <Skeleton w="100%" h={48} />
+      ) : activity.isError || !activity.data?.length ? (
+        <EmptyState icon="clock" small title="No recent activity" />
+      ) : (
+        <div className="kvl">
+          {activity.data.map((a) => (
+            <div key={`${a.created}-${a.event}`} className="ev">
+              <span className="dot running" aria-hidden="true" />
+              <div className="grow">
+                {eventLabel(a.event)}
+                {a.ip ? <small>{a.ip}</small> : null}
+              </div>
+              <time dateTime={a.created}>{ago(a.created)}</time>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {shared.length ? (
+        <>
+          <div className="side-h">
+            <h3>Shared with me</h3>
+          </div>
+          <div className="kvl">
+            {shared.map((s) => {
+              const st = describeStatus(s, (byId.get(s.uuid)?.state ?? null) as PowerState | null);
+              return (
+                <div key={s.uuid} className="hm-sh">
+                  <Tile name={s.name} hue={hue(s.name)} />
+                  <div className="grow">
+                    <Link to="/servers/$id" params={{ id: s.uuid_short }} className="h0-cardlink">
+                      <b>{s.name}</b>
+                    </Link>
+                    <small>
+                      {s.egg?.name ?? 'Server'} · {s.node_name}
+                    </small>
+                  </div>
+                  <Chip tone={st.tone}>{st.label}</Chip>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function sum(list: Res[], k: 'memory_bytes' | 'disk_bytes') {
   return list.reduce((a, r) => a + (r?.[k] ?? 0), 0);
 }
 
 export function HomePage() {
   const account = useAccount();
-  const [other, setOther] = useState(false);
-  const servers = useServers('', other);
+  const servers = useServers('', false);
   const [filter, setFilter] = useState<Filter>('all');
+  const [layout, setLayout] = useState<Layout>('cards');
   const list = servers.data ?? [];
   const res = useQueries({
     queries: list.map((s) => ({
@@ -160,18 +377,22 @@ export function HomePage() {
       enabled: !s.is_suspended,
     })),
   });
-  const byId = new Map(list.map((s, i) => [s.uuid, res[i]?.data]));
-  const isOn = (s: ApiServer) => {
-    const st = byId.get(s.uuid)?.state;
-    return st === 'running' || st === 'starting';
-  };
-  const online = list.filter(isOn).length;
-  const shown = list.filter((s) => (filter === 'all' ? true : filter === 'running' ? isOn(s) : !isOn(s)));
+  const byId = new Map<string, Res>(list.map((s, i) => [s.uuid, res[i]?.data]));
+  const on = (s: ApiServer) => isOn(byId.get(s.uuid));
+  const online = list.filter(on).length;
+  const shown = list.filter((s) => (filter === 'all' ? true : filter === 'running' ? on(s) : !on(s)));
   const all = list.map((s) => byId.get(s.uuid));
-  const memLimit = list.reduce((a, s) => a + s.limits.memory * 1024 * 1024, 0);
-  const diskLimit = list.reduce((a, s) => a + s.limits.disk * 1024 * 1024, 0);
+  const memLimit = list.reduce((a, s) => a + s.limits.memory * MiB, 0);
+  const diskLimit = list.reduce((a, s) => a + s.limits.disk * MiB, 0);
+  const memUsed = sum(all, 'memory_bytes');
+  const diskUsed = sum(all, 'disk_bytes');
+  const nodes = new Set(list.map((s) => s.node_uuid)).size;
   const name = account.data?.name_first || account.data?.username || '';
   const admin = account.data?.admin ?? false;
+  const hot = list
+    .map((s) => ({ s, pct: memPct(s, byId.get(s.uuid)) }))
+    .filter((x) => on(x.s) && x.pct > 90)
+    .sort((a, b) => b.pct - a.pct)[0];
 
   return (
     <div className="hm">
@@ -184,14 +405,35 @@ export function HomePage() {
           <div className="meta">
             <span className={`dot${online ? ' running' : ''}`} aria-hidden="true" />
             {online} of {list.length} servers online
+            {nodes ? (
+              <>
+                <span aria-hidden="true">·</span>
+                {nodes} {nodes === 1 ? 'node' : 'nodes'}
+              </>
+            ) : null}
           </div>
         </div>
         {admin ? (
           <a className="pbtn wh" href={classicUrl('admin')}>
+            <Icon name="plus" size={14} />
             New server
           </a>
         ) : null}
       </div>
+
+      {hot ? (
+        <Alert
+          tone="warn"
+          title={`${hot.s.name} is using ${Math.round(hot.pct)} % of its memory`}
+          action={
+            <Link to="/servers/$id" params={{ id: hot.s.uuid_short }} className="pbtn ol">
+              Open server
+            </Link>
+          }
+        >
+          It may lag when more players join. Add memory or restart it at a quiet time.
+        </Alert>
+      ) : null}
 
       <div className="tiles4">
         <div className="st2 pad">
@@ -204,113 +446,124 @@ export function HomePage() {
           </b>
         </div>
         <div className="st2 pad">
-          <div className="top2">Memory</div>
+          <div className="top2">
+            Memory<span>{memLimit ? `${Math.round((memUsed / memLimit) * 100)} %` : ''}</span>
+          </div>
           <b>
-            {bytes(sum(all, 'memory_bytes'))}
+            {bytes(memUsed)}
             <small>{memLimit ? `of ${bytes(memLimit)}` : 'no limit'}</small>
           </b>
           <div className="bar">
-            <i
-              style={{
-                width: `${memLimit ? Math.min(100, (sum(all, 'memory_bytes') / memLimit) * 100) : 0}%`,
-              }}
-            />
+            <i style={{ width: `${memLimit ? Math.min(100, (memUsed / memLimit) * 100) : 0}%` }} />
           </div>
         </div>
         <div className="st2 pad">
-          <div className="top2">Disk</div>
+          <div className="top2">
+            Disk<span>{diskLimit ? `${Math.round((diskUsed / diskLimit) * 100)} %` : ''}</span>
+          </div>
           <b>
-            {bytes(sum(all, 'disk_bytes'))}
+            {bytes(diskUsed)}
             <small>{diskLimit ? `of ${bytes(diskLimit)}` : 'no limit'}</small>
           </b>
           <div className="bar">
-            <i
-              style={{
-                width: `${diskLimit ? Math.min(100, (sum(all, 'disk_bytes') / diskLimit) * 100) : 0}%`,
-              }}
-            />
+            <i style={{ width: `${diskLimit ? Math.min(100, (diskUsed / diskLimit) * 100) : 0}%` }} />
           </div>
         </div>
         <div className="st2 pad">
           <div className="top2">Nodes</div>
           <b>
-            {new Set(list.map((s) => s.node_uuid)).size}
+            {nodes}
             <small>in use</small>
           </b>
         </div>
       </div>
 
-      <div className="hm-sec">
-        <h2 className="h0-h3">Your servers</h2>
-        <div className="tabs" role="radiogroup" aria-label="Filter servers">
-          {(
-            [
-              ['all', 'All', list.length],
-              ['running', 'Running', online],
-              ['stopped', 'Stopped', list.length - online],
-            ] as const
-          ).map(([v, label, n]) => (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={filter === v}
-              className={`tab${filter === v ? ' on' : ''}`}
-              onClick={() => setFilter(v)}
-            >
-              {label} <small>{n}</small>
-            </button>
-          ))}
-        </div>
-        <span className="grow" />
-        {admin ? (
-          <div className="h0-inline">
-            <Switch checked={other} onChange={setOther} label="Show other users’ servers" />
-            <span className="mute">Other users’ servers</span>
-          </div>
-        ) : null}
-      </div>
-
-      {servers.isPending ? (
-        <div className="hm-srv" aria-busy="true">
-          {[0, 1].map((i) => (
-            <div key={i} className="hsc">
-              <Skeleton w="60%" h={16} />
-              <Skeleton w="100%" h={40} />
+      <div className="ov-g">
+        <div>
+          <div className="hm-sec">
+            <h2 className="h0-h3">Your servers</h2>
+            <div className="tabs" role="radiogroup" aria-label="Filter servers">
+              {(
+                [
+                  ['all', 'All', list.length],
+                  ['running', 'Running', online],
+                  ['stopped', 'Stopped', list.length - online],
+                ] as const
+              ).map(([v, label, n]) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={filter === v}
+                  className={`tab${filter === v ? ' on' : ''}`}
+                  onClick={() => setFilter(v)}
+                >
+                  {v === 'running' ? <span className="dot running" aria-hidden="true" /> : null}
+                  {label} <small>{n}</small>
+                </button>
+              ))}
             </div>
-          ))}
+            <span className="grow" />
+            <Segmented
+              label="Layout"
+              value={layout}
+              onChange={setLayout}
+              options={[
+                { value: 'cards', label: 'Cards' },
+                { value: 'list', label: 'List' },
+              ]}
+            />
+          </div>
+
+          {servers.isPending ? (
+            <div className="hm-srv" aria-busy="true">
+              {[0, 1].map((i) => (
+                <div key={i} className="hsc">
+                  <Skeleton w="60%" h={16} />
+                  <Skeleton w="100%" h={40} />
+                </div>
+              ))}
+            </div>
+          ) : servers.isError ? (
+            <EmptyState
+              icon="x"
+              title="Couldn’t load your servers"
+              actions={
+                <Button variant="primary" onClick={() => servers.refetch()}>
+                  Try again
+                </Button>
+              }
+            >
+              {servers.error.message}
+            </EmptyState>
+          ) : list.length === 0 ? (
+            <EmptyState icon="box" accent title="No servers yet">
+              {admin
+                ? 'Create one in the admin area. It shows up here right away.'
+                : 'Ask an administrator to give you a server, or to add you to one.'}
+            </EmptyState>
+          ) : shown.length === 0 ? (
+            <EmptyState
+              icon="search"
+              small
+              title={filter === 'running' ? 'No servers running' : 'Every server is running'}
+            />
+          ) : layout === 'cards' ? (
+            <div className="hm-srv">
+              {shown.map((s) => (
+                <ServerCard key={s.uuid} s={s} r={byId.get(s.uuid)} />
+              ))}
+            </div>
+          ) : (
+            <div className="igrp">
+              {shown.map((s) => (
+                <ServerRow key={s.uuid} s={s} r={byId.get(s.uuid)} />
+              ))}
+            </div>
+          )}
         </div>
-      ) : servers.isError ? (
-        <EmptyState
-          icon="x"
-          title="Couldn’t load your servers"
-          actions={
-            <Button variant="primary" onClick={() => servers.refetch()}>
-              Try again
-            </Button>
-          }
-        >
-          {servers.error.message}
-        </EmptyState>
-      ) : list.length === 0 ? (
-        <EmptyState icon="box" accent title="No servers yet">
-          {admin
-            ? 'Create one in the admin area. It shows up here right away.'
-            : 'Ask an administrator to give you a server, or to add you to one.'}
-        </EmptyState>
-      ) : shown.length === 0 ? (
-        <EmptyState
-          icon="search"
-          small
-          title={filter === 'running' ? 'No servers running' : 'Every server is running'}
-        />
-      ) : (
-        <div className="hm-srv">
-          {shown.map((s) => (
-            <ServerCard key={s.uuid} s={s} r={byId.get(s.uuid)} />
-          ))}
-        </div>
-      )}
+        <SideColumn list={list} byId={byId} />
+      </div>
     </div>
   );
 }

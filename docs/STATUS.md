@@ -11,6 +11,9 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   admin) open on **old.ofekassiag.com**, the classic panel, which keeps working as before.
 - Not tried with a real account yet: sign in once and check Home shows your servers. Halevi was not touched.
 - The retired v1 code is in `/home/ubuntu/h0rizon-v1/` (read-only).
+- Login and Home were rebuilt to the design system you uploaded (now in `design-system/`, the source of truth). Its
+  stylesheet and tokens turned out byte-identical to what was used before; what changed is that the screens now follow
+  the previews' markup in full.
 - Next is M2: the server pages (overview, console, power, history).
 - Extension **v0.9** stays installed and unchanged.
 

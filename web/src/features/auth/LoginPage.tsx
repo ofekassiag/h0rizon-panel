@@ -16,7 +16,7 @@ import {
 import { Button, Field, HorizonMark, Icon, Input, Segmented } from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { type FormEvent, useEffect, useState } from 'react';
+import { type FormEvent, Fragment, useEffect, useState } from 'react';
 import { qk, usePublicSettings } from '@/api/queries';
 import { CLASSIC } from '@/app/handoff';
 import { type Factor, firstFactor, safeNext, validateRegister } from './next';
@@ -70,6 +70,8 @@ function PasswordInput(p: {
 }
 
 function BrandPanel({ appName }: { appName: string }) {
+  // design system LoginPage: brand, headline, and the floating cards as a picture of what the panel does
+  // (decorative, hidden from assistive tech, like the preview).
   return (
     <div className="lg2-art">
       <div>
@@ -86,7 +88,35 @@ function BrandPanel({ appName }: { appName: string }) {
           Start, back up and grow your servers. Install plugins in a click and see who’s playing right now.
         </p>
       </div>
-      <div />
+      <div className="lg2-fl" aria-hidden="true">
+        <div className="lg2-c" style={{ insetInlineStart: 0, top: 10, width: 250 }}>
+          <div className="row">
+            <span className="tile">SU</span>
+            <span className="grow">
+              <b>survival-smp</b>
+              <br />
+              <small>Paper 1.21.4</small>
+            </span>
+            <span className="dot running" />
+          </div>
+          <small>18 of 40 players online</small>
+        </div>
+        <div className="lg2-c" style={{ insetInlineStart: 200, top: 150, width: 240 }}>
+          <div className="row">
+            <Icon name="shield" size={16} />
+            <span className="grow">
+              <b>Backup finished</b>
+              <br />
+              <small>04:00 · 2.4 GB · 41 s</small>
+            </span>
+          </div>
+        </div>
+        <div className="lg2-c" style={{ insetInlineStart: 30, top: 226 }}>
+          <div className="row">
+            <small>Steve, Alex and 16 more are playing</small>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -104,6 +134,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sentReset, setSentReset] = useState(false);
   const target = safeNext(search.next ?? null);
@@ -124,7 +155,17 @@ export function LoginPage() {
     setErr(null);
     setSentReset(false);
   };
-  const needCaptcha = () => captcha.needed && !captcha.token;
+  /** The primary stays enabled; without a token yet it waits for Turnstile ("Checking…"), as the Captcha spec says. */
+  const captchaToken = async (): Promise<string | null | false> => {
+    if (!captcha.needed) return null;
+    if (captcha.token) return captcha.token;
+    setChecking(true);
+    try {
+      return (await captcha.waitToken()) ?? false;
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const signInWithPasskey = async () => {
     if (!discoverable && !user.trim())
@@ -157,12 +198,13 @@ export function LoginPage() {
     setErr(null);
     if (mode === 'signin') {
       if (!user || !password) return setErr('Enter your username or email and password.');
-      if (needCaptcha()) return setErr('Checking you’re human… try again in a moment.');
+      const tok = await captchaToken();
+      if (tok === false) return setErr('We couldn’t check you’re human. Try again.');
       setBusy(true);
       try {
         const r = await unwrap(
           api.POST('/api/auth/login', {
-            body: { user, password, ...(captcha.token ? { captcha: captcha.token } : {}) },
+            body: { user, password, ...(tok ? { captcha: tok } : {}) },
           }),
         );
         if (r.type === 'completed') return await done();
@@ -176,7 +218,8 @@ export function LoginPage() {
     } else if (mode === 'register') {
       const bad = validateRegister({ username: user, email, password });
       if (bad) return setErr(bad);
-      if (needCaptcha()) return setErr('Complete the check above first.');
+      const tok = await captchaToken();
+      if (tok === false) return setErr('We couldn’t check you’re human. Try again.');
       setBusy(true);
       try {
         await unwrap(
@@ -185,7 +228,7 @@ export function LoginPage() {
               username: user,
               email: email.trim(),
               password,
-              ...(captcha.token ? { captcha: captcha.token } : {}),
+              ...(tok ? { captcha: tok } : {}),
             } as never,
           }),
         );
@@ -198,12 +241,13 @@ export function LoginPage() {
       }
     } else {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return setErr('Enter a valid email address.');
-      if (needCaptcha()) return setErr('Complete the check above first.');
+      const tok = await captchaToken();
+      if (tok === false) return setErr('We couldn’t check you’re human. Try again.');
       setBusy(true);
       try {
         await unwrap(
           api.POST('/api/auth/password/forgot', {
-            body: { email: email.trim(), ...(captcha.token ? { captcha: captcha.token } : {}) } as never,
+            body: { email: email.trim(), ...(tok ? { captcha: tok } : {}) } as never,
           }),
         );
         setSentReset(true);
@@ -219,7 +263,7 @@ export function LoginPage() {
   const footer = (
     <div className="lg2-ft">
       <a className="lnk hint" href={CLASSIC}>
-        Classic panel
+        Old panel
       </a>
     </div>
   );
@@ -348,24 +392,34 @@ export function LoginPage() {
         ) : null}
         {captcha.widget}
         <ErrLine text={err} />
-        <Button type="submit" variant="primary" className="wfull" busy={busy}>
-          {busy
-            ? mode === 'signin'
-              ? 'Signing in…'
-              : mode === 'register'
-                ? 'Creating account…'
-                : 'Sending…'
-            : mode === 'signin'
-              ? 'Sign in'
-              : mode === 'register'
-                ? 'Create account'
-                : 'Send reset link'}
+        <Button type="submit" variant="primary" className="wfull" busy={busy || checking}>
+          {checking
+            ? 'Checking…'
+            : busy
+              ? mode === 'signin'
+                ? 'Signing in…'
+                : mode === 'register'
+                  ? 'Creating account…'
+                  : 'Sending…'
+              : mode === 'signin'
+                ? 'Sign in'
+                : mode === 'register'
+                  ? 'Create account'
+                  : 'Send reset link'}
         </Button>
         {mode === 'forgot' ? (
           <div className="fine">
             <button type="button" className="lnk" onClick={() => switchMode('signin')}>
               Back to sign in
             </button>
+          </div>
+        ) : mode === 'signin' && canRegister ? (
+          <div className="fine">
+            New here?{' '}
+            <button type="button" className="lnk" onClick={() => switchMode('register')}>
+              Create an account
+            </button>{' '}
+            · it takes a minute
           </div>
         ) : null}
         {footer}
@@ -505,24 +559,33 @@ function TwoFactorStep({
           ))}
         </div>
       ) : null}
-      {factor === 'email' && !sent ? null : (
-        <Field label={factor === 'recovery' ? 'Recovery code' : 'Code'}>
+      {factor === 'email' && sent ? (
+        <div className="tf-sent">
+          <Icon name="check" size={16} />
+          <span className="grow">Sent to the email on your account</span>
+          <span className="chip">Just now</span>
+        </div>
+      ) : null}
+      {factor === 'email' && !sent ? null : factor === 'recovery' ? (
+        <Field label="Recovery code">
           {({ id }) => (
             <Input
               id={id}
               className="h0-code"
               mono
-              inputMode={factor === 'recovery' ? 'text' : 'numeric'}
               autoComplete="one-time-code"
               autoFocus
               value={code}
               invalid={Boolean(err)}
               onChange={(e) => onCode(e.target.value)}
-              placeholder={factor === 'recovery' ? 'xxxxxxxxxx' : '••••••'}
+              placeholder="xxxxxxxxxx"
             />
           )}
         </Field>
+      ) : (
+        <OtpBoxes value={code} bad={Boolean(err)} onChange={onCode} />
       )}
+      {factor === 'totp' ? <TotpCountdown /> : null}
       <ErrLine text={err} />
       <Button type="submit" variant="primary" className="wfull" busy={busy}>
         {factor === 'email' && !sent ? 'Send code' : busy ? 'Verifying…' : 'Verify'}
@@ -536,10 +599,74 @@ function TwoFactorStep({
               Resend code
             </button>
           )
-        ) : factor === 'totp' ? (
+        ) : factor === 'totp' && err ? (
           'Codes change every 30 seconds. Check your phone’s clock is right.'
+        ) : factor === 'totp' && factors.includes('recovery') ? (
+          <>
+            Lost your phone?{' '}
+            <button
+              type="button"
+              className="lnk"
+              onClick={() => {
+                setFactor('recovery');
+                setCode('');
+                setErr(null);
+              }}
+            >
+              Use a recovery code
+            </button>
+          </>
         ) : null}
       </div>
     </form>
+  );
+}
+
+/** Six boxes (design system TwoFactorStep `.otp`) over one real input, so paste, autofill and screen readers work. */
+function OtpBoxes({ value, bad, onChange }: { value: string; bad: boolean; onChange: (v: string) => void }) {
+  const [focused, setFocused] = useState(true);
+  const cells = Array.from({ length: 6 }, (_, i) => value[i] ?? '');
+  const caret = Math.min(value.length, 5);
+  return (
+    <div className={`otp h0-otp${bad ? ' bad' : ''}`}>
+      {cells.map((c, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: fixed six positions
+        <Fragment key={i}>
+          {i === 3 ? <i aria-hidden="true" /> : null}
+          <span aria-hidden="true" className={focused && i === caret && !bad ? 'on' : undefined}>
+            {c}
+          </span>
+        </Fragment>
+      ))}
+      <input
+        aria-label="6-digit code"
+        aria-invalid={bad || undefined}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        // biome-ignore lint/a11y/noAutofocus: the only field of this step
+        autoFocus
+        maxLength={6}
+        value={value}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
+/** "Code changes in 18 s": authenticator codes roll every 30 seconds of wall-clock time. */
+const totpLeft = () => 30 - (Math.floor(Date.now() / 1000) % 30);
+function TotpCountdown() {
+  const [n, setN] = useState(totpLeft);
+  useEffect(() => {
+    const t = setInterval(() => setN(totpLeft()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div className="tf-cd">
+      <Icon name="clock" size={14} />
+      Code changes in {n} s
+    </div>
   );
 }

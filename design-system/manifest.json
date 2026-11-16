@@ -1,0 +1,1111 @@
+{
+  "manifestVersion": 3,
+  "name": "Minecraft Panel",
+  "namespace": "MinecraftPanel",
+  "files": [
+    "assets/Icons/README.md",
+    "components/AccountMenu/README.md",
+    "components/ActivityHeatmap/README.md",
+    "components/AdminCreateServer/README.md",
+    "components/AdminDialogs/README.md",
+    "components/AdminModeration/README.md",
+    "components/AdminOverview/README.md",
+    "components/AdminSearch/README.md",
+    "components/AdminServerDetail/README.md",
+    "components/AdminServerList/README.md",
+    "components/AdminSettings/README.md",
+    "components/AdminSidebar/README.md",
+    "components/AdminStates/README.md",
+    "components/AdminStatusBadges/README.md",
+    "components/Alert/README.md",
+    "components/AppShell/README.md",
+    "components/AreaChart/README.md",
+    "components/Backups/README.md",
+    "components/BarChart/README.md",
+    "components/Button/README.md",
+    "components/Captcha/README.md",
+    "components/Checkbox/README.md",
+    "components/CodeBlock/README.md",
+    "components/CommandInput/README.md",
+    "components/CommandPalette/README.md",
+    "components/Console/README.md",
+    "components/Content/README.md",
+    "components/CreatorProfile/README.md",
+    "components/DetailDialog/README.md",
+    "components/Dialog/README.md",
+    "components/EmptyState/README.md",
+    "components/Field/README.md",
+    "components/FileManager/README.md",
+    "components/FileManagerAdvanced/README.md",
+    "components/FileTree/README.md",
+    "components/HealthScore/README.md",
+    "components/HealthScoreDialog/README.md",
+    "components/Hebrew/README.md",
+    "components/HomeOverview/README.md",
+    "components/IconButton/README.md",
+    "components/InstallDialog/README.md",
+    "components/InstanceWizard/README.md",
+    "components/Instances/README.md",
+    "components/Item/README.md",
+    "components/Kbd/README.md",
+    "components/List/README.md",
+    "components/LoginPage/README.md",
+    "components/Marker/README.md",
+    "components/MarketCard/README.md",
+    "components/MarketItemPage/README.md",
+    "components/MarketplaceHome/README.md",
+    "components/Menu/README.md",
+    "components/Menubar/README.md",
+    "components/Mobile/README.md",
+    "components/NavBar/README.md",
+    "components/NetworkChart/README.md",
+    "components/NewServerDialog/README.md",
+    "components/NotificationCenter/README.md",
+    "components/Pagination/README.md",
+    "components/PermissionMatrix/README.md",
+    "components/Players/README.md",
+    "components/Popover/README.md",
+    "components/PresetApplyDialog/README.md",
+    "components/PresetPublishWizard/README.md",
+    "components/ProgressBar/README.md",
+    "components/Questionnaire/README.md",
+    "components/RadialChart/README.md",
+    "components/RangeControl/README.md",
+    "components/RichDialog/README.md",
+    "components/Schedules/README.md",
+    "components/SearchPill/README.md",
+    "components/Segmented/README.md",
+    "components/Select/README.md",
+    "components/ServerCard/README.md",
+    "components/ServerDialogs/README.md",
+    "components/ServerOverview/README.md",
+    "components/ServerSettings/README.md",
+    "components/SetupProgress/README.md",
+    "components/Skeleton/README.md",
+    "components/SoftwarePicker/README.md",
+    "components/Spinner/README.md",
+    "components/StatCard/README.md",
+    "components/StatTiles/README.md",
+    "components/StatusChip/README.md",
+    "components/Steps/README.md",
+    "components/Table/README.md",
+    "components/Tabs/README.md",
+    "components/ThemePicker/README.md",
+    "components/Toast/README.md",
+    "components/ToggleGroup/README.md",
+    "components/Toggles/README.md",
+    "components/Tooltip/README.md",
+    "components/TwoFactorStep/README.md",
+    "components/UptimeBar/README.md",
+    "components/UsageChart/README.md",
+    "components/Wizard/README.md",
+    "components/Worlds/README.md",
+    "components/bundle.css",
+    "components/bundle.js",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "AccountMenu",
+      "group": "Navigation",
+      "summary": "The account menu, opened from the avatar: in the admin sidebar's account row and from the account button in the panel."
+    },
+    {
+      "name": "ActivityHeatmap",
+      "group": "Charts",
+      "summary": "When people play: a weekday × hour grid in five strengths of chart-3 (players; sequential: one hue, light to strong), for picking restart and backup times."
+    },
+    {
+      "name": "AdminCreateServer",
+      "group": "Admin",
+      "summary": "The admin create-server flow (dialog template D2, stepper), shown on step 3, Placement."
+    },
+    {
+      "name": "AdminDialogs",
+      "group": "Admin",
+      "summary": "The admin dialog templates that the panel didn't have yet."
+    },
+    {
+      "name": "AdminModeration",
+      "group": "Admin",
+      "summary": "Marketplace moderation: a queue page in the admin shell, and a review dialog you move through with the keyboard."
+    },
+    {
+      "name": "AdminOverview",
+      "group": "Admin",
+      "summary": "The admin area (/manage): one shell that stays mounted, with the Overview dashboard in it."
+    },
+    {
+      "name": "AdminSearch",
+      "group": "Admin",
+      "summary": "Admin search (Ctrl K) and the alerts popover from the top bar."
+    },
+    {
+      "name": "AdminServerDetail",
+      "group": "Admin",
+      "summary": "Admin detail page (template T2), shown for a server: the Calagopus side and the H0rizon side as tabs on one page."
+    },
+    {
+      "name": "AdminServerList",
+      "group": "Admin",
+      "summary": "Admin list page (template T1), shown for Servers."
+    },
+    {
+      "name": "AdminSettings",
+      "group": "Admin",
+      "summary": "Admin settings page (template T3), shown for Settings › Email."
+    },
+    {
+      "name": "AdminSidebar",
+      "group": "Admin",
+      "summary": "The admin area's one navigation, under the panel toolbar."
+    },
+    {
+      "name": "AdminStates",
+      "group": "Admin",
+      "summary": "The shared states every admin list, card and tab needs (§5 of the admin spec), drawn once."
+    },
+    {
+      "name": "AdminStatusBadges",
+      "group": "Admin",
+      "summary": "One badge for every value the admin shows (values from Calagopus 1.2.9 and H0rizon)."
+    },
+    {
+      "name": "Alert",
+      "group": "Feedback",
+      "summary": "A callout inside a page or dialog, after shadcn's Alert: icon, bold title, a muted description, and optionally one action on the right."
+    },
+    {
+      "name": "AppShell",
+      "group": "Screens",
+      "summary": "The whole frame of the panel, in three layers: 1."
+    },
+    {
+      "name": "AreaChart",
+      "group": "Data",
+      "summary": "Addition."
+    },
+    {
+      "name": "Backups",
+      "group": "Screens",
+      "summary": "Backups, now a tab of Files (Files › Browse · Backups · Trash): the server's snapshots with slots and storage at a glance, the live progress of a running backu…"
+    },
+    {
+      "name": "BarChart",
+      "group": "Charts",
+      "summary": "Bars for counts per period, such as peak players per day, backups per week, or crashes per day."
+    },
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "Buttons for every action, after shadcn's Button: one variant per job, three sizes, the same shapes everywhere."
+    },
+    {
+      "name": "Captcha",
+      "group": "Forms",
+      "summary": "A reserved slot for Cloudflare Turnstile on sign-up, sign-in (after failed attempts) and password reset."
+    },
+    {
+      "name": "Checkbox",
+      "group": "Forms",
+      "summary": "A checkbox, after shadcn's Checkbox: 16px box with a 5px radius, an accent fill with a check when on, a dash when mixed, a red ring when invalid."
+    },
+    {
+      "name": "CodeBlock",
+      "group": "Data",
+      "summary": "A read-only code block after shadcn's CodeBlock: an optional header with a title (filename or \"Terminal\") and actions (copy, wrap), the code in mono with optio…"
+    },
+    {
+      "name": "CommandInput",
+      "group": "Forms",
+      "summary": "The command line of the Console."
+    },
+    {
+      "name": "CommandPalette",
+      "group": "Overlays",
+      "summary": "Ctrl K: one box to go anywhere or do anything."
+    },
+    {
+      "name": "Console",
+      "group": "Data",
+      "summary": "The server console, exactly as on ServerOverview: one card that holds the toolbar, the log and the command line, so there is a single console design everywhere…"
+    },
+    {
+      "name": "Content",
+      "group": "Screens",
+      "summary": "The server's Content page (NavBar Content): everything installed — plugins or mods, datapacks and the resource pack — with status, updates and dependencies in…"
+    },
+    {
+      "name": "CreatorProfile",
+      "group": "Screens",
+      "summary": "A marketplace author's public page: who they are and everything they publish (plugins, presets, worlds, modpacks, datapacks)."
+    },
+    {
+      "name": "DetailDialog",
+      "group": "Overlays",
+      "summary": "The detail dialog for a modpack, preset, world or plugin."
+    },
+    {
+      "name": "Dialog",
+      "group": "Overlays",
+      "summary": "Small dialogs for confirms and one-question prompts, built like DetailDialog and FileManagerAdvanced: a 44px icon tile beside the title, a muted line and a met…"
+    },
+    {
+      "name": "EmptyState",
+      "group": "Feedback",
+      "summary": "What a list, card or page shows when it has nothing in it, in four sizes."
+    },
+    {
+      "name": "Field",
+      "group": "Forms",
+      "summary": "A labelled input: muted label above, a 40px recessed field (input fill, w1 ring, 10px radius), and one line under it that is either help, success or an error."
+    },
+    {
+      "name": "FileManager",
+      "group": "Screens",
+      "summary": "The server's files, inside the AppShell (NavBar on Files)."
+    },
+    {
+      "name": "FileManagerAdvanced",
+      "group": "Screens",
+      "summary": "The advanced file manager, inside the AppShell (NavBar on Files, the same header as FileManager with Advanced chosen), an editor layout after VS Code and shadc…"
+    },
+    {
+      "name": "FileTree",
+      "group": "Navigation",
+      "summary": "A collapsible file tree after shadcn's Collapsible file-tree example: folders with a rotating chevron, files with a small type badge, hairline indent guides, a…"
+    },
+    {
+      "name": "HealthScore",
+      "group": "Charts",
+      "summary": "The server's health as one number from 0 to 100, drawn as a 270° gauge: a ticked arc that runs from bad through warn to ok, a marker at the score, the number i…"
+    },
+    {
+      "name": "HealthScoreDialog",
+      "group": "Overlays",
+      "summary": "Opens from the Health card on ServerOverview: the score drawn large, and a ranked list of what to do about it."
+    },
+    {
+      "name": "Hebrew",
+      "group": "Basics",
+      "summary": "Hebrew is a right-to-left language, so in Hebrew the whole panel mirrors: the rail sits on the right, the NavBar's context starts at the right and More and sea…"
+    },
+    {
+      "name": "HomeOverview",
+      "group": "Screens",
+      "summary": "The home page, inside the AppShell: what is happening across all your servers, and what needs you."
+    },
+    {
+      "name": "IconButton",
+      "group": "Actions",
+      "summary": "Icon-only buttons: the Button variants and sizes, square."
+    },
+    {
+      "name": "InstallDialog",
+      "group": "Flows",
+      "summary": "Install one marketplace item into a server or instance, with the compatibility verdict and required dependencies."
+    },
+    {
+      "name": "InstanceWizard",
+      "group": "Flows",
+      "summary": "New instance on a server."
+    },
+    {
+      "name": "Instances",
+      "group": "Screens",
+      "summary": "Instances (NavBar Instances, with the count): one server, several installs side by side — each with its own software, worlds and plugins — and exactly one runn…"
+    },
+    {
+      "name": "Item",
+      "group": "Data",
+      "summary": "The one row shape behind every list in the panel, after shadcn's Item: a media tile, a title with one muted line, and something at the end (meta, a chip, actio…"
+    },
+    {
+      "name": "Kbd",
+      "group": "Basics",
+      "summary": "Keyboard keys, after shadcn's Kbd: a 20px key on w2 with a faint bottom edge, grouped with KbdGroup for combinations."
+    },
+    {
+      "name": "List",
+      "group": "Data",
+      "summary": "A rounded grouped list with hairline separators, for installed items, settings and radio choices."
+    },
+    {
+      "name": "LoginPage",
+      "group": "Screens",
+      "summary": "Sign in, as a split page: a brand panel on the left that shows what the panel is for, and the form on the right."
+    },
+    {
+      "name": "Marker",
+      "group": "Feedback",
+      "summary": "Inline notes inside a feed, after shadcn's Marker: a status line, a system note, a bordered row, or a labelled separator."
+    },
+    {
+      "name": "MarketCard",
+      "group": "Marketplace",
+      "summary": "A marketplace item, shaped like the server cards on the home page: a tinted icon tile, name and author, a status chip on the right, two lines of description, t…"
+    },
+    {
+      "name": "MarketItemPage",
+      "group": "Screens",
+      "summary": "A marketplace item page, laid out like the live H0rizon page: header with icon, title, summary and stats; tabs; the content on the left; an Install card, a Det…"
+    },
+    {
+      "name": "MarketplaceHome",
+      "group": "Screens",
+      "summary": "The marketplace home: a storefront for finding things to install."
+    },
+    {
+      "name": "Menu",
+      "group": "Overlays",
+      "summary": "The one menu used everywhere (⋯ actions, context menus, the account menu, menubar menus, Select lists), built from the same parts as the rest: a glass pop card…"
+    },
+    {
+      "name": "Menubar",
+      "group": "Navigation",
+      "summary": "The title strip across the very top of the window, edge to edge like a desktop app's title bar: the Horizon mark, back and forward, the menus, the command sear…"
+    },
+    {
+      "name": "Mobile",
+      "group": "Screens",
+      "summary": "The panel on phones (under 860px)."
+    },
+    {
+      "name": "NavBar",
+      "group": "Navigation",
+      "summary": "The panel's navigation: the rail down the side and the bar across the top, fused into one dock shape under the title strip (see Menubar)."
+    },
+    {
+      "name": "NetworkChart",
+      "group": "Charts",
+      "summary": "Two lines on one scale, such as network in (solid) and out (dashed), or TPS against MSPT."
+    },
+    {
+      "name": "NewServerDialog",
+      "group": "Flows",
+      "summary": "Making a new server."
+    },
+    {
+      "name": "NotificationCenter",
+      "group": "Overlays",
+      "summary": "The bell in the NavBar opens this panel: crashes, invites, updates, finished backups and maintenance, newest first, with the one or two actions each needs righ…"
+    },
+    {
+      "name": "Pagination",
+      "group": "Navigation",
+      "summary": "Page navigation, after shadcn's Pagination, plus the compact forms used in cards and the data-table footer."
+    },
+    {
+      "name": "PermissionMatrix",
+      "group": "Admin",
+      "summary": "The permission matrix for roles (Admin › Roles › a role › Admin permissions / Server permissions): groups of permissions with a group select-all and a search."
+    },
+    {
+      "name": "Players",
+      "group": "Screens",
+      "summary": "The Players page: who is online now, plus the whitelist, operators and bans, with a detail card for the selected player."
+    },
+    {
+      "name": "Popover",
+      "group": "Overlays",
+      "summary": "A small floating panel anchored to a button, after shadcn's Popover: a title, a muted line, then a few quick fields."
+    },
+    {
+      "name": "PresetApplyDialog",
+      "group": "Flows",
+      "summary": "Install a preset: choose to replace the current instance or create a new one, see exactly what changes, then apply."
+    },
+    {
+      "name": "PresetPublishWizard",
+      "group": "Flows",
+      "summary": "Publish a server preset to the marketplace: a live MarketCard preview on the left, the steps on the right (Details → Contents → Review → Submitted)."
+    },
+    {
+      "name": "ProgressBar",
+      "group": "Status",
+      "summary": "Progress for downloads, installs, backups and transfers: a label row with the percent or time left, a 6px track, and a muted line under it when there's more to…"
+    },
+    {
+      "name": "Questionnaire",
+      "group": "Flows",
+      "summary": "One question at a time, after shadcn's Questionnaire: progress (\"Question 2 of 4\"), a title and description, choices as selectable cards with key shortcuts, an…"
+    },
+    {
+      "name": "RadialChart",
+      "group": "Charts",
+      "summary": "A ring for one share of a limit, such as disk or memory, with the percent and what it is in the middle."
+    },
+    {
+      "name": "RangeControl",
+      "group": "Forms",
+      "summary": "Addition."
+    },
+    {
+      "name": "RichDialog",
+      "group": "Overlays",
+      "summary": "The panel's standard dialog for every pick-and-do flow: bold left-aligned title with an X, a muted description, an optional tab bar, sections of labelled field…"
+    },
+    {
+      "name": "Schedules",
+      "group": "Screens",
+      "summary": "Schedules: timed chains of steps (a command, a wait, a power action, a backup) with a 24-hour timeline, so you can see when things will happen before they do."
+    },
+    {
+      "name": "SearchPill",
+      "group": "Forms",
+      "summary": "The search and filter field: a 40px recessed field with a search icon, optional / hint, a clear button once there's text, and a Spinner while results load."
+    },
+    {
+      "name": "Segmented",
+      "group": "Forms",
+      "summary": "A short choice inside a form (memory size, difficulty), shown all at once."
+    },
+    {
+      "name": "Select",
+      "group": "Forms",
+      "summary": "One value (or a few) from a list, in the shared menu surface."
+    },
+    {
+      "name": "ServerCard",
+      "group": "Data",
+      "summary": "A dashboard card for one server: monogram tile, name, software and node, status chip, players and a power action."
+    },
+    {
+      "name": "ServerDialogs",
+      "group": "Overlays",
+      "summary": "The dialogs behind the server's big actions, all built on Dialog (icon tile, title, one line, meta; body in ringed groups; footer with keys, Cancel and one pri…"
+    },
+    {
+      "name": "ServerOverview",
+      "group": "Screens",
+      "summary": "The server's main page: header with identity, status, address and power; four stat tiles; the console with the usage chart under it; and a side column for soft…"
+    },
+    {
+      "name": "ServerSettings",
+      "group": "Screens",
+      "summary": "The server's Settings page (NavBar Settings): every server-level choice on one scrolling page, indexed by a sticky vertical Tabs list."
+    },
+    {
+      "name": "SetupProgress",
+      "group": "Flows",
+      "summary": "First-run setup and long installs: a locked Dialog that shows where it is, how long is left, and what to do if it stops."
+    },
+    {
+      "name": "Skeleton",
+      "group": "Feedback",
+      "summary": "Loading placeholders that are the real layout with the content taken out: the same header, StatTiles, console card and Item rows as ServerOverview, with shimme…"
+    },
+    {
+      "name": "SoftwarePicker",
+      "group": "Forms",
+      "summary": "The compact form of the shared software step (InstanceWizard and NewServerDialog use the full form)."
+    },
+    {
+      "name": "Spinner",
+      "group": "Feedback",
+      "summary": "The busy indicator, after shadcn's Spinner: a 270° arc that rotates, inheriting the text color, in 12, 16, 24 and 32px."
+    },
+    {
+      "name": "StatCard",
+      "group": "Data",
+      "summary": "A total or quota in the same tile shape as StatTiles (.st2), after shadcn's dashboard section cards: a muted label with a trend chip, a 20px figure with its li…"
+    },
+    {
+      "name": "StatTiles",
+      "group": "Charts",
+      "summary": "The four stat tiles across the top of a server: CPU and memory with a live sparkline, disk with a usage bar, uptime with a small 24-hour uptime strip."
+    },
+    {
+      "name": "StatusChip",
+      "group": "Status",
+      "summary": "A chip that labels a server state, version or count; a status always pairs a dot with a word."
+    },
+    {
+      "name": "Steps",
+      "group": "Navigation",
+      "summary": "Named wizard steps and compact progress dots."
+    },
+    {
+      "name": "Table",
+      "group": "Data",
+      "summary": "The data table, after shadcn's data table: a toolbar (filter, faceted filters, column view), a card with sortable headers, rich cells and a row menu, and a foo…"
+    },
+    {
+      "name": "Tabs",
+      "group": "Navigation",
+      "summary": "Tabs in four looks, each with one job."
+    },
+    {
+      "name": "ThemePicker",
+      "group": "Forms",
+      "summary": "Choose the color theme: Dark (OLED), Light, or Charcoal."
+    },
+    {
+      "name": "Toast",
+      "group": "Status",
+      "summary": "Short confirmations after an action, after shadcn's Sonner: a glass card (pop, 14px radius, shadow-float) with a status icon, a title, an optional line, an opt…"
+    },
+    {
+      "name": "ToggleGroup",
+      "group": "Forms",
+      "summary": "A set of toggle buttons, after shadcn's ToggleGroup."
+    },
+    {
+      "name": "Toggles",
+      "group": "Forms",
+      "summary": "Switches and radios."
+    },
+    {
+      "name": "Tooltip",
+      "group": "Overlays",
+      "summary": "A short label for an icon-only control, after shadcn's Tooltip: inverted (text fill, bg label), 8px radius, an arrow, and a 300ms open delay."
+    },
+    {
+      "name": "TwoFactorStep",
+      "group": "Screens",
+      "summary": "The second sign-in step."
+    },
+    {
+      "name": "UptimeBar",
+      "group": "Charts",
+      "summary": "Online history as segments, one per hour or day: green Online, amber Restarted, red Offline, and w2 for no data."
+    },
+    {
+      "name": "UsageChart",
+      "group": "Charts",
+      "summary": "The server's usage over time: memory and CPU as a percent of the limits, players as a dashed line on its own scale, offline time as a hatched band, and a hover…"
+    },
+    {
+      "name": "Wizard",
+      "group": "Overlays",
+      "summary": "The pattern for any task that takes a few steps: a Dialog with a step rail on the left and one question per step on the right."
+    },
+    {
+      "name": "Worlds",
+      "group": "Screens",
+      "summary": "The worlds this server can load."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Icons",
+      "tile": "xs",
+      "order": [
+        "home.svg",
+        "layers.svg",
+        "clock.svg",
+        "at.svg",
+        "dots.svg",
+        "folder.svg",
+        "shield.svg",
+        "chev.svg",
+        "chevr.svg",
+        "bell.svg",
+        "search.svg",
+        "menu.svg",
+        "proj.svg",
+        "list.svg",
+        "plus-sq.svg",
+        "plus.svg",
+        "bulb.svg",
+        "up.svg",
+        "spark.svg",
+        "gauge.svg",
+        "gear.svg",
+        "help.svg",
+        "out.svg",
+        "globe.svg",
+        "sun.svg",
+        "play.svg",
+        "refresh.svg",
+        "stop.svg",
+        "x.svg",
+        "copy.svg",
+        "store.svg",
+        "plug.svg",
+        "box.svg",
+        "download.svg",
+        "star.svg",
+        "check.svg",
+        "back.svg",
+        "trash.svg",
+        "lock.svg",
+        "upload.svg",
+        "fileplus.svg",
+        "file.svg",
+        "edit.svg",
+        "arrl.svg",
+        "arrr.svg",
+        "panel.svg"
+      ],
+      "files": [
+        {
+          "path": "assets/Icons/home.svg",
+          "id": "fcb66c214cac28288fdd4088c077c778"
+        },
+        {
+          "path": "assets/Icons/layers.svg",
+          "id": "895995b50bd58f740ffc0ea74e0048f9"
+        },
+        {
+          "path": "assets/Icons/clock.svg",
+          "id": "8de265fac6d3a7a3202712432e19faa2"
+        },
+        {
+          "path": "assets/Icons/at.svg",
+          "id": "b756e4cf97ed44e11f7c742ef1916e0e"
+        },
+        {
+          "path": "assets/Icons/dots.svg",
+          "id": "86b687ddb8440965e847dbbccf5565e2"
+        },
+        {
+          "path": "assets/Icons/folder.svg",
+          "id": "a1b6cfa9c3f2dd9299776fe64befb68d"
+        },
+        {
+          "path": "assets/Icons/shield.svg",
+          "id": "68b7b32828bf718d0fe03279528c89e1"
+        },
+        {
+          "path": "assets/Icons/chev.svg",
+          "id": "8c341b913ebe66d61bbee6d1b2870230"
+        },
+        {
+          "path": "assets/Icons/chevr.svg",
+          "id": "c6f6f416a1bf4adf2ebdbc6be0f7a7fe"
+        },
+        {
+          "path": "assets/Icons/bell.svg",
+          "id": "59c3254e474bb2fcec7eef44902c8947"
+        },
+        {
+          "path": "assets/Icons/search.svg",
+          "id": "9936260aa66e22286d75d66626252fc5"
+        },
+        {
+          "path": "assets/Icons/menu.svg",
+          "id": "140e22eecfb33452bfc19b0049b938ec"
+        },
+        {
+          "path": "assets/Icons/proj.svg",
+          "id": "7171cf9974d9e2c1c1c2f18c7a4f14c7"
+        },
+        {
+          "path": "assets/Icons/list.svg",
+          "id": "2c088e975aacd4560a2710aa1768a109"
+        },
+        {
+          "path": "assets/Icons/plus-sq.svg",
+          "id": "cc48dfe44cee0a1c562e507646500885"
+        },
+        {
+          "path": "assets/Icons/plus.svg",
+          "id": "7928b514b315e761fc73d71b9cf68e96"
+        },
+        {
+          "path": "assets/Icons/bulb.svg",
+          "id": "27f627f657dcd0bcf8e107833bf95ba1"
+        },
+        {
+          "path": "assets/Icons/up.svg",
+          "id": "cb069a8aae949f3ceb89e8ef760e60ca"
+        },
+        {
+          "path": "assets/Icons/spark.svg",
+          "id": "6dc379ce92f2bac1df52a2c0a4306759"
+        },
+        {
+          "path": "assets/Icons/gauge.svg",
+          "id": "6398e0ea9e0d8e19c7fcce9f5ef7b870"
+        },
+        {
+          "path": "assets/Icons/gear.svg",
+          "id": "1cb127dbd9a9c5780af8da5086a1bb55"
+        },
+        {
+          "path": "assets/Icons/help.svg",
+          "id": "1f72e112c1a3a290efad234b5d107594"
+        },
+        {
+          "path": "assets/Icons/out.svg",
+          "id": "ec6fad412baa27e3319583565ea023ae"
+        },
+        {
+          "path": "assets/Icons/globe.svg",
+          "id": "4b3052053e6886ed48c3122e7b0536c9"
+        },
+        {
+          "path": "assets/Icons/sun.svg",
+          "id": "c6dcd10952c8663fd403804acfdc1e9c"
+        },
+        {
+          "path": "assets/Icons/play.svg",
+          "id": "6ea57a267a0e337ab60197ef57436e9b"
+        },
+        {
+          "path": "assets/Icons/refresh.svg",
+          "id": "656021ed9a6c5fc09a170e263325f674"
+        },
+        {
+          "path": "assets/Icons/stop.svg",
+          "id": "c2274c0c1d1ae00cae09828b57a39510"
+        },
+        {
+          "path": "assets/Icons/x.svg",
+          "id": "397da35818d53d9fe6183d04037977ec"
+        },
+        {
+          "path": "assets/Icons/copy.svg",
+          "id": "ec64ab73da44fb8e621c3419a5be100e"
+        },
+        {
+          "path": "assets/Icons/store.svg",
+          "id": "ac7bcfd05d3e1d6c2373b80d2ee98636"
+        },
+        {
+          "path": "assets/Icons/plug.svg",
+          "id": "07de5ba028e18541325fc39ed31329ff"
+        },
+        {
+          "path": "assets/Icons/box.svg",
+          "id": "47bb0bd225cdbeef89b8e9e30364e930"
+        },
+        {
+          "path": "assets/Icons/download.svg",
+          "id": "e44dda4a5543695f24d2871e21ff7b0d"
+        },
+        {
+          "path": "assets/Icons/star.svg",
+          "id": "5c0061c461b43065cc065cd4ca0be9f4"
+        },
+        {
+          "path": "assets/Icons/check.svg",
+          "id": "7b8520f4980ba5dd4604d7847ca58ec3"
+        },
+        {
+          "path": "assets/Icons/back.svg",
+          "id": "56271442cbc719485063e8b1d221cd5e"
+        },
+        {
+          "path": "assets/Icons/trash.svg",
+          "id": "addb1830da4cb65f68ccb211e57f3e0b"
+        },
+        {
+          "path": "assets/Icons/lock.svg",
+          "id": "3ed441a7029ffeb09faccec56f33d1c3"
+        },
+        {
+          "path": "assets/Icons/upload.svg",
+          "id": "eb59e67c53d1ceb983ae7ae97cd426c3"
+        },
+        {
+          "path": "assets/Icons/fileplus.svg",
+          "id": "3d6dbde13f46668ef962c18b119b60e5"
+        },
+        {
+          "path": "assets/Icons/file.svg",
+          "id": "2d0e6adf454d4be057b8c3865cb52ca3"
+        },
+        {
+          "path": "assets/Icons/edit.svg",
+          "id": "ce3f393f67920408ee9ff7b21362b6fc"
+        },
+        {
+          "path": "assets/Icons/arrl.svg",
+          "id": "dd13481a79bdc7ef79d9273bfb5ceed4"
+        },
+        {
+          "path": "assets/Icons/arrr.svg",
+          "id": "a01e3ce6f4199c82acf30d257350a32e"
+        },
+        {
+          "path": "assets/Icons/panel.svg",
+          "id": "ab1f9e9181e3dfb004e6af958fe27b91"
+        }
+      ]
+    }
+  ],
+  "storage": {
+    "files": {
+      "assets/Icons/arrl.svg": {
+        "store": "blob",
+        "id": "dd13481a79bdc7ef79d9273bfb5ceed4",
+        "bytes": 219,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/arrr.svg": {
+        "store": "blob",
+        "id": "a01e3ce6f4199c82acf30d257350a32e",
+        "bytes": 218,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/at.svg": {
+        "store": "blob",
+        "id": "b756e4cf97ed44e11f7c742ef1916e0e",
+        "bytes": 272,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/back.svg": {
+        "store": "blob",
+        "id": "56271442cbc719485063e8b1d221cd5e",
+        "bytes": 211,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/bell.svg": {
+        "store": "blob",
+        "id": "59c3254e474bb2fcec7eef44902c8947",
+        "bytes": 266,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/box.svg": {
+        "store": "blob",
+        "id": "47bb0bd225cdbeef89b8e9e30364e930",
+        "bytes": 271,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/bulb.svg": {
+        "store": "blob",
+        "id": "27f627f657dcd0bcf8e107833bf95ba1",
+        "bytes": 283,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/check.svg": {
+        "store": "blob",
+        "id": "7b8520f4980ba5dd4604d7847ca58ec3",
+        "bytes": 211,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/chev.svg": {
+        "store": "blob",
+        "id": "8c341b913ebe66d61bbee6d1b2870230",
+        "bytes": 209,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/chevr.svg": {
+        "store": "blob",
+        "id": "c6f6f416a1bf4adf2ebdbc6be0f7a7fe",
+        "bytes": 209,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/clock.svg": {
+        "store": "blob",
+        "id": "8de265fac6d3a7a3202712432e19faa2",
+        "bytes": 239,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/copy.svg": {
+        "store": "blob",
+        "id": "ec64ab73da44fb8e621c3419a5be100e",
+        "bytes": 297,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/dots.svg": {
+        "store": "blob",
+        "id": "86b687ddb8440965e847dbbccf5565e2",
+        "bytes": 277,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/download.svg": {
+        "store": "blob",
+        "id": "e44dda4a5543695f24d2871e21ff7b0d",
+        "bytes": 226,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/edit.svg": {
+        "store": "blob",
+        "id": "ce3f393f67920408ee9ff7b21362b6fc",
+        "bytes": 220,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/file.svg": {
+        "store": "blob",
+        "id": "2d0e6adf454d4be057b8c3865cb52ca3",
+        "bytes": 271,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/fileplus.svg": {
+        "store": "blob",
+        "id": "3d6dbde13f46668ef962c18b119b60e5",
+        "bytes": 286,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/folder.svg": {
+        "store": "blob",
+        "id": "a1b6cfa9c3f2dd9299776fe64befb68d",
+        "bytes": 264,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/gauge.svg": {
+        "store": "blob",
+        "id": "6398e0ea9e0d8e19c7fcce9f5ef7b870",
+        "bytes": 237,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/gear.svg": {
+        "store": "blob",
+        "id": "1cb127dbd9a9c5780af8da5086a1bb55",
+        "bytes": 328,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/globe.svg": {
+        "store": "blob",
+        "id": "4b3052053e6886ed48c3122e7b0536c9",
+        "bytes": 275,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/help.svg": {
+        "store": "blob",
+        "id": "1f72e112c1a3a290efad234b5d107594",
+        "bytes": 280,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/home.svg": {
+        "store": "blob",
+        "id": "fcb66c214cac28288fdd4088c077c778",
+        "bytes": 236,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/layers.svg": {
+        "store": "blob",
+        "id": "895995b50bd58f740ffc0ea74e0048f9",
+        "bytes": 240,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/list.svg": {
+        "store": "blob",
+        "id": "2c088e975aacd4560a2710aa1768a109",
+        "bytes": 246,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/lock.svg": {
+        "store": "blob",
+        "id": "3ed441a7029ffeb09faccec56f33d1c3",
+        "bytes": 267,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/menu.svg": {
+        "store": "blob",
+        "id": "140e22eecfb33452bfc19b0049b938ec",
+        "bytes": 220,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/out.svg": {
+        "store": "blob",
+        "id": "ec6fad412baa27e3319583565ea023ae",
+        "bytes": 254,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/panel.svg": {
+        "store": "blob",
+        "id": "ab1f9e9181e3dfb004e6af958fe27b91",
+        "bytes": 253,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/play.svg": {
+        "store": "blob",
+        "id": "6ea57a267a0e337ab60197ef57436e9b",
+        "bytes": 212,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/plug.svg": {
+        "store": "blob",
+        "id": "07de5ba028e18541325fc39ed31329ff",
+        "bytes": 242,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/plus-sq.svg": {
+        "store": "blob",
+        "id": "cc48dfe44cee0a1c562e507646500885",
+        "bytes": 260,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/plus.svg": {
+        "store": "blob",
+        "id": "7928b514b315e761fc73d71b9cf68e96",
+        "bytes": 213,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/proj.svg": {
+        "store": "blob",
+        "id": "7171cf9974d9e2c1c1c2f18c7a4f14c7",
+        "bytes": 260,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/refresh.svg": {
+        "store": "blob",
+        "id": "656021ed9a6c5fc09a170e263325f674",
+        "bytes": 230,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/search.svg": {
+        "store": "blob",
+        "id": "9936260aa66e22286d75d66626252fc5",
+        "bytes": 239,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/shield.svg": {
+        "store": "blob",
+        "id": "68b7b32828bf718d0fe03279528c89e1",
+        "bytes": 258,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/spark.svg": {
+        "store": "blob",
+        "id": "6dc379ce92f2bac1df52a2c0a4306759",
+        "bytes": 231,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/star.svg": {
+        "store": "blob",
+        "id": "5c0061c461b43065cc065cd4ca0be9f4",
+        "bytes": 267,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/stop.svg": {
+        "store": "blob",
+        "id": "c2274c0c1d1ae00cae09828b57a39510",
+        "bytes": 234,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/store.svg": {
+        "store": "blob",
+        "id": "ac7bcfd05d3e1d6c2373b80d2ee98636",
+        "bytes": 312,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/sun.svg": {
+        "store": "blob",
+        "id": "c6dcd10952c8663fd403804acfdc1e9c",
+        "bytes": 312,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/trash.svg": {
+        "store": "blob",
+        "id": "addb1830da4cb65f68ccb211e57f3e0b",
+        "bytes": 270,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/up.svg": {
+        "store": "blob",
+        "id": "cb069a8aae949f3ceb89e8ef760e60ca",
+        "bytes": 218,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/upload.svg": {
+        "store": "blob",
+        "id": "eb59e67c53d1ceb983ae7ae97cd426c3",
+        "bytes": 225,
+        "type": "image/svg+xml"
+      },
+      "assets/Icons/x.svg": {
+        "store": "blob",
+        "id": "397da35818d53d9fe6183d04037977ec",
+        "bytes": 217,
+        "type": "image/svg+xml"
+      }
+    },
+    "blobBytesUsed": 11485
+  }
+}

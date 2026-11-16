@@ -83,4 +83,7 @@ if ! smoke; then
 fi
 echo "deployed $ID"
 
-ls -1dt "$ROOT"/releases/*/ | tail -n +6 | xargs -r rm -rf
+# Keep 5 releases. Pruning never fails a deploy that already passed its smoke test (some old v1 releases have
+# root-owned folders this user can't delete).
+ls -1dt "$ROOT"/releases/*/ | tail -n +6 | xargs -r rm -rf 2>/dev/null ||
+  echo "note: some old releases could not be pruned (permissions); the deploy itself succeeded"

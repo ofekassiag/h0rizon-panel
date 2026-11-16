@@ -1,0 +1,10 @@
+{
+  "source": "design system zip uploaded by the owner on 2026-11-15 (2-design-system-viewer (2).zip, project/ folder; icons from _blob/ named by design-system.json)",
+  "zip_sha256": "e162697d8a0da9c5c7cf534ab2b28e1a889f088de4e1fe51ed95d1d4ac0e76e1",
+  "lastChange": "AdminModeration becomes a queue page plus a review dialog; SetupProgress gets an overall ring, live output and a failed state; SoftwarePicker's type filter is a proper segmented control; ring charts show their colour again.",
+  "sha256": {
+    "tokens.json": "d99f770e243e947e443cb4d7bb1d1032ca0cae76b5ac6f8815bb56897442418a",
+    "components/bundle.css": "ebbbc6477b9beeff2443b8b9bcfd899d422d69ffd858fa1a1fea846a8a903b4d",
+    "components/bundle.js": "eb2a3d549eba9f62e3bab9d834b4935697952c01646b302a5273015da4a4575d"
+  }
+}
