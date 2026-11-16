@@ -4,46 +4,52 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Deployed** release 20261116-233618: everything marked "Not deployed yet" below goes live (Create server, admin
+  Ctrl K and alerts, progress tray and Change owner, Nodes, Roles, Announcements, Locations, Self-serve and Player
+  history, marketplace Featured / Flags / Sources, Nests & eggs, Backups, Extensions, Sign-in providers, the
+  Settings sections and the phone-padding fix from the last release). Tests core 245, ds 6, web 102; full visual
+  suite 174 checks axe clean; entry script 135 KB gzip (budget 150). Smoke test: 19 pages including every new
+  `/manage` page 200; old.ofekassiag.com 200; `live.mjs` axe clean.
 - **Admin Sign-in providers**: on/off and sign-in page switches per provider; secret never shown (test). Visual check
-  `adminoauth` axe clean. Not deployed yet.
+  `adminoauth` axe clean.
 - **Admin Settings follow the preview's list**: new Servers and Rate limits sections; per-account caps moved into
   Accounts & sign-up ("Limits" is gone). The admin sidebar scrolls instead of squeezing rows when a long section is
   open. Test (a rate limit is sent whole); visual checks `adminsettings-servers`, `adminsettings-rates` axe clean.
-  Not deployed yet.
+ 
 - **Admin Extensions (read-only)** and the sidebar's "H0rizon 0.9.4" version label. Test; visual check `adminexts`
-  axe clean. Not deployed yet.
+  axe clean.
 - **Admin Backups (read-only)**: `/manage/backups` with per-target 30-day results and stored size; credentials never
-  rendered (test). Visual check `adminbackups` axe clean. Not deployed yet.
+  rendered (test). Visual check `adminbackups` axe clean.
 - **Admin Nests & eggs (read-only)**: `/manage/eggs` list and egg pages (startup, images, variables, servers). Test;
-  visual checks `admineggs` (desktop, phone), `adminegg` axe clean. Not deployed yet.
+  visual checks `admineggs` (desktop, phone), `adminegg` axe clean.
 - **Marketplace Featured, Flags and Sources (admin)**: the sidebar's Marketplace now opens Queue, Featured, Flags and
   Sources. Tests (flag added beside the existing ones, CurseForge key removed without being shown); visual checks
-  `adminfeatured`, `adminflags` (desktop, phone), `adminsources` axe clean. Not deployed yet.
+  `adminfeatured`, `adminflags` (desktop, phone), `adminsources` axe clean.
 - **Admin Self-serve and Player history**: `/manage/selfserve` (config with the extension's validation, quotas) and
   Settings › Player history. Tests (validation blocks save, quota change, recorder switch, config checks); visual
-  checks `adminselfserve` (desktop, phone), `adminplayers` axe clean. Not deployed yet.
+  checks `adminselfserve` (desktop, phone), `adminplayers` axe clean.
 - **Admin Locations**: `/manage/locations` with create, edit and delete. Test (create body); visual check
-  `adminlocs` axe clean. Not deployed yet.
+  `adminlocs` axe clean.
 - **Admin Announcements**: `/manage/announcements` list and editor with a live preview (the same Alert people see).
   Tests (publish body, only changed fields on save); visual checks `adminanns`, `adminann` (desktop, phone) axe
-  clean. Not deployed yet.
+  clean.
 - **Admin Roles**: `/manage/roles` list, New role / Duplicate, and the role page with the PermissionMatrix for admin
   and server permissions. Ctrl K lists Roles and Nodes pages. Test (two-step switch and save body); visual checks
-  `adminroles` (desktop, phone), `adminrole` axe clean. Not deployed yet.
+  `adminroles` (desktop, phone), `adminrole` axe clean.
 - **Admin Nodes**: `/manage/nodes` list and node pages (live load, servers, facts, maintenance, allocations with port
   ranges). Sidebar Nodes, the node-health header, Overview › All nodes, alerts and Ctrl K now open them. Admin T2 tab
   panels start 16px under the tabs. Tests (maintenance request, add a range, port parsing); visual checks
-  `adminnodes` (desktop, phone), `adminnode`, `adminnode-alloc` axe clean. Not deployed yet.
+  `adminnodes` (desktop, phone), `adminnode`, `adminnode-alloc` axe clean.
 - **Progress tray and Change owner (AdminDialogs D8, D3)**: bulk server actions show per-server progress in the
   tray; Change owner picks a user. Bulk-bar buttons now have names on phones (they show icons only). Tests (tray
   rows and close, owner change request); visual checks `admintray` (desktop, phone), `adminowner` axe clean. Not
   deployed yet.
 - **Admin search and alerts (AdminSearch)**: Ctrl K in the admin area searches servers, users, nodes, eggs and
   admin pages; the bell opens the alerts popover. Test (bell, mark all read, search by name and by page); visual
-  checks `adminsearch`, `adminbell` (desktop, phone) axe clean. Not deployed yet.
+  checks `adminsearch`, `adminbell` (desktop, phone) axe clean.
 - **Create server (AdminCreateServer)**: Servers › Create server opens the six-step stepper (start from, owner,
   placement, software, limits, review) and shows install progress after Create. Test walks every step and checks
-  the request; visual checks `admincreate` (desktop, phone) axe clean. Not deployed yet.
+  the request; visual checks `admincreate` (desktop, phone) axe clean.
 - **Deployed** release 20261116-221111: admin Settings, marketplace moderation and the phone padding fix go live.
   Tests core 245, ds 6, web 80; full visual suite 140 checks axe clean; smoke test /, /me, /manage,
   /manage/settings/email, /manage/market, /manage/servers, /status, /terms, /privacy 200; old.ofekassiag.com 200;
