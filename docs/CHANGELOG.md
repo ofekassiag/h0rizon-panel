@@ -4,6 +4,8 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Design system catalog** (`docs/DESIGN_SYSTEM_CATALOG.md`): all 89 components by group, what each is for, key
+  classes, and the `@h0/ds` component or file that already implements it; CLAUDE.md routes to it.
 - **Wide screens**: page content stops at 1440px and is centred (side padding on the shell's content area), so
   4K and ultrawide windows no longer stretch cards and charts. Visual checks `wide-home`, `wide-server`,
   `wide-admin` at 2560×1440, axe clean.

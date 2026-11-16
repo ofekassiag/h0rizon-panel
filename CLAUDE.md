@@ -50,6 +50,7 @@ When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_
 | Calagopus intended usage | docs MCP server (`query_pages`/`get_pages`) or https://calagopus.com/docs |
 | **What we are building and in what order** | [REBUILD_PLAN.md](REBUILD_PLAN.md) |
 | **UI: every component, screen, token and rule** | the design system in [`design-system/`](design-system/) (the owner's zip, byte-exact: start at `design-system/README.md`, then `components/<Comp>/README.md` and `preview.html`; `tools/visual/ref.mjs` screenshots a preview). Build every screen to its preview's markup, including what its script draws (D-027). It wins over anything else about the UI (D-022, D-026). Never edit it. **Anything a screen leaves out goes in [docs/DESIGN_GAPS.md](docs/DESIGN_GAPS.md)** with the reason |
+| **Which design-system components exist and where each is already used in our code** (check before building any UI) | [docs/DESIGN_SYSTEM_CATALOG.md](docs/DESIGN_SYSTEM_CATALOG.md) |
 | How the whole system fits together (Caddy, Calagopus, Wings, extension, instances, backups) | [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) |
 | What the new app does, page by page | [docs/FEATURES.md](docs/FEATURES.md) |
 | Admin customisation (branding, announcements, email templates, OAuth, limits; what the app must honour) | [docs/ADMIN_CUSTOMISATION.md](docs/ADMIN_CUSTOMISATION.md) |
