@@ -17,11 +17,12 @@ import {
 import { Button, CheckField, Field, Head, Icon, Input, rng, Segmented, Spark } from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { type FormEvent, Fragment, useEffect, useState } from 'react';
+import { type FormEvent, useEffect, useState } from 'react';
 import { BrandMark, useBranding } from '@/api/branding';
 import { qk, usePublicSettings } from '@/api/queries';
 import { CLASSIC } from '@/app/handoff';
 import { type Factor, firstFactor, safeNext, validateRegister } from './next';
+import { OtpBoxes } from './Otp';
 import { markSignIn, rememberChoice } from './remember';
 import { useCaptchaField } from './Turnstile';
 
@@ -673,38 +674,6 @@ function TwoFactorStep({
         ) : null}
       </div>
     </form>
-  );
-}
-
-/** Six boxes (design system TwoFactorStep `.otp`) over one real input, so paste, autofill and screen readers work. */
-function OtpBoxes({ value, bad, onChange }: { value: string; bad: boolean; onChange: (v: string) => void }) {
-  const [focused, setFocused] = useState(true);
-  const cells = Array.from({ length: 6 }, (_, i) => value[i] ?? '');
-  const caret = Math.min(value.length, 5);
-  return (
-    <div className={`otp h0-otp${bad ? ' bad' : ''}`}>
-      {cells.map((c, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: fixed six positions
-        <Fragment key={i}>
-          {i === 3 ? <i aria-hidden="true" /> : null}
-          <span aria-hidden="true" className={focused && i === caret && !bad ? 'on' : undefined}>
-            {c}
-          </span>
-        </Fragment>
-      ))}
-      <input
-        aria-label="6-digit code"
-        aria-invalid={bad || undefined}
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        autoFocus
-        maxLength={6}
-        value={value}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </div>
   );
 }
 

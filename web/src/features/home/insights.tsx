@@ -9,9 +9,9 @@ import { can } from '@h0/core/permissions';
 import { nextCronRun } from '@h0/core/schedules/next';
 import { EmptyState, Heat, Skeleton, TimeSeries, type UptimeState, UptimeStrip, useSlider } from '@h0/ds';
 import { useQueries } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { type MinecraftStatus, mcStatusQuery } from '@/api/h0rizon';
-import { classicServerUrl } from '@/app/handoff';
 import { axisLabels, type HistPoint, runningShare, weekHeat } from '@/features/server/history';
 import { historyQuery, playersQuery } from '@/features/server/queries';
 
@@ -408,7 +408,11 @@ export function ComingUp({ list }: { list: ApiServer[] }) {
     <>
       <div className="side-h">
         <h3>Coming up</h3>
-        <a href={classicServerUrl(items[0]?.servers[0]?.uuid_short ?? '', 'schedules')}>Schedules</a>
+        {items[0]?.servers[0] ? (
+          <Link to="/servers/$id/schedules" params={{ id: items[0].servers[0].uuid_short }}>
+            Schedules
+          </Link>
+        ) : null}
       </div>
       <div className="kvl">
         {items.map((x) => (

@@ -22,7 +22,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandMark } from '@/api/branding';
 import { mcStatusQuery } from '@/api/h0rizon';
 import { useAccount, useServers } from '@/api/queries';
-import { CLASSIC, CLASSIC_NEW_SERVER, classicServerUrl, classicUrl } from '@/app/handoff';
+import { CLASSIC, CLASSIC_NEW_SERVER, classicUrl } from '@/app/handoff';
 import { TwoFactorGate, VerifyEmailGate } from '@/features/auth/AccountGates';
 import { clearRemember, sessionShouldEnd } from '@/features/auth/remember';
 import { useLogout } from '@/features/auth/session';
@@ -41,7 +41,7 @@ export interface NavLink {
 /** Pages of the current place (the NavBar). Home for now; servers get theirs in M2. */
 const HOME_LINKS: NavLink[] = [
   { to: '/', label: 'Overview', icon: 'gauge' },
-  { to: classicUrl('account-activity'), label: 'Activity', icon: 'clock', external: true },
+  { to: '/activity', label: 'Activity', icon: 'clock' },
 ];
 
 /**
@@ -68,7 +68,7 @@ function serverLinks(
     ],
     more: [
       { to: `/servers/${id}/worlds`, label: 'Worlds', icon: 'globe' },
-      { to: classicServerUrl(id, 'activity'), label: 'Activity', icon: 'clock', external: true },
+      { to: `/servers/${id}/activity`, label: 'Activity', icon: 'clock' },
     ],
   };
 }
@@ -177,7 +177,7 @@ function TitleStrip({ onSearch, onHelp }: { onSearch: () => void; onHelp: () => 
             {
               label: 'Account settings',
               icon: 'gear',
-              onSelect: () => location.assign(classicUrl('account')),
+              onSelect: () => void router.navigate({ to: '/me' }),
             },
           ]}
         />
@@ -318,9 +318,14 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
         </Link>
       ))}
       {b('Activity', (c) => (
-        <a className={c} href={classicUrl('account-activity')} aria-label="Activity">
+        <Link
+          className={c}
+          to="/activity"
+          aria-label="Activity"
+          aria-current={loc.pathname === '/activity' ? 'page' : undefined}
+        >
           <Icon name="clock" size={20} />
-        </a>
+        </Link>
       ))}
       {admin
         ? b('Admin', (c) => (
@@ -370,6 +375,7 @@ function AccountButton({
   const logout = useLogout();
   const { setChoice } = useTheme();
   const t = useT();
+  const router = useRouter();
   return (
     <Menu
       side={placement === 'rail' ? 'right' : 'top'}
@@ -384,7 +390,7 @@ function AccountButton({
         </div>
       }
       items={[
-        { label: 'Account settings', icon: 'gear', onSelect: () => location.assign(classicUrl('account')) },
+        { label: 'Account settings', icon: 'gear', onSelect: () => void router.navigate({ to: '/me' }) },
         { kind: 'label', label: 'Appearance' },
         { label: 'Dark', icon: 'sun', onSelect: () => setChoice('dark') },
         { label: 'Light', icon: 'sun', onSelect: () => setChoice('light') },
@@ -432,12 +438,12 @@ function PhoneNav({ name, admin }: { name: string; admin: boolean }) {
         </span>
         Home
       </Link>
-      <a href={classicUrl('account-activity')}>
+      <Link to="/activity" aria-current={loc.pathname === '/activity' ? 'page' : undefined}>
         <span className="pi2">
           <Icon name="clock" size={20} />
         </span>
         Activity
-      </a>
+      </Link>
       <AccountButton name={name} admin={admin} placement="phone" />
     </nav>
   );

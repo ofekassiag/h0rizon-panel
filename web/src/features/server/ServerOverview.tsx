@@ -679,7 +679,9 @@ function InstanceCard({ s, software, sub }: { s: ApiServer; software: string; su
     <>
       <div className="side-h">
         <h3>Instance</h3>
-        <a href={classicServerUrl(s.uuid_short, 'startup')}>Startup</a>
+        <Link to="/servers/$id/settings" params={{ id: s.uuid_short }} hash="set-startup">
+          Startup
+        </Link>
       </div>
       <dl className="kvl" style={{ margin: 0 }}>
         <div>
@@ -982,7 +984,9 @@ function EventsCard({
     <>
       <div className="side-h">
         <h3>Recent events</h3>
-        <a href={classicServerUrl(s.uuid_short, 'activity')}>Activity</a>
+        <Link to="/servers/$id/activity" params={{ id: s.uuid_short }}>
+          Activity
+        </Link>
       </div>
       {events.length ? (
         <div className="kvl">

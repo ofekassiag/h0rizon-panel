@@ -50,10 +50,9 @@ import {
   toast,
 } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type DragEvent, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useAccount } from '@/api/queries';
-import { classicServerUrl } from '@/app/handoff';
 import { readText, useGameRoot, useServer, writeText } from '@/features/server/queries';
 import { LockBanner, useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
@@ -1437,7 +1436,9 @@ function Side({ s, go, home }: { s: ApiServer; go: (p: string) => void; home: st
         <>
           <div className="side-h">
             <h3>Recent changes</h3>
-            <a href={classicServerUrl(id, 'activity')}>Activity</a>
+            <Link to="/servers/$id/activity" params={{ id }}>
+              Activity
+            </Link>
           </div>
           {events.data?.length ? (
             <div className="kvl">

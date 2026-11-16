@@ -31,6 +31,12 @@ const ItemPage = lazyRouteComponent(() => import('@/features/market/ItemPage'), 
 const SchedulesPage = lazyRouteComponent(() => import('@/features/schedules/SchedulesPage'), 'SchedulesPage');
 const ContentPage = lazyRouteComponent(() => import('@/features/content/ContentPage'), 'ContentPage');
 const InstancesPage = lazyRouteComponent(() => import('@/features/instances/InstancesPage'), 'InstancesPage');
+const ActivityPage = lazyRouteComponent(() => import('@/features/activity/ActivityPage'), 'ActivityPage');
+const AccountPage = lazyRouteComponent(() => import('@/features/account/AccountPage'), 'AccountPage');
+const AccountActivity = lazyRouteComponent(
+  () => import('@/features/activity/AccountActivity'),
+  'AccountActivity',
+);
 const SettingsPage = lazyRouteComponent(() => import('@/features/settings/SettingsPage'), 'SettingsPage');
 const ServerHandoff = lazyRouteComponent(() => import('@/pages/ServerHandoff'), 'ServerHandoff');
 const StatusPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'StatusPage');
@@ -88,6 +94,8 @@ const marketItem = createRoute({
   path: '/market/$provider/$id',
   component: ItemPage,
 });
+const me = createRoute({ getParentRoute: () => app, path: '/me', component: AccountPage });
+const activity = createRoute({ getParentRoute: () => app, path: '/activity', component: AccountActivity });
 const server = createRoute({ getParentRoute: () => app, path: '/servers/$id', component: ServerLayout });
 const serverIndex = createRoute({ getParentRoute: () => server, path: '/', component: ServerOverview });
 const serverFiles = createRoute({
@@ -120,6 +128,11 @@ const serverSettings = createRoute({
   path: '/settings',
   component: SettingsPage,
 });
+const serverActivity = createRoute({
+  getParentRoute: () => server,
+  path: '/activity',
+  component: ActivityPage,
+});
 const serverAny = createRoute({
   getParentRoute: () => server,
   path: '$section/$',
@@ -138,6 +151,8 @@ export const routeTree = root.addChildren([
   privacy,
   app.addChildren([
     home,
+    me,
+    activity,
     market,
     marketItem,
     server.addChildren([
@@ -149,6 +164,7 @@ export const routeTree = root.addChildren([
       serverSchedules,
       serverInstances,
       serverSettings,
+      serverActivity,
       serverAny,
     ]),
   ]),

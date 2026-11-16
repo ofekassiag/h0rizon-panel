@@ -119,6 +119,23 @@ The full target list, mapped to the design system, is the parity inventory in
   Opening hours, Lag clean-up, Blank). Editor: name and colour, When (hourly, daily, weekly days, cron), Then in
   order (add, insert, edit, move, remove; command, power, backup, wait), Only if the server is running, Next runs,
   Run now, Delete, Ctrl S. Saves with core schedule and step routes (only changed steps are patched).
+- **Activity (M5, 2026-11-16)** (`web/src/features/activity/`): one activity table (design system Table: search,
+  Type facet, Person facet, Export CSV of the page, rows per page, first/previous/next/last) shared by the server
+  page `/servers/:id/activity` (NavBar More › Activity; the Overview's Recent events and Files' Recent changes link
+  here) and the account page `/activity` (Home NavBar Activity, rail, phone nav, palette). Rows: a state dot, a
+  readable label with the raw event key, who (user, Schedule or System; Web, API, "as" an impersonator), the detail
+  from the event data, IP (account) and relative time. Search, page and person are sent to Calagopus (`search`,
+  `page`, `per_page`, `user`); the Type facet narrows the loaded page.
+- **Account (M5, 2026-11-16)** (`web/src/features/account/`, `/me`, account menu › Account settings, File menu,
+  palette): composed like Settings (section index that follows the scroll). Profile (picture upload/remove,
+  username, first and last name; Save appears when changed), Email & password (verified chip, resend verification,
+  change email with password, change password with confirmation), Two-step sign-in (authenticator app with a QR
+  code, the secret and recovery codes to copy or download; turn off with a code; email codes on/off), Passkeys
+  (add with the browser's passkey prompt, rename, remove with password), Sessions (device from the user agent, IP,
+  this device, sign out one or all others), Connected accounts (connect via the provider, disconnect), SSH keys
+  (paste or import from GitHub, GitLab or Launchpad; rename, copy fingerprint, remove), API keys (create read-only
+  or "everything I can do", allowed IPs; the key is shown once; on/off, new secret, delete). The required two-step
+  gate now sets up an app, passkey or email codes in place instead of sending you to the classic panel.
 - **Marketplace (M4, 2026-11-16)** (`web/src/features/market/`, `/market`, `/market/:provider/:id`, side rail
   Marketplace): MarketplaceHome with search (`/` focuses it), Install into (servers and their instances, from the
   engine's targets, remembered per browser), category pills, a featured hero (rotates every 7 s, pauses on hover and
@@ -169,8 +186,9 @@ The full target list, mapped to the design system, is the parity inventory in
   never on multi-instance servers, rule 7), Move and Delete open the classic admin for admins. Export settings
   downloads a JSON summary (no secret variables). Startup, Databases, Network and Users left the More menu.
 - **NavBar More** shows the page it holds when you are on it (`.more.cur`) and opens app pages without a reload.
-- **Hand-off**: server pages not built yet (Schedules, Settings and the More items: Backups, Startup,
-  Databases, Network, Users, Activity) open on the classic panel.
+- **Hand-off** (2026-11-16): every server and account page is built. What still opens the classic panel: the
+  permission matrix (Settings › Users › Edit permissions), the admin area (New server, Admin), and the account
+  menu's "Open in classic panel".
 - Checks (2026-11-16): core 201, ds 6, web 37 tests (MSW-pinned API calls); `tools/visual/app.mjs` (sign-in, two-step, Home, palette,
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].

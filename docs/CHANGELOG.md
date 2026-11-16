@@ -4,6 +4,15 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Activity and account pages (M5)**: server Activity `/servers/:id/activity` and account Activity `/activity` on
+  one shared table (search, Type and Person facets, CSV export, paging); `@h0/core/activity` gained `eventGroup`,
+  `eventTone`, `eventActor` with tests. Account page `/me` (profile, avatar, email, password, authenticator app with
+  QR and recovery codes, email codes, passkeys, sessions, connected accounts, SSH keys, API keys) on core account
+  routes; the required two-step gate sets it up in place. The account menu, File menu, palette, rail, phone nav,
+  Home, Overview and Files links now open these pages instead of old.ofekassiag.com. New dependency
+  `qrcode-generator` 2.0.4 (MIT) for the QR code. Tests: activity (list, facets, search), account (profile save,
+  password match, read-only API key shown once, sessions, account activity, gate set-up keeps the recovery codes).
+  Visual checks `activity`, `account`, `acctactivity` (dark/light × desktop/phone) and `accttotp` axe clean.
 - **Deployed** release 20261116-163433: Instances, Content, Marketplace and Schedules go live. Smoke test: /, /market,
   a server's schedules, instances and content, /status, /terms, /privacy 200; old.ofekassiag.com 200; `live.mjs` login
   axe clean (desktop, phone).

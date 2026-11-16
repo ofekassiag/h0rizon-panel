@@ -79,6 +79,8 @@ export function eventLabel(event: string): string {
   const parts = rest.split('.');
   const [noun = '', ...tail] = parts;
   if (noun === 'power' && tail[0]) return `Power: ${tail[0]}`;
+  if (noun === 'auth' && tail[0] === 'login') return 'Signed in';
+  if (noun === 'auth' && tail[0] === 'logout') return 'Signed out';
   const n = NOUN[noun] ?? human(noun).replace(/^./, (c) => c.toUpperCase());
   if (!tail.length) return n;
   const last = tail[tail.length - 1] ?? '';
@@ -124,3 +126,71 @@ export function csvCell(v: unknown): string {
 }
 
 export const toCsv = (rows: unknown[][]) => `${rows.map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`;
+
+export type EventGroup =
+  | 'Power'
+  | 'Console'
+  | 'Files'
+  | 'Backups'
+  | 'Schedules'
+  | 'Settings'
+  | 'Access'
+  | 'Other';
+
+const GROUP: Record<string, EventGroup> = {
+  power: 'Power',
+  console: 'Console',
+  file: 'Files',
+  sftp: 'Files',
+  backup: 'Backups',
+  'backup-group': 'Backups',
+  'database-backup': 'Backups',
+  schedule: 'Schedules',
+  startup: 'Settings',
+  settings: 'Settings',
+  variables: 'Settings',
+  allocation: 'Settings',
+  firewall: 'Settings',
+  tunnel: 'Settings',
+  mount: 'Settings',
+  mounts: 'Settings',
+  subuser: 'Access',
+  'api-key': 'Access',
+  'ssh-key': 'Access',
+  'security-key': 'Access',
+  'two-factor': 'Access',
+  'oauth-link': 'Access',
+  'oauth-links': 'Access',
+  email: 'Access',
+  password: 'Access',
+  session: 'Access',
+  auth: 'Access',
+};
+
+/** The filter group of an event (`server:file.write` → Files). */
+export function eventGroup(event: string): EventGroup {
+  const [, rest = event] = event.split(':', 2);
+  return GROUP[rest.split('.')[0] ?? ''] ?? 'Other';
+}
+
+/** Dot tone of an event: failures and kills are errors, stops amber, the rest neutral. */
+export function eventTone(event: string): 'error' | 'stopping' | 'running' | 'idle' {
+  if (/fail|kill/.test(event)) return 'error';
+  if (/power\.stop|delete|trash/.test(event)) return 'stopping';
+  if (/power\.(start|restart)|create|restore/.test(event)) return 'running';
+  return 'idle';
+}
+
+/** Who did it: the user, "Schedule" or "System", plus "via API" and the impersonator. */
+export function eventActor(a: {
+  user?: { username: string } | null;
+  impersonator?: { username: string } | null;
+  is_api: boolean;
+  is_schedule?: boolean;
+}): { name: string; via: string } {
+  const name = a.user?.username ?? (a.is_schedule ? 'Schedule' : 'System');
+  const via = [a.is_api ? 'API' : a.user ? 'Web' : '', a.impersonator ? `as ${a.impersonator.username}` : '']
+    .filter(Boolean)
+    .join(' · ');
+  return { name, via };
+}

@@ -6,7 +6,7 @@ import { Icon, type IconName } from '@h0/ds';
 import { useNavigate } from '@tanstack/react-router';
 import { Dialog as D } from 'radix-ui';
 import { useEffect, useMemo, useState } from 'react';
-import { CLASSIC, classicUrl } from '@/app/handoff';
+import { CLASSIC } from '@/app/handoff';
 
 interface Item {
   id: string;
@@ -98,14 +98,20 @@ export function CommandPalette({
         group: 'Pages',
         label: 'Account settings',
         icon: 'gear',
-        run: go(classicUrl('account')),
+        run: () => {
+          close();
+          void nav({ to: '/me' });
+        },
       },
       {
         id: 'activity',
         group: 'Pages',
         label: 'Account activity',
         icon: 'clock',
-        run: go(classicUrl('account-activity')),
+        run: () => {
+          close();
+          void nav({ to: '/activity' });
+        },
       },
       { id: 'classic', group: 'Pages', label: 'Classic panel', icon: 'out', run: go(CLASSIC) },
     ];

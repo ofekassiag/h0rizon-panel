@@ -183,11 +183,15 @@ const serverRoutes = [
     : /stats\/853c80ef/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: '{"stats":{"minecraft:custom":{"minecraft:play_time":3600}}}' }
     : /server\.properties$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: 'motd=\\u00A7aSurvival SMP \\u00A77\\u2014 \\u00A7eseason 4 is live\nmax-players=20\ndifficulty=normal\nview-distance=10\npvp=true\nonline-mode=true\nwhite-list=true\nlevel-name=world\n' }
     : [{ name: 'Steve', uuid: '069a79f4-44e9-4726-a5be-fca90e38aaf5', level: 4 }]],
-  [/^\/api\/client\/servers\/10000000\/activity$/, { activities: { total: 3, per_page: 3, page: 1, data: [
-    { event: 'server:power.start', user: { username: 'steve' }, created: new Date(Date.now() - 7_200_000).toISOString(), properties: {} },
-    { event: 'server:file.write', user: { username: 'steve' }, created: new Date(Date.now() - 9_000_000).toISOString(), data: { file: '/plugins/Essentials/config.yml' } },
-    { event: 'server:file.trash', user: { username: 'alex' }, created: new Date(Date.now() - 90_000_000).toISOString(), data: { directory: '/world', files: ['old-spawn'] } },
-    { event: 'server:backup.complete', user: null, created: new Date(Date.now() - 30_000_000).toISOString(), properties: {} }] } }],
+  [/^\/api\/client\/servers\/10000000\/activity$/, { activities: { total: 42, per_page: 25, page: 1, data: [
+    { event: 'server:power.start', user: { uuid: 'u1', username: 'steve' }, is_api: false, is_schedule: false, ip: '203.0.113.7', created: new Date(Date.now() - 7_200_000).toISOString(), data: { action: 'start' } },
+    { event: 'server:file.write', user: { uuid: 'u1', username: 'steve' }, is_api: false, is_schedule: false, ip: '203.0.113.7', created: new Date(Date.now() - 9_000_000).toISOString(), data: { file: '/plugins/Essentials/config.yml' } },
+    { event: 'server:console.command', user: { uuid: 'u2', username: 'Mia' }, is_api: false, is_schedule: false, ip: '198.51.100.4', created: new Date(Date.now() - 12_000_000).toISOString(), data: { command: 'whitelist add Jonas' } },
+    { event: 'server:backup.create', user: null, is_api: false, is_schedule: true, created: new Date(Date.now() - 30_000_000).toISOString(), data: { name: 'Automatic backup' } },
+    { event: 'server:schedule.trigger', user: { uuid: 'u1', username: 'steve' }, is_api: true, is_schedule: false, ip: '203.0.113.7', created: new Date(Date.now() - 50_000_000).toISOString(), data: { name: 'Restart with warning' } },
+    { event: 'server:file.trash', user: { uuid: 'u3', username: 'alex' }, is_api: false, is_schedule: false, ip: '192.0.2.9', created: new Date(Date.now() - 90_000_000).toISOString(), data: { directory: '/world', files: ['old-spawn'] } },
+    { event: 'server:power.kill', user: null, is_api: false, is_schedule: false, created: new Date(Date.now() - 120_000_000).toISOString(), data: {} },
+    { event: 'server:settings.rename', user: { uuid: 'u1', username: 'steve' }, is_api: false, is_schedule: false, ip: '203.0.113.7', created: new Date(Date.now() - 200_000_000).toISOString(), data: { name: 'Survival' } }] } }],
 ];
 // Server 2 stopped on the EULA (with a Starting → Stopped marker); server 3 is installing (setup / lock checks).
 const EULA_LOG = [`[${at(2)} INFO]: Starting minecraft server version 1.21.4`, `[${at(2)} INFO]: Loading properties`,
@@ -474,6 +478,43 @@ await check('schedEditor', serverRoutes, '/servers/10000000/schedules', 'dark', 
   await p.getByRole('button', { name: 'Edit Automatic backups' }).waitFor();
   await p.getByRole('button', { name: 'Edit Automatic backups' }).click();
   await p.getByRole('dialog', { name: 'Edit Automatic backups' }).waitFor();
+});
+for (const theme of ['dark', 'light'])
+  for (const size of SIZES)
+    await check('activity', serverRoutes, '/servers/10000000/activity', theme, size, (p) => p.getByText('Power: start').first().waitFor());
+// Account (/me) and account activity (/activity)
+const acctRoutes = [
+  [/^\/api\/client\/account$/, { user: { ...user, totp_enabled: true, totp_last_used: new Date(Date.now() - 86_400_000).toISOString(), email_two_factor_enabled: false, two_factor_methods: ['totp', 'security_key'], has_password: true, avatar: null, name_last: 'Miller', created: '2025-03-02T00:00:00Z', role: { name: 'Administrator' } } }],
+  [/^\/api\/client\/account\/sessions$/, { sessions: { total: 3, per_page: 100, page: 1, data: [
+    { uuid: 's1', ip: '203.0.113.7', user_agent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0 Safari/537.36', is_using: true, last_used: new Date().toISOString(), created: '2026-11-01T00:00:00Z' },
+    { uuid: 's2', ip: '198.51.100.4', user_agent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1', is_using: false, last_used: new Date(Date.now() - 7_200_000).toISOString(), created: '2026-11-01T00:00:00Z' },
+    { uuid: 's3', ip: '192.0.2.9', user_agent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Firefox/131.0', is_using: false, last_used: new Date(Date.now() - 400_000_000).toISOString(), created: '2026-10-01T00:00:00Z' }] } }],
+  [/^\/api\/client\/account\/ssh-keys$/, { ssh_keys: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'k1', name: 'Work laptop', fingerprint: 'SHA256:3fV9q0WcR1x8kTzv2u5LmQpa7bE', created: '2026-09-12T00:00:00Z' }] } }],
+  [/^\/api\/client\/account\/api-keys$/, { api_keys: { total: 2, per_page: 100, page: 1, data: [
+    { uuid: 'a1', name: 'Discord bot', key_start: 'h0_k8Fz', allowed_ips: ['203.0.113.0/24'], enabled: true, user_permissions: [], admin_permissions: [], server_permissions: ['control.read-console', 'files.read'], last_used: new Date(Date.now() - 600_000).toISOString(), created: '2026-08-01T00:00:00Z' },
+    { uuid: 'a2', name: 'Old backup script', key_start: 'h0_Q2mx', allowed_ips: [], enabled: false, user_permissions: [], admin_permissions: [], server_permissions: ['backups.create', 'backups.read'], last_used: null, created: '2026-02-01T00:00:00Z' }] } }],
+  [/^\/api\/client\/account\/security-keys$/, { security_keys: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'p1', name: 'MacBook Touch ID', credential_id: 'x', last_used: new Date(Date.now() - 172_800_000).toISOString(), created: '2026-06-01T00:00:00Z' }] } }],
+  [/^\/api\/client\/account\/oauth-links$/, { oauth_links: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'o1', oauth_provider: { uuid: 'pg', name: 'GitHub', link_viewable: true, user_manageable: true }, identifier: 'steve-builds', last_used: null, created: '2026-05-01T00:00:00Z' }] } }],
+  [/^\/api\/client\/account\/oauth-links\/providers$/, { oauth_providers: [{ uuid: 'pg', name: 'GitHub', link_viewable: true, user_manageable: true }, { uuid: 'pd', name: 'Discord', link_viewable: true, user_manageable: true }] }],
+  [/^\/api\/client\/account\/two-factor$/, { otp_url: 'otpauth://totp/H0rizon:steve?secret=JBSWY3DPEHPK3PXP&issuer=H0rizon', secret: 'JBSWY3DPEHPK3PXP' }],
+  [/^\/api\/client\/account\/activity$/, { activities: { total: 5, per_page: 25, page: 1, data: [
+    { event: 'user:auth.login', data: {}, is_api: false, ip: '203.0.113.7', created: new Date(Date.now() - 1_800_000).toISOString() },
+    { event: 'user:api-key.create', data: { name: 'Discord bot' }, is_api: false, ip: '203.0.113.7', created: new Date(Date.now() - 9_000_000).toISOString() },
+    { event: 'user:ssh-key.create', data: { name: 'Work laptop' }, is_api: false, ip: '203.0.113.7', created: new Date(Date.now() - 90_000_000).toISOString() },
+    { event: 'user:two-factor.enable', data: {}, is_api: false, ip: '198.51.100.4', created: new Date(Date.now() - 190_000_000).toISOString() },
+    { event: 'user:email.update', data: { email: 's@example.com' }, is_api: true, ip: '192.0.2.9', created: new Date(Date.now() - 400_000_000).toISOString() }] } }],
+  ...serverRoutes,
+];
+for (const theme of ['dark', 'light'])
+  for (const size of SIZES) {
+    await check('account', acctRoutes, '/me', theme, size, (p) => p.getByText('Work laptop').first().waitFor());
+    await check('acctactivity', acctRoutes, '/activity', theme, size, (p) => p.getByText('API key created').first().waitFor());
+  }
+await check('accttotp', acctRoutes, '/me', 'dark', SIZES[0], async (p) => {
+  await p.getByText('Work laptop').first().waitFor();
+  await p.getByRole('button', { name: 'Set up' }).first().waitFor().catch(() => {});
+  await p.getByRole('button', { name: 'Create key' }).click();
+  await p.getByRole('dialog', { name: 'Create an API key' }).waitFor();
 });
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)

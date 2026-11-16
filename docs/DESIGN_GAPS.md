@@ -186,6 +186,8 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | Page | How it was built |
 |---|---|
 | Pop-out console (`/popout/:id`) | The Console card filling the window, with the CommandInput preview's `.cbk-h` header (status, "Console · name") and the power group. |
+| Server Activity (`/servers/:id/activity`) and account Activity (`/activity`) | The Table preview (`.dtx` toolbar with SearchPill and dashed facet buttons, `.acard.atb` rows, `.pgft` footer), with an Export CSV outline button in the toolbar. No sortable columns: Calagopus returns newest first only. The Type facet filters the loaded page only (Calagopus has no event-type filter). |
+| Account (`/me`) | The ServerSettings layout (`.fm2-h`, `.sst` + `.tvert` index, `.acard` sections, `.frow` rows, `.sst-us` lists), every change in a RichDialog or ConfirmDialog, the TwoFactorStep `.otp` boxes for the authenticator code. The QR code is drawn on a white plate so it scans in every theme. Missing for now: command snippets and the account `settings` blob (no design for either), choosing individual API-key permissions (read-only or everything you can do; the classic panel has the full matrix). |
 | `/status`, `/terms`, `/privacy` | No design-system preview exists. Built from its tokens, the sign-in brand header and `.kvl` rows; ask the design system for a "Document" and "Status" preview if they should look different. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)

@@ -3,8 +3,8 @@
 import { api, unwrap } from '@h0/core/api/client';
 import { Button, EmptyState, toast } from '@h0/ds';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { lazy, Suspense } from 'react';
 import { qk } from '@/api/queries';
-import { classicUrl } from '@/app/handoff';
 import { useLogout } from './session';
 
 export function VerifyEmailGate({ email }: { email: string }) {
@@ -41,7 +41,10 @@ export function VerifyEmailGate({ email }: { email: string }) {
   );
 }
 
+const GateSetup = lazy(() => import('@/features/account/Security').then((m) => ({ default: m.GateSetup })));
+
 export function TwoFactorGate() {
+  const qc = useQueryClient();
   const logout = useLogout();
   return (
     <main id="main" className="h0-page" tabIndex={-1}>
@@ -51,17 +54,17 @@ export function TwoFactorGate() {
         title="Set up two-step sign-in"
         actions={
           <>
-            <a className="pbtn wh" href={classicUrl('account')}>
-              Set it up
-            </a>
+            <Suspense fallback={null}>
+              <GateSetup onDone={() => void qc.invalidateQueries({ queryKey: qk.account })} />
+            </Suspense>
             <Button variant="ghost" onClick={() => void logout()}>
               Log out
             </Button>
           </>
         }
       >
-        Your role requires an authenticator app or a passkey before you can use the panel. Set it up in your
-        account settings on the classic panel, then come back.
+        Your role requires a second step after your password before you can use the panel. Pick one; you can
+        add more later in your account settings.
       </EmptyState>
     </main>
   );

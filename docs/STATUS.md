@@ -25,7 +25,10 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   plus admin announcements and your branding. Checked with mock data in a real browser. **Live since 2026-11-16**
   (release 20261116-125520).
 - **M4 so far** (2026-11-16): Players, Worlds and the full server Settings page are **live** (release
-  20261116-125520). Instances, Content, the Marketplace and Schedules are **live** (release 20261116-163433). Activity and the account pages are next.
+  20261116-125520). Instances, Content, the Marketplace and Schedules are **live** (release 20261116-163433).
+- **M5 is built** (2026-11-16): Schedules (live), server and account Activity, and the account page `/me`
+  (profile, email, password, two-step, passkeys, sessions, connected accounts, SSH and API keys). No server or
+  account page hands off to the classic panel any more (only the permission matrix and the admin area do).
 
 ## Waiting on you
 | # | What | Why it matters | Where |

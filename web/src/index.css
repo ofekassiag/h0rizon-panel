@@ -1030,3 +1030,127 @@ button.irow {
 .s2-best .bres b {
   white-space: nowrap;
 }
+
+/* Activity log cells: the Table's name stack (.sv) without a tile, and a clipped detail */
+.dtx .atb .r :is(.act-ev, .act-who) {
+  min-width: 0;
+}
+.dtx .atb .r :is(.act-ev, .act-who) b {
+  display: block;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dtx .atb .r :is(.act-ev, .act-who) small {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dtx .atb .r .act-ev small {
+  font-family: var(--font-mono);
+}
+.dtx .atb .r .act-dt {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+}
+
+/* Account (/me): avatar, section actions, a turned-off key row, the TOTP set-up and recovery codes */
+.h0-av {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--w2);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  flex: none;
+  margin-inline-end: auto;
+}
+.h0-av img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.h0-row-act {
+  display: flex;
+  gap: 8px;
+}
+.sst-us > .h0-off b {
+  color: var(--mute);
+  font-weight: 500;
+}
+.h0-ta {
+  height: auto;
+  min-height: 96px;
+  padding: 10px 12px;
+  resize: vertical;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.h0-totp {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.h0-totp-qr {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  text-align: center;
+}
+.h0-totp-qr small {
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 16px;
+  word-break: break-all;
+}
+.h0-qr {
+  width: 168px;
+  height: 168px;
+  border-radius: 12px;
+  background: var(--w2);
+}
+@media (max-width: 620px) {
+  .h0-totp {
+    grid-template-columns: 1fr;
+  }
+}
+.h0-codes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.h0-codes code {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--w1);
+  text-align: center;
+  font-size: 13px;
+}
+.h0-codes > button {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* An outline button that is a link keeps the button's text colour, not the link accent */
+a.pbtn.ol {
+  color: var(--text);
+}
+.sst-us > div > .mute {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
