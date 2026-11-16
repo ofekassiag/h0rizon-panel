@@ -1301,3 +1301,11 @@ button.h0-plainbtn {
 .adm2 .tline + .tpanel {
   margin-top: 16px;
 }
+/* AdminSidebar: a section with sub-pages is wrapped (display: contents), so its rows aren't `.asb-nav > *`; keep the
+   DS's `flex: none` on them too, or a long open section squeezes every row instead of scrolling the nav */
+.h0-contents {
+  display: contents;
+}
+.asb-nav .h0-contents > * {
+  flex: none;
+}

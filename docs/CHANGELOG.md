@@ -4,6 +4,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Admin Settings follow the preview's list**: new Servers and Rate limits sections; per-account caps moved into
+  Accounts & sign-up ("Limits" is gone). The admin sidebar scrolls instead of squeezing rows when a long section is
+  open. Test (a rate limit is sent whole); visual checks `adminsettings-servers`, `adminsettings-rates` axe clean.
+  Not deployed yet.
 - **Admin Extensions (read-only)** and the sidebar's "H0rizon 0.9.4" version label. Test; visual check `adminexts`
   axe clean. Not deployed yet.
 - **Admin Backups (read-only)**: `/manage/backups` with per-target 30-day results and stored size; credentials never

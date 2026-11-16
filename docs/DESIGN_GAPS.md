@@ -228,10 +228,10 @@ Places where the app intentionally differs from a preview because the preview ha
 - AdminServerDetail: tabs are Overview, Build & limits and Startup; Network, Databases, Backups, Instances,
   Content, Preset and More are not built (the classic admin and the panel's own server pages cover them). Players
   in the stat strip is replaced by Network (the admin has no player count without opening each server).
-- AdminSettings: sections are the ones Calagopus has settings for (General, Accounts & sign-up, Passkeys, Email,
-  Captcha, Activity & privacy, Limits). The preview's Digest card (a daily alert email on a cron) is left out:
-  Calagopus has no digest setting and we add no backend for it yet. Servers, Sign-in providers, Rate limits,
-  Storage and Player history sub-pages are not built; "Everything else" opens the classic admin settings. Captcha
+- AdminSettings: sections follow the preview's list where Calagopus has the settings (General, Accounts & sign-up,
+  Passkeys, Servers, Email, Captcha, Activity & privacy, Rate limits, Player history; Captcha is extra). Storage
+  (it holds S3 credentials) and Sign-in providers stay in the classic admin. The preview's Digest card (a daily alert email on a cron) is left out:
+  Calagopus has no digest setting and we add no backend for it yet. Sign-in providers and Storage are not built; "Everything else" opens the classic admin settings. Captcha
   offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
   in the preview, split into Calagopus' `from_name` and `from_address`.
 - Nests & eggs (T1/T2 per D-031) is read-only: importing, editing variables, the install script and config files,

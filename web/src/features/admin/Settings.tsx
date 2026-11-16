@@ -45,7 +45,9 @@ type FieldDef =
       label: string;
       hint?: string;
       options: { value: string; label: string }[];
-    };
+    }
+  /** a `RatelimitConfiguration` {hits, window_seconds}, sent whole */
+  | { kind: 'rate'; path: string; label: string; hint?: string };
 interface Card {
   title: string;
   sub: string;
@@ -141,6 +143,16 @@ export const SETTINGS_SECTIONS: Section[] = [
         ],
       },
       {
+        title: 'Per account',
+        sub: 'How many of each a person may make.',
+        fields: [
+          { kind: 'number', path: 'user.max_api_key_count', label: 'API keys' },
+          { kind: 'number', path: 'user.max_ssh_key_count', label: 'SSH keys' },
+          { kind: 'number', path: 'user.max_security_key_count', label: 'Passkeys' },
+          { kind: 'switch', path: 'user.allow_changing_avatar', label: 'People may change their picture' },
+        ],
+      },
+      {
         title: 'Sessions',
         sub: 'How long people stay signed in.',
         fields: [
@@ -179,6 +191,55 @@ export const SETTINGS_SECTIONS: Section[] = [
             hint: 'The full address, with https://.',
             mono: true,
           },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'servers',
+    label: 'Servers',
+    cards: [
+      {
+        title: 'What owners may do',
+        sub: 'Applies to every server.',
+        fields: [
+          { kind: 'switch', path: 'server.allow_viewing_installation_logs', label: 'Read install logs' },
+          {
+            kind: 'switch',
+            path: 'server.allow_acknowledging_installation_failure',
+            label: 'Dismiss a failed install',
+          },
+          { kind: 'switch', path: 'server.allow_viewing_transfer_progress', label: 'See transfer progress' },
+          {
+            kind: 'switch',
+            path: 'server.allow_overwriting_custom_docker_image',
+            label: 'Replace a custom image',
+            hint: 'When an admin set one for the server.',
+          },
+        ],
+      },
+      {
+        title: 'Caps',
+        sub: 'How many of each a server may have.',
+        fields: [
+          { kind: 'number', path: 'server.max_subuser_count', label: 'Users' },
+          { kind: 'number', path: 'server.max_schedule_step_count', label: 'Steps per schedule' },
+          { kind: 'number', path: 'server.max_firewall_rule_count', label: 'Firewall rules' },
+          { kind: 'number', path: 'server.max_backup_group_count', label: 'Backup groups' },
+        ],
+      },
+      {
+        title: 'Files',
+        sub: 'Limits for the file manager.',
+        fields: [
+          {
+            kind: 'number',
+            path: 'server.max_file_manager_view_size',
+            label: 'Largest file to open',
+            unit: 'MB',
+            scale: 1048576,
+          },
+          { kind: 'number', path: 'server.max_file_manager_search_results', label: 'Search results' },
         ],
       },
     ],
@@ -230,39 +291,34 @@ export const SETTINGS_SECTIONS: Section[] = [
     ],
   },
   {
-    id: 'players',
-    label: 'Player history',
-    cards: [],
-  },
-  {
-    id: 'limits',
-    label: 'Limits',
+    id: 'ratelimits',
+    label: 'Rate limits',
     cards: [
       {
-        title: 'Per account',
-        sub: 'How many of each a person may make.',
+        title: 'Signing in',
+        sub: 'How many tries per person in a window, before they must wait.',
         fields: [
-          { kind: 'number', path: 'user.max_api_key_count', label: 'API keys' },
-          { kind: 'number', path: 'user.max_ssh_key_count', label: 'SSH keys' },
-          { kind: 'number', path: 'user.max_security_key_count', label: 'Passkeys' },
-          { kind: 'switch', path: 'user.allow_changing_avatar', label: 'People may change their picture' },
+          { kind: 'rate', path: 'ratelimits.auth_login', label: 'Sign-in' },
+          { kind: 'rate', path: 'ratelimits.auth_login_checkpoint', label: 'Two-step codes' },
+          { kind: 'rate', path: 'ratelimits.auth_register', label: 'Sign-up' },
+          { kind: 'rate', path: 'ratelimits.auth_password_forgot', label: 'Password reset emails' },
         ],
       },
       {
-        title: 'Per server',
-        sub: 'Caps that apply to every server.',
+        title: 'Using the panel',
+        sub: 'Requests per person.',
         fields: [
-          { kind: 'number', path: 'server.max_subuser_count', label: 'Users' },
-          { kind: 'number', path: 'server.max_schedule_step_count', label: 'Steps per schedule' },
-          { kind: 'number', path: 'server.max_firewall_rule_count', label: 'Firewall rules' },
-          {
-            kind: 'switch',
-            path: 'server.allow_viewing_installation_logs',
-            label: 'Owners can read install logs',
-          },
+          { kind: 'rate', path: 'ratelimits.client', label: 'Everything' },
+          { kind: 'rate', path: 'ratelimits.client_servers_backups_create', label: 'New backups' },
+          { kind: 'rate', path: 'ratelimits.client_servers_files_pull', label: 'Downloads from a link' },
         ],
       },
     ],
+  },
+  {
+    id: 'players',
+    label: 'Player history',
+    cards: [],
   },
 ];
 
@@ -437,6 +493,34 @@ function Control({
   onChange: (v: unknown) => void;
   ro: boolean;
 }) {
+  if (f.kind === 'rate') {
+    const v = (value ?? { hits: 0, window_seconds: 60 }) as { hits: number; window_seconds: number };
+    const num = (t: string) => Number(t.replace(/\D/g, '') || 0);
+    return (
+      <>
+        <div className="ig2" style={{ flex: '0 0 130px' }}>
+          <input
+            aria-label={`${f.label}: tries`}
+            inputMode="numeric"
+            disabled={ro}
+            value={String(v.hits)}
+            onChange={(e) => onChange({ ...v, hits: num(e.target.value) })}
+          />
+          <span>tries</span>
+        </div>
+        <div className="ig2" style={{ flex: '0 0 130px' }}>
+          <input
+            aria-label={`${f.label}: per seconds`}
+            inputMode="numeric"
+            disabled={ro}
+            value={String(v.window_seconds)}
+            onChange={(e) => onChange({ ...v, window_seconds: num(e.target.value) })}
+          />
+          <span>sec</span>
+        </div>
+      </>
+    );
+  }
   if (f.kind === 'switch')
     return <Switch label={f.label} checked={!!value} disabled={ro} onChange={onChange} />;
   if (f.kind === 'choice')

@@ -586,6 +586,8 @@ const adminRoutes = [
   [/^\/api\/admin\/settings$/, { settings: {
     mail_mode: { type: 'smtp', host: 'smtp.postmarkapp.com', port: 587, tls_mode: 'start_tls', username: 'pm-token', password: 'x-secret', from_address: 'no-reply@ofekassiag.com', from_name: 'H0rizon', skip_cert_validation: false },
     captcha_provider: { type: 'none' },
+    ratelimits: { auth_login: { hits: 5, window_seconds: 60 }, auth_login_checkpoint: { hits: 10, window_seconds: 300 }, auth_register: { hits: 3, window_seconds: 3600 }, auth_password_forgot: { hits: 2, window_seconds: 600 }, client: { hits: 600, window_seconds: 60 }, client_servers_backups_create: { hits: 2, window_seconds: 300 }, client_servers_files_pull: { hits: 5, window_seconds: 60 } },
+    server: { allow_viewing_installation_logs: true, allow_acknowledging_installation_failure: true, allow_viewing_transfer_progress: false, allow_overwriting_custom_docker_image: false, max_subuser_count: 10, max_schedule_step_count: 20, max_firewall_rule_count: 50, max_backup_group_count: 5, max_file_manager_view_size: 10485760, max_file_manager_search_results: 200 },
     app: { name: 'H0rizon', url: 'https://panel.ofekassiag.com', language: 'en', registration_enabled: true, email_verification_required: true, password_login_enabled: true, two_factor_requirement: 'admins', email_two_factor_enabled: true, session_duration_seconds: 2592000 },
   } }],
   [/^\/api\/admin\/nests$/, { nests: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'ns', name: 'Minecraft' }] } }],
@@ -613,6 +615,8 @@ await check('adminserver', adminRoutes, `/manage/servers/${aServers[0].uuid}`, '
 await check('adminusers', adminRoutes, '/manage/users', 'dark', SIZES[0], (p) => p.getByText('xx_pvp').first().waitFor());
 for (const size of SIZES)
   await check('adminsettings', adminRoutes, '/manage/settings/email', 'dark', size, (p) => p.getByText('Host and port').first().waitFor());
+await check('adminsettings-servers', adminRoutes, '/manage/settings/servers', 'dark', SIZES[0], (p) => p.getByText('What owners may do').waitFor());
+await check('adminsettings-rates', adminRoutes, '/manage/settings/ratelimits', 'dark', SIZES[0], (p) => p.getByText('Using the panel').waitFor());
 await check('adminsettings-acct', adminRoutes, '/manage/settings/accounts', 'light', SIZES[0], (p) => p.getByText('Two-step sign-in').first().waitFor());
 for (const size of SIZES)
   await check('adminmod', adminRoutes, '/manage/market', 'dark', size, (p) => p.getByText('Cozy Farms Pack').first().waitFor());

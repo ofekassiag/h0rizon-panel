@@ -166,6 +166,7 @@ const ADMIN_SETTINGS = {
     skip_cert_validation: false,
   },
   captcha_provider: { type: 'none' },
+  ratelimits: { auth_login: { hits: 5, window_seconds: 60 } },
 };
 
 function setup() {
@@ -910,5 +911,18 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(await screen.findByText('H0rizon', { selector: 'b' }, T)).toBeInTheDocument();
     expect(screen.getByText('0.9.4')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Rebuild|Restart/ })).not.toBeInTheDocument();
+  });
+
+  it('sends a whole rate limit when one number changes', async () => {
+    const calls = setup();
+    renderApp('/manage/settings/ratelimits');
+    const tries = await screen.findByRole('textbox', { name: 'Sign-in: tries' }, T);
+    await userEvent.clear(tries);
+    await userEvent.type(tries, '10');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true), T);
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+      ratelimits: { auth_login: { hits: 10, window_seconds: 60 } },
+    });
   });
 });

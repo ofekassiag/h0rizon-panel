@@ -296,7 +296,7 @@ export function AdminSidebar() {
       {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between the links and buttons inside */}
       <nav className="asb-nav" aria-label="Admin" onKeyDown={keys}>
         {visible.map((g) => (
-          <div key={g.label ?? 'top'} style={{ display: 'contents' }}>
+          <div key={g.label ?? 'top'} className="h0-contents">
             {g.label ? <div className="asb-lb">{g.label}</div> : null}
             {g.items.map((it) => {
               if (!it.sub) {
@@ -342,7 +342,7 @@ export function AdminSidebar() {
               }
               const expanded = open.has(it.id) || curSection === it.id;
               return (
-                <div key={it.id} style={{ display: 'contents' }}>
+                <div key={it.id} className="h0-contents">
                   <button
                     type="button"
                     className="asb-it"
