@@ -141,6 +141,9 @@ The full target list, mapped to the design system, is the parity inventory in
   (name, email), Nodes, Eggs and Pages (every admin page and Settings section), each row with its type tag; groups
   the admin may not read are left out. The bell opens the alerts popover (unread dots, Mark all read, each row opens
   its page; the same alerts as Overview › Needs attention).
+  Backups (`/manage/backups`, read-only): backup targets with storage kind, last 30 days (successful of all, a dot
+  for failures), data stored, paused; storage credentials are never shown. Adding and editing stay in the classic
+  admin.
   Nests & eggs (`/manage/eggs`, read-only): eggs grouped by nest with author, images and servers using them, search;
   an egg page with startup commands, images, facts, Variables (default, rules, what owners may do; secrets masked)
   and the Servers using it. Import and editing stay in the classic admin (linked).

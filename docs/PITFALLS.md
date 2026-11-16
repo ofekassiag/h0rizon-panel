@@ -131,3 +131,5 @@ segment (`/servers/$id/$section/$`).
 - **A layered `!important` beats an unlayered one.** The DS stylesheet is in `@layer components`, so an
   `!important` in `web/src/index.css` cannot override a DS `!important` (the cascade flips for important
   declarations). Put such overrides in `packages/ds/src/styles/glue.css`, inside the layer, with more specificity.
+- `GET /api/admin/backup-configurations` includes each target's `backup_configs` (S3 keys and the like). Treat it
+  like the settings secrets: never render or log it; the Backups page shows only `backup_disk`.

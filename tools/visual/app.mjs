@@ -742,6 +742,16 @@ const eggRoutes = [
 for (const size of SIZES)
   await check('admineggs', eggRoutes, '/manage/eggs', 'dark', size, (p) => p.getByText('Fabric').first().waitFor());
 await check('adminegg', eggRoutes, '/manage/eggs/ns/e2', 'dark', SIZES[0], (p) => p.getByText('Startup commands').waitFor());
+const bkStats = (t, s, f, b) => ({ all_time: { total: t * 6, successful: s * 6, successful_bytes: b, failed: f, deleted: 0, deleted_bytes: 0 }, today: {}, week: {}, month: { total: t, successful: s, successful_bytes: b / 6, failed: f, deleted: 0, deleted_bytes: 0 } });
+const bkRoutes = [
+  [/^\/api\/admin\/backup-configurations$/, { backup_configurations: { total: 2, per_page: 100, page: 1, data: [
+    { uuid: 'b', name: 'Daily S3', description: 'Hetzner object storage', maintenance_enabled: false, shared: true, backup_disk: 's3', backup_configs: {}, created: '' },
+    { uuid: 'b2', name: 'Local snapshots', description: null, maintenance_enabled: true, shared: false, backup_disk: 'local', backup_configs: {}, created: '' }] } }],
+  [/^\/api\/admin\/backup-configurations\/b\/stats$/, bkStats(418, 412, 6, 820e9)],
+  [/^\/api\/admin\/backup-configurations\/b2\/stats$/, bkStats(0, 0, 0, 12e9)],
+  ...adminRoutes,
+];
+await check('adminbackups', bkRoutes, '/manage/backups', 'dark', SIZES[0], (p) => p.getByText('412 of 418').waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

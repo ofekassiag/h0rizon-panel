@@ -840,4 +840,44 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.click(screen.getByRole('tab', { name: /Variables/ }));
     expect(await screen.findByText('VERSION', {}, T)).toBeInTheDocument();
   });
+
+  it('lists backup targets without showing their storage credentials', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/admin/backup-configurations', () =>
+        HttpResponse.json(
+          page('backup_configurations', [
+            {
+              uuid: 'b1',
+              name: 'Offsite S3',
+              maintenance_enabled: false,
+              shared: true,
+              backup_disk: 's3',
+              backup_configs: { s3: { access_key: 'AKIA-SECRET-KEY', secret_key: 'very-secret' } },
+              created: '',
+            },
+          ]),
+        ),
+      ),
+      http.get('*/api/admin/backup-configurations/b1/stats', () =>
+        HttpResponse.json({
+          month: { total: 10, successful: 9, successful_bytes: 1, failed: 1, deleted: 0, deleted_bytes: 0 },
+          all_time: {
+            total: 10,
+            successful: 9,
+            successful_bytes: 5e9,
+            failed: 1,
+            deleted: 0,
+            deleted_bytes: 0,
+          },
+          today: {},
+          week: {},
+        }),
+      ),
+    );
+    const { container } = renderApp('/manage/backups');
+    expect(await screen.findByText('9 of 10', {}, T)).toBeInTheDocument();
+    expect(screen.getByText('S3 storage')).toBeInTheDocument();
+    expect(container.ownerDocument.body.innerHTML).not.toMatch(/AKIA-SECRET-KEY|very-secret/);
+  });
 });
