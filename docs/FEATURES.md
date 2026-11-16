@@ -110,6 +110,15 @@ The full target list, mapped to the design system, is the parity inventory in
   `level-name`, restarts when running). New world (name, type, seed → `level-name`, `level-type`, `level-seed`).
   Upload world (zip, resumable, unpacked into the game root). Game rules: four common ones with friendly names and
   "All N" (search), changed with `/gamerule` while the server runs.
+- **Schedules (M5, 2026-11-16)** (`web/src/features/schedules/`, `/servers/:id/schedules`, NavBar Schedules): the
+  Schedules preview. Timeline (24 hours or 7 days) with a coloured lane per schedule, run marks or ticks, past runs
+  dimmed, the quiet window from 4 weeks of player history, Now, and Coming up. Filter tabs (All, Restarts, Backups,
+  Commands, Paused) and Find; rows with the step chain, last result (and failing step), next run, an on/off switch
+  and a menu (Edit, Run now, Duplicate, Delete). Best time to restart (players per hour), Recent runs with the
+  latest failure. New schedule: templates (Nightly restart at the quietest hour, Regular backups, Announcement,
+  Opening hours, Lag clean-up, Blank). Editor: name and colour, When (hourly, daily, weekly days, cron), Then in
+  order (add, insert, edit, move, remove; command, power, backup, wait), Only if the server is running, Next runs,
+  Run now, Delete, Ctrl S. Saves with core schedule and step routes (only changed steps are patched).
 - **Marketplace (M4, 2026-11-16)** (`web/src/features/market/`, `/market`, `/market/:provider/:id`, side rail
   Marketplace): MarketplaceHome with search (`/` focuses it), Install into (servers and their instances, from the
   engine's targets, remembered per browser), category pills, a featured hero (rotates every 7 s, pauses on hover and

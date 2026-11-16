@@ -28,6 +28,7 @@ const PlayersPage = lazyRouteComponent(() => import('@/features/players/PlayersP
 const WorldsPage = lazyRouteComponent(() => import('@/features/worlds/WorldsPage'), 'WorldsPage');
 const MarketPage = lazyRouteComponent(() => import('@/features/market/MarketPage'), 'MarketPage');
 const ItemPage = lazyRouteComponent(() => import('@/features/market/ItemPage'), 'ItemPage');
+const SchedulesPage = lazyRouteComponent(() => import('@/features/schedules/SchedulesPage'), 'SchedulesPage');
 const ContentPage = lazyRouteComponent(() => import('@/features/content/ContentPage'), 'ContentPage');
 const InstancesPage = lazyRouteComponent(() => import('@/features/instances/InstancesPage'), 'InstancesPage');
 const SettingsPage = lazyRouteComponent(() => import('@/features/settings/SettingsPage'), 'SettingsPage');
@@ -103,6 +104,11 @@ const serverFiles = createRoute({
 });
 const serverPlayers = createRoute({ getParentRoute: () => server, path: '/players', component: PlayersPage });
 const serverWorlds = createRoute({ getParentRoute: () => server, path: '/worlds', component: WorldsPage });
+const serverSchedules = createRoute({
+  getParentRoute: () => server,
+  path: '/schedules',
+  component: SchedulesPage,
+});
 const serverContent = createRoute({ getParentRoute: () => server, path: '/content', component: ContentPage });
 const serverInstances = createRoute({
   getParentRoute: () => server,
@@ -140,6 +146,7 @@ export const routeTree = root.addChildren([
       serverPlayers,
       serverWorlds,
       serverContent,
+      serverSchedules,
       serverInstances,
       serverSettings,
       serverAny,

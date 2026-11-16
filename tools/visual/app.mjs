@@ -152,9 +152,9 @@ const serverRoutes = [
     { uuid: 'st2', order: 2, created: '', action: { type: 'create_backup', ignored_files: ['logs/', 'cache/', '*.tmp', 'dynmap/'] } }] }],
   [/^\/api\/client\/servers\/10000000\/schedules\/[a-z0-9]+\/steps$/, { schedule_steps: [] }],
   [/^\/api\/client\/servers\/10000000\/schedules$/, { schedules: { total: 2, per_page: 50, page: 1, data: [
-    { uuid: 's1', name: 'Nightly backup', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 3 * * *' }] },
-    { uuid: 's2', name: 'Restart with warning', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 6 * * *' }] },
-    { uuid: 's3', name: 'Automatic backups', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 */6 * * *' }] }] } }],
+    { uuid: 's1', name: 'Nightly backup', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 3 * * *' }], condition: { type: 'none' }, last_run: new Date(Date.now() - 6 * 3_600_000).toISOString(), last_failure: null },
+    { uuid: 's2', name: 'Restart with warning', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 6 * * *' }], condition: { type: 'server_state', state: 'running' }, last_run: new Date(Date.now() - 3 * 3_600_000).toISOString(), last_failure: new Date(Date.now() - 3 * 3_600_000).toISOString() },
+    { uuid: 's3', name: 'Automatic backups', enabled: true, triggers: [{ type: 'cron', schedule: '0 0 */6 * * *' }], condition: { type: 'none' }, last_run: null, last_failure: null }] } }],
   [/\/h0rizon\/minecraft\/players\/history$/, playersHistory],
   [/\/h0rizon\/minecraft\/status$/, { reachable: true, version: 'Paper 1.21.4', players_online: 3, players_max: 20, sample: [{ name: 'Steve', id: 'a' }, { name: 'Alex_02', id: 'b' }, { name: 'Notch', id: 'c' }] }],
   [/^\/api\/client\/servers\/10000000\/files\/list$/, files],
@@ -466,6 +466,14 @@ await check('marketinstall', marketRoutes, '/market/modrinth/warpmaster?category
   await p.getByText('Restart the server after installing.').waitFor();
   await p.getByRole('button', { name: 'Install', exact: true }).click();
   await p.getByText('Needs 1 dependency').waitFor();
+});
+for (const theme of ['dark', 'light'])
+  for (const size of SIZES)
+    await check('schedules', serverRoutes, '/servers/10000000/schedules', theme, size, (p) => p.getByText('Restart with warning').first().waitFor());
+await check('schedEditor', serverRoutes, '/servers/10000000/schedules', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('button', { name: 'Edit Automatic backups' }).waitFor();
+  await p.getByRole('button', { name: 'Edit Automatic backups' }).click();
+  await p.getByRole('dialog', { name: 'Edit Automatic backups' }).waitFor();
 });
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)

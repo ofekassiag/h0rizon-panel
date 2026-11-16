@@ -1025,3 +1025,8 @@ button.irow {
   position: relative;
   z-index: 1;
 }
+
+/* Schedules: the quiet-window hours stay on one line beside their chip */
+.s2-best .bres b {
+  white-space: nowrap;
+}

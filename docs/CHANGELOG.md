@@ -4,6 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Schedules page (M5)**: the Schedules design with timeline, list, side column, templates and the sentence-style
+  editor on core schedule routes (see FEATURES). `@h0/core/schedules/page` (window runs, quiet window, colour,
+  kind, last result) with tests; `nextCronRuns` takes an optional end so the timeline scans only its window. Page
+  tests (list, switch, create from a template, edit a step). Visual checks `schedules` (dark/light ×
+  desktop/phone) and `schedEditor` axe clean. NavBar Schedules opens it. Not deployed yet.
 - **Marketplace (M4)**: MarketplaceHome, MarketItemPage and InstallDialog on the existing M0 catalog and engine
   clients (`@h0/core/marketCatalog`, `marketEngine`); new `@h0/core/marketCompat` (quick card verdicts) with tests.
   Page tests (shelves and verdicts, install with a dependency via plan and job). Visual checks `market`

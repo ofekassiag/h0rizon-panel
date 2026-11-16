@@ -970,7 +970,8 @@ function partsIn(d: Date, tz: string) {
  * Next `count` run times of a seconds-first cron expression, evaluated minute by minute in `tz`
  * (second field taken as an offset). Skips week-interval logic. Returns [] if none within ~1 year.
  */
-export function nextCronRuns(expr: string, from: Date, count: number, tz = 'UTC'): Date[] {
+/** `until` (optional) stops the scan at that instant, so a window costs only its own minutes. */
+export function nextCronRuns(expr: string, from: Date, count: number, tz = 'UTC', until?: Date): Date[] {
   const f = cronFields(expr);
   if (!f || cronError(expr) || cronHasExtras(f)) return [];
   const [secF = '0', minF = '*', hourF = '*', domF = '*', monF = '*', dowF = '*'] = f;
@@ -999,7 +1000,12 @@ export function nextCronRuns(expr: string, from: Date, count: number, tz = 'UTC'
   const dows = dowsRaw ? new Set([...dowsRaw].map((d) => d % 7)) : null;
   const out: Date[] = [];
   const t = new Date(Math.floor(from.getTime() / 60000) * 60000); // this minute too: later seconds may match
-  for (let i = 0; i < 527_040 && out.length < count; i++, t.setTime(t.getTime() + 60000)) {
+  const stop = until ? until.getTime() : Number.POSITIVE_INFINITY;
+  for (
+    let i = 0;
+    i < 527_040 && out.length < count && t.getTime() <= stop;
+    i++, t.setTime(t.getTime() + 60000)
+  ) {
     const p = partsIn(t, tz);
     if (mins && !mins.has(p.minute)) continue;
     if (hours && !hours.has(p.hour)) continue;

@@ -160,6 +160,18 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | Rich provider descriptions (headings, images, tables) | partial | Provider text is untrusted: the safe Markdown renderer keeps paragraphs, lists, bold and links only. |
 | Modpack "Set up" (opens InstanceWizard with the pack) | later | Opens the item page for now; modpack instances come with presets. |
 
+## Schedules (M5, 2026-11-16)
+
+| What the preview shows | Status | Why / what it needs |
+|---|---|---|
+| Last 5 runs as squares, "Ran 24 times", Run history, run durations | partial | Calagopus keeps only `last_run` and `last_failure` per schedule: rows show the last result (and the failing step from the step's `error`); Recent runs lists those times. |
+| Lane colours chosen in the editor | changed | Calagopus has no colour field: the slot is saved in this browser (`h0:sched-colours`), else picked from the id. |
+| Repeats: Once | blocked | Cron here has no year field, so a one-off would repeat every year; not offered. |
+| Only if: fewer than N players, skip when nobody is online | blocked | No player-count condition in Calagopus 1.2.9 (server state, uptime, resources, files and variables only). "The server is running" is offered; other conditions are kept and shown in words. |
+| Steps: Switch instance, Run another schedule, Notify me or Discord; drag to reorder | partial | The editor adds and edits commands, power, backups and waits, and moves steps with Move up/down; other Calagopus step types are kept and shown in words. |
+| Tell me (on failure / every run), Players at that time, View log | later | Needs notifications (M5 account pages) and per-run logs. |
+| "Last edited by Alex" | blocked | Not in the schedule API. |
+
 ## SetupProgress
 
 | What the preview shows | Status | Why / what it needs |
