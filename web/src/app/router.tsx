@@ -11,6 +11,7 @@ import {
 import { lazy, Suspense } from 'react';
 import { useBrandHead } from '@/api/branding';
 import { AnnouncementDetail, AnnouncementList } from '@/features/admin/AdminAnnouncements';
+import { LocationList } from '@/features/admin/Locations';
 import { AdminModeration } from '@/features/admin/Moderation';
 import { NodeDetail, NodeList } from '@/features/admin/Nodes';
 import { RoleDetail, RoleList } from '@/features/admin/Roles';
@@ -147,6 +148,11 @@ const manageAnn = createRoute({
   path: '/announcements/$id',
   component: AnnouncementDetail,
 });
+const manageLocations = createRoute({
+  getParentRoute: () => manage,
+  path: '/locations',
+  component: LocationList,
+});
 const manageMarket = createRoute({
   getParentRoute: () => manage,
   path: '/market',
@@ -232,6 +238,7 @@ export const routeTree = root.addChildren([
       manageUser,
       manageSettings,
       manageMarket,
+      manageLocations,
       manageAnns,
       manageAnn,
       manageRoles,

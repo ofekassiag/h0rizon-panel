@@ -260,6 +260,20 @@ function setup() {
     ),
     http.patch('*/api/admin/servers/:id', rec),
     http.patch('*/api/admin/roles/:id', rec),
+    http.post('*/api/admin/locations', rec),
+    http.get('*/api/admin/locations', () =>
+      HttpResponse.json(
+        page('locations', [
+          { uuid: 'l1', name: 'Frankfurt', description: null, backup_configuration: null, created: '' },
+        ]),
+      ),
+    ),
+    http.get('*/api/admin/locations/counts', () =>
+      HttpResponse.json({ locations: { l1: { location_nodes: 2, location_servers: 3 } } }),
+    ),
+    http.get('*/api/admin/backup-configurations', () =>
+      HttpResponse.json(page('backup_configurations', [{ uuid: 'b1', name: 'S3' }])),
+    ),
     http.patch('*/api/admin/announcements/:id', rec),
     http.post('*/api/admin/announcements', async (a) => {
       await rec(a);
@@ -624,5 +638,21 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/announcements/an1'))).toBe(true), T);
     expect(calls.find((c) => c.path.endsWith('/announcements/an1'))?.body).toEqual({ dismissible: false });
+  });
+
+  it('creates a location', async () => {
+    const calls = setup();
+    renderApp('/manage/locations');
+    expect(await screen.findByText('Frankfurt', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'New location' }));
+    const d = await screen.findByRole('dialog', { name: 'New location' });
+    await userEvent.type(within(d).getByLabelText('Name'), 'Helsinki');
+    await userEvent.click(within(d).getByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/api/admin/locations')).toBe(true), T);
+    expect(calls.find((c) => c.path === '/api/admin/locations')?.body).toEqual({
+      name: 'Helsinki',
+      description: null,
+      backup_configuration_uuid: null,
+    });
   });
 });

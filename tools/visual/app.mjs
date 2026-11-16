@@ -694,6 +694,12 @@ const annRoutes = [
 await check('adminanns', annRoutes, '/manage/announcements', 'dark', SIZES[0], (p) => p.getByText('Old Paper builds are unsafe').waitFor());
 for (const size of SIZES)
   await check('adminann', annRoutes, '/manage/announcements/an1', 'dark', size, (p) => p.getByText('Preview').first().waitFor());
+const locRoutes = [
+  [/^\/api\/admin\/locations$/, { locations: { total: 2, per_page: 100, page: 1, data: [{ uuid: 'l1', name: 'Frankfurt', description: 'Hetzner FSN1', backup_configuration: { uuid: 'b', name: 'Daily S3' }, created: '' }, { uuid: 'loc-hel', name: 'Helsinki', description: null, backup_configuration: null, created: '' }] } }],
+  [/^\/api\/admin\/locations\/counts$/, { locations: { l1: { location_nodes: 2, location_servers: 5 }, 'loc-hel': { location_nodes: 1, location_servers: 1 } } }],
+  ...adminRoutes,
+];
+await check('adminlocs', locRoutes, '/manage/locations', 'dark', SIZES[0], (p) => p.getByText('Hetzner FSN1').waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

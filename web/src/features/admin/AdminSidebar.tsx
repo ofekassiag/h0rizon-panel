@@ -131,7 +131,7 @@ export function AdminSidebar() {
               count: health.total || undefined,
               warn: !!(health.bad || health.warn),
             },
-            { label: 'Locations', to: `${C}/locations`, classic: true },
+            { label: 'Locations', to: '/manage/locations' },
             { label: 'Databases', to: `${C}/database-hosts`, classic: true },
             { label: 'Mounts', to: `${C}/mounts`, classic: true },
             { label: 'Devices', to: `${C}/devices`, classic: true },

@@ -148,6 +148,8 @@ The full target list, mapped to the design system, is the parity inventory in
   Roles (`/manage/roles`): list (people, admin and server permission counts, two-step required), New role and
   Duplicate, and a role page (name, description, require two-step, the PermissionMatrix for admin permissions and for
   server permissions, save bar, delete with typed confirm). `/api/admin/roles*` [Verified: openapi 1.2.9].
+  Locations (`/manage/locations`): list with nodes, servers and backup target per location; New / Edit in a dialog
+  (name, description, backup target); Delete only when no node uses it. `/api/admin/locations*` [Verified].
   Nodes (T1/T2, `/manage/nodes`): list with state (online, maintenance, unreachable), location, address, servers, CPU
   and memory/disk meters, search, row menu (Open, Maintenance with confirm / End maintenance, classic admin); a node
   with live strip, Overview (its servers with state, facts: location, address, SFTP, new servers, backups, limits,
@@ -168,7 +170,7 @@ The full target list, mapped to the design system, is the parity inventory in
   Reports: resolve with a note, optionally hiding a reported review. Extension routes `A/queue`,
   `A/presets/{id}/{approve|reject|remove}`, `A/reports/{id}/resolve`, `A/reviews/{id}/hide`,
   `A/publishers/{uuid}/{action}` [Verified: extension src/routes/presets.rs, community.rs].
-  Everything else in the sidebar (locations, databases, mounts, devices, nests and eggs, backups, roles,
+  Everything else in the sidebar ( databases, mounts, devices, nests and eggs, backups, roles,
   sign-in providers, other settings, extensions, assets) opens the classic admin, marked with the out icon.
 - **Activity (M5, 2026-11-16)** (`web/src/features/activity/`): one activity table (design system Table: search,
   Type facet, Person facet, Export CSV of the page, rows per page, first/previous/next/last) shared by the server
