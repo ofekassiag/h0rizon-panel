@@ -4,7 +4,7 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
-- **Deployed** release 20261116-233618: everything marked "Not deployed yet" below goes live (Create server, admin
+- **Deployed** release 20261116-233618: everything below, back to the previous release, goes live (Create server, admin
   Ctrl K and alerts, progress tray and Change owner, Nodes, Roles, Announcements, Locations, Self-serve and Player
   history, marketplace Featured / Flags / Sources, Nests & eggs, Backups, Extensions, Sign-in providers, the
   Settings sections and the phone-padding fix from the last release). Tests core 245, ds 6, web 102; full visual
