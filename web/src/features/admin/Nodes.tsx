@@ -130,7 +130,9 @@ export function NodeList() {
       </div>
       <div
         className="acard atb"
-        style={{ ['--cols' as string]: '28px 120px minmax(140px,1.2fr) minmax(0,1fr) 72px 64px 150px 150px 32px' }}
+        style={{
+          ['--cols' as string]: '28px 120px minmax(140px,1.2fr) minmax(0,1fr) 72px 64px 150px 150px 32px',
+        }}
       >
         <div className="r h">
           <span />
