@@ -22,6 +22,8 @@ const NAMES: [RegExp, string][] = [
   [/^\/manage\/locations/, 'Infrastructure › Locations'],
   [/^\/manage\/mounts/, 'Infrastructure › Mounts'],
   [/^\/manage\/databases/, 'Infrastructure › Databases'],
+  [/^\/manage\/devices/, 'Infrastructure › Devices'],
+  [/^\/manage\/egg-repositories/, 'Software › Egg repositories'],
   [/^\/manage\/backups/, 'Backups'],
   [/^\/manage\/extensions/, 'System › Extensions'],
   [/^\/manage\/eggs\/./, 'Software › Egg'],

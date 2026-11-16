@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { settings, user } from '@/test/fixtures';
 import { server as msw } from '@/test/msw';
 import { renderApp } from '@/test/render';
+import { permWords } from './Devices';
+import { safeRepo } from './EggRepos';
 import { badPath } from './Mounts';
 import { parsePorts } from './Nodes';
 import { checkConfig } from './SelfServe';
@@ -1033,5 +1035,77 @@ describe('Admin area', { timeout: 20_000 }, () => {
     const html = container.ownerDocument.body.innerHTML;
     expect(html).not.toContain('db-root-password');
     expect(html).not.toContain('10.0.0.5');
+  });
+  it('words device permissions and hides repository passwords', () => {
+    expect(permWords('rwm')).toBe('Read, write, make');
+    expect(permWords('mr')).toBe('Read, make');
+    expect(permWords('')).toBe('None');
+    expect(safeRepo('https://bob:hunter2@github.com/acme/eggs.git')).toBe('github.com/acme/eggs');
+    expect(safeRepo('git@github.com:acme/eggs.git')).toBe('github.com:acme/eggs');
+  });
+
+  it('creates a device with only read and write', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/devices', () => HttpResponse.json(page('devices', []))),
+      http.post('*/api/admin/devices', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/manage/devices');
+    await userEvent.click(await screen.findByRole('button', { name: 'New device' }, T));
+    const dlg = await screen.findByRole('dialog', {}, T);
+    await userEvent.type(within(dlg).getByLabelText('Name'), 'GPU');
+    await userEvent.type(within(dlg).getByLabelText('Device on the node'), '/dev/dri/card0');
+    await userEvent.type(within(dlg).getByLabelText('Where servers see it'), '/dev/dri/card0');
+    await userEvent.click(within(dlg).getByRole('switch', { name: 'Make device files' }));
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST')).toBeTruthy(), T);
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({
+      name: 'GPU',
+      permissions: 'rw',
+      user_attachable: false,
+    });
+  });
+
+  it('syncs an egg repository without showing its credentials', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/egg-repositories', () =>
+        HttpResponse.json(
+          page('egg_repositories', [
+            {
+              uuid: 'g1',
+              name: 'Acme eggs',
+              git_repository: 'https://bob:repo-password@github.com/acme/eggs.git',
+              credentials: { type: 'password', username: 'bob', password: 'cred-password' },
+              auto_sync: false,
+              last_synced: null,
+              created: '',
+            },
+          ]),
+        ),
+      ),
+      http.get('*/api/admin/egg-repositories/counts', () =>
+        HttpResponse.json({ egg_repositories: { g1: { egg_repository_eggs: 12 } } }),
+      ),
+      http.post('*/api/admin/egg-repositories/:id/sync', ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: null });
+        return HttpResponse.json({ found: 12 });
+      }),
+    );
+    const { container } = renderApp('/manage/egg-repositories');
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Acme eggs' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Sync now' }, T));
+    await waitFor(
+      () => expect(calls.some((c) => c.path.endsWith('/egg-repositories/g1/sync'))).toBe(true),
+      T,
+    );
+    expect(await screen.findByText(/12 eggs found/, {}, T)).toBeTruthy();
+    const html = container.ownerDocument.body.innerHTML;
+    expect(html).not.toContain('repo-password');
+    expect(html).not.toContain('cred-password');
+    expect(html).toContain('Private');
   });
 });

@@ -780,6 +780,16 @@ const mountRoutes = [
 for (const size of SIZES) await check('adminmounts', mountRoutes, '/manage/mounts', 'dark', size, (p) => p.getByText('Shared maps').first().waitFor());
 await check('adminmountnew', mountRoutes, '/manage/mounts', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'New mount' }).click(); await p.getByRole('dialog').waitFor(); await p.getByLabel('Folder on the node').fill('srv/x'); await p.waitForTimeout(300); });
 for (const size of SIZES) await check('admindbs', mountRoutes, '/manage/databases', 'dark', size, (p) => p.getByText('db-fsn-1').waitFor());
+const devRoutes = [
+  [/^\/api\/admin\/devices$/, { devices: { total: 2, per_page: 100, page: 1, data: [{ uuid: 'dv1', name: 'GPU 0', description: 'Intel Arc for video encoding', source: '/dev/dri/renderD128', target: '/dev/dri/renderD128', permissions: 'rwm', user_attachable: false, created: '' }, { uuid: 'dv2', name: 'Serial', description: null, source: '/dev/ttyUSB0', target: '/dev/ttyUSB0', permissions: 'rw', user_attachable: true, created: '' }] } }],
+  [/^\/api\/admin\/egg-repositories\/counts$/, { egg_repositories: { g1: { egg_repository_eggs: 48 }, g2: { egg_repository_eggs: 6 } } }],
+  [/^\/api\/admin\/egg-repositories$/, { egg_repositories: { total: 2, per_page: 100, page: 1, data: [{ uuid: 'g1', name: 'Pelican Minecraft', description: null, git_repository: 'https://github.com/pelican-eggs/minecraft.git', credentials: { type: 'none' }, default_nest: { uuid: 'ns', name: 'Minecraft' }, auto_sync: true, last_synced: new Date(Date.now() - 3 * 3600e3).toISOString(), created: '' }, { uuid: 'g2', name: 'Studio eggs', description: 'Our own', git_repository: 'git@github.com:studio/eggs.git', credentials: { type: 'ssh', username: 'git', private_key: 'x' }, default_nest: null, auto_sync: false, last_synced: null, created: '' }] } }],
+  ...adminRoutes,
+];
+for (const size of SIZES) await check('admindevices', devRoutes, '/manage/devices', 'dark', size, (p) => p.getByText('GPU 0').first().waitFor());
+await check('admindevnew', devRoutes, '/manage/devices', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'New device' }).click(); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(300); });
+for (const size of SIZES) await check('admineggrepos', devRoutes, '/manage/egg-repositories', 'dark', size, (p) => p.getByText('Pelican Minecraft').first().waitFor());
+await check('admineggreponew', devRoutes, '/manage/egg-repositories', 'light', SIZES[0], async (p) => { await p.getByRole('button', { name: 'New repository' }).click(); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(300); });
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

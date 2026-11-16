@@ -238,6 +238,9 @@ Places where the app intentionally differs from a preview because the preview ha
   eggs use a mount stays in the classic admin. Databases only switches new databases and maintenance; adding a host
   and its credentials (never shown) stay in the classic admin. On phones the path and switch columns hide, as on
   every T1 list. The dialog's switch rows use `.frow` with a narrow control column so labels don't wrap per word.
+- Devices and Egg repositories (T1 per D-031, no DS screen of their own): Devices mirrors Mounts. Egg repositories
+  adds public repositories only (credentials stay in the classic admin and are never shown); browsing a repository's
+  eggs and installing them opens the classic admin.
 - Nests & eggs (T1/T2 per D-031) is read-only: importing, editing variables, the install script and config files,
   egg repositories and egg configurations stay in the classic admin.
 - Announcements (AdminSettings editor + preview, per REBUILD_PLAN §2.4): the preview card sits above the form (one

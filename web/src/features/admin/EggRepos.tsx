@@ -1,0 +1,349 @@
+// Admin › Software › Egg repositories, from the admin templates (D-031: T1 list + a Dialog): Git repositories the
+// panel pulls eggs from. Each row shows the repository address (without any user:password in it), how many eggs it
+// has, when it last synced, an Auto-sync switch, and Sync now / Delete. New repository adds a public one; private
+// repositories need credentials, which stay in the classic admin and are never rendered here (the list carries
+// `credentials`: PITFALLS). Installing eggs from a repository also stays in the classic admin.
+// Routes [Verified: openapi 1.2.9]: GET/POST /api/admin/egg-repositories, GET …/counts,
+// PATCH/DELETE …/{egg_repository}, POST …/{egg_repository}/sync {found}.
+import { api, unwrap } from '@h0/core/api/client';
+import { canAdmin } from '@h0/core/permissions';
+import { ago } from '@h0/core/time';
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Field,
+  Icon,
+  IconButton,
+  Input,
+  Menu,
+  RichDialog,
+  Skeleton,
+  Switch,
+  toast,
+} from '@h0/ds';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
+import { CLASSIC } from '@/app/handoff';
+import { all } from './api';
+
+interface Repo {
+  uuid: string;
+  name: string;
+  description?: string | null;
+  git_repository: string;
+  default_nest?: { uuid: string; name: string } | null;
+  auto_sync: boolean;
+  last_synced?: string | null;
+  credentials?: { type: string };
+}
+const KEY = ['admin', 'egg-repositories'] as const;
+
+/** The address without a `user:password@` part, which some people paste into the URL. */
+export const safeRepo = (u: string) => {
+  try {
+    const url = new URL(u);
+    return `${url.host}${url.pathname}`.replace(/\.git$/, '');
+  } catch {
+    return u.replace(/^[^@/]+@/, '').replace(/\.git$/, '');
+  }
+};
+
+export function EggRepoList() {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: KEY,
+    queryFn: () => all<Repo>('/api/admin/egg-repositories', 'egg_repositories'),
+  });
+  const counts = useQuery({
+    queryKey: [...KEY, 'counts'],
+    queryFn: () =>
+      unwrap(api.GET('/api/admin/egg-repositories/counts')).then(
+        (d) => (d as { egg_repositories: Record<string, { egg_repository_eggs: number }> }).egg_repositories,
+      ),
+    retry: false,
+  });
+  const ro = !canAdmin('egg-repositories.update');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [del, setDel] = useState<Repo | null>(null);
+  const [d, setD] = useState({ name: '', git_repository: '', description: '', auto_sync: true });
+  const urlBad = d.git_repository && !/^(https?:\/\/|git@)/.test(d.git_repository.trim());
+  const run = async (id: string, f: () => Promise<unknown>, ok: (r: unknown) => string, bad: string) => {
+    setBusy(id);
+    try {
+      const r = await f();
+      toast({ title: ok(r), tone: 'ok' });
+      await qc.invalidateQueries({ queryKey: KEY });
+      return true;
+    } catch (e) {
+      toast({ title: bad, description: (e as Error).message, tone: 'error' });
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
+  const create = async () => {
+    const body = {
+      name: d.name.trim(),
+      git_repository: d.git_repository.trim(),
+      description: d.description.trim() || null,
+      auto_sync: d.auto_sync,
+    };
+    const done = await run(
+      'new',
+      () => unwrap(api.POST('/api/admin/egg-repositories', { body: body as never })),
+      () => `${body.name} added`,
+      'Couldn’t add the repository',
+    );
+    if (done) setAdding(false);
+  };
+  const path = (r: Repo) => ({ params: { path: { egg_repository: r.uuid } } });
+  return (
+    <div className="adm2">
+      <nav className="crumb" aria-label="Breadcrumb">
+        <Link className="cr" to="/manage/eggs">
+          Software
+        </Link>
+        <Icon name="chevr" size={14} />
+        <span>Egg repositories</span>
+      </nav>
+      <div className="scr-h">
+        <div className="grow">
+          <h2>
+            Egg repositories <small>{q.data?.length ?? ''}</small>
+          </h2>
+          <p>Git repositories the panel pulls eggs from, so you can install and update them in one place.</p>
+        </div>
+        {canAdmin('egg-repositories.create') ? (
+          <Button
+            variant="primary"
+            icon="plus"
+            onClick={() => {
+              setD({ name: '', git_repository: '', description: '', auto_sync: true });
+              setAdding(true);
+            }}
+          >
+            New repository
+          </Button>
+        ) : null}
+      </div>
+      <div
+        className="acard atb"
+        style={{ ['--cols' as string]: '28px minmax(0,1.3fr) minmax(0,1.3fr) 70px 120px 90px 32px' }}
+      >
+        <div className="r h">
+          <span />
+          <span>Repository</span>
+          <span className="x">Address</span>
+          <span className="x">Eggs</span>
+          <span className="x">Last synced</span>
+          <span className="x">Auto-sync</span>
+          <span />
+        </div>
+        {q.isPending ? (
+          <Skeleton w="100%" h={100} />
+        ) : q.isError ? (
+          <div className="erow">
+            <b>Egg repositories aren’t available</b>
+            {(q.error as Error).message}
+          </div>
+        ) : q.data.length ? (
+          q.data.map((r) => (
+            <div className="r" key={r.uuid}>
+              <span className="tile h0-tile28" style={{ background: 'var(--w2)' }}>
+                <Icon name="download" size={14} />
+              </span>
+              <span className="nm">
+                <b>{r.name}</b>
+                <small>
+                  {[
+                    r.description,
+                    r.default_nest ? `Into ${r.default_nest.name}` : null,
+                    r.credentials && r.credentials.type !== 'none' ? 'Private' : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || 'Public'}
+                </small>
+              </span>
+              <span className="x mono mute" style={{ fontSize: 12 }}>
+                {safeRepo(r.git_repository)}
+              </span>
+              <span className="x">{counts.data?.[r.uuid]?.egg_repository_eggs ?? '—'}</span>
+              <span className="x">{r.last_synced ? ago(r.last_synced) : 'Never'}</span>
+              <span className="x">
+                <Switch
+                  label={`Auto-sync ${r.name}`}
+                  checked={r.auto_sync}
+                  disabled={ro || busy === r.uuid}
+                  onChange={(auto_sync) =>
+                    void run(
+                      r.uuid,
+                      () =>
+                        unwrap(
+                          api.PATCH('/api/admin/egg-repositories/{egg_repository}', {
+                            ...path(r),
+                            body: { auto_sync } as never,
+                          }),
+                        ),
+                      () => (auto_sync ? `${r.name} syncs on its own` : `${r.name} syncs only when you ask`),
+                      'That didn’t work',
+                    )
+                  }
+                />
+              </span>
+              <span className="acts">
+                <Menu
+                  trigger={<IconButton icon="dots" label={`Actions for ${r.name}`} />}
+                  items={[
+                    ...(canAdmin('egg-repositories.update')
+                      ? [
+                          {
+                            label: 'Sync now',
+                            icon: 'refresh' as const,
+                            disabled: busy === r.uuid,
+                            onSelect: () =>
+                              void run(
+                                r.uuid,
+                                () =>
+                                  unwrap(
+                                    api.POST(
+                                      '/api/admin/egg-repositories/{egg_repository}/sync',
+                                      path(r) as never,
+                                    ),
+                                  ),
+                                (res) => {
+                                  const n = (res as { found?: number })?.found ?? 0;
+                                  return `${r.name} synced: ${n} ${n === 1 ? 'egg' : 'eggs'} found`;
+                                },
+                                'Couldn’t sync it',
+                              ),
+                          },
+                        ]
+                      : []),
+                    {
+                      label: 'Eggs and install…',
+                      icon: 'out',
+                      onSelect: () => location.assign(`${CLASSIC}/admin/egg-repositories/${r.uuid}`),
+                    },
+                    ...(canAdmin('egg-repositories.delete')
+                      ? [
+                          { kind: 'separator' as const },
+                          {
+                            label: 'Delete…',
+                            icon: 'trash' as const,
+                            danger: true,
+                            onSelect: () => setDel(r),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </span>
+            </div>
+          ))
+        ) : (
+          <EmptyState icon="download" title="No egg repositories">
+            Add one to pull eggs from Git instead of importing them one by one.
+          </EmptyState>
+        )}
+      </div>
+      <span className="hint">
+        Private repositories need a username and password or key: add those in the classic admin.
+      </span>
+      <RichDialog
+        open={adding}
+        onOpenChange={setAdding}
+        size="sm"
+        icon="plus"
+        title="New repository"
+        footer={
+          <>
+            <Button variant="outline" size="lg" onClick={() => setAdding(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="lg"
+              busy={busy === 'new'}
+              disabled={!d.name.trim() || !d.git_repository.trim() || !!urlBad}
+              onClick={() => void create()}
+            >
+              Add
+            </Button>
+          </>
+        }
+      >
+        <Field label="Name">
+          {({ id }) => (
+            <Input
+              id={id}
+              value={d.name}
+              onChange={(e) => setD({ ...d, name: e.target.value })}
+              placeholder="Pelican eggs"
+            />
+          )}
+        </Field>
+        <Field
+          label="Git address"
+          hint="A public repository."
+          error={urlBad ? 'Use an https:// or git@ address.' : undefined}
+        >
+          {({ id, describedBy, invalid }) => (
+            <Input
+              id={id}
+              mono
+              aria-describedby={describedBy}
+              aria-invalid={invalid}
+              value={d.git_repository}
+              onChange={(e) => setD({ ...d, git_repository: e.target.value })}
+              placeholder="https://github.com/pelican-eggs/minecraft.git"
+            />
+          )}
+        </Field>
+        <Field label="Description" hint="Optional.">
+          {({ id }) => (
+            <Input
+              id={id}
+              value={d.description}
+              onChange={(e) => setD({ ...d, description: e.target.value })}
+            />
+          )}
+        </Field>
+        <div className="frow" style={{ padding: 0, gridTemplateColumns: 'minmax(0,1fr) auto' }}>
+          <div className="fl2">
+            <b>Auto-sync</b>
+            <small>Pull new and changed eggs on its own.</small>
+          </div>
+          <div className="ctl">
+            <Switch
+              label="Auto-sync"
+              checked={d.auto_sync}
+              onChange={(auto_sync) => setD({ ...d, auto_sync })}
+            />
+          </div>
+        </div>
+      </RichDialog>
+      <ConfirmDialog
+        open={!!del}
+        onOpenChange={(o) => !o && setDel(null)}
+        tone="bad"
+        icon="trash"
+        title={`Delete ${del?.name}?`}
+        description="Eggs already installed from it stay; they just stop getting updates."
+        confirmLabel="Delete"
+        busy={busy === del?.uuid}
+        onConfirm={() =>
+          del &&
+          void run(
+            del.uuid,
+            () => unwrap(api.DELETE('/api/admin/egg-repositories/{egg_repository}', path(del) as never)),
+            () => `${del.name} deleted`,
+            'Couldn’t delete it',
+          ).then((ok) => ok && setDel(null))
+        }
+      />
+    </div>
+  );
+}

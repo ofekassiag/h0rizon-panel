@@ -169,6 +169,14 @@ The full target list, mapped to the design system, is the parity inventory in
   Databases (`/manage/databases`): database hosts (kind, public address) with switches for taking new databases and
   maintenance (one field per PATCH); `credentials` is never rendered. Adding a host stays in the classic admin.
   `GET /api/admin/database-hosts`, `PATCH /api/admin/database-hosts/{database_host}` [Verified: openapi 1.2.9].
+  Devices (`/manage/devices`): list with New / Edit dialog (device on the node → in the server, read / write / make
+  device files, owners can add it) and Delete; node, egg and server assignment stays in the classic admin.
+  `GET/POST /api/admin/devices`, `PATCH/DELETE /api/admin/devices/{device}` [Verified: openapi 1.2.9; `^[rwm]+$`
+  from shared/src/models/device.rs].
+  Egg repositories (`/manage/egg-repositories`): list (address without credentials, egg count, last synced,
+  Auto-sync switch), Sync now, Delete, New repository (public; private ones and installing eggs stay in the classic
+  admin). `GET/POST /api/admin/egg-repositories`, `GET …/counts`, `PATCH/DELETE …/{egg_repository}`,
+  `POST …/{egg_repository}/sync` [Verified: openapi 1.2.9].
   Sign-in providers (`/manage/sign-in-providers`): each OAuth provider with switches for on and shown on the sign-in
   page (one field per PATCH); the client secret is never rendered. Adding, discovery, mappings and credentials stay
   in the classic admin.

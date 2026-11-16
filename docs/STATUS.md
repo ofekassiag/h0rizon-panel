@@ -30,7 +30,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   (profile, email, password, two-step, passkeys, sessions, connected accounts, SSH and API keys). No server or
   account page hands off to the classic panel any more (only the admin area does).
 - **M6 started and live** (2026-11-16, release 20261116-212450): the admin area `/manage` with Overview, Alerts, Activity, Servers and Users; the
-  other admin sections still open the classic admin. Release 20261116-221111 added admin Settings and marketplace moderation; release 20261116-233618 added Create server, admin search and alerts, the progress tray, Nodes, Roles, Announcements, Locations, Self-serve, Player history, marketplace curation, Nests & eggs, Backups, Extensions and Sign-in providers. Since then (not deployed yet): Mounts and Databases. Still in the classic admin: adding database hosts, mount node/egg assignment, devices, egg repositories and configurations, assets, storage, node configuration and onboarding.
+  other admin sections still open the classic admin. Release 20261116-221111 added admin Settings and marketplace moderation; release 20261116-233618 added Create server, admin search and alerts, the progress tray, Nodes, Roles, Announcements, Locations, Self-serve, Player history, marketplace curation, Nests & eggs, Backups, Extensions and Sign-in providers. Since then (not deployed yet): Mounts, Databases, Devices and Egg repositories. Still in the classic admin: adding database hosts, node/egg assignment of mounts and devices, private egg repositories and installing their eggs, egg repositories and configurations, assets, storage, node configuration and onboarding.
 
 ## Waiting on you
 | # | What | Why it matters | Where |

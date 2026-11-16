@@ -10,6 +10,12 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   Settings sections and the phone-padding fix from the last release). Tests core 245, ds 6, web 102; full visual
   suite 174 checks axe clean; entry script 135 KB gzip (budget 150). Smoke test: 19 pages including every new
   `/manage` page 200; old.ofekassiag.com 200; `live.mjs` axe clean.
+- **Admin Devices and Egg repositories** (`/manage/devices`, `/manage/egg-repositories`): Devices is a T1 list with
+  New / Edit (paths, read / write / make device files as the cgroup `rwm` string, owners can add it) and Delete.
+  Egg repositories lists each Git repository (address shown without any `user:password@`), egg count, last sync and
+  an Auto-sync switch, with Sync now ("N eggs found"), Delete (installed eggs stay: the FK is `ON DELETE set null`) and
+  New repository for public ones; credentials are never rendered (test). Visual checks `admindevices`, `admindevnew`,
+  `admineggrepos`, `admineggreponew` axe clean. Not deployed yet.
 - **Admin Mounts and Databases** (`/manage/mounts`, `/manage/databases`): Mounts is a T1 list with New / Edit
   (name, description, node folder, where servers see it, read only, owners can add it; paths must be absolute with no
   `..`) and Delete; which nodes and eggs use a mount stays in the classic admin. Databases lists database hosts with

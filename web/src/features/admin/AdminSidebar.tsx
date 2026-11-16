@@ -135,7 +135,7 @@ export function AdminSidebar() {
             { label: 'Locations', to: '/manage/locations' },
             { label: 'Databases', to: '/manage/databases' },
             { label: 'Mounts', to: '/manage/mounts' },
-            { label: 'Devices', to: `${C}/devices`, classic: true },
+            { label: 'Devices', to: '/manage/devices' },
           ],
         },
         {
@@ -145,7 +145,7 @@ export function AdminSidebar() {
           adminPerm: 'nests.read',
           sub: [
             { label: 'Nests & eggs', to: '/manage/eggs' },
-            { label: 'Egg repositories', to: `${C}/egg-repositories`, classic: true },
+            { label: 'Egg repositories', to: '/manage/egg-repositories' },
             { label: 'Egg configurations', to: `${C}/egg-configurations`, classic: true },
           ],
         },

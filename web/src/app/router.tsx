@@ -12,6 +12,8 @@ import { lazy, Suspense } from 'react';
 import { useBrandHead } from '@/api/branding';
 import { AnnouncementDetail, AnnouncementList } from '@/features/admin/AdminAnnouncements';
 import { BackupTargets } from '@/features/admin/BackupTargets';
+import { DeviceList } from '@/features/admin/Devices';
+import { EggRepoList } from '@/features/admin/EggRepos';
 import { EggDetail, EggList } from '@/features/admin/Eggs';
 import { Extensions } from '@/features/admin/Extensions';
 import { LocationList } from '@/features/admin/Locations';
@@ -165,6 +167,16 @@ const manageMounts = createRoute({
   path: '/mounts',
   component: MountList,
 });
+const manageDevices = createRoute({
+  getParentRoute: () => manage,
+  path: '/devices',
+  component: DeviceList,
+});
+const manageEggRepos = createRoute({
+  getParentRoute: () => manage,
+  path: '/egg-repositories',
+  component: EggRepoList,
+});
 const manageDatabases = createRoute({
   getParentRoute: () => manage,
   path: '/databases',
@@ -308,6 +320,8 @@ export const routeTree = root.addChildren([
       manageLocations,
       manageMounts,
       manageDatabases,
+      manageDevices,
+      manageEggRepos,
       manageAnns,
       manageAnn,
       manageRoles,

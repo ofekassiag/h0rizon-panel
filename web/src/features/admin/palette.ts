@@ -19,6 +19,8 @@ const PAGES: { label: string; to: string; adminPerm?: string }[] = [
   { label: 'Locations', to: '/manage/locations', adminPerm: 'locations.read' },
   { label: 'Mounts', to: '/manage/mounts', adminPerm: 'mounts.read' },
   { label: 'Databases', to: '/manage/databases', adminPerm: 'database-hosts.read' },
+  { label: 'Devices', to: '/manage/devices', adminPerm: 'devices.read' },
+  { label: 'Egg repositories', to: '/manage/egg-repositories', adminPerm: 'egg-repositories.read' },
   { label: 'Nests & eggs', to: '/manage/eggs', adminPerm: 'nests.read' },
   { label: 'Backups', to: '/manage/backups', adminPerm: 'backup-configurations.read' },
   { label: 'System › Extensions', to: '/manage/extensions', adminPerm: 'extensions.read' },
