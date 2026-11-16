@@ -99,3 +99,11 @@ build those parts with `@h0/ds` charts (D-027).
 ## TanStack Router: a `/$` splat can match the empty rest (2026-11-16)
 `/servers/$id/$` also matched `/servers/$id`, so the new overview never showed. Give catch-alls at least one
 segment (`/servers/$id/$section/$`).
+
+## Server pages (2026-11-16)
+- `ServerLayout` renders no element: pages must stay direct children of `main.dk-c` (the design system's `.dk-c > .ov`).
+- Console lines carry `kind` (`echo`, `marker`): anything that reads the log as server output (health, players,
+  EULA/Java detection, boot facts) must skip lines with a `kind`.
+- Charts stacked on one time axis share `hover`/`onHover`; strips use `compact` or their plot is ~20 px tall (the
+  bottom margin is for axis labels). A vertical SVG line has no width, so Playwright's `:visible` never matches it.
+- Smooth `scrollIntoView` moves the page after a click; measure positions only after it settles.

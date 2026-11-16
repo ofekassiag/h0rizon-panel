@@ -38,7 +38,9 @@ function history(req) {
     return { start: new Date(start + i * step).toISOString(), sampled_seconds: 60,
       states: down ? { offline: 60, starting: 0, stopping: 0, running: 0 } : { offline: 0, starting: 0, stopping: 0, running: n === 30 && i === 11 ? 20 : 60 },
       cpu_average: down ? null : (10 + w * 30 + rnd() * 14) * 2, cpu_max: null,
-      memory_average_bytes: down ? null : (28 + w * 22 + rnd() * 3) / 100 * 4 * 1024 ** 3, memory_max_bytes: null };
+      memory_average_bytes: down ? null : (28 + w * 22 + rnd() * 3) / 100 * 4 * 1024 ** 3, memory_max_bytes: null,
+      disk_bytes: (2.2 + i / n * 0.7) * 1024 ** 3, network_rx_bytes: down ? 0 : (40 + w * 120 + rnd() * 30) * 1024 * step / 1000,
+      network_tx_bytes: down ? 0 : (60 + w * 260 + rnd() * 40) * 1024 * step / 1000 };
   });
   return { history: { resolution: step / 1000, points, limits: [] } };
 }
@@ -72,6 +74,10 @@ const serverRoutes = [
   ...signedIn,
   [/^\/api\/client\/servers\/10000000$/, { server: { ...servers[0], name: 'Survival', image: 'ghcr.io/pterodactyl/yolks:java_21', limits: { cpu: 400, memory: 4096, swap: 0, disk: 10240 } } }],
   [/^\/api\/client\/servers\/10000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/1/ws' }],
+  [/^\/api\/client\/servers\/20000000$/, { server: { ...servers[1], image: 'ghcr.io/pterodactyl/yolks:java_17', egg: { name: 'Paper', docker_images: { 'Java 17': 'ghcr.io/pterodactyl/yolks:java_17', 'Java 21': 'ghcr.io/pterodactyl/yolks:java_21' } } } }],
+  [/^\/api\/client\/servers\/20000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/2/ws' }],
+  [/^\/api\/client\/servers\/30000000$/, { server: { ...servers[2], egg: { name: 'H0rizon Minecraft' } } }],
+  [/^\/api\/client\/servers\/30000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/3/ws' }],
   [/^\/api\/client\/servers\/[0-9]+\/resources\/history$/, history],
   [/^\/api\/client\/servers\/[0-9]+\/backups$/, { backups: { total: 2, per_page: 100, page: 1, data: [
     { uuid: 'b1', name: 'nightly', is_successful: true, bytes: 1.2 * 1024 ** 3, created: new Date(Date.now() - 10_800_000).toISOString(), completed: new Date().toISOString() },
@@ -89,13 +95,36 @@ const serverRoutes = [
     { event: 'server:file.write', user: { username: 'steve' }, created: new Date(Date.now() - 9_000_000).toISOString(), properties: {} },
     { event: 'server:backup.complete', user: null, created: new Date(Date.now() - 30_000_000).toISOString(), properties: {} }] } }],
 ];
+// Server 2 stopped on the EULA (with a Starting → Stopped marker); server 3 is installing (setup / lock checks).
+const EULA_LOG = [`[${at(2)} INFO]: Starting minecraft server version 1.21.4`, `[${at(2)} INFO]: Loading properties`,
+  '[ServerMain/WARN]: Failed to load eula.txt', '[ServerMain/INFO]: You need to agree to the EULA in order to run the server. Go to eula.txt for more info.'];
+const INSTALL_LOG = ['[setup] Pulled eclipse-temurin:21-jre in 14 s', '[setup] Fetching the H0rizon launcher', '[setup] 29.1 MB / 47.0 MB'];
 async function fakeWings(page) {
   await page.routeWebSocket(/node\.example/, (ws) => {
     const send = (event, ...args) => ws.send(JSON.stringify({ event, args }));
+    const n = (ws.url().match(/servers\/(\d)/) ?? [])[1];
     ws.onMessage((m) => {
-      const { event } = JSON.parse(String(m));
+      const { event, args } = JSON.parse(String(m));
       if (event === 'auth') send('auth success');
-      if (event === 'send logs') for (const l of LOG) send('console output', l);
+      if (event === 'send command') send('console output', `[${at(0)} INFO]: Unknown or incomplete command, see below for error`);
+      if (n === '2' && event === 'send logs') {
+        send('status', 'starting');
+        for (const l of EULA_LOG) send('console output', l);
+        send('status', 'offline');
+        return;
+      }
+      if (n === '3' && event === 'send logs') {
+        for (const l of INSTALL_LOG) send('install output', l);
+        send('install progress', JSON.stringify({ progress: 30, total: 100, label: '29 of 47 MB' }));
+        setTimeout(() => send('install progress', JSON.stringify({ progress: 62, total: 100, label: '29 of 47 MB · 6.1 MB/s' })), 600);
+        return;
+      }
+      if (n !== '1' && n !== undefined) return;
+      if (event === 'send logs') {
+        for (const l of LOG) send('console output', l);
+        // a few more lines later, for the "Jump to latest" check
+        setTimeout(() => { for (let k = 0; k < 5; k++) send('console output', `[${at(0)} INFO]: Saved the game (${k})`); }, 5000);
+      }
       if (event === 'send stats') {
         let i = 0;
         const tick = () => send('stats', JSON.stringify({ state: 'running', cpu_absolute: 30 + Math.sin(i / 5) * 12 + rnd() * 10, memory_bytes: (1.6 + Math.sin(i++ / 11) * 0.2 + rnd() * 0.05) * 1024 ** 3,
@@ -117,7 +146,7 @@ async function check(name, routes, path, theme, [width, height, tag], act) {
   if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) return;
   const { ctx, page, errors } = await open(b, { theme, width, height });
   await serve(page, routes);
-  if (routes === serverRoutes) await fakeWings(page);
+  if (routes.some((r) => String(r[0]).includes('websocket'))) await fakeWings(page);
   await page.route('https://challenges.cloudflare.com/**', (r) =>
     r.fulfill({ contentType: 'text/javascript', body: 'window.turnstile={render:function(){return "w1"},remove:function(){}};' }));
   await page.goto(`${ORIGIN}${path}`, { waitUntil: 'networkidle' });
@@ -160,6 +189,57 @@ await check('pkcentre', signedOut, '/login', 'dark', SIZES[0], async (p) => {
     return Math.abs(a.left + a.width / 2 - (b.left + b.width / 2)) + Math.abs(a.top + a.height / 2 - (b.top + b.height / 2));
   });
   if (off > 1) throw new Error(`passkey key is ${off}px off centre`);
+});
+// M2: console, pop-out, lock and setup, EULA prompt, history (dark; console also on phone)
+const setupRoute = (body) => [/\/h0rizon\/servers\/30000000\/setup$/, body];
+for (const size of SIZES) {
+  await check('console', serverRoutes, '/servers/10000000', 'dark', size, async (p) => {
+    const box = p.getByRole('combobox', { name: 'Command' });
+    await box.waitFor();
+    await p.waitForFunction(() => !document.querySelector('.cmd input')?.disabled);
+    await box.fill('gam');
+    await p.locator('.sug li').first().waitFor();
+    await p.locator('.con').scrollIntoViewIfNeeded();
+  });
+  await check('popout', serverRoutes, '/popout/10000000', 'dark', size, (p) => p.getByText('Console · Survival').waitFor());
+}
+await check('cmdbad', serverRoutes, '/servers/10000000', 'dark', SIZES[0], async (p) => {
+  const box = p.getByRole('combobox', { name: 'Command' });
+  await p.waitForFunction(() => !document.querySelector('.cmd input')?.disabled);
+  await box.fill('op');
+  await box.press('Escape');
+  await box.press('Enter');
+  await p.locator('.cmd.bad').getByText('Missing a player name').waitFor();
+  await box.fill('say hi');
+  await box.press('Enter');
+  await p.locator('.term .m', { hasText: '> say hi' }).waitFor();
+});
+await check('jump', serverRoutes, '/servers/10000000', 'dark', SIZES[0], async (p) => {
+  await p.locator('.term div').first().waitFor();
+  await p.locator('.term').evaluate((el) => { el.scrollTop = 0; el.dispatchEvent(new Event('scroll')); });
+  await p.getByRole('button', { name: /Jump to latest/ }).waitFor({ timeout: 9000 });
+  await p.locator('.con').scrollIntoViewIfNeeded();
+});
+await check('eula', serverRoutes, '/servers/20000000', 'dark', SIZES[0], async (p) => {
+  await p.getByText('Accept the Minecraft EULA to start').waitFor();
+  await p.locator('.term .mkr.sep', { hasText: 'Stopped while starting' }).waitFor();
+});
+await check('setup', [...serverRoutes, setupRoute({ self_serve: true, phase: 'installing', can_retry: false })], '/servers/30000000', 'dark', SIZES[0],
+  (p) => p.getByRole('dialog', { name: /Setting up modded-fabric/ }).getByText('62 %').waitFor());
+await check('setupfail', [...serverRoutes, setupRoute({ self_serve: true, phase: 'install_failed', can_retry: true })], '/servers/30000000', 'dark', SIZES[0],
+  (p) => p.getByRole('button', { name: 'Try again' }).waitFor());
+await check('lock', [...serverRoutes, setupRoute({ status: 404, body: { errors: ['not found'] } })], '/servers/30000000', 'dark', SIZES[0],
+  (p) => p.getByText('Installing', { exact: false }).first().waitFor());
+await check('usage', serverRoutes, '/servers/10000000', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('radio', { name: 'Last 3 months' }).click();
+  await p.getByRole('button', { name: 'Highlight disk in the usage chart' }).click();
+  await p.locator('.h0-strip.on', { hasText: 'Disk' }).waitFor();
+  await p.waitForTimeout(800); // the tile scrolls the chart into view smoothly
+  await p.locator('#h0-usage .ch').first().hover({ position: { x: 600, y: 80 } });
+  await p.locator('#h0-usage .ch-tip', { hasText: 'Network in' }).first().waitFor();
+  // a vertical svg line has no width, so count lines that aren't hidden instead of "visible" ones
+  const shown = await p.$$eval('#h0-usage .xh', (ls) => ls.filter((l) => l.style.display !== 'none').length);
+  if (shown < 3) throw new Error(`hover line shown in ${shown} of 3 charts`);
 });
 await check('slide', signedOut, '/login', 'dark', SIZES[0], async (p) => {
   await p.getByRole('heading', { name: 'Welcome back' }).waitFor();

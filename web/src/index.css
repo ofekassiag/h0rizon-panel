@@ -366,3 +366,125 @@ main:focus {
 .h0-doc-f a:hover {
   color: var(--text);
 }
+
+/* ---- Console (features/server/console) ---- */
+.h0-con {
+  position: relative;
+}
+/* "Jump to latest" (Console README): a chip over the end of the log, above the command line */
+.h0-con .h0-jump {
+  position: absolute;
+  inset-inline-end: 16px;
+  bottom: 56px;
+  z-index: 2;
+  cursor: pointer;
+  border: 0;
+  font: inherit;
+  font-size: 12.5px;
+  background: var(--pop, var(--card));
+  box-shadow: inset 0 0 0 1px var(--w3);
+  animation: h0-in-up 0.18s ease-out;
+}
+.h0-con .term .mkr.sep {
+  font-family: var(--font-sans);
+  margin: 6px 0;
+}
+/* the pop-out window: the console fills it */
+.h0-pop {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  box-sizing: border-box;
+  background: var(--bg);
+}
+.h0-pop > .con {
+  flex: 1;
+  min-height: 0;
+}
+.h0-pop > .con .term {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+.h0-pop .cbk-h .pgrp {
+  flex: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-con .h0-jump {
+    animation: none;
+  }
+}
+
+/* ---- Usage card: strips on the chart's time axis, tiles that highlight a measure ---- */
+.h0-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.h0-stack .ch-x {
+  margin-top: -4px;
+}
+.h0-strip .ch {
+  transition: opacity 0.2s;
+}
+.h0-strip.dim .ch {
+  opacity: 0.35;
+}
+.h0-strip-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--mute);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.h0-strip-h b {
+  color: var(--text);
+  font-weight: 600;
+}
+.h0-strip.on .h0-strip-h .k {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 3.5px var(--accent);
+}
+/* disk has no colour slot (chart-1..5 are memory, CPU, players, network in, out): neutral chart ink */
+.k.c6 {
+  background: var(--chart-line);
+}
+.ch .dim {
+  opacity: 0.2;
+  transition: opacity 0.2s;
+}
+.h0-st {
+  position: relative;
+  transition: box-shadow 0.15s;
+}
+.h0-st.on {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.h0-st:has(.h0-st-hit:hover):not(.on) {
+  box-shadow: inset 0 0 0 1px var(--w3);
+}
+.h0-st-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  padding: 0;
+  background: none;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.h0-st-hit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-strip .ch,
+  .ch .dim,
+  .h0-st {
+    transition: none;
+  }
+}

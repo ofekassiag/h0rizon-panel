@@ -77,6 +77,82 @@ export const MC_COMMANDS: Record<string, string> = {
   xp: 'add|set|query <target> …',
 };
 
+/** What each vanilla command does, in plain words (CommandInput `.sug .d`: "Set a player’s game mode"). */
+export const MC_DESCRIPTIONS: Record<string, string> = {
+  advancement: 'Give or take advancements',
+  ban: 'Ban a player',
+  'ban-ip': 'Ban an IP address',
+  banlist: 'Show who is banned',
+  bossbar: 'Manage boss bars',
+  clear: 'Clear items from inventories',
+  clone: 'Copy blocks to another place',
+  damage: 'Damage an entity',
+  data: 'Read or change entity and block data',
+  datapack: 'Turn data packs on or off',
+  defaultgamemode: 'Set the game mode for new players',
+  deop: 'Take operator rights away',
+  difficulty: 'Set the difficulty',
+  effect: 'Give or clear status effects',
+  enchant: 'Enchant a held item',
+  execute: 'Run a command as or at someone',
+  experience: 'Change experience',
+  fill: 'Fill an area with blocks',
+  forceload: 'Keep chunks loaded',
+  function: 'Run a data pack function',
+  gamemode: 'Set a player’s game mode',
+  gamerule: 'Change a world rule',
+  give: 'Give a player an item',
+  help: 'List commands',
+  item: 'Change items in slots',
+  kick: 'Kick a player',
+  kill: 'Kill entities',
+  list: 'Show who is online',
+  locate: 'Find the nearest structure or biome',
+  loot: 'Drop or give loot',
+  me: 'Send an action message',
+  msg: 'Whisper to a player',
+  op: 'Make a player an operator',
+  pardon: 'Unban a player',
+  'pardon-ip': 'Unban an IP address',
+  particle: 'Show particles',
+  perf: 'Record a performance profile',
+  place: 'Place a feature or structure',
+  playsound: 'Play a sound',
+  recipe: 'Give or take recipes',
+  reload: 'Reload data packs',
+  'save-all': 'Save the world now',
+  'save-off': 'Pause automatic saving',
+  'save-on': 'Turn automatic saving back on',
+  say: 'Send a message to everyone',
+  schedule: 'Run a function later',
+  scoreboard: 'Manage scoreboards',
+  seed: 'Show the world seed',
+  setblock: 'Place a block',
+  setidletimeout: 'Kick players idle for too long',
+  setworldspawn: 'Set the world spawn',
+  spawnpoint: 'Set a player’s spawn point',
+  spectate: 'Spectate an entity',
+  spreadplayers: 'Spread players around an area',
+  stop: 'Save and stop the server',
+  stopsound: 'Stop sounds',
+  summon: 'Summon an entity',
+  tag: 'Tag entities',
+  team: 'Manage teams',
+  teleport: 'Teleport players or entities',
+  tell: 'Whisper to a player',
+  tellraw: 'Send a formatted message',
+  tick: 'Control the game’s tick rate',
+  time: 'Change the time of day',
+  title: 'Show a title on screen',
+  tp: 'Teleport players or entities',
+  transfer: 'Send players to another server',
+  trigger: 'Set a trigger objective',
+  weather: 'Change the weather',
+  whitelist: 'Manage the whitelist',
+  worldborder: 'Change the world border',
+  xp: 'Change experience',
+};
+
 /** Game servers (not proxies like Velocity/BungeeCord, whose commands differ). */
 export function isMinecraftEgg(name: string | undefined): boolean {
   if (!name || /velocity|bungee|waterfall|proxy/i.test(name)) return false;
@@ -93,4 +169,76 @@ export function completeCommand(typed: string, max = 8): { name: string; hint: s
     .filter(([n]) => n.startsWith(t) && n !== t)
     .slice(0, max)
     .map(([name, hint]) => ({ name, hint }));
+}
+
+export interface Suggestion {
+  /** what Tab puts in the line */
+  value: string;
+  /** the typed prefix, highlighted */
+  typed: string;
+  /** what it does ("Set a player’s game mode"), or "From history" */
+  hint: string;
+  /** the arguments, for a tooltip */
+  syntax?: string;
+}
+
+/**
+ * Completions for the console line (CommandInput `.sug`): vanilla commands starting with the typed word, then earlier
+ * commands from history that start with the whole line. History matches also work after a space.
+ */
+export function suggest(
+  typed: string,
+  history: readonly string[],
+  minecraft: boolean,
+  max = 6,
+): Suggestion[] {
+  const t = typed.replace(/^\//, '');
+  if (t.trim().length < 2) return [];
+  const out: Suggestion[] = minecraft
+    ? completeCommand(t, max).map((c) => ({
+        value: c.name,
+        typed: t.trim(),
+        hint: MC_DESCRIPTIONS[c.name] ?? c.hint,
+        syntax: c.hint,
+      }))
+    : [];
+  const lower = t.toLowerCase();
+  for (const h of history) {
+    if (out.length >= max) break;
+    if (h.toLowerCase().startsWith(lower) && h.length > t.length && !out.some((o) => o.value === h))
+      out.push({ value: h, typed: t, hint: 'From history' });
+  }
+  return out;
+}
+
+const NAMES: Record<string, string> = {
+  player: 'a player name',
+  target: 'a player or target',
+  message: 'a message',
+  mode: 'a game mode',
+  rule: 'a rule name',
+  item: 'an item',
+  ip: 'an address',
+  'ip|player': 'a player or address',
+  minutes: 'a number of minutes',
+};
+
+/**
+ * Why a vanilla command can't work as typed (a required argument is missing), or null. Only checks commands whose
+ * syntax starts with required arguments (`<player>` …) plus `whitelist add|remove`; anything else is sent as typed.
+ */
+export function checkCommand(line: string): string | null {
+  const parts = line.trim().replace(/^\//, '').split(/\s+/).filter(Boolean);
+  const name = parts[0]?.toLowerCase();
+  if (!name) return null;
+  if (name === 'whitelist' && (parts[1] === 'add' || parts[1] === 'remove') && parts.length < 3)
+    return 'Missing a player name';
+  const hint = MC_COMMANDS[name];
+  if (!hint?.startsWith('<')) return null;
+  const required = [...hint.matchAll(/<([^>]+)>/g)]
+    .filter((m) => m.index !== undefined && !/[[…]/.test(hint.slice(0, m.index)))
+    .map((m) => m[1] ?? '');
+  const missing = required[parts.length - 1];
+  if (missing === undefined) return null;
+  return `Missing ${NAMES[missing] ?? `the ${missing}`}`;
 }

@@ -16,6 +16,12 @@ const DsPage = lazy(() => import('@/pages/DsPage').then((m) => ({ default: m.DsP
 const LoginPage = lazyRouteComponent(() => import('@/features/auth/LoginPage'), 'LoginPage');
 const HomePage = lazyRouteComponent(() => import('@/features/home/HomePage'), 'HomePage');
 const ServerOverview = lazyRouteComponent(() => import('@/features/server/ServerOverview'), 'ServerOverview');
+const ServerLayout = lazyRouteComponent(() => import('@/features/server/ServerLayout'), 'ServerLayout');
+const PopoutConsole = lazyRouteComponent(
+  () => import('@/features/server/console/PopoutConsole'),
+  'PopoutConsole',
+);
+const Popout = lazyRouteComponent(() => import('@/shell/AppShell'), 'SignedInBare');
 const ServerHandoff = lazyRouteComponent(() => import('@/pages/ServerHandoff'), 'ServerHandoff');
 const StatusPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'StatusPage');
 const TermsPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'TermsPage');
@@ -64,12 +70,18 @@ const app = createRoute({
   component: SignedIn,
 });
 const home = createRoute({ getParentRoute: () => app, path: '/', component: HomePage });
-const server = createRoute({ getParentRoute: () => app, path: '/servers/$id', component: ServerOverview });
+/** One layout per server: the shared socket, the lock banner and the setup dialog (ServerLayout). */
+const server = createRoute({ getParentRoute: () => app, path: '/servers/$id', component: ServerLayout });
+const serverIndex = createRoute({ getParentRoute: () => server, path: '/', component: ServerOverview });
 const serverAny = createRoute({
-  getParentRoute: () => app,
-  path: '/servers/$id/$section/$',
+  getParentRoute: () => server,
+  path: '$section/$',
   component: ServerHandoff,
 });
+
+/** The pop-out console window: signed in, no shell (REBUILD_PLAN §10, window name h0-console-<id>). */
+const bare = createRoute({ getParentRoute: () => root, id: 'bare', component: Popout });
+const popout = createRoute({ getParentRoute: () => bare, path: '/popout/$id', component: PopoutConsole });
 
 export const routeTree = root.addChildren([
   login,
@@ -77,7 +89,8 @@ export const routeTree = root.addChildren([
   status,
   terms,
   privacy,
-  app.addChildren([home, server, serverAny]),
+  app.addChildren([home, server.addChildren([serverIndex, serverAny])]),
+  bare.addChildren([popout]),
 ]);
 
 export function makeRouter() {

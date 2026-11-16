@@ -1,7 +1,7 @@
 # H0rizon rebuild plan: one new frontend for everything
 
 Status: **Approved to implement 2026-11-15** (owner: "implement the plan"). **v1 retired the same day** (D-024): its
-code is in `/home/ubuntu/h0rizon-v1/`. **Progress:** M0 done; **M1 done and live on panel.ofekassiag.com (2026-11-15)**; next M2.
+code is in `/home/ubuntu/h0rizon-v1/`. **Progress:** M0 done; **M1 done and live on panel.ofekassiag.com (2026-11-15)**; **M2 built (2026-11-16)**, its exit check (console live on Halevi, read only) still waits for the owner.
 
 Tags: **[Verified: source]** checked in this session against the named source · **[Proposed]** a design choice in
 this plan · **[Unverified]** believed true, must be checked in the milestone that needs it.

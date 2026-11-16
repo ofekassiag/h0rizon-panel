@@ -10,19 +10,17 @@ import { eventLabel } from '@h0/core/activity';
 import { parseAnsi } from '@h0/core/ansi';
 import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer, PowerState } from '@h0/core/api/types';
-import { classify, type LogLevel } from '@h0/core/console/levels';
 import { bytes, percent, uptime } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
-import { fitLog, pasteLog } from '@h0/core/mclogs';
+import { at } from '@h0/core/minecraft/gameRoot';
 import { bucketPlayers, readPlayerSamples } from '@h0/core/minecraft/playerHistory';
 import { detectSoftware } from '@h0/core/minecraft/software';
 import { can } from '@h0/core/permissions';
-import { describeStatus, lockReason } from '@h0/core/status';
+import { describeStatus } from '@h0/core/status';
 import { ago } from '@h0/core/time';
 import {
   Block,
   Chip,
-  ConfirmDialog,
   EmptyState,
   Head,
   HealthGauge,
@@ -40,29 +38,21 @@ import {
 } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from '@tanstack/react-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { StoreApi } from 'zustand';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { getPlayerHistory, type MinecraftStatus, useMinecraftStatus } from '@/api/h0rizon';
-import { usePower } from '@/api/queries';
 import { classicServerUrl } from '@/app/handoff';
 import { address } from '@/features/home/HomePage';
+import { Console } from './console/Console';
+import { openConsolePopout } from './console/popout';
 import { healthScore } from './health';
 import { axisLabels, type HistPoint, summarise, uptimeStates, weekHeat } from './history';
 import { atToday, joinTimes, lastBoot, type PluginError, pluginErrors } from './logFacts';
-import { type ConsoleState, useConsole, useServerSocket } from './socket';
+import { PowerGroup } from './PowerGroup';
+import { readText, useGameRoot, useServer } from './queries';
+import { EulaPrompt, JavaPrompt, LockBanner, useServerStore } from './ServerLayout';
+import { type ConsoleState, useConsole } from './socket';
 
 const MiB = 1024 * 1024;
-
-function useServer(id: string) {
-  return useQuery({
-    queryKey: ['server', id],
-    queryFn: () =>
-      unwrap(api.GET('/api/client/servers/{server}', { params: { path: { server: id } } })).then(
-        (d) => d.server as ApiServer,
-      ),
-    staleTime: 15_000,
-  });
-}
 
 function useHistory(id: string, seconds: number, points: number, enabled = true) {
   return useQuery({
@@ -98,81 +88,6 @@ function copy(text: string, what: string) {
 }
 
 /* ---------------- header ---------------- */
-
-function PowerGroup({ s, power }: { s: ApiServer; power: PowerState | null }) {
-  const m = usePower(s.uuid_short);
-  const [ask, setAsk] = useState<'stop' | 'kill' | 'restart' | null>(null);
-  const locked = s.is_suspended || lockReason(s) !== null;
-  const on = power === 'running' || power === 'starting';
-  const run = (action: 'start' | 'stop' | 'restart' | 'kill') =>
-    m.mutate(action, {
-      onSuccess: () =>
-        toast({ title: `${action.charAt(0).toUpperCase()}${action.slice(1)} sent to ${s.name}`, tone: 'ok' }),
-      onError: (e) => toast({ title: `Couldn’t ${action} ${s.name}`, description: e.message, tone: 'error' }),
-    });
-  const text = {
-    stop: ['Stop', 'Players are disconnected. The world is saved first.', 'Stop server'],
-    restart: ['Restart', 'Players are disconnected for a moment while it restarts.', 'Restart server'],
-    kill: [
-      'Kill',
-      'Kill ends the process at once without saving. Use it only when Stop doesn’t work.',
-      'Kill server',
-    ],
-  } as const;
-  return (
-    <>
-      <div className="pgrp" role="group" aria-label="Power">
-        <button
-          type="button"
-          disabled={locked || on || !can(s, 'control.start') || m.isPending}
-          onClick={() => run('start')}
-        >
-          <Icon name="play" size={14} />
-          Start
-        </button>
-        <button
-          type="button"
-          disabled={locked || !on || !can(s, 'control.restart') || m.isPending}
-          onClick={() => setAsk('restart')}
-        >
-          <Icon name="refresh" size={14} />
-          Restart
-        </button>
-        <button
-          type="button"
-          disabled={locked || !on || !can(s, 'control.stop') || m.isPending}
-          onClick={() => setAsk('stop')}
-        >
-          <Icon name="stop" size={14} />
-          Stop
-        </button>
-        <button
-          type="button"
-          className="kill"
-          disabled={locked || power === 'offline' || !can(s, 'control.stop') || m.isPending}
-          onClick={() => setAsk('kill')}
-        >
-          Kill
-        </button>
-      </div>
-      {ask ? (
-        <ConfirmDialog
-          open
-          onOpenChange={(o) => !o && setAsk(null)}
-          tone={ask === 'kill' ? 'bad' : 'warn'}
-          icon={ask === 'restart' ? 'refresh' : 'stop'}
-          title={`${text[ask][0]} ${s.name}?`}
-          description={text[ask][1]}
-          confirmLabel={text[ask][2]}
-          onConfirm={() => {
-            run(ask);
-            setAsk(null);
-          }}
-        />
-      ) : null}
-    </>
-  );
-}
 
 function Header({
   s,
@@ -225,6 +140,7 @@ function Header({
       <Menu
         trigger={<IconButton icon="dots" label="More" />}
         items={[
+          { label: 'Pop out console', icon: 'panel', onSelect: () => openConsolePopout(s.uuid_short) },
           { label: 'Copy server ID', icon: 'copy', onSelect: () => copy(s.uuid, 'Server ID') },
           {
             label: 'Open in classic panel',
@@ -239,16 +155,47 @@ function Header({
 
 /* ---------------- stat tiles ---------------- */
 
+/** Pressing a tile highlights its measure in the usage chart below (and dims the others); press again to undo. */
+function TileFocus({
+  k,
+  name,
+  focus,
+  onFocus,
+}: {
+  k: Exclude<Focus, null>;
+  name: string;
+  focus: Focus;
+  onFocus: (f: Focus) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="h0-st-hit"
+      aria-pressed={focus === k}
+      aria-label={`Highlight ${name} in the usage chart`}
+      onClick={() => {
+        onFocus(focus === k ? null : k);
+        if (focus !== k)
+          document.getElementById('h0-usage')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }}
+    />
+  );
+}
+
 function Tiles({
   s,
   st,
   samples,
   day,
+  focus,
+  onFocus,
 }: {
   s: ApiServer;
   st: ConsoleState['stats'];
   samples: ConsoleState['samples'];
   day: HistPoint[] | undefined;
+  focus: Focus;
+  onFocus: (f: Focus) => void;
 }) {
   const cpuLimit = s.limits.cpu;
   const memLimit = s.limits.memory * MiB || st?.memory_limit_bytes || 0;
@@ -259,7 +206,8 @@ function Tiles({
   const since = running && st ? new Date(Date.now() - st.uptime) : null;
   return (
     <div className="tiles4">
-      <div className="st2">
+      <div className={`st2 h0-st${focus === 'cpu' ? ' on' : ''}`}>
+        <TileFocus k="cpu" name="CPU" focus={focus} onFocus={onFocus} />
         <div className="top2">
           CPU<span className="trend">live</span>
         </div>
@@ -271,7 +219,8 @@ function Tiles({
           <Spark values={samples.map((x) => x.cpu)} c={2} />
         </div>
       </div>
-      <div className="st2">
+      <div className={`st2 h0-st${focus === 'mem' ? ' on' : ''}`}>
+        <TileFocus k="mem" name="memory" focus={focus} onFocus={onFocus} />
         <div className="top2">
           Memory<span className="trend">live</span>
         </div>
@@ -283,7 +232,8 @@ function Tiles({
           <Spark values={samples.map((x) => x.mem)} c={1} />
         </div>
       </div>
-      <div className="st2 pad">
+      <div className={`st2 pad h0-st${focus === 'disk' ? ' on' : ''}`}>
+        <TileFocus k="disk" name="disk" focus={focus} onFocus={onFocus} />
         <div className="top2">
           Disk<span>{st && diskLimit ? `${Math.round(percent(st.disk_bytes, diskLimit))} %` : ''}</span>
         </div>
@@ -316,224 +266,38 @@ function Tiles({
   );
 }
 
-/* ---------------- console ---------------- */
-
-const LEVEL_TABS: { id: LogLevel | 'all'; label: string; dot?: 'error' | 'starting' }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'error', label: 'Errors', dot: 'error' },
-  { id: 'warn', label: 'Warnings', dot: 'starting' },
-  { id: 'info', label: 'Info' },
-  { id: 'chat', label: 'Chat' },
-];
-const LINE_CLASS: Partial<Record<LogLevel, string>> = { error: 'e', warn: 'w', system: 'm' };
-
-function ConsoleCard({ s, store }: { s: ApiServer; store: StoreApi<ConsoleState> }) {
-  const lines = useConsole(store, (x) => x.lines);
-  const socket = useConsole(store, (x) => x.socket);
-  const conn = useConsole(store, (x) => x.conn);
-  const [level, setLevel] = useState<LogLevel | 'all'>('all');
-  const levelSlide = useSlider<HTMLDivElement>(level);
-  const [filter, setFilter] = useState('');
-  const [cmd, setCmd] = useState('');
-  const [hist, setHist] = useState<string[]>([]);
-  const [hi, setHi] = useState(-1);
-  const [share, setShare] = useState(false);
-  const [sharing, setSharing] = useState(false);
-  const term = useRef<HTMLDivElement>(null);
-  const plain = useMemo(
-    () =>
-      lines.map((l) => {
-        const text = parseAnsi(l.text)
-          .map((x) => x.text)
-          .join('');
-        return { id: l.id, text, level: classify(text, l.sys) };
-      }),
-    [lines],
-  );
-  const counts = useMemo(() => {
-    const c: Record<string, number> = { all: plain.length };
-    for (const l of plain) c[l.level] = (c[l.level] ?? 0) + 1;
-    return c;
-  }, [plain]);
-  const q = filter.trim().toLowerCase();
-  const shown = plain.filter(
-    (l) => (level === 'all' || l.level === level) && (!q || l.text.toLowerCase().includes(q)),
-  );
-  const stick = useRef(true);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll when new lines arrive
-  useEffect(() => {
-    const el = term.current;
-    if (el && stick.current) el.scrollTop = el.scrollHeight;
-  }, [shown.length]);
-  const canSend = can(s, 'control.console') && conn === 'live';
-  const send = () => {
-    const c = cmd.trim();
-    if (!c || !socket) return;
-    if (socket.send('send command', c)) {
-      setHist((h) => [c, ...h.filter((x) => x !== c)].slice(0, 50));
-      setCmd('');
-      setHi(-1);
-    } else toast({ title: 'The console isn’t connected', tone: 'error' });
-  };
-  const doShare = async () => {
-    setSharing(true);
-    try {
-      const r = await pasteLog(fitLog(plain.map((l) => l.text).join('\n')).text);
-      copy(r.url, 'Log link');
-      window.open(r.url, '_blank', 'noopener');
-    } catch (e) {
-      toast({ title: 'Couldn’t share the log', description: (e as Error).message, tone: 'error' });
-    } finally {
-      setSharing(false);
-      setShare(false);
-    }
-  };
-  return (
-    <div className="con cmdb">
-      <div className="con-t">
-        <div ref={levelSlide} className="tabs" role="tablist" aria-label="Log level">
-          {LEVEL_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={level === t.id}
-              className={`tab${level === t.id ? ' on' : ''}`}
-              onClick={() => setLevel(t.id)}
-            >
-              {t.dot ? <span className={`dot ${t.dot}`} /> : null}
-              {t.label} <small>{counts[t.id] ?? 0}</small>
-            </button>
-          ))}
-        </div>
-        <span className="grow" />
-        <div className="spill">
-          <Icon name="search" size={16} />
-          <input
-            placeholder="Filter output"
-            aria-label="Filter output"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          />
-        </div>
-        <button type="button" className="pbtn ol" disabled={!plain.length} onClick={() => setShare(true)}>
-          <Icon name="upload" size={16} />
-          Share
-        </button>
-        <Menu
-          trigger={<IconButton icon="dots" label="More" />}
-          items={[
-            {
-              label: 'Copy log',
-              icon: 'copy',
-              onSelect: () => copy(plain.map((l) => l.text).join('\n'), 'Log'),
-            },
-            { label: 'Clear view', icon: 'x', onSelect: () => store.setState({ lines: [] }) },
-          ]}
-        />
-      </div>
-      <div
-        className="term"
-        ref={term}
-        role="log"
-        aria-label="Console output"
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: the log scrolls; keyboard users need to reach it
-        tabIndex={0}
-        style={{ overflowY: 'auto' }}
-        onScroll={(e) => {
-          const el = e.currentTarget;
-          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
-        }}
-      >
-        {shown.length ? (
-          shown.map((l) => (
-            <div key={l.id} className={LINE_CLASS[l.level]}>
-              {l.text || ' '}
-            </div>
-          ))
-        ) : (
-          <div className="m">
-            {conn === 'live'
-              ? plain.length
-                ? 'No lines match.'
-                : 'Nothing in the console yet.'
-              : conn === 'denied'
-                ? 'You don’t have access to this console.'
-                : 'Connecting to the console…'}
-          </div>
-        )}
-      </div>
-      <form
-        className="cmd"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-      >
-        <span className="pr">›</span>
-        <input
-          placeholder={
-            canSend
-              ? 'Type a command…'
-              : can(s, 'control.console')
-                ? 'Console not connected'
-                : 'No permission to send commands'
-          }
-          aria-label="Command"
-          value={cmd}
-          disabled={!canSend}
-          onChange={(e) => setCmd(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'ArrowUp' && hist.length) {
-              e.preventDefault();
-              const n = Math.min(hi + 1, hist.length - 1);
-              setHi(n);
-              setCmd(hist[n] ?? '');
-            } else if (e.key === 'ArrowDown' && hi >= 0) {
-              e.preventDefault();
-              const n = hi - 1;
-              setHi(n);
-              setCmd(n < 0 ? '' : (hist[n] ?? ''));
-            }
-          }}
-        />
-        <span className="kbdg" aria-hidden="true">
-          <kbd>↑</kbd>
-          <kbd>↓</kbd>
-        </span>
-        <button className="send" type="submit" aria-label="Send" disabled={!canSend || !cmd.trim()}>
-          <Icon name="up" size={16} />
-        </button>
-      </form>
-      <ConfirmDialog
-        open={share}
-        onOpenChange={setShare}
-        icon="upload"
-        title="Share this log?"
-        description="The log is uploaded to mclo.gs, a public log viewer for Minecraft. Anyone with the link can read it."
-        confirmLabel="Upload and copy link"
-        busy={sharing}
-        onConfirm={() => void doShare()}
-      />
-    </div>
-  );
-}
-
 /* ---------------- usage chart ---------------- */
 
+/**
+ * Ranges: the design's UsageChart range control (2–4 ranges; its RangeControl example is "Last 3 months · Last 30
+ * days · Last 7 days"). Longer history lives here instead of a separate view (owner, 2026-11-16); the live tiles
+ * cover the last minutes, so "Last hour" gave way to 30 days and 3 months.
+ */
 const RANGES = [
-  { id: '1h', label: 'Last hour', seconds: 3_600 },
   { id: '24h', label: 'Last 24 hours', seconds: 86_400 },
-  { id: '7d', label: 'Last 7 days', seconds: 604_800 },
+  { id: '7d', label: 'Last 7 days', seconds: 7 * 86_400 },
+  { id: '30d', label: 'Last 30 days', seconds: 30 * 86_400 },
+  { id: '90d', label: 'Last 3 months', seconds: 90 * 86_400 },
 ] as const;
 type RangeId = (typeof RANGES)[number]['id'];
 const POINTS = 96;
 
-function UsageCard({ s, mc }: { s: ApiServer; mc: MinecraftStatus | null | undefined }) {
+/** A measure the stat tiles can highlight in the chart. */
+export type Focus = 'cpu' | 'mem' | 'disk' | null;
+type Key = 'mem' | 'cpu' | 'pl' | 'net' | 'disk';
+const FOCUS_KEY: Record<Exclude<Focus, null>, Key> = { cpu: 'cpu', mem: 'mem', disk: 'disk' };
+
+/**
+ * Usage and players (design system UsageChart) with two strips on the same time axis under it: Network (in solid
+ * chart-4, out dashed chart-5, as NetworkChart) and Disk. One hover line runs through all three and one tooltip lists
+ * every value. Legend chips show or hide each measure (at least one stays on); a highlighted tile dims the rest.
+ */
+function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null | undefined; focus: Focus }) {
   const [range, setRange] = useState<RangeId>('24h');
-  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+  const [hidden, setHidden] = useState<Partial<Record<Key, boolean>>>({});
   const [table, setTable] = useState(false);
-  const r = RANGES.find((x) => x.id === range) ?? RANGES[1];
+  const [hv, setHv] = useState<number | null>(null);
+  const r = RANGES.find((x) => x.id === range) ?? RANGES[0];
   const rangeSlide = useSlider<HTMLDivElement>(range);
   const hist = useHistory(s.uuid_short, r.seconds, POINTS);
   const players = useQuery({
@@ -545,6 +309,11 @@ function UsageCard({ s, mc }: { s: ApiServer; mc: MinecraftStatus | null | undef
     retry: false,
     staleTime: 60_000,
   });
+  // a highlighted tile always shows its measure
+  const focusKey = focus ? FOCUS_KEY[focus] : null;
+  useEffect(() => {
+    if (focusKey) setHidden((h) => (h[focusKey] ? { ...h, [focusKey]: false } : h));
+  }, [focusKey]);
   const pts = hist.data?.points ?? [];
   const starts = pts.map((p) => new Date(p.start).getTime());
   const samples =
@@ -555,6 +324,7 @@ function UsageCard({ s, mc }: { s: ApiServer; mc: MinecraftStatus | null | undef
   const slots = Math.max(mc?.players_max ?? 0, ...samples.map((x) => x.max), ...pl.map((v) => v ?? 0), 1);
   const memLimit = s.limits.memory * MiB;
   const cpuLimit = s.limits.cpu || 100;
+  const diskLimit = s.limits.disk ? s.limits.disk * MiB : null;
   const offline = (p: HistPoint) => p.states != null && p.states.running + p.states.starting === 0;
   const mem = pts.map((p) =>
     offline(p) || p.memory_average_bytes == null || !memLimit
@@ -562,29 +332,24 @@ function UsageCard({ s, mc }: { s: ApiServer; mc: MinecraftStatus | null | undef
       : (p.memory_average_bytes / memLimit) * 100,
   );
   const cpu = pts.map((p) => (offline(p) || p.cpu_average == null ? null : (p.cpu_average / cpuLimit) * 100));
+  const slice = r.seconds / POINTS;
+  const rx = pts.map((p) => (p.network_rx_bytes == null ? null : p.network_rx_bytes / slice));
+  const tx = pts.map((p) => (p.network_tx_bytes == null ? null : p.network_tx_bytes / slice));
+  const netTop = Math.max(1, ...rx.map((v) => v ?? 0), ...tx.map((v) => v ?? 0)) * 1.15;
+  const disk = pts.map((p) => p.disk_bytes ?? null);
+  const diskTop = diskLimit ?? Math.max(1, ...disk.map((v) => v ?? 0)) * 1.15;
+  const totalIn = pts.reduce((a, p) => a + (p.network_rx_bytes ?? 0), 0);
+  const totalOut = pts.reduce((a, p) => a + (p.network_tx_bytes ?? 0), 0);
+  const diskNow = [...disk].reverse().find((v) => v != null) ?? null;
   const sum = summarise(pts);
   const peak = pl.some((v) => v != null) ? Math.max(...pl.map((v) => v ?? 0)) : null;
-  const series = [
+  const pctFmt = (v: number) => `${Math.round(v)} %`;
+  const rate = (v: number) => `${bytes(v)}/s`;
+  const main = [
+    { key: 'mem' as Key, name: 'Memory', values: mem, kind: 'area' as const, fill: 1, c: 1, fmt: pctFmt },
+    { key: 'cpu' as Key, name: 'CPU', values: cpu, kind: 'area' as const, fill: 0.5, c: 2, fmt: pctFmt },
     {
-      key: 'mem',
-      name: 'Memory',
-      values: mem,
-      kind: 'area' as const,
-      fill: 1,
-      c: 1,
-      fmt: (v: number) => `${Math.round(v)} %`,
-    },
-    {
-      key: 'cpu',
-      name: 'CPU',
-      values: cpu,
-      kind: 'area' as const,
-      fill: 0.5,
-      c: 2,
-      fmt: (v: number) => `${Math.round(v)} %`,
-    },
-    {
-      key: 'pl',
+      key: 'pl' as Key,
       name: 'Players',
       values: pl,
       kind: 'dash' as const,
@@ -593,7 +358,31 @@ function UsageCard({ s, mc }: { s: ApiServer; mc: MinecraftStatus | null | undef
       fmt: (v: number) => `${Math.round(v)} / ${slots}`,
     },
   ];
-  const visible = series.filter((x) => !hidden[x.key]);
+  const net = [
+    { name: 'Network in', values: rx, kind: 'line' as const, c: 4, max: netTop, fmt: rate },
+    { name: 'Network out', values: tx, kind: 'dash' as const, c: 5, max: netTop, fmt: rate },
+  ];
+  const diskSeries = [
+    {
+      name: 'Disk',
+      values: disk,
+      kind: 'area' as const,
+      fill: 0.5,
+      c: 6,
+      max: diskTop,
+      fmt: (v: number) => bytes(v),
+    },
+  ];
+  const legend: { key: Key; name: string; c: number; dash?: boolean }[] = [
+    { key: 'mem', name: 'Memory', c: 1 },
+    { key: 'cpu', name: 'CPU', c: 2 },
+    { key: 'pl', name: 'Players', c: 3, dash: true },
+    { key: 'net', name: 'Network', c: 4 },
+    { key: 'disk', name: 'Disk', c: 6 },
+  ];
+  const on = (k: Key) => !hidden[k];
+  const visibleMain = main.filter((x) => on(x.key));
+  const dimMain = focusKey ? main.filter((x) => x.key !== focusKey).map((x) => x.name) : [];
   const times = starts.map((t) =>
     new Date(t).toLocaleString(undefined, {
       month: 'short',
@@ -603,8 +392,108 @@ function UsageCard({ s, mc }: { s: ApiServer; mc: MinecraftStatus | null | undef
       hour12: false,
     }),
   );
+  const labels = hist.data ? axisLabels(hist.data.start, hist.data.end) : [];
+  // the one tooltip (on the top chart) also lists the strips below it
+  const row = (name: string, c: number, value: string, dash = false) => (
+    <div key={name}>
+      <i className={`k c${c}${dash ? ' kd' : ''}`} />
+      {name}
+      <b>{value}</b>
+    </div>
+  );
+  const stripRows = (i: number, skipNet = false) => (
+    <>
+      {on('net') && !skipNet ? (
+        <>
+          {row('Network in', 4, rx[i] == null ? 'No data' : rate(rx[i] as number))}
+          {row('Network out', 5, tx[i] == null ? 'No data' : rate(tx[i] as number), true)}
+        </>
+      ) : null}
+      {on('disk') ? row('Disk', 6, disk[i] == null ? 'No data' : bytes(disk[i] as number)) : null}
+    </>
+  );
+  const charts: ReactNode[] = [];
+  if (visibleMain.length)
+    charts.push(
+      <TimeSeries
+        key="main"
+        height={200}
+        label={`Memory, CPU and players, ${r.label.toLowerCase()}`}
+        series={visibleMain}
+        times={times}
+        rightAxis={on('pl') ? [String(slots), '0'] : undefined}
+        hover={hv}
+        onHover={setHv}
+        tipRows={(i) => stripRows(i)}
+        dim={dimMain}
+      />,
+    );
+  if (on('net'))
+    charts.push(
+      <div key="net" className={`h0-strip${focusKey && focusKey !== 'net' ? ' dim' : ''}`}>
+        <div className="h0-strip-h">
+          <span className="k c4" />
+          <b>Network</b>
+          <span>
+            In {bytes(totalIn)} · Out {bytes(totalOut)}
+          </span>
+        </div>
+        <TimeSeries
+          height={64}
+          compact
+          label={`Network in and out, ${r.label.toLowerCase()}`}
+          series={net}
+          times={times}
+          gapLabel=" "
+          hover={hv}
+          onHover={setHv}
+          tip={!visibleMain.length}
+          tipRows={visibleMain.length ? undefined : (i) => stripRows(i, true)}
+        />
+      </div>,
+    );
+  if (on('disk'))
+    charts.push(
+      <div key="disk" className={`h0-strip${focusKey === 'disk' ? ' on' : focusKey ? ' dim' : ''}`}>
+        <div className="h0-strip-h">
+          <span className="k c6" />
+          <b>Disk</b>
+          <span>
+            {bytes(diskNow)}
+            {diskLimit ? ` of ${bytes(diskLimit, 0)}` : ''}
+          </span>
+        </div>
+        <TimeSeries
+          height={48}
+          compact
+          label={`Disk use, ${r.label.toLowerCase()}`}
+          series={diskSeries}
+          times={times}
+          gapLabel=" "
+          hover={hv}
+          onHover={setHv}
+          tip={!visibleMain.length && !on('net')}
+        />
+      </div>,
+    );
+  // table: every visible measure, one row per slice
+  const cols = [
+    ...visibleMain.map((x) => ({
+      name: x.name,
+      v: (i: number) => (x.values[i] == null ? '—' : x.fmt(x.values[i] as number)),
+    })),
+    ...(on('net')
+      ? [
+          { name: 'Network in', v: (i: number) => (rx[i] == null ? '—' : rate(rx[i] as number)) },
+          { name: 'Network out', v: (i: number) => (tx[i] == null ? '—' : rate(tx[i] as number)) },
+        ]
+      : []),
+    ...(on('disk')
+      ? [{ name: 'Disk', v: (i: number) => (disk[i] == null ? '—' : bytes(disk[i] as number)) }]
+      : []),
+  ];
   return (
-    <div className="ccard">
+    <div className="ccard" id="h0-usage">
       <div className="ccard-h">
         <div className="grow">
           <h3>Usage and players</h3>
@@ -646,17 +535,22 @@ function UsageCard({ s, mc }: { s: ApiServer; mc: MinecraftStatus | null | undef
         </div>
         <span className="grow" />
         <div className="lg">
-          {series.map((x) => (
-            <button
-              key={x.key}
-              type="button"
-              aria-pressed={!hidden[x.key]}
-              onClick={() => setHidden((h) => ({ ...h, [x.key]: !h[x.key] }))}
-            >
-              <i className={`k c${x.c}${x.kind === 'dash' ? ' kd' : ''}`} />
-              {x.name}
-            </button>
-          ))}
+          {legend.map((x) => {
+            const last = on(x.key) && legend.filter((l) => on(l.key)).length === 1;
+            return (
+              <button
+                key={x.key}
+                type="button"
+                aria-pressed={on(x.key)}
+                aria-disabled={last || undefined}
+                title={last ? 'At least one stays on' : undefined}
+                onClick={() => !last && setHidden((h) => ({ ...h, [x.key]: !h[x.key] }))}
+              >
+                <i className={`k c${x.c}${x.dash ? ' kd' : ''}`} />
+                {x.name}
+              </button>
+            );
+          })}
         </div>
         <button type="button" className="pbtn ol" aria-pressed={table} onClick={() => setTable((t) => !t)}>
           {table ? 'Chart' : 'Table'}
@@ -669,13 +563,13 @@ function UsageCard({ s, mc }: { s: ApiServer; mc: MinecraftStatus | null | undef
           This node keeps no resource history for this server, or it hasn’t run in this range.
         </EmptyState>
       ) : table ? (
-        <div style={{ maxHeight: 240, overflow: 'auto' }}>
+        <div style={{ maxHeight: 300, overflow: 'auto' }}>
           <table className="tbl">
             <thead>
               <tr>
                 <th>Time</th>
-                {visible.map((x) => (
-                  <th key={x.key}>{x.name}</th>
+                {cols.map((c) => (
+                  <th key={c.name}>{c.name}</th>
                 ))}
               </tr>
             </thead>
@@ -683,26 +577,24 @@ function UsageCard({ s, mc }: { s: ApiServer; mc: MinecraftStatus | null | undef
               {times.map((t, i) => (
                 <tr key={t}>
                   <td>{t}</td>
-                  {visible.map((x) => {
-                    const v = x.values[i];
-                    return <td key={x.key}>{v == null ? '—' : x.fmt(v)}</td>;
-                  })}
+                  {cols.map((c) => (
+                    <td key={c.name}>{c.v(i)}</td>
+                  ))}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      ) : visible.length ? (
-        <TimeSeries
-          height={200}
-          label={`Memory, CPU and players, ${r.label.toLowerCase()}`}
-          series={visible}
-          labels={axisLabels(hist.data.start, hist.data.end)}
-          times={times}
-          rightAxis={hidden.pl ? undefined : [String(slots), '0']}
-        />
       ) : (
-        <EmptyState icon="gauge" small title="Every series is hidden" />
+        <div className="h0-stack">
+          {charts}
+          <div className="ch-x">
+            {labels.map((l, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: fixed axis labels
+              <span key={i}>{l}</span>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );
@@ -745,20 +637,25 @@ const NOT_WORLDS =
 
 /** "14 plugins · 3 worlds": jars in plugins/ or mods/, and root folders holding a level.dat. */
 function useContent(s: ApiServer) {
+  // game files sit in the active instance's folder on H0rizon-egg servers (PITFALLS "Instances")
+  const game = useGameRoot(s).root;
   return useQuery({
-    queryKey: ['server', s.uuid_short, 'files', 'content-counts'],
+    queryKey: ['server', s.uuid_short, 'files', 'content-counts', game],
     queryFn: async () => {
-      const root = await listDir(s, '/');
+      const g = game ?? '/';
+      const root = await listDir(s, g);
       const has = (n: string) => root.some((e) => e.directory && e.name === n);
       const kind = has('plugins') ? 'plugins' : has('mods') ? 'mods' : null;
       const jars = kind
-        ? (await listDir(s, `/${kind}`)).filter((e) => !e.directory && /\.jar$/i.test(e.name)).length
+        ? (await listDir(s, at(g, kind))).filter((e) => !e.directory && /\.jar$/i.test(e.name)).length
         : 0;
-      const dirs = root.filter((e) => e.directory && !NOT_WORLDS.test(e.name)).slice(0, 10);
+      const dirs = root
+        .filter((e) => e.directory && !NOT_WORLDS.test(e.name) && e.name !== 'instances')
+        .slice(0, 10);
       const worlds = (
         await Promise.all(
           dirs.map((e) =>
-            listDir(s, `/${e.name}`)
+            listDir(s, at(g, e.name))
               .then((l) => l.some((x) => x.name === 'level.dat'))
               .catch(() => false),
           ),
@@ -766,7 +663,7 @@ function useContent(s: ApiServer) {
       ).filter(Boolean).length;
       return { kind, jars, worlds };
     },
-    enabled: can(s, 'files.read') && !s.is_suspended,
+    enabled: can(s, 'files.read') && !s.is_suspended && game !== null,
     staleTime: 5 * 60_000,
     retry: false,
   });
@@ -840,22 +737,20 @@ function InstanceCard({ s, software, sub }: { s: ApiServer; software: string; su
 }
 
 function useOps(s: ApiServer) {
+  const game = useGameRoot(s).root;
   return useQuery({
-    queryKey: ['server', s.uuid_short, 'files', 'ops.json'],
+    queryKey: ['server', s.uuid_short, 'files', 'ops.json', game],
     queryFn: async () => {
-      const r = await api.GET('/api/client/servers/{server}/files/contents', {
-        params: { path: { server: s.uuid_short }, query: { file: '/ops.json' } },
-        parseAs: 'text',
-      });
-      if (!r.response.ok) return new Set<string>();
+      const text = await readText(s.uuid_short, at(game ?? '/', 'ops.json'));
+      if (text == null) return new Set<string>();
       try {
-        const list = JSON.parse(String(r.data ?? '[]')) as { name?: string }[];
+        const list = JSON.parse(text || '[]') as { name?: string }[];
         return new Set(list.map((x) => (x.name ?? '').toLowerCase()));
       } catch {
         return new Set<string>();
       }
     },
-    enabled: can(s, 'files.read-content') && !s.is_suspended,
+    enabled: can(s, 'files.read-content') && !s.is_suspended && game !== null,
     staleTime: 5 * 60_000,
     retry: false,
   });
@@ -1222,7 +1117,8 @@ export function ServerOverview() {
   const { id } = useParams({ strict: false }) as { id: string };
   const server = useServer(id);
   const s = server.data;
-  const store = useServerSocket(id, !!s && !s.is_suspended);
+  const store = useServerStore();
+  const [focus, setFocus] = useState<Focus>(null);
   const conn = useConsole(store, (x) => x.conn);
   const power = useConsole(store, (x) => x.power);
   const stats = useConsole(store, (x) => x.stats);
@@ -1232,11 +1128,13 @@ export function ServerOverview() {
   const day = useHistory(id, 86_400, 24, !!s);
   const plain = useMemo(
     () =>
-      lines.map((l) =>
-        parseAnsi(l.text)
-          .map((x) => x.text)
-          .join(''),
-      ),
+      lines
+        .filter((l) => !l.kind)
+        .map((l) =>
+          parseAnsi(l.text)
+            .map((x) => x.text)
+            .join(''),
+        ),
     [lines],
   );
   const head = useMemo(() => plain.slice(0, 400), [plain]);
@@ -1259,11 +1157,14 @@ export function ServerOverview() {
   return (
     <div className="ov">
       <Header s={s} power={power} conn={conn} software={software} />
-      <Tiles s={s} st={stats} samples={samples} day={day.data?.points} />
+      <LockBanner s={s} />
+      <EulaPrompt s={s} power={power} />
+      <JavaPrompt s={s} power={power} />
+      <Tiles s={s} st={stats} samples={samples} day={day.data?.points} focus={focus} onFocus={setFocus} />
       <div className="ov-g">
         <div>
-          <ConsoleCard s={s} store={store} />
-          <UsageCard s={s} mc={mc.data} />
+          <Console s={s} store={store} />
+          <UsageCard s={s} mc={mc.data} focus={focus} />
         </div>
         <div>
           <InstanceCard s={s} software={d.name} sub={sub} />

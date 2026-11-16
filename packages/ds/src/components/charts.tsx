@@ -87,14 +87,27 @@ export function TimeSeries(o: {
   gapLabel?: string;
   label?: string;
   pin?: number;
+  /** Shared hover (charts stacked on one time axis move one line together): controlled when onHover is given. */
+  hover?: number | null;
+  onHover?: (i: number | null) => void;
+  /** false = no tooltip of its own (a strip under a chart whose tooltip lists it via tipRows) */
+  tip?: boolean;
+  /** extra tooltip rows for the hovered slice (the strips' values) */
+  tipRows?: (i: number) => ReactNode;
+  /** series names drawn faint (another measure is highlighted) */
+  dim?: readonly string[];
+  /** a strip without its own axis labels: no top or bottom margin */
+  compact?: boolean;
 }) {
   const id = `ts${cleanId(useId())}`;
   const box = useRef<HTMLDivElement>(null);
-  const [hover, setHover] = useState<number | null>(o.pin ?? null);
+  const [own, setOwn] = useState<number | null>(o.pin ?? null);
+  const hover = o.onHover ? (o.hover ?? null) : own;
+  const setHover = o.onHover ?? setOwn;
   const W = 1000;
   const H = o.height || 220;
-  const T = 10;
-  const B = 26;
+  const T = o.compact ? 3 : 10;
+  const B = o.compact ? 3 : 26;
   const R = o.rightAxis ? 34 : 0;
   const first = o.series[0];
   const n = first?.values.length ?? 0;
@@ -121,7 +134,7 @@ export function TimeSeries(o: {
     );
   });
   const paths = o.series.flatMap((s, si) => {
-    const cc = ` c${s.c || si + 1}`;
+    const cc = ` c${s.c || si + 1}${o.dim?.includes(s.name) ? ' dim' : ''}`;
     return segs(s.values).map((seg) => {
       const pts = seg.map((i): [number, number] => [x(i), yOf(s, s.values[i] as number)]);
       const d = curve(pts);
@@ -132,6 +145,7 @@ export function TimeSeries(o: {
             <path
               d={`${d} L${pts[pts.length - 1]?.[0] ?? 0},${H - B} L${pts[0]?.[0] ?? 0},${H - B} Z`}
               fill={`url(#${id}g${si})`}
+              className={o.dim?.includes(s.name) ? 'dim' : undefined}
             />
           ) : null}
           <path
@@ -207,8 +221,13 @@ export function TimeSeries(o: {
             <span>{o.rightAxis[1]}</span>
           </div>
         ) : null}
-        <div className="ch-tip" role="status" hidden={hover == null} style={{ left: tipLeft }}>
-          {hover == null ? null : (
+        <div
+          className="ch-tip"
+          role="status"
+          hidden={hover == null || o.tip === false}
+          style={{ left: tipLeft }}
+        >
+          {hover == null || o.tip === false ? null : (
             <>
               <small>{o.times?.[hover] ?? ''}</small>
               {first.values[hover] == null ? (
@@ -225,6 +244,7 @@ export function TimeSeries(o: {
                   );
                 })
               )}
+              {o.tipRows?.(hover)}
             </>
           )}
         </div>
@@ -244,12 +264,14 @@ export function TimeSeries(o: {
               })}
         </div>
       </div>
-      <div className="ch-x">
-        {(o.labels ?? []).map((l, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: fixed axis labels
-          <span key={i}>{l}</span>
-        ))}
-      </div>
+      {o.labels?.length ? (
+        <div className="ch-x">
+          {o.labels.map((l, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: fixed axis labels
+            <span key={i}>{l}</span>
+          ))}
+        </div>
+      ) : null}
     </>
   );
 }

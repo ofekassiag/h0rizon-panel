@@ -10,6 +10,9 @@ export type HistPoint = {
   cpu_max?: number | null;
   memory_average_bytes?: number | null;
   memory_max_bytes?: number | null;
+  disk_bytes?: number | null;
+  network_rx_bytes?: number | null;
+  network_tx_bytes?: number | null;
 };
 
 const sampled = (p: HistPoint) => {
@@ -83,11 +86,14 @@ export function weekHeat(samples: readonly [number, number][]): number[][] | nul
 
 /** n evenly spaced axis labels (HH:MM, or weekday for multi-day ranges) between start and end. */
 export function axisLabels(startMs: number, endMs: number, n = 7): string[] {
-  const days = endMs - startMs > 2 * 86_400_000;
+  const span = endMs - startMs;
+  const days = span > 2 * 86_400_000;
   return Array.from({ length: n }, (_, i) => {
-    const d = new Date(startMs + ((endMs - startMs) * i) / (n - 1));
-    return days
-      ? d.toLocaleDateString(undefined, { weekday: 'short' })
-      : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+    const d = new Date(startMs + (span * i) / (n - 1));
+    return span > 10 * 86_400_000
+      ? d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+      : days
+        ? d.toLocaleDateString(undefined, { weekday: 'short' })
+        : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
   });
 }

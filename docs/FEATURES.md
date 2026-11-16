@@ -42,13 +42,19 @@ The full target list, mapped to the design system, is the parity inventory in
   while Calagopus blocks other routes. Signed-out visits go to `/login?next=<path>` (never nesting `/login`).
 - **Public pages (2026-11-16)** (`web/src/pages/public/`): `/status`, `/terms`, `/privacy`, linked from the sign-in footer; no sign-in needed.
 - **Motion**: sliding highlights on segmented controls, tabs, range pickers and the NavBar; sign-in/create-account slide; page fade-in; all off under reduced motion.
-- **Server overview (M2 start, 2026-11-16)** (`web/src/features/server/`): ServerOverview preview: header with power group, live tiles, console card (level tabs, filter, Share to mclo.gs, commands), Usage and players chart, Instance, Players, Uptime, When players are online, Recent events. Other server pages open on the classic panel.
+- **Server overview (M2 start, 2026-11-16)** (`web/src/features/server/`): ServerOverview preview: header with power group, live tiles, console card (level tabs, filter, Share to mclo.gs, commands), Usage and players chart, Instance, Players, Uptime, When players are online, Recent events. See "Server pages" below.
 - **Home (M1, rebuilt to the HomeOverview preview 2026-11-15; players, backups, chart, uptime, heatmap, Coming up added 2026-11-16)** (`web/src/features/home/`): memory alert above 90 %, side column (Needs attention, Recent activity, Shared with me), Cards/List; greeting, servers online, memory, disk and nodes tiles; All/Running/
   Stopped filter; cards with status (install, suspension and power combined), CPU/memory/disk meters (amber above
   90 %), copy address, Start (needs `control.start`) or Stop with a confirm (`control.stop`); hidden while locked.
   Admins can include other users' servers. Resources refresh every 10 s while the tab is visible. Not yet: players,
   usage chart, updates, picks, groups and bulk power (later milestones).
-- **Hand-off**: `/servers/<id>` and every page not built yet open the same job on the classic panel.
+- **Server pages (M2, 2026-11-16)** (`web/src/features/server/`): a layout per server with one socket, the lock banner
+  and the setup dialog; the overview's console (level tabs, filter, Share, ⋯ text size / timestamps / save / copy /
+  pop out / clear, 1 000-line view, Jump to latest, power markers, command echo, completions, rejected commands);
+  EULA and Java prompts (`files.create`, `startup.docker-image`, honouring `allow_overwriting_custom_docker_image`);
+  usage card with four ranges and Network/Disk strips (shared hover); tiles highlight a measure; pop-out console at
+  `/popout/:id`. Game files go through the game root (`.h0/active`).
+- **Hand-off**: server pages not built yet (Files, Schedules, Settings and the More items) open on the classic panel.
 - Checks: 30 web tests (MSW-pinned API calls); `tools/visual/app.mjs` (22 checks: sign-in, two-step, Home, palette,
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].

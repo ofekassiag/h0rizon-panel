@@ -5,6 +5,23 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-16
 
+### M2: console, lock and setup gates, prompts, history on the overview, pop-out
+- One layout per server (`features/server/ServerLayout.tsx`): one Wings socket for all its pages, the lock banner
+  (installing, moving, restoring; progress from WS `install/transfer/backup restore progress`; "Acknowledge and
+  unlock" with `backups/unlock` or `settings/install/cancel` per Calagopus' own rules [Verified: source 1.2.9]) and
+  the design system's SetupProgress as a locked dialog for self-serve first installs (extension v0.4 setup route).
+- Console (`features/server/console/Console.tsx`), one design for overview and pop-out: ⋯ menu with text size,
+  timestamps, Save log, Copy log, Pop out, Clear; at most 1 000 lines in view, older on scroll-up; Jump to latest;
+  power changes as Marker separators; sent commands echoed as `> cmd`; completions with plain descriptions (as the
+  CommandInput preview); vanilla commands missing an argument are rejected (`.cmd.bad`).
+- EULA prompt (writes `eula=true` in the game folder, then starts) and wrong-Java prompt (pick an egg image).
+- Usage card: Last 24 hours / 7 days / 30 days / 3 months, Network and Disk strips on the same time axis with one
+  hover line and one tooltip, legend chips for every measure; the CPU, Memory and Disk tiles highlight their
+  measure (owner: all graphs on the page, no dialog).
+- Pop-out console at `/popout/:id` (window `h0-console-<id>`), from the console menu and the header's More menu.
+- Server bar in the design's order with a More menu.
+- Fix: plugins, worlds and `ops.json` are read from the active instance's folder on H0rizon-egg servers.
+
 ### Motion, public pages, centred passkey key (owner feedback)
 - Motion: a sliding highlight on every segmented control, tab bar, range picker and the NavBar (`useSlider` in
   `packages/ds/src/motion.ts`; the NavBar uses the design system's own `.tnav .ind`). Sign in ↔ Create account slides

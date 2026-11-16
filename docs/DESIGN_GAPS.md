@@ -52,14 +52,32 @@ server" (admins).
 | Health card: TPS, outdated content, Java version factors | blocked / later | The score is computed from what we have (errors in the log, memory, CPU, disk, backups); TPS (M7), updates (M4) and Java-vs-software (M4) factors are left out and the dialog says so. |
 | Players "first join" | blocked | Needs player history by name (M7). Online time (from the console's join lines) and "op" (ops.json) are shown. |
 
+| Server NavBar Players, Content, Instances; More: Properties, Worlds | later (M4) | Their pages don't exist yet and have no classic page. The bar shows Overview, Files, Schedules, Settings; More holds the classic Backups, Startup, Databases, Network, Users and Activity until Files (M3) and Settings (M5) hold them as tabs, as the design does. |
+| UsageChart range control "Last hour" | deliberate | The card's ranges are Last 24 hours / 7 days / 30 days / 3 months (the design allows 2–4; its RangeControl example is "Last 3 months · Last 30 days · Last 7 days"). Longer history lives in the card instead of a separate view (owner, 2026-11-16); the live tiles cover the last minutes. |
+
+Done 2026-11-16 (later): Network and Disk strips on the usage chart's time axis with one hover line and one tooltip;
+tiles highlight their measure in the chart; console text size, timestamps, save, pop out, clear; 1 000 lines in view
+with older lines on scroll-up; Jump to latest; power changes as Marker separators; command echo; completions with
+plain descriptions; rejected commands (`.cmd.bad`); EULA and Java prompts; lock banner.
+
 Done 2026-11-16: Health card and dialog (score from console errors, 24-hour CPU/memory, disk, backups); Content
 "14 plugins · 3 worlds"; players' online time and op; Recent events from the console (plugin errors with counts, last
 boot, "Started by Steve" when the activity log shows who pressed Start) merged with the activity log.
+
+## SetupProgress
+
+| What the preview shows | Status | Why / what it needs |
+|---|---|---|
+| Five steps (image, download Paper, EULA, first start) | blocked | A self-serve server's first install has three real steps (created, launcher install, ready for Minecraft); Minecraft itself is added later under Instances (ADR 0006). The dialog shows those three. |
+| Notify me when it's ready (Checkbox) | later (M7) | Needs NotificationCenter (extension notification store). |
+| Footer "Pick another build" | blocked | The setup install picks no build; Try again resumes it. |
+| Exact time left | — | Shown only once the installer reports progress (estimated from its speed). |
 
 ## Pages without a preview
 
 | Page | How it was built |
 |---|---|
+| Pop-out console (`/popout/:id`) | The Console card filling the window, with the CommandInput preview's `.cbk-h` header (status, "Console · name") and the power group. |
 | `/status`, `/terms`, `/privacy` | No design-system preview exists. Built from its tokens, the sign-in brand header and `.kvl` rows; ask the design system for a "Document" and "Status" preview if they should look different. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
@@ -69,4 +87,6 @@ Places where the app intentionally differs from a preview because the preview ha
 
 | Where | Preview flaw | Fix |
 |---|---|---|
+| Usage chart: disk colour | The colour slots are memory, CPU, players, network in and out; disk has none. | Disk uses the neutral chart ink (`.c6` → `--chart-line`), so it never borrows another measure's colour. |
+| Lock banner | — | Uses Alert (info / err) with the state as the title, the reason, live progress and the matching Calagopus unlock; no per-page 409 handling. |
 | LoginPage passkey button | The key sits off-centre in its tile: `.lg2-pk .i:last-child { margin-inline-start: auto }` (for the chevron) also matches the key, the only child of `.ti`. | `.lg2-pk .ti > .i { margin: 0 }`: the key is centred. |

@@ -24,12 +24,19 @@ export interface RichDialogProps {
   /** Footer actions, right side: outline Cancel/Back and exactly one primary. */
   footer?: ReactNode;
   children?: ReactNode;
+  /** Replaces the icon in the header tile (e.g. the server's own monogram tile, SetupProgress). */
+  tile?: ReactNode;
+  /** A locked dialog (SetupProgress): this chip sits where the X would be, and Esc / outside clicks don't close it. */
+  locked?: ReactNode;
+  /** Extra class on the body (e.g. `sp2` for SetupProgress). */
+  bodyClass?: string;
 }
 
 /** The standard dialog. Header and footer stay put; the body scrolls. On phones it is a bottom sheet (CSS). */
 export function RichDialog(p: RichDialogProps) {
   const size = p.size ?? 'md';
-  const tileHeader = Boolean(p.iconTone || p.meta);
+  const tileHeader = Boolean(p.iconTone || p.meta || p.tile);
+  const block = p.locked ? (e: Event) => e.preventDefault() : undefined;
   return (
     <D.Root open={p.open} onOpenChange={p.onOpenChange}>
       <D.Portal>
@@ -43,10 +50,17 @@ export function RichDialog(p: RichDialogProps) {
               size === 'xl' && 'rdlg-xl',
             )}
             {...(p.description ? {} : { 'aria-describedby': undefined })}
+            onEscapeKeyDown={block}
+            onPointerDownOutside={block}
+            onInteractOutside={block}
           >
             {tileHeader ? (
               <div className="dd-hd">
-                {p.icon ? (
+                {p.tile ? (
+                  <span className={cn('dic', p.iconTone && p.iconTone !== 'neutral' && p.iconTone)}>
+                    {p.tile}
+                  </span>
+                ) : p.icon ? (
                   <span className={cn('dic', p.iconTone && p.iconTone !== 'neutral' && p.iconTone)}>
                     <Icon name={p.icon} size={20} />
                   </span>
@@ -62,9 +76,16 @@ export function RichDialog(p: RichDialogProps) {
                   ) : null}
                   {p.meta ? <div className="meta">{p.meta}</div> : null}
                 </div>
-                <D.Close className="rdlg-x" aria-label="Close">
-                  <Icon name="x" size={16} />
-                </D.Close>
+                {p.locked ? (
+                  <span className="chip">
+                    <Icon name="lock" size={13} />
+                    {p.locked}
+                  </span>
+                ) : (
+                  <D.Close className="rdlg-x" aria-label="Close">
+                    <Icon name="x" size={16} />
+                  </D.Close>
+                )}
               </div>
             ) : (
               <div className={cn('rdlg-hd', p.icon && 'rdlg-hd-bar')}>
@@ -90,7 +111,7 @@ export function RichDialog(p: RichDialogProps) {
             )}
             {p.context ? <div className="rdlg-ctx">{p.context}</div> : null}
             {p.tabs}
-            <div className="rdlg-body">
+            <div className={cn('rdlg-body', p.bodyClass)}>
               {p.description && p.icon && !tileHeader ? (
                 <D.Description asChild>
                   <p className="mute">{p.description}</p>

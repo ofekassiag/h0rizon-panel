@@ -16,7 +16,20 @@ export const SAMPLE_MAX = 60;
 export interface ConsoleLine {
   id: number;
   text: string;
+  /** a daemon message (Wings), shown muted */
   sys?: boolean;
+  /** when it arrived (ms); history from `send logs` gets the time of the replay */
+  at: number;
+  /** `echo`: a command you sent (`> cmd`); `marker`: an event between lines (Marker `.mkr.sep`) */
+  kind?: 'echo' | 'marker';
+  tone?: 'ok' | 'warn' | 'err';
+}
+
+/** Progress of the work that locks a server (WS `install progress`, `transfer progress`, `backup restore progress`). */
+export interface LockWork {
+  install: { progress: number; total: number; label?: string | null } | null;
+  transfer: { done: number; total: number; files: number } | null;
+  restore: { done: number; total: number } | null;
 }
 
 export interface ConsoleState {
@@ -27,6 +40,7 @@ export interface ConsoleState {
   /** the last SAMPLE_MAX live stats frames, for the tile sparklines */
   samples: { cpu: number; mem: number }[];
   socket: ServerSocket | null;
+  work: LockWork;
 }
 
 let lineSeq = 0;
@@ -37,15 +51,43 @@ const initial = (): ConsoleState => ({
   stats: null,
   samples: [],
   socket: null,
+  work: { install: null, transfer: null, restore: null },
 });
 
-function push(store: StoreApi<ConsoleState>, text: string, sys?: boolean) {
+export function pushLine(
+  store: StoreApi<ConsoleState>,
+  text: string,
+  extra: Partial<Pick<ConsoleLine, 'sys' | 'kind' | 'tone'>> = {},
+) {
+  const at = Date.now();
   store.setState((s) => {
-    const add = text.split('\n').map((t) => ({ id: ++lineSeq, text: t, sys }));
+    const add = text.split('\n').map((t) => ({ id: ++lineSeq, text: t, at, ...extra }));
     const all = [...s.lines, ...add];
     return { lines: all.length > MAX_LINES ? all.slice(-MAX_LINES) : all };
   });
 }
+const push = (store: StoreApi<ConsoleState>, text: string, sys?: boolean) =>
+  pushLine(store, text, sys ? { sys } : {});
+
+/** Marker words for a power change (Marker README: restarts and state changes are separators). */
+export function powerMarker(
+  prev: PowerState | null,
+  next: PowerState,
+): { text: string; tone?: ConsoleLine['tone'] } | null {
+  if (prev === null || prev === next) return null;
+  if (next === 'starting') return { text: prev === 'stopping' ? 'Restarting' : 'Starting' };
+  if (next === 'running') return { text: 'Server is running', tone: 'ok' };
+  if (next === 'stopping') return { text: 'Stopping' };
+  if (next === 'offline')
+    return {
+      text: prev === 'starting' ? 'Stopped while starting' : 'Server stopped',
+      tone: prev === 'starting' ? 'err' : undefined,
+    };
+  return null;
+}
+
+const setWork = (store: StoreApi<ConsoleState>, w: Partial<LockWork>) =>
+  store.setState((s) => ({ work: { ...s.work, ...w } }));
 
 /** Hidden for longer than this → close the socket; reconnect when the tab is visible again. */
 const HIDDEN_CLOSE_MS = 5 * 60_000;
@@ -78,10 +120,65 @@ export function useServerSocket(id: string, enabled: boolean): StoreApi<ConsoleS
       sock.on('install output', (l) => push(store, String(l))),
       sock.on('daemon message', (l) => push(store, String(l), true)),
       sock.on('daemon error', (l) => push(store, `Daemon error: ${String(l)}`, true)),
-      sock.on('status', (st) => store.setState({ power: String(st) as PowerState })),
+      sock.on('status', (st) => {
+        const next = String(st) as PowerState;
+        const m = powerMarker(store.getState().power, next);
+        if (m) pushLine(store, m.text, { kind: 'marker', tone: m.tone });
+        store.setState({ power: next });
+        if (next === 'offline' || next === 'running') void qc.invalidateQueries({ queryKey: ['server', id] });
+      }),
+      sock.on('install started', () => {
+        setWork(store, { install: null });
+        void qc.invalidateQueries({ queryKey: ['server', id] });
+      }),
+      sock.on('install progress', (raw) => {
+        try {
+          const p = structuredArg<{ progress: number; total: number; label?: string | null }>(raw);
+          if (Number.isFinite(p.progress) && Number.isFinite(p.total)) setWork(store, { install: p });
+        } catch {
+          /* malformed frame */
+        }
+      }),
+      sock.on('install completed', () => {
+        setWork(store, { install: null });
+        void qc.invalidateQueries({ queryKey: ['server', id] });
+      }),
+      sock.on('transfer progress', (raw) => {
+        try {
+          const p = structuredArg<{
+            archive_bytes_processed: number;
+            bytes_total: number;
+            files_processed: number;
+          }>(raw);
+          setWork(store, {
+            transfer: { done: p.archive_bytes_processed, total: p.bytes_total, files: p.files_processed },
+          });
+        } catch {
+          /* malformed frame */
+        }
+      }),
+      sock.on('transfer status', () => void qc.invalidateQueries({ queryKey: ['server', id] })),
+      sock.on('backup restore started', () => {
+        setWork(store, { restore: { done: 0, total: 0 } });
+        void qc.invalidateQueries({ queryKey: ['server', id] });
+      }),
+      sock.on('backup restore progress', (raw) => {
+        try {
+          const p = structuredArg<{ bytes_processed: number; bytes_total: number }>(raw);
+          setWork(store, { restore: { done: p.bytes_processed, total: p.bytes_total } });
+        } catch {
+          /* malformed frame */
+        }
+      }),
+      sock.on('backup restore completed', () => {
+        setWork(store, { restore: null });
+        void qc.invalidateQueries({ queryKey: ['server', id] });
+      }),
       sock.on('stats', (raw) => {
         try {
           const st = structuredArg<ResourceUsage>(raw);
+          const m = powerMarker(store.getState().power, st.state as PowerState);
+          if (m) pushLine(store, m.text, { kind: 'marker', tone: m.tone });
           store.setState((prev) => ({
             stats: st,
             power: st.state as PowerState,

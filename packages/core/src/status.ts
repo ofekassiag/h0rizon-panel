@@ -47,7 +47,7 @@ export function lockReason(server: ApiServer): { tone: 'starting' | 'error'; tex
     case 'install_failed':
       return {
         tone: 'error',
-        text: 'The last installation failed, so Calagopus has locked this server. Check the console for the reason, then acknowledge it under Settings (or ask an administrator).',
+        text: 'The last installation failed, so Calagopus has locked this server. Check the console for the reason, then acknowledge it here (or ask an administrator).',
       };
     case 'restoring_backup':
       return { tone: 'starting', text: 'A backup is being restored. Actions are paused until it finishes.' };
@@ -59,4 +59,35 @@ export function lockReason(server: ApiServer): { tone: 'starting' | 'error'; tex
     default:
       return null;
   }
+}
+
+/** Live progress of the work that locks a server (WS frames), in the shape the socket store keeps. */
+export interface LockWorkProgress {
+  install: { progress: number; total: number; label?: string | null } | null;
+  transfer: { done: number; total: number; files: number } | null;
+  restore: { done: number; total: number } | null;
+}
+
+/** Percent and a detail line for the lock banner or the setup dialog, or null when unknown (ported from v1). */
+export function lockProgress(
+  s: { status?: unknown; is_transferring?: boolean },
+  w: LockWorkProgress,
+): { pct: number; detail: string } | null {
+  const pctOf = (done: number, total: number) => (total > 0 ? Math.min(100, (done / total) * 100) : null);
+  if (s.is_transferring && w.transfer) {
+    const pct = pctOf(w.transfer.done, w.transfer.total);
+    return pct === null ? null : { pct, detail: `${w.transfer.files.toLocaleString('en')} files` };
+  }
+  if (s.status === 'restoring_backup' && w.restore) {
+    const pct = pctOf(w.restore.done, w.restore.total);
+    return pct === null ? null : { pct, detail: '' };
+  }
+  if (s.status === 'installing' && w.install) {
+    const pct =
+      w.install.total === 100
+        ? Math.min(100, w.install.progress)
+        : pctOf(w.install.progress, w.install.total);
+    return pct === null ? null : { pct, detail: w.install.label ?? '' };
+  }
+  return null;
 }

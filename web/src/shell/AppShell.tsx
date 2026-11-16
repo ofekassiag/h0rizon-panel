@@ -40,17 +40,30 @@ const HOME_LINKS: NavLink[] = [
   { to: classicUrl('account-activity'), label: 'Activity', icon: 'clock', external: true },
 ];
 
-/** A server's pages (AppShell preview: Overview, Files, Players, Content, Instances, Schedules, Settings). Only
- * Overview is built (M2); the others open their classic page until their milestone. */
-function serverLinks(id: string): NavLink[] {
-  return [
-    { to: `/servers/${id}`, label: 'Overview', icon: 'gauge' },
-    { to: classicServerUrl(id, 'files'), label: 'Files', icon: 'folder', external: true },
-    { to: classicServerUrl(id, 'backups'), label: 'Backups', icon: 'layers', external: true },
-    { to: classicServerUrl(id, 'schedules'), label: 'Schedules', icon: 'calendar', external: true },
-    { to: classicServerUrl(id, 'startup'), label: 'Startup', icon: 'play', external: true },
-    { to: classicServerUrl(id, 'settings'), label: 'Settings', icon: 'gear', external: true },
-  ];
+/**
+ * A server's pages, in the design system's order (NavBar README: Overview, Files, Players, Content, Instances,
+ * Schedules, Settings; More holds Properties, Worlds, Databases, Network, Activity). Built pages open here; the rest
+ * open their classic page until their milestone. Players, Content, Instances, Properties and Worlds have no classic
+ * page and arrive in M4 (docs/DESIGN_GAPS.md). Backups and Startup sit in More until Files (M3) and Settings (M5)
+ * hold them as tabs, as the design does.
+ */
+function serverLinks(id: string): { links: NavLink[]; more: NavLink[] } {
+  return {
+    links: [
+      { to: `/servers/${id}`, label: 'Overview', icon: 'gauge' },
+      { to: classicServerUrl(id, 'files'), label: 'Files', icon: 'folder', external: true },
+      { to: classicServerUrl(id, 'schedules'), label: 'Schedules', icon: 'calendar', external: true },
+      { to: classicServerUrl(id, 'settings'), label: 'Settings', icon: 'gear', external: true },
+    ],
+    more: [
+      { to: classicServerUrl(id, 'backups'), label: 'Backups', icon: 'layers', external: true },
+      { to: classicServerUrl(id, 'startup'), label: 'Startup', icon: 'play', external: true },
+      { to: classicServerUrl(id, 'databases'), label: 'Databases', icon: 'box', external: true },
+      { to: classicServerUrl(id, 'network'), label: 'Network', icon: 'globe', external: true },
+      { to: classicServerUrl(id, 'users'), label: 'Users', icon: 'users', external: true },
+      { to: classicServerUrl(id, 'activity'), label: 'Activity', icon: 'clock', external: true },
+    ],
+  };
 }
 
 function initials(name: string) {
@@ -187,7 +200,17 @@ function TitleStrip({ onSearch, onHelp }: { onSearch: () => void; onHelp: () => 
   );
 }
 
-function NavBar({ links, place, tile }: { links: NavLink[]; place: string; tile: ReactNode }) {
+function NavBar({
+  links,
+  more,
+  place,
+  tile,
+}: {
+  links: NavLink[];
+  more?: NavLink[];
+  place: string;
+  tile: ReactNode;
+}) {
   const loc = useLocation();
   const slide = useSlider<HTMLElement>(`${place}|${loc.pathname}`, 'nav');
   return (
@@ -212,6 +235,26 @@ function NavBar({ links, place, tile }: { links: NavLink[]; place: string; tile:
           ),
         )}
       </nav>
+      {more?.length ? (
+        <span className="tnm">
+          <Menu
+            align="end"
+            trigger={
+              <button type="button" className="more" aria-haspopup="menu" aria-label="More pages">
+                <span className="lb">More</span>
+                <Icon name="chev" size={14} />
+              </button>
+            }
+            items={more.map((l) => ({
+              label: l.label,
+              icon: l.icon,
+              onSelect: () => {
+                window.location.href = l.to;
+              },
+            }))}
+          />
+        </span>
+      ) : null}
     </header>
   );
 }
@@ -404,7 +447,7 @@ export function AppShell() {
       <TitleStrip onSearch={() => setPalette(true)} onHelp={() => setHelp(true)} />
       {current ? (
         <NavBar
-          links={serverLinks(current.uuid_short)}
+          {...serverLinks(current.uuid_short)}
           place={current.name}
           tile={
             <span className="tile" style={{ background: `hsl(${hue(current.name)} 50% 50% / .22)` }}>
@@ -478,6 +521,15 @@ function ShortcutsHelp({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 }
 
 /** Route component for everything behind sign-in. */
+/** Signed in, without the shell (the pop-out console window). */
+export function SignedInBare() {
+  return (
+    <RequireAccount>
+      <Outlet />
+    </RequireAccount>
+  );
+}
+
 export function SignedInShell() {
   return (
     <RequireAccount>

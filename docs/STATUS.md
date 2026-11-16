@@ -15,8 +15,9 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   stylesheet and tokens turned out byte-identical to what was used before; what changed is that the screens now follow
   the previews' markup in full.
 - 2026-11-16, after your review: sign-in, Home and the new **server overview** now draw everything the previews
-  draw (charts, sparklines, heads, the Cloudflare frame). The server overview is the first M2 page; the rest of M2
-  (console page, history, pop-out, setup gate) is next. Everything still missing from a screen is listed in
+  draw (charts, sparklines, heads, the Cloudflare frame). M2 is built: console features, pop-out console, lock banner,
+  setup dialog, EULA/Java prompts, and all usage history on the overview (network and disk strips, 3-month range).
+  Checked with mock data in a real browser; not yet against a real server (Halevi stays read-only). Everything still missing from a screen is listed in
   [DESIGN_GAPS.md](DESIGN_GAPS.md).
 - Extension **v0.9** stays installed and unchanged.
 
