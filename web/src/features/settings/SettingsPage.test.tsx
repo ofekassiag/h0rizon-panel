@@ -1,0 +1,264 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { HttpResponse, http } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { server, settings, user } from '@/test/fixtures';
+import { server as msw } from '@/test/msw';
+import { renderApp } from '@/test/render';
+
+const T = { timeout: 5000 };
+const srv = (o: Record<string, unknown> = {}) =>
+  server({
+    startup: 'java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}} nogui',
+    image: 'ghcr.io/pterodactyl/yolks:java_21',
+    egg: {
+      name: 'Paper',
+      docker_images: {
+        'Java 17': 'ghcr.io/pterodactyl/yolks:java_17',
+        'Java 21': 'ghcr.io/pterodactyl/yolks:java_21',
+      },
+      startup_commands: { Default: 'java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}' },
+    },
+    feature_limits: { allocations: 3, databases: 2, backups: 3, schedules: 5 },
+    auto_kill: { enabled: false, seconds: 30 },
+    auto_start_behavior: 'unless_stopped',
+    timezone: null,
+    trash: { custom: false, defaults: { retention: 7 * 86400, usage_threshold: 90 } },
+    sftp_host: 'node1.example.com',
+    sftp_port: 2022,
+    ...o,
+  });
+const entry = (name: string, file = true) => ({
+  name,
+  file,
+  directory: !file,
+  size: 100,
+  mode: '-rw-r--r--',
+  mode_bits: '644',
+  mime: 'text/plain',
+  created: '2026-11-01T00:00:00Z',
+  modified: '2026-11-01T00:00:00Z',
+  editable: true,
+  symlink: false,
+});
+
+function setup(o: Record<string, unknown> = {}) {
+  const calls: { method: string; path: string; body: unknown }[] = [];
+  const rec = async (request: Request) => {
+    const u = new URL(request.url);
+    let body: unknown = null;
+    try {
+      body = await request.clone().json();
+    } catch {
+      body = await request.text();
+    }
+    calls.push({ method: request.method, path: `${u.pathname}${u.search}`, body });
+    return HttpResponse.json({});
+  };
+  msw.use(
+    http.get('*/api/settings', () => HttpResponse.json(settings)),
+    http.get('*/api/client/account', () => HttpResponse.json({ user })),
+    http.get('*/api/announcements', () => HttpResponse.json({ announcements: [] })),
+    http.get('*/api/client/servers', () =>
+      HttpResponse.json({ servers: { total: 1, per_page: 100, page: 1, data: [srv(o)] } }),
+    ),
+    http.get('*/api/client/servers/:id', () => HttpResponse.json({ server: srv(o) })),
+    http.get('*/api/client/servers/:id/announcements', () => HttpResponse.json({ announcements: [] })),
+    http.get('*/api/client/servers/:id/startup/variables', () =>
+      HttpResponse.json({
+        variables: [
+          {
+            env_variable: 'SERVER_JARFILE',
+            name: 'Server jar',
+            description: 'The jar to run.',
+            value: 'paper.jar',
+            is_editable: true,
+            is_secret: false,
+          },
+          {
+            env_variable: 'MINECRAFT_VERSION',
+            name: 'Version',
+            description: 'Used when reinstalling.',
+            value: '1.21.4',
+            is_editable: true,
+            is_secret: false,
+          },
+        ],
+      }),
+    ),
+    http.get('*/api/client/servers/:id/files/list', ({ request }) => {
+      const dir = new URL(request.url).searchParams.get('directory');
+      const data =
+        dir === '/' ? [entry('server.properties'), entry('paper.jar'), entry('plugins', false)] : [];
+      return HttpResponse.json({
+        is_filesystem_primary: true,
+        is_filesystem_writable: true,
+        is_filesystem_fast: true,
+        uploads: [],
+        entries: { total: data.length, per_page: 500, page: 1, data },
+      });
+    }),
+    http.get('*/api/client/servers/:id/files/contents', ({ request }) => {
+      const f = new URL(request.url).searchParams.get('file');
+      if (f === '/server.properties')
+        return HttpResponse.text(
+          '#Minecraft\nmotd=§aHello\ndifficulty=normal\nmax-players=20\npvp=true\nwhite-list=false\n',
+        );
+      return HttpResponse.json({ errors: ['not found'] }, { status: 404 });
+    }),
+    http.get('*/api/client/servers/:id/databases', () =>
+      HttpResponse.json({
+        databases: {
+          total: 1,
+          per_page: 100,
+          page: 1,
+          data: [
+            {
+              uuid: 'd-1',
+              database_host_uuid: 'h-1',
+              type: 'mysql',
+              host: 'db1.example.com',
+              port: 3306,
+              name: 's12_luckperms',
+              is_locked: false,
+              username: 'u12_x8Kd2',
+              password: null,
+              created: '2026-11-01T00:00:00Z',
+            },
+          ],
+        },
+      }),
+    ),
+    http.get('*/api/client/servers/:id/databases/:db/size', () => HttpResponse.json({ size: 4_200_000 })),
+    http.get('*/api/client/servers/:id/allocations', () =>
+      HttpResponse.json({
+        allocations: {
+          total: 1,
+          per_page: 100,
+          page: 1,
+          data: [
+            {
+              uuid: 'a-1',
+              ip: '10.0.0.1',
+              ip_alias: 'play.example.com',
+              port: 25565,
+              notes: null,
+              is_primary: true,
+              created: '2026-11-01T00:00:00Z',
+            },
+          ],
+        },
+      }),
+    ),
+    http.get('*/api/client/servers/:id/firewall', () =>
+      HttpResponse.json({
+        supported: true,
+        allocation_ports: [25565],
+        rules: [{ action: 'deny', protocols: ['tcp', 'udp'], sources: ['203.0.113.0/24'], ports: null }],
+      }),
+    ),
+    http.get('*/api/client/servers/:id/mounts', () =>
+      HttpResponse.json({ mounts: { total: 0, per_page: 100, page: 1, data: [] } }),
+    ),
+    http.get('*/api/client/servers/:id/subusers', () =>
+      HttpResponse.json({
+        subusers: {
+          total: 1,
+          per_page: 100,
+          page: 1,
+          data: [
+            {
+              user: { uuid: 'u-2', username: 'Alex', email: 'alex@example.com' },
+              permissions: ['control.read-console'],
+              ignored_files: [],
+              created: '2026-03-02T00:00:00Z',
+            },
+          ],
+        },
+      }),
+    ),
+    http.post('*/api/client/servers/:id/settings/rename', ({ request }) => rec(request)),
+    http.post('*/api/client/servers/:id/settings/install', ({ request }) => rec(request)),
+    http.put('*/api/client/servers/:id/settings/auto-kill', ({ request }) => rec(request)),
+    http.put('*/api/client/servers/:id/firewall', ({ request }) => rec(request)),
+    http.post('*/api/client/servers/:id/subusers', ({ request }) => rec(request)),
+    http.post('*/api/client/servers/:id/files/write', ({ request }) => rec(request)),
+  );
+  return calls;
+}
+
+describe('Server settings', { timeout: 20_000 }, () => {
+  it('shows every section and saves fields together from the save bar', async () => {
+    const calls = setup();
+    renderApp('/servers/a4ed0a21/settings');
+    const name = await screen.findByRole('textbox', { name: 'Name' }, T);
+    expect(screen.getByRole('tablist', { name: 'Settings sections' })).toBeInTheDocument();
+    for (const h of [
+      'General',
+      'Software',
+      'Startup',
+      'Configuration',
+      'Java & image',
+      'Databases',
+      'Danger zone',
+    ])
+      expect(screen.getByRole('heading', { name: h })).toBeInTheDocument();
+    expect(await screen.findByText('s12_luckperms', {}, T)).toBeInTheDocument();
+    expect(await screen.findByText('203.0.113.0/24 → all ports', {}, T)).toBeInTheDocument();
+    expect(
+      await screen.findByText(`${user.username}.a4ed0a21@node1.example.com:2022`, {}, T),
+    ).toBeInTheDocument();
+    const max = await screen.findByRole('textbox', { name: 'Max players' }, T);
+
+    await userEvent.clear(name);
+    await userEvent.type(name, 'skyblock');
+    await userEvent.clear(max);
+    await userEvent.type(max, '40');
+    const bar = await screen.findByRole('region', { name: 'Unsaved changes' }, T);
+    expect(bar).toHaveTextContent('Name, Max players');
+    await userEvent.click(within(bar).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Unsaved changes' })).not.toBeInTheDocument(),
+    );
+    expect(calls.find((c) => c.path.endsWith('/settings/rename'))?.body).toMatchObject({ name: 'skyblock' });
+    const write = calls.find((c) => c.path.includes('/files/write'));
+    expect(write?.path).toContain(encodeURIComponent('/server.properties'));
+    expect(String(write?.body)).toContain('max-players=40');
+    expect(String(write?.body)).toContain('#Minecraft');
+  });
+
+  it('invites a user with a preset and deletes a firewall rule', async () => {
+    const calls = setup();
+    renderApp('/servers/a4ed0a21/settings');
+    await userEvent.click(await screen.findByRole('button', { name: 'Invite' }, T));
+    const dlg = await screen.findByRole('dialog', { name: 'Invite a user' });
+    await userEvent.type(within(dlg).getByRole('textbox', { name: 'Email' }), 'mia@example.com');
+    await userEvent.click(within(dlg).getByRole('radio', { name: 'Moderator' }));
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Send invite' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/subusers'))).toBe(true));
+    const inv = calls.find((c) => c.path.endsWith('/subusers'))?.body as {
+      email: string;
+      permissions: string[];
+    };
+    expect(inv.email).toBe('mia@example.com');
+    expect(inv.permissions).toContain('control.console');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for rule 1' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete rule' }));
+    await waitFor(() => expect(calls.find((c) => c.path.endsWith('/firewall'))?.body).toEqual({ rules: [] }));
+  });
+
+  it('never wipes a multi-instance server on reinstall (rule 7)', async () => {
+    const calls = setup({ startup: 'sh .h0/boot.sh' });
+    renderApp('/servers/a4ed0a21/settings');
+    await userEvent.click(await screen.findByRole('button', { name: 'Reinstall…' }, T));
+    const dlg = await screen.findByRole('dialog');
+    expect(within(dlg).queryByRole('checkbox', { name: /Wipe/ })).not.toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Reinstall' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path.endsWith('/settings/install'))?.body).toMatchObject({
+        truncate_directory: false,
+      }),
+    );
+  });
+});

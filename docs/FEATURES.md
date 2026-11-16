@@ -110,6 +110,26 @@ The full target list, mapped to the design system, is the parity inventory in
   `level-name`, restarts when running). New world (name, type, seed → `level-name`, `level-type`, `level-seed`).
   Upload world (zip, resumable, unpacked into the game root). Game rules: four common ones with friendly names and
   "All N" (search), changed with `/gamerule` while the server runs.
+- **Server settings (M4/M5, 2026-11-16)** (`web/src/features/settings/`, `/servers/:id/settings`, NavBar Settings):
+  the ServerSettings preview. One page of cards with a sticky section index (scroll spy) and one save bar for
+  every unsaved field ("Unsaved changes · …", Discard, Save; warns before leaving). Fields wait for Save; list actions
+  apply at once. General: name (`settings/rename`), server icon (64×64 PNG upload/remove as `server-icon.png`), MOTD
+  with a live preview (server.properties), time zone (`settings/timezone`). Software: detected software, server jar
+  (from the jars in the folder), Minecraft version and "keep builds up to date" (egg variables). Startup: the command
+  with variables highlighted (click to edit), resolved line, variables table, Reset to default (the egg's command).
+  Configuration: tabs for server.properties, bukkit.yml, spigot.yml and paper-global.yml (only files that exist),
+  the common keys as controls; files are edited in place (other lines byte for byte; `@h0/core/serverConfig`
+  yamlSet). Java & image: Java version from the egg's images, Docker image (`startup/docker-image`, locked when an
+  admin set a custom image and the panel disallows overwriting), memory, Aikar's/Default flags and extra arguments
+  (rewrite the command). Databases: list with size, details (password show/copy, JDBC/URI, rotate, lock, delete
+  with type-to-confirm), create on a host. Network & firewall: ports (add, note, make primary, remove), firewall
+  rules in order (add, edit, move, delete; `firewall.*`). Mounts (read only). Automation: start with the node
+  (`settings/auto-start`), kill if stuck stopping (`settings/auto-kill`), crash restarts explained (Wings does it).
+  Storage & trash: retention days and early-empty threshold (`settings/trash`, Use default), SFTP address. Users:
+  subusers with their preset (Viewer, Moderator, Developer, Co-owner or Custom), invite by email with a preset,
+  change access, remove; fine-tuning opens the classic permission matrix. Danger zone: Reinstall (wipe optional,
+  never on multi-instance servers, rule 7), Move and Delete open the classic admin for admins. Export settings
+  downloads a JSON summary (no secret variables). Startup, Databases, Network and Users left the More menu.
 - **NavBar More** shows the page it holds when you are on it (`.more.cur`) and opens app pages without a reload.
 - **Hand-off**: server pages not built yet (Schedules, Settings and the More items: Backups, Startup,
   Databases, Network, Users, Activity) open on the classic panel.

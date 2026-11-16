@@ -4,6 +4,12 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Server settings page**: the ServerSettings preview at `/servers/:id/settings` with all twelve sections, a sticky
+  section index and one save bar (see FEATURES). NavBar Settings opens it; Startup, Databases, Network and Users left
+  More. New `@h0/core/serverConfig` (line-preserving YAML get/set, startup resolution, Aikar flags, Java versions)
+  and `@h0/core/presets` (ported from v1, guarded by the 1.2.9 permission list). Tests: page (save bar, invite,
+  firewall, rule 7 reinstall) and core; visual checks `settings` (dark/light × desktop/phone) and `settings-dirty`
+  axe clean. Fixed a typecheck error in the Worlds test.
 - **Worlds page (M4)**: the Worlds preview: worlds from the files, level.dat facts (new NBT reader), region map with
   border, spawn and players, dimension sizes, download, back up, reset a dimension, load another world, new world,
   upload a world, game rules. DS icon set gains archive, bolt, grip, map (paths copied from the previews). Visual

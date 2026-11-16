@@ -6,7 +6,13 @@ import { server, settings, user } from '@/test/fixtures';
 import { server as msw } from '@/test/msw';
 import { renderApp } from '@/test/render';
 
-const sizes = (name: string, size: number, children: string[] = []) => ({
+interface Sizes {
+  name: string;
+  size: number;
+  children: Sizes[];
+  [k: string]: unknown;
+}
+const sizes = (name: string, size: number, children: string[] = []): Sizes => ({
   name,
   size,
   size_physical: size,
@@ -82,7 +88,9 @@ describe('Worlds', () => {
   it('checks a new world’s name before writing', async () => {
     const writes = setup();
     renderApp('/servers/a4ed0a21/worlds');
-    await userEvent.click((await screen.findAllByRole('button', { name: 'New world' }, { timeout: 5000 }))[0] as HTMLElement);
+    await userEvent.click(
+      (await screen.findAllByRole('button', { name: 'New world' }, { timeout: 5000 }))[0] as HTMLElement,
+    );
     const dlg = await screen.findByRole('dialog', { name: 'New world' });
     await userEvent.type(within(dlg).getByRole('textbox', { name: 'Name' }), 'creative_flat');
     await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));

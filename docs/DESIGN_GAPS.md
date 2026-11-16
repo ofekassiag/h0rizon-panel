@@ -105,6 +105,22 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | "Imported from event_2025.zip" | blocked | Nothing records where a world came from. The line shows type, size and when it was last played. |
 | Game rules while stopped | partial | Changing a rule sends `/gamerule` (applies now); editing level.dat offline would need an NBT writer, so the switches are disabled while the server is stopped. |
 
+## ServerSettings (M4/M5, 2026-11-16)
+
+| What the preview shows | Status | Why / what it needs |
+|---|---|---|
+| "Change software…" and the "Build 233 is out · Update" chip | later (M4 SoftwarePicker) | Needs the software picker and a build lookup (extension). The detected software and build show without the update chip. |
+| Software index dot "Update available" | later | Same build lookup. |
+| Minecraft version as a picker ("1.21.4 · Latest release") | partial | A text field on the egg variable until the version list comes from the extension. |
+| Memory "Upgrade" link | blocked | No billing or plans in Calagopus. |
+| Restart after a crash switch | read only | Wings' node-wide crash detection restarts crashed servers; a client can't change it. The row says what the node does. |
+| Stop when empty | later | Needs player counts over time and a stop action (extension or schedule); hidden. |
+| Users "Last active …" / "Invite sent · not joined yet" | blocked | The subuser API has no last-seen or invite state; the row shows the email and "Since …". |
+| Databases "Browse tables", "Connections from %" | later | The Calagopus explorer API exists; the browser comes later. Remote host rules aren't exposed to clients. |
+| Mounts "source → target" | partial | The client API gives the target folder and name only. |
+| Firewall rule notes ("Bot attack 9 Nov") | blocked | Firewall rules have no note field. |
+| Content order Databases → Mounts → Network | fixed | The preview's index lists Network before Mounts but its cards are the other way; the app follows the index. |
+
 ## SetupProgress
 
 | What the preview shows | Status | Why / what it needs |
@@ -134,4 +150,5 @@ Places where the app intentionally differs from a preview because the preview ha
 |---|---|---|
 | Usage chart: disk colour | The colour slots are memory, CPU, players, network in and out; disk has none. | Disk uses the neutral chart ink (`.c6` → `--chart-line`), so it never borrows another measure's colour. |
 | Lock banner | — | Uses Alert (info / err) with the state as the title, the reason, live progress and the matching Calagopus unlock; no per-page 409 handling. |
+| ServerSettings startup command, Light | `.sst-cmd .v` (accent text on a 14 % accent tint) misses 4.5:1. | Light uses the accent darkened 20 % for the variable text (web/src/index.css). |
 | LoginPage passkey button | The key sits off-centre in its tile: `.lg2-pk .i:last-child { margin-inline-start: auto }` (for the chevron) also matches the key, the only child of `.ti`. | `.lg2-pk .ti > .i { margin: 0 }`: the key is centred. |

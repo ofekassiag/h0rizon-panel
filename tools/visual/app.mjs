@@ -85,7 +85,7 @@ const FLAT_DAT = nbtBytes({ Data: { LevelName: 'creative_flat', GameType: 1, Ver
 const files = (req) => {
   const dir = new URL(req.url()).searchParams.get('directory');
   const e = (name, directory = false, size = 24_100, ago = 180_000) => ({ name, directory, mode: '', mode_bits: '', size: directory ? 0 : size, size_physical: size, editable: !directory, inner_editable: false, file: !directory, symlink: false, mime: '', created: '', modified: new Date(Date.now() - ago).toISOString() });
-  const data = dir === '/' ? ['plugins', 'world', 'world_nether', 'world_the_end', 'logs'].map((n) => e(n, true)).concat([e('server.properties'), e('ops.json')])
+  const data = dir === '/' ? ['plugins', 'world', 'world_nether', 'world_the_end', 'logs'].map((n) => e(n, true)).concat([e('server.properties'), e('ops.json'), e('paper-1.21.4-232.jar', false, 48_000_000)])
     : dir === '/plugins' ? [e('Essentials', true), e('LuckPerms', true), e('EssentialsX-2.21.0.jar', false, 1_200_000), e('LuckPerms-5.4.141.jar', false, 2_100_000)]
     : dir === '/plugins/Essentials' ? [e('backups', true, 0, 172_800_000), e('userdata', true, 0, 3_600_000), e('config.yml', false, 24_100, 180_000), e('worth.yml', false, 6_800, 259_200_000), e('kits.yml', false, 3_200, 432_000_000), e('items.csv', false, 412_000, 259_200_000), e('messages.properties', false, 18_000, 259_200_000), e('motd.txt', false, 400, 604_800_000)]
     : dir === '/world/region' ? [-3, -2, -1, 0, 1, 2].flatMap((x) => [-2, -1, 0, 1, 2].filter((z) => Math.abs(x) + Math.abs(z) < 5).map((z) => e(`r.${x}.${z}.mca`, false, 9_000_000)))
@@ -97,13 +97,34 @@ const files = (req) => {
 };
 const serverRoutes = [
   ...signedIn,
-  [/^\/api\/client\/servers\/10000000$/, { server: { ...servers[0], feature_limits: { allocations: 1, databases: 0, backups: 5, schedules: 10 }, sftp_host: 'node1.example.com', sftp_port: 2022, name: 'Survival', image: 'ghcr.io/pterodactyl/yolks:java_21', limits: { cpu: 400, memory: 4096, swap: 0, disk: 10240 } } }],
+  [/^\/api\/client\/servers\/10000000$/, { server: { ...servers[0], feature_limits: { allocations: 3, databases: 3, backups: 5, schedules: 10 }, startup: 'java -Xms128M -Xmx{{SERVER_MEMORY}}M -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -jar {{SERVER_JARFILE}} --nogui', egg: { name: 'Paper', docker_images: { 'Java 17': 'ghcr.io/pterodactyl/yolks:java_17', 'Java 21': 'ghcr.io/pterodactyl/yolks:java_21', 'Java 22': 'ghcr.io/pterodactyl/yolks:java_22' }, startup_commands: { Default: 'java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}' } }, auto_kill: { enabled: true, seconds: 60 }, auto_start_behavior: 'unless_stopped', timezone: 'Europe/Berlin', trash: { custom: false, defaults: { retention: 604800, usage_threshold: 90 } }, node_name: 'node1', sftp_host: 'node1.example.com', sftp_port: 2022, name: 'Survival', image: 'ghcr.io/pterodactyl/yolks:java_21', limits: { cpu: 400, memory: 4096, swap: 0, disk: 10240 } } }],
   [/^\/api\/client\/servers\/10000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/1/ws' }],
   [/^\/api\/client\/servers\/20000000$/, { server: { ...servers[1], image: 'ghcr.io/pterodactyl/yolks:java_17', egg: { name: 'Paper', docker_images: { 'Java 17': 'ghcr.io/pterodactyl/yolks:java_17', 'Java 21': 'ghcr.io/pterodactyl/yolks:java_21' } } } }],
   [/^\/api\/client\/servers\/20000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/2/ws' }],
   [/^\/api\/client\/servers\/30000000$/, { server: { ...servers[2], egg: { name: 'H0rizon Minecraft' } } }],
   [/^\/api\/client\/servers\/30000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/3/ws' }],
   [/^\/api\/client\/servers\/[0-9]+\/resources\/history$/, history],
+  [/^\/api\/client\/servers\/10000000\/startup\/variables$/, { variables: [
+    { env_variable: 'SERVER_JARFILE', name: 'Server jar', description: 'Set by Server jar above.', value: 'paper-1.21.4-232.jar', is_editable: true, is_secret: false },
+    { env_variable: 'MINECRAFT_VERSION', name: 'Version', description: 'Used when reinstalling.', value: '1.21.4', is_editable: true, is_secret: false },
+    { env_variable: 'BUILD_NUMBER', name: 'Build', description: 'A number, or latest.', value: 'latest', is_editable: true, is_secret: false }] }],
+  [/^\/api\/client\/servers\/10000000\/databases$/, { databases: { total: 2, per_page: 100, page: 1, data: [
+    { uuid: 'd1', database_host_uuid: 'h1', type: 'mysql', host: 'db1.example.com', port: 3306, name: 's12_luckperms', is_locked: false, username: 'u12_x8Kd2', password: null, created: '2026-03-02T00:00:00Z' },
+    { uuid: 'd2', database_host_uuid: 'h2', type: 'mysql', host: 'db2.example.com', port: 3306, name: 's12_coreprotect', is_locked: true, username: 'u12_Pq71m', password: null, created: '2026-06-14T00:00:00Z' }] } }],
+  [/^\/api\/client\/servers\/10000000\/databases\/d1\/size$/, { size: 4.2e6 }],
+  [/^\/api\/client\/servers\/10000000\/databases\/d2\/size$/, { size: 3.18e8 }],
+  [/^\/api\/client\/servers\/10000000\/allocations$/, { allocations: { total: 2, per_page: 100, page: 1, data: [
+    { uuid: 'a1', ip: '10.0.1.4', ip_alias: 'play.example.com', port: 25565, notes: null, is_primary: true, created: '' },
+    { uuid: 'a2', ip: '10.0.1.4', ip_alias: null, port: 25566, notes: 'Query · Dynmap', is_primary: false, created: '' }] } }],
+  [/^\/api\/client\/servers\/10000000\/firewall$/, { supported: true, allocation_ports: [25565, 25566], rules: [
+    { action: 'allow', protocols: ['tcp'], sources: [], ports: [25565] },
+    { action: 'deny', protocols: ['tcp', 'udp'], sources: ['203.0.113.0/24'], ports: null },
+    { action: 'allow', protocols: ['tcp'], sources: ['10.0.1.0/24'], ports: [25566] }] }],
+  [/^\/api\/client\/servers\/10000000\/mounts$/, { mounts: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'm1', name: 'maps', description: 'Shared maps', target: '/maps', read_only: true }] } }],
+  [/^\/api\/client\/servers\/10000000\/subusers$/, { subusers: { total: 3, per_page: 100, page: 1, data: [
+    { user: { uuid: 'u1', username: 'Alex', email: 'alex@example.com' }, permissions: ['*'], ignored_files: [], created: '2026-03-02T00:00:00Z' },
+    { user: { uuid: 'u2', username: 'Mia', email: 'mia@example.com' }, permissions: ['control.read-console', 'activity.read', 'control.console', 'control.start', 'control.stop', 'control.restart', 'files.read', 'files.read-content', 'backups.read'], ignored_files: [], created: '2026-06-14T00:00:00Z' },
+    { user: { uuid: 'u3', username: 'Jonas', email: 'jonas@example.com' }, permissions: ['control.read-console', 'activity.read', 'files.read', 'backups.read', 'schedules.read', 'allocations.read', 'startup.read'], ignored_files: [], created: '2026-11-14T00:00:00Z' }] } }],
   [/^\/api\/client\/servers\/[0-9]+\/backups$/, (() => {
     const bk = (uuid, name, h, o = {}) => ({ uuid, name, kind: 'server', ignored_files: [], is_successful: true, is_locked: false, is_browsable: true, is_streaming: false,
       checksum: `sha256:${uuid.repeat(16).slice(0, 64)}`, bytes: 812 * 1024 ** 2, files: 1200, metadata: {}, created: new Date(Date.now() - h * 3_600_000).toISOString(), completed: new Date(Date.now() - h * 3_600_000 + 60_000).toISOString(), ...o });
@@ -142,16 +163,15 @@ const serverRoutes = [
     : /creative_flat\/level\.dat$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { bin: FLAT_DAT }
     : /config\.yml$/.test(new URL(req.url()).searchParams.get('file') ?? '')
     ? { raw: "# EssentialsX configuration\n\nops-name-color: '4'\nnickname-prefix: '~'\nmax-nick-length: 15\n\nteleport-cooldown: 0\nteleport-delay: 3\nheal-cooldown: 60\n\n# Homes\nsethome-multiple:\n  default: 3\n  vip: 5\n  staff: 10\n\nspawn-on-join: false\nrespawn-at-home: true\n\ncurrency-symbol: '$'\nstarting-balance: 100\nmax-money: 10000000000000\n\nchat:\n  format: '<{DISPLAYNAME}> {MESSAGE}'\n  radius: 0\n" }
-    : /\.properties$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: 'motd=A Minecraft Server\nmax-players=20\nwhite-list=true\nlevel-name=world\n' }
+    : /\.properties$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: 'motd=\\u00A7aSurvival SMP \\u00A77\\u2014 \\u00A7eseason 4 is live\nmax-players=20\ndifficulty=normal\nview-distance=10\npvp=true\nonline-mode=true\nwhite-list=true\nlevel-name=world\n' }
     : /whitelist\.json$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: JSON.stringify([['Steve', '069a79f4-44e9-4726-a5be-fca90e38aaf5'], ['Alex_02', 'ec561538-f3fd-461d-aff5-086b22154bce'], ['Notch', '853c80ef-3c37-49fd-aa49-938b674adae6'], ['Herobrine', 'f84c6a79-0a4e-45e0-879b-cd49ebd4c4e2']].map(([name, uuid]) => ({ name, uuid }))) }
     : /banned-players\.json$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: JSON.stringify([{ name: 'Griefer9', uuid: '5c1d2b3e-0000-4000-8000-000000000009', created: '2026-11-10 10:00:00 +0000', source: 'Steve', expires: 'forever', reason: 'Griefing spawn' }]) }
     : /usercache\.json$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: JSON.stringify([['Steve', '069a79f4-44e9-4726-a5be-fca90e38aaf5', 0], ['Alex_02', 'ec561538-f3fd-461d-aff5-086b22154bce', 1], ['Notch', '853c80ef-3c37-49fd-aa49-938b674adae6', 0], ['Herobrine', 'f84c6a79-0a4e-45e0-879b-cd49ebd4c4e2', 4], ['Griefer9', '5c1d2b3e-0000-4000-8000-000000000009', 6]].map(([name, uuid, d]) => ({ name, uuid, expiresOn: new Date(Date.now() + 30 * 86_400_000 - d * 86_400_000).toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' +0000') }))) }
     : /stats\/069a79f4/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: '{"stats":{"minecraft:custom":{"minecraft:play_time":22464000}}}' }
     : /stats\/ec561538/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: '{"stats":{"minecraft:custom":{"minecraft:play_time":2952000}}}' }
     : /stats\/853c80ef/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: '{"stats":{"minecraft:custom":{"minecraft:play_time":3600}}}' }
-    : /server\.properties$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: 'motd=A Minecraft Server\nmax-players=20\nwhite-list=true\nlevel-name=world\n' }
+    : /server\.properties$/.test(new URL(req.url()).searchParams.get('file') ?? '') ? { raw: 'motd=\\u00A7aSurvival SMP \\u00A77\\u2014 \\u00A7eseason 4 is live\nmax-players=20\ndifficulty=normal\nview-distance=10\npvp=true\nonline-mode=true\nwhite-list=true\nlevel-name=world\n' }
     : [{ name: 'Steve', uuid: '069a79f4-44e9-4726-a5be-fca90e38aaf5', level: 4 }]],
-  [/^\/api\/client\/servers\/10000000\/startup\/variables$/, { variables: [{ env_variable: 'SERVER_JARFILE', value: 'paper-1.21.4-232.jar' }] }],
   [/^\/api\/client\/servers\/10000000\/activity$/, { activities: { total: 3, per_page: 3, page: 1, data: [
     { event: 'server:power.start', user: { username: 'steve' }, created: new Date(Date.now() - 7_200_000).toISOString(), properties: {} },
     { event: 'server:file.write', user: { username: 'steve' }, created: new Date(Date.now() - 9_000_000).toISOString(), data: { file: '/plugins/Essentials/config.yml' } },
@@ -346,6 +366,14 @@ for (const theme of ['dark', 'light'])
 for (const theme of ['dark', 'light'])
   for (const size of SIZES)
     await check('worlds', serverRoutes, '/servers/10000000/worlds', theme, size, (p) => p.getByText('-4172140003311204111').waitFor());
+for (const theme of ['dark', 'light'])
+  for (const size of SIZES)
+    await check('settings', serverRoutes, '/servers/10000000/settings', theme, size, (p) => p.getByText('s12_coreprotect').waitFor());
+await check('settings-dirty', serverRoutes, '/servers/10000000/settings', 'dark', SIZES[0], async (p) => {
+  await p.getByText('s12_coreprotect').waitFor();
+  await p.getByRole('radio', { name: '17' }).click();
+  await p.getByText(/Unsaved changes/).waitFor();
+});
 await check('trash', serverRoutes, '/servers/10000000/files?tab=trash', 'dark', SIZES[0], (p) => p.getByText('old-spawn').waitFor());
 // overlays on Home: palette and account menu (dark + light, desktop)
 for (const theme of ['dark', 'light']) {

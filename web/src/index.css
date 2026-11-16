@@ -949,3 +949,8 @@ main:focus {
   position: absolute;
   inset: 0;
 }
+
+/* Settings: the startup command's variable chips miss 4.5:1 in Light with the DS mix (DESIGN_GAPS deliberate fix) */
+[data-theme="light"] .sst-cmd .v {
+  color: color-mix(in srgb, var(--accent) 80%, #000);
+}

@@ -58,14 +58,10 @@ function serverLinks(id: string, players?: number): { links: NavLink[]; more: Na
       { to: `/servers/${id}/files`, label: 'Files', icon: 'folder' },
       { to: `/servers/${id}/players`, label: 'Players', icon: 'users', count: players },
       { to: classicServerUrl(id, 'schedules'), label: 'Schedules', icon: 'calendar', external: true },
-      { to: classicServerUrl(id, 'settings'), label: 'Settings', icon: 'gear', external: true },
+      { to: `/servers/${id}/settings`, label: 'Settings', icon: 'gear' },
     ],
     more: [
       { to: `/servers/${id}/worlds`, label: 'Worlds', icon: 'globe' },
-      { to: classicServerUrl(id, 'startup'), label: 'Startup', icon: 'play', external: true },
-      { to: classicServerUrl(id, 'databases'), label: 'Databases', icon: 'box', external: true },
-      { to: classicServerUrl(id, 'network'), label: 'Network', icon: 'globe', external: true },
-      { to: classicServerUrl(id, 'users'), label: 'Users', icon: 'users', external: true },
       { to: classicServerUrl(id, 'activity'), label: 'Activity', icon: 'clock', external: true },
     ],
   };
