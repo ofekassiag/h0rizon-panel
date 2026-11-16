@@ -7,26 +7,30 @@ import type { PaletteEntry } from '@/shell/CommandPalette';
 import { useAdminServers, useAdminUsers, useEggNames, useNodesLive } from './api';
 import { SETTINGS_SECTIONS } from './Settings';
 
-const PAGES: { label: string; to: string; perm?: string }[] = [
+const PAGES: { label: string; to: string; adminPerm?: string }[] = [
   { label: 'Overview', to: '/manage' },
   { label: 'Alerts', to: '/manage/alerts' },
-  { label: 'Activity', to: '/manage/activity', perm: 'activity.read' },
-  { label: 'Servers', to: '/manage/servers', perm: 'servers.read' },
-  { label: 'Users', to: '/manage/users', perm: 'users.read' },
-  { label: 'Users › Roles', to: '/manage/roles', perm: 'roles.read' },
-  { label: 'Nodes', to: '/manage/nodes', perm: 'nodes.read' },
-  { label: 'Locations', to: '/manage/locations', perm: 'locations.read' },
-  { label: 'Nests & eggs', to: '/manage/eggs', perm: 'nests.read' },
-  { label: 'Settings › Announcements', to: '/manage/announcements', perm: 'announcements.read' },
-  { label: 'Marketplace › Queue', to: '/manage/market', perm: 'settings.read' },
-  { label: 'Self-serve', to: '/manage/selfserve', perm: 'servers.read' },
-  { label: 'Marketplace › Featured', to: '/manage/market/featured', perm: 'settings.read' },
-  { label: 'Marketplace › Flags', to: '/manage/market/flags', perm: 'settings.read' },
-  { label: 'Marketplace › Sources (CurseForge key)', to: '/manage/market/sources', perm: 'settings.read' },
+  { label: 'Activity', to: '/manage/activity', adminPerm: 'activity.read' },
+  { label: 'Servers', to: '/manage/servers', adminPerm: 'servers.read' },
+  { label: 'Users', to: '/manage/users', adminPerm: 'users.read' },
+  { label: 'Users › Roles', to: '/manage/roles', adminPerm: 'roles.read' },
+  { label: 'Nodes', to: '/manage/nodes', adminPerm: 'nodes.read' },
+  { label: 'Locations', to: '/manage/locations', adminPerm: 'locations.read' },
+  { label: 'Nests & eggs', to: '/manage/eggs', adminPerm: 'nests.read' },
+  { label: 'Settings › Announcements', to: '/manage/announcements', adminPerm: 'announcements.read' },
+  { label: 'Marketplace › Queue', to: '/manage/market', adminPerm: 'settings.read' },
+  { label: 'Self-serve', to: '/manage/selfserve', adminPerm: 'servers.read' },
+  { label: 'Marketplace › Featured', to: '/manage/market/featured', adminPerm: 'settings.read' },
+  { label: 'Marketplace › Flags', to: '/manage/market/flags', adminPerm: 'settings.read' },
+  {
+    label: 'Marketplace › Sources (CurseForge key)',
+    to: '/manage/market/sources',
+    adminPerm: 'settings.read',
+  },
   ...SETTINGS_SECTIONS.map((s) => ({
     label: `Settings › ${s.label}`,
     to: `/manage/settings/${s.id}`,
-    perm: 'settings.read',
+    adminPerm: 'settings.read',
   })),
 ];
 
@@ -87,7 +91,7 @@ export function useAdminPalette(open: boolean): PaletteEntry[] {
           to: '/manage/eggs',
         });
     for (const p of PAGES)
-      if (!p.perm || canAdmin(p.perm))
+      if (!p.adminPerm || canAdmin(p.adminPerm))
         out.push({
           id: `p:${p.to}`,
           group: 'Pages',
