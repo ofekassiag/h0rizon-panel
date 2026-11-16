@@ -332,7 +332,7 @@ FEATURES, CHANGELOG, STATUS and SOURCE_OF_TRUTH (rule 11).
 | M0 | Foundations | workspaces; `packages/core` with the proven v1 logic and its tests; `packages/ds` with token sync, primitives and the `/ds` gallery; `web/` with TanStack Router, Query, Zustand, MSW, i18n; deploy scripts rewritten for `web/`; visual matrix | `npm test`, typecheck and Biome pass in every package; gallery renders every primitive in 3 themes with 0 serious axe issues |
 | M1 | Shell, sign-in, go-live | AppShell, NavBar, Menubar, CommandPalette, ThemePicker, Mobile shell; LoginPage, TwoFactorStep, passkeys, Turnstile, register/forgot, account gates; Home (server list, groups, bulk power, stat tiles); hand-off to old. for everything else; Caddy block back | owner signs in at `/` with password+TOTP and with a passkey; unbuilt pages open on old.; rollback rehearsed once |
 | M2 | Server overview and console | server layout, lock gate, setup gate, ServerOverview, Console with Markers, power, history, pop-out, share, EULA/Java prompts | console streams live on the real server "Halevi" (read only: no power action without the owner); WS reconnect test passes |
-| M3 | Files | FileManager, FileManagerAdvanced, uploads, editor, drafts, viewers, trash, backups tab | every FEATURES.md file behaviour has a test; resumable upload passes against the fake node |
+| M3 | Files | FileManager, FileManagerAdvanced, uploads, editor, drafts, viewers, trash, backups tab; platform adapter and storage helper (DESKTOP_AND_NODES §2) | every FEATURES.md file behaviour has a test; resumable upload passes against the fake node |
 | M4 | Minecraft | Players, Worlds (list, import, icon), Configuration (properties, MOTD, yml controls), Instances + InstanceWizard + SoftwarePicker, Content, Marketplace v2 | all v0.6–v0.9 extension flows work against mocks and on a test server; rule 7 tests still pass |
 | M5 | Settings and the rest | ServerSettings (startup, Java, network, firewall, connections, databases, mounts, devices, automation, users, trash, SFTP, reinstall), Schedules, Activity, account pages (`/me`) | no server or account page hands off to old. |
 | M6 | Admin area | AdminSidebar shell and every §2.4 section, Self-serve, Moderation | an admin can do daily work without old.; every page has "Open in classic admin" |
@@ -400,6 +400,8 @@ extension versions (v1.0+), each an owner-approved install.
 ---
 
 ## 5. Phase 2: desktop app (Tauri v2)
+
+Readiness plan, phase-1 rules and the code audit: [docs/DESKTOP_AND_NODES.md](docs/DESKTOP_AND_NODES.md).
 
 ### 5.1 Which desktop model
 | | A) UI-only client, any panel URL | B) Bundled local panel (Calagopus + Postgres + Redis sidecars) | C) A now, B later |

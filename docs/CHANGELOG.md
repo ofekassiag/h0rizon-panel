@@ -5,6 +5,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-16
 
+### Desktop and local-nodes readiness plan
+- New `docs/DESKTOP_AND_NODES.md`: chosen direction (Tauri D1, WSL2 + Wings node), eight rules phase 1 code follows
+  now (platform adapter, one API base, storage helper, route pop-outs, node-agnostic UI), an audit of today's code and
+  readiness per milestone. M3 now includes the platform adapter. Routed from CLAUDE.md.
+
 ### Docs brought up to date
 - CLAUDE.md, PROJECT_OVERVIEW, HOW_IT_WORKS, FEATURES and STATUS no longer say panel. redirects to old. or that the
   new app is unbuilt; they state M1 live, M2 built, M3 Files next, current test counts and the hand-off list.

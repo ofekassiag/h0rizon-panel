@@ -55,8 +55,7 @@ When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_
 | Instances (multi-instance servers, `.h0/active`, game root, rule 7) | [HOW_IT_WORKS.md §7](docs/HOW_IT_WORKS.md#7-instances) |
 | Marketplace installs | [HOW_IT_WORKS.md §8](docs/HOW_IT_WORKS.md#8-marketplace-installs), [marketplace API](docs/marketplace-api-presets-community.md) |
 | Backups | [HOW_IT_WORKS.md §10](docs/HOW_IT_WORKS.md#10-backups) |
-| Desktop app (Tauri v2, phase 2) | [REBUILD_PLAN.md §5](REBUILD_PLAN.md#5-phase-2-desktop-app-tauri-v2) |
-| Nodes (remote, user-owned, local Windows; phase 3) | [REBUILD_PLAN.md §6](REBUILD_PLAN.md#6-phase-3-nodes) |
+| Desktop app (Tauri v2) and local/user-owned nodes: chosen direction, rules phase 1 code must follow now, readiness per milestone | [docs/DESKTOP_AND_NODES.md](docs/DESKTOP_AND_NODES.md) (options and risks: [REBUILD_PLAN.md §5–6](REBUILD_PLAN.md#5-phase-2-desktop-app-tauri-v2)) |
 | Calagopus and browser behaviour we learned the hard way | [docs/PITFALLS.md](docs/PITFALLS.md) |
 | Environment facts, locked decisions, owner action table | [docs/SOURCE_OF_TRUTH.md](docs/SOURCE_OF_TRUTH.md) |
 | Why a decision was made | [docs/decisions/](docs/decisions/) (ADRs) |
