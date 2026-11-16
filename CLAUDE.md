@@ -52,6 +52,7 @@ When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_
 | **UI: every component, screen, token and rule** | the design system in [`design-system/`](design-system/) (the owner's zip, byte-exact: start at `design-system/README.md`, then `components/<Comp>/README.md` and `preview.html`; `tools/visual/ref.mjs` screenshots a preview). Build every screen to its preview's markup, including what its script draws (D-027). It wins over anything else about the UI (D-022, D-026). Never edit it. **Anything a screen leaves out goes in [docs/DESIGN_GAPS.md](docs/DESIGN_GAPS.md)** with the reason |
 | How the whole system fits together (Caddy, Calagopus, Wings, extension, instances, backups) | [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) |
 | What the new app does, page by page | [docs/FEATURES.md](docs/FEATURES.md) |
+| Admin customisation (branding, announcements, email templates, OAuth, limits; what the app must honour) | [docs/ADMIN_CUSTOMISATION.md](docs/ADMIN_CUSTOMISATION.md) |
 | Instances (multi-instance servers, `.h0/active`, game root, rule 7) | [HOW_IT_WORKS.md §7](docs/HOW_IT_WORKS.md#7-instances) |
 | Marketplace installs | [HOW_IT_WORKS.md §8](docs/HOW_IT_WORKS.md#8-marketplace-installs), [marketplace API](docs/marketplace-api-presets-community.md) |
 | Backups | [HOW_IT_WORKS.md §10](docs/HOW_IT_WORKS.md#10-backups) |

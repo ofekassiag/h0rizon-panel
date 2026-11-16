@@ -5,6 +5,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-16
 
+### Admin customisation planned (D-031)
+- New `docs/ADMIN_CUSTOMISATION.md`: every Calagopus customisation (from the live openapi) mapped to an Admin → Settings
+  page and to where the app honours it, plus H0rizon sections; M3 shows announcements, M6 builds the settings.
+
 ### Relay decided (D-030)
 - Hybrid: direct via UPnP first, relay as the fallback; relay limits editable by admins (global plus per user), built in M6.
 
