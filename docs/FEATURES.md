@@ -141,6 +141,10 @@ The full target list, mapped to the design system, is the parity inventory in
   (name, email), Nodes, Eggs and Pages (every admin page and Settings section), each row with its type tag; groups
   the admin may not read are left out. The bell opens the alerts popover (unread dots, Mark all read, each row opens
   its page; the same alerts as Overview › Needs attention).
+  Self-serve (`/manage/selfserve`, sidebar H0rizon › Self-serve): on/off, node, egg, memory, disk, CPU, port range,
+  backups and schedules for self-served servers (checked like the extension before saving), and quotas per person
+  (change, remove, give someone one). Settings › Player history switches the extension's player-count recorder.
+  `/api/admin/h0rizon/{selfserve,quotas,player-history}` [Verified: extension src/routes/admin.rs].
   Announcements (`/manage/announcements`, Settings › Announcements): list (showing / scheduled / off, kind, who sees
   it, window) and the editor (kind, title, Markdown text, show it, from/until in local time, dismissible) under a live
   preview that is the exact Alert people see; Publish or save only changed fields; delete. Targeting and translations

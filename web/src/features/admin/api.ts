@@ -210,7 +210,7 @@ export const marketAdmin = <T>(method: 'GET' | 'POST', path: string, body?: unkn
   h0json<T>(method, `/api/admin/h0rizon/market/${path}`, body);
 
 /** A JSON call to an extension route, with core's `{errors}` turned into an Error. */
-export async function h0json<T>(method: 'GET' | 'POST', url: string, body?: unknown): Promise<T> {
+export async function h0json<T>(method: 'GET' | 'POST' | 'PUT', url: string, body?: unknown): Promise<T> {
   const auth = platform().auth();
   const r = await globalThis.fetch(
     new Request(new URL(url, platform().apiBase()), {

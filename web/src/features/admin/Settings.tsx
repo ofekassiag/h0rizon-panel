@@ -3,6 +3,7 @@
 // [Verified: openapi 1.2.9; PUT merges the sections it is given, backend/src/routes/api/admin/settings.rs].
 // Calagopus GET returns the SMTP password and captcha secret in clear (only the PUT reply is censored), so secrets
 // are never rendered: the page shows "Set" / "Not set" and keeps the stored value unless it is replaced or removed.
+
 import { api, unwrap } from '@h0/core/api/client';
 import { canAdmin } from '@h0/core/permissions';
 import {
@@ -24,6 +25,7 @@ import { type ReactNode, useState } from 'react';
 import { useAccount } from '@/api/queries';
 import { CLASSIC } from '@/app/handoff';
 import { adminKey, useAdminSettings } from './api';
+import { PlayerHistoryCard } from './SelfServe';
 
 type Obj = Record<string, unknown>;
 type FieldDef =
@@ -228,6 +230,11 @@ export const SETTINGS_SECTIONS: Section[] = [
     ],
   },
   {
+    id: 'players',
+    label: 'Player history',
+    cards: [],
+  },
+  {
     id: 'limits',
     label: 'Limits',
     cards: [
@@ -350,6 +357,8 @@ function Editor({ sec, saved }: { sec: Section; saved: Obj }) {
         <div className="acol">
           {sec.id === 'email' ? (
             <EmailCard saved={saved.mail_mode as Obj} draft={mail} onChange={setMail} ro={ro} />
+          ) : sec.id === 'players' ? (
+            <PlayerHistoryCard />
           ) : sec.id === 'captcha' ? (
             <CaptchaCard
               saved={saved.captcha_provider as Obj}

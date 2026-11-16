@@ -700,6 +700,15 @@ const locRoutes = [
   ...adminRoutes,
 ];
 await check('adminlocs', locRoutes, '/manage/locations', 'dark', SIZES[0], (p) => p.getByText('Hetzner FSN1').waitFor());
+const ssRoutes = [
+  [/^\/api\/admin\/h0rizon\/selfserve$/, { config: { enabled: true, node_uuid: 'n1', egg_uuid: 'e2', memory_mb: 4096, disk_mb: 20480, cpu_percent: 200, port_start: 25600, port_end: 25699, backups: 3, schedules: 5 } }],
+  [/^\/api\/admin\/h0rizon\/quotas$/, { quotas: [{ user_uuid: 'u-alex', username: 'alex', max_servers: 2, used: 1 }, { user_uuid: 'u-mia', username: 'mia', max_servers: 1, used: 0 }] }],
+  [/^\/api\/admin\/h0rizon\/player-history$/, { enabled: true }],
+  ...adminRoutes,
+];
+for (const size of SIZES)
+  await check('adminselfserve', ssRoutes, '/manage/selfserve', 'dark', size, (p) => p.getByText('Quotas').waitFor());
+await check('adminplayers', ssRoutes, '/manage/settings/players', 'dark', SIZES[0], (p) => p.getByText('Record player counts').first().waitFor());
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

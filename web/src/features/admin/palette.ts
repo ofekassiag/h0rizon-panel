@@ -19,6 +19,7 @@ const PAGES: { label: string; to: string; perm?: string }[] = [
   { label: 'Locations', to: '/manage/locations', perm: 'locations.read' },
   { label: 'Settings › Announcements', to: '/manage/announcements', perm: 'announcements.read' },
   { label: 'Marketplace › Queue', to: '/manage/market', perm: 'settings.read' },
+  { label: 'Self-serve', to: '/manage/selfserve', perm: 'servers.read' },
   ...SETTINGS_SECTIONS.map((s) => ({
     label: `Settings › ${s.label}`,
     to: `/manage/settings/${s.id}`,

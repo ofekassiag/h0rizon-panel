@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-16
+- **Admin Self-serve and Player history**: `/manage/selfserve` (config with the extension's validation, quotas) and
+  Settings › Player history. Tests (validation blocks save, quota change, recorder switch, config checks); visual
+  checks `adminselfserve` (desktop, phone), `adminplayers` axe clean. Not deployed yet.
 - **Admin Locations**: `/manage/locations` with create, edit and delete. Test (create body); visual check
   `adminlocs` axe clean. Not deployed yet.
 - **Admin Announcements**: `/manage/announcements` list and editor with a live preview (the same Alert people see).

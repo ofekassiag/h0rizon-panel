@@ -6,6 +6,7 @@ import { settings, user } from '@/test/fixtures';
 import { server as msw } from '@/test/msw';
 import { renderApp } from '@/test/render';
 import { parsePorts } from './Nodes';
+import { checkConfig } from './SelfServe';
 
 const T = { timeout: 5000 };
 const loc = { uuid: 'l1', name: 'Frankfurt', backup_configuration: null, created: '' };
@@ -104,6 +105,18 @@ const QUEUE = {
       created_at: '2026-11-16T09:00:00Z',
     },
   ],
+};
+const SS = {
+  enabled: false,
+  node_uuid: null,
+  egg_uuid: null,
+  memory_mb: 4096,
+  disk_mb: 20480,
+  cpu_percent: 200,
+  port_start: 25600,
+  port_end: 25699,
+  backups: 3,
+  schedules: 5,
 };
 const ANN = {
   uuid: 'an1',
@@ -260,6 +273,14 @@ function setup() {
     ),
     http.patch('*/api/admin/servers/:id', rec),
     http.patch('*/api/admin/roles/:id', rec),
+    http.get('*/api/admin/h0rizon/selfserve', () => HttpResponse.json({ config: SS })),
+    http.put('*/api/admin/h0rizon/selfserve', rec),
+    http.get('*/api/admin/h0rizon/quotas', () =>
+      HttpResponse.json({ quotas: [{ user_uuid: 'u-alex', username: 'alex', max_servers: 2, used: 1 }] }),
+    ),
+    http.put('*/api/admin/h0rizon/quotas/:user', rec),
+    http.get('*/api/admin/h0rizon/player-history', () => HttpResponse.json({ enabled: false })),
+    http.put('*/api/admin/h0rizon/player-history', rec),
     http.post('*/api/admin/locations', rec),
     http.get('*/api/admin/locations', () =>
       HttpResponse.json(
@@ -654,5 +675,52 @@ describe('Admin area', { timeout: 20_000 }, () => {
       description: null,
       backup_configuration_uuid: null,
     });
+  });
+
+  it('keeps self-serve off until a node and egg are picked, then saves', async () => {
+    const calls = setup();
+    renderApp('/manage/selfserve');
+    await userEvent.click(await screen.findByRole('switch', { name: 'Self-serve' }, T));
+    expect(screen.getByText('Pick a node and an egg before switching it on.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    const mem = screen.getByRole('textbox', { name: 'Memory' });
+    await userEvent.clear(mem);
+    await userEvent.type(mem, '8192');
+    await userEvent.click(screen.getByRole('switch', { name: 'Self-serve' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/h0rizon/selfserve'))).toBe(true), T);
+    expect(calls.find((c) => c.path.endsWith('/selfserve'))?.body).toMatchObject({
+      enabled: false,
+      memory_mb: 8192,
+    });
+  });
+
+  it('changes a quota and the player history switch', async () => {
+    const calls = setup();
+    renderApp('/manage/selfserve');
+    const quota = await screen.findByRole('textbox', { name: 'Quota for alex' }, T);
+    await userEvent.clear(quota);
+    await userEvent.type(quota, '5{Enter}');
+    await waitFor(
+      () => expect(calls.find((c) => c.path.endsWith('/quotas/u-alex'))?.body).toEqual({ max_servers: 5 }),
+      T,
+    );
+  });
+
+  it('turns player history on from Settings', async () => {
+    const calls = setup();
+    renderApp('/manage/settings/players');
+    await userEvent.click(await screen.findByRole('switch', { name: 'Record player counts' }, T));
+    await waitFor(
+      () => expect(calls.find((c) => c.path.endsWith('/player-history'))?.body).toEqual({ enabled: true }),
+      T,
+    );
+  });
+
+  it('checks a self-serve config like the extension does', () => {
+    expect(checkConfig(SS)).toBeNull();
+    expect(checkConfig({ ...SS, memory_mb: 100 })).toMatch(/Memory/);
+    expect(checkConfig({ ...SS, port_end: 25000 })).toMatch(/ends before/);
+    expect(checkConfig({ ...SS, enabled: true })).toMatch(/node and an egg/);
   });
 });

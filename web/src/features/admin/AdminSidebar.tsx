@@ -169,6 +169,13 @@ export function AdminSidebar() {
           adminPerm: 'settings.read',
           queue: queue ? queue.presets + queue.reports : undefined,
         },
+        {
+          id: 'selfserve',
+          label: 'Self-serve',
+          icon: 'plus-sq',
+          to: '/manage/selfserve',
+          adminPerm: 'servers.read',
+        },
       ],
     },
     {

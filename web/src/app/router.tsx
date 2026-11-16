@@ -15,6 +15,7 @@ import { LocationList } from '@/features/admin/Locations';
 import { AdminModeration } from '@/features/admin/Moderation';
 import { NodeDetail, NodeList } from '@/features/admin/Nodes';
 import { RoleDetail, RoleList } from '@/features/admin/Roles';
+import { SelfServe } from '@/features/admin/SelfServe';
 import { AdminSettings } from '@/features/admin/Settings';
 import { useT } from '@/i18n';
 import { NotFound, RouteError } from '@/pages/system';
@@ -153,6 +154,11 @@ const manageLocations = createRoute({
   path: '/locations',
   component: LocationList,
 });
+const manageSelfServe = createRoute({
+  getParentRoute: () => manage,
+  path: '/selfserve',
+  component: SelfServe,
+});
 const manageMarket = createRoute({
   getParentRoute: () => manage,
   path: '/market',
@@ -238,6 +244,7 @@ export const routeTree = root.addChildren([
       manageUser,
       manageSettings,
       manageMarket,
+      manageSelfServe,
       manageLocations,
       manageAnns,
       manageAnn,

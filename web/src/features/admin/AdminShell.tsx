@@ -22,6 +22,7 @@ const NAMES: [RegExp, string][] = [
   [/^\/manage\/nodes\/./, 'Infrastructure › Node'],
   [/^\/manage\/nodes/, 'Infrastructure › Nodes'],
   [/^\/manage\/market/, 'Marketplace › Moderation'],
+  [/^\/manage\/selfserve/, 'Self-serve'],
   [/^\/manage\/settings/, 'Settings'],
   [/^\/manage\/announcements/, 'Settings › Announcements'],
 ];
