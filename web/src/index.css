@@ -1448,7 +1448,7 @@ button.h0-plainbtn {
   object-fit: contain;
 }
 /* SoftwarePicker: software this server can't run, and Snapshots on a stock egg, read as unavailable */
-.swp-l button[aria-disabled='true'],
+.swp-l button[aria-disabled="true"],
 .swp-r .tl button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
