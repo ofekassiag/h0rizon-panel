@@ -4,6 +4,12 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Deployed** release 20261117-072312: everything below back to release 20261117-061330 (the server page's Instances,
+  Content, Players, Egg and Activity tabs under More ▾, database hosts: add, edit, test; mount and device allow-lists,
+  private egg repositories and installing their eggs, egg configuration editing, egg settings and variables, node
+  private network). Lint fixes before the deploy: checkbox-row labels annotated like CheckField, a misplaced
+  suppression moved, and the SSH-key placeholder (which tripped the deploy's secret scan) reworded. Smoke test: /,
+  /manage, /manage/mounts, /manage/eggs and old.ofekassiag.com return 200; `live.mjs` axe clean on desktop and phone.
 - **Admin: edit a database host** (row menu › Edit…): name and public address; connection details are replaced only
   when "Replace connection details" is on (the saved ones are never loaded), then tested. Test covers the PATCH body.
   Not deployed yet.

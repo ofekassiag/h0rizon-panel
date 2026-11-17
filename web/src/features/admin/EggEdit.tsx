@@ -402,6 +402,7 @@ export function VariableDialog({
   };
   const [v, setV] = useState(blank);
   const [busy, setBusy] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the dialog opens for a variable
   useEffect(() => {
     if (!open) return;
     setV(
@@ -418,7 +419,6 @@ export function VariableDialog({
           }
         : blank,
     );
-    // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the dialog opens for a variable
   }, [open, variable]);
   const envBad = v.env && !/^[A-Z0-9_]+$/.test(v.env) ? 'Capital letters, digits and _ only.' : null;
   const save = async () => {

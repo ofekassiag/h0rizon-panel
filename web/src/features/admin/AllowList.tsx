@@ -143,6 +143,7 @@ export function AllowDialog({
             <b style={{ display: 'block', marginBottom: 8 }}>Nodes</b>
             <div className="lst">
               {(nodes.data ?? []).map((n) => (
+                // biome-ignore lint/a11y/noLabelWithoutControl: the control is the role=checkbox button inside
                 <label className="pick-r" key={n.uuid}>
                   <Checkbox
                     label={`Allow on node ${n.name}`}
@@ -160,6 +161,7 @@ export function AllowDialog({
             <b style={{ display: 'block', marginBottom: 8 }}>Eggs</b>
             <div className="lst" style={{ maxHeight: 320, overflow: 'auto' }}>
               {(eggs.data ?? []).map(({ nest, egg }) => (
+                // biome-ignore lint/a11y/noLabelWithoutControl: the control is the role=checkbox button inside
                 <label className="pick-r" key={egg.uuid}>
                   <Checkbox
                     label={`Allow for egg ${egg.name}`}

@@ -385,7 +385,7 @@ export function EggRepoList() {
                   style={{ height: 'auto', padding: 10, fontSize: 12, resize: 'vertical' }}
                   value={d.private_key}
                   onChange={(e) => setD({ ...d, private_key: e.target.value })}
-                  placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
+                  placeholder="Paste the whole key file"
                 />
               )}
             </Field>

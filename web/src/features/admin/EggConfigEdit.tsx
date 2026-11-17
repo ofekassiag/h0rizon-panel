@@ -301,6 +301,7 @@ export function EggConfigDialog({
         ) : (
           <div className="lst" style={{ maxHeight: 200, overflow: 'auto' }}>
             {(targets.data ?? []).map((t) => (
+              // biome-ignore lint/a11y/noLabelWithoutControl: the control is the role=checkbox button inside
               <label className="pick-r" key={t.id}>
                 <Checkbox
                   label={t.name}
@@ -363,6 +364,7 @@ export function EggConfigDialog({
               />
             )}
           </Field>
+          {/* biome-ignore lint/a11y/noLabelWithoutControl: the control is the role=checkbox button inside */}
           <label className="ckf" style={{ paddingBottom: 8 }}>
             <Checkbox
               label="Needs a primary port first"

@@ -120,6 +120,7 @@ export function RepoEggsDialog({
       ) : list.length ? (
         <div className="lst" style={{ maxHeight: 360, overflow: 'auto' }}>
           {list.map((e) => (
+            // biome-ignore lint/a11y/noLabelWithoutControl: the control is the role=checkbox button inside
             <label className="pick-r" key={e.uuid}>
               <Checkbox
                 label={`Install ${e.exported_egg.name}`}
