@@ -504,14 +504,13 @@ function Checklist() {
   const share = Math.round((done.length / items.length) * 100);
   return (
     <div className="acard">
-      <div className="acard-h">
-        <div className="grow">
+      {/* owner 2026-11-17: the bar sits on the title row, next to "N of M done" */}
+      <div className="acard-h h0-chk-h">
+        <div>
           <h3>Setup checklist</h3>
           <small>{ready ? `${done.length} of ${items.length} done` : 'Checking…'}</small>
         </div>
-      </div>
-      <div className="acard-b">
-        <div className="chkp">
+        <div className="chkp grow" role="img" aria-label={`${share} % done`}>
           <i style={{ ['--v' as string]: `${share}%` }} />
           <span className="cap">{share} %</span>
         </div>

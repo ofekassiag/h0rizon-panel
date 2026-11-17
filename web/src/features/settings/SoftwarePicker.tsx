@@ -6,7 +6,9 @@
 // Kept simple for everyone: the well-known software shows first and the rest sits behind "More software"; versions
 // older than the worlds are hidden behind one quiet line. `allowed` limits the choice (a stock egg runs only its own
 // software); the others show greyed.
+
 import type { SoftwareKind } from '@h0/core/instances';
+import { softwareLogo } from '@h0/core/logos';
 import type { McBuildRow, McType, McVersion } from '@h0/core/mcjars';
 import { Button, Icon, type IconName, Popover, Select } from '@h0/ds';
 import { useState } from 'react';
@@ -289,8 +291,14 @@ export function SoftwarePicker({
                   }}
                 >
                   <span className="t">
-                    {x.icon ? (
-                      <img src={x.icon} alt="" width={18} height={18} loading="lazy" />
+                    {softwareLogo(x.id) || x.icon ? (
+                      <img
+                        src={softwareLogo(x.id) ?? x.icon ?? ''}
+                        alt=""
+                        width={18}
+                        height={18}
+                        loading="lazy"
+                      />
                     ) : (
                       tile(x.name)
                     )}

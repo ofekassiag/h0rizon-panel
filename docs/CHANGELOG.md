@@ -4,6 +4,16 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Round 4, Phase A** (docs/PLAN_ROUND4.md, the owner's list): charts draw missing data as 0 everywhere (no
+  "Offline" band or "No history yet"); the usage card has Last hour / 24 h / 7 days / 30 days and no Table button
+  (Home too); the overview's Instance card shows Server type instead of Folder, Jar and Egg; the health card fits
+  (104px gauge, short "fine" line) and the health dialog centres its gauge, uses the big gauge style and always
+  offers the biggest fix; role pages stop at 820px; marketplace Details values wrap; "Should work" is gone (no
+  version data says "Not checked yet", and what an install check or a failed install found is remembered per browser
+  and shown on cards); the admin Setup checklist has its bar on the title row; real software and source logos
+  (MCJars icons, Modrinth, CurseForge, Hangar, Spigot) bundled under `web/public/logos`, used in Loader/Platform
+  filters, result rows, the SoftwarePicker, the instance wizard and the overview. Visual checks now also run at 4K
+  (`SIZES3`, `r4-*` checks).
 - **M7 extras deployed (web 20261117-220602; extension v1.0 installed)**. Details: FEATURES.md "M7 extras".
   - **Extension v1.0** (`extension/com_ofekassiag_h0rizon`, version 1.0.0): module `src/extras/` (health, notify,
     follow, automation, schedruns, builds, task) and `src/routes/extras.rs`; migration `20261119000000_h0_extras`

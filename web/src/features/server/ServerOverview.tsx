@@ -6,12 +6,14 @@
 // 1.2.9], the extension's minecraft/status and players/history (v0.1, v0.3), and the server activity log.
 // The Health card uses the extension v1.0 score when installed (HealthDialog), else the browser's own. Not shown: per-player online time (the ping
 // doesn't report it).
+
 import { eventLabel } from '@h0/core/activity';
 import { parseAnsi } from '@h0/core/ansi';
 import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer, PowerState } from '@h0/core/api/types';
 import { bytes, percent, uptime } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
+import { softwareLogo } from '@h0/core/logos';
 import { at } from '@h0/core/minecraft/gameRoot';
 import { bucketPlayers, readPlayerSamples } from '@h0/core/minecraft/playerHistory';
 import { detectSoftware } from '@h0/core/minecraft/software';
@@ -629,7 +631,11 @@ function InstanceCard({
               style={{ ['--h' as string]: hue(software), width: 32, height: 32, borderRadius: 9 }}
               aria-hidden="true"
             >
-              <Icon name="globe" size={16} />
+              {softwareLogo(software) ? (
+                <img src={softwareLogo(software) ?? ''} alt="" width={20} height={20} />
+              ) : (
+                <Icon name="globe" size={16} />
+              )}
             </span>
           </dt>
           <dd className="grow">
@@ -643,7 +649,10 @@ function InstanceCard({
         {/* owner 2026-11-17: the server type (Paper, Forge…) instead of the folder, jar file and egg */}
         <div>
           <dt>Server type</dt>
-          <dd>
+          <dd className="h0-swn">
+            {softwareLogo(software) ? (
+              <img className="h0-logo" src={softwareLogo(software) ?? ''} alt="" width={16} height={16} />
+            ) : null}
             {software}
             {version ? <span className="hint"> · {version}</span> : null}
           </dd>

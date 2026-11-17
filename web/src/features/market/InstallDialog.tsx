@@ -8,7 +8,8 @@ import { hueOf, type MarketTarget } from '@h0/core/marketCompat';
 import { getJob, isFinal, type Plan, planInstall, startJob } from '@h0/core/marketEngine';
 import { Button, Checkbox, Icon, Menu, RichDialog, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { checkKey, rememberCheck } from './checked';
 import { targetLabel, useMarketTarget } from './target';
 
 export interface InstallItem {
@@ -63,6 +64,13 @@ export function InstallDialog({ item, onClose }: { item: InstallItem | null; onC
   const main = p?.items.find((i) => i.project_id === item?.project_id) ?? p?.items[0];
   const deps = (p?.items ?? []).filter((i) => i !== main);
   const verdict = verdictOf(p, plan.error as Error | null, !!target, deps.length);
+  const ck = item ? checkKey(item.project_id, target) : null;
+  // the engine's answer is what the cards show from now on
+  useEffect(() => {
+    if (!p) return;
+    if (p.blocked || p.incompatible?.length) rememberCheck(ck, 'no');
+    else rememberCheck(ck, 'ok');
+  }, [p, ck]);
   const close = () => {
     setOpt([]);
     onClose();
@@ -80,10 +88,12 @@ export function InstallDialog({ item, onClose }: { item: InstallItem | null; onC
         await sleep(1500);
         job = (await getJob(target.server, job.id)) ?? job;
       }
-      if (job.state !== 'succeeded')
+      if (job.state !== 'succeeded') {
+        rememberCheck(ck, 'no');
         throw new Error(
           typeof job.error === 'string' ? job.error : (job.error?.message ?? `It ended as ${job.state}.`),
         );
+      }
       toast({
         title: `${item?.title} installed`,
         description: p.summary.needs_restart ? 'Restart the server to load it.' : undefined,

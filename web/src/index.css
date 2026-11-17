@@ -1576,3 +1576,48 @@ button.h0-plainbtn {
 html[data-pointer] .tline [role="tab"]:focus-visible {
   outline: none;
 }
+
+/* Round 4 (owner 2026-11-17): a role's page is a form plus two permission lists; at full width the fields sat far
+   from their labels. It stops at 820px and sits in the middle. */
+.adm2.h0-narrow {
+  max-width: 820px;
+  width: 100%;
+  margin-inline: auto;
+}
+/* Marketplace item Details: long values (every loader, version ranges, several links) wrap instead of being cut. */
+.kvl.h0-wrapdd > div {
+  align-items: flex-start;
+}
+.kvl.h0-wrapdd dd {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+/* Admin Overview Setup checklist: title, "N of M done" and the progress bar on one row (owner 2026-11-17). */
+.h0-chk-h {
+  align-items: center;
+  gap: 16px;
+}
+.h0-chk-h > .chkp {
+  min-width: 120px;
+  margin: 0;
+}
+/* Real software and source logos (round 4): small, rounded, never stretched. */
+.h0-logo {
+  display: inline-block;
+  flex: none;
+  object-fit: contain;
+  border-radius: 4px;
+  vertical-align: -3px;
+  margin-inline-end: 6px;
+}
+.fr .h0-logo {
+  margin-inline-end: 0;
+}
+.h0-src .h0-logo {
+  margin-inline-end: 3px;
+  vertical-align: -2px;
+}
+.sws-sw .pk b .h0-logo {
+  vertical-align: -3px;
+}

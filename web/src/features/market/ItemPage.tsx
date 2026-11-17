@@ -2,6 +2,7 @@
 // description on the left; Install card, Details and actions on the right. Provider text is untrusted: rendered
 // with the safe Markdown component (paragraphs, lists, links, no HTML) after `cleanDescription` drops badges, embeds,
 // link bars and Downloads/Support sections. The header names every platform the project is on (marketFuse).
+
 import type { ProviderId } from '@h0/core/market';
 import {
   type CategoryId,
@@ -13,7 +14,7 @@ import {
   type ListingVersion,
   searchCatalog,
 } from '@h0/core/marketCatalog';
-import { hueOf, loadersFor, quickCompat, softwareName } from '@h0/core/marketCompat';
+import { hueOf, loadersFor, softwareName } from '@h0/core/marketCompat';
 import { fuse, PLATFORM } from '@h0/core/marketFuse';
 import { cleanDescription } from '@h0/core/marketText';
 import { searchSpigot, toListing } from '@h0/core/spiget';
@@ -23,6 +24,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { Markdown } from '@/shell/Markdown';
+import { compat, useChecks } from './checked';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { SpigotItemPage } from './Spigot';
 import { targetLabel, useMarketTarget } from './target';
@@ -91,6 +93,7 @@ function range(vs: string[]) {
 
 /** `/market/:provider/:id`: SpigotMC resources are read in the browser (Spigot.tsx); the rest come from the extension. */
 export function ItemPage() {
+  useChecks();
   const { provider } = useParams({ strict: false }) as { provider: string };
   return provider === 'spigot' ? <SpigotItemPage /> : <ProviderItemPage />;
 }
@@ -170,7 +173,7 @@ function ProviderItemPage() {
         </EmptyState>
       </div>
     );
-  const v = quickCompat(
+  const v = compat(
     {
       project_id: d.project_id,
       slug: d.slug,
@@ -424,7 +427,7 @@ function ProviderItemPage() {
                 <div className="side-h" style={{ marginBottom: 8 }}>
                   <h3>Details</h3>
                 </div>
-                <dl className="kvl" style={{ margin: 0 }}>
+                <dl className="kvl h0-wrapdd" style={{ margin: 0 }}>
                   <div>
                     <dt>Category</dt>
                     <dd>

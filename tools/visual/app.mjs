@@ -1072,6 +1072,10 @@ for (const size of SIZES3) {
     await p.getByRole('dialog').waitFor();
     await p.waitForTimeout(1200);
   });
+  await check('r4-marketbrowse', marketRoutes, '/market?category=plugin', 'dark', size, (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
+  await check('r4-marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', size, (p) => p.getByText('Restart the server after installing.').waitFor());
+  await check('r4-adminrole', roleRoutes, '/manage/roles/r1', 'dark', size, (p) => p.getByText('Admin permissions').first().waitFor());
+  await check('r4-admin', adminRoutes, '/manage', 'dark', size, (p) => p.getByText('Setup checklist').first().waitFor());
 }
 
 await b.close();

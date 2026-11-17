@@ -2,9 +2,10 @@
 // doesn't know SpigotMC, so a Spigot-only plugin is installed the simple way: Wings downloads the jar into the
 // target's `plugins/` folder (core `files/pull`, in the foreground). No dependency resolution or restore point:
 // the dialog says so. External and premium resources can't be downloaded and open on SpigotMC instead.
+
 import { api, unwrap } from '@h0/core/api/client';
 import { compactNumber } from '@h0/core/marketCatalog';
-import { hueOf, type MarketTarget, quickCompat } from '@h0/core/marketCompat';
+import { hueOf, type MarketTarget } from '@h0/core/marketCompat';
 import { cleanDescription } from '@h0/core/marketText';
 import { platform } from '@h0/core/platform';
 import { getSpigot, getSpigotAuthor, spigotDownload, spigotPage, toListing } from '@h0/core/spiget';
@@ -14,6 +15,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Markdown } from '@/shell/Markdown';
+import { compat, useChecks } from './checked';
 import { targetLabel, useMarketTarget } from './target';
 
 export interface SpigotItem {
@@ -109,6 +111,7 @@ export function SpigotInstallDialog({
 
 /** `/market/spigot/:id`: a SpigotMC resource on the MarketItemPage layout (header, description, Install card). */
 export function SpigotItemPage() {
+  useChecks();
   const { id } = useParams({ strict: false }) as { id: string };
   const rid = Number.parseInt(id, 10);
   const t = useMarketTarget();
@@ -138,7 +141,7 @@ export function SpigotItemPage() {
       </EmptyState>
     );
   const l = toListing(d, author.data);
-  const v = quickCompat(l, 'plugin', t.target);
+  const v = compat(l, 'plugin', t.target);
   const canGet = !d.external && !d.premium;
   return (
     <div className="scr">

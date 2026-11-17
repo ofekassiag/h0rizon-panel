@@ -305,7 +305,7 @@ function RoleEditor({ role }: { role: AdminRole }) {
     }
   };
   return (
-    <div className="adm2">
+    <div className="adm2 h0-narrow">
       <nav className="crumb" aria-label="Breadcrumb">
         <Link className="cr" to="/manage/roles">
           Roles

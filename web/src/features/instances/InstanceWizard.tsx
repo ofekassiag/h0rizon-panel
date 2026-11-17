@@ -2,9 +2,11 @@
 // (releases and snapshots, with dates) and builds come from MCJars (owner, 2026-11-17); creating installs the chosen
 // build straight into `instances/<slug>/` with core file routes (no reinstall, so nothing can wipe the others, rule
 // 7). The tiles stay a short curated list per type so the step isn't overwhelming.
+
 import type { ApiServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
 import { freeSlug, type Instance, javaFor, ROOT, type SoftwareKind, validateNew } from '@h0/core/instances';
+import { softwareLogo } from '@h0/core/logos';
 import { listPresets, type PresetCard } from '@h0/core/marketPresets';
 import { can as can_ } from '@h0/core/permissions';
 import { Button, CheckField, Icon, type IconName, RichDialog, Select, toast } from '@h0/ds';
@@ -594,7 +596,18 @@ export function InstanceWizard({
                     }}
                   >
                     <span className={sw === t.id ? 'rad on' : 'rad'} />
-                    <b>{t.label}</b>
+                    <b>
+                      {softwareLogo(t.id) ? (
+                        <img
+                          className="h0-logo"
+                          src={softwareLogo(t.id) ?? ''}
+                          alt=""
+                          width={16}
+                          height={16}
+                        />
+                      ) : null}
+                      {t.label}
+                    </b>
                     <small>
                       {can(t.id) || mc.isPending
                         ? t.hint

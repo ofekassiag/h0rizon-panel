@@ -42,4 +42,10 @@ describe('quickCompat', () => {
     expect(quickCompat(l(), 'datapack', t({ software: 'vanilla' })).tone).toBe('ok');
     expect(quickCompat(l(), 'plugin', null).tone).toBe('wn');
   });
+  it('never guesses: no versions or no target version is "not checked", a real check wins', () => {
+    expect(quickCompat(l({ versions: [] }), 'plugin', t()).text).toBe('Not checked yet');
+    expect(quickCompat(l(), 'plugin', t({ version: null })).text).toBe('Version unknown');
+    expect(quickCompat(l(), 'plugin', t(), 'no')).toMatchObject({ tone: 'no', text: 'Not compatible' });
+    expect(quickCompat(l({ versions: [] }), 'plugin', t(), 'ok').tone).toBe('ok');
+  });
 });

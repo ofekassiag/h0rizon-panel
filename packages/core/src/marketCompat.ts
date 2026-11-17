@@ -59,7 +59,18 @@ export interface QuickCompat {
   action: 'install' | 'setup' | 'none';
 }
 
-export function quickCompat(l: Listing, category: CategoryId, t: EngineTarget | null): QuickCompat {
+/**
+ * The card's verdict from the listing's tags. `known` is what a real install check (the engine's plan, or an install
+ * that failed) found for this item on this target; it wins. Without version data there is no "Should work": the
+ * card says it isn't checked yet (owner 2026-11-17: "Should work" showed on things that didn't work).
+ */
+export function quickCompat(
+  l: Listing,
+  category: CategoryId,
+  t: EngineTarget | null,
+  known?: 'ok' | 'no' | null,
+): QuickCompat {
+  if (known === 'no') return { tone: 'no', text: 'Not compatible', action: 'none' };
   if (category === 'modpack') return { tone: 'wn', text: 'Installs as a new instance', action: 'setup' };
   if (category === 'preset' || category === 'world')
     return { tone: 'wn', text: 'Opens the preset', action: 'none' };
@@ -80,7 +91,11 @@ export function quickCompat(l: Listing, category: CategoryId, t: EngineTarget | 
   const tv = t.version;
   if (tv && l.versions?.length && !l.versions.some((v) => v === tv || tv.startsWith(`${v}.`)))
     return { tone: 'wn', text: `Not marked for ${t.version}`, action: 'install' };
-  return { tone: 'ok', text: t.version ? `Works on ${t.version}` : 'Should work', action: 'install' };
+  if (known === 'ok')
+    return { tone: 'ok', text: t.version ? `Works on ${t.version}` : 'Compatible', action: 'install' };
+  if (!tv) return { tone: 'wn', text: 'Version unknown', action: 'install' };
+  if (!l.versions?.length) return { tone: 'wn', text: 'Not checked yet', action: 'install' };
+  return { tone: 'ok', text: `Works on ${tv}`, action: 'install' };
 }
 
 export function hueOf(s: string): number {

@@ -3,6 +3,8 @@
 // Plugins come from Modrinth, Hangar and SpigotMC at once, one row per project (marketFuse). Presets install as a
 // new instance: View opens New instance on the target server with the preset chosen. Catalog from the extension (@h0/core/marketCatalog); verdicts per
 // card from @h0/core/marketCompat; Install opens InstallDialog (the engine's plan is the exact check).
+
+import { platformLogo, softwareLogo } from '@h0/core/logos';
 import type { ProviderId } from '@h0/core/market';
 import {
   type CategoryId,
@@ -14,7 +16,7 @@ import {
   type SortId,
   searchCatalog,
 } from '@h0/core/marketCatalog';
-import { hueOf, loadersFor, type QuickCompat, quickCompat, softwareName } from '@h0/core/marketCompat';
+import { hueOf, loadersFor, type QuickCompat, softwareName } from '@h0/core/marketCompat';
 import { getInstalled } from '@h0/core/marketEngine';
 import { type Fused, fuse, PLATFORM } from '@h0/core/marketFuse';
 import { listPresets, type PresetCard } from '@h0/core/marketPresets';
@@ -37,6 +39,7 @@ import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useMcVersions } from '@/features/instances/mcjarsQueries';
+import { compat, useChecks } from './checked';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { SpigotInstallDialog, type SpigotItem } from './Spigot';
 import { targetLabel, useMarketTarget } from './target';
@@ -72,11 +75,14 @@ const MOD_ALL = ['fabric', 'forge', 'neoforge', 'quilt'];
 function Check({
   label,
   icon,
+  logo,
   on,
   onChange,
 }: {
   label: string;
   icon: string;
+  /** a real logo (software or source); the icon is the fallback */
+  logo?: string | null;
   on: boolean;
   onChange: () => void;
 }) {
@@ -85,13 +91,18 @@ function Check({
       <span className={`cb h0-cb${on ? ' on' : ''}`} aria-hidden="true">
         {on ? <Icon name="check" size={12} /> : null}
       </span>
-      <Icon name={icon as never} size={14} />
+      {logo ? (
+        <img className="h0-logo" src={logo} alt="" width={16} height={16} loading="lazy" />
+      ) : (
+        <Icon name={icon as never} size={14} />
+      )}
       {label}
     </button>
   );
 }
 
 export function MarketPage() {
+  useChecks();
   const search = useSearch({ strict: false }) as Search;
   const navigate = useNavigate();
   const t = useMarketTarget();
@@ -139,7 +150,7 @@ export function MarketPage() {
       search: { category: c } as never,
     });
   const act = (l: Listing, c: CategoryId) => {
-    const v = quickCompat(l, c, target);
+    const v = compat(l, c, target);
     // a merged row installs from the best platform the engine knows; a SpigotMC-only one downloads directly
     const src = (l as Fused).sources?.find((x) => ENGINE.includes(x.provider as ProviderId));
     const provider = (src?.provider ?? l.provider ?? 'modrinth') as ProviderId | 'spigot';
@@ -447,10 +458,10 @@ function Discover({
                 <button type="button" className="pbtn" onClick={() => onOpen(f, cat)}>
                   View {TYPE[cat]?.toLowerCase()}
                 </button>
-                {quickCompat(f, cat, target).tone === 'ok' ? (
+                {compat(f, cat, target).tone === 'ok' ? (
                   <span className="ok2">
                     <Icon name="check" size={13} />
-                    {quickCompat(f, cat, target).text}
+                    {compat(f, cat, target).text}
                   </span>
                 ) : null}
               </div>
@@ -541,7 +552,7 @@ function Shelf({
       </div>
       <div className="shelf-row" ref={row}>
         {items.slice(0, 12).map((l) => {
-          const v = quickCompat(l, cat, target);
+          const v = compat(l, cat, target);
           const mine = has(l);
           return (
             <article className="gc" key={l.project_id}>
@@ -674,7 +685,7 @@ function Browse({
       const spList = spHits
         .map((r) => toListing(r))
         // without a version filter on Spiget, leave out what clearly doesn't fit when Only compatible is on
-        .filter((l) => !onlyOk || quickCompat(l, 'plugin', target).tone !== 'no');
+        .filter((l) => !onlyOk || compat(l, 'plugin', target).tone !== 'no');
       const hits = fuse([
         (m?.hits ?? []) as Listing[],
         ((h?.hits ?? []) as Listing[]).map((x) => ({ ...x, provider: 'hangar' as const })),
@@ -729,6 +740,7 @@ function Browse({
                 key={l}
                 label={softwareName(l)}
                 icon="box"
+                logo={softwareLogo(l)}
                 on={loaders.includes(l)}
                 onChange={() => {
                   setPicked(toggle(loaders, l));
@@ -746,6 +758,7 @@ function Browse({
                 key={p}
                 label={PLATFORM[p] ?? p}
                 icon="globe"
+                logo={platformLogo(p)}
                 on={plats.includes(p)}
                 onChange={() => {
                   const next = toggle(plats, p);
@@ -833,7 +846,7 @@ function Browse({
           </EmptyState>
         ) : hits.length ? (
           hits.map((l) => {
-            const v = quickCompat(l, cat, target);
+            const v = compat(l, cat, target);
             return (
               <article className="brw" key={l.project_id}>
                 <Cover l={l} icon="plug" />
@@ -894,8 +907,25 @@ function Browse({
                     ) : null}
                     {(res.data?.platforms.length ?? 0) > 1 ? (
                       <span className="sx" title="Where it’s published">
-                        <Icon name="globe" size={12} />
-                        {l.sources.map((x) => PLATFORM[x.provider] ?? x.provider).join(' · ')}
+                        {l.sources.map((x, k) => {
+                          const src = platformLogo(x.provider);
+                          return (
+                            <span key={x.provider} className="h0-src">
+                              {k ? ' · ' : null}
+                              {src ? (
+                                <img
+                                  className="h0-logo"
+                                  src={src}
+                                  alt=""
+                                  width={12}
+                                  height={12}
+                                  loading="lazy"
+                                />
+                              ) : null}
+                              {PLATFORM[x.provider] ?? x.provider}
+                            </span>
+                          );
+                        })}
                       </span>
                     ) : null}
                     {v.tone !== 'ok' ? <Cmp v={v} /> : null}
