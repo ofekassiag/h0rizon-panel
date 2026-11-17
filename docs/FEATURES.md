@@ -182,6 +182,9 @@ The full target list, mapped to the design system, is the parity inventory in
   Auto-sync switch), Sync now, Delete, New repository (public, username and token, or SSH key: EggRepositoryCredentials),
   Eggs and install (`GET …/{egg_repository}/eggs`, `POST …/eggs/install {egg_uuids, nest_uuid}`). `GET/POST /api/admin/egg-repositories`, `GET …/counts`, `PATCH/DELETE …/{egg_repository}`,
   `POST …/{egg_repository}/sync` [Verified: openapi 1.2.9].
+  Server page Preset tab: the extension's `GET /api/client/servers/{server}/h0rizon/market/presets/applied?target`
+  (preset, version, latest version and update flag, applied time, each file's drift: unchanged, edited, missing); on
+  multi-instance servers an inline Select picks the instance (the active one first).
   Server page tabs Instances / Content / Players / Egg / Activity: the panel's own sources (files API for instances,
   extension `market/installed` and `minecraft/status`), `GET/PUT /api/admin/servers/{server}/variables` [Verified:
   openapi 1.2.9] and `GET /api/client/servers/{server}/activity`.
@@ -206,6 +209,12 @@ The full target list, mapped to the design system, is the parity inventory in
   TundraStatus) [Verified: openapi 1.2.9].
   Node Settings tab (`/manage/nodes/<id>`): node fields saved as one PATCH of what changed; Wings version with
   Upgrade [Verified: openapi 1.2.9 PATCH /api/admin/nodes/{node}, GET/POST /nodes/{node}/upgrade (UpgradeStatus)].
+  Node Configuration tab: Wings' config.yml read live from the node (`GET /api/admin/nodes/{node}/config` →
+  {config, locked_paths}) and edited as YAML; secrets (token, registry and log-driver passwords, restic env) are
+  blanked and locked paths taken out before anything renders, and Save sends a JSON merge patch of only what changed
+  (`PATCH …/config` → {applied}; Wings merges it) [Verified: panel 1.2.9 config.rs, wings-api extra.rs, wings
+  routes/api/update.rs]. Node token: "Make a new token…" (typed confirm) → `POST /nodes/{node}/reset-token` →
+  {token_id, token} shown once (D6) as the two config.yml lines; the current token (GET /token) is never fetched.
   Node onboarding: Add node dialog (POST /api/admin/nodes) → the node page with Connect Wings: an enrollment command
   `calagopus-wings configure --panel-url <panel> --enroll <code>` shown once (POST /nodes/{node}/enrollment), or a
   pairing code from a waiting Wings (POST /nodes/{node}/pair) [Verified: openapi 1.2.9; stock NodePairingSection.tsx,

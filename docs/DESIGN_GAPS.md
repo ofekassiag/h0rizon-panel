@@ -227,8 +227,9 @@ Places where the app intentionally differs from a preview because the preview ha
   Transfer has no archive format, compression or channel choices (the stock defaults are used; the classic admin
   has them).
 - AdminServerDetail: the tab bar follows the preview (Overview … Content, then More ▾), with Databases also under
-  More. Preset is left out: Calagopus and the extension keep no record of which preset a server came from, so there
-  is no drift to show. Tabs carry no counts (each would need its own request on page load). The Players tab shows who
+  More. Preset follows the preview's "Preset · name version" row with the drift tag; drift is per file (the
+  extension's applied record), not a diff view, so there is no "Review drift" button. No "Preset applied" tag in the
+  header (it would need the record on every page load). Tabs carry no counts (each would need its own request on page load). The Players tab shows who
   is online now; the history chart is on the panel's Players page. Players in the stat strip is replaced by Network
   (the admin has no player count without opening each server).
 - AdminSettings: sections follow the preview's list where Calagopus has the settings (General, Accounts & sign-up,
@@ -241,8 +242,13 @@ Places where the app intentionally differs from a preview because the preview ha
   makes Paper (2)" isn't how Calagopus behaves (it refuses duplicate names), so the conflict offers updating the
   existing egg instead; one egg per import.
 - Node Settings tab: AdminServerDetail's preview has no node settings; it uses the AdminSettings `.frow` cards and
-  save bar inside the T2 page. Wings config.yml is not built (it holds the node token); the private network card has no live peer metrics and no
+  save bar inside the T2 page. The private network card has no live peer metrics and no
   certificate rotation (what rotate does isn't documented in the API).
+- Node Configuration tab (no DS screen): Wings' config.yml as an editable `.cbk` CodeBlock (header "config.yml", a
+  textarea set like the block's <pre>), one info Alert, and the T3 save bar. Plain text, no line numbers or
+  highlighting (the Advanced file editor's overlay is desktop-only and file-bound). Secrets are blanked and the
+  locked (machine-only) settings left out, so unlike the classic admin it never shows the token; a new token comes
+  from "Make a new token…" (typed confirm, then D6 reveal once).
 - Node onboarding: Add node is a Dialog (no DS screen; D-031) with the essentials only: the public URL, SFTP host,
   description and backup target are set later in the classic admin. Connect Wings follows D6; the enrollment command
   wraps rather than scrolling sideways (common sense: the whole command is readable and copyable).

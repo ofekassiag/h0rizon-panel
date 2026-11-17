@@ -1,8 +1,7 @@
 // Admin › Node › Settings tab (T3 inside the T2 node page: `.acard` cards of `.frow` rows and the `.savebar`). Edits
 // the node's own fields with one PATCH of what changed [Verified: openapi 1.2.9 PATCH /api/admin/nodes/{node}], and
 // shows the Wings version with Upgrade [GET/POST /api/admin/nodes/{node}/upgrade, UpgradeStatus]. Wings' own
-// config.yml (GET /config) carries the node token and stays in the classic admin. The private network (tunnel) card
-// is PrivateNetworkCard below.
+// config.yml is the Configuration tab (NodeConfig.tsx). The private network (tunnel) card is PrivateNetworkCard below.
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminNode } from '@h0/core/api/types';
 import { canAdmin } from '@h0/core/permissions';

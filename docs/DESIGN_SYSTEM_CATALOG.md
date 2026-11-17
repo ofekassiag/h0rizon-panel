@@ -89,7 +89,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | Table | Data table: toolbar, facets, sortable header, rows, row menu, footer, bulk bar | `.dtx .dtx-tb .dtx-f .acard.atb .r.h .pgft .selpop` | markup; shared `features/activity/ActivityLog.tsx`; `content/ContentPage.tsx` |
 | List | Grouped list with hairlines | `.lst .lr` | markup (`market/InstallDialog.tsx`, `server/ServerLayout.tsx`) |
 | Item | The one row shape (media, title, line, end) | `.irow .irow-m .irow-c` | markup (`players`, `files`, `home`) |
-| CodeBlock | Read-only code with header, line numbers, diff | `.cbk .cbk-h .nums` | markup (`.cbk-h` header in `server/console/Console.tsx`, `PopoutConsole.tsx`) |
+| CodeBlock | Read-only code with header, line numbers, diff | `.cbk .cbk-h .nums` | markup (`.cbk-h` header in `server/console/Console.tsx`, `PopoutConsole.tsx`; editable with a textarea in `admin/NodeConfig.tsx`) |
 | Console | Toolbar + log + command line in one card | `.con.cmdb .con-t .term` | `features/server/console/Console.tsx` |
 | ServerCard | One server on a dashboard | `.card .sh2 .tile .chip` | `features/home/HomePage.tsx` |
 | StatCard | Totals and quotas in the tile shape | `.tiles4 .st2.pad .trend` | `features/home/HomePage.tsx` |
@@ -153,7 +153,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | AdminStatusBadges | State chips and `.atag` tags (`.dot.prog .dot.susp`, `.atag.ol`) | `admin/Overview.tsx` (`adminState`) |
 | AdminSearch | Admin Ctrl K groups and the alerts popover (`.pop.alr`) | `admin/palette.ts` + `shell/CommandPalette.tsx` (`extra` rows with `.tt2`), `admin/AlertsBell.tsx`; Alerts page `admin/Alerts.tsx` |
 | AdminCreateServer | Create-server stepper (D2) | `features/admin/CreateServer.tsx` (`.wzst` steps, `.pick-r` rows with `.mtr` meters, install progress) |
-| AdminDialogs | Picker (D3), reveal-once secret (D6), import (D7), progress tray (D8) | Picker: `admin/Picker.tsx` (Change owner); tray: `admin/Tray.tsx` (`runInTray`, mounted in AdminShell); D6: `admin/NodeConnect.tsx` (enrollment command); D7: `admin/EggImport.tsx` |
+| AdminDialogs | Picker (D3), reveal-once secret (D6), import (D7), progress tray (D8) | Picker: `admin/Picker.tsx` (Change owner); tray: `admin/Tray.tsx` (`runInTray`, mounted in AdminShell); D6: `admin/NodeConnect.tsx` (enrollment command), `admin/NodeConfig.tsx` (node token); D7: `admin/EggImport.tsx` |
 | AdminModeration | Marketplace queue + review dialog | `features/admin/Moderation.tsx` (queue table, reports, review dialog `.mrv`) |
 | PermissionMatrix | Groups of permissions with select-all and filter | `@h0/ds PermissionMatrix` (used in Settings › Users › Custom and admin Roles, `admin/Roles.tsx`) |
 

@@ -6,12 +6,15 @@
 //  - Players: the extension's Server List Ping (/h0rizon/minecraft/status).
 //  - Egg: GET/PUT /api/admin/servers/{server}/variables [Verified: openapi 1.2.9]; secret values are write-only.
 //  - Activity: GET /api/client/servers/{server}/activity, as the panel's own Activity page.
+//  - Preset: the extension's GET /api/client/servers/{server}/h0rizon/market/presets/applied?target (the record the
+//    preset runner leaves in the instance, with each file's drift: unchanged, edited or missing since it was applied).
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
+import { appliedPreset } from '@h0/core/marketPresets';
 import { canAdmin } from '@h0/core/permissions';
 import { ago } from '@h0/core/time';
-import { Button, EmptyState, Icon, Input, Skeleton, toast } from '@h0/ds';
+import { Button, EmptyState, Icon, Input, Select, Skeleton, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -330,5 +333,86 @@ export function ServerActivity({ s }: { s: AdminServer }) {
         ).then((d) => (d as { activities: Page }).activities)
       }
     />
+  );
+}
+
+const DRIFT = { unchanged: 'Unchanged', edited: 'Edited', missing: 'Missing' } as const;
+
+export function ServerPreset({ s }: { s: AdminServer }) {
+  const multi = /h0rizon/i.test(s.egg.name);
+  const inst = useInstances(s.uuid_short, multi, false);
+  const [target, setTarget] = useState<string | null>(null);
+  const t = target ?? inst.data?.active ?? null;
+  const q = useQuery({
+    queryKey: ['admin', 'server', s.uuid, 'preset', t],
+    queryFn: () => appliedPreset(s.uuid_short, t),
+    enabled: !multi || !inst.isPending,
+    retry: false,
+  });
+  const a = q.data ?? null;
+  const changed = a ? a.drift.filter((d) => d.state !== 'unchanged').length : 0;
+  const opts = inst.data?.items ?? [];
+  return (
+    <div className="acard">
+      <div className="acard-h">
+        <div className="grow">
+          <h3>Preset</h3>
+          <small>What a marketplace preset set up here, and which of its files changed since.</small>
+        </div>
+        {opts.length > 1 ? (
+          <Select
+            inline
+            label="Instance"
+            value={t ?? ''}
+            onChange={(v) => setTarget(v)}
+            options={opts.map((i) => ({ value: i.slug, label: i.meta?.name ?? i.slug }))}
+          />
+        ) : null}
+      </div>
+      {q.isPending ? (
+        <Skeleton w="100%" h={60} />
+      ) : q.isError ? (
+        <div className="erow" style={{ padding: 16 }}>
+          <b>The preset record isn’t available</b>
+          {(q.error as Error).message}
+        </div>
+      ) : !a ? (
+        <EmptyState icon="spark" title="No preset applied">
+          {opts.length > 1
+            ? 'This instance wasn’t set up from a preset.'
+            : 'This server wasn’t set up from a preset.'}
+        </EmptyState>
+      ) : (
+        <>
+          <div className="arow">
+            <div className="grow">
+              <b>
+                Preset · {a.preset_name} {a.version}
+              </b>
+              <small>
+                {changed
+                  ? `${changed} ${changed === 1 ? 'file' : 'files'} changed since it was applied`
+                  : 'No files changed since it was applied'}
+                {a.applied_at ? ` · applied ${ago(a.applied_at)}` : ''}
+              </small>
+            </div>
+            {a.update ? <span className="atag">Update · {a.latest_version}</span> : null}
+            {changed ? <span className="atag ol">Preset drift</span> : null}
+          </div>
+          {a.drift.map((d) => (
+            <div className="frow" key={d.path}>
+              <div className="fl2">
+                <b className="mono" style={{ fontSize: 12.5 }}>
+                  {d.path}
+                </b>
+              </div>
+              <div className="ctl">
+                <span className={d.state === 'unchanged' ? 'atag ol' : 'atag'}>{DRIFT[d.state]}</span>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
   );
 }

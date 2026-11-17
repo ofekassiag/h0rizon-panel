@@ -1316,3 +1316,25 @@ button.h0-plainbtn {
     flex-wrap: wrap;
   }
 }
+
+/* Admin › Node › Configuration: config.yml edited inside a DS CodeBlock (.cbk), set like its <pre> */
+.cbk textarea.h0-cfg {
+  display: block;
+  width: 100%;
+  min-height: 360px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 0;
+  outline: none;
+  resize: vertical;
+  background: transparent;
+  color: var(--text);
+  font: 12.5px / 20px var(--font-mono, ui-monospace, monospace);
+  tab-size: 2;
+  direction: ltr;
+  text-align: left;
+}
+.cbk:has(textarea.h0-cfg:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

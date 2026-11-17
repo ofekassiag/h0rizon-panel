@@ -1901,4 +1901,83 @@ describe('Admin area', { timeout: 20_000 }, () => {
       password: 'p',
     });
   });
+  it('edits Wings’ config.yml without the token, and makes a new token shown once', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/nodes/:n/config', () =>
+        HttpResponse.json({
+          config: {
+            uuid: 'n1-uuid',
+            token_id: 'tid-1',
+            token: 'live-node-token',
+            api: { host: '0.0.0.0', port: 8080, upload_limit: 100 },
+            docker: { registries: { 'ghcr.io': { username: 'al', password: 'reg-secret' } } },
+          },
+          locked_paths: ['uuid', 'token', 'token_id', 'api.host', 'api.port'],
+        }),
+      ),
+      http.patch('*/api/admin/nodes/:n/config', async ({ request }) => {
+        calls.push({ method: 'PATCH', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({ applied: true });
+      }),
+      http.post('*/api/admin/nodes/:n/reset-token', () =>
+        HttpResponse.json({ token_id: 'tid-2', token: 'fresh-token' }),
+      ),
+    );
+    const { container } = renderApp('/manage/nodes/n1');
+    expect(await screen.findByText('Wings 1.11.3', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Configuration' }));
+    const ed = (await screen.findByRole('textbox', { name: 'Wings config.yml' }, T)) as HTMLTextAreaElement;
+    const html = () => container.ownerDocument.body.innerHTML;
+    expect(html()).not.toContain('live-node-token');
+    expect(html()).not.toContain('reg-secret');
+    expect(ed.value).toContain('upload_limit: 100');
+    const orig = ed.value;
+    await userEvent.clear(ed);
+    await userEvent.click(ed);
+    await userEvent.paste(orig.replace('upload_limit: 100', 'upload_limit: 300'));
+    await waitFor(() => expect(screen.getByText(/api\.upload_limit/)).toBeInTheDocument(), T);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ api: { upload_limit: 300 } }),
+      T,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Make a new token…' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: /to confirm/ }, T), 'node1');
+    await userEvent.click(screen.getByRole('button', { name: 'Make a new token' }));
+    expect(await screen.findByText(/token: fresh-token/, {}, T)).toBeInTheDocument();
+    const done = screen.getByRole('button', { name: 'Done' });
+    expect(done).toBeDisabled();
+    await userEvent.click(screen.getByRole('checkbox', { name: /I’ve saved it/ }));
+    expect(done).toBeEnabled();
+  });
+  it('server Preset tab shows the applied preset and its drift', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/client/servers/:id/h0rizon/market/presets/applied', () =>
+        HttpResponse.json({
+          applied: {
+            preset_id: 'p',
+            preset_slug: 'cozy',
+            preset_name: 'Cozy Survival',
+            version: '2.0.1',
+            latest_version: '2.1.0',
+            update: true,
+            applied_at: '',
+            drift: [
+              { path: 'server.properties', state: 'edited' },
+              { path: 'bukkit.yml', state: 'unchanged' },
+              { path: 'plugins/x.yml', state: 'missing' },
+            ],
+          },
+        }),
+      ),
+    );
+    renderApp('/manage/servers/s1');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Preset' }, T));
+    expect(await screen.findByText('Preset · Cozy Survival 2.0.1', {}, T)).toBeInTheDocument();
+    expect(screen.getByText('2 files changed since it was applied')).toBeInTheDocument();
+    expect(screen.getByText('Update · 2.1.0')).toBeInTheDocument();
+    expect(screen.getByText('Missing')).toBeInTheDocument();
+  });
 });

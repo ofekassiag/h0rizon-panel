@@ -289,6 +289,7 @@ export const appliedPreset = (server: string, target: string | null) =>
                 latest_version: string;
                 update: boolean;
                 drift: { path: string; state: 'unchanged' | 'edited' | 'missing' }[];
+                applied_at?: string;
               };
             }
           ).applied

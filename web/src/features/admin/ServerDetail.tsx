@@ -31,7 +31,14 @@ import { historyQuery } from '@/features/server/queries';
 import { useNodesLive } from './api';
 import { adminState } from './Overview';
 import { ChangeOwnerDialog } from './Picker';
-import { ServerActivity, ServerContent, ServerEgg, ServerInstances, ServerPlayers } from './ServerH0Tabs';
+import {
+  ServerActivity,
+  ServerContent,
+  ServerEgg,
+  ServerInstances,
+  ServerPlayers,
+  ServerPreset,
+} from './ServerH0Tabs';
 import { deleteServer, power, setSuspended } from './ServerList';
 import {
   ServerBackups,
@@ -99,7 +106,8 @@ type Tab =
   | 'mounts'
   | 'players'
   | 'log'
-  | 'activity';
+  | 'activity'
+  | 'preset';
 
 function Detail({ s }: { s: AdminServer }) {
   const nav = useNavigate();
@@ -321,6 +329,7 @@ function Detail({ s }: { s: AdminServer }) {
           { value: 'backups', label: 'Backups' },
           ...(/h0rizon/i.test(s.egg.name) ? [{ value: 'instances' as const, label: 'Instances' }] : []),
           { value: 'content', label: 'Content' },
+          { value: 'preset', label: 'Preset' },
         ]}
         more={[
           { value: 'databases', label: 'Databases' },
@@ -553,6 +562,9 @@ function Detail({ s }: { s: AdminServer }) {
         </TabPanel>
         <TabPanel value="content">
           <ServerContent s={s} />
+        </TabPanel>
+        <TabPanel value="preset">
+          <ServerPreset s={s} />
         </TabPanel>
         <TabPanel value="egg">
           <ServerEgg s={s} />

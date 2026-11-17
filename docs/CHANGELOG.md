@@ -4,6 +4,20 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Deployed** release 20261117-075527: the node Configuration tab (Wings' config.yml, new node token shown once)
+  and the server Preset tab. The config editor and its YAML parser (js-yaml 4.3.2, patched) load only when the tab
+  opens, keeping the entry script at 127 KB gzip. Checks: 383 unit tests, lint, 218 visual checks axe clean. Smoke
+  test: /, /manage/nodes and old.ofekassiag.com return 200; `live.mjs` axe clean on desktop and phone.
+- **Admin: node Configuration tab** (`/manage/nodes/<id>`): Wings' config.yml, read live from the node, edited as
+  YAML in a DS CodeBlock with the save bar. The token and passwords are blanked and machine-only settings left out
+  before anything renders; Save sends a merge patch of only the changed settings (a node set to ignore panel updates
+  says so). "Make a new token…" (type the node's name) shows the new token once (D6) as the two config.yml lines.
+  Tests: helpers (secrets never in the text or patch), the tab's PATCH body and the reveal-once gate; visual checks
+  `adminnodeconfig` (desktop, phone) and `adminnodetoken` axe clean. Not deployed yet.
+- **Admin: server Preset tab** (after Content, as in the preview): the preset the instance was set up from, its
+  version and any update, and each of its files as unchanged, edited or missing; an instance picker on
+  multi-instance servers. The earlier DESIGN_GAPS note that no record exists was wrong: the extension keeps one.
+  Test and visual check `adminsrv-preset` axe clean. Not deployed yet.
 - **Deployed** release 20261117-072312: everything below back to release 20261117-061330 (the server page's Instances,
   Content, Players, Egg and Activity tabs under More ▾, database hosts: add, edit, test; mount and device allow-lists,
   private egg repositories and installing their eggs, egg configuration editing, egg settings and variables, node

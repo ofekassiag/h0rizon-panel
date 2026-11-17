@@ -26,11 +26,15 @@ import {
 } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
 import { adminKey, all, type NodeLive, useNodesLive } from './api';
 import { ConnectWingsDialog, NewNodeDialog } from './NodeConnect';
+
 import { NodeSettings } from './NodeSettings';
+
+// the config editor brings a YAML parser; load it only when the tab opens
+const NodeConfiguration = lazy(() => import('./NodeConfig').then((m) => ({ default: m.NodeConfiguration })));
 
 const pct = (u: number, t: number) => (t ? Math.min(100, Math.round((u / t) * 100)) : 0);
 const mtr = (v: number) => (v >= 95 ? 'mtr full' : v >= 80 ? 'mtr hi' : 'mtr');
@@ -268,7 +272,7 @@ export function NodeDetail() {
   const { id } = useParams({ strict: false }) as { id: string };
   const live = useNodesLive();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<'overview' | 'allocations' | 'settings'>('overview');
+  const [tab, setTab] = useState<'overview' | 'allocations' | 'settings' | 'configuration'>('overview');
   // a node just added opens on "Connect Wings" (NewNodeDialog navigates with ?connect=1)
   const search = useSearch({ strict: false }) as { connect?: unknown };
   const [connect, setConnect] = useState(!!search.connect);
@@ -429,6 +433,7 @@ export function NodeDetail() {
           { value: 'overview', label: 'Overview' },
           { value: 'allocations', label: 'Allocations' },
           { value: 'settings', label: 'Settings' },
+          { value: 'configuration', label: 'Configuration' },
         ]}
       >
         <TabPanel value="overview">
@@ -523,6 +528,11 @@ export function NodeDetail() {
         </TabPanel>
         <TabPanel value="settings">
           <NodeSettings key={node.uuid} node={node} online={!!n.stats} />
+        </TabPanel>
+        <TabPanel value="configuration">
+          <Suspense fallback={<Skeleton w="100%" h={240} />}>
+            <NodeConfiguration key={node.uuid} node={node} online={!!n.stats} />
+          </Suspense>
         </TabPanel>
       </Tabs>
       <ConfirmDialog
