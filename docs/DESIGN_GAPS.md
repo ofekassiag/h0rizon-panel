@@ -39,7 +39,7 @@ need the same extension route as the node count.
 | Recent activity "Alex installed Warp Master 2.4.1" (marketplace wording) | later (M4) | Marketplace installs don't write activity yet; other server activity is shown with who did it. |
 
 Done 2026-11-16 (kept here as a record for one release): Players now with peak, trend and sparkline; Servers online
-24-hour strip; Backups "last 03:00"; "Add memory" (admins; opens the classic admin server page); "Stopped 3 days ago";
+24-hour strip; Backups "last 03:00"; "Add memory" (admins; opens the server's admin page); "Stopped 3 days ago";
 Needs attention "Slow start"; Coming up grouped across servers; Recent activity from your servers; rail "Create
 server" (admins).
 
@@ -223,9 +223,9 @@ Places where the app intentionally differs from a preview because the preview ha
   not per night. Players online sums at most 40 servers' extension history. The toolbar keeps the panel's File /
   View / Help menus (no Edit or Profiles menus exist yet). The sidebar version label reads "H0rizon <version>" from the
   extensions list (just "H0rizon" without extensions.read). Marketplace's Featured, Flags and Sources are T1 lists (no DS screen of their own).
-- AdminServerList: no Import dialog yet (it opens the classic admin), no card view, no "Open as owner".
-  Transfer has no archive format, compression or channel choices (the stock defaults are used; the classic admin
-  has them).
+- AdminServerList: Import is shown disabled with the reason (Calagopus 1.2.9 has no server import route; the classic
+  admin has none either). No card view, no "Open as owner". Transfer offers the archive format, compression level and
+  parallel streams (Calagopus' defaults preselected).
 - AdminServerDetail: the tab bar follows the preview (Overview … Content, then More ▾), with Databases also under
   More. Preset follows the preview's "Preset · name version" row with the drift tag; drift is per file (the
   extension's applied record), not a diff view, so there is no "Review drift" button. No "Preset applied" tag in the
@@ -235,49 +235,49 @@ Places where the app intentionally differs from a preview because the preview ha
 - AdminSettings: sections follow the preview's list where Calagopus has the settings (General, Accounts & sign-up,
   Passkeys, Servers, Email, Captcha, Activity & privacy, Rate limits, Player history; Captcha is extra). Storage
   (filesystem folder or S3, secret key write-only) follows Rate limits as in the preview; Sign-in providers is its own page. The preview's Digest card (a daily alert email on a cron) is left out:
-  Calagopus has no digest setting and we add no backend for it yet. "Everything else" opens the classic admin settings. Captcha
+  Calagopus has no digest setting and we add no backend for it yet. Branding, Updates and Email templates are sections too; nothing opens the classic admin settings. Captcha
   offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
   in the preview, split into Calagopus' `from_name` and `from_address`.
-- Import egg (D7): JSON only (YAML eggs need the classic admin; we add no YAML parser). The preview's "Importing
+- Import egg (D7): JSON or YAML (js-yaml, loaded only when the dialog opens), from a file, pasted text or a link. The preview's "Importing
   makes Paper (2)" isn't how Calagopus behaves (it refuses duplicate names), so the conflict offers updating the
   existing egg instead; one egg per import.
 - Node Settings tab: AdminServerDetail's preview has no node settings; it uses the AdminSettings `.frow` cards and
-  save bar inside the T2 page. The private network card has no live peer metrics and no
-  certificate rotation (what rotate does isn't documented in the API).
+  save bar inside the T2 page. The private network card shows the tunnel's metrics and offers key rotation behind a
+  typed confirm (needs nodes.tunnel).
 - Node Configuration tab (no DS screen): Wings' config.yml as an editable `.cbk` CodeBlock (header "config.yml", a
   textarea set like the block's <pre>), one info Alert, and the T3 save bar. Plain text, no line numbers or
   highlighting (the Advanced file editor's overlay is desktop-only and file-bound). Secrets are blanked and the
   locked (machine-only) settings left out, so unlike the classic admin it never shows the token; a new token comes
   from "Make a new token…" (typed confirm, then D6 reveal once).
 - Node onboarding: Add node is a Dialog (no DS screen; D-031) with the essentials only: the public URL, SFTP host,
-  description and backup target are set later in the classic admin. Connect Wings follows D6; the enrollment command
+  description and backup target are set afterwards on the node's Settings tab. Connect Wings follows D6; the enrollment command
   wraps rather than scrolling sideways (common sense: the whole command is readable and copyable).
 - Mounts and Databases (T1 per D-031, no DS screen of their own): Mounts edits in a Dialog, and "Nodes and eggs…" picks
   where it may be used. Databases adds and edits hosts (password typed once, saved details never loaded), tests and
   deletes them. On phones the path and switch columns hide, as on
   every T1 list. The dialog's switch rows use `.frow` with a narrow control column so labels don't wrap per word.
 - Devices and Egg repositories (T1 per D-031, no DS screen of their own): Devices mirrors Mounts. Egg repositories
-  adds public or private repositories (credentials typed once, never shown) and installs eggs in bulk; editing an
-  existing repository's address or credentials stays in the classic admin.
+  adds and edits public or private repositories (credentials typed once, never shown; editing sends them only when
+  "Replace sign-in details" is on, and a sign-in inside the address is removed from the field) and installs eggs in bulk.
 - Egg configurations (T1 per D-031): the editor covers flat rules (all servers or one list), startup, features and
-  owner-picked ports; combined and/or/not rules, port deployment and page order stay in the classic admin and are kept
-  unchanged when saving here.
+  owner-picked ports as a form; combined and/or/not rules ("Applies to › Combined"), port deployment and page order
+  are JSON blocks (`.cbk`), checked before saving. There is no form per rule node or a drag list for the page order.
 - Assets (T1 per D-031, no DS screen of its own; FileManager is for server files): one page of 100 per folder, no
   search, no multi-select, no new-folder (Calagopus has no endpoint for an empty folder; uploading creates them).
-- Nests & eggs (T1/T2 per D-031): Import egg, a Settings tab and variable editing are built; config-file parsers,
-  startup-done patterns, features and the file deny list stay in the classic admin.
+- Nests & eggs (T1/T2 per D-031): new nests and eggs, import, export, move, duplicate, bulk actions, a Settings tab
+  (including startup-done patterns, features, the file deny list and config-file parsers as JSON) and variable
+  editing are built. Config-file parsers are edited as JSON, not a form per file.
 - Announcements (AdminSettings editor + preview, per REBUILD_PLAN §2.4): the preview card sits above the form (one
-  column) instead of beside it. Targeting by location, node, backup target or egg and the title/text translations
-  are shown but edited in the classic admin; "dismissible until" isn't offered yet.
+  column) instead of beside it. "Who sees it" (locations, nodes, backup targets, eggs) is a picker Dialog; translations
+  and "dismissible until" are edited in the form.
 - Roles (no DS screen; T1 list + T3 fields + PermissionMatrix per D-031): people per role are counted from the admin
   user list (no per-role users call on the list page).
-- Nodes (no DS screen; built from T1/T2 per D-031): no Add node wizard (the node onboarding wizard of REBUILD_PLAN
-  §6.2 comes later; Add node opens the classic admin), no configuration, token, tunnel, upgrade, logs or backups tabs
-  yet (classic admin). Allocation aliases can't be edited in place yet.
+- Nodes (no DS screen; built from T1/T2 per D-031): tabs Overview, Allocations, Backups, Databases, Logs, Settings
+  and Configuration. Allocation aliases are edited in bulk ("Edit N…"), not in place in the row.
 - AdminDialogs: built are the Picker (D3, Change owner on a server) and the Progress tray (D8, bulk start, restart,
   stop, kill, suspend and delete on the server list; power goes one server per call so each row has its own
-  result). The reveal-once secret (D6) and Import (D7) wait for features that use them (node tokens, egg import).
-- AdminSearch: Nodes and Eggs rows open the classic admin (no node or egg pages in the new app yet). Alert rows show
+  result), the reveal-once secret (D6, node tokens) and Import (D7, eggs).
+- AdminSearch: Nodes and Eggs rows open their pages in the new app. Alert rows show
   what they are about instead of a time (alerts are worked out from live data, not stored with a time). No
   Ctrl Enter "New tab" key in the palette footer.
 - AdminCreateServer: node rows say how many servers run there but not the Wings version (that needs a call per

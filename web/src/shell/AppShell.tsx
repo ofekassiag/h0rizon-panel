@@ -24,7 +24,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandMark } from '@/api/branding';
 import { mcStatusQuery } from '@/api/h0rizon';
 import { useAccount, useServers } from '@/api/queries';
-import { CLASSIC, CLASSIC_NEW_SERVER, classicUrl } from '@/app/handoff';
+import { CLASSIC } from '@/app/handoff';
 import { AdminContent } from '@/features/admin/AdminShell';
 import { AlertsBell } from '@/features/admin/AlertsBell';
 import { useAdminPalette } from '@/features/admin/palette';
@@ -187,7 +187,12 @@ function TitleStrip({
           align="start"
           trigger={mt('File')}
           items={[
-            { label: 'New server…', icon: 'plus', onSelect: () => location.assign(classicUrl('admin')) },
+            {
+              label: 'New server…',
+              icon: 'plus',
+              onSelect: () =>
+                void router.navigate({ to: '/manage/servers', search: { create: '1' } as never }),
+            },
             { kind: 'separator' },
             {
               label: 'Account settings',
@@ -373,9 +378,9 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
       ))}
       {admin
         ? b('Create server', (c) => (
-            <a className={c} href={CLASSIC_NEW_SERVER} aria-label="Create server">
+            <Link className={c} to="/manage/servers" search={{ create: '1' }} aria-label="Create server">
               <Icon name="plus" size={20} />
-            </a>
+            </Link>
           ))
         : null}
     </nav>

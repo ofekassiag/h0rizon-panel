@@ -51,6 +51,19 @@ export const safeRepo = (u: string) => {
   }
 };
 
+/** The full address with any `user:password@` taken out (http only; `git@host:` is not a sign-in). */
+export const scrubRepo = (u: string) => {
+  try {
+    const url = new URL(u);
+    if (!/^https?:$/.test(url.protocol)) return u;
+    url.username = '';
+    url.password = '';
+    return url.toString();
+  } catch {
+    return u;
+  }
+};
+
 const BLANK = {
   name: '',
   git_repository: '',
@@ -96,6 +109,9 @@ export function EggRepoList() {
   const ro = !canAdmin('egg-repositories.update');
   const [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  /** editing an existing repository (the same dialog); its saved credentials go back only when replaced */
+  const [editing, setEditing] = useState<Repo | null>(null);
+  const [replace, setReplace] = useState(false);
   const [del, setDel] = useState<Repo | null>(null);
   const [d, setD] = useState(BLANK);
   const [eggsOf, setEggsOf] = useState<Repo | null>(null);
@@ -114,7 +130,49 @@ export function EggRepoList() {
       setBusy(null);
     }
   };
+  const openEdit = (r: Repo) => {
+    setD({
+      ...BLANK,
+      name: r.name,
+      // a sign-in inside the address is never put in the field; the address goes back only when changed
+      git_repository: scrubRepo(r.git_repository),
+      description: r.description ?? '',
+      auto_sync: r.auto_sync,
+      access: (r.credentials?.type as typeof BLANK.access) ?? 'none',
+    });
+    setReplace(false);
+    setEditing(r);
+    setAdding(true);
+  };
   const create = async () => {
+    if (editing) {
+      const body = {
+        name: d.name.trim(),
+        ...(d.git_repository.trim() !== scrubRepo(editing.git_repository)
+          ? { git_repository: d.git_repository.trim() }
+          : {}),
+        description: d.description.trim() || null,
+        auto_sync: d.auto_sync,
+        ...(replace ? { credentials: repoCredentials(d) } : {}),
+      };
+      const done = await run(
+        editing.uuid,
+        () =>
+          unwrap(
+            api.PATCH('/api/admin/egg-repositories/{egg_repository}', {
+              params: { path: { egg_repository: editing.uuid } },
+              body: body as never,
+            }),
+          ),
+        () => `${body.name} saved`,
+        'Couldn’t save the repository',
+      );
+      if (done) {
+        setAdding(false);
+        setEditing(null);
+      }
+      return;
+    }
     const body = {
       name: d.name.trim(),
       git_repository: d.git_repository.trim(),
@@ -230,6 +288,7 @@ export function EggRepoList() {
                   items={[
                     ...(canAdmin('egg-repositories.update')
                       ? [
+                          { label: 'Edit…', icon: 'edit' as const, onSelect: () => openEdit(r) },
                           {
                             label: 'Sync now',
                             icon: 'refresh' as const,
@@ -281,10 +340,16 @@ export function EggRepoList() {
       </span>
       <RichDialog
         open={adding}
-        onOpenChange={setAdding}
+        onOpenChange={(o) => {
+          setAdding(o);
+          if (!o) {
+            setEditing(null);
+            setD(BLANK);
+          }
+        }}
         size="sm"
-        icon="plus"
-        title="New repository"
+        icon={editing ? 'edit' : 'plus'}
+        title={editing ? `Edit ${editing.name}` : 'New repository'}
         footer={
           <>
             <Button variant="outline" size="lg" onClick={() => setAdding(false)}>
@@ -293,11 +358,16 @@ export function EggRepoList() {
             <Button
               variant="primary"
               size="lg"
-              busy={busy === 'new'}
-              disabled={!d.name.trim() || !d.git_repository.trim() || !!urlBad || !repoCredsOk(d)}
+              busy={busy === (editing?.uuid ?? 'new')}
+              disabled={
+                !d.name.trim() ||
+                !d.git_repository.trim() ||
+                !!urlBad ||
+                ((!editing || replace) && !repoCredsOk(d))
+              }
               onClick={() => void create()}
             >
-              Add
+              {editing ? 'Save' : 'Add'}
             </Button>
           </>
         }
@@ -329,21 +399,38 @@ export function EggRepoList() {
             />
           )}
         </Field>
-        <Field label="Access">
-          {() => (
-            <Segmented
-              label="Access"
-              value={d.access}
-              onChange={(access) => setD({ ...d, access })}
-              options={[
-                { value: 'none', label: 'Public' },
-                { value: 'password', label: 'Username and token' },
-                { value: 'private_key', label: 'SSH key' },
-              ]}
-            />
-          )}
-        </Field>
-        {d.access !== 'none' ? (
+        {editing ? (
+          <div className="frow" style={{ padding: 0, gridTemplateColumns: 'minmax(0,1fr) auto' }}>
+            <div className="fl2">
+              <b>Replace sign-in details</b>
+              <small>
+                {editing.credentials?.type && editing.credentials.type !== 'none'
+                  ? 'Off keeps the saved ones (never shown).'
+                  : 'It is public now.'}
+              </small>
+            </div>
+            <div className="ctl">
+              <Switch label="Replace sign-in details" checked={replace} onChange={setReplace} />
+            </div>
+          </div>
+        ) : null}
+        {editing && !replace ? null : (
+          <Field label="Access">
+            {() => (
+              <Segmented
+                label="Access"
+                value={d.access}
+                onChange={(access) => setD({ ...d, access })}
+                options={[
+                  { value: 'none', label: 'Public' },
+                  { value: 'password', label: 'Username and token' },
+                  { value: 'private_key', label: 'SSH key' },
+                ]}
+              />
+            )}
+          </Field>
+        )}
+        {(!editing || replace) && d.access !== 'none' ? (
           <Field label="Username">
             {({ id }) => (
               <Input
@@ -357,7 +444,7 @@ export function EggRepoList() {
             )}
           </Field>
         ) : null}
-        {d.access === 'password' ? (
+        {(!editing || replace) && d.access === 'password' ? (
           <Field label="Password or token" hint="Stored encrypted. Never shown again.">
             {({ id, describedBy }) => (
               <Input
@@ -371,7 +458,7 @@ export function EggRepoList() {
             )}
           </Field>
         ) : null}
-        {d.access === 'private_key' ? (
+        {(!editing || replace) && d.access === 'private_key' ? (
           <>
             <Field label="Private key" hint="Stored encrypted. Never shown again.">
               {({ id, describedBy }) => (

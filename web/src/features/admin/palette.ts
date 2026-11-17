@@ -95,9 +95,10 @@ export function useAdminPalette(open: boolean): PaletteEntry[] {
           id: `e:${e.uuid}`,
           group: 'Eggs',
           label: e.name,
+          sub: e.nestName,
           icon: 'layers',
           tag: 'Egg',
-          to: '/manage/eggs',
+          to: `/manage/eggs/${e.nest}/${e.uuid}`,
         });
     for (const p of PAGES)
       if (!p.adminPerm || canAdmin(p.adminPerm))

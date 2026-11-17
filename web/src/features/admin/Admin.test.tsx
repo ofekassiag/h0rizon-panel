@@ -9,7 +9,7 @@ import { diffSets } from './AllowList';
 import { crumbs } from './Assets';
 import { parseKv, targetConfigs, targetForm, targetMissing } from './BackupTargetEdit';
 import { permWords } from './Devices';
-import { configBody } from './EggConfigEdit';
+import { configBody, deploymentProblem, matcherProblem, routesProblem } from './EggConfigEdit';
 import { describeMatcher } from './EggConfigs';
 import { eggPatch, variableBody } from './EggEdit';
 import { readEgg } from './EggImport';
@@ -1153,6 +1153,45 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(html).not.toContain('cred-password');
     expect(html).toContain('Private');
   });
+  it('edits an egg repository without showing or resending its sign-in', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/egg-repositories', () =>
+        HttpResponse.json(
+          page('egg_repositories', [
+            {
+              uuid: 'g1',
+              name: 'Acme eggs',
+              description: null,
+              git_repository: 'https://bob:repo-password@github.com/acme/eggs.git',
+              credentials: { type: 'password' },
+              auto_sync: false,
+              last_synced: null,
+              created: '',
+            },
+          ]),
+        ),
+      ),
+      http.get('*/api/admin/egg-repositories/counts', () => HttpResponse.json({ egg_repositories: {} })),
+      http.patch('*/api/admin/egg-repositories/:id', async ({ request }) => {
+        calls.push({ method: 'PATCH', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    const { container } = renderApp('/manage/egg-repositories');
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Acme eggs' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit…' }, T));
+    const name = await screen.findByDisplayValue('Acme eggs', {}, T);
+    expect(container.ownerDocument.body.innerHTML).not.toContain('repo-password');
+    await userEvent.clear(name);
+    await userEvent.type(name, 'Acme');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')).toBeTruthy(), T);
+    const body = calls.find((c) => c.method === 'PATCH')?.body as Record<string, unknown>;
+    expect(body).toMatchObject({ name: 'Acme' });
+    expect(body).not.toHaveProperty('credentials');
+    expect(body).not.toHaveProperty('git_repository');
+  });
   it('browses, uploads into and deletes from assets', async () => {
     const calls = setup();
     expect(crumbs('images/logos')).toEqual([
@@ -1762,6 +1801,9 @@ describe('Admin area', { timeout: 20_000 }, () => {
       selfStart: '25600',
       selfEnd: '25610',
       selfPrimary: true,
+      matcherJson: '',
+      deployJson: JSON.stringify({ dedicated: false, additional: [] }, null, 2),
+      routesJson: '[]',
     };
     expect(configBody(f, cfg)).toEqual({
       name: 'Modded',
@@ -1784,10 +1826,30 @@ describe('Admin area', { timeout: 20_000 }, () => {
       ...cfg,
       matcher: { type: 'not' as const, matcher: { type: 'nodes' as const, nodes: ['n1'] } },
     };
-    expect(configBody({ ...f, self: false, scope: 'all', ids: [] }, nested).matcher).toEqual(nested.matcher);
+    expect(
+      configBody({ ...f, self: false, scope: 'custom', matcherJson: JSON.stringify(nested.matcher) }, nested)
+        .matcher,
+    ).toEqual(nested.matcher);
     expect(configBody({ ...f, self: false }, cfg).config_allocations).toEqual({
       deployment: { dedicated: false, additional: [] },
     });
+    // no deployment and no self-assign: allocations removed; page order cleared → null, changed → sent
+    expect(configBody({ ...f, self: false, deployJson: '' }, cfg).config_allocations).toBeNull();
+    expect(configBody({ ...f, routesJson: '' }, cfg).config_routes).toBeNull();
+    expect(configBody({ ...f, routesJson: '[{"type":"route","path":"/files"}]' }, cfg).config_routes).toEqual(
+      {
+        order: [{ type: 'route', path: '/files' }],
+      },
+    );
+    expect(
+      matcherProblem({ type: 'or', matchers: [{ type: 'nodes', nodes: ['n1'] }, { type: 'all' }] }),
+    ).toBeNull();
+    expect(matcherProblem({ type: 'and' })).toMatch(/matchers/);
+    expect(matcherProblem({ type: 'not', matcher: { type: 'eggs', eggs: 'x' } })).toMatch(/list of ids/);
+    expect(matcherProblem({ type: 'servers' })).toMatch(/Unknown/);
+    expect(deploymentProblem('{"dedicated": true}')).toMatch(/additional/);
+    expect(deploymentProblem('')).toBeNull();
+    expect(routesProblem('[{"type":"page"}]')).toMatch(/route, divider or redirect/);
     const calls = setup();
     msw.use(
       http.get('*/api/admin/egg-configurations', () => HttpResponse.json(page('egg_configurations', [cfg]))),

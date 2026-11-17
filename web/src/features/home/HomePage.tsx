@@ -36,7 +36,6 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { MinecraftStatus } from '@/api/h0rizon';
 import { qk, useAccount, usePower, useServers } from '@/api/queries';
-import { CLASSIC_NEW_SERVER, classicAdminServerUrl } from '@/app/handoff';
 import { Announcements } from '@/shell/Announcements';
 import {
   ComingUp,
@@ -492,10 +491,10 @@ export function HomePage() {
           </div>
         </div>
         {admin ? (
-          <a className="pbtn wh" href={CLASSIC_NEW_SERVER}>
+          <Link className="pbtn wh" to="/manage/servers" search={{ create: '1' }}>
             <Icon name="plus" size={14} />
             New server
-          </a>
+          </Link>
         ) : null}
       </div>
 
@@ -506,9 +505,9 @@ export function HomePage() {
           title={`${hot.s.name} is using ${Math.round(hot.pct)} % of its memory`}
           action={
             admin ? (
-              <a className="pbtn ol" href={classicAdminServerUrl(hot.s.uuid)}>
+              <Link to="/manage/servers/$id" params={{ id: hot.s.uuid }} className="pbtn ol">
                 Add memory
-              </a>
+              </Link>
             ) : (
               <Link to="/servers/$id" params={{ id: hot.s.uuid_short }} className="pbtn ol">
                 Open server

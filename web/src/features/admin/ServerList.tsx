@@ -1,7 +1,8 @@
 // Admin › Servers (design system AdminServerList, T1): header with the count, toolbar (search, filter chips,
 // + Filter, Clear), the `.acard.atb` table (status first, name + short id, owner, node, egg, address, memory meter,
 // H0rizon tags, row menu), the pager and the floating `.selpop` bulk bar. Create opens the create-server stepper
-// (CreateServer.tsx); Import opens the classic admin.
+// (CreateServer.tsx). Import is shown as the preview has it but disabled: Calagopus (and its classic admin) has no
+// server import.
 
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminServer } from '@h0/core/api/types';
@@ -23,7 +24,6 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import { adminKey, useAdminServers, useNodesLive } from './api';
 import { CreateServerDialog } from './CreateServer';
 import { adminState, powerMap } from './Overview';
@@ -77,7 +77,7 @@ export const deleteServer = (s: AdminServer) =>
   );
 
 export function ServerList() {
-  const search = useSearch({ strict: false }) as { state?: string };
+  const search = useSearch({ strict: false }) as { state?: string; create?: string };
   const nav = useNavigate();
   const qc = useQueryClient();
   const q = useAdminServers();
@@ -85,7 +85,14 @@ export function ServerList() {
   const pw = powerMap(nodes);
   const mem = new Map<string, number>();
   for (const n of nodes) for (const [k, v] of Object.entries(n.resources)) mem.set(k, v.memory_bytes);
-  const [creating, setCreating] = useState(false);
+  // ?create=1 (from Home, the rail or File › New server…) opens the stepper; closing it drops the parameter
+  const [creatingHere, setCreatingHere] = useState(false);
+  const creating = creatingHere || search.create === '1';
+  const setCreating = (o: boolean) => {
+    setCreatingHere(o);
+    if (!o && search.create)
+      void nav({ to: '/manage/servers', search: (search.state ? { state: search.state } : {}) as never });
+  };
   const [find, setFind] = useState('');
   const [fNode, setFNode] = useState<string[]>([]);
   const [fEgg, setFEgg] = useState<string[]>([]);
@@ -264,10 +271,14 @@ export function ServerList() {
         </div>
         {canAdmin('servers.create') ? (
           <>
-            <a className="pbtn ol" href={`${CLASSIC}/admin/servers`}>
-              <Icon name="upload" size={14} />
+            <Button
+              variant="outline"
+              icon="upload"
+              disabled
+              title="Calagopus has no server import; create the server and upload its files, or transfer it from another node."
+            >
               Import
-            </a>
+            </Button>
             <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
               Create server
             </Button>

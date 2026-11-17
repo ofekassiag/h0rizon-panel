@@ -1,7 +1,7 @@
 // Admin › Software › Egg configurations, from the admin templates (D-031: T1 list + a Dialog): rules that change how
 // servers behave by egg, nest, node or location (allocations, custom startup, page order, firewall and private
 // network), applied in order. Each row says in words which servers it applies to and what it changes; New / Edit is
-// EggConfigEdit.tsx (nested matchers, port deployment and page order stay in the classic admin); Delete.
+// EggConfigEdit.tsx (combined rules, port deployment and page order as JSON); Duplicate; Delete.
 // Routes [Verified: openapi 1.2.9]: GET/POST /api/admin/egg-configurations, PATCH/DELETE …/{egg_configuration}.
 import { api, unwrap } from '@h0/core/api/client';
 import { canAdmin } from '@h0/core/permissions';
@@ -9,7 +9,6 @@ import { Button, ConfirmDialog, EmptyState, Icon, IconButton, Menu, Skeleton, to
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import { all } from './api';
 import { DuplicateDialog, type DupTarget, dupSimple } from './Duplicate';
 import { type EggConfig, EggConfigDialog } from './EggConfigEdit';
@@ -129,10 +128,6 @@ export function EggConfigList() {
           </h2>
           <p>Rules that change how servers behave by egg, nest, node or location. Later rules win.</p>
         </div>
-        <a className="pbtn ol" href={`${CLASSIC}/admin/egg-configurations`}>
-          <Icon name="out" size={14} />
-          Classic admin
-        </a>
         {canAdmin('egg-configurations.create') ? (
           <Button variant="primary" icon="plus" onClick={() => setEdit('new')}>
             New configuration

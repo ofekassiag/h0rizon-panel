@@ -254,7 +254,9 @@ export const useEggNames = () =>
       const nests = await all<{ uuid: string; name: string }>('/api/admin/nests', 'nests');
       const eggs = await Promise.all(
         nests.map((n) =>
-          all<{ uuid: string; name: string }>(`/api/admin/nests/${n.uuid}/eggs`, 'eggs').catch(() => []),
+          all<{ uuid: string; name: string }>(`/api/admin/nests/${n.uuid}/eggs`, 'eggs')
+            .then((l) => l.map((e) => ({ ...e, nest: n.uuid, nestName: n.name })))
+            .catch(() => []),
         ),
       );
       return { nests: nests.length, eggs: eggs.flat() };

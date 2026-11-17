@@ -2,9 +2,11 @@
 // order, who it applies to (every server, or a list of eggs, nests, nodes or locations), custom startup commands,
 // firewall and private network (Inherit / On / Off: `null` leaves an earlier rule's value, merge in
 // shared/src/models/egg_configuration.rs) and owners picking their own ports (config_allocations.user_self_assign).
-// Nested and/or/not matchers, port deployment and page order are kept as they are and edited in the classic admin.
-// [Verified: openapi 1.2.9 POST /api/admin/egg-configurations → {egg_configuration}, PATCH/DELETE
-// …/{egg_configuration}; EggConfigurationMatcher, EggConfigAllocationsUserSelfAssign.]
+// Combined and/or/not rules ("Applies to › Combined"), port deployment and the page order are edited as JSON
+// (no DS screen for them; like an egg's config-file parsers). [Verified: openapi 1.2.9 POST
+// /api/admin/egg-configurations → {egg_configuration}, PATCH/DELETE …/{egg_configuration}; EggConfigurationMatcher,
+// EggConfigAllocationsUserSelfAssign / Deployment, RouteOrderItem. PATCH config_* are double options
+// (shared/src/models/egg_configuration.rs): absent keeps, null removes, so the page order goes only when changed.]
 import { api, unwrap } from '@h0/core/api/client';
 import {
   Button,
@@ -43,7 +45,7 @@ export interface EggConfig {
   config_features?: { firewall?: boolean | null; private_network?: boolean | null } | null;
 }
 
-type Scope = 'all' | 'eggs' | 'nests' | 'nodes' | 'locations';
+type Scope = 'all' | 'eggs' | 'nests' | 'nodes' | 'locations' | 'custom';
 type Tri = 'inherit' | 'on' | 'off';
 const tri = (v: boolean | null | undefined): Tri => (v == null ? 'inherit' : v ? 'on' : 'off');
 const fromTri = (t: Tri) => (t === 'inherit' ? null : t === 'on');
@@ -62,6 +64,63 @@ export function scopeMatcher(scope: Scope, ids: string[]): Matcher {
   return { type: scope, [scope]: ids } as Matcher;
 }
 
+const LEAVES = ['eggs', 'nests', 'nodes', 'locations'] as const;
+/** Why a combined rule can't be saved, or null. */
+export function matcherProblem(m: unknown, depth = 0): string | null {
+  if (depth > 8) return 'The rule is nested too deep.';
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return 'Each rule is an object with a "type".';
+  const r = m as Record<string, unknown>;
+  if (r.type === 'all' || r.type === 'never') return null;
+  if (r.type === 'and' || r.type === 'or') {
+    if (!Array.isArray(r.matchers)) return `"${r.type}" needs a "matchers" list.`;
+    for (const x of r.matchers) {
+      const p = matcherProblem(x, depth + 1);
+      if (p) return p;
+    }
+    return null;
+  }
+  if (r.type === 'not') return matcherProblem(r.matcher, depth + 1);
+  const leaf = LEAVES.find((k) => k === r.type);
+  if (leaf) {
+    const ids = r[leaf];
+    return Array.isArray(ids) && ids.every((x) => typeof x === 'string')
+      ? null
+      : `"${leaf}" needs a list of ids.`;
+  }
+  return `Unknown rule type ${JSON.stringify(r.type)} (all, never, and, or, not, eggs, nests, nodes, locations).`;
+}
+type Parsed = { ok: true; v: unknown } | { ok: false; err: string };
+const parse = (t: string): Parsed => {
+  if (!t.trim()) return { ok: true, v: null };
+  try {
+    return { ok: true, v: JSON.parse(t) };
+  } catch (e) {
+    return { ok: false, err: (e as Error).message };
+  }
+};
+export function deploymentProblem(t: string): string | null {
+  const p = parse(t);
+  if (!p.ok) return p.err;
+  if (p.v === null) return null;
+  const d = p.v as Record<string, unknown>;
+  if (!d || typeof d !== 'object' || Array.isArray(d))
+    return 'An object: {"dedicated", "primary", "additional"}.';
+  if (typeof d.dedicated !== 'boolean') return '"dedicated" must be true or false.';
+  if (!Array.isArray(d.additional)) return '"additional" must be a list (it can be empty).';
+  return null;
+}
+export function routesProblem(t: string): string | null {
+  const p = parse(t);
+  if (!p.ok) return p.err;
+  if (p.v === null) return null;
+  if (!Array.isArray(p.v)) return 'A list of route, divider or redirect items.';
+  for (const it of p.v as Record<string, unknown>[])
+    if (!it || !['route', 'divider', 'redirect'].includes(it.type as string))
+      return 'Each item has "type": route, divider or redirect.';
+  return null;
+}
+const pretty = (v: unknown) => (v == null ? '' : JSON.stringify(v, null, 2));
+
 interface Form {
   name: string;
   description: string;
@@ -75,6 +134,12 @@ interface Form {
   selfStart: string;
   selfEnd: string;
   selfPrimary: boolean;
+  /** the combined rule, as JSON (scope 'custom') */
+  matcherJson: string;
+  /** config_allocations.deployment, as JSON ('' = none) */
+  deployJson: string;
+  /** config_routes.order, as JSON ('' = none) */
+  routesJson: string;
 }
 const fromConfig = (c: EggConfig | null): Form => {
   const f = c ? flatScope(c.matcher) : { scope: 'all' as Scope, ids: [] };
@@ -83,8 +148,11 @@ const fromConfig = (c: EggConfig | null): Form => {
     name: c?.name ?? '',
     description: c?.description ?? '',
     order: String(c?.order ?? 10),
-    scope: f?.scope ?? 'all',
+    scope: f?.scope ?? 'custom',
     ids: f?.ids ?? [],
+    matcherJson: pretty(c?.matcher ?? { type: 'and', matchers: [{ type: 'all' }] }),
+    deployJson: pretty(c?.config_allocations?.deployment),
+    routesJson: pretty((c?.config_routes as { order?: unknown } | null | undefined)?.order),
     startup: c?.config_startup ? (c.config_startup.allow_custom_startup_command ? 'on' : 'off') : 'inherit',
     firewall: tri(c?.config_features?.firewall),
     privnet: tri(c?.config_features?.private_network),
@@ -95,10 +163,14 @@ const fromConfig = (c: EggConfig | null): Form => {
   };
 };
 
-/** The request body; keeps the parts the form doesn't edit (nested matcher, deployment, routes). */
+/** The request body; the page order is sent only when its JSON changed (absent keeps it). */
 export function configBody(f: Form, c: EggConfig | null) {
-  const flat = c ? flatScope(c.matcher) : { scope: 'all', ids: [] };
-  const alloc = c?.config_allocations ?? null;
+  const deploy = parse(f.deployJson);
+  const alloc = {
+    ...(c?.config_allocations ?? {}),
+    deployment: deploy.ok && deploy.v != null ? deploy.v : undefined,
+  };
+  if (alloc.deployment === undefined) delete alloc.deployment;
   const self = f.self
     ? {
         enabled: true,
@@ -121,10 +193,13 @@ export function configBody(f: Form, c: EggConfig | null) {
     name: f.name.trim(),
     description: f.description.trim() || null,
     order: Number(f.order) || 0,
-    matcher: flat ? scopeMatcher(f.scope, f.ids) : (c as EggConfig).matcher,
+    matcher: f.scope === 'custom' ? (JSON.parse(f.matcherJson) as Matcher) : scopeMatcher(f.scope, f.ids),
     config_allocations: allocations,
     config_startup: f.startup === 'inherit' ? null : { allow_custom_startup_command: f.startup === 'on' },
     config_features: features,
+    ...(f.routesJson !== fromConfig(c).routesJson
+      ? { config_routes: f.routesJson.trim() ? { order: JSON.parse(f.routesJson) } : null }
+      : {}),
   };
 }
 
@@ -172,11 +247,38 @@ export function EggConfigDialog({
   useEffect(() => {
     if (open) setF(fromConfig(config));
   }, [open, config]);
-  const nested = config ? !flatScope(config.matcher) : false;
+  const nested = f.scope === 'custom';
+  const [adv, setAdv] = useState(false);
   const targets = useTargets(f.scope, open && !nested);
   const set = (p: Partial<Form>) => setF({ ...f, ...p });
   const badRange = f.self && (Number(f.selfStart) > Number(f.selfEnd) || !f.selfStart || !f.selfEnd);
-  const ok = f.name.trim() && !badRange && (nested || f.scope === 'all' || f.ids.length > 0);
+  const mParsed = parse(f.matcherJson);
+  const mErr = nested ? (mParsed.ok ? matcherProblem(mParsed.v) : mParsed.err) : null;
+  const dErr = deploymentProblem(f.deployJson);
+  const rErr = routesProblem(f.routesJson);
+  const ok =
+    f.name.trim() &&
+    !badRange &&
+    !mErr &&
+    !dErr &&
+    !rErr &&
+    (nested || f.scope === 'all' || f.ids.length > 0);
+  const json = (label: string, v: string, on: (t: string) => void, err: string | null, hint: string) => (
+    <Field label={label} hint={hint} error={err ?? undefined}>
+      {({ id }) => (
+        <div className="cbk">
+          <textarea
+            id={id}
+            className="h0-cfg"
+            spellCheck={false}
+            rows={6}
+            value={v}
+            onChange={(e) => on(e.target.value)}
+          />
+        </div>
+      )}
+    </Field>
+  );
   const save = async () => {
     setBusy(true);
     try {
@@ -270,31 +372,47 @@ export function EggConfigDialog({
       </Field>
       <Field
         label="Applies to"
-        hint={
-          nested && config
-            ? `${describeMatcher(config.matcher)}: a combined rule, edited in the classic admin.`
-            : undefined
-        }
+        hint={nested && mParsed.ok && !mErr ? describeMatcher(mParsed.v as Matcher) : undefined}
       >
-        {() =>
-          nested ? (
-            <span className="mute">{config ? describeMatcher(config.matcher) : ''}</span>
-          ) : (
-            <Segmented
-              label="Applies to"
-              value={f.scope}
-              onChange={(scope) => set({ scope, ids: [] })}
-              options={[
-                { value: 'all', label: 'All servers' },
-                { value: 'eggs', label: 'Eggs' },
-                { value: 'nests', label: 'Nests' },
-                { value: 'nodes', label: 'Nodes' },
-                { value: 'locations', label: 'Locations' },
-              ]}
-            />
-          )
-        }
+        {() => (
+          <Segmented
+            label="Applies to"
+            value={f.scope}
+            onChange={(scope) =>
+              set({
+                scope,
+                ids: [],
+                // switching to Combined starts from what was picked
+                ...(scope === 'custom' && f.scope !== 'custom'
+                  ? {
+                      matcherJson: pretty({
+                        type: 'and',
+                        matchers: [scopeMatcher(f.scope as Exclude<Scope, 'custom'>, f.ids)],
+                      }),
+                    }
+                  : {}),
+              })
+            }
+            options={[
+              { value: 'all', label: 'All servers' },
+              { value: 'eggs', label: 'Eggs' },
+              { value: 'nests', label: 'Nests' },
+              { value: 'nodes', label: 'Nodes' },
+              { value: 'locations', label: 'Locations' },
+              { value: 'custom', label: 'Combined' },
+            ]}
+          />
+        )}
       </Field>
+      {nested
+        ? json(
+            'Combined rule',
+            f.matcherJson,
+            (matcherJson) => set({ matcherJson }),
+            mErr,
+            'and / or take "matchers": [...], not takes "matcher"; eggs, nests, nodes and locations take a list of ids.',
+          )
+        : null}
       {!nested && f.scope !== 'all' ? (
         targets.isPending ? (
           <Skeleton w="100%" h={80} />
@@ -374,6 +492,36 @@ export function EggConfigDialog({
             <span>Needs a primary first</span>
           </label>
         </div>
+      ) : null}
+      <div className="frow" style={{ padding: 0, gridTemplateColumns: 'minmax(0,1fr) auto' }}>
+        <div className="fl2">
+          <b>Port deployment and page order</b>
+          <small>
+            {f.deployJson.trim() || f.routesJson.trim() ? 'Set on this configuration.' : 'Not set.'} Edited as
+            JSON.
+          </small>
+        </div>
+        <div className="ctl">
+          <Switch label="Show port deployment and page order" checked={adv} onChange={setAdv} />
+        </div>
+      </div>
+      {adv ? (
+        <>
+          {json(
+            'Port deployment',
+            f.deployJson,
+            (deployJson) => set({ deployJson }),
+            dErr,
+            'Ports given at create time: {"dedicated", "primary": {"start_port", "end_port"}, "additional": [...]}. Empty for none.',
+          )}
+          {json(
+            'Page order',
+            f.routesJson,
+            (routesJson) => set({ routesJson }),
+            rErr,
+            'The server sidebar: a list of {"type": "route", "path"}, dividers and redirects. Empty for the default.',
+          )}
+        </>
       ) : null}
     </RichDialog>
   );

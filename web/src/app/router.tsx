@@ -134,8 +134,9 @@ const manageActivity = createRoute({
 const manageServers = createRoute({
   getParentRoute: () => manage,
   path: '/servers',
-  validateSearch: (s: Record<string, unknown>): { state?: string } => ({
+  validateSearch: (s: Record<string, unknown>): { state?: string; create?: string } => ({
     state: typeof s.state === 'string' ? s.state : undefined,
+    create: s.create === '1' || s.create === 1 ? '1' : undefined,
   }),
   component: AdminServers,
 });

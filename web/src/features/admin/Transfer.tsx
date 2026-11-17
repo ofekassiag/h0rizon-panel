@@ -9,7 +9,7 @@
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
-import { Button, CheckField, Field, RichDialog, Segmented, toast } from '@h0/ds';
+import { Button, CheckField, Field, Input, RichDialog, Segmented, Select, toast } from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNodesLive } from './api';
@@ -23,6 +23,10 @@ export interface TransferOptions {
   ports: Ports;
   backups: boolean;
   deleteSource: boolean;
+  /** how the files travel; defaults match the stock UI's */
+  archive?: string;
+  level?: string;
+  channels?: number;
 }
 
 /** One request body per source node; servers already on the target are left out. */
@@ -40,9 +44,9 @@ export function transferBatches(servers: AdminServer[], o: TransferOptions) {
       allocation_mode: o.ports,
       transfer_backups: o.backups,
       delete_source_backups: o.backups && o.deleteSource,
-      archive_format: 'tar_zstd',
-      compression_level: 'good_speed',
-      multiplex_channels: 0,
+      archive_format: o.archive ?? 'tar_zstd',
+      compression_level: o.level ?? 'good_speed',
+      multiplex_channels: o.channels ?? 0,
     },
   }));
 }
@@ -118,11 +122,14 @@ export function TransferDialog({
   const [ports, setPorts] = useState<Ports>('preserve_ports');
   const [backups, setBackups] = useState(false);
   const [deleteSource, setDeleteSource] = useState(false);
+  const [archive, setArchive] = useState('tar_zstd');
+  const [level, setLevel] = useState('good_speed');
+  const [channels, setChannels] = useState('0');
   const one = servers.length === 1 ? servers[0] : undefined;
   const stay = (node: string) => servers.filter((x) => x.node.uuid === node).map((x) => x.name);
   const start = () => {
     if (!target) return;
-    const o = { target, ports, backups, deleteSource };
+    const o = { target, ports, backups, deleteSource, archive, level, channels: Number(channels) || 0 };
     onOpenChange(false);
     setTarget(null);
     onStarted?.();
@@ -207,6 +214,46 @@ export function TransferDialog({
           description="Once the transfer finishes."
         />
       ) : null}
+      <div className="row2">
+        <Field label="Packed as">
+          {({ id }) => (
+            <Select
+              id={id}
+              value={archive}
+              onChange={setArchive}
+              options={['tar_zstd', 'tar_gz', 'tar_lz4', 'tar_xz', 'tar', 'itaf_zstd', 'itaf'].map((x) => ({
+                value: x,
+                label: x.replace('_', '.'),
+              }))}
+            />
+          )}
+        </Field>
+        <Field label="Compression">
+          {({ id }) => (
+            <Select
+              id={id}
+              value={level}
+              onChange={setLevel}
+              options={[
+                { value: 'best_speed', label: 'Fastest' },
+                { value: 'good_speed', label: 'Fast' },
+                { value: 'good_compression', label: 'Smaller' },
+                { value: 'best_compression', label: 'Smallest' },
+              ]}
+            />
+          )}
+        </Field>
+      </div>
+      <Field label="Parallel streams" hint="0 lets Wings choose; more can be faster between fast nodes.">
+        {({ id }) => (
+          <Input
+            id={id}
+            inputMode="numeric"
+            value={channels}
+            onChange={(e) => setChannels(e.target.value.replace(/\D/g, ''))}
+          />
+        )}
+      </Field>
     </RichDialog>
   );
 }
