@@ -12,7 +12,7 @@ import { lazy, Suspense } from 'react';
 import { useBrandHead } from '@/api/branding';
 import { AnnouncementDetail, AnnouncementList } from '@/features/admin/AdminAnnouncements';
 import { Assets } from '@/features/admin/Assets';
-import { BackupTargets } from '@/features/admin/BackupTargets';
+import { BackupTargetDetail, BackupTargets } from '@/features/admin/BackupTargets';
 import { DeviceList } from '@/features/admin/Devices';
 import { EggConfigList } from '@/features/admin/EggConfigs';
 import { EggRepoList } from '@/features/admin/EggRepos';
@@ -225,6 +225,11 @@ const manageBackups = createRoute({
   path: '/backups',
   component: BackupTargets,
 });
+const manageBackup = createRoute({
+  getParentRoute: () => manage,
+  path: '/backups/$id',
+  component: BackupTargetDetail,
+});
 const manageExtensions = createRoute({
   getParentRoute: () => manage,
   path: '/extensions',
@@ -323,6 +328,7 @@ export const routeTree = root.addChildren([
       manageOAuth,
       manageExtensions,
       manageBackups,
+      manageBackup,
       manageEggs,
       manageEgg,
       manageFeatured,

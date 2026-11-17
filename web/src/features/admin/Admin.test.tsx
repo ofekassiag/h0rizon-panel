@@ -7,6 +7,7 @@ import { server as msw } from '@/test/msw';
 import { renderApp } from '@/test/render';
 import { diffSets } from './AllowList';
 import { crumbs } from './Assets';
+import { parseKv, targetConfigs, targetForm, targetMissing } from './BackupTargetEdit';
 import { permWords } from './Devices';
 import { configBody } from './EggConfigEdit';
 import { describeMatcher } from './EggConfigs';
@@ -2136,6 +2137,74 @@ describe('Admin area', { timeout: 20_000 }, () => {
         expect(calls.find((c) => c.path.endsWith('/oauth-links'))?.body).toEqual({
           oauth_provider_uuid: 'op1',
           identifier: '123456789',
+        }),
+      T,
+    );
+  });
+  it('edits a backup target, keeping its secret key unless replaced', async () => {
+    const saved = {
+      s3: {
+        access_key: 'AK',
+        secret_key: 'very-secret',
+        bucket: 'a',
+        region: 'r',
+        endpoint: 'e',
+        path_style: false,
+        part_size: 0,
+      },
+    };
+    const f = {
+      ...targetForm({
+        uuid: 'b1',
+        name: 'x',
+        maintenance_enabled: false,
+        shared: true,
+        backup_disk: 's3',
+        backup_configs: saved,
+      }),
+      cfg: { bucket: 'b' },
+    };
+    expect((targetConfigs(saved, f).s3 as Record<string, unknown>).secret_key).toBe('very-secret');
+    expect(targetMissing(null, { ...targetForm(null), backup_disk: 'kopia' })).toEqual([
+      'url',
+      'username',
+      'password',
+    ]);
+    expect(parseKv('A=1\n B = two=2 \nnoeq')).toEqual({ A: '1', B: 'two=2' });
+    const calls = setup();
+    const target = {
+      uuid: 'b1',
+      name: 'Offsite S3',
+      maintenance_enabled: false,
+      shared: true,
+      backup_disk: 's3',
+      backup_configs: saved,
+      created: '',
+    };
+    msw.use(
+      http.get('*/api/admin/backup-configurations', () =>
+        HttpResponse.json(page('backup_configurations', [target])),
+      ),
+      http.get('*/api/admin/backup-configurations/b1/stats', () => HttpResponse.json({})),
+      http.patch('*/api/admin/backup-configurations/:id', async ({ request }) => {
+        calls.push({ method: 'PATCH', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    const { container } = renderApp('/manage/backups');
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Offsite S3' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit…' }, T));
+    const d = await screen.findByRole('dialog', { name: 'Edit Offsite S3' });
+    expect(container.ownerDocument.body.innerHTML).not.toContain('very-secret');
+    const bucket = within(d).getByRole('textbox', { name: 'Bucket' });
+    await userEvent.clear(bucket);
+    await userEvent.type(bucket, 'media');
+    await userEvent.click(within(d).getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({
+          backup_disk: 's3',
+          backup_configs: { s3: { bucket: 'media', secret_key: 'very-secret', access_key: 'AK' } },
         }),
       T,
     );

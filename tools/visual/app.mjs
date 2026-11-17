@@ -831,6 +831,25 @@ const bkRoutes = [
   ...adminRoutes,
 ];
 await check('adminbackups', bkRoutes, '/manage/backups', 'dark', SIZES[0], (p) => p.getByText('412 of 418').waitFor());
+const bkOne = { uuid: 'b', name: 'Daily S3', maintenance_enabled: false, shared: true, backup_disk: 's3', backup_configs: { s3: { access_key: 'AKIAEXAMPLE', secret_key: 'never-shown', bucket: 'h0-backups', region: 'eu-central', endpoint: 'https://fsn1.your-objectstorage.com', path_style: false, part_size: 0, compression_type: 'zstd' } }, created: '' };
+const bkDetail = [
+  [/^\/api\/admin\/backup-configurations\/b$/, { backup_configuration: bkOne }],
+  [/^\/api\/admin\/backup-configurations\/b\/backups(\?.*)?$/, { backups: { total: 2, per_page: 100, page: 1, data: [
+    { uuid: 'k1', name: 'Nightly', bytes: 2.2e9, is_successful: true, completed: new Date().toISOString(), created: new Date(Date.now() - 8 * 3600e3).toISOString(), node: { name: 'node1' }, server: { name: 'survival-smp', uuid: 's1' } },
+    { uuid: 'k2', name: 'Before update', bytes: 0, is_successful: false, completed: new Date().toISOString(), created: new Date(Date.now() - 2 * 86400e3).toISOString(), node: { name: 'node1' }, server: null }] }, failed: 1, failed_deletions: 0 }],
+  ...bkRoutes,
+];
+await check('adminbackup-detail', bkDetail, '/manage/backups/b', 'dark', SIZES[0], (p) => p.getByText('Before update').waitFor());
+for (const size of SIZES) await check('adminbackup-edit', bkDetail, '/manage/backups/b', 'dark', size, async (p) => { await p.getByRole('button', { name: 'Edit', exact: true }).click(); await p.getByRole('dialog', { name: 'Edit Daily S3' }).waitFor(); if ((await p.content()).includes('never-shown')) throw new Error('secret rendered'); });
+await check('adminsettings-brand', adminRoutes, '/manage/settings/branding', 'dark', SIZES[0], (p) => p.getByText('Link previews').waitFor());
+const tplRoutes = [
+  [/^\/api\/admin\/system\/email\/templates$/, { email_templates: [{ identifier: 'password_reset', available_variables: ['reset_link'] }, { identifier: 'account_created', available_variables: [] }] }],
+  [/^\/api\/admin\/system\/email\/templates\/password_reset$/, { email_template: { available_variables: ['reset_link'], default_enabled: true, enabled: true, default_subject: 'Reset your password', subject: null, content: null, default_content: '<!doctype html><html><body style="font-family:sans-serif;background:#f4f5f7;padding:24px"><div style="max-width:560px;margin:auto;background:#fff;border-radius:8px;padding:24px"><h1>{{ settings.app.name }}</h1><p>{{ vars.greeting }}</p><p><a href="{{ reset_link }}">{{ vars.button }}</a></p></div></body></html>' } }],
+  [/^\/api\/admin\/system\/email\/templates\/password_reset\/variables$/, { email_variables: [{ name: 'greeting', system: true, default_value: 'Someone asked to reset your password.', value: null, default_translations: {}, value_translations: {} }, { name: 'button', system: true, default_value: 'Choose a new password', value: null, default_translations: {}, value_translations: {} }] }],
+  [/^\/api\/admin\/system\/email\/variables$/, { email_variables: [{ name: 'footer', system: false, default_value: null, value: 'Sent by H0rizon', default_translations: {}, value_translations: {} }] }],
+  ...adminRoutes,
+];
+for (const size of SIZES) await check('adminsettings-email-tpl', tplRoutes, '/manage/settings/email-templates', 'dark', size, (p) => p.getByText('Words in this email').waitFor());
 const extRoutes = [
   [/^\/api\/admin\/extensions$/, { extensions: [
     { package_name: 'com.ofekassiag.h0rizon', description: 'Marketplace, instances, self-serve and player history', authors: ['ofekassiag'], version: '0.9.4', metadata_toml: { package_name: 'com.ofekassiag.h0rizon', name: 'H0rizon', panel_version: '1.2.9' } },

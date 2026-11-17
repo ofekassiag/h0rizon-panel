@@ -10,7 +10,6 @@ CLAUDE.md rule 8); this list is about features, not links.
 
 | # | Area | What's missing | Routes [Verified: openapi 1.2.9] |
 |---|------|----------------|------|
-| 3 | Backup targets | Add, edit, test, duplicate, delete; a target's backups, nodes, locations and servers; delete failed / retry | `backup-configurations*` |
 | 4 | Sign-in providers | Add and edit (with discovery), duplicate, delete; role mappings; linked users and lookup | `oauth-providers*` |
 | 5 | Nests & eggs | Edit and delete a nest; export an egg; import or update from a URL or its repository; move, bulk delete, duplicate; variable order and duplicate | `nests/{n}`, `nests/{n}/eggs/{delete,move,import/url,update/repository}`, `…/eggs/{e}/{export,duplicate,move,update/*}`, `…/variables/{order,{v}/duplicate}` |
 | 6 | Duplicate | Announcements, devices, egg configurations, locations, mounts, nodes | `*/{id}/duplicate` |
@@ -30,5 +29,6 @@ Not planned: `user.route_order` (the classic panel's own sidebar order; H0rizon 
 | Release | Area |
 |---------|------|
 | 20261117-075527 | Wings config.yml (node Configuration tab), node token reset, server Preset tab |
+| next | Backup targets: New / Edit (S3, Restic with prune jobs, Proxmox Backup Server, Kopia; secrets write-only), Test from a node, Duplicate, Delete; target page with its backups (delete failed, retry deletions) and Used by (nodes, locations, servers) |
 | next | Server page: Clear state, Cancel transfer, delete failed backups and retry deletions; server and user lists search external ids; users: Sign-in links tab (list, link, remove) and Delete user (typed confirm, only without servers) |
 | next | Every Calagopus setting (branding, link previews, addresses, two-step methods, caps, trash, prelude, activity counts and IP hiding, all rate limits, exempt lists, release tokens) and email templates (template HTML, subject, on/off, per-template and shared variables, preview) |

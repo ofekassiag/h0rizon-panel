@@ -49,6 +49,8 @@ export async function axe(page) {
 export async function open(browser, { theme, width, height, lang }) {
   const ctx = await browser.newContext({ viewport: { width, height } });
   await ctx.addInitScript(([t, l]) => {
+    // only the app's own window: sandboxed frames (the email preview) have no storage
+    if (window !== window.top) return;
     localStorage.setItem('h0:theme', t);
     if (l) localStorage.setItem('h0:lang', l);
   }, [theme, lang ?? null]);

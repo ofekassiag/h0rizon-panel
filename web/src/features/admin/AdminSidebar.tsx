@@ -219,7 +219,8 @@ export function AdminSidebar() {
       return loc.pathname === to && (loc.search as { state?: string }).state === search.state;
     if (to === '/manage/servers')
       return loc.pathname.startsWith(to) && !(loc.search as { state?: string }).state;
-    return loc.pathname.startsWith(to);
+    // a whole path segment: /manage/settings/email must not light up …/email-templates
+    return loc.pathname === to || loc.pathname.startsWith(`${to}/`);
   };
   const curSection = visible
     .flatMap((g) => g.items)
