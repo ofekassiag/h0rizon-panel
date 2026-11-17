@@ -26,6 +26,7 @@ import { NodeDetail, NodeList } from '@/features/admin/Nodes';
 import { RoleDetail, RoleList } from '@/features/admin/Roles';
 import { SelfServe } from '@/features/admin/SelfServe';
 import { AdminSettings } from '@/features/admin/Settings';
+import { SignInProviderDetail } from '@/features/admin/SignInProviderEdit';
 import { SignInProviders } from '@/features/admin/SignInProviders';
 import { useT } from '@/i18n';
 import { NotFound, RouteError } from '@/pages/system';
@@ -240,6 +241,11 @@ const manageOAuth = createRoute({
   path: '/sign-in-providers',
   component: SignInProviders,
 });
+const manageOAuthOne = createRoute({
+  getParentRoute: () => manage,
+  path: '/sign-in-providers/$id',
+  component: SignInProviderDetail,
+});
 const manageMarket = createRoute({
   getParentRoute: () => manage,
   path: '/market',
@@ -326,6 +332,7 @@ export const routeTree = root.addChildren([
       manageSettings,
       manageMarket,
       manageOAuth,
+      manageOAuthOne,
       manageExtensions,
       manageBackups,
       manageBackup,

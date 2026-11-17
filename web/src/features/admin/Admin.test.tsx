@@ -19,7 +19,9 @@ import { badPath } from './Mounts';
 import { badNodeUrl, enrollCommand } from './NodeConnect';
 import { nodeForm, nodePatch } from './NodeSettings';
 import { parsePorts } from './Nodes';
+import { build, describeMatcher as describeRule, flatten } from './oauthMatcher';
 import { checkConfig } from './SelfServe';
+import { providerForm, providerPatch } from './SignInProviderEdit';
 import { runTransfer, transferBatches } from './Transfer';
 import { badUsername } from './UserCreate';
 
@@ -2205,6 +2207,85 @@ describe('Admin area', { timeout: 20_000 }, () => {
         expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({
           backup_disk: 's3',
           backup_configs: { s3: { bucket: 'media', secret_key: 'very-secret', access_key: 'AK' } },
+        }),
+      T,
+    );
+  });
+  it('reads and builds role-mapping rules', () => {
+    const m = {
+      type: 'and' as const,
+      matchers: [
+        { type: 'field_contains' as const, path: '$.groups', contains: 'admins', source: null },
+        { type: 'not' as const, matcher: { type: 'field_exists' as const, path: '$.banned', source: null } },
+      ],
+    };
+    const f = flatten(m);
+    expect(f?.join).toBe('all');
+    expect(build(f as NonNullable<typeof f>)).toEqual(m);
+    expect(describeRule(m)).toBe('$.groups contains “admins” and $.banned is missing');
+    expect(describeRule({ type: 'none' })).toBe('Everyone');
+    expect(flatten({ type: 'or', matchers: [m] })).toBeNull();
+  });
+  it('edits a sign-in provider without showing or resending its secret, and adds a role mapping', async () => {
+    const prov = {
+      ...providerForm({
+        name: 'Discord',
+        client_id: 'cid',
+        auth_url: 'https://d/a',
+        token_url: 'https://d/t',
+        info_url: 'https://d/i',
+        identifier_path: '$.id',
+        scopes: ['identify'],
+      }),
+      uuid: 'op1',
+      client_secret: 'OAUTH-CLIENT-SECRET',
+    };
+    expect(providerPatch(prov, { ...providerForm(prov), name: 'Discord!' })).toEqual({ name: 'Discord!' });
+    expect(providerPatch(prov, { ...providerForm(prov), secret: null })).toEqual({ client_secret: null });
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/oauth-providers/:id', () => HttpResponse.json({ oauth_provider: prov })),
+      http.get('*/api/admin/oauth-providers/:id/mappings', () =>
+        HttpResponse.json(page('oauth_mappings', [])),
+      ),
+      http.get('*/api/admin/roles', () =>
+        HttpResponse.json(page('roles', [{ uuid: 'r1', name: 'Moderators' }])),
+      ),
+      http.patch('*/api/admin/oauth-providers/:id', async ({ request }) => {
+        calls.push({ method: 'PATCH', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+      http.post('*/api/admin/oauth-providers/:id/mappings', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    const { container } = renderApp('/manage/sign-in-providers/op1');
+    const name = await screen.findByRole('textbox', { name: 'Name' }, T);
+    expect(container.ownerDocument.body.innerHTML).not.toContain('OAUTH-CLIENT-SECRET');
+    expect(screen.getByText(/api\/auth\/oauth\/op1/)).toBeInTheDocument();
+    await userEvent.type(name, '!');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ name: 'Discord!' }),
+      T,
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Role mappings' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Add mapping' }, T));
+    const d = await screen.findByRole('dialog', { name: 'New mapping' });
+    await userEvent.click(within(d).getByRole('button', { name: 'Add condition' }));
+    await userEvent.type(within(d).getByRole('textbox', { name: 'Condition 1 field' }), '$.roles');
+    await userEvent.type(within(d).getByRole('textbox', { name: 'Condition 1 value' }), 'staff');
+    const role = within(d).getByRole('combobox', { name: 'Role' });
+    role.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByRole('option', { name: 'Moderators' }, T));
+    await userEvent.click(within(d).getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+          matcher: { type: 'field_equals', path: '$.roles', equals: 'staff', source: null },
+          mapping: { type: 'role', role_uuid: 'r1', revoke_unmatched: false },
         }),
       T,
     );

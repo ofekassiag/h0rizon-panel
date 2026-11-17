@@ -850,6 +850,16 @@ const tplRoutes = [
   ...adminRoutes,
 ];
 for (const size of SIZES) await check('adminsettings-email-tpl', tplRoutes, '/manage/settings/email-templates', 'dark', size, (p) => p.getByText('Words in this email').waitFor());
+const opOne = { uuid: 'op1', name: 'Discord', icon: null, enabled: true, login_viewable: true, login_only: false, login_bypass_two_factor: false, link_viewable: true, api_linkable: false, user_manageable: true, basic_auth: false, pkce: true, client_id: '1180044563423', client_secret: 'never-shown', auth_url: 'https://discord.com/oauth2/authorize', token_url: 'https://discord.com/api/oauth2/token', info_url: 'https://discord.com/api/users/@me', info_urls: { guilds: 'https://discord.com/api/users/@me/guilds' }, scopes: ['identify', 'email', 'guilds'], identifier_path: '$.id', email_path: '$.email', username_path: '$.username', name_first_path: null, name_last_path: null, avatar_url_template: 'https://cdn.discordapp.com/avatars/{$.id}/{$.avatar}.png', avatar_overwrite: false, created: '' };
+const opRoutes = [
+  [/^\/api\/admin\/oauth-providers\/op1$/, { oauth_provider: opOne }],
+  [/^\/api\/admin\/oauth-providers\/op1\/mappings/, { oauth_mappings: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'm1', matcher: { type: 'field_contains', path: '$[*].id', contains: '1093245', source: 'guilds' }, mapping: { type: 'role', role_uuid: 'r1', revoke_unmatched: true }, created: '' }] } }],
+  [/^\/api\/admin\/roles(\?.*)?$/, { roles: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'r1', name: 'Moderators', admin_permissions: [], server_permissions: [] }] } }],
+  ...adminRoutes,
+];
+for (const size of SIZES) await check('adminoauth-detail', opRoutes, '/manage/sign-in-providers/op1', 'dark', size, async (p) => { await p.getByText('Redirect address').waitFor(); if ((await p.content()).includes('never-shown')) throw new Error('secret rendered'); });
+await check('adminoauth-mapping', opRoutes, '/manage/sign-in-providers/op1', 'dark', SIZES[0], async (p) => { await p.getByRole('tab', { name: 'Role mappings' }).click(); await p.getByRole('button', { name: 'Actions for the mapping to Role Moderators' }).click(); await p.getByRole('menuitem', { name: 'Edit…' }).click(); await p.getByRole('dialog', { name: 'Edit mapping' }).waitFor(); });
+await check('adminoauth-new', adminRoutes, '/manage/sign-in-providers', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'New provider' }).click(); await p.getByRole('dialog', { name: 'New sign-in provider' }).waitFor(); });
 const extRoutes = [
   [/^\/api\/admin\/extensions$/, { extensions: [
     { package_name: 'com.ofekassiag.h0rizon', description: 'Marketplace, instances, self-serve and player history', authors: ['ofekassiag'], version: '0.9.4', metadata_toml: { package_name: 'com.ofekassiag.h0rizon', name: 'H0rizon', panel_version: '1.2.9' } },

@@ -1,16 +1,16 @@
 // Admin › Users › Sign-in providers (OAuth), from the admin templates (D-031: T1 list): each provider with its
-// switches (on, shown on the sign-in page) that PATCH one field at a time. Adding a provider, discovery, claim
-// mappings and the client id/secret stay in the classic admin. The admin GET carries each provider's `client_secret`;
-// this page never renders it (PITFALLS: treat like the settings secrets).
+// switches (on, shown on the sign-in page) that PATCH one field at a time. New provider (with discovery) and each
+// provider's page are SignInProviderEdit.tsx. The admin GET carries each provider's `client_secret`; this page never
+// renders it (PITFALLS: treat like the settings secrets).
 // Core routes [Verified: openapi 1.2.9]: GET /api/admin/oauth-providers, PATCH /api/admin/oauth-providers/{oauth_provider}.
 import { api, unwrap } from '@h0/core/api/client';
 import { canAdmin } from '@h0/core/permissions';
-import { EmptyState, Icon, Skeleton, Switch, toast } from '@h0/ds';
+import { Button, EmptyState, Icon, Skeleton, Switch, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import { all } from './api';
+import { NewProviderDialog } from './SignInProviderEdit';
 
 interface Provider {
   uuid: string;
@@ -40,6 +40,7 @@ export function SignInProviders() {
   });
   const ro = !canAdmin('oauth-providers.update');
   const [busy, setBusy] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const patch = async (p: Provider, body: Partial<Provider>, done: string) => {
     setBusy(p.uuid);
     try {
@@ -73,10 +74,12 @@ export function SignInProviders() {
           </h2>
           <p>Let people sign in with Discord, Google, GitHub or your own identity provider.</p>
         </div>
-        <a className="pbtn ol" href={`${CLASSIC}/admin/oauth-providers`}>
-          <Icon name="out" size={14} />
-          Add or edit in classic admin
-        </a>
+        {canAdmin('oauth-providers.create') ? (
+          <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
+            New provider
+          </Button>
+        ) : null}
+        <NewProviderDialog open={adding} onOpenChange={setAdding} />
       </div>
       <div
         className="acard atb"
@@ -103,7 +106,9 @@ export function SignInProviders() {
                 <Icon name="key" size={14} />
               </span>
               <span className="nm">
-                <b>{p.name}</b>
+                <Link to="/manage/sign-in-providers/$id" params={{ id: p.uuid }}>
+                  <b>{p.name}</b>
+                </Link>
                 <small>
                   {[
                     p.description,
@@ -147,7 +152,7 @@ export function SignInProviders() {
           ))
         ) : (
           <EmptyState icon="key" title="No sign-in providers">
-            Add one in the classic admin; it can discover the settings from the provider’s address.
+            Add one; OpenID Connect providers fill themselves in from their address.
           </EmptyState>
         )}
       </div>
