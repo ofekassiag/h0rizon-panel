@@ -42,7 +42,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | RangeControl | Joined segmented control for chart ranges | `.rng` | markup (`server/ServerOverview.tsx`, `home/insights.tsx`) |
 | Captcha | Turnstile slot on sign-up / sign-in / reset | `.cft .cft.inv` | `features/auth/Turnstile.tsx` |
 | CommandInput | The console's command line (last row of the console card) | `.cmd .pr .send .sug` | `features/server/console/Console.tsx` |
-| SoftwarePicker | Compact software + version chooser | `.pop.swp .swp-g` | `features/settings/SoftwarePicker.tsx` (Settings › Software, on the DS `Popover`); `features/instances/InstanceWizard.tsx` (software step) |
+| SoftwarePicker | Compact software + version chooser | `.pop.swp .swp-g` | `features/settings/SoftwarePicker.tsx` (Settings › Software, on the DS `Popover`); `features/instances/InstanceWizard.tsx` (software step); `features/admin/CreateServer.tsx` (Software step, `fresh`); data from MCJars (`features/instances/mcjarsQueries.ts`) |
 | ThemePicker | Dark / Light / Charcoal cards | `.thp .ckcard .thm` | `@h0/ds ThemePicker` |
 
 ## Feedback and status
@@ -125,7 +125,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | Instances | Instances | `features/instances/InstancesPage.tsx` |
 | Schedules | Schedules (+ templates and editor dialogs) | `features/schedules/SchedulesPage.tsx`, `Editor.tsx` |
 | ServerSettings | Settings (vertical index showing one section at a time, "For experts" group, `.frow` rows, save bar) | `features/settings/SettingsPage.tsx`; the same layout for `/me` (`features/account/AccountPage.tsx`) |
-| MarketplaceHome | Marketplace | `features/market/MarketPage.tsx` |
+| MarketplaceHome | Marketplace | `features/market/MarketPage.tsx` (presets shelf `.pset-row .pc`, Installed `.own`); SpigotMC item page `features/market/Spigot.tsx` on the MarketItemPage classes |
 | MarketItemPage | A marketplace item | `features/market/ItemPage.tsx` |
 | CreatorProfile | An author's public page (`.cpf`) | `features/market/CreatorPage.tsx` (`/market/creators/<provider>/<id>`) |
 | Cover | The design system's cover card (not a screen) | — |

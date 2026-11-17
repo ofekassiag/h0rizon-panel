@@ -17,6 +17,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   - **Presets in the wizards**: New instance has "Start from a preset" (its software from MCJars, then its add-ons,
     settings and world as an engine job); admin Create server offers the SoftwarePicker or a preset, the image
     follows Java, and the raw image/startup/variables fold under Advanced.
+  - **Marketplace like the design system**: pill counts, shelf hints and See all, the Server presets shelf and
+    Presets page, Installed badges. **SpigotMC** plugins join Modrinth and Hangar in browse, and the **same project
+    on several platforms is one row** ("Modrinth · Hangar · SpigotMC", downloads summed). SpigotMC-only plugins install
+    by a direct download into `plugins/`; external or paid ones open on SpigotMC.
   - Fixed: switching instances compared image names (`yolks:java_21`), so eggs naming images differently would ask
     for a Java switch they didn't need.
 - **Deployed** release 20261117-163656: everything below since release 20261117-075527. Admin pages now load on

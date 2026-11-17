@@ -76,7 +76,9 @@ export function quickCompat(l: Listing, category: CategoryId, t: EngineTarget | 
     if (tags.length && !tags.some((x) => accepts.includes(x)))
       return { tone: 'no', text: `${tags.map(softwareName).slice(0, 2).join(' or ')} only`, action: 'none' };
   }
-  if (t.version && l.versions?.length && !l.versions.includes(t.version))
+  // "1.21" (Hangar, SpigotMC) covers 1.21.4
+  const tv = t.version;
+  if (tv && l.versions?.length && !l.versions.some((v) => v === tv || tv.startsWith(`${v}.`)))
     return { tone: 'wn', text: `Not marked for ${t.version}`, action: 'install' };
   return { tone: 'ok', text: t.version ? `Works on ${t.version}` : 'Should work', action: 'install' };
 }

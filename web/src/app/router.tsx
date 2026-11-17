@@ -330,6 +330,10 @@ const serverInstances = createRoute({
   getParentRoute: () => server,
   path: '/instances',
   component: InstancesPage,
+  // ?preset=<slug> opens New instance on that marketplace preset (Marketplace › Server presets)
+  validateSearch: (s: Record<string, unknown>): { preset?: string } => ({
+    preset: typeof s.preset === 'string' && /^[a-z0-9-]{1,80}$/.test(s.preset) ? s.preset : undefined,
+  }),
 });
 const serverSettings = createRoute({
   getParentRoute: () => server,

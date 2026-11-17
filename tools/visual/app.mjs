@@ -238,6 +238,55 @@ const signedOut = [
   [/^\/api\/auth\/login$/, { type: 'two_factor_required', token: 't', methods: ['totp', 'email'], user: { username: 'steve' } }],
 ];
 
+// MCJars and SpigotMC are read by the browser: answer them here so every check is offline and stable
+const ACAO = { 'access-control-allow-origin': '*' };
+const mcVer = (type, created, java) => ({ type, supported: true, java, builds: 3, created, latest: { id: 1 } });
+const MCJARS = {
+  '/api/v2/types': { success: true, types: {
+    recommended: {
+      VANILLA: { name: 'Vanilla', categories: [], description: 'Mojang', versions: { minecraft: 90 } },
+      PAPER: { name: 'Paper', categories: ['plugins'], description: 'Fast', versions: { minecraft: 68 } },
+      FABRIC: { name: 'Fabric', categories: ['modded'], versions: { minecraft: 120 } },
+      FORGE: { name: 'Forge', categories: ['modded'], versions: { minecraft: 80 } },
+      NEOFORGE: { name: 'NeoForge', categories: ['modded'], versions: { minecraft: 20 } },
+      VELOCITY: { name: 'Velocity', categories: ['plugins', 'proxy'], versions: { project: 40 } },
+    },
+    established: {
+      PURPUR: { name: 'Purpur', categories: ['plugins'], versions: { minecraft: 60 } },
+      FOLIA: { name: 'Folia', categories: ['plugins'], versions: { minecraft: 12 } },
+      SPIGOT: { name: 'Spigot', categories: ['plugins'], versions: { minecraft: 70 } },
+      BUNGEECORD: { name: 'BungeeCord', categories: ['plugins', 'proxy'], versions: { project: 30 } },
+      WATERFALL: { name: 'Waterfall', categories: ['plugins', 'proxy'], deprecated: true },
+    },
+    experimental: { QUILT: { name: 'Quilt', categories: ['modded'], versions: { minecraft: 50 } } },
+    miscellaneous: { LEAF: { name: 'Leaf', categories: ['plugins'], versions: { minecraft: 9 } }, CANVAS: { name: 'Canvas', categories: ['plugins'], versions: { minecraft: 4 } } },
+  } },
+  versions: { success: true, builds: {
+    '1.20.1': mcVer('RELEASE', '2023-06-12T00:00:00', 17), '1.20.6': mcVer('RELEASE', '2024-04-29T00:00:00', 21),
+    '1.21.1': mcVer('RELEASE', '2024-08-08T00:00:00', 21), '1.21.4': mcVer('RELEASE', '2024-12-03T00:00:00', 21),
+    '1.21.8': mcVer('RELEASE', '2025-07-17T00:00:00', 21), '1.21.10': mcVer('RELEASE', '2025-10-07T00:00:00', 21),
+    '25w46a': mcVer('SNAPSHOT', '2025-11-12T00:00:00', 21),
+  } },
+  builds: { success: true, builds: [233, 232, 231].map((n, i) => ({ id: n, name: `#${n}`, buildNumber: n, created: new Date(Date.now() - (i * 9 + 1) * 86_400_000).toISOString() })) },
+};
+const SPIGET = [
+  { id: 28140, name: 'LuckPerms', tag: 'A permissions plugin', downloads: 2_100_000, testedVersions: ['1.20', '1.21'], author: { id: 1 }, rating: { count: 900, average: 4.9 }, likes: 1500, updateDate: Math.floor(Date.now() / 1000) - 86_400 * 4 },
+  { id: 81534, name: 'Chunky', tag: 'Pre-generates chunks, quickly and efficiently', downloads: 650_713, testedVersions: ['1.21'], author: { id: 2 }, likes: 300, updateDate: Math.floor(Date.now() / 1000) - 86_400 * 20 },
+  { id: 9089, name: 'EssentialsX', tag: 'The modern Essentials suite for Spigot and Paper.', downloads: 8_000_000, external: true, testedVersions: ['1.21'], author: { id: 3 }, likes: 900, updateDate: Math.floor(Date.now() / 1000) - 86_400 * 9 },
+];
+async function fakeOutside(page) {
+  await page.route('https://mcjars.app/**', (r) => {
+    const u = new URL(r.request().url());
+    const body = u.pathname === '/api/v2/types' ? MCJARS['/api/v2/types'] : /^\/api\/v2\/builds\/[A-Z_]+$/.test(u.pathname) ? MCJARS.versions : /^\/api\/v2\/builds\//.test(u.pathname) ? MCJARS.builds : { success: false, errors: ['not in the fixtures'] };
+    return r.fulfill({ status: body.success === false ? 404 : 200, contentType: 'application/json', headers: ACAO, body: JSON.stringify(body) });
+  });
+  await page.route('https://api.spiget.org/**', (r) => {
+    const u = new URL(r.request().url());
+    const body = /\/authors\/(\d+)/.test(u.pathname) ? { name: ['', 'Luck', 'pop4959', 'md678685'][Number(/\/authors\/(\d+)/.exec(u.pathname)[1])] ?? 'someone' } : SPIGET;
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { ...ACAO, 'x-page-count': '1' }, body: JSON.stringify(body) });
+  });
+}
+
 const b = await chromium.launch();
 let bad = 0;
 async function check(name, routes, path, theme, [width, height, tag], act) {
@@ -245,6 +294,7 @@ async function check(name, routes, path, theme, [width, height, tag], act) {
   const { ctx, page, errors } = await open(b, { theme, width, height });
   await serve(page, routes);
   if (routes.some((r) => String(r[0]).includes('websocket'))) await fakeWings(page);
+  await fakeOutside(page);
   await page.route('https://challenges.cloudflare.com/**', (r) =>
     r.fulfill({ contentType: 'text/javascript', body: 'window.turnstile={render:function(){return "w1"},remove:function(){}};' }));
   await page.goto(`${ORIGIN}${path}`, { waitUntil: 'networkidle' });
@@ -341,7 +391,11 @@ const mHits = [
   mHit('coreprotect', 'CoreProtect', 'Intelli', 'Fast block logging and rollback, so grief can be undone in one command.', 6_200_000, { categories: ['paper', 'admin-tools', 'protection'] }),
   mHit('sodium', 'Sodium', 'jellysquid', 'Rendering engine that boosts frame rates.', 48_000_000, { categories: ['fabric', 'optimization'] }),
 ];
+const mPreset = (id, name, by, summary, software, version, downloads) => ({ id, slug: id, name, summary, tags: [], kind: 'preset', software, version, publisher: { uuid: `u-${by}`, name: by, verified: by === 'NovaDev' }, downloads, rating: { avg: 4.6, count: 12 }, health: null, verified_build: true, cover_url: null, updated_at: '2026-11-01T00:00:00Z' });
 const marketRoutes = [
+  [/^\/api\/client\/h0rizon\/market\/presets$/, { presets: [mPreset('skyblock-classic', 'Skyblock Classic', 'steve', '9 plugins · 1 world', 'paper', '1.21.4', 2100), mPreset('cozy-survival', 'Cozy Survival', 'Alex', '14 plugins · land claims, economy', 'paper', '1.21.4', 1600), mPreset('minigame-lobby', 'Minigame Lobby', 'NovaDev', '11 plugins · 3 worlds · parkour', 'purpur', '1.21.4', 880)], total: 214 }],
+  [/^\/api\/client\/servers\/10000000\/h0rizon\/market\/installed$/, { channel: 'release', items: [{ category: 'plugin', provider: 'modrinth', project_id: 'luckperms', version_id: 'v', version_number: '5.4', path: 'plugins/LuckPerms.jar', size: 1, origin: 'marketplace' }], unknown: [] }],
+  [/^\/api\/client\/h0rizon\/market\/hangar\/search$/, { hits: [], total_hits: 0, offset: 0 }],
   [/^\/api\/client\/servers\/10000000\/h0rizon\/market\/targets$/, { targets: [{ instance: null, name: 'survival-smp', root: '/', software: 'paper', version: '1.21.4', active: true }] }],
   [/^\/api\/client\/servers\/[0-9]+\/h0rizon\/market\/targets$/, { targets: [] }],
   [/^\/api\/client\/h0rizon\/market\/home$/, { sections: [{ id: 'featured', title: 'Popular for Paper 1.21.4', items: mHits }, { id: 'new', title: 'New this week', items: [...mHits].reverse() }] }],

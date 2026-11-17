@@ -18,6 +18,7 @@ import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Markdown } from '@/shell/Markdown';
 import { InstallDialog, type InstallItem } from './InstallDialog';
+import { SpigotItemPage } from './Spigot';
 import { targetLabel, useMarketTarget } from './target';
 
 const CAT_LABEL: Record<string, string> = {
@@ -43,7 +44,13 @@ function range(vs: string[]) {
   return s.length === 1 ? s[0] : `${s[0]} – ${s[s.length - 1]}`;
 }
 
+/** `/market/:provider/:id`: SpigotMC resources are read in the browser (Spigot.tsx); the rest come from the extension. */
 export function ItemPage() {
+  const { provider } = useParams({ strict: false }) as { provider: string };
+  return provider === 'spigot' ? <SpigotItemPage /> : <ProviderItemPage />;
+}
+
+function ProviderItemPage() {
   const { provider, id } = useParams({ strict: false }) as { provider: ProviderId; id: string };
   const search = useSearch({ strict: false }) as { category?: string };
   const t = useMarketTarget();

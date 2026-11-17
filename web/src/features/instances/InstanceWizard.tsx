@@ -164,6 +164,7 @@ const LISTS = ['whitelist.json', 'ops.json', 'banned-players.json', 'banned-ips.
 export function InstanceWizard({
   s,
   open,
+  preset: presetSlug,
   onClose,
   items,
   active,
@@ -172,6 +173,8 @@ export function InstanceWizard({
 }: {
   s: ApiServer;
   open: boolean;
+  /** open on this marketplace preset (`?preset=` from the marketplace) */
+  preset?: string;
   onClose: () => void;
   items: Instance[];
   active: Instance | null;
@@ -183,7 +186,7 @@ export function InstanceWizard({
   const [kind, setKind] = useState<SoftwareKind>('plugins');
   // start from a marketplace preset: its software and version come from MCJars, then the extension adds the rest
   const [preset, setPreset] = useState<PresetCard | null>(null);
-  const [fromPreset, setFromPreset] = useState(false);
+  const [fromPreset, setFromPreset] = useState(!!presetSlug);
   const [sw, setSw] = useState('paper');
   const [ver, setVer] = useState('');
   const [buildId, setBuildId] = useState<number | null>(null);
@@ -246,6 +249,18 @@ export function InstanceWizard({
     retry: false,
   });
   const presetList = (presets.data?.presets ?? []).filter((p) => p.kind === 'preset');
+  const pickPreset = (p: PresetCard) => {
+    setPreset(p);
+    const t = mc.data?.find((x) => x.slug === p.software);
+    if (t) setKind(t.kind);
+    setSw(p.software);
+    setVer(p.version);
+    setBuildId(null);
+    if (!name) setName(p.name.slice(0, 64));
+  };
+  // arriving from the marketplace: choose that preset once the lists load
+  const wanted = presetSlug && !preset ? presetList.find((p) => p.slug === presetSlug) : undefined;
+  if (open && fromPreset && wanted && mc.data) pickPreset(wanted);
   const presetReady = !!preset && !!mc.data?.some((t) => t.slug === preset.software);
   const ready1 = fromPreset
     ? presetReady && !!verObj && !!buildObj
@@ -503,15 +518,7 @@ export function InstanceWizard({
                       role="radio"
                       aria-checked={preset?.id === p.id}
                       disabled={!ok && !mc.isPending}
-                      onClick={() => {
-                        setPreset(p);
-                        const t = mc.data?.find((x) => x.slug === p.software);
-                        if (t) setKind(t.kind);
-                        setSw(p.software);
-                        setVer(p.version);
-                        setBuildId(null);
-                        if (!name) setName(p.name.slice(0, 64));
-                      }}
+                      onClick={() => pickPreset(p)}
                     >
                       <span className={preset?.id === p.id ? 'rad on' : 'rad'} />
                       <b>{p.name}</b>

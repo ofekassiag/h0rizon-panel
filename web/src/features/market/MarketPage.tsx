@@ -1,5 +1,7 @@
-// Marketplace (design system MarketplaceHome): search, Install into, category pills, a featured hero, shelves, and
-// the browse area with filters and result rows. Catalog from the extension (@h0/core/marketCatalog); verdicts per
+// Marketplace (design system MarketplaceHome): search, Install into, category pills with counts, a featured hero,
+// shelves (hint, arrows, See all), the Server presets shelf, and the browse area with filters and result rows.
+// Plugins come from Modrinth, Hangar and SpigotMC at once, one row per project (marketFuse). Presets install as a
+// new instance: View opens New instance on the target server with the preset chosen. Catalog from the extension (@h0/core/marketCatalog); verdicts per
 // card from @h0/core/marketCompat; Install opens InstallDialog (the engine's plan is the exact check).
 import type { ProviderId } from '@h0/core/market';
 import {
@@ -13,6 +15,10 @@ import {
   searchCatalog,
 } from '@h0/core/marketCatalog';
 import { hueOf, loadersFor, type QuickCompat, quickCompat } from '@h0/core/marketCompat';
+import { getInstalled } from '@h0/core/marketEngine';
+import { type Fused, fuse, PLATFORM } from '@h0/core/marketFuse';
+import { listPresets, type PresetCard } from '@h0/core/marketPresets';
+import { getSpigotAuthor, searchSpigot, toListing } from '@h0/core/spiget';
 import { ago } from '@h0/core/time';
 import {
   Button,
@@ -25,11 +31,13 @@ import {
   Select,
   Skeleton,
   Switch,
+  toast,
 } from '@h0/ds';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { InstallDialog, type InstallItem } from './InstallDialog';
+import { SpigotInstallDialog, type SpigotItem } from './Spigot';
 import { targetLabel, useMarketTarget } from './target';
 
 const CATS: { id: CategoryId | 'discover'; label: string; icon: IconName; soon?: boolean }[] = [
@@ -39,7 +47,7 @@ const CATS: { id: CategoryId | 'discover'; label: string; icon: IconName; soon?:
   { id: 'modpack', label: 'Modpacks', icon: 'archive' },
   { id: 'datapack', label: 'Datapacks', icon: 'file' },
   { id: 'resourcepack', label: 'Resource packs', icon: 'star' },
-  { id: 'preset', label: 'Presets', icon: 'layers', soon: true },
+  { id: 'preset', label: 'Presets', icon: 'layers' },
   { id: 'world', label: 'Worlds', icon: 'globe', soon: true },
 ];
 const TYPE: Record<string, string> = {
@@ -52,8 +60,10 @@ const TYPE: Record<string, string> = {
 const PER = 20;
 type Search = { category?: string; q?: string };
 
-/** Providers that list a category (Modrinth has them all; Hangar is plugins). */
-const providerFor = (_c: CategoryId): ProviderId => 'modrinth';
+/** Engine providers, best first: a merged row installs from the first one it's on. */
+const ENGINE: ProviderId[] = ['modrinth', 'hangar'];
+/** Hangar's platform names (it has no Purpur/Spigot/Folia tags). */
+const HANGAR_LOADERS = ['paper', 'velocity', 'waterfall'];
 
 export function MarketPage() {
   const search = useSearch({ strict: false }) as Search;
@@ -65,6 +75,7 @@ export function MarketPage() {
     | 'discover';
   const [q, setQ] = useState(search.q ?? '');
   const [install, setInstall] = useState<InstallItem | null>(null);
+  const [spigot, setSpigot] = useState<SpigotItem | null>(null);
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -89,10 +100,22 @@ export function MarketPage() {
     });
   const act = (l: Listing, c: CategoryId) => {
     const v = quickCompat(l, c, target);
-    if (v.action === 'install')
+    // a merged row installs from the best platform the engine knows; a SpigotMC-only one downloads directly
+    const src = (l as Fused).sources?.find((x) => ENGINE.includes(x.provider as ProviderId));
+    const provider = (src?.provider ?? l.provider ?? 'modrinth') as ProviderId | 'spigot';
+    if (provider === 'spigot' && l.external) open(l, c);
+    else if (v.action === 'install' && provider === 'spigot')
+      setSpigot({
+        id: Number(l.project_id),
+        title: l.title,
+        author: l.author,
+        downloads: l.downloads,
+        icon: l.icon_url ?? null,
+      });
+    else if (v.action === 'install')
       setInstall({
-        provider: l.provider ?? 'modrinth',
-        project_id: l.project_id,
+        provider: provider as ProviderId,
+        project_id: src?.project_id ?? l.project_id,
         title: l.title,
         category: c,
         author: l.author,
@@ -100,6 +123,50 @@ export function MarketPage() {
         icon: httpsOnly(l.icon_url),
       });
     else open(l, c);
+  };
+
+  // pill counts: one tiny search per category (cached for an hour)
+  const counts = useQueries({
+    queries: CATS.filter((c) => c.id !== 'discover' && c.id !== 'world').map((c) => ({
+      queryKey: ['market', 'count', c.id],
+      queryFn: async () =>
+        c.id === 'preset'
+          ? ((await listPresets({}))?.total ?? null)
+          : ((await searchCatalog('modrinth', { category: c.id as CategoryId, q: '', offset: 0 }))
+              ?.total_hits ?? null),
+      staleTime: 3_600_000,
+      retry: false,
+    })),
+  });
+  const countOf = (id: string) => {
+    const k = CATS.filter((c) => c.id !== 'discover' && c.id !== 'world').findIndex((c) => c.id === id);
+    const n = k >= 0 ? counts[k]?.data : null;
+    return typeof n === 'number' && n > 0 ? compactNumber(n) : null;
+  };
+  const installed = useQuery({
+    queryKey: ['server', target?.server, 'content', 'market-installed', target?.instance ?? null],
+    queryFn: () => getInstalled(target?.server ?? '', target?.instance ?? null),
+    enabled: !!target,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const has = (l: Listing) => {
+    const items = installed.data?.items ?? [];
+    const srcs = (l as Fused).sources ?? [{ provider: l.provider ?? 'modrinth', project_id: l.project_id }];
+    return srcs.some((x) => items.some((i) => i.provider === x.provider && i.project_id === x.project_id));
+  };
+  const openPreset = (p: PresetCard) => {
+    // presets install as a new instance on a server that has instances
+    const srv = target && t.targets.some((x) => x.instance) ? target.server : null;
+    if (!srv) {
+      toast({
+        title: 'Presets need a server with instances',
+        description: 'Pick a server using the H0rizon egg under Install into.',
+        tone: 'error',
+      });
+      return;
+    }
+    void navigate({ to: '/servers/$id/instances', params: { id: srv }, search: { preset: p.slug } as never });
   };
 
   return (
@@ -177,22 +244,36 @@ export function MarketPage() {
           >
             <Icon name={c.icon} size={14} />
             {c.label}
-            {c.soon ? <small>soon</small> : null}
+            {c.soon ? <small>soon</small> : countOf(c.id) ? <small>{countOf(c.id)}</small> : null}
           </button>
         ))}
       </nav>
       {cat === 'discover' && !search.q ? (
-        <Discover cat={defCat} target={target} onOpen={open} onAct={act} />
+        <Discover
+          cat={defCat}
+          target={target}
+          has={has}
+          onOpen={open}
+          onAct={act}
+          onSeeAll={(c) => go(c)}
+          onPreset={openPreset}
+        />
       ) : null}
-      <Browse
-        key={`${browseCat}:${search.q ?? ''}`}
-        cat={browseCat}
-        q={search.q ?? ''}
-        target={target}
-        full={cat !== 'discover' || !!search.q}
-        onAct={act}
-      />
+      {cat === 'preset' ? (
+        <PresetBrowse q={search.q ?? ''} target={target} onPreset={openPreset} />
+      ) : (
+        <Browse
+          key={`${browseCat}:${search.q ?? ''}`}
+          cat={browseCat}
+          q={search.q ?? ''}
+          target={target}
+          full={cat !== 'discover' || !!search.q}
+          has={has}
+          onAct={act}
+        />
+      )}
       <InstallDialog item={install} onClose={() => setInstall(null)} />
+      <SpigotInstallDialog item={spigot} target={target} onClose={() => setSpigot(null)} />
     </div>
   );
 }
@@ -222,8 +303,24 @@ function Cmp({ v }: { v: QuickCompat }) {
   );
 }
 
-function ActBtn({ v, onClick, label }: { v: QuickCompat; onClick: () => void; label: string }) {
+function ActBtn({
+  v,
+  onClick,
+  label,
+  external,
+}: {
+  v: QuickCompat;
+  onClick: () => void;
+  label: string;
+  external?: boolean;
+}) {
   if (v.action === 'none' && v.tone === 'no') return null;
+  if (external)
+    return (
+      <Button variant="outline" onClick={onClick} aria-label={`View ${label}`}>
+        View
+      </Button>
+    );
   return v.action === 'setup' ? (
     <Button variant="outline" onClick={onClick} aria-label={`Set up ${label}`}>
       Set up
@@ -235,7 +332,23 @@ function ActBtn({ v, onClick, label }: { v: QuickCompat; onClick: () => void; la
   );
 }
 
-function Discover({ cat, target, onOpen, onAct }: { cat: CategoryId; target: T; onOpen: Act; onAct: Act }) {
+function Discover({
+  cat,
+  target,
+  has,
+  onOpen,
+  onAct,
+  onSeeAll,
+  onPreset,
+}: {
+  cat: CategoryId;
+  target: T;
+  has: (l: Listing) => boolean;
+  onOpen: Act;
+  onAct: Act;
+  onSeeAll: (c: CategoryId) => void;
+  onPreset: (p: PresetCard) => void;
+}) {
   const home = useQuery({
     queryKey: ['market', 'home', cat],
     queryFn: () => getHome(cat),
@@ -324,16 +437,23 @@ function Discover({ cat, target, onOpen, onAct }: { cat: CategoryId; target: T; 
           </div>
         </section>
       ) : null}
-      {sections.map((s) => (
-        <Shelf
-          key={s.id}
-          title={s.title}
-          items={s.items}
-          cat={cat}
-          target={target}
-          onOpen={onOpen}
-          onAct={onAct}
-        />
+      {sections.map((s, k) => (
+        <Fragment key={s.id}>
+          <Shelf
+            title={s.title}
+            hint={s.id === 'new' ? 'Fresh releases' : k === 0 ? 'Most downloaded' : undefined}
+            items={s.items}
+            cat={cat}
+            target={target}
+            has={has}
+            onOpen={onOpen}
+            onAct={onAct}
+            onSeeAll={() => onSeeAll(cat)}
+          />
+          {k === 0 ? (
+            <PresetShelf target={target} onPreset={onPreset} onSeeAll={() => onSeeAll('preset')} />
+          ) : null}
+        </Fragment>
       ))}
     </>
   );
@@ -341,18 +461,24 @@ function Discover({ cat, target, onOpen, onAct }: { cat: CategoryId; target: T; 
 
 function Shelf({
   title,
+  hint,
   items,
   cat,
   target,
+  has,
   onOpen,
   onAct,
+  onSeeAll,
 }: {
   title: string;
+  hint?: string;
   items: Listing[];
   cat: CategoryId;
   target: T;
+  has: (l: Listing) => boolean;
   onOpen: Act;
   onAct: Act;
+  onSeeAll: () => void;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const scroll = (d: number) =>
@@ -361,13 +487,18 @@ function Shelf({
     <section className="shelf" aria-label={title}>
       <div className="shelf-h">
         <h3>{title}</h3>
+        {hint ? <span className="hint">{hint}</span> : null}
         <span className="grow" />
         <IconButton icon="arrl" label="Previous" onClick={() => scroll(-1)} />
         <IconButton icon="arrr" label="Next" onClick={() => scroll(1)} />
+        <Button variant="outline" onClick={onSeeAll}>
+          See all
+        </Button>
       </div>
       <div className="shelf-row" ref={row}>
         {items.slice(0, 12).map((l) => {
           const v = quickCompat(l, cat, target);
+          const mine = has(l);
           return (
             <article className="gc" key={l.project_id}>
               <button
@@ -390,6 +521,12 @@ function Shelf({
                   <Icon name="plug" size={26} />
                 )}
                 <span className="typ">{TYPE[cat]}</span>
+                {mine ? (
+                  <span className="own">
+                    <span className="dot running" />
+                    Installed
+                  </span>
+                ) : null}
               </span>
               <div className="gc-b">
                 <b>{l.title}</b>
@@ -402,7 +539,18 @@ function Shelf({
                     {compactNumber(l.downloads)}
                   </span>
                   <span className="grow" />
-                  <ActBtn v={v} label={l.title} onClick={() => onAct(l, cat)} />
+                  {mine ? (
+                    <Button variant="outline" onClick={() => onOpen(l, cat)} aria-label={`Open ${l.title}`}>
+                      Open
+                    </Button>
+                  ) : (
+                    <ActBtn
+                      v={v}
+                      label={l.title}
+                      external={l.provider === 'spigot' && l.external}
+                      onClick={() => onAct(l, cat)}
+                    />
+                  )}
                 </div>
               </div>
             </article>
@@ -418,12 +566,14 @@ function Browse({
   q,
   target,
   full,
+  has,
   onAct,
 }: {
   cat: CategoryId;
   q: string;
   target: T;
   full: boolean;
+  has: (l: Listing) => boolean;
   onAct: Act;
 }) {
   const loaders = loadersFor(cat, target?.software ?? null);
@@ -435,20 +585,73 @@ function Browse({
   const gameVersion = ver || (onlyOk ? (target?.version ?? '') : '');
   const res = useQuery({
     queryKey: ['market', 'search', cat, q, inner, onlyOk ? loaders : null, gameVersion, sort, page],
-    queryFn: () =>
-      searchCatalog(providerFor(cat), {
+    queryFn: async ({ signal }) => {
+      const words = [q, inner].filter(Boolean).join(' ');
+      const base = {
         category: cat,
-        q: [q, inner].filter(Boolean).join(' '),
-        loaders: onlyOk && loaders?.length ? loaders : undefined,
+        q: words,
         gameVersion: gameVersion || undefined,
         sort,
         offset: page * PER,
-      }),
+      };
+      const filtered = onlyOk && loaders?.length ? loaders : undefined;
+      // plugins live on Modrinth, Hangar and SpigotMC: ask all three, then merge the same project into one row
+      const plugins = cat === 'plugin';
+      const hangarLoaders = filtered?.filter((x) => HANGAR_LOADERS.includes(x));
+      const wantSpigot =
+        plugins &&
+        (!filtered || filtered.some((x) => ['paper', 'spigot', 'bukkit', 'bungeecord'].includes(x)));
+      const [m, h, sp] = await Promise.all([
+        searchCatalog('modrinth', { ...base, loaders: filtered }),
+        plugins && (!filtered || hangarLoaders?.length)
+          ? searchCatalog('hangar', { ...base, loaders: hangarLoaders }).catch(() => null)
+          : null,
+        wantSpigot ? searchSpigot({ q: words, sort, page, size: PER }, signal).catch(() => null) : null,
+      ]);
+      const proxyOnly = !!filtered && !filtered.some((x) => ['paper', 'spigot', 'bukkit'].includes(x));
+      const spHits = (sp?.hits ?? []).filter((r) => (proxyOnly ? r.proxy : !filtered || !r.proxy));
+      const spList = spHits
+        .map((r) => toListing(r))
+        // without a version filter on Spiget, leave out what clearly doesn't fit when Only compatible is on
+        .filter((l) => !onlyOk || quickCompat(l, 'plugin', target).tone !== 'no');
+      const hits = fuse([
+        (m?.hits ?? []) as Listing[],
+        ((h?.hits ?? []) as Listing[]).map((x) => ({ ...x, provider: 'hangar' as const })),
+        spList,
+      ]);
+      const authors = Object.fromEntries(spHits.map((r) => [String(r.id), r.author]));
+      return {
+        hits,
+        authors,
+        total: (m?.total_hits ?? 0) + (h?.total_hits ?? 0) + (sp?.total ?? 0),
+        platforms: [m ? 'modrinth' : null, h ? 'hangar' : null, sp ? 'spigot' : null].filter(
+          Boolean,
+        ) as string[],
+      };
+    },
     placeholderData: keepPreviousData,
     retry: false,
   });
-  const hits = (res.data?.hits ?? []) as Listing[];
-  const total = res.data?.total_hits ?? 0;
+  // SpigotMC searches don't name authors: look up the ones on screen (cached)
+  const spigotOnly = (res.data?.hits ?? []).filter((l) => l.provider === 'spigot');
+  const names = useQueries({
+    queries: spigotOnly.map((l) => {
+      const a = res.data?.authors[l.project_id] ?? null;
+      return {
+        queryKey: ['market', 'spigot', 'author', a],
+        queryFn: ({ signal }: { signal: AbortSignal }) => getSpigotAuthor(a ?? 0, signal),
+        enabled: !!a,
+        staleTime: 3_600_000,
+        retry: false,
+      };
+    }),
+  });
+  const authorOf = (l: Listing) => {
+    const k = spigotOnly.findIndex((x) => x.project_id === l.project_id);
+    return k >= 0 ? (names[k]?.data ?? 'a SpigotMC author') : l.author;
+  };
+  const hits = res.data?.hits ?? [];
+  const total = res.data?.total ?? 0;
   const label = TYPE[cat]?.toLowerCase() ?? 'items';
   return (
     <section
@@ -568,7 +771,7 @@ function Browse({
                     >
                       <b>{l.title}</b>
                     </Link>
-                    <small>by {l.author}</small>
+                    <small>by {authorOf(l)}</small>
                   </div>
                   <p>{l.description}</p>
                   <div className="ln">
@@ -613,16 +816,32 @@ function Browse({
                         Updated {ago(l.date_modified)}
                       </span>
                     ) : null}
+                    {(res.data?.platforms.length ?? 0) > 1 ? (
+                      <span className="sx" title="Where it’s published">
+                        <Icon name="globe" size={12} />
+                        {l.sources.map((x) => PLATFORM[x.provider] ?? x.provider).join(' · ')}
+                      </span>
+                    ) : null}
                     {v.tone !== 'ok' ? <Cmp v={v} /> : null}
                   </div>
                 </div>
-                {v.tone === 'no' ? (
+                {has(l) ? (
+                  <span className="chip">
+                    <Dot tone="running" />
+                    Installed
+                  </span>
+                ) : v.tone === 'no' ? (
                   <span className="chip">
                     <Dot tone="idle" />
                     {v.text}
                   </span>
                 ) : (
-                  <ActBtn v={v} label={l.title} onClick={() => onAct(l, cat)} />
+                  <ActBtn
+                    v={v}
+                    label={l.title}
+                    external={l.provider === 'spigot' && l.external}
+                    onClick={() => onAct(l, cat)}
+                  />
                 )}
               </article>
             );
@@ -635,7 +854,7 @@ function Browse({
         <div className="ex" style={{ justifyContent: 'space-between' }}>
           <span className="res-c">
             {total
-              ? `Showing ${page * PER + 1}–${page * PER + hits.length} of ${total.toLocaleString()}`
+              ? `Showing ${page * PER + 1}–${page * PER + hits.length} of ${(res.data?.platforms.length ?? 0) > 1 ? 'about ' : ''}${total.toLocaleString()}`
               : ''}
           </span>
           <div className="pager">
@@ -654,6 +873,138 @@ function Browse({
           </div>
         </div>
       </div>
+    </section>
+  );
+}
+
+const MINI: IconName[] = ['layers', 'store', 'star', 'plug'];
+
+/** Server presets' compatibility with the target: same software and version, or a new instance. */
+function presetFit(p: PresetCard, target: T): QuickCompat {
+  const name = `${p.software[0]?.toUpperCase() ?? ''}${p.software.slice(1)} ${p.version}`;
+  if (target?.software === p.software && target?.version === p.version)
+    return { tone: 'ok', text: `Works on ${name}`, action: 'install' };
+  return { tone: 'wn', text: `Sets up ${name} as a new instance`, action: 'setup' };
+}
+
+function PresetCardView({
+  p,
+  target,
+  onPreset,
+}: {
+  p: PresetCard;
+  target: T;
+  onPreset: (p: PresetCard) => void;
+}) {
+  const v = presetFit(p, target);
+  return (
+    <article className="pc">
+      <button
+        type="button"
+        className="h0-cardbtn"
+        aria-label={`View ${p.name}`}
+        onClick={() => onPreset(p)}
+      />
+      <span className="cov" style={{ ['--h' as string]: hueOf(p.name) }}>
+        {p.cover_url && httpsOnly(p.cover_url) ? (
+          <img src={httpsOnly(p.cover_url) ?? ''} alt="" loading="lazy" />
+        ) : (
+          MINI.map((m) => (
+            <span className="mini" key={m}>
+              <Icon name={m} size={16} />
+            </span>
+          ))
+        )}
+      </span>
+      <div className="pc-b">
+        <b>{p.name}</b>
+        <small>by {p.publisher.name}</small>
+        <small>{p.summary || p.tags.slice(0, 3).join(' · ')}</small>
+        <span className={`cmp ${v.tone}`} style={{ marginTop: 6 }}>
+          <Icon name={v.tone === 'ok' ? 'check' : 'help'} size={13} />
+          {v.text}
+        </span>
+        <div className="gc-f">
+          <span className="dl">
+            <Icon name="download" size={12} />
+            {compactNumber(p.downloads)}
+          </span>
+          <span className="grow" />
+          <Button variant="outline" onClick={() => onPreset(p)} aria-label={`View ${p.name}`}>
+            View
+          </Button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+const usePresets = (q: string, enabled = true) =>
+  useQuery({
+    queryKey: ['market', 'presets', 'list', q],
+    queryFn: () => listPresets({ q: q || undefined, sort: 'popular' }),
+    staleTime: 5 * 60_000,
+    retry: false,
+    enabled,
+  });
+
+function PresetShelf({
+  target,
+  onPreset,
+  onSeeAll,
+}: {
+  target: T;
+  onPreset: (p: PresetCard) => void;
+  onSeeAll: () => void;
+}) {
+  const q = usePresets('');
+  const list = (q.data?.presets ?? []).filter((p) => p.kind === 'preset').slice(0, 3);
+  if (!list.length) return null;
+  return (
+    <section className="shelf" aria-label="Server presets">
+      <div className="shelf-h">
+        <h3>Server presets</h3>
+        <span className="hint">Plugins, configs and a world, installed together</span>
+        <span className="grow" />
+        <Button variant="outline" onClick={onSeeAll}>
+          See all
+        </Button>
+      </div>
+      <div className="pset-row">
+        {list.map((p) => (
+          <PresetCardView key={p.id} p={p} target={target} onPreset={onPreset} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function PresetBrowse({ q, target, onPreset }: { q: string; target: T; onPreset: (p: PresetCard) => void }) {
+  const res = usePresets(q);
+  const list = (res.data?.presets ?? []).filter((p) => p.kind === 'preset');
+  return (
+    <section className="shelf" aria-label="Server presets" style={{ minHeight: '60vh' }}>
+      <div className="shelf-h">
+        <h3>{q ? `Presets for “${q}”` : 'Server presets'}</h3>
+        <span className="hint">Plugins, configs and a world, installed together as a new instance</span>
+      </div>
+      {res.isPending ? (
+        <Skeleton w="100%" h={240} />
+      ) : res.data === null ? (
+        <EmptyState icon="layers" title="Presets aren’t set up">
+          This panel’s marketplace doesn’t serve presets yet.
+        </EmptyState>
+      ) : list.length ? (
+        <div className="pset-row">
+          {list.map((p) => (
+            <PresetCardView key={p.id} p={p} target={target} onPreset={onPreset} />
+          ))}
+        </div>
+      ) : (
+        <EmptyState icon="layers" title="No presets yet">
+          Publish one from a server you like, and it shows up here.
+        </EmptyState>
+      )}
     </section>
   );
 }

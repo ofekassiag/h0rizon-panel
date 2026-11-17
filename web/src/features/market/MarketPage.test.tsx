@@ -157,6 +157,111 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     });
     expect(calls.find((c) => c.path.endsWith('/market/jobs'))?.body).toMatchObject({ plan_sha256: 'p1' });
   });
+  it('merges a plugin across Modrinth, Hangar and SpigotMC and installs a SpigotMC-only one directly', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/client/h0rizon/market/hangar/search', () =>
+        HttpResponse.json({
+          hits: [
+            hit({
+              project_id: 'h-lp',
+              slug: 'LuckPerms',
+              title: 'LuckPerms',
+              author: 'Someone',
+              downloads: 500,
+            }),
+          ],
+          total_hits: 1,
+        }),
+      ),
+      http.get('https://api.spiget.org/v2/resources', () =>
+        HttpResponse.json(
+          [
+            {
+              id: 28140,
+              name: 'LuckPerms',
+              tag: 'Perms',
+              downloads: 2000,
+              testedVersions: ['1.21'],
+              author: { id: 1 },
+            },
+            {
+              id: 81534,
+              name: 'Chunky',
+              tag: 'Pre-generates chunks',
+              downloads: 650,
+              testedVersions: ['1.21'],
+              author: { id: 2 },
+            },
+          ],
+          { headers: { 'x-page-count': '1' } },
+        ),
+      ),
+      http.get('https://api.spiget.org/v2/authors/2', () => HttpResponse.json({ name: 'pop4959' })),
+      http.get('https://api.spiget.org/v2/authors/1', () => HttpResponse.json({ name: 'Luck' })),
+      http.post('*/api/client/servers/:id/files/create-directory', () => HttpResponse.json({})),
+      http.post('*/api/client/servers/:id/files/pull', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/files/pull', body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/market?category=plugin');
+    // LuckPerms shows once, with the three places it's on
+    expect(await screen.findByText('Modrinth · Hangar · SpigotMC', {}, T)).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'LuckPerms' })).toHaveLength(1);
+    expect(await screen.findByText('by pop4959', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Install Chunky' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Install Chunky' });
+    expect(within(dlg).getByText('plugins/Chunky.jar')).toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Install' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/files/pull')).toBe(true), T);
+    expect(calls.find((c) => c.path === '/files/pull')?.body).toEqual({
+      root: '/plugins',
+      url: 'https://api.spiget.org/v2/resources/81534/download',
+      name: 'Chunky.jar',
+      foreground: true,
+    });
+  });
+
+  it('shows server presets and opens New instance on one', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/client/h0rizon/market/presets', () =>
+        HttpResponse.json({
+          presets: [
+            {
+              id: 'p1',
+              slug: 'skyblock-classic',
+              name: 'Skyblock Classic',
+              summary: '9 plugins and a world',
+              tags: [],
+              kind: 'preset',
+              software: 'paper',
+              version: '1.21.4',
+              publisher: { uuid: 'u', name: 'steve', verified: true },
+              downloads: 2100,
+              rating: { avg: null, count: 0 },
+              health: null,
+              verified_build: true,
+              cover_url: null,
+              updated_at: '',
+            },
+          ],
+          total: 1,
+        }),
+      ),
+    );
+    renderApp('/market');
+    const shelf = await screen.findByRole('region', { name: 'Server presets' }, T);
+    expect(within(shelf).getByText('Works on Paper 1.21.4')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Presets\s*1/ }, T)).toBeInTheDocument();
+    // this target has no instances, so the preset can't be set up here
+    await userEvent.click(
+      within(shelf).getAllByRole('button', { name: 'View Skyblock Classic' })[0] as HTMLElement,
+    );
+    expect(await screen.findByText('Presets need a server with instances', {}, T)).toBeInTheDocument();
+  });
+
   it('shows your creator profile from the account menu and edits it in place', async () => {
     const calls = setup();
     msw.use(

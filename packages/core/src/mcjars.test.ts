@@ -64,8 +64,8 @@ describe('parseTypes', () => {
       versions: 858,
     });
     expect(t[1]).toMatchObject({ icon: null, color: null });
-    expect(t[2].versions).toBe(40);
-    expect(t[4].experimental).toBe(true);
+    expect(t[2]?.versions).toBe(40);
+    expect(t[4]?.experimental).toBe(true);
   });
 });
 

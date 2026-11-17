@@ -33,7 +33,7 @@ import {
   toast,
 } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useMinecraftStatus } from '@/api/h0rizon';
 import { fileListQuery } from '@/features/files/queries';
@@ -99,7 +99,9 @@ function Instances({ s }: { s: ApiServer }) {
   const store = useServerStore();
   const power = useConsole(store, (x) => x.power);
   const mc = useMinecraftStatus(id, true);
-  const [wizard, setWizard] = useState(false);
+  const search = useSearch({ strict: false }) as { preset?: string };
+  const nav = useNavigate();
+  const [wizard, setWizard] = useState(!!search.preset);
   const [sw, setSw] = useState<Instance | null>(null);
   const [rename, setRename] = useState<Instance | null>(null);
   const [del, setDel] = useState<Instance | null>(null);
@@ -361,7 +363,11 @@ function Instances({ s }: { s: ApiServer }) {
       <InstanceWizard
         s={s}
         open={wizard}
-        onClose={() => setWizard(false)}
+        preset={search.preset}
+        onClose={() => {
+          setWizard(false);
+          if (search.preset) void nav({ to: '.', search: {} as never, replace: true });
+        }}
         items={items}
         active={active}
         running={running}

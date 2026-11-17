@@ -283,6 +283,14 @@ The full target list, mapped to the design system, is the parity inventory in
   (paste or import from GitHub, GitLab or Launchpad; rename, copy fingerprint, remove), API keys (create read-only
   or "everything I can do", allowed IPs; the key is shown once; on/off, new secret, delete). The required two-step
   gate now sets up an app, passkey or email codes in place instead of sending you to the classic panel.
+- **Marketplace, 2026-11-17 round** (owner: "same layout as the design system", Spigot, merge cross-platform items):
+  category pills with counts, shelf hints and See all, the Server presets shelf and a Presets page (View → New
+  instance on the target server with that preset, `/servers/:id/instances?preset=`), Installed badges and Open on
+  cards. Plugin browse asks Modrinth, Hangar (extension) and SpigotMC (Spiget, in the browser) at once and merges the
+  same project into one row with the platforms it's on; a merged row installs through the engine from Modrinth or
+  Hangar, a SpigotMC-only one downloads into `plugins/` with `files/pull` (`Spigot.tsx`), external or paid ones link
+  to SpigotMC. `/market/spigot/:id` is a SpigotMC item page (text description, tested versions, Install, Open on
+  SpigotMC).
 - **Marketplace (M4, 2026-11-16)** (`web/src/features/market/`, `/market`, `/market/:provider/:id`, side rail
   Marketplace): MarketplaceHome with search (`/` focuses it), Install into (servers and their instances, from the
   engine's targets, remembered per browser), category pills, a featured hero (rotates every 7 s, pauses on hover and

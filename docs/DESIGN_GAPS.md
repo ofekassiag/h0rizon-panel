@@ -168,10 +168,13 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Category pill counts (31K plugins …) | blocked | The catalog API returns no per-category totals; the browse header shows the search total instead. |
-| Presets shelf, Presets and Worlds pills, Publish preset, My library | later (M5+) | The preset and library routes exist in the extension; their pages (PresetApplyDialog, PresetPublishWizard, library) come later. Shown disabled with "soon" or a reason. |
+| Category pill counts (31K plugins …) | built (2026-11-17) | One empty Modrinth search per category (its total, cached an hour) and the preset total. Plugins count Modrinth only; Hangar and SpigotMC add to it in browse ("about …"). |
+| Presets shelf and Presets pill | built (2026-11-17) | Three `.pc` cards (mini tiles, publisher, compatibility, downloads, View) and a Presets page of the same cards. View opens New instance on the Install-into server with the preset chosen (presets install as a new instance); a server without instances gets a message instead. |
+| Worlds pill, Publish preset, My library | later | No world catalog yet; PresetPublishWizard and the library page aren't built. Shown disabled. |
 | Hero "FEATURED PRESET" with installs | partial | The hero shows the first four items of the first home shelf for the target's kind; admin-featured items come with the admin pages. |
-| Installed badge on cards | later | Needs the target's installed set on the home page (Content has it). |
+| Installed badge on cards | built (2026-11-17) | From the engine's installed list for the target: the card shows Installed and Open; a result row shows an Installed chip. |
+| Shelf hint and See all | built (2026-11-17) | Hints are fixed words per shelf (Most downloaded, Fresh releases); See all opens that category's browse. |
+| Results from SpigotMC and Hangar, one row per project | added (2026-11-17, owner) | Not in the preview: plugins come from Modrinth, Hangar and SpigotMC at once and the same project is merged (`marketFuse`), with a "Modrinth · Hangar · SpigotMC" line. SpigotMC-only plugins install by a direct download into `plugins/` (no dependencies or restore point, the dialog says so); external or paid ones show View and link out. |
 | Browse CATEGORY facet with counts | blocked | No facet counts from the catalog; the filter column has Loader (from the target), Minecraft version and Only compatible. |
 | Item page tabs Alternatives, Reviews; Add to collection, Report | later | Community features (extension v0.9 routes) come with M5. |
 | Item page Install into as a picker | changed | It shows the current target; the install dialog has the picker. |

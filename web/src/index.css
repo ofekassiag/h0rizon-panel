@@ -1008,10 +1008,11 @@ button.irow {
 .brw .t a.h0-plain:hover {
   text-decoration: underline;
 }
-.gc {
+.gc,
+.pc {
   position: relative;
 }
-.gc .h0-cardbtn {
+:is(.gc, .pc) .h0-cardbtn {
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -1021,9 +1022,15 @@ button.irow {
   border-radius: inherit;
   cursor: pointer;
 }
-.gc .gc-f .pbtn {
+:is(.gc, .pc) .gc-f .pbtn {
   position: relative;
   z-index: 1;
+}
+/* a preset's cover image fills its tile (the mini icons are the fallback) */
+.pc .cov > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* Schedules: the quiet-window hours stay on one line beside their chip */
@@ -1395,13 +1402,54 @@ button.h0-plainbtn {
   outline-offset: 2px;
   border-radius: 6px;
 }
-/* SoftwarePicker: "More software" row at the end of the list, and MCJars icons in the letter tiles */
-.swp-l .h0-swmore small {
+/* SoftwarePicker: "More software" sits under the list (outside the listbox), styled like its rows; MCJars icons in
+   the letter tiles */
+.swp-l2 > .h0-swmore {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  margin: 0 6px 6px;
+  padding: 0 10px;
+  border-radius: 9px;
+  text-align: start;
+  color: var(--mute);
+  min-width: 0;
+}
+.swp-l2 > .h0-swmore:hover {
+  background: var(--w1);
+  color: var(--text);
+}
+.swp-l2 > .h0-swmore .t {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--w2);
+  flex: none;
+}
+.swp-l2 > .h0-swmore b {
+  display: block;
+  font-size: 13.5px;
+  line-height: 17px;
+}
+.swp-l2 > .h0-swmore small {
+  display: block;
+  font-size: 11.5px;
+  line-height: 15px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 150px;
 }
 .swp-l .t img {
   border-radius: 4px;
   object-fit: contain;
+}
+/* SoftwarePicker: software this server can't run, and Snapshots on a stock egg, read as unavailable */
+.swp-l button[aria-disabled='true'],
+.swp-r .tl button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }

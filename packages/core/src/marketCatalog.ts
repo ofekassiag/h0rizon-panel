@@ -21,8 +21,11 @@ export interface Category {
 }
 
 /** A search hit with the v0.6 additions (all optional so v0.5 results still type-check). */
+/** Where a listing comes from: an extension provider, or SpigotMC read in the browser (spiget.ts). */
+export type SourceId = ProviderId | 'spigot';
+
 export interface Listing extends Hit {
-  provider?: ProviderId;
+  provider?: SourceId;
   category?: CategoryId;
   follows?: number | null;
   date_modified?: string | null;
@@ -30,6 +33,8 @@ export interface Listing extends Hit {
   server_side?: string | null;
   gallery_thumb?: string | null;
   license?: string | null;
+  /** SpigotMC only: hosted elsewhere or paid, so the panel can't download it (the item page links out) */
+  external?: boolean;
 }
 
 export interface GalleryImage {

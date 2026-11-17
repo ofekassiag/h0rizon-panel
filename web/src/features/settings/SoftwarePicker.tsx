@@ -304,18 +304,18 @@ export function SoftwarePicker({
                   </span>
                 </button>
               ))}
-              {extra.length && !more ? (
-                <button type="button" className="h0-swmore" onClick={() => setMore(true)}>
-                  <span className="t">
-                    <Icon name="plus" size={14} />
-                  </span>
-                  <span>
-                    <b>More software</b>
-                    <small>{extra.map((x) => x.name).join(', ')}</small>
-                  </span>
-                </button>
-              ) : null}
             </div>
+            {extra.length && !more ? (
+              <button type="button" className="h0-swmore" onClick={() => setMore(true)}>
+                <span className="t">
+                  <Icon name="plus" size={14} />
+                </span>
+                <span>
+                  <b>More software</b>
+                  <small>{extra.map((x) => x.name).join(', ')}</small>
+                </span>
+              </button>
+            ) : null}
           </div>
           <div className="swp-r">
             <div className="hd2">
