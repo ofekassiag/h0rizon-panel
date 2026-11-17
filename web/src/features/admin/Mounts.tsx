@@ -3,8 +3,8 @@
 // GET/POST /api/admin/mounts, PATCH/DELETE /api/admin/mounts/{mount}]. Which nodes and eggs use a mount is set in
 // the classic admin. Databases: database hosts with their on/off switches [GET /api/admin/database-hosts, PATCH
 // /api/admin/database-hosts/{database_host}]; the list carries each host's `credentials`, which are never rendered
-// (PITFALLS). Adding a host (password typed once) and Test / Delete are in DbHostCreate.tsx; editing a host's credentials
-// stays in the classic admin.
+// (PITFALLS). Adding and editing a host (password typed once; saved connection details are never loaded) and
+// Test / Delete are in DbHostCreate.tsx.
 import { api, unwrap } from '@h0/core/api/client';
 import { canAdmin } from '@h0/core/permissions';
 import {
@@ -24,7 +24,6 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import { AllowDialog } from './AllowList';
 import { all } from './api';
 import { NewDbHostDialog, testDbHost } from './DbHostCreate';
@@ -328,6 +327,7 @@ export function DatabaseHosts() {
   const ro = !canAdmin('database-hosts.update');
   const [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<DbHost | null>(null);
   const [del, setDel] = useState<DbHost | null>(null);
   const remove = async () => {
     if (!del) return;
@@ -381,10 +381,6 @@ export function DatabaseHosts() {
           </h2>
           <p>Database servers that server owners can create MySQL or Postgres databases on.</p>
         </div>
-        <a className="pbtn ol" href={`${CLASSIC}/admin/database-hosts`}>
-          <Icon name="out" size={14} />
-          Edit in classic admin
-        </a>
         {canAdmin('database-hosts.create') ? (
           <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
             Add database host
@@ -475,6 +471,7 @@ export function DatabaseHosts() {
                 <Menu
                   trigger={<IconButton icon="dots" label={`Actions for ${h.name}`} />}
                   items={[
+                    ...(ro ? [] : [{ label: 'Edit…', icon: 'edit' as const, onSelect: () => setEditing(h) }]),
                     {
                       label: 'Test connection',
                       icon: 'refresh',
@@ -503,6 +500,7 @@ export function DatabaseHosts() {
         )}
       </div>
       <NewDbHostDialog open={adding} onOpenChange={setAdding} />
+      <NewDbHostDialog open={!!editing} host={editing} onOpenChange={(o) => !o && setEditing(null)} />
       <ConfirmDialog
         open={!!del}
         onOpenChange={(o) => !o && setDel(null)}

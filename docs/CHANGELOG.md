@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Admin: edit a database host** (row menu › Edit…): name and public address; connection details are replaced only
+  when "Replace connection details" is on (the saved ones are never loaded), then tested. Test covers the PATCH body.
+  Not deployed yet.
 - **Node private network**: the node Settings tab has a Private network card (connected / disconnected / not
   supported, certificate fingerprint, host and UDP port): join the network, change the address, or leave it. Test
   covers joining; visual check `adminnodesettings` axe clean. Not deployed yet.

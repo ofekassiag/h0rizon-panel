@@ -247,8 +247,8 @@ Places where the app intentionally differs from a preview because the preview ha
   description and backup target are set later in the classic admin. Connect Wings follows D6; the enrollment command
   wraps rather than scrolling sideways (common sense: the whole command is readable and copyable).
 - Mounts and Databases (T1 per D-031, no DS screen of their own): Mounts edits in a Dialog, and "Nodes and eggs…" picks
-  where it may be used. Databases adds hosts (password typed once, never shown), tests and deletes them; changing a
-  host's credentials later stays in the classic admin. On phones the path and switch columns hide, as on
+  where it may be used. Databases adds and edits hosts (password typed once, saved details never loaded), tests and
+  deletes them. On phones the path and switch columns hide, as on
   every T1 list. The dialog's switch rows use `.frow` with a narrow control column so labels don't wrap per word.
 - Devices and Egg repositories (T1 per D-031, no DS screen of their own): Devices mirrors Mounts. Egg repositories
   adds public or private repositories (credentials typed once, never shown) and installs eggs in bulk; editing an

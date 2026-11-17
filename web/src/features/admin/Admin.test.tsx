@@ -1879,4 +1879,26 @@ describe('Admin area', { timeout: 20_000 }, () => {
       T,
     );
   });
+  it('edits a database host without loading or resending its credentials', async () => {
+    const { dbHostPatch } = await import('./DbHostCreate');
+    const h = { uuid: 'd1', name: 'db', type: 'mysql', public_host: null, public_port: null };
+    const d = {
+      name: 'db-main',
+      type: 'mysql' as const,
+      host: '',
+      port: '3306',
+      username: '',
+      password: '',
+      public_host: 'db.example.com',
+      public_port: '',
+    };
+    expect(dbHostPatch(d, h, false)).toEqual({ name: 'db-main', public_host: 'db.example.com' });
+    expect(dbHostPatch({ ...d, host: 'h', username: 'u', password: 'p' }, h, true).credentials).toEqual({
+      type: 'details',
+      host: 'h',
+      port: 3306,
+      username: 'u',
+      password: 'p',
+    });
+  });
 });
