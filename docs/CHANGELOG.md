@@ -4,7 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
-- **Files fix and MCJars software** (owner feedback, not deployed yet):
+- **Deployed** release 20261117-182258 (commits 78fe961, f28d9f0): the round below. Checks: 263 core + 6 + 150 web
+  unit tests, lint, 242 visual checks axe clean (MCJars and Spiget answered by fixtures). Smoke test: /, /market,
+  /market/spigot/…, /servers/…/files, /manage and old.ofekassiag.com return 200; the CSP carries mcjars.app and
+  api.spiget.org. Signed-in pages were not clicked through live.
+- **Files fix and MCJars software** (owner feedback):
   - **Files** said "Couldn’t open this folder · per_page: greater than 100" and Advanced showed nothing: Calagopus
     caps a listing page at 100. Every folder listing now pages 100 at a time (Files, Overview counts, Content's
     disabled plugins, Worlds reset).
