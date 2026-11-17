@@ -30,10 +30,10 @@ import {
   toast,
 } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { toGroups, usePermissionCatalog } from '@/api/permissions';
 import { useAccount } from '@/api/queries';
-import { classicAdminServerUrl } from '@/app/handoff';
 import { readText, writeText } from '@/features/server/queries';
 import { Row, Section, Unit, usePending, useRefreshServer } from './kit';
 import { fail } from './sectionsResources';
@@ -583,15 +583,10 @@ export function Danger({ s, multi }: { s: ApiServer; multi: boolean }) {
         }
       >
         {admin ? (
-          <a
-            className="pbtn ol"
-            href={`${classicAdminServerUrl(s.uuid)}/transfer`}
-            target="_blank"
-            rel="noreferrer"
-          >
+          <Link className="pbtn ol" to="/manage/servers/$id" params={{ id: s.uuid }}>
             <Icon name="arrr" size={14} />
             Move…
-          </a>
+          </Link>
         ) : (
           <Button variant="outline" icon="arrr" disabled>
             Move…
@@ -607,10 +602,10 @@ export function Danger({ s, multi }: { s: ApiServer; multi: boolean }) {
         }
       >
         {admin ? (
-          <a className="pbtn ol dng" href={classicAdminServerUrl(s.uuid)} target="_blank" rel="noreferrer">
+          <Link className="pbtn ol dng" to="/manage/servers/$id" params={{ id: s.uuid }}>
             <Icon name="trash" size={14} />
             Delete…
-          </a>
+          </Link>
         ) : (
           <Button variant="danger-outline" icon="trash" disabled>
             Delete…

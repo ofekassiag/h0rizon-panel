@@ -4,6 +4,21 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Admin parity with the classic admin** (commits 30a83b8 … this one; not deployed until the release line above
+  says so). Settings: every Calagopus setting, including Branding, Updates (release tokens write-only) and Email
+  templates (edit, preview, reset). Backup targets: new, edit, test, duplicate, delete and a target page. Sign-in
+  providers: new (with discovery), settings, role mappings, linked people, duplicate, delete. Nests and eggs: new,
+  edit, delete, duplicate, move, export, update from link or repository, bulk actions, YAML and link import, every
+  egg setting, variable order and duplicate. Duplicate on mounts, devices, locations, nodes, egg configurations and
+  announcements; announcement audience, translations and dismissible until. Nodes: Backups, Logs and Databases tabs,
+  tunnel metrics and key rotation, bandwidth, what is given to servers, Wings settings for several nodes, address
+  check while pairing, bulk allocation edit. Servers: clear state, cancel transfer, failed-backup actions, transfer
+  archive / compression / parallel streams, Import shown disabled (Calagopus has no import route; nor does the
+  classic admin). Users: external id in search, sign-in links tab, delete (typed confirm). Egg repositories: edit
+  (sign-in sent only when replaced). Egg configurations: combined rules, port deployment and page order as checked
+  JSON. Search opens egg pages; File › New server, Home and the rail open the create stepper; the owner's Move and
+  Delete open the server's admin page. Remaining classic-only: extension add/rebuild/restart (rule 2) and the
+  items in docs/CLASSIC_PARITY.md. Tests: 245 core + 6 + 143 web, typecheck and lint clean.
 - **Deployed** release 20261117-075527: the node Configuration tab (Wings' config.yml, new node token shown once)
   and the server Preset tab. The config editor and its YAML parser (js-yaml 4.3.2, patched) load only when the tab
   opens, keeping the entry script at 127 KB gzip. Checks: 383 unit tests, lint, 218 visual checks axe clean. Smoke

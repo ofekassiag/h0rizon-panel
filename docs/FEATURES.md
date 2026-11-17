@@ -128,13 +128,14 @@ The full target list, mapped to the design system, is the parity inventory in
   Recent admin activity, Setup checklist (SMTP, captcha, a backup configuration per node, the H0rizon egg, the
   extension) and Updates (panel and Wings, Recheck). Alerts page; Activity (shared activity table). Servers (T1):
   search, Status / Node / Egg filter chips, table with state first, owner, node, egg, address, memory meter, tags,
-  row menu (Open, Open in panel, power, Suspend, Transfer in classic, Delete with typed confirm), pager and the
+  row menu (Open, Open in panel, power, Suspend, Transfer, Delete with typed confirm), pager and the
   bulk bar (start, restart, stop, suspend, delete). A server (T2): header with power and Open in panel, live strip,
   Overview (usage chart, owner / node / egg cards, danger zone, facts), Build & limits (save bar), Startup. Users (T1)
   and a user (T2: verify email, send password reset, turn off two-step, suspend; owned servers; activity).
-  Settings (T3, `/manage/settings/$section`): General, Accounts & sign-up (with per-account caps), Passkeys, Servers
-  (what owners may do, caps, file manager limits), Email (SMTP with Send test), Captcha (Turnstile), Activity &
-  privacy, Rate limits (tries per window, each sent whole), Player history; `.frow` rows, a save bar that counts changed fields, and PUT
+  Settings (T3, `/manage/settings/$section`): General, Branding, Accounts & sign-up (with per-account caps), Passkeys,
+  Servers (what owners may do, caps, file manager limits), Email (SMTP with Send test), Email templates (edit, preview
+  with sample values, reset to default), Captcha (Turnstile), Activity & privacy, Rate limits (tries per window, each
+  sent whole), Storage, Updates, Player history; `.frow` rows, a save bar that counts changed fields, and PUT
   `/api/admin/settings` with only the changed fields [Verified: openapi 1.2.9, every field optional]. Secrets (SMTP
   password, captcha secret key) are write-only: "Set" / "Not set", Replace in a masked dialog, Remove; the stored
   value is sent back unchanged otherwise and never rendered. Read-only without `settings.update`.
@@ -144,13 +145,15 @@ The full target list, mapped to the design system, is the parity inventory in
   its page; the same alerts as Overview › Needs attention).
   Extensions (`/manage/extensions`, read-only): each extension's status (on, off, off after restart, failed with
   the reason), version and the panel version it was built for; add/rebuild/restart stay in the classic admin (they
-  restart the panel). The sidebar header shows the H0rizon extension's version.
-  Backups (`/manage/backups`, read-only): backup targets with storage kind, last 30 days (successful of all, a dot
-  for failures), data stored, paused; storage credentials are never shown. Adding and editing stay in the classic
-  admin.
-  Nests & eggs (`/manage/eggs`, read-only): eggs grouped by nest with author, images and servers using them, search;
-  an egg page with startup commands, images, facts, Variables (default, rules, what owners may do; secrets masked)
-  and the Servers using it. Import and editing stay in the classic admin (linked).
+  restart the panel, CLAUDE.md rule 2). The sidebar header shows the H0rizon extension's version.
+  Backups (`/manage/backups`): backup targets with storage kind, last 30 days (successful of all, a dot for
+  failures), data stored, paused; New target, Edit (disk, S3, restic and the rest; secrets write-only), Duplicate,
+  Delete, and a target page (`/manage/backups/<id>`). Storage credentials are never shown.
+  Nests & eggs (`/manage/eggs`): eggs grouped by nest with author, images and servers using them, search; New nest,
+  New egg, Import, nest menu (edit, delete), row checkboxes with a bulk bar (export, move, delete); an egg page with
+  startup commands, images, facts, Variables (default, rules, what owners may do; reorder, duplicate; secrets
+  masked), Settings (including done patterns, features, deny list, config-file parsers) and the Servers using it;
+  egg menu: export, duplicate, move, update from its link or repository, delete.
   Marketplace curation (sidebar Marketplace › Featured, Flags, Sources): Featured (projects per home section and
   category, reorder, remove, add), Flags (malicious / vulnerable / deprecated per project or version, with a note),
   Sources (Modrinth and Hangar on; the CurseForge key write-only: Set / Replace / Remove). Extension
@@ -161,13 +164,13 @@ The full target list, mapped to the design system, is the parity inventory in
   `/api/admin/h0rizon/{selfserve,quotas,player-history}` [Verified: extension src/routes/admin.rs].
   Announcements (`/manage/announcements`, Settings › Announcements): list (showing / scheduled / off, kind, who sees
   it, window) and the editor (kind, title, Markdown text, show it, from/until in local time, dismissible) under a live
-  preview that is the exact Alert people see; Publish or save only changed fields; delete. Targeting and translations
-  are kept and edited in the classic admin. `/api/admin/announcements*` [Verified: openapi 1.2.9].
+  preview that is the exact Alert people see; Publish or save only changed fields; Who sees it (locations, nodes,
+  backup targets, eggs), translations, dismissible until; Duplicate; delete. `/api/admin/announcements*` [Verified: openapi 1.2.9].
   Mounts (`/manage/mounts`): list with New / Edit dialog (name, description, node folder → path in the server, read
-  only, owners can add it; absolute paths only) and Delete. Node and egg assignment stays in the classic admin.
+  only, owners can add it; absolute paths only), Duplicate, Delete, and Nodes and eggs… for where it may be used.
   `GET/POST /api/admin/mounts`, `PATCH/DELETE /api/admin/mounts/{mount}` [Verified: openapi 1.2.9].
   Databases (`/manage/databases`): database hosts (kind, public address) with switches for taking new databases and
-  maintenance (one field per PATCH); `credentials` is never rendered. Adding a host stays in the classic admin.
+  maintenance (one field per PATCH); `credentials` is never rendered.
   `GET /api/admin/database-hosts`, `PATCH /api/admin/database-hosts/{database_host}` [Verified: openapi 1.2.9].
   Add database host / Test / Delete: `POST /api/admin/database-hosts` (credentials `{type: 'details', host, port,
   username, password}`), `POST …/{database_host}/test`, `DELETE …/{database_host}` {force: false} [Verified: openapi
@@ -175,11 +178,11 @@ The full target list, mapped to the design system, is the parity inventory in
   Nodes and eggs… (Mounts, Devices): `GET /api/admin/{mounts|devices}/{id}/nodes` and `/nest-eggs`; changes via
   `POST/DELETE /api/admin/nodes/{node}/{kind}` and `/api/admin/nests/{nest}/eggs/{egg}/{kind}` [Verified: openapi 1.2.9].
   Devices (`/manage/devices`): list with New / Edit dialog (device on the node → in the server, read / write / make
-  device files, owners can add it) and Delete; node, egg and server assignment stays in the classic admin.
+  device files, owners can add it), Duplicate, Delete, and Nodes and eggs… for where it may be used.
   `GET/POST /api/admin/devices`, `PATCH/DELETE /api/admin/devices/{device}` [Verified: openapi 1.2.9; `^[rwm]+$`
   from shared/src/models/device.rs].
   Egg repositories (`/manage/egg-repositories`): list (address without credentials, egg count, last synced,
-  Auto-sync switch), Sync now, Delete, New repository (public, username and token, or SSH key: EggRepositoryCredentials),
+  Auto-sync switch), Sync now, Edit (sign-in sent only when replaced), Delete, New repository (public, username and token, or SSH key: EggRepositoryCredentials),
   Eggs and install (`GET …/{egg_repository}/eggs`, `POST …/eggs/install {egg_uuids, nest_uuid}`). `GET/POST /api/admin/egg-repositories`, `GET …/counts`, `PATCH/DELETE …/{egg_repository}`,
   `POST …/{egg_repository}/sync` [Verified: openapi 1.2.9].
   Server page Preset tab: the extension's `GET /api/client/servers/{server}/h0rizon/market/presets/applied?target`
@@ -195,12 +198,12 @@ The full target list, mapped to the design system, is the parity inventory in
   …/allocations/{allocation}`, `GET /api/admin/nodes/{node}/allocations/available`, `GET …/servers/{server}/databases`
   (password never rendered), `GET …/servers/{server}/backups` [Verified: openapi 1.2.9].
   Server transfers (Servers): one `POST /api/admin/nodes/{source}/servers/transfer` per source node (servers by uuid,
-  target, allocation_mode preserve_ports or random_all, backups, the stock defaults tar_zstd / good_speed / 0
-  channels), progress from `GET /api/admin/nodes/{node}/transfers` and the server's `is_transferring` and node
+  target, allocation_mode preserve_ports or random_all, backups, archive format, compression level and parallel
+  streams, preselected to the stock tar_zstd / good_speed / 0), progress from `GET /api/admin/nodes/{node}/transfers` and the server's `is_transferring` and node
   [Verified: openapi 1.2.9; stock ServersTransferModal.tsx].
   Egg Settings and variables: `PATCH /api/admin/nests/{nest}/eggs/{egg}` (changed fields only), `POST …/variables`,
   `PATCH/DELETE …/variables/{variable}` [Verified: openapi 1.2.9].
-  Import egg (Nests & eggs): JSON egg file or pasted JSON, posted as parsed (`POST /api/admin/nests/{nest}/eggs/import`);
+  Import egg (Nests & eggs): JSON or YAML egg file, pasted text, or links (`POST …/eggs/import/url`); posted as parsed (`POST /api/admin/nests/{nest}/eggs/import`);
   a duplicate name updates that egg instead (`POST …/eggs/{egg}/update/import`) [Verified: openapi 1.2.9; backend
   nests/_nest_/eggs/import/mod.rs refuses duplicate names].
   Create user (Users): Dialog posting `POST /api/admin/users` {username, email, role_uuid, admin, password |
@@ -224,23 +227,24 @@ The full target list, mapped to the design system, is the parity inventory in
   `storage_driver`.
   Egg configurations (`/manage/egg-configurations`): ordered list with "Applies to" and "Changes" in words, New /
   Edit dialog and Delete (`GET/POST /api/admin/egg-configurations`, `PATCH/DELETE …/{egg_configuration}` [Verified:
-  openapi 1.2.9]); combined matchers, port deployment and page order are kept and edited in the classic admin.
+  openapi 1.2.9]); combined and/or/not rules, port deployment and page order edited as checked JSON; Duplicate.
   Assets (`/manage/assets`): the panel's public files by folder, with Upload (several at once, into the open folder),
   Copy link, Open and Delete; shows the first 100 per folder. `GET /api/admin/assets`, `PUT /api/admin/assets`
   (multipart), `POST /api/admin/assets/delete` [Verified: openapi 1.2.9, backend routes/api/admin/assets].
   Sign-in providers (`/manage/sign-in-providers`): each OAuth provider with switches for on and shown on the sign-in
-  page (one field per PATCH); the client secret is never rendered. Adding, discovery, mappings and credentials stay
-  in the classic admin.
+  page (one field per PATCH); the client secret is never rendered. New provider, and a provider page
+  (`/manage/sign-in-providers/<id>`) with its settings (secret write-only), role mappings and the people linked.
   Roles (`/manage/roles`): list (people, admin and server permission counts, two-step required), New role and
   Duplicate, and a role page (name, description, require two-step, the PermissionMatrix for admin permissions and for
   server permissions, save bar, delete with typed confirm). `/api/admin/roles*` [Verified: openapi 1.2.9].
   Locations (`/manage/locations`): list with nodes, servers and backup target per location; New / Edit in a dialog
   (name, description, backup target); Delete only when no node uses it. `/api/admin/locations*` [Verified].
   Nodes (T1/T2, `/manage/nodes`): list with state (online, maintenance, unreachable), location, address, servers, CPU
-  and memory/disk meters, search, row menu (Open, Maintenance with confirm / End maintenance, classic admin); a node
-  with live strip, Overview (its servers with state, facts: location, address, SFTP, new servers, backups, limits,
-  machine and Wings version) and Allocations (all/free, add ports and ranges, remove free ones). Add node and the
-  node's configuration, token and tunnel stay in the classic admin.
+  and memory/disk meters, search, row menu (Open, Maintenance with confirm / End maintenance, Duplicate, classic
+  admin), Wings settings… for several nodes at once; a node with live strip, Overview (its servers with state,
+  bandwidth, what is given to servers, facts), Allocations (all/free, add ports and ranges, edit IP/alias in bulk,
+  remove free ones), Backups, Databases, Logs, Settings (with the private network and its metrics) and
+  Configuration (config.yml, new token).
   Bulk actions on the server list run in the progress tray (one row per server with its result; minimise, close when
   done). A server's Owner card has Change owner (user picker; `PATCH owner_uuid`).
   Create server (AdminCreateServer, D2; Servers › Create server): Start from (eggs, the H0rizon multi-instance egg
@@ -256,8 +260,8 @@ The full target list, mapped to the design system, is the parity inventory in
   Reports: resolve with a note, optionally hiding a reported review. Extension routes `A/queue`,
   `A/presets/{id}/{approve|reject|remove}`, `A/reports/{id}/resolve`, `A/reviews/{id}/hide`,
   `A/publishers/{uuid}/{action}` [Verified: extension src/routes/presets.rs, community.rs].
-  Everything else in the sidebar ( databases, mounts, devices, nests and eggs, backups, roles,
-  sign-in providers, other settings, extensions, assets) opens the classic admin, marked with the out icon.
+  Every admin page is in the new app; the sidebar's "Classic admin" link and a few "Open in classic admin" menu
+  items remain as an escape hatch (CLAUDE.md rule 8).
 - **Activity (M5, 2026-11-16)** (`web/src/features/activity/`): one activity table (design system Table: search,
   Type facet, Person facet, Export CSV of the page, rows per page, first/previous/next/last) shared by the server
   page `/servers/:id/activity` (NavBar More › Activity; the Overview's Recent events and Files' Recent changes link
@@ -322,11 +326,11 @@ The full target list, mapped to the design system, is the parity inventory in
   Storage & trash: retention days and early-empty threshold (`settings/trash`, Use default), SFTP address. Users:
   subusers with their preset (Viewer, Moderator, Developer, Co-owner or Custom), invite by email with a preset,
   change access, remove; Custom opens the PermissionMatrix (filter, groups with select-all, Expand all; only what you have yourself can be granted). Danger zone: Reinstall (wipe optional,
-  never on multi-instance servers, rule 7), Move and Delete open the classic admin for admins. Export settings
+  never on multi-instance servers, rule 7), Move and Delete open the server's admin page for admins. Export settings
   downloads a JSON summary (no secret variables). Startup, Databases, Network and Users left the More menu.
 - **NavBar More** shows the page it holds when you are on it (`.more.cur`) and opens app pages without a reload.
-- **Hand-off** (2026-11-16): every server and account page is built. What still opens the classic panel: the
-  admin area (New server, Admin) and the "Open in classic panel" menu items.
+- **Hand-off** (2026-11-17): every server, account and admin page is built. What still opens the classic panel:
+  the "Open in classic panel" / "Classic admin" links and Extensions' add, rebuild and restart (rule 2).
 - Checks (2026-11-16): core 201, ds 6, web 37 tests (MSW-pinned API calls); `tools/visual/app.mjs` (sign-in, two-step, Home, palette,
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
