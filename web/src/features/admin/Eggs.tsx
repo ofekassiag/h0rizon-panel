@@ -5,12 +5,14 @@
 // /eggs/{egg}/variables, /eggs/{egg}/servers.
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminServer } from '@h0/core/api/types';
-import { EmptyState, Icon, Skeleton, TabPanel, Tabs } from '@h0/ds';
+import { canAdmin } from '@h0/core/permissions';
+import { Button, EmptyState, Icon, Skeleton, TabPanel, Tabs } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
 import { all, useAdminServers } from './api';
+import { ImportEggDialog } from './EggImport';
 
 interface Nest {
   uuid: string;
@@ -61,6 +63,7 @@ export function EggList() {
   const servers = useAdminServers().data;
   const nav = useNavigate();
   const [find, setFind] = useState('');
+  const [importing, setImporting] = useState(false);
   const used = (egg: Egg) => (servers ? servers.filter((s) => s.egg.uuid === egg.uuid).length : undefined);
   const f = find.trim().toLowerCase();
   const groups = (q.data ?? [])
@@ -86,8 +89,18 @@ export function EggList() {
         </div>
         <a className="pbtn ol" href={`${CLASSIC}/admin/nests`}>
           <Icon name="out" size={14} />
-          Import or edit in classic admin
+          Edit in classic admin
         </a>
+        {canAdmin('eggs.create') ? (
+          <Button
+            variant="primary"
+            icon="upload"
+            disabled={!q.data?.length}
+            onClick={() => setImporting(true)}
+          >
+            Import egg
+          </Button>
+        ) : null}
       </div>
       <div className="atool">
         <div className="spill" style={{ width: 240 }}>
@@ -166,6 +179,7 @@ export function EggList() {
           {f ? 'Try another name.' : 'Import eggs in the classic admin to let people create servers.'}
         </EmptyState>
       )}
+      <ImportEggDialog open={importing} onOpenChange={setImporting} nests={q.data ?? []} />
     </div>
   );
 }

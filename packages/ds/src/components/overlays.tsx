@@ -362,6 +362,7 @@ export function Select({
   disabled,
   invalid,
   width,
+  inline,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -373,6 +374,8 @@ export function Select({
   disabled?: boolean;
   invalid?: boolean;
   width?: number | string;
+  /** The compact trigger inside a `.sum` summary row (`.strig.inl`, AdminDialogs "Into nest"). */
+  inline?: boolean;
 }) {
   const map = (v: string) => (v === '' ? EMPTY : v);
   return (
@@ -382,7 +385,7 @@ export function Select({
       disabled={disabled}
     >
       <S.Trigger
-        className={cn('strig', invalid && 'err')}
+        className={cn('strig', inline && 'inl', invalid && 'err')}
         id={id}
         aria-label={label}
         aria-invalid={invalid || undefined}

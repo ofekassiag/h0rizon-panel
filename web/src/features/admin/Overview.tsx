@@ -490,7 +490,7 @@ function Checklist() {
       done: !!eggs?.eggs.some((e) => /h0rizon/i.test(e.name)),
       title: 'H0rizon egg imported',
       sub: 'Instances only work on servers using it.',
-      fix: `${CLASSIC}/admin/nests`,
+      fix: '/manage/eggs',
     },
     {
       done: queue.data !== null,

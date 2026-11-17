@@ -234,6 +234,9 @@ Places where the app intentionally differs from a preview because the preview ha
   Calagopus has no digest setting and we add no backend for it yet. "Everything else" opens the classic admin settings. Captcha
   offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
   in the preview, split into Calagopus' `from_name` and `from_address`.
+- Import egg (D7): JSON only (YAML eggs need the classic admin; we add no YAML parser). The preview's "Importing
+  makes Paper (2)" isn't how Calagopus behaves (it refuses duplicate names), so the conflict offers updating the
+  existing egg instead; one egg per import.
 - Node Settings tab: AdminServerDetail's preview has no node settings; it uses the AdminSettings `.frow` cards and
   save bar inside the T2 page. Wings config.yml (it holds the node token) and tunnels are not built.
 - Node onboarding: Add node is a Dialog (no DS screen; D-031) with the essentials only: the public URL, SFTP host,
@@ -250,7 +253,7 @@ Places where the app intentionally differs from a preview because the preview ha
   classic admin; the order number sits in the row's leading tile.
 - Assets (T1 per D-031, no DS screen of its own; FileManager is for server files): one page of 100 per folder, no
   search, no multi-select, no new-folder (Calagopus has no endpoint for an empty folder; uploading creates them).
-- Nests & eggs (T1/T2 per D-031) is read-only: importing, editing variables, the install script and config files,
+- Nests & eggs (T1/T2 per D-031) is read-only apart from Import egg: editing variables, the install script and config files,
   egg repositories and egg configurations stay in the classic admin.
 - Announcements (AdminSettings editor + preview, per REBUILD_PLAN §2.4): the preview card sits above the form (one
   column) instead of beside it. Targeting by location, node, backup target or egg and the title/text translations

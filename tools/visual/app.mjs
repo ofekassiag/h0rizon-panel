@@ -754,6 +754,8 @@ const eggRoutes = [
 ];
 for (const size of SIZES)
   await check('admineggs', eggRoutes, '/manage/eggs', 'dark', size, (p) => p.getByText('Fabric').first().waitFor());
+const eggFile = { name: 'egg-paper.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ name: 'Paper', author: 'parker@pterodactyl.io', docker_images: { a: 1, b: 2, c: 3, d: 4 }, variables: [1, 2, 3, 4, 5, 6] }) + ' '.repeat(12000)) };
+await check('admineggimport', eggRoutes, '/manage/eggs', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'Import egg' }).click(); await p.getByRole('dialog').waitFor(); await p.getByLabel('Egg file').setInputFiles(eggFile); await p.getByText('1 conflict').waitFor(); await p.waitForTimeout(300); });
 await check('adminegg', eggRoutes, '/manage/eggs/ns/e2', 'dark', SIZES[0], (p) => p.getByText('Startup commands').waitFor());
 const bkStats = (t, s, f, b) => ({ all_time: { total: t * 6, successful: s * 6, successful_bytes: b, failed: f, deleted: 0, deleted_bytes: 0 }, today: {}, week: {}, month: { total: t, successful: s, successful_bytes: b / 6, failed: f, deleted: 0, deleted_bytes: 0 } });
 const bkRoutes = [

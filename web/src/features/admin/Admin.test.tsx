@@ -8,6 +8,7 @@ import { renderApp } from '@/test/render';
 import { crumbs } from './Assets';
 import { permWords } from './Devices';
 import { describeMatcher } from './EggConfigs';
+import { readEgg } from './EggImport';
 import { safeRepo } from './EggRepos';
 import { badPath } from './Mounts';
 import { badNodeUrl, enrollCommand } from './NodeConnect';
@@ -1311,5 +1312,41 @@ describe('Admin area', { timeout: 20_000 }, () => {
       send_email: true,
       language: 'en',
     });
+  });
+  it('imports an egg, and updates the existing one on a name clash', async () => {
+    expect(() => readEgg('nope')).toThrow(/valid JSON/);
+    expect(() => readEgg('{"author":"x"}')).toThrow(/no name/);
+    expect(
+      readEgg(
+        JSON.stringify({ name: 'Paper', author: 'a@b', docker_images: { a: 'x', b: 'y' }, variables: [{}] }),
+      ).sum,
+    ).toEqual({ name: 'Paper', author: 'a@b', images: 2, variables: 1 });
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/nests', () =>
+        HttpResponse.json(page('nests', [{ uuid: 'ns', name: 'Minecraft' }])),
+      ),
+      http.get('*/api/admin/nests/ns/eggs', () =>
+        HttpResponse.json(page('eggs', [{ uuid: 'e1', name: 'Paper', author: 'x' }])),
+      ),
+      http.post('*/api/admin/nests/:nest/eggs/:egg/update/import', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/manage/eggs');
+    await userEvent.click(await screen.findByRole('button', { name: 'Import egg' }, T));
+    const dlg = await screen.findByRole('dialog', {}, T);
+    await userEvent.click(within(dlg).getByRole('radio', { name: 'Paste JSON' }));
+    const egg = { name: 'Paper', author: 'parker', docker_images: { j: 'java' }, variables: [] };
+    // userEvent.type treats { and [ as key syntax; paste the JSON instead
+    within(dlg).getByLabelText('Egg JSON').focus();
+    await userEvent.paste(JSON.stringify(egg));
+    expect(await within(dlg).findByText(/An egg named Paper already exists/, {}, T)).toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Update Paper' }));
+    await waitFor(
+      () => expect(calls.find((c) => c.path.endsWith('/eggs/e1/update/import'))?.body).toEqual(egg),
+      T,
+    );
   });
 });

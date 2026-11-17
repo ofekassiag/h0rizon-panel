@@ -4,6 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Admin Import egg** (Nests & eggs › Import egg): AdminDialogs D7, Upload (or drop) / Paste JSON, summary (egg and
+  author, into nest, images and variables), and on a name already in the nest a warning that offers "Update
+  <egg>" from the file instead (Calagopus refuses duplicate names). Lands on the egg. `Select inline` (`.strig.inl`)
+  added to `@h0/ds`. The Overview "H0rizon egg imported" fix now opens Nests & eggs. Test covers parsing and the
+  clash path; visual check `admineggimport` axe clean. Not deployed yet.
 - **Admin Create user** dialog (Users › Create user): username (Calagopus' 3–15 letters, digits, underscores),
   email, role, admin, and either a setup email (the account-created email; offered when Email is on) or a password
   (8+ characters, the rule Calagopus uses for password changes). Lands on the new user. Overview's setup checklist
