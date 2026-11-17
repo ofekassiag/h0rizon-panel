@@ -4,6 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Deployed** release 20261117-061330: everything below back to release 20261117-000006 (Settings › Storage, node
+  onboarding and the node Settings tab, Create user, Import egg, server transfers and the new bulk bar, the server
+  page's Network, Databases, Backups, Mounts & devices and Install log tabs; entries say "Not deployed yet" as
+  written). Tests core 245, ds 6, web 118; full visual suite 205 checks axe clean; entry script 146 KB gzip (budget
+  150). Smoke test: `/manage` pages 200; old.ofekassiag.com 200; `live.mjs` axe clean.
 - **Admin server page: Mounts & devices and Install log tabs.** Attach a mount or device the server's node and egg
   allow, or detach one; the install log shows the script's last 300 lines. Test covers attach and the log; visual check
   `adminsrv-mounts-devices` axe clean. Not deployed yet.
