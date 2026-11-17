@@ -31,9 +31,11 @@ import { CLASSIC } from '@/app/handoff';
 import { adminKey, all, type NodeLive, useNodesLive } from './api';
 import { DuplicateDialog, type DupTarget, dupSimple } from './Duplicate';
 import { ConnectWingsDialog, NewNodeDialog } from './NodeConnect';
+import { NodeBackups, NodeDatabases, NodeLogs, useBandwidth, useCapacities } from './NodeExtras';
 import { NodeSettings } from './NodeSettings';
 
 // the config editor brings a YAML parser; load it only when the tab opens
+const BulkConfigDialog = lazy(() => import('./NodeConfig').then((m) => ({ default: m.BulkConfigDialog })));
 const NodeConfiguration = lazy(() => import('./NodeConfig').then((m) => ({ default: m.NodeConfiguration })));
 
 const pct = (u: number, t: number) => (t ? Math.min(100, Math.round((u / t) * 100)) : 0);
@@ -72,6 +74,7 @@ function Meter({ used, total, label }: { used: number; total: number; label: str
 }
 
 export function NodeList() {
+  const [bulkCfg, setBulkCfg] = useState(false);
   const [dup, setDup] = useState<DupTarget | null>(null);
   const q = useNodesLive();
   const qc = useQueryClient();
@@ -119,12 +122,26 @@ export function NodeList() {
           </h2>
           <p>The machines servers run on, with their live load.</p>
         </div>
+        {canAdmin('nodes.update') && (q.data?.length ?? 0) > 1 ? (
+          <Button variant="outline" icon="gear" onClick={() => setBulkCfg(true)}>
+            Wings settings…
+          </Button>
+        ) : null}
         {canAdmin('nodes.create') ? (
           <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
             Add node
           </Button>
         ) : null}
       </div>
+      {bulkCfg ? (
+        <Suspense fallback={null}>
+          <BulkConfigDialog
+            nodes={(q.data ?? []).map((x) => x.node)}
+            open={bulkCfg}
+            onOpenChange={setBulkCfg}
+          />
+        </Suspense>
+      ) : null}
       <div className="atool">
         <div className="spill" style={{ width: 240 }}>
           <Icon name="search" size={14} />
@@ -283,13 +300,17 @@ export function NodeDetail() {
   const { id } = useParams({ strict: false }) as { id: string };
   const live = useNodesLive();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<'overview' | 'allocations' | 'settings' | 'configuration'>('overview');
+  const [tab, setTab] = useState<
+    'overview' | 'allocations' | 'backups' | 'databases' | 'logs' | 'settings' | 'configuration'
+  >('overview');
   // a node just added opens on "Connect Wings" (NewNodeDialog navigates with ?connect=1)
   const search = useSearch({ strict: false }) as { connect?: unknown };
   const [connect, setConnect] = useState(!!search.connect);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const n = live.data?.find((x) => x.node.uuid === id);
+  const bw = useBandwidth(id, !!n?.stats);
+  const cap = useCapacities().data?.[id];
   const sys = useQuery({
     queryKey: ['admin', 'node', id, 'overview'],
     enabled: !!n?.stats,
@@ -443,6 +464,9 @@ export function NodeDetail() {
         items={[
           { value: 'overview', label: 'Overview' },
           { value: 'allocations', label: 'Allocations' },
+          { value: 'backups', label: 'Backups' },
+          { value: 'databases', label: 'Databases' },
+          { value: 'logs', label: 'Logs' },
           { value: 'settings', label: 'Settings' },
           { value: 'configuration', label: 'Configuration' },
         ]}
@@ -518,6 +542,26 @@ export function NodeDetail() {
                 </dd>
               </div>
               <div>
+                <dt>Given to servers</dt>
+                <dd className={cap ? undefined : 'mute'}>
+                  {cap
+                    ? `${bytes((cap.memory + cap.memory_overhead) * 1048576, 0)} of ${bytes(node.memory * 1048576, 0)} memory · ${bytes(cap.disk * 1048576, 0)} of ${bytes(node.disk * 1048576, 0)} disk`
+                    : '—'}
+                </dd>
+              </div>
+              <div>
+                <dt>Bandwidth use</dt>
+                <dd className={bw.data?.ready ? undefined : 'mute'}>
+                  {!bw.data
+                    ? '—'
+                    : !bw.data.enabled
+                      ? 'Not counted'
+                      : bw.data.ready
+                        ? 'Counted'
+                        : `Not ready${bw.data.reason ? `: ${bw.data.reason}` : ''}`}
+                </dd>
+              </div>
+              <div>
                 <dt>Limits</dt>
                 <dd>
                   {bytes(node.memory * 1048576, 0)} memory · {bytes(node.disk * 1048576, 0)} disk
@@ -536,6 +580,15 @@ export function NodeDetail() {
         </TabPanel>
         <TabPanel value="allocations">
           <Allocations node={node} write={write} />
+        </TabPanel>
+        <TabPanel value="backups">
+          <NodeBackups node={node} />
+        </TabPanel>
+        <TabPanel value="databases">
+          <NodeDatabases node={node} />
+        </TabPanel>
+        <TabPanel value="logs">
+          <NodeLogs node={node} online={!!n.stats} />
         </TabPanel>
         <TabPanel value="settings">
           <NodeSettings key={node.uuid} node={node} online={!!n.stats} />
@@ -581,6 +634,9 @@ function Allocations({ node, write }: { node: AdminNode; write: boolean }) {
   const key = ['admin', 'node', node.uuid, 'allocations'];
   const [show, setShow] = useState<'all' | 'free'>('all');
   const [sel, setSel] = useState<Set<string>>(new Set());
+  const [editing, setEditing] = useState(false);
+  const [editIp, setEditIp] = useState('');
+  const [editAlias, setEditAlias] = useState('');
   const [adding, setAdding] = useState(false);
   const [ip, setIp] = useState('');
   const [alias, setAlias] = useState('');
@@ -631,6 +687,29 @@ function Allocations({ node, write }: { node: AdminNode; write: boolean }) {
     }
   };
   const ips = [...new Set((q.data ?? []).map((a) => a.ip))];
+  const saveEdit = async () => {
+    setBusy(true);
+    try {
+      await unwrap(
+        api.PATCH('/api/admin/nodes/{node}/allocations', {
+          params: { path: { node: node.uuid } },
+          body: {
+            selector: { type: 'uuids', uuids: [...sel] },
+            ip: editIp.trim(),
+            ip_alias: editAlias.trim() || null,
+          } as never,
+        } as never),
+      );
+      toast({ title: `${sel.size} updated`, tone: 'ok' });
+      setEditing(false);
+      setSel(new Set());
+      await qc.invalidateQueries({ queryKey: key });
+    } catch (e) {
+      toast({ title: 'Couldn’t update them', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <>
       <div className="atool">
@@ -648,9 +727,34 @@ function Allocations({ node, write }: { node: AdminNode; write: boolean }) {
         </div>
         <span className="grow" style={{ flex: 1 }} />
         {write && sel.size ? (
-          <Button variant="danger-outline" icon="trash" busy={busy} onClick={() => void remove()}>
-            Remove {sel.size}
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              icon="edit"
+              onClick={() => {
+                const first = (q.data ?? []).find((a) => sel.has(a.uuid));
+                setEditIp(first?.ip ?? '');
+                setEditAlias(first?.ip_alias ?? '');
+                setEditing(true);
+              }}
+            >
+              Edit {sel.size}…
+            </Button>
+            <Button
+              variant="danger-outline"
+              icon="trash"
+              busy={busy}
+              disabled={(q.data ?? []).some((a) => sel.has(a.uuid) && a.server)}
+              title={
+                (q.data ?? []).some((a) => sel.has(a.uuid) && a.server)
+                  ? 'Some are used by a server'
+                  : undefined
+              }
+              onClick={() => void remove()}
+            >
+              Remove {sel.size}
+            </Button>
+          </>
         ) : null}
         {canAdmin('nodes.update') ? (
           <Button
@@ -677,7 +781,7 @@ function Allocations({ node, write }: { node: AdminNode; write: boolean }) {
         ) : rows.length ? (
           rows.map((a) => (
             <div className="r" key={a.uuid}>
-              {write && !a.server ? (
+              {write ? (
                 <Checkbox
                   label={`Select ${a.ip}:${a.port}`}
                   checked={sel.has(a.uuid)}
@@ -714,6 +818,40 @@ function Allocations({ node, write }: { node: AdminNode; write: boolean }) {
           </EmptyState>
         )}
       </div>
+      <RichDialog
+        open={editing}
+        onOpenChange={setEditing}
+        size="sm"
+        icon="globe"
+        iconTone="neutral"
+        title={`Edit ${sel.size} ${sel.size === 1 ? 'address' : 'addresses'}`}
+        description="The IP Wings binds them to, and the address people see instead."
+        footer={
+          <>
+            <Button variant="outline" size="lg" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="lg"
+              busy={busy}
+              disabled={!editIp.trim()}
+              onClick={() => void saveEdit()}
+            >
+              Save
+            </Button>
+          </>
+        }
+      >
+        <Field label="IP">
+          {({ id }) => <Input id={id} mono value={editIp} onChange={(e) => setEditIp(e.target.value)} />}
+        </Field>
+        <Field label="Shown as" hint="Optional, such as play.example.com. Empty shows the IP.">
+          {({ id }) => (
+            <Input id={id} mono value={editAlias} onChange={(e) => setEditAlias(e.target.value)} />
+          )}
+        </Field>
+      </RichDialog>
       <RichDialog
         open={adding}
         onOpenChange={setAdding}

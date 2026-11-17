@@ -10,6 +10,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { adminKey, all } from './api';
 import { badNodeUrl } from './NodeConnect';
+import { TunnelMetrics } from './NodeExtras';
 
 type N = AdminNode & {
   description?: string | null;
@@ -471,6 +472,7 @@ export function PrivateNetworkCard({
               </span>
             </Row>
           ) : null}
+          {t && online ? <TunnelMetrics node={node} /> : null}
           {ro ? null : (
             <div className="frow" style={{ justifyContent: 'end', display: 'flex', gap: 8 }}>
               {t ? (

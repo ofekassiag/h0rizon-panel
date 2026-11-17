@@ -9,6 +9,7 @@
 //    POST /api/admin/nodes/{node}/pair {pairing_code, remote}.
 // The node's own token (GET /token, POST /reset-token) is never fetched here.
 import { api, unwrap } from '@h0/core/api/client';
+import { bytes } from '@h0/core/format';
 import {
   Alert,
   Button,
@@ -195,7 +196,7 @@ export function ConnectWingsDialog({
   open,
   onOpenChange,
 }: {
-  node: { uuid: string; name: string };
+  node: { uuid: string; name: string; url?: string };
   open: boolean;
   onOpenChange: (o: boolean) => void;
 }) {
@@ -226,6 +227,32 @@ export function ConnectWingsDialog({
       toast({ title: 'Couldn’t make the command', description: (e as Error).message, tone: 'error' });
     } finally {
       setBusy(false);
+    }
+  };
+  const [probe, setProbe] = useState<{
+    version: string;
+    container: boolean;
+    architecture: string;
+    cpu_count: number;
+    memory_bytes: number;
+    disk_bytes: number;
+    api_port: number;
+    sftp_port: number;
+  } | null>(null);
+  const [probing, setProbing] = useState(false);
+  // [Verified: openapi 1.2.9] POST /api/admin/nodes/probe {url, pairing_code} → {probe: SetupProbe}: asks the waiting
+  // Wings what machine it is on before pairing
+  const check = async () => {
+    setProbing(true);
+    try {
+      const r = (await unwrap(
+        api.POST('/api/admin/nodes/probe', { body: { url: node.url, pairing_code: code.trim() } } as never),
+      )) as { probe: NonNullable<typeof probe> };
+      setProbe(r.probe);
+    } catch (e) {
+      toast({ title: 'Wings didn’t answer', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setProbing(false);
     }
   };
   const pair = async () => {
@@ -350,8 +377,52 @@ export function ConnectWingsDialog({
             <span className="mono">journalctl -u wings</span>).
           </p>
           <Field label="Pairing code">
-            {({ id }) => <Input id={id} mono value={code} onChange={(e) => setCode(e.target.value)} />}
+            {({ id }) => (
+              <div style={{ display: 'flex', gap: 8 }}>
+                <Input
+                  id={id}
+                  mono
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value);
+                    setProbe(null);
+                  }}
+                />
+                <Button
+                  variant="outline"
+                  busy={probing}
+                  disabled={!code.trim() || !node.url}
+                  onClick={() => void check()}
+                >
+                  Check
+                </Button>
+              </div>
+            )}
           </Field>
+          {probe ? (
+            <dl className="sum" style={{ margin: 0 }}>
+              <div>
+                <dt>Wings</dt>
+                <dd>
+                  {probe.version} · {probe.architecture}
+                  {probe.container ? ' · in a container' : ''}
+                </dd>
+              </div>
+              <div>
+                <dt>Machine</dt>
+                <dd>
+                  {probe.cpu_count} threads · {bytes(probe.memory_bytes, 0)} memory ·{' '}
+                  {bytes(probe.disk_bytes, 0)} disk
+                </dd>
+              </div>
+              <div>
+                <dt>Ports</dt>
+                <dd>
+                  API {probe.api_port} · SFTP {probe.sftp_port}
+                </dd>
+              </div>
+            </dl>
+          ) : null}
         </>
       )}
       <span className="hint" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

@@ -7,7 +7,17 @@
 // (GET /token) is never fetched.
 import { api, unwrap } from '@h0/core/api/client';
 import { canAdmin } from '@h0/core/permissions';
-import { Alert, Button, CheckField, ConfirmDialog, IconButton, RichDialog, Skeleton, toast } from '@h0/ds';
+import {
+  Alert,
+  Button,
+  Checkbox,
+  CheckField,
+  ConfirmDialog,
+  IconButton,
+  RichDialog,
+  Skeleton,
+  toast,
+} from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { dump, load } from 'js-yaml';
 import { useMemo, useState } from 'react';
@@ -271,5 +281,134 @@ function NodeTokenCard({ node }: { node: Node }) {
         />
       </RichDialog>
     </div>
+  );
+}
+
+/** Several nodes at once: a YAML snippet merged into each node's config.yml (PATCH /api/admin/nodes/config
+ *  {node_uuids, config} → {applied, ignored_paths}) [Verified: openapi 1.2.9]. Locked paths are ignored by the panel. */
+export function BulkConfigDialog({
+  nodes,
+  open,
+  onOpenChange,
+}: {
+  nodes: { uuid: string; name: string }[];
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+}) {
+  const qc = useQueryClient();
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ applied: number; ignored_paths: string[] } | null>(null);
+  let parsed: Record<string, Json> | null = null;
+  let err: string | null = null;
+  if (text.trim())
+    try {
+      parsed = asObj(load(text) as Json);
+      if (!parsed) err = 'It must be a map of settings, like api: { upload_limit: 250 }.';
+    } catch (e) {
+      err = (e as Error).message.split('\n')[0] ?? 'Not valid YAML';
+    }
+  const save = async () => {
+    if (!parsed) return;
+    setBusy(true);
+    try {
+      const r = (await unwrap(
+        api.PATCH('/api/admin/nodes/config', { body: { node_uuids: [...sel], config: parsed } } as never),
+      )) as { applied: number; ignored_paths: string[] };
+      setResult(r);
+      toast({
+        title: `Applied on ${r.applied} of ${sel.size}`,
+        tone: r.applied === sel.size ? 'ok' : 'info',
+      });
+      await qc.invalidateQueries({ queryKey: ['admin', 'node'] });
+    } catch (e) {
+      toast({ title: 'Couldn’t apply it', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <RichDialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o) {
+          setResult(null);
+          setText('');
+          setSel(new Set());
+        }
+        onOpenChange(o);
+      }}
+      size="md"
+      icon="gear"
+      iconTone="neutral"
+      title="Change Wings settings on several nodes"
+      description="The settings you write here are merged into each ticked node’s config.yml; everything else stays."
+      footerStart={err ? <span className="hint">{err}</span> : undefined}
+      footer={
+        <>
+          <Button variant="outline" size="lg" onClick={() => onOpenChange(false)}>
+            Close
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
+            busy={busy}
+            disabled={!sel.size || !parsed}
+            onClick={() => void save()}
+          >
+            Apply to {sel.size || ''} {sel.size === 1 ? 'node' : 'nodes'}
+          </Button>
+        </>
+      }
+    >
+      {result ? (
+        <Alert
+          tone={result.ignored_paths.length ? 'warn' : 'ok'}
+          icon="check"
+          title={`Applied on ${result.applied} ${result.applied === 1 ? 'node' : 'nodes'}`}
+        >
+          {result.ignored_paths.length
+            ? `Left out (only the machine can change them): ${result.ignored_paths.join(', ')}`
+            : 'Nodes that ignore panel updates are not counted.'}
+        </Alert>
+      ) : null}
+      <div className="lst" style={{ maxHeight: 200, overflow: 'auto' }}>
+        {nodes.map((n) => (
+          // biome-ignore lint/a11y/noLabelWithoutControl: the control is the role=checkbox button inside
+          <label className="pick-r" key={n.uuid}>
+            <Checkbox
+              label={`Apply on ${n.name}`}
+              checked={sel.has(n.uuid)}
+              onChange={(on) => {
+                const s = new Set(sel);
+                if (on) s.add(n.uuid);
+                else s.delete(n.uuid);
+                setSel(s);
+              }}
+            />
+            <div className="grow">
+              <b>{n.name}</b>
+            </div>
+          </label>
+        ))}
+      </div>
+      <div className="cbk">
+        <div className="cbk-h">
+          <span className="t">settings to merge (YAML)</span>
+        </div>
+        <textarea
+          className="h0-cfg"
+          aria-label="Settings to merge"
+          spellCheck={false}
+          wrap="off"
+          rows={8}
+          style={{ minHeight: 160 }}
+          placeholder={'api:\n  upload_limit: 250\nsystem:\n  crash_detection:\n    timeout: 90'}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+      </div>
+    </RichDialog>
   );
 }

@@ -10,7 +10,6 @@ CLAUDE.md rule 8); this list is about features, not links.
 
 | # | Area | What's missing | Routes [Verified: openapi 1.2.9] |
 |---|------|----------------|------|
-| 7 | Nodes | Wings logs; node backups (restore, export, reassign, detach/reattach, delete); bandwidth; private network metrics and certificate rotation; database hosts per node; probe a new node's address; capacities; bulk config | `nodes/{n}/system/logs*`, `nodes/{n}/backups*`, `nodes/{n}/bandwidth`, `nodes/{n}/tunnel/{metrics,rotate}`, `nodes/{n}/database-hosts*`, `nodes/probe`, `nodes/capacities`, `nodes/config` |
 | 8 | Database hosts | Databases on a host (sizes, delete); server version; host counts; locations' and nodes' hosts | `database-hosts/{h}/{databases*,version}`, `locations/{l}/database-hosts*` |
 | 9 | Locations | Nodes in a location; database hosts and agents per location; duplicate | `locations/{l}/{nodes,database-hosts*,database-agent-hosts*}` |
 | 10 | Extensions | Add (upload), rebuild, cancel, restart, remove, build logs and status; switch one on or off | `extensions/manage/*`, `extensions/{e}` (running them restarts the panel: rule 2, owner only) |
@@ -26,6 +25,7 @@ Not planned: `user.route_order` (the classic panel's own sidebar order; H0rizon 
 | Release | Area |
 |---------|------|
 | 20261117-075527 | Wings config.yml (node Configuration tab), node token reset, server Preset tab |
+| next | Nodes: Backups tab (download, restore without wiping by default, unpack into a server, detach/attach, delete, failed backups), Logs tab (Wings log files), Databases tab (hosts per node), private network peer metrics and certificate rotation, bandwidth status, capacity given to servers, Wings settings on several nodes at once, pairing-code check, edit address and alias of allocations. Database-backup reassign comes with database agents (item 12) |
 | next | Duplicate for mounts, devices (new source and target), locations, nodes, egg configurations and announcements; announcements: who sees it (locations, nodes, backup targets, eggs), translations per language, dismissible until |
 | next | Nests & eggs: New nest, Edit and Delete nest, update a nest's eggs from their repositories; New egg; per egg Duplicate, Move, Export, Update from a link or its repository, Delete; bulk Move and Delete; Import from links and YAML; egg Settings gained stop method (command, signal, Docker), startup-done text, colour stripping, hidden files, features and config files; variables Move up/down and Duplicate |
 | next | Sign-in providers: New (with OpenID discovery), a page per provider (every setting, secret write-only, redirect addresses), Duplicate, Delete; role mappings (conditions joined by all/any, each negatable, from user info or extra info addresses → a role or server access with permissions and hidden files); linked people with search |

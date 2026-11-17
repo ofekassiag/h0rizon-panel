@@ -2455,4 +2455,58 @@ describe('Admin area', { timeout: 20_000 }, () => {
       T,
     );
   });
+  it('restores a node backup without wiping the server, and reads Wings logs', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/nodes/:n/backups', () =>
+        HttpResponse.json({
+          backups: page('x', [
+            {
+              uuid: 'k1',
+              name: 'Nightly',
+              kind: 'server',
+              server: { uuid: 's1', name: 'survival' },
+              is_successful: true,
+              is_locked: false,
+              is_browsable: true,
+              bytes: 1e9,
+              files: 10,
+              completed: '2026-01-01T00:00:00Z',
+              created: '2026-01-01T00:00:00Z',
+            },
+          ]).x,
+          failed: 0,
+          failed_deletions: 0,
+        }),
+      ),
+      http.post('*/api/admin/nodes/:n/backups/:b/restore', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+      http.get('*/api/admin/nodes/:n/system/logs', () =>
+        HttpResponse.json({
+          log_files: [{ name: 'wings.log', size: 2048, last_modified: '', compression_type: 'none' }],
+        }),
+      ),
+      http.get('*/api/admin/nodes/:n/system/logs/:f', () => HttpResponse.text('INFO booted\nWARN disk 91%')),
+    );
+    renderApp('/manage/nodes/n1');
+    expect(await screen.findByText('Wings 1.11.3', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Backups' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Nightly' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Restore to a server…' }, T));
+    const d = await screen.findByRole('dialog', { name: 'Restore Nightly' });
+    await userEvent.click(within(d).getByRole('button', { name: 'Restore' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/backups/k1/restore'))?.body).toEqual({
+          server_uuid: 's1',
+          truncate_directory: false,
+          restore_startup: false,
+        }),
+      T,
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Logs' }));
+    expect(await screen.findByText('WARN disk 91%', {}, T)).toBeInTheDocument();
+  });
 });
