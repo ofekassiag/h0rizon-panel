@@ -1,13 +1,17 @@
-// Admin › Software › Egg configurations, from the admin templates (D-031: T1 list, read only): rules that change how
+// Admin › Software › Egg configurations, from the admin templates (D-031: T1 list + a Dialog): rules that change how
 // servers behave by egg, nest, node or location (allocations, custom startup, page order, firewall and private
-// network), applied in order. Each row says in words which servers it applies to and what it changes. Editing the
-// matcher tree and the sections stays in the classic admin.
-// Route [Verified: openapi 1.2.9]: GET /api/admin/egg-configurations (AdminApiEggConfiguration, EggConfigurationMatcher).
-import { EmptyState, Icon, Skeleton } from '@h0/ds';
-import { useQuery } from '@tanstack/react-query';
+// network), applied in order. Each row says in words which servers it applies to and what it changes; New / Edit is
+// EggConfigEdit.tsx (nested matchers, port deployment and page order stay in the classic admin); Delete.
+// Routes [Verified: openapi 1.2.9]: GET/POST /api/admin/egg-configurations, PATCH/DELETE …/{egg_configuration}.
+import { api, unwrap } from '@h0/core/api/client';
+import { canAdmin } from '@h0/core/permissions';
+import { Button, ConfirmDialog, EmptyState, Icon, IconButton, Menu, Skeleton, toast } from '@h0/ds';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
 import { all } from './api';
+import { type EggConfig, EggConfigDialog } from './EggConfigEdit';
 
 export type Matcher =
   | { type: 'never' | 'all' }
@@ -77,6 +81,7 @@ export function describeChanges(c: Config): string[] {
 }
 
 export function EggConfigList() {
+  const qc = useQueryClient();
   const q = useQuery({
     queryKey: ['admin', 'egg-configurations'],
     queryFn: () =>
@@ -84,6 +89,27 @@ export function EggConfigList() {
         [...l].sort((a, b) => a.order - b.order),
       ),
   });
+  const [edit, setEdit] = useState<EggConfig | 'new' | null>(null);
+  const [del, setDel] = useState<Config | null>(null);
+  const [busy, setBusy] = useState(false);
+  const remove = async () => {
+    if (!del) return;
+    setBusy(true);
+    try {
+      await unwrap(
+        api.DELETE('/api/admin/egg-configurations/{egg_configuration}', {
+          params: { path: { egg_configuration: del.uuid } },
+        } as never),
+      );
+      toast({ title: `${del.name} deleted`, tone: 'ok' });
+      setDel(null);
+      await qc.invalidateQueries({ queryKey: ['admin', 'egg-configurations'] });
+    } catch (e) {
+      toast({ title: 'Couldn’t delete it', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <div className="adm2">
       <nav className="crumb" aria-label="Breadcrumb">
@@ -102,18 +128,24 @@ export function EggConfigList() {
         </div>
         <a className="pbtn ol" href={`${CLASSIC}/admin/egg-configurations`}>
           <Icon name="out" size={14} />
-          Add or edit in classic admin
+          Classic admin
         </a>
+        {canAdmin('egg-configurations.create') ? (
+          <Button variant="primary" icon="plus" onClick={() => setEdit('new')}>
+            New configuration
+          </Button>
+        ) : null}
       </div>
       <div
         className="acard atb"
-        style={{ ['--cols' as string]: '28px minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1.4fr)' }}
+        style={{ ['--cols' as string]: '28px minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1.4fr) 32px' }}
       >
         <div className="r h">
           <span />
           <span>Configuration</span>
           <span className="x">Applies to</span>
           <span className="x">Changes</span>
+          <span />
         </div>
         {q.isPending ? (
           <Skeleton w="100%" h={100} />
@@ -146,19 +178,63 @@ export function EggConfigList() {
                     <span className="mute">Nothing yet</span>
                   )}
                 </span>
+                <span className="acts">
+                  {canAdmin('egg-configurations.update') || canAdmin('egg-configurations.delete') ? (
+                    <Menu
+                      trigger={<IconButton icon="dots" label={`Actions for ${c.name}`} />}
+                      items={[
+                        ...(canAdmin('egg-configurations.update')
+                          ? [
+                              {
+                                label: 'Edit…',
+                                icon: 'edit' as const,
+                                onSelect: () => setEdit(c as EggConfig),
+                              },
+                            ]
+                          : []),
+                        ...(canAdmin('egg-configurations.delete')
+                          ? [
+                              { kind: 'separator' as const },
+                              {
+                                label: 'Delete…',
+                                icon: 'trash' as const,
+                                danger: true,
+                                onSelect: () => setDel(c),
+                              },
+                            ]
+                          : []),
+                      ]}
+                    />
+                  ) : null}
+                </span>
               </div>
             );
           })
         ) : (
           <EmptyState icon="spark" title="No egg configurations">
-            Every server follows its egg as is. Add a rule in the classic admin to change that for some of
-            them.
+            Every server follows its egg as is. Add a rule to change that for some of them.
           </EmptyState>
         )}
       </div>
       <span className="hint">
         Rules apply from the lowest order number up, so a later rule overrides an earlier one.
       </span>
+      <EggConfigDialog
+        config={edit === 'new' ? null : edit}
+        open={!!edit}
+        onOpenChange={(o) => !o && setEdit(null)}
+      />
+      <ConfirmDialog
+        open={!!del}
+        onOpenChange={(o) => !o && setDel(null)}
+        tone="bad"
+        icon="trash"
+        title={`Delete ${del?.name}?`}
+        description="Servers it applied to fall back to the other rules and their egg."
+        confirmLabel="Delete"
+        busy={busy}
+        onConfirm={() => void remove()}
+      />
     </div>
   );
 }

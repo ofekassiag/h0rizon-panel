@@ -896,6 +896,7 @@ const ecRoutes = [
   ...adminRoutes,
 ];
 for (const size of SIZES) await check('admineggcfg', ecRoutes, '/manage/egg-configurations', 'dark', size, (p) => p.getByText('Modded packs').first().waitFor());
+await check('admineggcfgedit', [[/^\/api\/admin\/nests(\?.*)?$/, { nests: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'ns', name: 'Minecraft' }] } }], [/^\/api\/admin\/nests\/ns\/eggs(\?.*)?$/, { eggs: { total: 3, per_page: 100, page: 1, data: [{ uuid: 'a', name: 'Fabric' }, { uuid: 'b', name: 'Forge' }, { uuid: 'c', name: 'NeoForge' }] } }], ...ecRoutes], '/manage/egg-configurations', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'Actions for Defaults' }).click(); await p.getByRole('menuitem', { name: 'Edit…' }).click(); await p.getByRole('dialog').waitFor(); await p.getByRole('radio', { name: 'Eggs' }).click(); await p.getByRole('checkbox', { name: 'Forge', exact: true }).click(); await p.getByRole('switch', { name: 'Owners pick their own ports' }).click(); await p.waitForTimeout(300); });
 // wide screens: pages stop at 1440px and sit in the middle (owner, 2026-11-16)
 const WIDE = [2560, 1440, 'wide'];
 await check('wide-home', serverRoutes, '/', 'dark', WIDE, (p) => p.getByText('Your servers').waitFor());

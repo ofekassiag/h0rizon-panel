@@ -8,6 +8,7 @@ import { renderApp } from '@/test/render';
 import { diffSets } from './AllowList';
 import { crumbs } from './Assets';
 import { permWords } from './Devices';
+import { configBody } from './EggConfigEdit';
 import { describeMatcher } from './EggConfigs';
 import { readEgg } from './EggImport';
 import { repoCredentials, safeRepo } from './EggRepos';
@@ -1715,6 +1716,89 @@ describe('Admin area', { timeout: 20_000 }, () => {
         expect(calls.find((c) => c.path.endsWith('/eggs/install'))?.body).toEqual({
           egg_uuids: ['re2'],
           nest_uuid: 'ns',
+        }),
+      T,
+    );
+  });
+  it('edits an egg configuration and keeps what the form does not cover', async () => {
+    const cfg = {
+      uuid: 'c1',
+      name: 'Modded',
+      description: null,
+      order: 10,
+      matcher: { type: 'eggs' as const, eggs: ['e1'] },
+      config_allocations: { deployment: { dedicated: false, additional: [] } },
+      config_startup: null,
+      config_routes: { order: [] },
+      config_features: { firewall: null, private_network: false },
+    };
+    const f = {
+      name: 'Modded',
+      description: '',
+      order: '10',
+      scope: 'eggs' as const,
+      ids: ['e1', 'e2'],
+      startup: 'on' as const,
+      firewall: 'inherit' as const,
+      privnet: 'off' as const,
+      self: true,
+      selfStart: '25600',
+      selfEnd: '25610',
+      selfPrimary: true,
+    };
+    expect(configBody(f, cfg)).toEqual({
+      name: 'Modded',
+      description: null,
+      order: 10,
+      matcher: { type: 'eggs', eggs: ['e1', 'e2'] },
+      config_allocations: {
+        deployment: { dedicated: false, additional: [] },
+        user_self_assign: {
+          enabled: true,
+          require_primary_allocation: true,
+          start_port: 25600,
+          end_port: 25610,
+        },
+      },
+      config_startup: { allow_custom_startup_command: true },
+      config_features: { firewall: null, private_network: false },
+    });
+    const nested = {
+      ...cfg,
+      matcher: { type: 'not' as const, matcher: { type: 'nodes' as const, nodes: ['n1'] } },
+    };
+    expect(configBody({ ...f, self: false, scope: 'all', ids: [] }, nested).matcher).toEqual(nested.matcher);
+    expect(configBody({ ...f, self: false }, cfg).config_allocations).toEqual({
+      deployment: { dedicated: false, additional: [] },
+    });
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/egg-configurations', () => HttpResponse.json(page('egg_configurations', [cfg]))),
+      http.get('*/api/admin/nests', () =>
+        HttpResponse.json(page('nests', [{ uuid: 'ns', name: 'Minecraft' }])),
+      ),
+      http.get('*/api/admin/nests/ns/eggs', () =>
+        HttpResponse.json(
+          page('eggs', [
+            { uuid: 'e1', name: 'Paper' },
+            { uuid: 'e2', name: 'Fabric' },
+          ]),
+        ),
+      ),
+      http.patch('*/api/admin/egg-configurations/:id', async ({ request }) => {
+        calls.push({ method: 'PATCH', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/manage/egg-configurations');
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Modded' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit…' }, T));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Fabric' }, T));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.method === 'PATCH')?.body).toMatchObject({
+          matcher: { type: 'eggs', eggs: ['e1', 'e2'] },
         }),
       T,
     );

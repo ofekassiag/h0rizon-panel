@@ -209,8 +209,9 @@ The full target list, mapped to the design system, is the parity inventory in
   Settings › Storage (`/manage/settings/storage`): folder on the panel or S3, with the S3 secret key write-only;
   switching does not move files already uploaded [Verified: backend settings.rs]. `PUT /api/admin/settings`
   `storage_driver`.
-  Egg configurations (`/manage/egg-configurations`): read-only, ordered, with "Applies to" and "Changes" in words;
-  editing stays in the classic admin. `GET /api/admin/egg-configurations` [Verified: openapi 1.2.9].
+  Egg configurations (`/manage/egg-configurations`): ordered list with "Applies to" and "Changes" in words, New /
+  Edit dialog and Delete (`GET/POST /api/admin/egg-configurations`, `PATCH/DELETE …/{egg_configuration}` [Verified:
+  openapi 1.2.9]); combined matchers, port deployment and page order are kept and edited in the classic admin.
   Assets (`/manage/assets`): the panel's public files by folder, with Upload (several at once, into the open folder),
   Copy link, Open and Delete; shows the first 100 per folder. `GET /api/admin/assets`, `PUT /api/admin/assets`
   (multipart), `POST /api/admin/assets/delete` [Verified: openapi 1.2.9, backend routes/api/admin/assets].

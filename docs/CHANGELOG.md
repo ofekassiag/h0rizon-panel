@@ -4,6 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Admin egg configurations can be created, edited and deleted**: name, order, description; applies to all
+  servers or ticked eggs, nests, nodes or locations; custom startup (Inherit / Allow / Block), firewall and private
+  network (Inherit / On / Off); owners pick their own ports from a range. Saving keeps what the form doesn't cover
+  (combined rules, port deployment, page order). Tests cover the body (and what it keeps) and the edit flow; visual
+  check `admineggcfgedit` axe clean. Not deployed yet.
 - **Admin egg repositories: private ones and installing eggs.** New repository takes Public, Username and token, or
   SSH key (key and passphrase typed once, never shown). "Eggs and install…" lists a repository's eggs (search, tick
   several) and installs them into a nest (defaults to the repository's own). Tests cover the credentials body and the
