@@ -1,0 +1,68 @@
+# Round 4 plan: finish the admin panel, close system gaps, owner's 25 items (2026-11-17)
+
+Checklist for the owner's list of 2026-11-17 (numbers are the owner's). Tick a box in the same commit that ships it.
+Every page touched gets a screenshot check at phone (390×844), desktop (1440×900) and 4K (2560×1440) with
+`tools/visual/app.mjs`, so nothing is cut off.
+
+**Owner's style rule for this round:** be creative and pick the component by what it does for the person: not
+everything is a dialog, not everything is a popover. Inline expansion, side sheets, in-place editing, drawers,
+hover cards, sliding panels, timelines and so on are all fair game when they serve the purpose better.
+
+## Answers from the owner
+1. Console commands: plugin commands too, through the Phase F extension update. Until then: vanilla plus the
+   server software's own commands.
+2. Create-server wizard: one shared component for the admin and the self-serve user, with extra admin controls
+   (owner, node, allocations, limits, egg).
+3. Preset maker: from scratch and from an existing server; admin presets are marked "Official".
+4. Badges: admin-made (name, colour, icon) with Staff pick, Verified, New and Popular ready to use.
+5. Search: "Search all": the current server deeply, plus file names on the person's other servers; look and work
+   like the design system's CommandPalette, with the quick-look preview.
+6. Phones: the bottom bar stays fixed; the top bar hides on scroll down.
+
+## Phase A: quick fixes
+- [ ] 2 Usage and players ranges: Last hour, 24 h, 7 days, 30 days; no "Last 3 months", no Table button
+- [ ] 3 Instance card: no folder, no egg; server type (Paper, Forge…) instead of jar count
+- [ ] 7 Charts show 0 instead of "offline / no history"
+- [ ] 10 Health card not cut off
+- [ ] 25 Health meter centred in its card
+- [ ] 13 Add role / edit role: narrow centred page
+- [ ] 16 Marketplace item Details card not cut off
+- [ ] 19 Profile button bottom-left on the marketplace
+- [ ] 20 No false "Should work": neutral "Not checked" unless versions match; a failed install check marks it
+- [ ] 22 Admin setup checklist: title, "N of M done" and the bar on one row
+- [ ] 24 Real logos for server software and marketplace sources (bundled, no hotlinking)
+
+## Phase B: shell and motion
+- [ ] 21 Nav, rail, toolbar and profile stay on screen (panel and admin); content scrolls
+- [ ] 5 Nav hover: one soft pill that slides between items
+- [ ] 18 Item pages keep the marketplace bar (Search, Install to, My Library, Publish preset)
+- [ ] 17 Hero dots fill like a timer and move on
+- [ ] 4 Server overview skeleton while console and stats load
+
+## Phase C: console, files, health, schedules
+- [ ] 1 Quick type lists every available command; opens inward (inside the console card) with motion
+- [ ] 11 Console Share as a Popover; Markers in the console, the Activity page and schedule run history
+- [ ] 12 Right-click menu in Files
+- [ ] 9 Health dialog one-to-one with HealthScoreDialog
+- [ ] Health score falling into Poor shows in the bell
+- [ ] Schedules empty state redesigned
+
+## Phase D: Search all (6)
+- [ ] CommandPalette scopes (All, Servers, Actions, Players, Files, Marketplace) with counts
+- [ ] Deep search: players, files (current server deep, other servers by name), marketplace
+- [ ] Quick-look preview pane; `>` `@` `/` prefixes
+
+## Phase E: create-server wizard (8)
+- [ ] One wizard (NewServerDialog = InstanceWizard's software step) for self-serve and admin; admin extras
+
+## Phase F: extension update (needs owner approval to install)
+- [ ] Plugin commands for quick type (read plugin.yml / mods' command lists)
+- [ ] 14 Admin preset maker (from scratch, from a server; Official)
+- [ ] 15 Marketplace customisation: badges (admin-made + 4 defaults), home layout (shelves order/hide/add, hero)
+
+## Phase G: rest of the admin panel (docs/CLASSIC_PARITY.md)
+- [ ] System: health, debug report, telemetry preview, updates
+- [ ] Database agents (hosts, templates)
+- [ ] System backup policies
+- [ ] Extensions: add, rebuild, restart, remove (owner-only, typed confirm)
+- [ ] Leftover admin rows in docs/DESIGN_GAPS.md

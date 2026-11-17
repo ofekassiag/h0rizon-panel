@@ -62,6 +62,7 @@ When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_
 | Environment facts, locked decisions, owner action table | [docs/SOURCE_OF_TRUTH.md](docs/SOURCE_OF_TRUTH.md) |
 | Why a decision was made | [docs/decisions/](docs/decisions/) (ADRs) |
 | Owner-only procedures (with backup + rollback) | [docs/runbooks/](docs/runbooks/) |
+| **Current work checklist** (round 4: admin panel, gaps, owner's 25 items) | [docs/PLAN_ROUND4.md](docs/PLAN_ROUND4.md) |
 | What changed and when | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
 | Extension routes and how to build it | [extension/README.md](extension/README.md), [docs/marketplace-api-presets-community.md](docs/marketplace-api-presets-community.md) |
 | Discovery notes (infra, API inventory, permissions, security) | [research/](research/) |
