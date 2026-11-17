@@ -169,6 +169,11 @@ The full target list, mapped to the design system, is the parity inventory in
   Databases (`/manage/databases`): database hosts (kind, public address) with switches for taking new databases and
   maintenance (one field per PATCH); `credentials` is never rendered. Adding a host stays in the classic admin.
   `GET /api/admin/database-hosts`, `PATCH /api/admin/database-hosts/{database_host}` [Verified: openapi 1.2.9].
+  Add database host / Test / Delete: `POST /api/admin/database-hosts` (credentials `{type: 'details', host, port,
+  username, password}`), `POST …/{database_host}/test`, `DELETE …/{database_host}` {force: false} [Verified: openapi
+  1.2.9; backend refuses deleting a host with databases unless forced].
+  Nodes and eggs… (Mounts, Devices): `GET /api/admin/{mounts|devices}/{id}/nodes` and `/nest-eggs`; changes via
+  `POST/DELETE /api/admin/nodes/{node}/{kind}` and `/api/admin/nests/{nest}/eggs/{egg}/{kind}` [Verified: openapi 1.2.9].
   Devices (`/manage/devices`): list with New / Edit dialog (device on the node → in the server, read / write / make
   device files, owners can add it) and Delete; node, egg and server assignment stays in the classic admin.
   `GET/POST /api/admin/devices`, `PATCH/DELETE /api/admin/devices/{device}` [Verified: openapi 1.2.9; `^[rwm]+$`

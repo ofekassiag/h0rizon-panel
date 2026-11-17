@@ -245,9 +245,9 @@ Places where the app intentionally differs from a preview because the preview ha
 - Node onboarding: Add node is a Dialog (no DS screen; D-031) with the essentials only: the public URL, SFTP host,
   description and backup target are set later in the classic admin. Connect Wings follows D6; the enrollment command
   wraps rather than scrolling sideways (common sense: the whole command is readable and copyable).
-- Mounts and Databases (T1 per D-031, no DS screen of their own): Mounts edits in a Dialog; choosing which nodes and
-  eggs use a mount stays in the classic admin. Databases only switches new databases and maintenance; adding a host
-  and its credentials (never shown) stay in the classic admin. On phones the path and switch columns hide, as on
+- Mounts and Databases (T1 per D-031, no DS screen of their own): Mounts edits in a Dialog, and "Nodes and eggs…" picks
+  where it may be used. Databases adds hosts (password typed once, never shown), tests and deletes them; changing a
+  host's credentials later stays in the classic admin. On phones the path and switch columns hide, as on
   every T1 list. The dialog's switch rows use `.frow` with a narrow control column so labels don't wrap per word.
 - Devices and Egg repositories (T1 per D-031, no DS screen of their own): Devices mirrors Mounts. Egg repositories
   adds public repositories only (credentials stay in the classic admin and are never shown); browsing a repository's

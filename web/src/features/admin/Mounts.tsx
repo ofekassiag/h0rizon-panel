@@ -3,7 +3,8 @@
 // GET/POST /api/admin/mounts, PATCH/DELETE /api/admin/mounts/{mount}]. Which nodes and eggs use a mount is set in
 // the classic admin. Databases: database hosts with their on/off switches [GET /api/admin/database-hosts, PATCH
 // /api/admin/database-hosts/{database_host}]; the list carries each host's `credentials`, which are never rendered
-// (PITFALLS); adding a host and its credentials stay in the classic admin.
+// (PITFALLS). Adding a host (password typed once) and Test / Delete are in DbHostCreate.tsx; editing a host's credentials
+// stays in the classic admin.
 import { api, unwrap } from '@h0/core/api/client';
 import { canAdmin } from '@h0/core/permissions';
 import {
@@ -24,7 +25,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
+import { AllowDialog } from './AllowList';
 import { all } from './api';
+import { NewDbHostDialog, testDbHost } from './DbHostCreate';
 
 interface Mount {
   uuid: string;
@@ -59,6 +62,7 @@ export function MountList() {
   const q = useQuery({ queryKey: MKEY, queryFn: () => all<Mount>('/api/admin/mounts', 'mounts') });
   const [edit, setEdit] = useState<Mount | 'new' | null>(null);
   const [del, setDel] = useState<Mount | null>(null);
+  const [allow, setAllow] = useState<Mount | null>(null);
   const [d, setD] = useState<Draft>(BLANK);
   const [busy, setBusy] = useState(false);
   const open = (m: Mount | 'new') => {
@@ -166,11 +170,7 @@ export function MountList() {
                       ...(canAdmin('mounts.update')
                         ? [{ label: 'Edit…', icon: 'edit' as const, onSelect: () => open(m) }]
                         : []),
-                      {
-                        label: 'Nodes and eggs…',
-                        icon: 'out',
-                        onSelect: () => location.assign(`${CLASSIC}/admin/mounts/${m.uuid}`),
-                      },
+                      { label: 'Nodes and eggs…', icon: 'panel', onSelect: () => setAllow(m) },
                       ...(canAdmin('mounts.delete')
                         ? [
                             { kind: 'separator' as const },
@@ -194,7 +194,9 @@ export function MountList() {
           </EmptyState>
         )}
       </div>
-      <span className="hint">Choose which nodes and eggs can use a mount in the classic admin.</span>
+      <span className="hint">
+        A server can attach a mount when its node and egg both allow it (“Nodes and eggs…”).
+      </span>
       <RichDialog
         open={!!edit}
         onOpenChange={(o) => !o && setEdit(null)}
@@ -301,6 +303,7 @@ export function MountList() {
         busy={busy}
         onConfirm={() => void remove()}
       />
+      <AllowDialog kind="mounts" item={allow} onOpenChange={(o) => !o && setAllow(null)} />
     </div>
   );
 }
@@ -324,6 +327,27 @@ export function DatabaseHosts() {
   });
   const ro = !canAdmin('database-hosts.update');
   const [busy, setBusy] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [del, setDel] = useState<DbHost | null>(null);
+  const remove = async () => {
+    if (!del) return;
+    setBusy(del.uuid);
+    try {
+      await unwrap(
+        api.DELETE('/api/admin/database-hosts/{database_host}', {
+          params: { path: { database_host: del.uuid } },
+          body: { force: false },
+        } as never),
+      );
+      toast({ title: `${del.name} deleted`, tone: 'ok' });
+      setDel(null);
+      await qc.invalidateQueries({ queryKey: DKEY });
+    } catch (e) {
+      toast({ title: 'Couldn’t delete it', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(null);
+    }
+  };
   const patch = async (h: DbHost, body: Partial<DbHost>, done: string) => {
     setBusy(h.uuid);
     try {
@@ -359,12 +383,17 @@ export function DatabaseHosts() {
         </div>
         <a className="pbtn ol" href={`${CLASSIC}/admin/database-hosts`}>
           <Icon name="out" size={14} />
-          Add or edit in classic admin
+          Edit in classic admin
         </a>
+        {canAdmin('database-hosts.create') ? (
+          <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
+            Add database host
+          </Button>
+        ) : null}
       </div>
       <div
         className="acard atb"
-        style={{ ['--cols' as string]: '28px minmax(0,1.4fr) 100px minmax(0,1fr) 130px 130px' }}
+        style={{ ['--cols' as string]: '28px minmax(0,1.4fr) 100px minmax(0,1fr) 130px 130px 32px' }}
       >
         <div className="r h">
           <span />
@@ -373,6 +402,7 @@ export function DatabaseHosts() {
           <span className="x">People connect to</span>
           <span className="x">New databases</span>
           <span className="x">Maintenance</span>
+          <span />
         </div>
         {q.isPending ? (
           <Skeleton w="100%" h={100} />
@@ -398,7 +428,13 @@ export function DatabaseHosts() {
                 </small>
               </span>
               <span className="x">
-                {h.type === 'mysql' ? 'MySQL' : h.type === 'postgres' ? 'Postgres' : h.type}
+                {h.type === 'mysql'
+                  ? 'MySQL'
+                  : h.type === 'postgres'
+                    ? 'Postgres'
+                    : h.type === 'mongodb'
+                      ? 'MongoDB'
+                      : h.type}
               </span>
               <span className="x mono mute" style={{ fontSize: 12 }}>
                 {h.public_host
@@ -435,14 +471,49 @@ export function DatabaseHosts() {
                   }
                 />
               </span>
+              <span className="acts">
+                <Menu
+                  trigger={<IconButton icon="dots" label={`Actions for ${h.name}`} />}
+                  items={[
+                    {
+                      label: 'Test connection',
+                      icon: 'refresh',
+                      onSelect: () => void testDbHost(h.uuid, h.name),
+                    },
+                    ...(canAdmin('database-hosts.delete')
+                      ? [
+                          { kind: 'separator' as const },
+                          {
+                            label: 'Delete…',
+                            icon: 'trash' as const,
+                            danger: true,
+                            onSelect: () => setDel(h),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </span>
             </div>
           ))
         ) : (
           <EmptyState icon="layers" title="No database hosts">
-            Add one in the classic admin to let owners make databases.
+            Add one to let owners make databases for their servers.
           </EmptyState>
         )}
       </div>
+      <NewDbHostDialog open={adding} onOpenChange={setAdding} />
+      <ConfirmDialog
+        open={!!del}
+        onOpenChange={(o) => !o && setDel(null)}
+        tone="bad"
+        icon="trash"
+        title={`Delete ${del?.name}?`}
+        description="Only a host with no databases left can be deleted; databases on it are never removed from here."
+        confirmLabel="Delete"
+        busy={!!del && busy === del.uuid}
+        onConfirm={() => void remove()}
+      />
     </div>
   );
 }

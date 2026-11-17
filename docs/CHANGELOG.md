@@ -4,6 +4,12 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Admin: database hosts and where mounts and devices may be used.** Databases › Add database host (name, MySQL /
+  Postgres / MongoDB, host, port, username, password typed once and never shown, optional public address), tested
+  right after; each host has Test connection and Delete (refused while it still has databases). Mounts and Devices ›
+  "Nodes and eggs…" ticks the nodes and eggs that allow one, saving only the changes. Tests cover the create body and
+  that the password isn't rendered, and the allow-list diff; visual checks `admindbnew`, `adminallow` axe clean. Not
+  deployed yet.
 - **Admin server page follows the preview's tab bar**: Overview, Build & limits, Startup, Network, Backups,
   Instances (H0rizon egg only), Content, then **More ▾** with Databases, Egg, Mounts & devices, Players, Install log
   and Activity (new `Tabs more` in `@h0/ds`: a `.tline .more` tab that opens a menu; the open item's name shows on

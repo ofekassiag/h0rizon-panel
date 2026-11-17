@@ -22,7 +22,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
+import { AllowDialog } from './AllowList';
 import { all } from './api';
 import { badPath } from './Mounts';
 
@@ -70,6 +70,7 @@ export function DeviceList() {
   const q = useQuery({ queryKey: KEY, queryFn: () => all<Device>('/api/admin/devices', 'devices') });
   const [edit, setEdit] = useState<Device | 'new' | null>(null);
   const [del, setDel] = useState<Device | null>(null);
+  const [allow, setAllow] = useState<Device | null>(null);
   const [d, setD] = useState<Draft>(BLANK);
   const [busy, setBusy] = useState(false);
   const open = (x: Device | 'new') => {
@@ -178,11 +179,7 @@ export function DeviceList() {
                       ...(canAdmin('devices.update')
                         ? [{ label: 'Edit…', icon: 'edit' as const, onSelect: () => open(x) }]
                         : []),
-                      {
-                        label: 'Nodes, eggs and servers…',
-                        icon: 'out',
-                        onSelect: () => location.assign(`${CLASSIC}/admin/devices/${x.uuid}`),
-                      },
+                      { label: 'Nodes and eggs…', icon: 'panel', onSelect: () => setAllow(x) },
                       ...(canAdmin('devices.delete')
                         ? [
                             { kind: 'separator' as const },
@@ -206,7 +203,10 @@ export function DeviceList() {
           </EmptyState>
         )}
       </div>
-      <span className="hint">Choose which nodes, eggs and servers get a device in the classic admin.</span>
+      <span className="hint">
+        A server can attach a device when its node and egg both allow it (“Nodes and eggs…”); attach it on the
+        server’s Mounts &amp; devices tab.
+      </span>
       <RichDialog
         open={!!edit}
         onOpenChange={(o) => !o && setEdit(null)}
@@ -316,6 +316,7 @@ export function DeviceList() {
         busy={busy}
         onConfirm={() => void remove()}
       />
+      <AllowDialog kind="devices" item={allow} onOpenChange={(o) => !o && setAllow(null)} />
     </div>
   );
 }

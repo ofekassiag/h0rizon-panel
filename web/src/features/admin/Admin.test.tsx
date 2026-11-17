@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { settings, user } from '@/test/fixtures';
 import { server as msw } from '@/test/msw';
 import { renderApp } from '@/test/render';
+import { diffSets } from './AllowList';
 import { crumbs } from './Assets';
 import { permWords } from './Devices';
 import { describeMatcher } from './EggConfigs';
@@ -1556,6 +1557,95 @@ describe('Admin area', { timeout: 20_000 }, () => {
           variables: [{ env_variable: 'SERVER_JARFILE', value: 'paper.jar' }],
         }),
       T,
+    );
+  });
+  it('adds a database host, tests it, and forgets the password', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/database-hosts', () => HttpResponse.json(page('database_hosts', []))),
+      http.post('*/api/admin/database-hosts', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/api/admin/database-hosts', body: await request.json() });
+        return HttpResponse.json({ database_host: { uuid: 'd9', name: 'db-new' } });
+      }),
+      http.post('*/api/admin/database-hosts/:id/test', ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: null });
+        return HttpResponse.json({});
+      }),
+    );
+    const { container } = renderApp('/manage/databases');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add database host' }, T));
+    const dlg = await screen.findByRole('dialog', {}, T);
+    await userEvent.type(within(dlg).getByLabelText('Name'), 'db-new');
+    await userEvent.click(within(dlg).getByRole('radio', { name: 'Postgres' }));
+    await userEvent.type(within(dlg).getByLabelText('Host'), '10.0.0.9');
+    await userEvent.type(within(dlg).getByLabelText('Username'), 'panel');
+    await userEvent.type(within(dlg).getByLabelText('Password'), 'pg-admin-pass');
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Add and test' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/database-hosts/d9/test'))).toBe(true), T);
+    expect(calls.find((c) => c.path === '/api/admin/database-hosts')?.body).toEqual({
+      name: 'db-new',
+      type: 'postgres',
+      deployment_enabled: true,
+      maintenance_enabled: false,
+      public_host: null,
+      public_port: null,
+      credentials: {
+        type: 'details',
+        host: '10.0.0.9',
+        port: 5432,
+        username: 'panel',
+        password: 'pg-admin-pass',
+      },
+    });
+    expect(container.ownerDocument.body.innerHTML).not.toContain('pg-admin-pass');
+  });
+  it('allows a mount on a node and stops allowing it for an egg', async () => {
+    expect(diffSets(new Set(['a', 'b']), new Set(['b', 'c']))).toEqual({ add: ['c'], remove: ['a'] });
+    const calls = setup();
+    const rec = async ({ request }: { request: Request }) => {
+      const t = await request.text();
+      calls.push({
+        method: request.method,
+        path: new URL(request.url).pathname,
+        body: t ? JSON.parse(t) : null,
+      });
+      return HttpResponse.json({});
+    };
+    msw.use(
+      http.get('*/api/admin/mounts', () =>
+        HttpResponse.json(
+          page('mounts', [
+            { uuid: 'm1', name: 'Maps', source: '/a', target: '/b', read_only: true, user_mountable: false },
+          ]),
+        ),
+      ),
+      http.get('*/api/admin/nests', () =>
+        HttpResponse.json(page('nests', [{ uuid: 'ns', name: 'Minecraft' }])),
+      ),
+      http.get('*/api/admin/nests/ns/eggs', () =>
+        HttpResponse.json(page('eggs', [{ uuid: 'e1', name: 'Paper' }])),
+      ),
+      http.get('*/api/admin/mounts/m1/nodes', () => HttpResponse.json(page('node_mounts', []))),
+      http.get('*/api/admin/mounts/m1/nest-eggs', () =>
+        HttpResponse.json(
+          page('nest_egg_mounts', [{ nest: { uuid: 'ns' }, nest_egg: { uuid: 'e1' }, created: '' }]),
+        ),
+      ),
+      http.post('*/api/admin/nodes/:n/mounts', rec),
+      http.delete('*/api/admin/nests/:nest/eggs/:egg/mounts/:m', rec),
+    );
+    renderApp('/manage/mounts');
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Maps' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Nodes and eggs…' }, T));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Allow on node node1' }, T));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Allow for egg Paper' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.filter((c) => /mounts/.test(c.path))).toHaveLength(2), T);
+    expect(calls).toEqual(
+      expect.arrayContaining([
+        { method: 'POST', path: '/api/admin/nodes/n1/mounts', body: { mount_uuid: 'm1' } },
+        { method: 'DELETE', path: '/api/admin/nests/ns/eggs/e1/mounts/m1', body: null },
+      ]),
     );
   });
 });

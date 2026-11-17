@@ -847,6 +847,15 @@ const mountRoutes = [
 for (const size of SIZES) await check('adminmounts', mountRoutes, '/manage/mounts', 'dark', size, (p) => p.getByText('Shared maps').first().waitFor());
 await check('adminmountnew', mountRoutes, '/manage/mounts', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'New mount' }).click(); await p.getByRole('dialog').waitFor(); await p.getByLabel('Folder on the node').fill('srv/x'); await p.waitForTimeout(300); });
 for (const size of SIZES) await check('admindbs', mountRoutes, '/manage/databases', 'dark', size, (p) => p.getByText('db-fsn-1').waitFor());
+await check('admindbnew', mountRoutes, '/manage/databases', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'Add database host' }).click(); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(300); });
+const allowRoutes = [
+  [/^\/api\/admin\/mounts\/m1\/nodes(\?.*)?$/, { node_mounts: { total: 1, per_page: 100, page: 1, data: [{ node: { uuid: 'n1' }, created: '' }] } }],
+  [/^\/api\/admin\/mounts\/m1\/nest-eggs(\?.*)?$/, { nest_egg_mounts: { total: 1, per_page: 100, page: 1, data: [{ nest: { uuid: 'ns' }, nest_egg: { uuid: 'e1' }, created: '' }] } }],
+  [/^\/api\/admin\/nests(\?.*)?$/, { nests: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'ns', name: 'Minecraft' }] } }],
+  [/^\/api\/admin\/nests\/ns\/eggs(\?.*)?$/, { eggs: { total: 3, per_page: 100, page: 1, data: [{ uuid: 'e1', name: 'Paper' }, { uuid: 'e2', name: 'H0rizon multi-instance' }, { uuid: 'e3', name: 'Fabric' }] } }],
+  ...mountRoutes,
+];
+await check('adminallow', allowRoutes, '/manage/mounts', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'Actions for Shared maps' }).click(); await p.getByRole('menuitem', { name: 'Nodes and eggs…' }).click(); await p.getByRole('checkbox', { name: 'Allow for egg Fabric' }).waitFor(); await p.waitForTimeout(300); });
 const devRoutes = [
   [/^\/api\/admin\/devices$/, { devices: { total: 2, per_page: 100, page: 1, data: [{ uuid: 'dv1', name: 'GPU 0', description: 'Intel Arc for video encoding', source: '/dev/dri/renderD128', target: '/dev/dri/renderD128', permissions: 'rwm', user_attachable: false, created: '' }, { uuid: 'dv2', name: 'Serial', description: null, source: '/dev/ttyUSB0', target: '/dev/ttyUSB0', permissions: 'rw', user_attachable: true, created: '' }] } }],
   [/^\/api\/admin\/egg-repositories\/counts$/, { egg_repositories: { g1: { egg_repository_eggs: 48 }, g2: { egg_repository_eggs: 6 } } }],
