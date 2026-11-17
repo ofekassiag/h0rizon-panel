@@ -4,6 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Node Settings tab**: name, description, location, backup target, takes new servers, Wings and public address,
+  SFTP host and port, memory and disk (GiB); Save sends one PATCH with only what changed (test). Wings card shows
+  the version and, when one is out, Upgrade (confirm; POST /nodes/{node}/upgrade). Wings' config.yml (holds the
+  node token) and tunnels stay in the classic admin. Admin T2 header actions wrap on phones. Visual check
+  `adminnodesettings` axe clean. Not deployed yet.
 - **Admin Settings › Storage**: where assets are kept, on the panel (folder) or S3 (endpoint, bucket, region,
   public address, access key, write-only secret key, path-style). The saved secret goes back unchanged unless
   replaced and is never rendered (test). Visual check `adminsettings-storage` axe clean. Not deployed yet.

@@ -11,6 +11,7 @@ import { describeMatcher } from './EggConfigs';
 import { safeRepo } from './EggRepos';
 import { badPath } from './Mounts';
 import { badNodeUrl, enrollCommand } from './NodeConnect';
+import { nodeForm, nodePatch } from './NodeSettings';
 import { parsePorts } from './Nodes';
 import { checkConfig } from './SelfServe';
 
@@ -1262,5 +1263,24 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(done).toBeDisabled();
     await userEvent.click(within(shown).getByRole('checkbox', { name: 'I’ve saved it' }));
     expect(done).toBeEnabled();
+  });
+  it('saves only the changed node fields', async () => {
+    const f = nodeForm({ ...node(1), url: 'https://n1:8080', sftp_port: 2022 } as never);
+    expect(nodePatch(f, { ...f, memory: '2', sftp_host: ' ', name: 'n1b ' })).toEqual({
+      memory: 2048,
+      name: 'n1b',
+    });
+    const calls = setup();
+    renderApp('/manage/nodes/n1');
+    expect(await screen.findByText('Wings 1.11.3', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Settings' }));
+    const disk = await screen.findByRole('textbox', { name: 'Disk in GiB' }, T);
+    await userEvent.clear(disk);
+    await userEvent.type(disk, '50');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () => expect(calls.find((c) => c.path.endsWith('/nodes/n1'))?.body).toEqual({ disk: 51200 }),
+      T,
+    );
   });
 });

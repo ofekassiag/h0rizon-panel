@@ -234,6 +234,8 @@ Places where the app intentionally differs from a preview because the preview ha
   Calagopus has no digest setting and we add no backend for it yet. "Everything else" opens the classic admin settings. Captcha
   offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
   in the preview, split into Calagopus' `from_name` and `from_address`.
+- Node Settings tab: AdminServerDetail's preview has no node settings; it uses the AdminSettings `.frow` cards and
+  save bar inside the T2 page. Wings config.yml (it holds the node token) and tunnels are not built.
 - Node onboarding: Add node is a Dialog (no DS screen; D-031) with the essentials only: the public URL, SFTP host,
   description and backup target are set later in the classic admin. Connect Wings follows D6; the enrollment command
   wraps rather than scrolling sideways (common sense: the whole command is readable and copyable).

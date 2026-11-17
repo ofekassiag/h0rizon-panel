@@ -177,6 +177,8 @@ The full target list, mapped to the design system, is the parity inventory in
   Auto-sync switch), Sync now, Delete, New repository (public; private ones and installing eggs stay in the classic
   admin). `GET/POST /api/admin/egg-repositories`, `GET …/counts`, `PATCH/DELETE …/{egg_repository}`,
   `POST …/{egg_repository}/sync` [Verified: openapi 1.2.9].
+  Node Settings tab (`/manage/nodes/<id>`): node fields saved as one PATCH of what changed; Wings version with
+  Upgrade [Verified: openapi 1.2.9 PATCH /api/admin/nodes/{node}, GET/POST /nodes/{node}/upgrade (UpgradeStatus)].
   Node onboarding: Add node dialog (POST /api/admin/nodes) → the node page with Connect Wings: an enrollment command
   `calagopus-wings configure --panel-url <panel> --enroll <code>` shown once (POST /nodes/{node}/enrollment), or a
   pairing code from a waiting Wings (POST /nodes/{node}/pair) [Verified: openapi 1.2.9; stock NodePairingSection.tsx,

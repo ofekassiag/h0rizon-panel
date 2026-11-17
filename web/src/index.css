@@ -1309,3 +1309,10 @@ button.h0-plainbtn {
 .asb-nav .h0-contents > * {
   flex: none;
 }
+
+/* Admin T2 headers: on phones the action buttons wrap instead of running off the screen (common sense). */
+@media (max-width: 620px) {
+  .adm2 .ahd .acts {
+    flex-wrap: wrap;
+  }
+}

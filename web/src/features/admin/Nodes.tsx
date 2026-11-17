@@ -30,6 +30,7 @@ import { useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
 import { adminKey, all, type NodeLive, useNodesLive } from './api';
 import { ConnectWingsDialog, NewNodeDialog } from './NodeConnect';
+import { NodeSettings } from './NodeSettings';
 
 const pct = (u: number, t: number) => (t ? Math.min(100, Math.round((u / t) * 100)) : 0);
 const mtr = (v: number) => (v >= 95 ? 'mtr full' : v >= 80 ? 'mtr hi' : 'mtr');
@@ -267,7 +268,7 @@ export function NodeDetail() {
   const { id } = useParams({ strict: false }) as { id: string };
   const live = useNodesLive();
   const qc = useQueryClient();
-  const [tab, setTab] = useState<'overview' | 'allocations'>('overview');
+  const [tab, setTab] = useState<'overview' | 'allocations' | 'settings'>('overview');
   // a node just added opens on "Connect Wings" (NewNodeDialog navigates with ?connect=1)
   const search = useSearch({ strict: false }) as { connect?: unknown };
   const [connect, setConnect] = useState(!!search.connect);
@@ -427,6 +428,7 @@ export function NodeDetail() {
         items={[
           { value: 'overview', label: 'Overview' },
           { value: 'allocations', label: 'Allocations' },
+          { value: 'settings', label: 'Settings' },
         ]}
       >
         <TabPanel value="overview">
@@ -518,6 +520,9 @@ export function NodeDetail() {
         </TabPanel>
         <TabPanel value="allocations">
           <Allocations node={node} write={write} />
+        </TabPanel>
+        <TabPanel value="settings">
+          <NodeSettings key={node.uuid} node={node} online={!!n.stats} />
         </TabPanel>
       </Tabs>
       <ConfirmDialog
