@@ -3,6 +3,20 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-17
+- **Admin Settings › Storage**: where assets are kept, on the panel (folder) or S3 (endpoint, bucket, region,
+  public address, access key, write-only secret key, path-style). The saved secret goes back unchanged unless
+  replaced and is never rendered (test). Visual check `adminsettings-storage` axe clean. Not deployed yet.
+- **Node onboarding**: Nodes › Add node is a dialog (name, location, Wings address, SFTP port, memory and disk in
+  GiB; POST /api/admin/nodes) that lands on the new node with Connect Wings open. Connect Wings (also a button on
+  every node) makes a one-time enrollment command shown in the AdminDialogs D6 pattern (Shown once, Copy, "I've
+  saved it" gates Done; the command wraps instead of scrolling), or pairs a waiting Wings with its pairing code. The
+  node token is never fetched. New `@h0/ds DialogTabs` (`.rtabs`) for dialog mode switches, also used by Add an SSH
+  key. Visual checks `adminnodeadd`, `adminnodeconnect`, `adminnodeenroll` axe clean. Not deployed yet.
+- **Deployed** release 20261117-000006: Mounts, Databases, Devices, Egg repositories, Egg configurations and Assets
+  (entries below, under 2026-11-16, said "Not deployed yet" when written). Tests core 245, ds 6, web 110; entry
+  script 141 KB gzip (budget 150). Smoke test: the six new `/manage` pages 200; old.ofekassiag.com 200.
+
 ## 2026-11-16
 - **Deployed** release 20261116-233618: everything below, back to the previous release, goes live (Create server, admin
   Ctrl K and alerts, progress tray and Change owner, Nodes, Roles, Announcements, Locations, Self-serve and Player
@@ -10,9 +24,6 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   Settings sections and the phone-padding fix from the last release). Tests core 245, ds 6, web 102; full visual
   suite 174 checks axe clean; entry script 135 KB gzip (budget 150). Smoke test: 19 pages including every new
   `/manage` page 200; old.ofekassiag.com 200; `live.mjs` axe clean.
-- **Admin Settings › Storage**: where assets are kept, on the panel (folder) or S3 (endpoint, bucket, region,
-  public address, access key, write-only secret key, path-style). The saved secret goes back unchanged unless
-  replaced and is never rendered (test). Visual check `adminsettings-storage` axe clean. Not deployed yet.
 - **Admin Egg configurations** (`/manage/egg-configurations`): read-only list in apply order, with which servers
   each rule applies to in words ("1 node and not 1 location") and what it changes (ports, custom startup, page
   order, firewall, private network). Later rules win [Verified: shared/src/models/egg_configuration.rs merge].

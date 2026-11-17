@@ -10,6 +10,7 @@ import { permWords } from './Devices';
 import { describeMatcher } from './EggConfigs';
 import { safeRepo } from './EggRepos';
 import { badPath } from './Mounts';
+import { badNodeUrl, enrollCommand } from './NodeConnect';
 import { parsePorts } from './Nodes';
 import { checkConfig } from './SelfServe';
 
@@ -1214,5 +1215,52 @@ describe('Admin area', { timeout: 20_000 }, () => {
       }),
     ).toBe('1 node and not 1 location');
     expect(describeMatcher({ type: 'not', matcher: { type: 'all' } })).toBe('No servers');
+  });
+  it('adds a node, then shows its enrollment command once', async () => {
+    const calls = setup();
+    expect(badNodeUrl('https://n.example.com:8080')).toBeNull();
+    expect(badNodeUrl('n.example.com')).toMatch(/full address/);
+    expect(enrollCommand('https://p.example.com', 'abc')).toBe(
+      'calagopus-wings configure --panel-url https://p.example.com --enroll abc',
+    );
+    msw.use(
+      http.get('*/api/admin/locations', () => HttpResponse.json(page('locations', [loc]))),
+      http.post('*/api/admin/nodes', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/api/admin/nodes', body: await request.json() });
+        return HttpResponse.json({ node: { ...node(1), name: 'node9' } });
+      }),
+      http.post('*/api/admin/nodes/:id/enrollment', () =>
+        HttpResponse.json({
+          code: 'ENROLL-CODE-1',
+          expires: new Date(Date.now() + 30 * 60_000).toISOString(),
+        }),
+      ),
+    );
+    renderApp('/manage/nodes');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add node' }, T));
+    const dlg = await screen.findByRole('dialog', {}, T);
+    await userEvent.type(within(dlg).getByLabelText('Name'), 'node9');
+    await userEvent.type(within(dlg).getByLabelText('Wings address'), 'https://node9.example.com:8080');
+    await userEvent.type(within(dlg).getByLabelText('Memory, GiB'), '8');
+    await userEvent.type(within(dlg).getByLabelText('Disk, GiB'), '100');
+    await waitFor(() => expect(within(dlg).getByRole('button', { name: 'Add node' })).toBeEnabled(), T);
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Add node' }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/api/admin/nodes')).toBeTruthy(), T);
+    expect(calls.find((c) => c.path === '/api/admin/nodes')?.body).toMatchObject({
+      name: 'node9',
+      location_uuid: 'l1',
+      url: 'https://node9.example.com:8080',
+      sftp_port: 2022,
+      memory: 8192,
+      disk: 102400,
+    });
+    const connect = await screen.findByRole('dialog', { name: /Connect Wings/ }, T);
+    await userEvent.click(within(connect).getByRole('button', { name: 'Make command' }));
+    const shown = await screen.findByRole('dialog', { name: /Enrollment command/ }, T);
+    expect(within(shown).getByText(/--enroll ENROLL-CODE-1/)).toBeInTheDocument();
+    const done = within(shown).getByRole('button', { name: 'Done' });
+    expect(done).toBeDisabled();
+    await userEvent.click(within(shown).getByRole('checkbox', { name: 'I’ve saved it' }));
+    expect(done).toBeEnabled();
   });
 });

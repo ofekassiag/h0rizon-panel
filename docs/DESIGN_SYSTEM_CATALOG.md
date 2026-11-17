@@ -35,6 +35,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | Checkbox | Single or mixed check; check cards | `.cb .on .mix .ckcard` | `@h0/ds Checkbox`, `CheckField` |
 | Toggles | Switches (apply at once) and radios | `.sw .swr .rad .pick` | `@h0/ds Switch`, `SwitchRow`; radio cards as markup (`features/settings`, `schedules/Editor.tsx`) |
 | Segmented | A short choice inside a form, all options visible | `.seg` | `@h0/ds Segmented` |
+| DialogTabs | A dialog's mode switch under its header (AdminDialogs "Import egg") | `.rtabs` | `@h0/ds DialogTabs` (RichDialog `tabs`): `admin/NodeConnect.tsx`, `account/Keys.tsx` |
 | ToggleGroup | View or range filters, single or multiple | `.tg .tg.ol .tg-sm` | `@h0/ds ToggleGroup` (`outline`, `small`) |
 | Select | One value from a list (never a native select) | `.strig .pop .r` | `@h0/ds Select` |
 | SearchPill | Search and filter field | `.spill` | `@h0/ds SearchPill`; inline `.spill` markup in toolbars (`activity/ActivityLog.tsx`) |
@@ -152,7 +153,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | AdminStatusBadges | State chips and `.atag` tags (`.dot.prog .dot.susp`, `.atag.ol`) | `admin/Overview.tsx` (`adminState`) |
 | AdminSearch | Admin Ctrl K groups and the alerts popover (`.pop.alr`) | `admin/palette.ts` + `shell/CommandPalette.tsx` (`extra` rows with `.tt2`), `admin/AlertsBell.tsx`; Alerts page `admin/Alerts.tsx` |
 | AdminCreateServer | Create-server stepper (D2) | `features/admin/CreateServer.tsx` (`.wzst` steps, `.pick-r` rows with `.mtr` meters, install progress) |
-| AdminDialogs | Picker (D3), reveal-once secret (D6), import (D7), progress tray (D8) | Picker: `admin/Picker.tsx` (Change owner); tray: `admin/Tray.tsx` (`runInTray`, mounted in AdminShell); D6/D7 not built |
+| AdminDialogs | Picker (D3), reveal-once secret (D6), import (D7), progress tray (D8) | Picker: `admin/Picker.tsx` (Change owner); tray: `admin/Tray.tsx` (`runInTray`, mounted in AdminShell); D6: `admin/NodeConnect.tsx` (enrollment command); D7 not built |
 | AdminModeration | Marketplace queue + review dialog | `features/admin/Moderation.tsx` (queue table, reports, review dialog `.mrv`) |
 | PermissionMatrix | Groups of permissions with select-all and filter | `@h0/ds PermissionMatrix` (used in Settings › Users › Custom and admin Roles, `admin/Roles.tsx`) |
 

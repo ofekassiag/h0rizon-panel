@@ -25,10 +25,11 @@ import {
   toast,
 } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
 import { adminKey, all, type NodeLive, useNodesLive } from './api';
+import { ConnectWingsDialog, NewNodeDialog } from './NodeConnect';
 
 const pct = (u: number, t: number) => (t ? Math.min(100, Math.round((u / t) * 100)) : 0);
 const mtr = (v: number) => (v >= 95 ? 'mtr full' : v >= 80 ? 'mtr hi' : 'mtr');
@@ -70,6 +71,7 @@ export function NodeList() {
   const qc = useQueryClient();
   const nav = useNavigate();
   const [find, setFind] = useState('');
+  const [adding, setAdding] = useState(false);
   const [confirm, setConfirm] = useState<AdminNode | null>(null);
   const [busy, setBusy] = useState(false);
   const rows = (q.data ?? [])
@@ -111,10 +113,9 @@ export function NodeList() {
           <p>The machines servers run on, with their live load.</p>
         </div>
         {canAdmin('nodes.create') ? (
-          <a className="pbtn wh" href={`${CLASSIC}/admin/nodes/new`}>
-            <Icon name="plus" size={14} />
+          <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
             Add node
-          </a>
+          </Button>
         ) : null}
       </div>
       <div className="atool">
@@ -249,6 +250,7 @@ export function NodeList() {
         busy={busy}
         onConfirm={() => confirm && void toggle(confirm, true)}
       />
+      <NewNodeDialog open={adding} onOpenChange={setAdding} />
     </div>
   );
 }
@@ -266,6 +268,9 @@ export function NodeDetail() {
   const live = useNodesLive();
   const qc = useQueryClient();
   const [tab, setTab] = useState<'overview' | 'allocations'>('overview');
+  // a node just added opens on "Connect Wings" (NewNodeDialog navigates with ?connect=1)
+  const search = useSearch({ strict: false }) as { connect?: unknown };
+  const [connect, setConnect] = useState(!!search.connect);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const n = live.data?.find((x) => x.node.uuid === id);
@@ -358,6 +363,11 @@ export function NodeDetail() {
                 Maintenance
               </Button>
             )
+          ) : null}
+          {write ? (
+            <Button variant="outline" icon="plug" onClick={() => setConnect(true)}>
+              Connect Wings
+            </Button>
           ) : null}
           <a className="pbtn ol" href={`${CLASSIC}/admin/nodes/${node.uuid}`}>
             <Icon name="out" size={14} />
@@ -521,6 +531,7 @@ export function NodeDetail() {
         busy={busy}
         onConfirm={() => void toggle(true)}
       />
+      <ConnectWingsDialog node={node} open={connect} onOpenChange={setConnect} />
     </div>
   );
 }

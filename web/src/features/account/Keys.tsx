@@ -6,6 +6,7 @@ import {
   Button,
   Chip,
   ConfirmDialog,
+  DialogTabs,
   Field,
   Icon,
   IconButton,
@@ -183,7 +184,7 @@ function AddSshDialog({ open, onClose, onDone }: { open: boolean; onClose: () =>
       title="Add an SSH key"
       description="Then connect to a server’s SFTP address with your username and this key."
       tabs={
-        <Segmented
+        <DialogTabs
           label="How to add"
           value={how}
           onChange={(v) => {

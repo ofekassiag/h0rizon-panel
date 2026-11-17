@@ -177,6 +177,10 @@ The full target list, mapped to the design system, is the parity inventory in
   Auto-sync switch), Sync now, Delete, New repository (public; private ones and installing eggs stay in the classic
   admin). `GET/POST /api/admin/egg-repositories`, `GET …/counts`, `PATCH/DELETE …/{egg_repository}`,
   `POST …/{egg_repository}/sync` [Verified: openapi 1.2.9].
+  Node onboarding: Add node dialog (POST /api/admin/nodes) → the node page with Connect Wings: an enrollment command
+  `calagopus-wings configure --panel-url <panel> --enroll <code>` shown once (POST /nodes/{node}/enrollment), or a
+  pairing code from a waiting Wings (POST /nodes/{node}/pair) [Verified: openapi 1.2.9; stock NodePairingSection.tsx,
+  lib/domain/node.ts].
   Settings › Storage (`/manage/settings/storage`): folder on the panel or S3, with the S3 secret key write-only;
   switching does not move files already uploaded [Verified: backend settings.rs]. `PUT /api/admin/settings`
   `storage_driver`.

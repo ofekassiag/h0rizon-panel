@@ -234,6 +234,9 @@ Places where the app intentionally differs from a preview because the preview ha
   Calagopus has no digest setting and we add no backend for it yet. "Everything else" opens the classic admin settings. Captcha
   offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
   in the preview, split into Calagopus' `from_name` and `from_address`.
+- Node onboarding: Add node is a Dialog (no DS screen; D-031) with the essentials only: the public URL, SFTP host,
+  description and backup target are set later in the classic admin. Connect Wings follows D6; the enrollment command
+  wraps rather than scrolling sideways (common sense: the whole command is readable and copyable).
 - Mounts and Databases (T1 per D-031, no DS screen of their own): Mounts edits in a Dialog; choosing which nodes and
   eggs use a mount stays in the classic admin. Databases only switches new databases and maintenance; adding a host
   and its credentials (never shown) stay in the classic admin. On phones the path and switch columns hide, as on

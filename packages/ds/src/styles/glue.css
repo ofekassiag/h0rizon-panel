@@ -200,6 +200,16 @@ a.pbtn {
 .tabs.h0-slide > .tab.on {
   background: transparent;
 }
+/* dialog mode tabs (.rtabs) */
+.rtabs.h0-slide > .h0-ind {
+  background: var(--surf);
+  box-shadow: 0 0 0 1px var(--line);
+  border-radius: 9px;
+}
+.rtabs.h0-slide > button.on {
+  background: transparent;
+  box-shadow: none;
+}
 /* range picker (.rng) */
 .rng.h0-slide > .h0-ind {
   background: var(--w2);

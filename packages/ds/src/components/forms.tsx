@@ -279,6 +279,47 @@ export function Segmented<T extends string>({
   );
 }
 
+/** A dialog's mode switch under its header (AdminDialogs "Import egg": `.rtabs`), e.g. Upload / Paste JSON. Pass it
+ *  as RichDialog `tabs`. Same keyboard and radio semantics as Segmented, with the sliding indicator. */
+export function DialogTabs<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: Choice<T>[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  const ref = useSlider<HTMLDivElement>(value);
+  return (
+    <div
+      ref={ref}
+      className="rtabs"
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={(e) => moveFocus(e, options, value, onChange)}
+    >
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          data-v={o.value}
+          className={cn(o.value === value && 'on')}
+          aria-checked={o.value === value}
+          tabIndex={o.value === value ? 0 : -1}
+          disabled={o.disabled}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Range and view filters (`.tg`). */
 export function ToggleGroup<T extends string>({
   label,

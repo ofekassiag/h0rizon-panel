@@ -664,6 +664,10 @@ await check('adminowner', adminRoutes, `/manage/servers/${aServers[0].uuid}`, 'd
 for (const size of SIZES)
   await check('adminnodes', adminRoutes, '/manage/nodes', 'dark', size, (p) => p.getByText('Unreachable').first().waitFor());
 await check('adminnode', adminRoutes, '/manage/nodes/n1', 'dark', SIZES[0], (p) => p.getByText('Wings 1.11.2').waitFor());
+const enrollRoutes = [[/^\/api\/admin\/nodes\/n1\/enrollment$/, { code: 'enr_4fQ9xT2mV7kL1pR8', expires: new Date(Date.now() + 30 * 60e3).toISOString() }], ...adminRoutes];
+await check('adminnodeadd', [[/^\/api\/admin\/locations(\?.*)?$/, { locations: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'l1', name: 'Frankfurt', created: '' }] } }], ...adminRoutes], '/manage/nodes', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'Add node' }).click(); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(300); });
+await check('adminnodeconnect', enrollRoutes, '/manage/nodes/n1', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'Connect Wings' }).click(); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(300); });
+await check('adminnodeenroll', enrollRoutes, '/manage/nodes/n1', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'Connect Wings' }).click(); await p.getByRole('button', { name: 'Make command' }).click(); await p.getByText('Shown once').waitFor(); await p.waitForTimeout(300); });
 await check('adminnode-alloc', adminRoutes, '/manage/nodes/n1', 'light', SIZES[0], async (p) => {
   await p.getByRole('tab', { name: 'Allocations' }).click();
   await p.getByText('creative').first().waitFor();
