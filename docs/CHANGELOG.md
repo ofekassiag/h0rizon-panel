@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Deployed** release 20261117-210004 (commit c2d0b01): the marketplace item page and Browse fixes below. Checks:
+  270 core + 6 + 152 web unit tests, lint, 245 visual checks axe clean. Smoke test: /, /market, /market?category=plugin,
+  /market/modrinth/… and old.ofekassiag.com return 200. Not clicked through signed in.
 - **Marketplace item page and Browse fixes** (owner feedback with screenshots):
   - **Descriptions cleaned** (`packages/core/src/marketText.ts`): HTML becomes Markdown; badges, banners, images,
     YouTube embeds, comments, "Modrinth | CurseForge | Discord" link bars, link tables and Downloads / Links /
