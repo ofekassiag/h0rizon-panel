@@ -241,7 +241,8 @@ Places where the app intentionally differs from a preview because the preview ha
   makes Paper (2)" isn't how Calagopus behaves (it refuses duplicate names), so the conflict offers updating the
   existing egg instead; one egg per import.
 - Node Settings tab: AdminServerDetail's preview has no node settings; it uses the AdminSettings `.frow` cards and
-  save bar inside the T2 page. Wings config.yml (it holds the node token) and tunnels are not built.
+  save bar inside the T2 page. Wings config.yml is not built (it holds the node token); the private network card has no live peer metrics and no
+  certificate rotation (what rotate does isn't documented in the API).
 - Node onboarding: Add node is a Dialog (no DS screen; D-031) with the essentials only: the public URL, SFTP host,
   description and backup target are set later in the classic admin. Connect Wings follows D6; the enrollment command
   wraps rather than scrolling sideways (common sense: the whole command is readable and copyable).

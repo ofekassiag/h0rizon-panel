@@ -1,11 +1,12 @@
 // Admin › Node › Settings tab (T3 inside the T2 node page: `.acard` cards of `.frow` rows and the `.savebar`). Edits
 // the node's own fields with one PATCH of what changed [Verified: openapi 1.2.9 PATCH /api/admin/nodes/{node}], and
 // shows the Wings version with Upgrade [GET/POST /api/admin/nodes/{node}/upgrade, UpgradeStatus]. Wings' own
-// config.yml (GET /config) carries the node token and stays in the classic admin; so do tunnels.
+// config.yml (GET /config) carries the node token and stays in the classic admin. The private network (tunnel) card
+// is PrivateNetworkCard below.
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminNode } from '@h0/core/api/types';
 import { canAdmin } from '@h0/core/permissions';
-import { Button, ConfirmDialog, Input, Select, Skeleton, Switch, toast } from '@h0/ds';
+import { Alert, Button, ConfirmDialog, Input, Select, Skeleton, Switch, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 import { adminKey, all } from './api';
@@ -261,6 +262,7 @@ export function NodeSettings({ node, online }: { node: N; online: boolean }) {
               />
             </Row>
           </div>
+          <PrivateNetworkCard node={node} online={online} />
           <div className="acard">
             <div className="acard-h">
               <div className="grow">
@@ -332,5 +334,180 @@ export function NodeSettings({ node, online }: { node: N; online: boolean }) {
         onConfirm={() => void runUpgrade()}
       />
     </>
+  );
+}
+
+interface TunnelRes {
+  tunnel?: { host: string; port: number; cert_sha256?: string | null } | null;
+  status?: { supported: boolean; connected: boolean; epoch?: number | null } | null;
+}
+
+/** The node's private network (Calagopus' encrypted node-to-node tunnel): its state, and the host and UDP port other
+ *  nodes reach it on. [Verified: openapi 1.2.9 GET/POST/PATCH/DELETE /api/admin/nodes/{node}/tunnel
+ *  (AdminNodeTunnel {host, port, cert_sha256}, TundraStatus {supported, connected, epoch}); wording from the stock
+ *  UI's "Node Private Network" page.] */
+export function PrivateNetworkCard({
+  node,
+  online,
+}: {
+  node: { uuid: string; name: string };
+  online: boolean;
+}) {
+  const qc = useQueryClient();
+  const ro = !canAdmin('nodes.update');
+  const key = ['admin', 'node', node.uuid, 'tunnel'];
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/admin/nodes/{node}/tunnel', { params: { path: { node: node.uuid } } } as never),
+      ).then((d) => d as unknown as TunnelRes),
+    retry: false,
+  });
+  const t = q.data?.tunnel ?? null;
+  const st = q.data?.status ?? null;
+  const [host, setHost] = useState<string | null>(null);
+  const [port, setPort] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [drop, setDrop] = useState(false);
+  const h = host ?? t?.host ?? '';
+  const p = port ?? String(t?.port ?? '');
+  const dirty =
+    (host !== null && host !== (t?.host ?? '')) || (port !== null && port !== String(t?.port ?? ''));
+  const run = async (f: () => Promise<unknown>, ok: string) => {
+    setBusy(true);
+    try {
+      await f();
+      toast({ title: ok, tone: 'ok' });
+      setHost(null);
+      setPort(null);
+      setDrop(false);
+      await qc.invalidateQueries({ queryKey: key });
+    } catch (e) {
+      toast({ title: 'That didn’t work', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const path = { params: { path: { node: node.uuid } } };
+  const save = () =>
+    run(
+      () =>
+        unwrap(
+          (t
+            ? api.PATCH('/api/admin/nodes/{node}/tunnel', {
+                ...path,
+                body: { host: h.trim(), port: Number(p) },
+              } as never)
+            : api.POST('/api/admin/nodes/{node}/tunnel', {
+                ...path,
+                body: { host: h.trim(), port: Number(p) },
+              } as never)) as never,
+        ),
+      t ? 'Private network updated' : `${node.name} joined the private network`,
+    );
+  const state = !online
+    ? { dot: '', label: 'Node not answering' }
+    : !st
+      ? { dot: '', label: 'Unknown' }
+      : !st.supported
+        ? { dot: 'error', label: 'Not supported' }
+        : st.connected
+          ? { dot: 'running', label: 'Connected' }
+          : { dot: 'starting', label: 'Disconnected' };
+  return (
+    <div className="acard">
+      <div className="acard-h">
+        <div className="grow">
+          <h3>Private network</h3>
+          <small>
+            Servers here can connect privately to servers on other nodes on the network, node to node over an
+            encrypted tunnel.
+          </small>
+        </div>
+        {t ? (
+          <span className="chip">
+            <span className={`dot ${state.dot}`} />
+            {state.label}
+          </span>
+        ) : null}
+      </div>
+      {q.isPending ? (
+        <Skeleton w="100%" h={60} />
+      ) : (
+        <>
+          {online && st && !st.supported ? (
+            <div style={{ padding: '0 16px 12px' }}>
+              <Alert tone="warn" icon="help" title="This node can’t run the private network">
+                It is turned off in the node’s configuration, or the node uses rootless Docker.
+              </Alert>
+            </div>
+          ) : null}
+          <Row label="Host" hint="The hostname or IP other nodes reach this one on.">
+            <Input
+              aria-label="Tunnel host"
+              mono
+              disabled={ro}
+              value={h}
+              onChange={(e) => setHost(e.target.value)}
+            />
+          </Row>
+          <Row label="Port" hint="The UDP port it listens on; other nodes must be able to reach it.">
+            <Input
+              aria-label="Tunnel port"
+              mono
+              inputMode="numeric"
+              disabled={ro}
+              value={p}
+              onChange={(e) => setPort(e.target.value.replace(/\D/g, ''))}
+            />
+          </Row>
+          {t ? (
+            <Row
+              label="Certificate fingerprint"
+              hint={t.cert_sha256 ? undefined : 'Not reported yet: restart the node’s tunnel daemon.'}
+            >
+              <span className="mono mute" style={{ fontSize: 12, wordBreak: 'break-all' }}>
+                {t.cert_sha256 ?? '—'}
+              </span>
+            </Row>
+          ) : null}
+          {ro ? null : (
+            <div className="frow" style={{ justifyContent: 'end', display: 'flex', gap: 8 }}>
+              {t ? (
+                <Button variant="ghost" size="sm" onClick={() => setDrop(true)}>
+                  Leave network
+                </Button>
+              ) : null}
+              <Button
+                variant={t ? 'outline' : 'primary'}
+                size="sm"
+                busy={busy}
+                disabled={!h.trim() || !Number(p) || (t ? !dirty : false)}
+                onClick={() => void save()}
+              >
+                {t ? 'Save' : 'Join the network'}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+      <ConfirmDialog
+        open={drop}
+        onOpenChange={setDrop}
+        tone="bad"
+        icon="x"
+        title={`Take ${node.name} off the private network?`}
+        description="Its servers lose their private connections to servers on other nodes."
+        confirmLabel="Leave network"
+        busy={busy}
+        onConfirm={() =>
+          void run(
+            () => unwrap(api.DELETE('/api/admin/nodes/{node}/tunnel', path as never)),
+            `${node.name} left the private network`,
+          )
+        }
+      />
+    </div>
   );
 }

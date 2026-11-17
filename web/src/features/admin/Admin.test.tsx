@@ -1853,4 +1853,30 @@ describe('Admin area', { timeout: 20_000 }, () => {
       rules: ['required', 'string'],
     });
   });
+  it('puts a node on the private network', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/nodes/:n/tunnel', () =>
+        HttpResponse.json({ tunnel: null, status: { supported: true, connected: false } }),
+      ),
+      http.post('*/api/admin/nodes/:n/tunnel', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({ tunnel: { host: 'n1.example.com', port: 51820, created: '' } });
+      }),
+    );
+    renderApp('/manage/nodes/n1');
+    expect(await screen.findByText('Wings 1.11.3', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Settings' }));
+    await userEvent.type(await screen.findByRole('textbox', { name: 'Tunnel host' }, T), 'n1.example.com');
+    await userEvent.type(screen.getByRole('textbox', { name: 'Tunnel port' }), '51820');
+    await userEvent.click(screen.getByRole('button', { name: 'Join the network' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/nodes/n1/tunnel'))?.body).toEqual({
+          host: 'n1.example.com',
+          port: 51820,
+        }),
+      T,
+    );
+  });
 });

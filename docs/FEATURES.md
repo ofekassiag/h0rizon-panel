@@ -202,6 +202,8 @@ The full target list, mapped to the design system, is the parity inventory in
   nests/_nest_/eggs/import/mod.rs refuses duplicate names].
   Create user (Users): Dialog posting `POST /api/admin/users` {username, email, role_uuid, admin, password |
   send_email, language} [Verified: openapi 1.2.9; shared/src/models/user/mod.rs].
+  Node private network: `GET/POST/PATCH/DELETE /api/admin/nodes/{node}/tunnel` {host, port} (AdminNodeTunnel,
+  TundraStatus) [Verified: openapi 1.2.9].
   Node Settings tab (`/manage/nodes/<id>`): node fields saved as one PATCH of what changed; Wings version with
   Upgrade [Verified: openapi 1.2.9 PATCH /api/admin/nodes/{node}, GET/POST /nodes/{node}/upgrade (UpgradeStatus)].
   Node onboarding: Add node dialog (POST /api/admin/nodes) → the node page with Connect Wings: an enrollment command

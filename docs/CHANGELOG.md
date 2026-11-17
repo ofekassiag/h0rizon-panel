@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Node private network**: the node Settings tab has a Private network card (connected / disconnected / not
+  supported, certificate fingerprint, host and UDP port): join the network, change the address, or leave it. Test
+  covers joining; visual check `adminnodesettings` axe clean. Not deployed yet.
 - **Admin eggs can be edited**: a Settings tab on each egg (name, author, description, startup commands and images
   as editable lists, stop command, separate port, force outgoing IP, install script) saving one PATCH of what changed,
   and variables can be added, edited (secret defaults stay write-only) and deleted. Config-file parsers, startup-done
