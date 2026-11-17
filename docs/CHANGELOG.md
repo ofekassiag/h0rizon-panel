@@ -4,6 +4,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Admin egg repositories: private ones and installing eggs.** New repository takes Public, Username and token, or
+  SSH key (key and passphrase typed once, never shown). "Eggs and install…" lists a repository's eggs (search, tick
+  several) and installs them into a nest (defaults to the repository's own). Tests cover the credentials body and the
+  install call; visual checks `admineggreponew`, `adminrepoeggs` axe clean. Not deployed yet.
 - **Admin: database hosts and where mounts and devices may be used.** Databases › Add database host (name, MySQL /
   Postgres / MongoDB, host, port, username, password typed once and never shown, optional public address), tested
   right after; each host has Test connection and Delete (refused while it still has databases). Mounts and Devices ›

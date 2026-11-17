@@ -250,8 +250,8 @@ Places where the app intentionally differs from a preview because the preview ha
   host's credentials later stays in the classic admin. On phones the path and switch columns hide, as on
   every T1 list. The dialog's switch rows use `.frow` with a narrow control column so labels don't wrap per word.
 - Devices and Egg repositories (T1 per D-031, no DS screen of their own): Devices mirrors Mounts. Egg repositories
-  adds public repositories only (credentials stay in the classic admin and are never shown); browsing a repository's
-  eggs and installing them opens the classic admin.
+  adds public or private repositories (credentials typed once, never shown) and installs eggs in bulk; editing an
+  existing repository's address or credentials stays in the classic admin.
 - Egg configurations (T1 per D-031) is read only: the matcher tree editor and the config sections stay in the
   classic admin; the order number sits in the row's leading tile.
 - Assets (T1 per D-031, no DS screen of its own; FileManager is for server files): one page of 100 per folder, no

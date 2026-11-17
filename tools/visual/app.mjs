@@ -865,7 +865,17 @@ const devRoutes = [
 for (const size of SIZES) await check('admindevices', devRoutes, '/manage/devices', 'dark', size, (p) => p.getByText('GPU 0').first().waitFor());
 await check('admindevnew', devRoutes, '/manage/devices', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'New device' }).click(); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(300); });
 for (const size of SIZES) await check('admineggrepos', devRoutes, '/manage/egg-repositories', 'dark', size, (p) => p.getByText('Pelican Minecraft').first().waitFor());
-await check('admineggreponew', devRoutes, '/manage/egg-repositories', 'light', SIZES[0], async (p) => { await p.getByRole('button', { name: 'New repository' }).click(); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(300); });
+await check('admineggreponew', devRoutes, '/manage/egg-repositories', 'light', SIZES[0], async (p) => { await p.getByRole('button', { name: 'New repository' }).click(); await p.getByRole('dialog').waitFor(); await p.getByRole('radio', { name: 'SSH key' }).click(); await p.waitForTimeout(300); });
+const repoEggRoutes = [
+  [/^\/api\/admin\/egg-repositories\/g1\/eggs(\?.*)?$/, { egg_repository_eggs: { total: 4, per_page: 100, page: 1, data: [
+    { uuid: 're1', path: 'java/paper/egg-paper.json', exported_egg: { name: 'Paper', author: 'parker@pterodactyl.io' } },
+    { uuid: 're2', path: 'java/purpur/egg-purpur.json', exported_egg: { name: 'Purpur', author: 'purpur@purpurmc.org' } },
+    { uuid: 're3', path: 'java/fabric/egg-fabric.json', exported_egg: { name: 'Fabric', author: 'support@pterodactyl.io' } },
+    { uuid: 're4', path: 'bedrock/egg-bedrock.json', exported_egg: { name: 'Bedrock Dedicated', author: 'support@pterodactyl.io' } }] } }],
+  [/^\/api\/admin\/nests(\?.*)?$/, { nests: { total: 2, per_page: 100, page: 1, data: [{ uuid: 'ns', name: 'Minecraft' }, { uuid: 'ns2', name: 'Bedrock' }] } }],
+  ...devRoutes,
+];
+await check('adminrepoeggs', repoEggRoutes, '/manage/egg-repositories', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'Actions for Pelican Minecraft' }).click(); await p.getByRole('menuitem', { name: 'Eggs and install…' }).click(); await p.getByRole('checkbox', { name: 'Install Purpur' }).click(); await p.waitForTimeout(300); });
 const png = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><rect width="28" height="28" fill="#f97316"/></svg>');
 const assetRoutes = [
   [/^\/api\/admin\/assets(\?.*)?$/, { assets: { total: 4, per_page: 100, page: 1, data: [

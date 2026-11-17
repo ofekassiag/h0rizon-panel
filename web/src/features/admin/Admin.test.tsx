@@ -10,7 +10,7 @@ import { crumbs } from './Assets';
 import { permWords } from './Devices';
 import { describeMatcher } from './EggConfigs';
 import { readEgg } from './EggImport';
-import { safeRepo } from './EggRepos';
+import { repoCredentials, safeRepo } from './EggRepos';
 import { badPath } from './Mounts';
 import { badNodeUrl, enrollCommand } from './NodeConnect';
 import { nodeForm, nodePatch } from './NodeSettings';
@@ -1646,6 +1646,77 @@ describe('Admin area', { timeout: 20_000 }, () => {
         { method: 'POST', path: '/api/admin/nodes/n1/mounts', body: { mount_uuid: 'm1' } },
         { method: 'DELETE', path: '/api/admin/nests/ns/eggs/e1/mounts/m1', body: null },
       ]),
+    );
+  });
+  it('builds private repository credentials and installs eggs from a repository', async () => {
+    const base = {
+      name: 'x',
+      git_repository: 'git@h:x',
+      description: '',
+      auto_sync: true,
+      username: '',
+      password: '',
+      private_key: '',
+      passphrase: '',
+    };
+    expect(repoCredentials({ ...base, access: 'none' })).toEqual({ type: 'none' });
+    expect(repoCredentials({ ...base, access: 'password', username: ' bob ', password: 'tok' })).toEqual({
+      type: 'password',
+      username: 'bob',
+      password: 'tok',
+    });
+    expect(repoCredentials({ ...base, access: 'private_key', private_key: ' KEY ' })).toEqual({
+      type: 'private_key',
+      username: 'git',
+      private_key: 'KEY',
+      passphrase: null,
+    });
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/egg-repositories', () =>
+        HttpResponse.json(
+          page('egg_repositories', [
+            {
+              uuid: 'g1',
+              name: 'Acme',
+              git_repository: 'https://g/a.git',
+              credentials: { type: 'none' },
+              auto_sync: false,
+              default_nest: { uuid: 'ns', name: 'Minecraft' },
+              created: '',
+            },
+          ]),
+        ),
+      ),
+      http.get('*/api/admin/egg-repositories/counts', () => HttpResponse.json({ egg_repositories: {} })),
+      http.get('*/api/admin/nests', () =>
+        HttpResponse.json(page('nests', [{ uuid: 'ns', name: 'Minecraft' }])),
+      ),
+      http.get('*/api/admin/egg-repositories/g1/eggs', () =>
+        HttpResponse.json(
+          page('egg_repository_eggs', [
+            { uuid: 're1', path: 'paper/egg.json', exported_egg: { name: 'Paper', author: 'p' } },
+            { uuid: 're2', path: 'fabric/egg.json', exported_egg: { name: 'Fabric', author: 'f' } },
+          ]),
+        ),
+      ),
+      http.post('*/api/admin/egg-repositories/g1/eggs/install', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({ installed: 1 });
+      }),
+    );
+    renderApp('/manage/egg-repositories');
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Acme' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Eggs and install…' }, T));
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Install Fabric' }, T));
+    await userEvent.click(screen.getByRole('button', { name: 'Install 1' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/eggs/install'))?.body).toEqual({
+          egg_uuids: ['re2'],
+          nest_uuid: 'ns',
+        }),
+      T,
     );
   });
 });

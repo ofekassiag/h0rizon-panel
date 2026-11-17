@@ -1,8 +1,8 @@
 // Admin › Software › Egg repositories, from the admin templates (D-031: T1 list + a Dialog): Git repositories the
 // panel pulls eggs from. Each row shows the repository address (without any user:password in it), how many eggs it
-// has, when it last synced, an Auto-sync switch, and Sync now / Delete. New repository adds a public one; private
-// repositories need credentials, which stay in the classic admin and are never rendered here (the list carries
-// `credentials`: PITFALLS). Installing eggs from a repository also stays in the classic admin.
+// has, when it last synced, an Auto-sync switch, and Sync now / Eggs and install / Delete. New repository adds a public
+// one or a private one with a username and token or an SSH key (EggRepositoryCredentials none | password |
+// private_key); those are typed once and never rendered (the list carries `credentials`: PITFALLS).
 // Routes [Verified: openapi 1.2.9]: GET/POST /api/admin/egg-repositories, GET …/counts,
 // PATCH/DELETE …/{egg_repository}, POST …/{egg_repository}/sync {found}.
 import { api, unwrap } from '@h0/core/api/client';
@@ -18,6 +18,7 @@ import {
   Input,
   Menu,
   RichDialog,
+  Segmented,
   Skeleton,
   Switch,
   toast,
@@ -25,8 +26,8 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import { all } from './api';
+import { RepoEggsDialog } from './RepoEggs';
 
 interface Repo {
   uuid: string;
@@ -50,6 +51,34 @@ export const safeRepo = (u: string) => {
   }
 };
 
+const BLANK = {
+  name: '',
+  git_repository: '',
+  description: '',
+  auto_sync: true,
+  access: 'none' as 'none' | 'password' | 'private_key',
+  username: '',
+  password: '',
+  private_key: '',
+  passphrase: '',
+};
+
+/** The `credentials` the panel expects (EggRepositoryCredentials) for what the form chose. */
+export function repoCredentials(d: typeof BLANK) {
+  if (d.access === 'password') return { type: 'password', username: d.username.trim(), password: d.password };
+  if (d.access === 'private_key')
+    return {
+      type: 'private_key',
+      username: d.username.trim() || 'git',
+      private_key: d.private_key.trim(),
+      passphrase: d.passphrase || null,
+    };
+  return { type: 'none' };
+}
+const repoCredsOk = (d: typeof BLANK) =>
+  d.access === 'none' ||
+  (d.access === 'password' ? !!d.username.trim() && !!d.password : !!d.private_key.trim());
+
 export function EggRepoList() {
   const qc = useQueryClient();
   const q = useQuery({
@@ -68,7 +97,8 @@ export function EggRepoList() {
   const [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [del, setDel] = useState<Repo | null>(null);
-  const [d, setD] = useState({ name: '', git_repository: '', description: '', auto_sync: true });
+  const [d, setD] = useState(BLANK);
+  const [eggsOf, setEggsOf] = useState<Repo | null>(null);
   const urlBad = d.git_repository && !/^(https?:\/\/|git@)/.test(d.git_repository.trim());
   const run = async (id: string, f: () => Promise<unknown>, ok: (r: unknown) => string, bad: string) => {
     setBusy(id);
@@ -90,6 +120,7 @@ export function EggRepoList() {
       git_repository: d.git_repository.trim(),
       description: d.description.trim() || null,
       auto_sync: d.auto_sync,
+      credentials: repoCredentials(d),
     };
     const done = await run(
       'new',
@@ -121,7 +152,7 @@ export function EggRepoList() {
             variant="primary"
             icon="plus"
             onClick={() => {
-              setD({ name: '', git_repository: '', description: '', auto_sync: true });
+              setD(BLANK);
               setAdding(true);
             }}
           >
@@ -222,11 +253,7 @@ export function EggRepoList() {
                           },
                         ]
                       : []),
-                    {
-                      label: 'Eggs and install…',
-                      icon: 'out',
-                      onSelect: () => location.assign(`${CLASSIC}/admin/egg-repositories/${r.uuid}`),
-                    },
+                    { label: 'Eggs and install…', icon: 'download', onSelect: () => setEggsOf(r) },
                     ...(canAdmin('egg-repositories.delete')
                       ? [
                           { kind: 'separator' as const },
@@ -250,7 +277,7 @@ export function EggRepoList() {
         )}
       </div>
       <span className="hint">
-        Private repositories need a username and password or key: add those in the classic admin.
+        Passwords and keys for private repositories are stored encrypted and never shown again.
       </span>
       <RichDialog
         open={adding}
@@ -267,7 +294,7 @@ export function EggRepoList() {
               variant="primary"
               size="lg"
               busy={busy === 'new'}
-              disabled={!d.name.trim() || !d.git_repository.trim() || !!urlBad}
+              disabled={!d.name.trim() || !d.git_repository.trim() || !!urlBad || !repoCredsOk(d)}
               onClick={() => void create()}
             >
               Add
@@ -287,7 +314,7 @@ export function EggRepoList() {
         </Field>
         <Field
           label="Git address"
-          hint="A public repository."
+          hint={d.access === 'none' ? 'A public repository.' : undefined}
           error={urlBad ? 'Use an https:// or git@ address.' : undefined}
         >
           {({ id, describedBy, invalid }) => (
@@ -302,6 +329,79 @@ export function EggRepoList() {
             />
           )}
         </Field>
+        <Field label="Access">
+          {() => (
+            <Segmented
+              label="Access"
+              value={d.access}
+              onChange={(access) => setD({ ...d, access })}
+              options={[
+                { value: 'none', label: 'Public' },
+                { value: 'password', label: 'Username and token' },
+                { value: 'private_key', label: 'SSH key' },
+              ]}
+            />
+          )}
+        </Field>
+        {d.access !== 'none' ? (
+          <Field label="Username">
+            {({ id }) => (
+              <Input
+                id={id}
+                mono
+                autoComplete="off"
+                value={d.username}
+                onChange={(e) => setD({ ...d, username: e.target.value })}
+                placeholder={d.access === 'private_key' ? 'git' : ''}
+              />
+            )}
+          </Field>
+        ) : null}
+        {d.access === 'password' ? (
+          <Field label="Password or token" hint="Stored encrypted. Never shown again.">
+            {({ id, describedBy }) => (
+              <Input
+                id={id}
+                type="password"
+                autoComplete="new-password"
+                aria-describedby={describedBy}
+                value={d.password}
+                onChange={(e) => setD({ ...d, password: e.target.value })}
+              />
+            )}
+          </Field>
+        ) : null}
+        {d.access === 'private_key' ? (
+          <>
+            <Field label="Private key" hint="Stored encrypted. Never shown again.">
+              {({ id, describedBy }) => (
+                <textarea
+                  id={id}
+                  className="inp mono"
+                  rows={4}
+                  aria-describedby={describedBy}
+                  autoComplete="off"
+                  spellCheck={false}
+                  style={{ height: 'auto', padding: 10, fontSize: 12, resize: 'vertical' }}
+                  value={d.private_key}
+                  onChange={(e) => setD({ ...d, private_key: e.target.value })}
+                  placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"
+                />
+              )}
+            </Field>
+            <Field label="Passphrase" hint="Optional.">
+              {({ id }) => (
+                <Input
+                  id={id}
+                  type="password"
+                  autoComplete="new-password"
+                  value={d.passphrase}
+                  onChange={(e) => setD({ ...d, passphrase: e.target.value })}
+                />
+              )}
+            </Field>
+          </>
+        ) : null}
         <Field label="Description" hint="Optional.">
           {({ id }) => (
             <Input
@@ -344,6 +444,7 @@ export function EggRepoList() {
           ).then((ok) => ok && setDel(null))
         }
       />
+      <RepoEggsDialog repo={eggsOf} onOpenChange={(o) => !o && setEggsOf(null)} />
     </div>
   );
 }
