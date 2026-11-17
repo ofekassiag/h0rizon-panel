@@ -6,6 +6,7 @@ import { settings, user } from '@/test/fixtures';
 import { server as msw } from '@/test/msw';
 import { renderApp } from '@/test/render';
 import { diffSets } from './AllowList';
+import { fillPreview, templateBody, templateName } from './EmailTemplates';
 import { crumbs } from './Assets';
 import { permWords } from './Devices';
 import { configBody } from './EggConfigEdit';
@@ -190,6 +191,8 @@ const ADMIN_SETTINGS = {
     path_style: false,
   },
   ratelimits: { auth_login: { hits: 5, window_seconds: 60 } },
+  server: { trash: { retention: 604_800, usage_threshold: 90 }, container_prelude: '' },
+  updates: { wings_release_token: 'WINGS-RELEASE-SECRET', db_agent_release_token: null },
 };
 
 function setup() {
@@ -1979,5 +1982,108 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(screen.getByText('2 files changed since it was applied')).toBeInTheDocument();
     expect(screen.getByText('Update · 2.1.0')).toBeInTheDocument();
     expect(screen.getByText('Missing')).toBeInTheDocument();
+  });
+  it('saves nested settings, lists and release tokens without showing the token', async () => {
+    const calls = setup();
+    const { container } = renderApp('/manage/settings/servers');
+    const days = await screen.findByRole('textbox', { name: 'Keep deleted files: days' }, T);
+    await userEvent.clear(days);
+    await userEvent.type(days, '14');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+          server: { trash: { retention: 14 * 86_400, usage_threshold: 90 } },
+        }),
+      T,
+    );
+    calls.length = 0;
+    renderApp('/manage/settings/ratelimits');
+    const ips = await screen.findByRole('textbox', { name: 'IP addresses' }, T);
+    await userEvent.type(ips, '10.0.0.1{enter}10.0.0.0/8');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+          ratelimits: { exempt_ips: ['10.0.0.1', '10.0.0.0/8'] },
+        }),
+      T,
+    );
+    calls.length = 0;
+    renderApp('/manage/settings/updates');
+    expect(await screen.findByRole('button', { name: 'Remove' }, T)).toBeInTheDocument();
+    expect(container.ownerDocument.body.innerHTML).not.toContain('WINGS-RELEASE-SECRET');
+    await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+          updates: { wings_release_token: null },
+        }),
+      T,
+    );
+  });
+  it('edits an email template: only changes, default text goes back as null', async () => {
+    expect(templateName('password_reset')).toBe('Password reset');
+    expect(
+      fillPreview(
+        '<h1>{{ settings.app.name }}</h1>{% if x %}<p>{{ vars.greeting }} {{ reset_link }}</p>{% endif %}',
+        { greeting: 'Hi' },
+        { 'settings.app.name': 'H0' },
+      ),
+    ).toBe('<h1>H0</h1><p>Hi [reset_link]</p>');
+    const tpl = {
+      available_variables: ['reset_link'],
+      default_enabled: true,
+      enabled: true,
+      default_subject: 'Reset your password',
+      subject: 'Custom subject',
+      default_content: '<p>default</p>',
+      content: null,
+    };
+    expect(
+      templateBody(tpl, { subject: 'Reset your password', content: '<p>new</p>', enabled: true }),
+    ).toEqual({
+      subject: null,
+      content: '<p>new</p>',
+    });
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/system/email/templates', () =>
+        HttpResponse.json({
+          email_templates: [{ identifier: 'password_reset', available_variables: ['reset_link'] }],
+        }),
+      ),
+      http.get('*/api/admin/system/email/templates/:id', () => HttpResponse.json({ email_template: tpl })),
+      http.get('*/api/admin/system/email/templates/:id/variables', () =>
+        HttpResponse.json({
+          email_variables: [
+            {
+              name: 'greeting',
+              system: true,
+              default_value: 'Hello',
+              value: null,
+              default_translations: {},
+              value_translations: {},
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/admin/system/email/variables', () => HttpResponse.json({ email_variables: [] })),
+      http.put('*/api/admin/system/email/templates/:id', async ({ request }) => {
+        calls.push({ method: 'PUT', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/manage/settings/email-templates');
+    expect(await screen.findByRole('heading', { name: 'Password reset' }, T)).toBeInTheDocument();
+    expect(screen.getByTitle('Password reset preview')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: 'Send this email' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Use the built-in email' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ enabled: false, subject: null }),
+      T,
+    );
   });
 });

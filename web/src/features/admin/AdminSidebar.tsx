@@ -14,8 +14,6 @@ import { useAlerts } from './alerts';
 import { useAdminServers, useAdminStats, useH0Version, useMarketQueue, useNodesLive } from './api';
 import { SETTINGS_SECTIONS } from './Settings';
 
-const C = `${CLASSIC}/admin`;
-
 interface Sub {
   label: string;
   to: string;
@@ -198,7 +196,6 @@ export function AdminSidebar() {
           sub: [
             ...SETTINGS_SECTIONS.map((x) => ({ label: x.label, to: `/manage/settings/${x.id}` })),
             { label: 'Announcements', to: '/manage/announcements' },
-            { label: 'Everything else', to: `${C}/settings`, classic: true },
           ],
         },
         {
@@ -432,7 +429,7 @@ function AdminAccount({ unread }: { unread: number }) {
           { label: 'Back to the panel', icon: 'home', onSelect: () => void router.navigate({ to: '/' }) },
         ],
         classicLabel: 'Open classic admin',
-        classicHref: C,
+        classicHref: `${CLASSIC}/admin`,
         logout: () => void logout(),
       })}
       trigger={

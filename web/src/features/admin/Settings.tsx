@@ -8,6 +8,7 @@ import { api, unwrap } from '@h0/core/api/client';
 import { canAdmin } from '@h0/core/permissions';
 import {
   Button,
+  Checkbox,
   EmptyState,
   Field,
   Icon,
@@ -23,14 +24,33 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { useAccount } from '@/api/queries';
-import { CLASSIC } from '@/app/handoff';
 import { adminKey, useAdminSettings } from './api';
+import { EmailTemplates } from './EmailTemplates';
 import { PlayerHistoryCard } from './SelfServe';
 
 type Obj = Record<string, unknown>;
 type FieldDef =
   | { kind: 'text'; path: string; label: string; hint?: string; mono?: boolean; placeholder?: string }
-  | { kind: 'number'; path: string; label: string; hint?: string; unit?: string; scale?: number }
+  | {
+      kind: 'number';
+      path: string;
+      label: string;
+      hint?: string;
+      unit?: string;
+      scale?: number;
+      /** blank means "no limit" (sent as null) instead of 0 */
+      nullable?: boolean;
+    }
+  /** a string list, one per line */
+  | { kind: 'list'; path: string; label: string; hint?: string; placeholder?: string }
+  /** several of a fixed set, as checkboxes */
+  | { kind: 'multi'; path: string; label: string; hint?: string; options: { value: string; label: string }[] }
+  /** write-only: Set / Not set, Replace, Remove (null) */
+  | { kind: 'secret'; path: string; label: string; hint?: string }
+  /** multi-line text such as a shell prelude */
+  | { kind: 'code'; path: string; label: string; hint?: string }
+  /** server.trash {retention seconds, usage_threshold %}, sent whole */
+  | { kind: 'trash'; path: string; label: string; hint?: string }
   | { kind: 'switch'; path: string; label: string; hint?: string }
   | {
       kind: 'choice';
@@ -108,6 +128,57 @@ export const SETTINGS_SECTIONS: Section[] = [
     ],
   },
   {
+    id: 'branding',
+    label: 'Branding & sharing',
+    cards: [
+      {
+        title: 'Images',
+        sub: 'Addresses of the panel’s icon and banner, for dark and light themes. Upload them under System › Assets.',
+        fields: [
+          { kind: 'text', path: 'app.icon', label: 'Icon', mono: true, placeholder: '/assets/icon.png' },
+          { kind: 'text', path: 'app.icon_light', label: 'Icon (light theme)', mono: true },
+          { kind: 'text', path: 'app.banner', label: 'Banner', mono: true },
+          { kind: 'text', path: 'app.banner_light', label: 'Banner (light theme)', mono: true },
+        ],
+      },
+      {
+        title: 'Link previews',
+        sub: 'How a shared link to the panel looks in chats and social sites.',
+        fields: [
+          { kind: 'text', path: 'metadata.og_image', label: 'Preview image', mono: true },
+          {
+            kind: 'select',
+            path: 'metadata.twitter_card',
+            label: 'Preview size',
+            options: [
+              { value: 'summary', label: 'Small' },
+              { value: 'summary_large_image', label: 'Large image' },
+            ],
+          },
+        ],
+      },
+      {
+        title: 'Addresses',
+        sub: 'Other addresses the panel also answers on.',
+        fields: [
+          {
+            kind: 'list',
+            path: 'app.additional_urls',
+            label: 'Other addresses',
+            hint: 'One per line.',
+            placeholder: 'https://panel.example.net',
+          },
+          {
+            kind: 'switch',
+            path: 'app.telemetry_enabled',
+            label: 'Send anonymous usage statistics',
+            hint: 'To the Calagopus project.',
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: 'accounts',
     label: 'Accounts & sign-up',
     cards: [
@@ -140,6 +211,17 @@ export const SETTINGS_SECTIONS: Section[] = [
             ],
           },
           { kind: 'switch', path: 'app.email_two_factor_enabled', label: 'Allow codes by email' },
+          {
+            kind: 'multi',
+            path: 'app.two_factor_accepted_methods',
+            label: 'Ways accepted',
+            hint: 'Which second steps count when it is required.',
+            options: [
+              { value: 'totp', label: 'Authenticator app' },
+              { value: 'security_key', label: 'Passkey' },
+              { value: 'email', label: 'Email code' },
+            ],
+          },
         ],
       },
       {
@@ -149,7 +231,18 @@ export const SETTINGS_SECTIONS: Section[] = [
           { kind: 'number', path: 'user.max_api_key_count', label: 'API keys' },
           { kind: 'number', path: 'user.max_ssh_key_count', label: 'SSH keys' },
           { kind: 'number', path: 'user.max_security_key_count', label: 'Passkeys' },
+          { kind: 'number', path: 'user.max_server_group_count', label: 'Server groups' },
+          { kind: 'number', path: 'user.max_command_snippet_count', label: 'Command snippets' },
+          { kind: 'number', path: 'user.max_settings_count', label: 'Saved preferences' },
+          {
+            kind: 'number',
+            path: 'user.max_settings_value_bytes',
+            label: 'Largest saved preference',
+            unit: 'KB',
+            scale: 1024,
+          },
           { kind: 'switch', path: 'user.allow_changing_avatar', label: 'People may change their picture' },
+          { kind: 'switch', path: 'user.allow_changing_language', label: 'People may change their language' },
         ],
       },
       {
@@ -162,6 +255,13 @@ export const SETTINGS_SECTIONS: Section[] = [
             label: 'Session length',
             unit: 'days',
             scale: 86_400,
+          },
+          {
+            kind: 'text',
+            path: 'app.session_cookie',
+            label: 'Cookie name',
+            hint: 'Changing it signs everyone out.',
+            mono: true,
           },
         ],
       },
@@ -190,6 +290,22 @@ export const SETTINGS_SECTIONS: Section[] = [
             label: 'Origin',
             hint: 'The full address, with https://.',
             mono: true,
+          },
+          {
+            kind: 'number',
+            path: 'webauthn.authentication_timeout_seconds',
+            label: 'Time to sign in',
+            hint: '30 to 600 seconds.',
+            unit: 'sec',
+            nullable: true,
+          },
+          {
+            kind: 'number',
+            path: 'webauthn.registration_timeout_seconds',
+            label: 'Time to add one',
+            hint: '30 to 600 seconds.',
+            unit: 'sec',
+            nullable: true,
           },
         ],
       },
@@ -226,6 +342,27 @@ export const SETTINGS_SECTIONS: Section[] = [
           { kind: 'number', path: 'server.max_schedule_step_count', label: 'Steps per schedule' },
           { kind: 'number', path: 'server.max_firewall_rule_count', label: 'Firewall rules' },
           { kind: 'number', path: 'server.max_backup_group_count', label: 'Backup groups' },
+          {
+            kind: 'number',
+            path: 'server.max_firewall_rule_source_count',
+            label: 'Addresses per firewall rule',
+          },
+          {
+            kind: 'number',
+            path: 'server.max_tunnel_connection_count',
+            label: 'Private network connections',
+          },
+          { kind: 'number', path: 'server.max_tunnel_port_count', label: 'Private network ports' },
+          {
+            kind: 'number',
+            path: 'server.max_database_instance_database_count',
+            label: 'Databases per database server',
+          },
+          {
+            kind: 'number',
+            path: 'server.max_database_instance_user_count',
+            label: 'Users per database server',
+          },
         ],
       },
       {
@@ -240,13 +377,47 @@ export const SETTINGS_SECTIONS: Section[] = [
             scale: 1048576,
           },
           { kind: 'number', path: 'server.max_file_manager_search_results', label: 'Search results' },
+          {
+            kind: 'number',
+            path: 'server.max_file_manager_content_search_size',
+            label: 'Largest file searched inside',
+            unit: 'MB',
+            scale: 1048576,
+          },
         ],
+      },
+      {
+        title: 'Trash',
+        sub: 'Deleted files wait here before they are gone for good.',
+        fields: [
+          {
+            kind: 'trash',
+            path: 'server.trash',
+            label: 'Keep deleted files',
+            hint: 'Emptied sooner when the disk is this full.',
+          },
+          {
+            kind: 'switch',
+            path: 'server.allow_changing_trash_settings',
+            label: 'Owners may change it per server',
+          },
+        ],
+      },
+      {
+        title: 'Startup',
+        sub: 'Runs in every server’s container before its own startup command.',
+        fields: [{ kind: 'code', path: 'server.container_prelude', label: 'Shell prelude' }],
       },
     ],
   },
   {
     id: 'email',
     label: 'Email',
+    cards: [],
+  },
+  {
+    id: 'email-templates',
+    label: 'Email templates',
     cards: [],
   },
   {
@@ -286,6 +457,35 @@ export const SETTINGS_SECTIONS: Section[] = [
             label: 'Log what admins do on servers',
           },
           { kind: 'switch', path: 'activity.server_log_schedule_activity', label: 'Log schedule runs' },
+          {
+            kind: 'number',
+            path: 'activity.admin_log_retention_count',
+            label: 'Admin activity, most events',
+            nullable: true,
+          },
+          {
+            kind: 'number',
+            path: 'activity.user_log_retention_count',
+            label: 'Account activity, most events',
+            nullable: true,
+          },
+          {
+            kind: 'number',
+            path: 'activity.server_log_retention_count',
+            label: 'Server activity, most events',
+            nullable: true,
+          },
+          {
+            kind: 'choice',
+            path: 'activity.server_hide_activity_ips',
+            label: 'Hide IP addresses in server activity',
+            hint: 'People always see their own.',
+            options: [
+              { value: 'none', label: 'Show all' },
+              { value: 'admins', label: 'Hide admins’' },
+              { value: 'all_users', label: 'Hide everyone’s' },
+            ],
+          },
         ],
       },
     ],
@@ -302,6 +502,10 @@ export const SETTINGS_SECTIONS: Section[] = [
           { kind: 'rate', path: 'ratelimits.auth_login_checkpoint', label: 'Two-step codes' },
           { kind: 'rate', path: 'ratelimits.auth_register', label: 'Sign-up' },
           { kind: 'rate', path: 'ratelimits.auth_password_forgot', label: 'Password reset emails' },
+          { kind: 'rate', path: 'ratelimits.auth_password_reset', label: 'Password resets' },
+          { kind: 'rate', path: 'ratelimits.auth_login_checkpoint_email', label: 'Email codes' },
+          { kind: 'rate', path: 'ratelimits.auth_login_security_key', label: 'Passkey sign-in' },
+          { kind: 'rate', path: 'ratelimits.auth_email_verification', label: 'Email verification' },
         ],
       },
       {
@@ -311,6 +515,45 @@ export const SETTINGS_SECTIONS: Section[] = [
           { kind: 'rate', path: 'ratelimits.client', label: 'Everything' },
           { kind: 'rate', path: 'ratelimits.client_servers_backups_create', label: 'New backups' },
           { kind: 'rate', path: 'ratelimits.client_servers_files_pull', label: 'Downloads from a link' },
+          {
+            kind: 'rate',
+            path: 'ratelimits.client_servers_files_pull_query',
+            label: 'Checking a download link',
+          },
+          { kind: 'rate', path: 'ratelimits.client_servers_subusers_create', label: 'Adding server users' },
+          {
+            kind: 'rate',
+            path: 'ratelimits.client_account_email_resend_verification',
+            label: 'Resending verification',
+          },
+        ],
+      },
+      {
+        title: 'Nodes',
+        sub: 'Requests from Wings to the panel, per node.',
+        fields: [
+          { kind: 'rate', path: 'ratelimits.remote', label: 'Everything' },
+          { kind: 'rate', path: 'ratelimits.remote_sftp_auth', label: 'SFTP sign-in' },
+          { kind: 'rate', path: 'ratelimits.remote_enroll', label: 'Enrollment' },
+        ],
+      },
+      {
+        title: 'Exempt',
+        sub: 'Never limited.',
+        fields: [
+          {
+            kind: 'list',
+            path: 'ratelimits.exempt_ips',
+            label: 'IP addresses',
+            hint: 'One per line; ranges as 10.0.0.0/8.',
+            placeholder: '203.0.113.7',
+          },
+          {
+            kind: 'list',
+            path: 'ratelimits.exempt_api_keys',
+            label: 'API keys',
+            hint: 'Their ids, one per line.',
+          },
         ],
       },
     ],
@@ -319,6 +562,20 @@ export const SETTINGS_SECTIONS: Section[] = [
     id: 'storage',
     label: 'Storage',
     cards: [],
+  },
+  {
+    id: 'updates',
+    label: 'Updates',
+    cards: [
+      {
+        title: 'Release downloads',
+        sub: 'Tokens used to download Wings and database agent releases when upgrading nodes.',
+        fields: [
+          { kind: 'secret', path: 'updates.wings_release_token', label: 'Wings release token' },
+          { kind: 'secret', path: 'updates.db_agent_release_token', label: 'Database agent release token' },
+        ],
+      },
+    ],
   },
   {
     id: 'players',
@@ -349,10 +606,6 @@ export function AdminSettings() {
           <h2>Settings</h2>
           <p>Panel-wide behaviour. Changes apply to everyone.</p>
         </div>
-        <a className="pbtn ol" href={`${CLASSIC}/admin/settings`}>
-          <Icon name="out" size={14} />
-          Open in classic admin
-        </a>
       </div>
       {q.isError ? (
         <EmptyState icon="lock" title="Settings aren’t available">
@@ -360,6 +613,12 @@ export function AdminSettings() {
         </EmptyState>
       ) : !q.data ? (
         <Skeleton w="100%" h={320} />
+      ) : sec.id === 'email-templates' ? (
+        <div className="aset solo">
+          <div className="acol">
+            <EmailTemplates appName={String(get(q.data as Obj, 'app.name') ?? '')} />
+          </div>
+        </div>
       ) : (
         // keyed by section so a switch starts from the saved values
         <Editor key={sec.id} sec={sec} saved={q.data as Obj} />
@@ -393,11 +652,13 @@ function Editor({ sec, saved }: { sec: Section; saved: Obj }) {
   const save = async () => {
     const body: Obj = {};
     for (const [path, v] of Object.entries(draft)) {
-      const [t, ...rest] = path.split('.');
-      const key = t as string;
-      const o = (body[key] ?? {}) as Obj;
-      o[rest.join('.')] = v;
-      body[key] = o;
+      const parts = path.split('.');
+      let o = body;
+      for (const k of parts.slice(0, -1)) {
+        o[k] = (o[k] as Obj | undefined) ?? {};
+        o = o[k] as Obj;
+      }
+      o[parts.at(-1) as string] = v;
     }
     if (mail) body.mail_mode = mail;
     if (captcha) body.captcha_provider = captcha;
@@ -531,6 +792,72 @@ function Control({
       </>
     );
   }
+  if (f.kind === 'list' || f.kind === 'code')
+    return <TextArea f={f} value={value} onChange={onChange} ro={ro} />;
+  if (f.kind === 'multi') {
+    const cur = new Set((value as string[] | null) ?? []);
+    return (
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 16px' }}>
+        {f.options.map((o) => (
+          <span key={o.value} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Checkbox
+              label={o.label}
+              checked={cur.has(o.value)}
+              disabled={ro}
+              onChange={(on) => {
+                const n = new Set(cur);
+                if (on) n.add(o.value);
+                else n.delete(o.value);
+                onChange(f.options.map((x) => x.value).filter((x) => n.has(x)));
+              }}
+            />
+            <span aria-hidden="true">{o.label}</span>
+          </span>
+        ))}
+      </div>
+    );
+  }
+  if (f.kind === 'trash') {
+    const v = (value ?? { retention: 0, usage_threshold: 0 }) as {
+      retention: number;
+      usage_threshold: number;
+    };
+    const num = (t: string) => Number(t.replace(/\D/g, '') || 0);
+    return (
+      <>
+        <div className="ig2" style={{ flex: '0 0 130px' }}>
+          <input
+            aria-label={`${f.label}: days`}
+            inputMode="numeric"
+            disabled={ro}
+            value={String(Math.round(v.retention / 86_400))}
+            onChange={(e) => onChange({ ...v, retention: num(e.target.value) * 86_400 })}
+          />
+          <span>days</span>
+        </div>
+        <div className="ig2" style={{ flex: '0 0 130px' }}>
+          <input
+            aria-label={`${f.label}: disk full at`}
+            inputMode="numeric"
+            disabled={ro}
+            value={String(v.usage_threshold)}
+            onChange={(e) => onChange({ ...v, usage_threshold: Math.min(100, num(e.target.value)) })}
+          />
+          <span>%</span>
+        </div>
+      </>
+    );
+  }
+  if (f.kind === 'secret')
+    return (
+      <Secret
+        label={f.label}
+        isSet={typeof value === 'string' && value !== ''}
+        onReplace={(v) => onChange(v)}
+        onRemove={() => onChange(null)}
+        ro={ro}
+      />
+    );
   if (f.kind === 'switch')
     return <Switch label={f.label} checked={!!value} disabled={ro} onChange={onChange} />;
   if (f.kind === 'choice')
@@ -563,9 +890,10 @@ function Control({
           inputMode="numeric"
           disabled={ro}
           value={shown}
+          placeholder={f.nullable ? 'No limit' : undefined}
           onChange={(e) => {
             const n = e.target.value.replace(/\D/g, '');
-            onChange(n === '' ? 0 : Number(n) * scale);
+            onChange(n === '' ? (f.nullable ? null : 0) : Number(n) * scale);
           }}
         />
         {f.unit ? <span>{f.unit}</span> : null}
@@ -580,6 +908,52 @@ function Control({
       disabled={ro}
       value={String(value ?? '')}
       onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
+const lines = (t: string) =>
+  t
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+/** A list (one per line) or a code block; the text is kept as typed so blank lines and newlines survive. */
+function TextArea({
+  f,
+  value,
+  onChange,
+  ro,
+}: {
+  f: Extract<FieldDef, { kind: 'list' | 'code' }>;
+  value: unknown;
+  onChange: (v: unknown) => void;
+  ro: boolean;
+}) {
+  const outer = f.kind === 'list' ? ((value as string[] | null) ?? []).join('\n') : String(value ?? '');
+  const [text, setText] = useState(outer);
+  // what this field last reported; anything else (Discard, a fresh load) replaces the text
+  const [sent, setSent] = useState(outer);
+  if (outer !== sent) {
+    setSent(outer);
+    setText(outer);
+  }
+  return (
+    <textarea
+      className="inp mono"
+      aria-label={f.label}
+      rows={f.kind === 'code' ? 6 : 3}
+      disabled={ro}
+      spellCheck={false}
+      placeholder={'placeholder' in f ? f.placeholder : undefined}
+      style={{ width: '100%', height: 'auto', padding: 10, fontSize: 12.5, resize: 'vertical' }}
+      value={text}
+      onChange={(e) => {
+        const v = f.kind === 'list' ? lines(e.target.value) : e.target.value;
+        setText(e.target.value);
+        setSent(Array.isArray(v) ? v.join('\n') : v);
+        onChange(v);
+      }}
     />
   );
 }
