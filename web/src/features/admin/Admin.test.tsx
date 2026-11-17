@@ -2088,4 +2088,56 @@ describe('Admin area', { timeout: 20_000 }, () => {
       T,
     );
   });
+  it('clears a stuck server’s state', async () => {
+    const calls = setup();
+    msw.use(
+      http.post('*/api/admin/servers/:id/clear-state', ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: null });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/manage/servers/s1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Clear state…' }, T));
+    const d = await screen.findByRole('dialog', { name: /Clear the state of/ });
+    await userEvent.click(within(d).getByRole('button', { name: 'Clear state' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/servers/s1/clear-state'))).toBe(true), T);
+  });
+  it('links a sign-in account and keeps Delete off while the user owns servers', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/users/:id/oauth-links', () =>
+        HttpResponse.json({ oauth_links: { total: 0, per_page: 100, page: 1, data: [] } }),
+      ),
+      http.get('*/api/admin/oauth-providers', () =>
+        HttpResponse.json({
+          oauth_providers: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'op1', name: 'Discord' }] },
+        }),
+      ),
+      http.post('*/api/admin/users/:id/oauth-links', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({ oauth_link: {} });
+      }),
+    );
+    renderApp('/manage/users/u-steve');
+    expect(await screen.findByText(/Move or delete their/, {}, T)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete…' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('tab', { name: 'Sign-in links' }));
+    expect(await screen.findByText('No sign-in links', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Link an account' }));
+    const d = await screen.findByRole('dialog', { name: /Link an account/ });
+    const sel = await within(d).findByRole('combobox', {}, T);
+    sel.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByRole('option', { name: 'Discord' }, T));
+    await userEvent.type(within(d).getByRole('textbox', { name: 'Account id' }), '123456789');
+    await userEvent.click(within(d).getByRole('button', { name: 'Link' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/oauth-links'))?.body).toEqual({
+          oauth_provider_uuid: 'op1',
+          identifier: '123456789',
+        }),
+      T,
+    );
+  });
 });

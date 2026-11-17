@@ -327,6 +327,29 @@ export function ServerBackups({ server, limit }: { server: string; limit: number
   });
   const list = q.data?.backups.data ?? [];
   const used = list.reduce((n, b) => n + (b.is_successful ? b.bytes : 0), 0);
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState<'failed' | 'retry' | null>(null);
+  // [Verified: openapi 1.2.9] POST /api/admin/servers/{server}/backups/{delete-failed,retry-failed-deletions}
+  const tidy = async (what: 'delete-failed' | 'retry-failed-deletions') => {
+    setBusy(what === 'delete-failed' ? 'failed' : 'retry');
+    try {
+      await unwrap(
+        api.POST(
+          `/api/admin/servers/{server}/backups/${what}` as never,
+          { params: { path: { server } } } as never,
+        ),
+      );
+      toast({
+        title: what === 'delete-failed' ? 'Failed backups deleted' : 'Deleting them again',
+        tone: 'ok',
+      });
+      await qc.invalidateQueries({ queryKey: ['admin', 'server', server, 'backups'] });
+    } catch (e) {
+      toast({ title: 'That didn’t work', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(null);
+    }
+  };
   return (
     <>
       <div className="acard atb" style={{ ['--cols' as string]: '28px minmax(0,1.6fr) 120px 110px 130px' }}>
@@ -377,10 +400,33 @@ export function ServerBackups({ server, limit }: { server: string; limit: number
           </EmptyState>
         )}
       </div>
-      <span className="hint" style={{ display: 'block', marginTop: 12 }}>
-        {q.data?.backups.total ?? 0} of {limit} allowed · {bytes(used, 1)} stored
-        {q.data?.failed ? ` · ${q.data.failed} failed` : ''}
-      </span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
+        <span className="hint grow">
+          {q.data?.backups.total ?? 0} of {limit} allowed · {bytes(used, 1)} stored
+          {q.data?.failed ? ` · ${q.data.failed} failed` : ''}
+          {q.data?.failed_deletions ? ` · ${q.data.failed_deletions} couldn’t be deleted` : ''}
+        </span>
+        {q.data?.failed && canAdmin('servers.update') ? (
+          <Button
+            variant="outline"
+            size="sm"
+            busy={busy === 'failed'}
+            onClick={() => void tidy('delete-failed')}
+          >
+            Delete failed backups
+          </Button>
+        ) : null}
+        {q.data?.failed_deletions && canAdmin('servers.update') ? (
+          <Button
+            variant="outline"
+            size="sm"
+            busy={busy === 'retry'}
+            onClick={() => void tidy('retry-failed-deletions')}
+          >
+            Retry deletions
+          </Button>
+        ) : null}
+      </div>
     </>
   );
 }

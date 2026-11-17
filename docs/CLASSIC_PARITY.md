@@ -1,0 +1,34 @@
+# Classic admin parity
+
+What the classic admin (old.ofekassiag.com/admin, Calagopus 1.2.9) can do that the new admin (`/manage`) can't yet.
+Built from a diff of every `/api/admin/*` route in the live `openapi.json` against the routes our code calls
+(2026-11-17), checked by hand against the classic frontend (`frontend/src/pages/admin/*`). When a row is done, move
+it to "Done" with the release. "Open in classic admin" links stay on purpose (the classic panel must keep working,
+CLAUDE.md rule 8); this list is about features, not links.
+
+## Still classic-only (in the order they will be built)
+
+| # | Area | What's missing | Routes [Verified: openapi 1.2.9] |
+|---|------|----------------|------|
+| 3 | Backup targets | Add, edit, test, duplicate, delete; a target's backups, nodes, locations and servers; delete failed / retry | `backup-configurations*` |
+| 4 | Sign-in providers | Add and edit (with discovery), duplicate, delete; role mappings; linked users and lookup | `oauth-providers*` |
+| 5 | Nests & eggs | Edit and delete a nest; export an egg; import or update from a URL or its repository; move, bulk delete, duplicate; variable order and duplicate | `nests/{n}`, `nests/{n}/eggs/{delete,move,import/url,update/repository}`, `…/eggs/{e}/{export,duplicate,move,update/*}`, `…/variables/{order,{v}/duplicate}` |
+| 6 | Duplicate | Announcements, devices, egg configurations, locations, mounts, nodes | `*/{id}/duplicate` |
+| 7 | Nodes | Wings logs; node backups (restore, export, reassign, detach/reattach, delete); bandwidth; private network metrics and certificate rotation; database hosts per node; probe a new node's address; capacities; bulk config | `nodes/{n}/system/logs*`, `nodes/{n}/backups*`, `nodes/{n}/bandwidth`, `nodes/{n}/tunnel/{metrics,rotate}`, `nodes/{n}/database-hosts*`, `nodes/probe`, `nodes/capacities`, `nodes/config` |
+| 8 | Database hosts | Databases on a host (sizes, delete); server version; host counts; locations' and nodes' hosts | `database-hosts/{h}/{databases*,version}`, `locations/{l}/database-hosts*` |
+| 9 | Locations | Nodes in a location; database hosts and agents per location; duplicate | `locations/{l}/{nodes,database-hosts*,database-agent-hosts*}` |
+| 10 | Extensions | Add (upload), rebuild, cancel, restart, remove, build logs and status; switch one on or off | `extensions/manage/*`, `extensions/{e}` (running them restarts the panel: rule 2, owner only) |
+| 11 | System | Health (general, nodes), debug report, telemetry preview, update history, database agent updates | `system/{health/*,debug,telemetry,updates/*}` |
+| 12 | Database agents | Hosts (create, config, token, upgrade, test, capacity, stats, instances, backups) and templates | `database-agent-hosts*`, `database-agent-templates*` |
+| 13 | System backup policies | Policies, their targets (nodes, locations, servers, agents), runs, backups, trigger, cancel | `system-backup-policies*` |
+
+Not planned: `user.route_order` (the classic panel's own sidebar order; H0rizon has its own navigation) and
+`oobe_step` (the classic first-run wizard).
+
+## Done
+
+| Release | Area |
+|---------|------|
+| 20261117-075527 | Wings config.yml (node Configuration tab), node token reset, server Preset tab |
+| next | Server page: Clear state, Cancel transfer, delete failed backups and retry deletions; server and user lists search external ids; users: Sign-in links tab (list, link, remove) and Delete user (typed confirm, only without servers) |
+| next | Every Calagopus setting (branding, link previews, addresses, two-step methods, caps, trash, prelude, activity counts and IP hiding, all rate limits, exempt lists, release tokens) and email templates (template HTML, subject, on/off, per-template and shared variables, preview) |

@@ -118,6 +118,7 @@ export function ServerList() {
             s.owner.username,
             s.owner.email,
             s.allocation ? `${s.allocation.ip}:${s.allocation.port}` : '',
+            s.external_id ?? '',
           ]
             .join(' ')
             .toLowerCase()
@@ -278,7 +279,7 @@ export function ServerList() {
         <div className="spill" style={{ width: 240 }}>
           <Icon name="search" size={14} />
           <input
-            placeholder="Name, id, owner or IP"
+            placeholder="Name, id, owner, IP or external id"
             aria-label="Search servers"
             value={find}
             onChange={(e) => {

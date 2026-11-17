@@ -120,7 +120,9 @@ function Detail({ s }: { s: AdminServer }) {
   const offline = !!node && !node.stats;
   const st = adminState(s, r?.state);
   const [tab, setTab] = useState<Tab>('overview');
-  const [confirm, setConfirm] = useState<'delete' | 'suspend' | 'kill' | 'reinstall' | null>(null);
+  const [confirm, setConfirm] = useState<
+    'delete' | 'suspend' | 'kill' | 'reinstall' | 'clear' | 'cancel' | null
+  >(null);
   const [busy, setBusy] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin'] });
   const act = async (label: string, f: () => Promise<unknown>) => {
@@ -428,15 +430,40 @@ function Detail({ s }: { s: AdminServer }) {
                     </Button>
                   </div>
                 ) : null}
-                <div className="arow">
-                  <div className="grow">
-                    <b>Transfer to another node</b>
-                    <small>The server can’t run while its files move.</small>
+                {s.is_transferring ? (
+                  <div className="arow">
+                    <div className="grow">
+                      <b>Transfer in progress</b>
+                      <small>Cancel it and the server stays on {s.node.name}.</small>
+                    </div>
+                    <Button variant="danger-outline" size="sm" onClick={() => setConfirm('cancel')}>
+                      Cancel transfer…
+                    </Button>
                   </div>
-                  <Button variant="outline" size="sm" icon="arrr" onClick={() => setMoving(true)}>
-                    Transfer…
-                  </Button>
-                </div>
+                ) : (
+                  <div className="arow">
+                    <div className="grow">
+                      <b>Transfer to another node</b>
+                      <small>The server can’t run while its files move.</small>
+                    </div>
+                    <Button variant="outline" size="sm" icon="arrr" onClick={() => setMoving(true)}>
+                      Transfer…
+                    </Button>
+                  </div>
+                )}
+                {canAdmin('servers.update') ? (
+                  <div className="arow">
+                    <div className="grow">
+                      <b>Clear state</b>
+                      <small>
+                        Unsticks a server left installing, restoring or mid-transfer, so it can be used again.
+                      </small>
+                    </div>
+                    <Button variant="danger-outline" size="sm" onClick={() => setConfirm('clear')}>
+                      Clear state…
+                    </Button>
+                  </div>
+                ) : null}
                 {canAdmin('servers.delete') ? (
                   <div className="arow">
                     <div className="grow">
@@ -580,17 +607,11 @@ function Detail({ s }: { s: AdminServer }) {
         open={!!confirm}
         onOpenChange={(o) => !o && setConfirm(null)}
         tone={confirm === 'delete' ? 'bad' : 'warn'}
-        icon={confirm === 'delete' ? 'trash' : confirm === 'kill' ? 'x' : 'lock'}
-        title={`${confirm === 'delete' ? 'Delete' : confirm === 'kill' ? 'Kill' : 'Suspend'} ${s.name}?`}
-        description={
-          confirm === 'delete'
-            ? 'Its files are removed from the node. Backups stay. This can’t be undone.'
-            : confirm === 'kill'
-              ? 'The process ends at once, without saving the world.'
-              : 'Owners and users can’t open or start it until you unsuspend it.'
-        }
+        icon={confirm ? CONFIRM[confirm].icon : 'lock'}
+        title={confirm ? `${CONFIRM[confirm].verb} ${s.name}?` : ''}
+        description={confirm ? CONFIRM[confirm].text : ''}
         typeToConfirm={confirm === 'delete' ? s.name : undefined}
-        confirmLabel={confirm === 'delete' ? 'Delete server' : confirm === 'kill' ? 'Kill' : 'Suspend'}
+        confirmLabel={confirm ? CONFIRM[confirm].label : ''}
         busy={busy}
         onConfirm={() => {
           if (confirm === 'delete')
@@ -599,12 +620,62 @@ function Detail({ s }: { s: AdminServer }) {
               await nav({ to: '/manage/servers' });
             });
           else if (confirm === 'kill') void act('Killed', () => power([s], 'kill'));
+          else if (confirm === 'clear')
+            void act('State cleared', () =>
+              unwrap(
+                api.POST('/api/admin/servers/{server}/clear-state', {
+                  params: { path: { server: s.uuid } },
+                } as never),
+              ),
+            );
+          else if (confirm === 'cancel')
+            void act('Transfer cancelled', () =>
+              unwrap(
+                api.POST('/api/admin/servers/{server}/transfer/cancel', {
+                  params: { path: { server: s.uuid } },
+                } as never),
+              ),
+            );
           else void act('Suspended', () => setSuspended(s, true));
         }}
       />
     </div>
   );
 }
+
+const CONFIRM = {
+  delete: {
+    verb: 'Delete',
+    icon: 'trash',
+    label: 'Delete server',
+    text: 'Its files are removed from the node. Backups stay. This can’t be undone.',
+  },
+  kill: {
+    verb: 'Kill',
+    icon: 'x',
+    label: 'Kill',
+    text: 'The process ends at once, without saving the world.',
+  },
+  suspend: {
+    verb: 'Suspend',
+    icon: 'lock',
+    label: 'Suspend',
+    text: 'Owners and users can’t open or start it until you unsuspend it.',
+  },
+  reinstall: { verb: 'Reinstall', icon: 'refresh', label: 'Reinstall', text: '' },
+  clear: {
+    verb: 'Clear the state of',
+    icon: 'refresh',
+    label: 'Clear state',
+    text: 'Its install, restore or transfer status is reset. A half-done transfer is dropped from the other node.',
+  },
+  cancel: {
+    verb: 'Cancel the transfer of',
+    icon: 'x',
+    label: 'Cancel transfer',
+    text: 'The node stops sending its files and the server stays where it is.',
+  },
+} as const;
 
 function Usage({ s }: { s: AdminServer }) {
   const [range, setRange] = useState<'24h' | '7d'>('24h');

@@ -26,6 +26,7 @@ import { CLASSIC } from '@/app/handoff';
 import { ActivityLog, type ActivityPage as Page } from '@/features/activity/ActivityLog';
 import { useAdminServers, useAdminUsers } from './api';
 import { NewUserDialog } from './UserCreate';
+import { UserLinks } from './UserLinks';
 
 const ini = (n: string) =>
   n
@@ -65,7 +66,9 @@ export function UserList() {
       (u) =>
         (!fRole.length || fRole.includes(roleOf(u))) &&
         (!n ||
-          `${u.username} ${u.email} ${u.name_first ?? ''} ${u.name_last ?? ''}`.toLowerCase().includes(n)),
+          `${u.username} ${u.email} ${u.name_first ?? ''} ${u.name_last ?? ''} ${u.external_id ?? ''}`
+            .toLowerCase()
+            .includes(n)),
     )
     .sort((a, b) => a.username.localeCompare(b.username));
   const pages = Math.max(1, Math.ceil(rows.length / per));
@@ -132,7 +135,7 @@ export function UserList() {
         <div className="spill" style={{ width: 240 }}>
           <Icon name="search" size={14} />
           <input
-            placeholder="Name or email"
+            placeholder="Name, email or external id"
             aria-label="Search users"
             value={find}
             onChange={(e) => {
@@ -297,6 +300,7 @@ export function UserList() {
 export function UserDetail() {
   const { id } = useParams({ strict: false }) as { id: string };
   const qc = useQueryClient();
+  const nav = useNavigate();
   const q = useQuery({
     queryKey: ['admin', 'user', id],
     queryFn: () =>
@@ -306,8 +310,8 @@ export function UserDetail() {
     retry: false,
   });
   const servers = useAdminServers().data ?? [];
-  const [tab, setTab] = useState<'overview' | 'servers' | 'activity'>('overview');
-  const [confirm, setConfirm] = useState<'suspend' | '2fa' | null>(null);
+  const [tab, setTab] = useState<'overview' | 'servers' | 'links' | 'activity'>('overview');
+  const [confirm, setConfirm] = useState<'suspend' | '2fa' | 'delete' | null>(null);
   const [busy, setBusy] = useState(false);
   if (q.isError)
     return (
@@ -383,6 +387,7 @@ export function UserDetail() {
         items={[
           { value: 'overview', label: 'Overview' },
           { value: 'servers', label: 'Servers', count: mine.length },
+          { value: 'links', label: 'Sign-in links' },
           { value: 'activity', label: 'Activity' },
         ]}
       >
@@ -492,11 +497,20 @@ export function UserDetail() {
                   <div className="arow">
                     <div className="grow">
                       <b>Delete user</b>
-                      <small>Only once they own no servers. Done in the classic admin.</small>
+                      <small>
+                        {mine.length
+                          ? `Move or delete their ${mine.length === 1 ? 'server' : `${mine.length} servers`} first.`
+                          : 'Removes the account for good.'}
+                      </small>
                     </div>
-                    <a className="pbtn ol dng btn-sm" href={`${CLASSIC}/admin/users/${u.uuid}`}>
+                    <Button
+                      variant="danger-outline"
+                      size="sm"
+                      disabled={!!mine.length || !canAdmin('users.delete')}
+                      onClick={() => setConfirm('delete')}
+                    >
                       Delete…
-                    </a>
+                    </Button>
                   </div>
                 </div>
               ) : null}
@@ -554,6 +568,9 @@ export function UserDetail() {
             <EmptyState icon="box" small title="They own no servers" />
           )}
         </TabPanel>
+        <TabPanel value="links">
+          <UserLinks user={u} />
+        </TabPanel>
         <TabPanel value="activity">
           <ActivityLog
             fileName={u.username}
@@ -571,24 +588,38 @@ export function UserDetail() {
       <ConfirmDialog
         open={!!confirm}
         onOpenChange={(o) => !o && setConfirm(null)}
-        tone="warn"
-        icon={confirm === '2fa' ? 'shield' : 'lock'}
-        title={confirm === '2fa' ? `Turn off two-step sign-in for ${u.username}?` : `Suspend ${u.username}?`}
+        tone={confirm === 'delete' ? 'bad' : 'warn'}
+        icon={confirm === '2fa' ? 'shield' : confirm === 'delete' ? 'trash' : 'lock'}
+        title={
+          confirm === '2fa'
+            ? `Turn off two-step sign-in for ${u.username}?`
+            : confirm === 'delete'
+              ? `Delete ${u.username}?`
+              : `Suspend ${u.username}?`
+        }
         description={
           confirm === '2fa'
             ? 'Use this when they lost their phone. They sign in with their password alone until they set it up again.'
-            : 'They can’t sign in until you unsuspend them. Their servers keep running.'
+            : confirm === 'delete'
+              ? 'Their account, keys and sign-in links are removed. This can’t be undone.'
+              : 'They can’t sign in until you unsuspend them. Their servers keep running.'
         }
-        confirmLabel={confirm === '2fa' ? 'Turn off' : 'Suspend'}
+        typeToConfirm={confirm === 'delete' ? u.username : undefined}
+        confirmLabel={confirm === '2fa' ? 'Turn off' : confirm === 'delete' ? 'Delete user' : 'Suspend'}
         busy={busy}
         onConfirm={() =>
-          confirm === '2fa'
-            ? void act('Two-step sign-in turned off', () =>
-                unwrap(
-                  api.DELETE('/api/admin/users/{user}/two-factor', { params: { path: { user: u.uuid } } }),
-                ),
-              )
-            : void act('Suspended', () => patchUser(u, { suspended: true }))
+          confirm === 'delete'
+            ? void act(`${u.username} deleted`, async () => {
+                await unwrap(api.DELETE('/api/admin/users/{user}', { params: { path: { user: u.uuid } } }));
+                await nav({ to: '/manage/users' });
+              })
+            : confirm === '2fa'
+              ? void act('Two-step sign-in turned off', () =>
+                  unwrap(
+                    api.DELETE('/api/admin/users/{user}/two-factor', { params: { path: { user: u.uuid } } }),
+                  ),
+                )
+              : void act('Suspended', () => patchUser(u, { suspended: true }))
         }
       />
     </div>
