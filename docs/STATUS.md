@@ -19,7 +19,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   setup dialog, EULA/Java prompts, and all usage history on the overview (network and disk strips, 3-month range).
   Checked with mock data in a real browser; not yet against a real server (Halevi stays read-only). Everything still missing from a screen is listed in
   [DESIGN_GAPS.md](DESIGN_GAPS.md).
-- Extension **v0.9** stays installed and unchanged. **v1.0 is built and tested, not installed** (2026-11-17, M7).
+- Extension **v1.0** is **installed** (2026-11-17, M7; migration `20261119000000_h0_extras` applied; routes answer 401 when signed out). Web release 20261117-220602 deployed with it.
 - **M7 extras are built, not deployed** (2026-11-17): the bell's notifications, the full health score dialog, Follow
   on creator pages, Stop when empty, "Build N is out", the last 5 schedule runs, real terrain on the Worlds map and
   Chunky pre-generation. The terrain, the build chip and pre-generation work without the extension; the others need

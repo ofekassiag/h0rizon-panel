@@ -4,7 +4,7 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
-- **M7 extras built (not deployed; extension v1.0 built, not installed)**. Details: FEATURES.md "M7 extras".
+- **M7 extras deployed (web 20261117-220602; extension v1.0 installed)**. Details: FEATURES.md "M7 extras".
   - **Extension v1.0** (`extension/com_ofekassiag_h0rizon`, version 1.0.0): module `src/extras/` (health, notify,
     follow, automation, schedruns, builds, task) and `src/routes/extras.rs`; migration `20261119000000_h0_extras`
     (7 new `h0_*` tables, additive); background task `h0_extras`. Routes: server `health`, `automation` (GET|PUT),

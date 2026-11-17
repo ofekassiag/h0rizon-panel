@@ -1,7 +1,7 @@
 # com.ofekassiag.h0rizon (Calagopus backend extension)
 
 Status (2026-11-17): **v0.9 installed** (per docs/STATUS.md and SOURCE_OF_TRUTH; the line below is older),
-**v1.0 built, not installed** (see "What v1.0 adds"). Older status: **v0.5 installed (2026-11-13 06:19, includes v0.2-v0.4)** (marketplace: Modrinth, Hangar, CurseForge; `docs/runbooks/extension-v0.5-marketplace.md`; zip `dist/com_ofekassiag_h0rizon-v0.5.c7s.zip`). v0.4 (setup gate, ADR 0006,
+**v1.0 installed 2026-11-17** (see "What v1.0 adds"; the v0.9 zip is backed up in /home/ubuntu/h0rizon-backups/). Older status: **v0.5 installed (2026-11-13 06:19, includes v0.2-v0.4)** (marketplace: Modrinth, Hangar, CurseForge; `docs/runbooks/extension-v0.5-marketplace.md`; zip `dist/com_ofekassiag_h0rizon-v0.5.c7s.zip`). v0.4 (setup gate, ADR 0006,
 `docs/runbooks/extension-v0.4-setup-gate.md`: two client routes `…/servers/{server}/setup` and `…/setup/retry`, no
 migration) includes v0.3 (player history, ADR 0008) and v0.2 (self-serve, `docs/runbooks/extension-v0.2-selfserve.md`).
 Zips in `dist/`: `-v0.1-installed` (rollback), `-v0.2`, `-v0.3` (installed), `-v0.4` = the candidate. `package.py`
@@ -104,7 +104,7 @@ the contract `docs/marketplace-api-presets-community.md`. Zips: `dist/com_ofekas
 
 New dependencies, both already in the 1.2.9 lock: workspace `regex` and `serde-saphyr`.
 
-## What v1.0 adds (built 2026-11-17, not installed)
+## What v1.0 adds (built and installed 2026-11-17)
 The M7 extras (REBUILD_PLAN §4.6), version `1.0.0`, on top of v0.9 (all earlier routes and shapes unchanged).
 - `src/extras/`: `health` (design-system score rules, log-tail plugin errors, Java check, hourly samples),
   `notify` (store, recipients, crash / backup / update producers), `follow`, `automation` (stop when empty),

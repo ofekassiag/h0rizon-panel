@@ -374,7 +374,7 @@ These work today and the new app will use them. Routes are in the live `/openapi
   content index), presets and community (reviews, reports, publishers, moderation). API contract:
   [marketplace-api-presets-community.md](marketplace-api-presets-community.md) and `extension/README.md`.
 
-## M7 extras (built 2026-11-17, not deployed; extension v1.0 built, not installed)
+## M7 extras (deployed 2026-11-17; extension v1.0 installed)
 Every extra works with the extension v1.0 and shows a clear empty state without it (its routes answer 404 then).
 Extension routes are [Verified: extension source `src/routes/extras.rs`, compiled and unit-tested inside a copy of the
 Calagopus release-1.2.9 workspace]; they are **not** in the live `/openapi.json` until the owner installs v1.0. The

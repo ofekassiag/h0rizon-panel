@@ -119,7 +119,7 @@ Admin permission: `settings.update`, the same as v0.6's featured and flags route
 - Resource estimate uses the server's memory limit, not live usage; crash rate comes from `preset_crash` events
   written by `diagnose`. Unlisted presets are viewable by link without approval.
 
-## Creator follows (v1.0, built 2026-11-17, not installed)
+## Creator follows (v1.0, installed 2026-11-17)
 [Verified: extension source `src/extras/follow.rs`, `src/routes/extras.rs`; not in the live openapi yet]
 - `GET|PUT|DELETE /api/client/h0rizon/market/{provider}/authors/{author}/follow` → `{following, followers}`.
   `provider` ∈ `modrinth|hangar|curseforge|spigot|h0rizon`; `author` 1–64 of `[A-Za-z0-9_.-]` (a UUID for
