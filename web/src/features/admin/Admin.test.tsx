@@ -15,6 +15,7 @@ import { badNodeUrl, enrollCommand } from './NodeConnect';
 import { nodeForm, nodePatch } from './NodeSettings';
 import { parsePorts } from './Nodes';
 import { checkConfig } from './SelfServe';
+import { runTransfer, transferBatches } from './Transfer';
 import { badUsername } from './UserCreate';
 
 const T = { timeout: 5000 };
@@ -589,7 +590,8 @@ describe('Admin area', { timeout: 20_000 }, () => {
     renderApp('/manage/servers');
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Select survival' }, T));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select lobby' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Start' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Power' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Start' }, T));
     const tray = await screen.findByRole('status', { name: 'Starting 2 servers' }, T);
     await waitFor(() => expect(within(tray).getByText(/2 of 2 · done/)).toBeInTheDocument(), T);
     expect(within(tray).getByText('survival')).toBeInTheDocument();
@@ -1348,5 +1350,60 @@ describe('Admin area', { timeout: 20_000 }, () => {
       () => expect(calls.find((c) => c.path.endsWith('/eggs/e1/update/import'))?.body).toEqual(egg),
       T,
     );
+  });
+  it('transfers servers per source node and follows them in the tray', async () => {
+    const o = {
+      target: { uuid: 'n2', name: 'node2' },
+      ports: 'preserve_ports' as const,
+      backups: false,
+      deleteSource: true,
+    };
+    const b = transferBatches(SERVERS as never, o);
+    expect(b.map((x) => x.source)).toEqual(['n1']);
+    expect(b[0]?.body).toMatchObject({
+      servers: { type: 'uuids', uuids: ['s1', 's2'] },
+      node_uuid: 'n2',
+      allocation_mode: 'preserve_ports',
+      transfer_backups: false,
+      delete_source_backups: false,
+      archive_format: 'tar_zstd',
+    });
+    const calls = setup();
+    let polls = 0;
+    msw.use(
+      http.post('*/api/admin/nodes/:n/servers/transfer', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({ affected: 2 });
+      }),
+      http.get('*/api/admin/nodes/:n/transfers', () => {
+        polls++;
+        return HttpResponse.json({
+          transfers:
+            polls < 3
+              ? {
+                  s1: {
+                    network_bytes_processed: 50,
+                    archive_bytes_processed: 50,
+                    bytes_total: 100,
+                    files_processed: 1,
+                  },
+                }
+              : {},
+        });
+      }),
+      http.get('*/api/admin/servers/:id', ({ params }) =>
+        HttpResponse.json({
+          server: { ...SERVERS[0], uuid: params.id, node: node(2), is_transferring: false },
+        }),
+      ),
+    );
+    renderApp('/manage/servers');
+    await screen.findByRole('checkbox', { name: 'Select survival' }, T);
+    const failed = await runTransfer(SERVERS.slice(0, 2) as never, o, 5);
+    expect(failed).toEqual([]);
+    expect(calls.filter((c) => c.path.endsWith('/nodes/n1/servers/transfer'))).toHaveLength(1);
+    const tray = await screen.findByRole('status', { name: 'Transferring 2 servers to node2' }, T);
+    expect(within(tray).getByText('100 B')).toBeInTheDocument();
+    expect(within(tray).getByText('Moved')).toBeInTheDocument();
   });
 });

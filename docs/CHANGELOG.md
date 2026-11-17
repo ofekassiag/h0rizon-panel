@@ -4,6 +4,13 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Admin server transfers**: Transfer (row menu, server page, and the bulk bar) opens a dialog with the Create-server
+  node picker, Keep port numbers / New ports, and Move backups too (and delete them from the old node). It starts one
+  mass transfer per source node and follows each server in the progress tray (D8): % while moving (from the node's
+  transfers), the size or "Moved" when it lands, the reason if it stops. The bulk selection bar now matches the
+  AdminServerList preview: Power menu (Start, Restart, Stop, Kill), Suspend, Transfer, Delete, and Esc clears it.
+  Tests cover batching per node and the tray follow-up; visual checks `adminselbar`, `admintransfer`,
+  `admintransfertray` axe clean. Not deployed yet.
 - **Admin Import egg** (Nests & eggs › Import egg): AdminDialogs D7, Upload (or drop) / Paste JSON, summary (egg and
   author, into nest, images and variables), and on a name already in the nest a warning that offers "Update
   <egg>" from the file instead (Calagopus refuses duplicate names). Lands on the egg. `Select inline` (`.strig.inl`)

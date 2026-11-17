@@ -14,6 +14,7 @@ import {
   ConfirmDialog,
   Icon,
   IconButton,
+  Kbd,
   Menu,
   type MenuEntry,
   Select,
@@ -21,11 +22,12 @@ import {
 } from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
 import { adminKey, useAdminServers, useNodesLive } from './api';
 import { CreateServerDialog } from './CreateServer';
 import { adminState, powerMap } from './Overview';
+import { TransferDialog } from './Transfer';
 import { runInTray } from './Tray';
 
 const STATES: [string, string][] = [
@@ -93,6 +95,7 @@ export function ServerList() {
   const [per, setPer] = useState(25);
   const [page, setPage] = useState(0);
   const [sel, setSel] = useState<Set<string>>(new Set());
+  const [moving, setMoving] = useState<AdminServer[] | null>(null);
   const [confirm, setConfirm] = useState<{ kind: 'delete' | 'suspend' | 'kill'; list: AdminServer[] } | null>(
     null,
   );
@@ -125,6 +128,15 @@ export function ServerList() {
   const pg = Math.min(page, pages - 1);
   const slice = rows.slice(pg * per, pg * per + per);
   const picked = all.filter((s) => sel.has(s.uuid));
+  // Esc clears the selection (the selection bar's Kbd hint), unless a dialog or menu is open and takes it
+  useEffect(() => {
+    if (!sel.size) return;
+    const on = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('[role=dialog],[role=menu]')) setSel(new Set());
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, [sel.size]);
   const allOn = slice.length > 0 && slice.every((r) => sel.has(r.s.uuid));
   const someOn = slice.some((r) => sel.has(r.s.uuid));
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin'] });
@@ -135,7 +147,7 @@ export function ServerList() {
     const failed = await runInTray(
       title,
       list.map((s) => ({ id: s.uuid, name: s.name, s })),
-      (x) => f(x.s),
+      (x) => f(x.s).then(() => undefined),
     );
     if (failed.length) toast({ title: `${failed.length} of ${list.length} didn’t work`, tone: 'error' });
     await refresh();
@@ -191,8 +203,8 @@ export function ServerList() {
             : { label: 'Suspend…', icon: 'lock', onSelect: () => setConfirm({ kind: 'suspend', list: [s] }) },
           {
             label: 'Transfer…',
-            icon: 'out',
-            onSelect: () => location.assign(`${CLASSIC}/admin/servers/${s.uuid}`),
+            icon: 'arrr',
+            onSelect: () => setMoving([s]),
           },
         ] as MenuEntry[])
       : []),
@@ -504,48 +516,62 @@ export function ServerList() {
             <IconButton icon="x" label="Clear selection" onClick={() => setSel(new Set())} />
           </span>
           <span className="sep" />
-          <Button
-            aria-label="Start"
-            variant="ghost"
-            icon="play"
-            onClick={() => void bulk(`Starting ${picked.length} servers`, picked, (x) => power([x], 'start'))}
-          >
-            <span className="lbl">Start</span>
-          </Button>
-          <Button
-            aria-label="Restart"
-            variant="ghost"
-            icon="refresh"
-            onClick={() =>
-              void bulk(`Restarting ${picked.length} servers`, picked, (x) => power([x], 'restart'))
+          <Menu
+            trigger={
+              <Button aria-label="Power" variant="ghost" icon="play">
+                <span className="lbl">Power</span>
+                <Icon name="chev" size={12} />
+              </Button>
             }
-          >
-            <span className="lbl">Restart</span>
-          </Button>
-          <Button
-            aria-label="Stop"
-            variant="ghost"
-            icon="stop"
-            onClick={() => void bulk(`Stopping ${picked.length} servers`, picked, (x) => power([x], 'stop'))}
-          >
-            <span className="lbl">Stop</span>
-          </Button>
+            items={[
+              {
+                label: 'Start',
+                icon: 'play',
+                onSelect: () =>
+                  void bulk(`Starting ${picked.length} servers`, picked, (x) => power([x], 'start')),
+              },
+              {
+                label: 'Restart',
+                icon: 'refresh',
+                onSelect: () =>
+                  void bulk(`Restarting ${picked.length} servers`, picked, (x) => power([x], 'restart')),
+              },
+              {
+                label: 'Stop',
+                icon: 'stop',
+                onSelect: () =>
+                  void bulk(`Stopping ${picked.length} servers`, picked, (x) => power([x], 'stop')),
+              },
+              { kind: 'separator' },
+              {
+                label: 'Kill…',
+                icon: 'x',
+                danger: true,
+                onSelect: () => setConfirm({ kind: 'kill', list: picked }),
+              },
+            ]}
+          />
           {canAdmin('servers.update') ? (
-            <Button
-              aria-label="Suspend"
-              variant="ghost"
-              icon="lock"
-              onClick={() => setConfirm({ kind: 'suspend', list: picked })}
-            >
-              <span className="lbl">Suspend</span>
-            </Button>
+            <>
+              <Button
+                aria-label="Suspend"
+                variant="ghost"
+                icon="lock"
+                onClick={() => setConfirm({ kind: 'suspend', list: picked })}
+              >
+                <span className="lbl">Suspend</span>
+              </Button>
+              <Button aria-label="Transfer" variant="ghost" icon="arrr" onClick={() => setMoving(picked)}>
+                <span className="lbl">Transfer</span>
+              </Button>
+            </>
           ) : null}
           {canAdmin('servers.delete') ? (
             <>
               <span className="sep" />
               <button
                 type="button"
-                className="pbtn dng"
+                className="pbtn gh dng"
                 aria-label="Delete"
                 onClick={() => setConfirm({ kind: 'delete', list: picked })}
               >
@@ -554,8 +580,15 @@ export function ServerList() {
               </button>
             </>
           ) : null}
+          <Kbd keys={['Esc']} />
         </div>
       ) : null}
+      <TransferDialog
+        servers={moving ?? []}
+        open={!!moving}
+        onOpenChange={(o) => !o && setMoving(null)}
+        onStarted={() => setSel(new Set())}
+      />
       <ConfirmDialog
         open={!!confirm}
         onOpenChange={(o) => !o && setConfirm(null)}

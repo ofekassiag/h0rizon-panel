@@ -224,7 +224,8 @@ Places where the app intentionally differs from a preview because the preview ha
   View / Help menus (no Edit or Profiles menus exist yet). The sidebar version label reads "H0rizon <version>" from the
   extensions list (just "H0rizon" without extensions.read). Marketplace's Featured, Flags and Sources are T1 lists (no DS screen of their own).
 - AdminServerList: no Import dialog yet (it opens the classic admin), no card view, no "Open as owner".
-  Transfer opens the classic admin.
+  Transfer has no archive format, compression or channel choices (the stock defaults are used; the classic admin
+  has them).
 - AdminServerDetail: tabs are Overview, Build & limits and Startup; Network, Databases, Backups, Instances,
   Content, Preset and More are not built (the classic admin and the panel's own server pages cover them). Players
   in the stat strip is replaced by Network (the admin has no player count without opening each server).
@@ -254,7 +255,7 @@ Places where the app intentionally differs from a preview because the preview ha
 - Assets (T1 per D-031, no DS screen of its own; FileManager is for server files): one page of 100 per folder, no
   search, no multi-select, no new-folder (Calagopus has no endpoint for an empty folder; uploading creates them).
 - Nests & eggs (T1/T2 per D-031) is read-only apart from Import egg: editing variables, the install script and config files,
-  egg repositories and egg configurations stay in the classic admin.
+  and editing egg configurations stay in the classic admin (egg repositories have their own page).
 - Announcements (AdminSettings editor + preview, per REBUILD_PLAN §2.4): the preview card sits above the form (one
   column) instead of beside it. Targeting by location, node, backup target or egg and the title/text translations
   are shown but edited in the classic admin; "dismissible until" isn't offered yet.

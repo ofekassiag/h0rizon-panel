@@ -600,7 +600,7 @@ function PickRow({
   );
 }
 
-function NodeRow({
+export function NodeRow({
   n,
   checked,
   first,

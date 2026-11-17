@@ -653,9 +653,33 @@ for (const size of SIZES)
 for (const size of SIZES)
   await check('admintray', adminRoutes, '/manage/servers', 'dark', size, async (p) => {
     for (const n of ['survival-smp', 'skyblock', 'lobby-2', 'griefer-mc']) await p.getByRole('checkbox', { name: `Select ${n}` }).click();
-    await p.getByRole('button', { name: 'Restart' }).click();
+    await p.getByRole('button', { name: 'Power' }).click();
+    await p.getByRole('menuitem', { name: 'Restart' }).click();
     await p.getByText(/4 of 4/).waitFor();
   });
+await check('adminselbar', adminRoutes, '/manage/servers', 'dark', SIZES[0], async (p) => {
+  for (const n of ['survival-smp', 'skyblock']) await p.getByRole('checkbox', { name: `Select ${n}` }).click();
+  await p.getByRole('toolbar', { name: '2 selected' }).waitFor();
+});
+const xferRoutes = [
+  [/^\/api\/admin\/nodes\/n\d\/servers\/transfer$/, { affected: 4 }],
+  [/^\/api\/admin\/nodes\/n\d\/transfers$/, { transfers: { [aServers[1].uuid]: { network_bytes_processed: 62, archive_bytes_processed: 70, bytes_total: 100, files_processed: 9 } } }],
+  [/^\/api\/admin\/servers\/1a000000/, { server: { ...aServers[0], node: aNode(2, 'node2') } }],
+  ...adminRoutes,
+];
+await check('admintransfer', xferRoutes, '/manage/servers', 'dark', SIZES[0], async (p) => {
+  for (const n of ['survival-smp', 'skyblock', 'lobby-2']) await p.getByRole('checkbox', { name: `Select ${n}` }).click();
+  await p.getByRole('button', { name: 'Transfer' }).click();
+  await p.getByRole('radio', { name: /node2/ }).click();
+  await p.waitForTimeout(300);
+});
+await check('admintransfertray', xferRoutes, '/manage/servers', 'dark', SIZES[0], async (p) => {
+  for (const n of ['survival-smp', 'skyblock', 'lobby-2']) await p.getByRole('checkbox', { name: `Select ${n}` }).click();
+  await p.getByRole('button', { name: 'Transfer' }).click();
+  await p.getByRole('radio', { name: /node2/ }).click();
+  await p.getByRole('button', { name: 'Transfer to node2' }).click();
+  await p.getByText('62 %').waitFor({ timeout: 10000 });
+});
 await check('adminowner', adminRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], async (p) => {
   await p.getByRole('button', { name: 'Change owner' }).click();
   await p.getByRole('textbox', { name: 'Search users' }).fill('a');

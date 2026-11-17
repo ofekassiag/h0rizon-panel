@@ -23,12 +23,13 @@ const patch = (id: string, p: Partial<Row>) =>
 
 /**
  * Runs `work` for each item, a few at a time, showing each one in the tray. Resolves with the ids that failed.
- * `work` may cover several items at once (one power call per node): it gets a batch and settles them all.
+ * `work` gets a `report` callback for the row's right-hand text while it runs ("62 %"), and may return a string to
+ * keep there when it is done ("2.1 GB"), as the preview's transfer tray shows.
  */
 export async function runInTray<T extends { id: string; name: string }>(
   title: string,
   items: T[],
-  work: (item: T) => Promise<unknown>,
+  work: (item: T, report: (detail: string) => void) => Promise<unknown>,
   limit = 3,
 ): Promise<string[]> {
   useTray.setState({
@@ -43,8 +44,9 @@ export async function runInTray<T extends { id: string; name: string }>(
     for (let it = queue.shift(); it; it = queue.shift()) {
       patch(it.id, { state: 'run' });
       try {
-        await work(it);
-        patch(it.id, { state: 'ok', detail: undefined });
+        const id = it.id;
+        const r = await work(it, (detail) => patch(id, { detail }));
+        patch(it.id, { state: 'ok', detail: typeof r === 'string' ? r : undefined });
       } catch (e) {
         failed.push(it.id);
         patch(it.id, { state: 'no', detail: (e as Error).message });
@@ -125,7 +127,7 @@ export function ProgressTray() {
                 </span>
               )}
               <span className="grow">{r.name}</span>
-              <span className="t">{r.state === 'no' ? r.detail : r.state === 'wait' ? 'Waiting' : ''}</span>
+              <span className="t">{r.state === 'wait' ? 'Waiting' : (r.detail ?? '')}</span>
             </div>
           ))}
         </div>

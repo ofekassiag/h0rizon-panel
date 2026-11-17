@@ -32,6 +32,7 @@ import { useNodesLive } from './api';
 import { adminState } from './Overview';
 import { ChangeOwnerDialog } from './Picker';
 import { deleteServer, power, setSuspended } from './ServerList';
+import { TransferDialog } from './Transfer';
 
 const ini = (n: string) =>
   n
@@ -83,6 +84,7 @@ function Detail({ s }: { s: AdminServer }) {
   const nav = useNavigate();
   const qc = useQueryClient();
   const [ownerOpen, setOwnerOpen] = useState(false);
+  const [moving, setMoving] = useState(false);
   const nodes = useNodesLive().data ?? [];
   const node = nodes.find((n) => n.node.uuid === s.node.uuid);
   const r = node?.resources[s.uuid];
@@ -323,6 +325,7 @@ function Detail({ s }: { s: AdminServer }) {
                         Change owner
                       </Button>
                       <ChangeOwnerDialog server={s} open={ownerOpen} onOpenChange={setOwnerOpen} />
+                      <TransferDialog servers={[s]} open={moving} onOpenChange={setMoving} />
                     </>
                   ) : null}
                 </div>
@@ -386,11 +389,11 @@ function Detail({ s }: { s: AdminServer }) {
                 <div className="arow">
                   <div className="grow">
                     <b>Transfer to another node</b>
-                    <small>The server stops while files move. Done in the classic admin for now.</small>
+                    <small>The server can’t run while its files move.</small>
                   </div>
-                  <a className="pbtn ol dng btn-sm" href={`${CLASSIC}/admin/servers/${s.uuid}`}>
+                  <Button variant="outline" size="sm" icon="arrr" onClick={() => setMoving(true)}>
                     Transfer…
-                  </a>
+                  </Button>
                 </div>
                 {canAdmin('servers.delete') ? (
                   <div className="arow">
