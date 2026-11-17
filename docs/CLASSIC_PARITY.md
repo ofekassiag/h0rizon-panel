@@ -10,7 +10,6 @@ CLAUDE.md rule 8); this list is about features, not links.
 
 | # | Area | What's missing | Routes [Verified: openapi 1.2.9] |
 |---|------|----------------|------|
-| 5 | Nests & eggs | Edit and delete a nest; export an egg; import or update from a URL or its repository; move, bulk delete, duplicate; variable order and duplicate | `nests/{n}`, `nests/{n}/eggs/{delete,move,import/url,update/repository}`, `…/eggs/{e}/{export,duplicate,move,update/*}`, `…/variables/{order,{v}/duplicate}` |
 | 6 | Duplicate | Announcements, devices, egg configurations, locations, mounts, nodes | `*/{id}/duplicate` |
 | 7 | Nodes | Wings logs; node backups (restore, export, reassign, detach/reattach, delete); bandwidth; private network metrics and certificate rotation; database hosts per node; probe a new node's address; capacities; bulk config | `nodes/{n}/system/logs*`, `nodes/{n}/backups*`, `nodes/{n}/bandwidth`, `nodes/{n}/tunnel/{metrics,rotate}`, `nodes/{n}/database-hosts*`, `nodes/probe`, `nodes/capacities`, `nodes/config` |
 | 8 | Database hosts | Databases on a host (sizes, delete); server version; host counts; locations' and nodes' hosts | `database-hosts/{h}/{databases*,version}`, `locations/{l}/database-hosts*` |
@@ -28,6 +27,7 @@ Not planned: `user.route_order` (the classic panel's own sidebar order; H0rizon 
 | Release | Area |
 |---------|------|
 | 20261117-075527 | Wings config.yml (node Configuration tab), node token reset, server Preset tab |
+| next | Nests & eggs: New nest, Edit and Delete nest, update a nest's eggs from their repositories; New egg; per egg Duplicate, Move, Export, Update from a link or its repository, Delete; bulk Move and Delete; Import from links and YAML; egg Settings gained stop method (command, signal, Docker), startup-done text, colour stripping, hidden files, features and config files; variables Move up/down and Duplicate |
 | next | Sign-in providers: New (with OpenID discovery), a page per provider (every setting, secret write-only, redirect addresses), Duplicate, Delete; role mappings (conditions joined by all/any, each negatable, from user info or extra info addresses → a role or server access with permissions and hidden files); linked people with search |
 | next | Backup targets: New / Edit (S3, Restic with prune jobs, Proxmox Backup Server, Kopia; secrets write-only), Test from a node, Duplicate, Delete; target page with its backups (delete failed, retry deletions) and Used by (nodes, locations, servers) |
 | next | Server page: Clear state, Cancel transfer, delete failed backups and retry deletions; server and user lists search external ids; users: Sign-in links tab (list, link, remove) and Delete user (typed confirm, only without servers) |

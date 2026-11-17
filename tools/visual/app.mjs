@@ -821,6 +821,9 @@ await check('admineggimport', eggRoutes, '/manage/eggs', 'dark', SIZES[0], async
 await check('adminegg', eggRoutes, '/manage/eggs/ns/e2', 'dark', SIZES[0], (p) => p.getByText('Startup commands').waitFor());
 await check('adminegg-settings', eggRoutes, '/manage/eggs/ns/e2', 'dark', SIZES[0], async (p) => { await p.getByRole('tab', { name: 'Settings' }).click(); await p.getByRole('textbox', { name: 'Image 2' }).fill('ghcr.io/pterodactyl/yolks:java_17'); await p.waitForTimeout(400); });
 await check('adminegg-var', eggRoutes, '/manage/eggs/ns/e2', 'dark', SIZES[0], async (p) => { await p.getByRole('tab', { name: /Variables/ }).click(); await p.getByRole('button', { name: 'Add variable' }).click(); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(300); });
+await check('admineggs-bulk', eggRoutes, '/manage/eggs', 'dark', SIZES[0], async (p) => { await p.getByRole('checkbox', { name: 'Select Fabric' }).first().click(); await p.getByRole('toolbar', { name: '1 selected' }).waitFor(); });
+await check('adminegg-new', eggRoutes, '/manage/eggs', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'New egg' }).click(); await p.getByRole('dialog', { name: 'New egg' }).waitFor(); });
+await check('adminegg-files', eggRoutes, '/manage/eggs/ns/e2', 'dark', SIZES[0], async (p) => { await p.getByRole('tab', { name: 'Settings' }).click(); await p.getByText('config files (JSON)').scrollIntoViewIfNeeded(); });
 const bkStats = (t, s, f, b) => ({ all_time: { total: t * 6, successful: s * 6, successful_bytes: b, failed: f, deleted: 0, deleted_bytes: 0 }, today: {}, week: {}, month: { total: t, successful: s, successful_bytes: b / 6, failed: f, deleted: 0, deleted_bytes: 0 } });
 const bkRoutes = [
   [/^\/api\/admin\/backup-configurations$/, { backup_configurations: { total: 2, per_page: 100, page: 1, data: [

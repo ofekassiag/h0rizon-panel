@@ -13,6 +13,7 @@ import { configBody } from './EggConfigEdit';
 import { describeMatcher } from './EggConfigs';
 import { eggPatch, variableBody } from './EggEdit';
 import { readEgg } from './EggImport';
+import { bulkEggs, newEggBody } from './EggManage';
 import { repoCredentials, safeRepo } from './EggRepos';
 import { fillPreview, templateBody, templateName } from './EmailTemplates';
 import { badPath } from './Mounts';
@@ -1327,7 +1328,14 @@ describe('Admin area', { timeout: 20_000 }, () => {
     });
   });
   it('imports an egg, and updates the existing one on a name clash', async () => {
-    expect(() => readEgg('nope')).toThrow(/valid JSON/);
+    expect(() => readEgg('{nope')).toThrow(/valid JSON/);
+    const { load } = await import('js-yaml');
+    expect(readEgg('name: Paper\nauthor: a@b\ndocker_images:\n  Java 21: img\n', { load }).sum).toEqual({
+      name: 'Paper',
+      author: 'a@b',
+      images: 1,
+      variables: 0,
+    });
     expect(() => readEgg('{"author":"x"}')).toThrow(/no name/);
     expect(
       readEgg(
@@ -1350,10 +1358,10 @@ describe('Admin area', { timeout: 20_000 }, () => {
     renderApp('/manage/eggs');
     await userEvent.click(await screen.findByRole('button', { name: 'Import egg' }, T));
     const dlg = await screen.findByRole('dialog', {}, T);
-    await userEvent.click(within(dlg).getByRole('radio', { name: 'Paste JSON' }));
+    await userEvent.click(within(dlg).getByRole('radio', { name: 'Paste' }));
     const egg = { name: 'Paper', author: 'parker', docker_images: { j: 'java' }, variables: [] };
     // userEvent.type treats { and [ as key syntax; paste the JSON instead
-    within(dlg).getByLabelText('Egg JSON').focus();
+    within(dlg).getByLabelText('Egg JSON or YAML').focus();
     await userEvent.paste(JSON.stringify(egg));
     expect(await within(dlg).findByText(/An egg named Paper already exists/, {}, T)).toBeInTheDocument();
     await userEvent.click(within(dlg).getByRole('button', { name: 'Update Paper' }));
@@ -1826,7 +1834,24 @@ describe('Admin area', { timeout: 20_000 }, () => {
       scriptContainer: 'c',
       scriptEntry: 'bash',
       script: 'echo',
+      done: 'Done (',
+      stripAnsi: false,
+      features: 'eula',
+      denylist: '',
+      files: '',
     };
+    expect(
+      eggPatch(base, {
+        ...base,
+        done: 'Done (\n For help',
+        features: 'eula\njava_version',
+        files: '[{"file":"a","parser":"yaml","replace":[]}]',
+      }),
+    ).toEqual({
+      config_startup: { done: ['Done (', 'For help'], strip_ansi: false },
+      features: ['eula', 'java_version'],
+      config_files: [{ file: 'a', parser: 'yaml', replace: [] }],
+    });
     expect(eggPatch(base, { ...base, images: [...base.images, ['Java 17', 'img:17'], ['', '']] })).toEqual({
       docker_images: { 'Java 21': 'img:21', 'Java 17': 'img:17' },
     });
@@ -2289,5 +2314,78 @@ describe('Admin area', { timeout: 20_000 }, () => {
         }),
       T,
     );
+  });
+  it('adds a nest, bulk-moves eggs per source nest, and builds a new egg', async () => {
+    expect(
+      newEggBody({
+        name: ' Paper ',
+        author: 'me',
+        imageName: '',
+        image: 'img:21',
+        startup: 'java -jar s.jar',
+      }),
+    ).toMatchObject({
+      name: 'Paper',
+      docker_images: { Default: 'img:21' },
+      startup_commands: { Default: 'java -jar s.jar' },
+      config_stop: { type: 'command', value: 'stop' },
+    });
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/nests', () =>
+        HttpResponse.json(page('nests', [{ uuid: 'ns', name: 'Minecraft', author: 'x' }])),
+      ),
+      http.get('*/api/admin/nests/ns/eggs', () =>
+        HttpResponse.json(
+          page('eggs', [
+            {
+              uuid: 'e1',
+              name: 'Paper',
+              author: 'a',
+              docker_images: {},
+              startup_commands: {},
+              features: [],
+              created: '',
+            },
+          ]),
+        ),
+      ),
+      http.post('*/api/admin/nests', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({ nest: { uuid: 'n2' } });
+      }),
+      http.post('*/api/admin/nests/:n/eggs/move', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({ moved: 2 });
+      }),
+    );
+    expect(
+      await bulkEggs(
+        [
+          { nest: 'a', uuid: '1' },
+          { nest: 'a', uuid: '2' },
+          { nest: 'b', uuid: '3' },
+        ],
+        { move: 'b' },
+      ),
+    ).toBe(2);
+    expect(calls.filter((c) => c.path.endsWith('/eggs/move')).map((c) => c.path)).toEqual([
+      '/api/admin/nests/a/eggs/move',
+    ]);
+    renderApp('/manage/eggs');
+    await userEvent.click(await screen.findByRole('button', { name: 'New nest' }, T));
+    const d = await screen.findByRole('dialog', { name: 'New nest' });
+    await userEvent.type(within(d).getByRole('textbox', { name: 'Name' }), 'Rust');
+    await userEvent.type(within(d).getByRole('textbox', { name: 'Author' }), 'me@x');
+    await userEvent.click(within(d).getByRole('button', { name: 'Add nest' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path === '/api/admin/nests')?.body).toEqual({
+          name: 'Rust',
+          author: 'me@x',
+        }),
+      T,
+    );
+    expect(await screen.findByRole('checkbox', { name: 'Select Paper' }, T)).toBeInTheDocument();
   });
 });

@@ -9,11 +9,15 @@ import type { AdminServer } from '@h0/core/api/types';
 import { canAdmin } from '@h0/core/permissions';
 import {
   Button,
+  Checkbox,
   ConfirmDialog,
   EmptyState,
+  Field,
   Icon,
   IconButton,
+  Input,
   Menu,
+  RichDialog,
   Skeleton,
   TabPanel,
   Tabs,
@@ -22,14 +26,22 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import { all, useAdminServers } from './api';
 import { EggSettings, type EggVar, VariableDialog } from './EggEdit';
 import { ImportEggDialog } from './EggImport';
+import {
+  bulkEggs,
+  DeleteNestDialog,
+  NestDialog,
+  NestPickDialog,
+  NewEggDialog,
+  useEggActions,
+} from './EggManage';
 
 interface Nest {
   uuid: string;
   name: string;
+  author?: string;
   description?: string | null;
 }
 interface Egg {
@@ -77,6 +89,50 @@ export function EggList() {
   const nav = useNavigate();
   const [find, setFind] = useState('');
   const [importing, setImporting] = useState(false);
+  const [nestEdit, setNestEdit] = useState<Nest | 'new' | null>(null);
+  const [nestDrop, setNestDrop] = useState<{ nest: Nest; eggs: number } | null>(null);
+  const [newEgg, setNewEgg] = useState(false);
+  const [sel, setSel] = useState<Map<string, string>>(new Map());
+  const [bulk, setBulk] = useState<'move' | 'delete' | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const qc = useQueryClient();
+  const nests = (q.data ?? []).map((g) => g.nest);
+  const acts = useEggActions(nests);
+  const mayEdit = canAdmin('eggs.update');
+  const toggle = (nest: string, egg: string, on: boolean) => {
+    const n = new Map(sel);
+    if (on) n.set(egg, nest);
+    else n.delete(egg);
+    setSel(n);
+  };
+  const picked = [...sel].map(([uuid, nest]) => ({ uuid, nest }));
+  const runBulk = async (what: { move: string } | 'delete') => {
+    setBulkBusy(true);
+    try {
+      const n = await bulkEggs(picked, what);
+      toast({ title: what === 'delete' ? `${n} deleted` : `${n} moved`, tone: 'ok' });
+      setSel(new Map());
+      setBulk(null);
+      await qc.invalidateQueries({ queryKey: ['admin'] });
+    } catch (e) {
+      toast({ title: 'That didn’t work', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+  const updateRepo = async (n: Nest) => {
+    try {
+      const r = (await unwrap(
+        api.POST('/api/admin/nests/{nest}/eggs/update/repository', {
+          params: { path: { nest: n.uuid } },
+        } as never),
+      )) as { updated: number };
+      toast({ title: `${r.updated} ${r.updated === 1 ? 'egg' : 'eggs'} updated`, tone: 'ok' });
+      await qc.invalidateQueries({ queryKey: ['admin'] });
+    } catch (e) {
+      toast({ title: 'That didn’t work', description: (e as Error).message, tone: 'error' });
+    }
+  };
   const used = (egg: Egg) => (servers ? servers.filter((s) => s.egg.uuid === egg.uuid).length : undefined);
   const f = find.trim().toLowerCase();
   const groups = (q.data ?? [])
@@ -100,10 +156,16 @@ export function EggList() {
           </h2>
           <p>The server types people can run: their images, startup commands and settings.</p>
         </div>
-        <a className="pbtn ol" href={`${CLASSIC}/admin/nests`}>
-          <Icon name="out" size={14} />
-          Edit in classic admin
-        </a>
+        {canAdmin('nests.create') ? (
+          <Button variant="outline" icon="plus" onClick={() => setNestEdit('new')}>
+            New nest
+          </Button>
+        ) : null}
+        {canAdmin('eggs.create') ? (
+          <Button variant="outline" icon="plus" disabled={!q.data?.length} onClick={() => setNewEgg(true)}>
+            New egg
+          </Button>
+        ) : null}
         {canAdmin('eggs.create') ? (
           <Button
             variant="primary"
@@ -140,14 +202,50 @@ export function EggList() {
           <div
             key={g.nest.uuid}
             className="acard atb"
-            style={{ ['--cols' as string]: '28px minmax(0,1.6fr) minmax(0,1fr) 90px 80px' }}
+            style={{ ['--cols' as string]: '28px 28px minmax(0,1.6fr) minmax(0,1fr) 90px 80px 44px' }}
           >
             <div className="r h">
+              <span />
               <span />
               <span>{g.nest.name}</span>
               <span className="x">Author</span>
               <span className="x">Images</span>
               <span className="x">Servers</span>
+              <span className="acts">
+                <Menu
+                  trigger={<IconButton icon="dots" label={`Actions for the ${g.nest.name} nest`} />}
+                  items={[
+                    ...(canAdmin('nests.update')
+                      ? [{ label: 'Edit nest…', icon: 'edit' as const, onSelect: () => setNestEdit(g.nest) }]
+                      : []),
+                    ...(mayEdit && g.eggs.some((e) => e.egg_repository_egg)
+                      ? [
+                          {
+                            label: 'Update eggs from their repositories',
+                            icon: 'refresh' as const,
+                            onSelect: () => void updateRepo(g.nest),
+                          },
+                        ]
+                      : []),
+                    ...(canAdmin('nests.delete')
+                      ? [
+                          { kind: 'separator' as const },
+                          {
+                            label: 'Delete nest…',
+                            icon: 'trash' as const,
+                            danger: true,
+                            onSelect: () =>
+                              setNestDrop({
+                                nest: g.nest,
+                                eggs:
+                                  (q.data ?? []).find((x) => x.nest.uuid === g.nest.uuid)?.eggs.length ?? 0,
+                              }),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </span>
             </div>
             {g.eggs.map((e) => (
               // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: the name link is the keyboard path; the row click is a shortcut
@@ -159,6 +257,15 @@ export function EggList() {
                   void nav({ to: '/manage/eggs/$nest/$id', params: { nest: g.nest.uuid, id: e.uuid } });
                 }}
               >
+                <span>
+                  {mayEdit ? (
+                    <Checkbox
+                      label={`Select ${e.name}`}
+                      checked={sel.has(e.uuid)}
+                      onChange={(on) => toggle(g.nest.uuid, e.uuid, on)}
+                    />
+                  ) : null}
+                </span>
                 <span className="tile h0-tile28" style={{ background: 'var(--w2)' }}>
                   <Icon name={H0.test(e.name) ? 'layers' : 'box'} size={14} />
                 </span>
@@ -183,16 +290,89 @@ export function EggList() {
                 <span className="x mute">{e.author}</span>
                 <span className="x">{Object.keys(e.docker_images ?? {}).length}</span>
                 <span className="x">{used(e) ?? '—'}</span>
+                <span className="acts">
+                  {mayEdit ? (
+                    <Menu
+                      trigger={<IconButton icon="dots" label={`Actions for ${e.name}`} />}
+                      items={acts.items({
+                        nest: g.nest.uuid,
+                        uuid: e.uuid,
+                        name: e.name,
+                        fromRepo: !!e.egg_repository_egg,
+                      })}
+                    />
+                  ) : null}
+                </span>
               </div>
             ))}
           </div>
         ))
       ) : (
         <EmptyState icon="box" title={f ? 'No egg matches' : 'No eggs yet'}>
-          {f ? 'Try another name.' : 'Import eggs in the classic admin to let people create servers.'}
+          {f ? 'Try another name.' : 'Add a nest, then import or create eggs to let people make servers.'}
         </EmptyState>
       )}
       <ImportEggDialog open={importing} onOpenChange={setImporting} nests={q.data ?? []} />
+      <NestDialog
+        key={nestEdit === 'new' ? 'new' : (nestEdit?.uuid ?? 'none')}
+        nest={nestEdit === 'new' ? null : nestEdit}
+        open={!!nestEdit}
+        onOpenChange={(o) => !o && setNestEdit(null)}
+      />
+      <DeleteNestDialog
+        nest={nestDrop?.nest ?? null}
+        eggs={nestDrop?.eggs ?? 0}
+        onOpenChange={(o) => !o && setNestDrop(null)}
+      />
+      <NewEggDialog key={String(newEgg)} nests={nests} open={newEgg} onOpenChange={setNewEgg} />
+      {acts.dialogs}
+      <NestPickDialog
+        key={`bulk-${bulk}`}
+        title={`Move ${picked.length} ${picked.length === 1 ? 'egg' : 'eggs'}`}
+        description="Servers using them keep running."
+        nests={nests}
+        confirm="Move"
+        open={bulk === 'move'}
+        onOpenChange={(o) => !o && setBulk(null)}
+        busy={bulkBusy}
+        onConfirm={(nest) => void runBulk({ move: nest })}
+      />
+      <ConfirmDialog
+        open={bulk === 'delete'}
+        onOpenChange={(o) => !o && setBulk(null)}
+        tone="bad"
+        title={`Delete ${picked.length} ${picked.length === 1 ? 'egg' : 'eggs'}?`}
+        description="Eggs still used by servers are skipped."
+        confirmLabel="Delete"
+        busy={bulkBusy}
+        onConfirm={() => void runBulk('delete')}
+      />
+      {picked.length ? (
+        <div className="selpop" role="toolbar" aria-label={`${picked.length} selected`}>
+          <span className="cnt">
+            {picked.length} selected
+            <IconButton icon="x" label="Clear selection" onClick={() => setSel(new Map())} />
+          </span>
+          <span className="sep" />
+          <Button aria-label="Move" variant="ghost" icon="arrr" onClick={() => setBulk('move')}>
+            <span className="lbl">Move</span>
+          </Button>
+          {canAdmin('eggs.delete') ? (
+            <>
+              <span className="sep" />
+              <button
+                type="button"
+                className="pbtn gh dng"
+                aria-label="Delete"
+                onClick={() => setBulk('delete')}
+              >
+                <Icon name="trash" size={14} />
+                <span className="lbl">Delete</span>
+              </button>
+            </>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -204,6 +384,9 @@ export function EggDetail() {
   const [varEdit, setVarEdit] = useState<EggVar | 'new' | null>(null);
   const [varDel, setVarDel] = useState<EggVar | null>(null);
   const [busyVar, setBusyVar] = useState(false);
+  const [varDup, setVarDup] = useState<EggVar | null>(null);
+  const nestsQ = useNestsWithEggs();
+  const eggActs = useEggActions((nestsQ.data ?? []).map((g) => g.nest));
   const deleteVar = async () => {
     if (!varDel) return;
     setBusyVar(true);
@@ -250,6 +433,23 @@ export function EggDetail() {
     );
   const e = egg.data;
   const images = Object.entries(e.docker_images ?? {});
+  const moveVar = async (from: number, to: number) => {
+    const list = [...(vars.data ?? [])];
+    const [v] = list.splice(from, 1);
+    if (!v) return;
+    list.splice(to, 0, v);
+    try {
+      await unwrap(
+        api.PUT('/api/admin/nests/{nest}/eggs/{egg}/variables/order', {
+          params: { path: { nest, egg: id } },
+          body: { variable_order: list.map((x) => (x as Var & { uuid: string }).uuid) },
+        } as never),
+      );
+      await qc.invalidateQueries({ queryKey: ['admin', 'egg', id, 'variables'] });
+    } catch (err) {
+      toast({ title: 'Couldn’t reorder', description: (err as Error).message, tone: 'error' });
+    }
+  };
   const starts = Object.entries(e.startup_commands ?? {});
   return (
     <div className="adm2">
@@ -290,10 +490,12 @@ export function EggDetail() {
           </div>
         </div>
         <div className="acts">
-          <a className="pbtn ol" href={`${CLASSIC}/admin/nests/${nest}/eggs/${id}`}>
-            <Icon name="out" size={14} />
-            Config files in classic admin
-          </a>
+          {canAdmin('eggs.update') ? (
+            <Menu
+              trigger={<IconButton icon="dots" label="More actions" />}
+              items={eggActs.items({ nest, uuid: id, name: e.name, fromRepo: !!e.egg_repository_egg })}
+            />
+          ) : null}
         </div>
       </div>
       <Tabs
@@ -389,7 +591,7 @@ export function EggDetail() {
               <span className="x">Owners</span>
               <span />
             </div>
-            {(vars.data ?? []).map((v) => (
+            {(vars.data ?? []).map((v, i) => (
               <div className="r" key={v.env_variable}>
                 <span className="nm">
                   <b>{v.name}</b>
@@ -410,6 +612,25 @@ export function EggDetail() {
                       trigger={<IconButton icon="dots" label={`Actions for ${v.name}`} />}
                       items={[
                         { label: 'Edit…', icon: 'edit', onSelect: () => setVarEdit(v as EggVar) },
+                        { label: 'Duplicate…', icon: 'copy', onSelect: () => setVarDup(v as EggVar) },
+                        ...(i > 0
+                          ? [
+                              {
+                                label: 'Move up',
+                                icon: 'up' as const,
+                                onSelect: () => void moveVar(i, i - 1),
+                              },
+                            ]
+                          : []),
+                        ...(i < (vars.data?.length ?? 0) - 1
+                          ? [
+                              {
+                                label: 'Move down',
+                                icon: 'chev' as const,
+                                onSelect: () => void moveVar(i, i + 1),
+                              },
+                            ]
+                          : []),
                         { kind: 'separator' },
                         {
                           label: 'Delete…',
@@ -432,6 +653,28 @@ export function EggDetail() {
               </Button>
             </div>
           ) : null}
+          <VarDupDialog
+            key={varDup?.uuid ?? 'none'}
+            v={varDup}
+            onOpenChange={(o) => !o && setVarDup(null)}
+            onSave={async (name, env) => {
+              if (!varDup) return;
+              try {
+                await unwrap(
+                  api.POST('/api/admin/nests/{nest}/eggs/{egg}/variables/{variable}/duplicate', {
+                    params: { path: { nest, egg: id, variable: varDup.uuid } },
+                    body: { name, env_variable: env },
+                  } as never),
+                );
+                toast({ title: `${name} added`, tone: 'ok' });
+                setVarDup(null);
+                await qc.invalidateQueries({ queryKey: ['admin', 'egg', id, 'variables'] });
+              } catch (err) {
+                toast({ title: 'Couldn’t duplicate it', description: (err as Error).message, tone: 'error' });
+              }
+            }}
+          />
+          {eggActs.dialogs}
           <VariableDialog
             nest={nest}
             id={id}
@@ -484,5 +727,60 @@ export function EggDetail() {
         </TabPanel>
       </Tabs>
     </div>
+  );
+}
+
+function VarDupDialog({
+  v,
+  onOpenChange,
+  onSave,
+}: {
+  v: EggVar | null;
+  onOpenChange: (o: boolean) => void;
+  onSave: (name: string, env: string) => Promise<void>;
+}) {
+  const [name, setName] = useState(v ? `${v.name} (copy)` : '');
+  const [env, setEnv] = useState(v ? `${v.env_variable}_COPY` : '');
+  const [busy, setBusy] = useState(false);
+  const bad = env && !/^[A-Z0-9_]+$/.test(env) ? 'Capital letters, digits and _ only.' : undefined;
+  return (
+    <RichDialog
+      open={!!v}
+      onOpenChange={onOpenChange}
+      size="sm"
+      icon="copy"
+      iconTone="neutral"
+      title={`Duplicate ${v?.name ?? ''}`}
+      description="Same rules and default, under a new name and environment variable."
+      footer={
+        <>
+          <Button variant="outline" size="lg" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
+            busy={busy}
+            disabled={!name.trim() || !env || !!bad}
+            onClick={async () => {
+              setBusy(true);
+              await onSave(name.trim(), env);
+              setBusy(false);
+            }}
+          >
+            Duplicate
+          </Button>
+        </>
+      }
+    >
+      <Field label="Name">
+        {({ id }) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} />}
+      </Field>
+      <Field label="Environment variable" error={bad}>
+        {({ id }) => (
+          <Input id={id} mono value={env} onChange={(e) => setEnv(e.target.value.toUpperCase())} />
+        )}
+      </Field>
+    </RichDialog>
   );
 }

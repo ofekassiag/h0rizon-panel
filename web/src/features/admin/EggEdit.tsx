@@ -7,7 +7,7 @@
 // user_editable, secret, rules}, PATCH/DELETE …/variables/{variable}.
 import { api, unwrap } from '@h0/core/api/client';
 import { canAdmin } from '@h0/core/permissions';
-import { Button, Field, IconButton, Input, RichDialog, Switch, toast } from '@h0/ds';
+import { Button, Field, IconButton, Input, RichDialog, Select, Switch, toast } from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
 
@@ -22,6 +22,10 @@ export interface EditableEgg {
   config_script?: { container: string; entrypoint: string; content: string } | null;
   separate_port?: boolean;
   force_outgoing_ip?: boolean;
+  config_files?: unknown[] | null;
+  config_startup?: { done?: string[]; strip_ansi?: boolean } | null;
+  features?: string[] | null;
+  file_denylist?: string[] | null;
 }
 
 const toPairs = (o?: Record<string, string> | null): Pairs => Object.entries(o ?? {});
@@ -41,6 +45,37 @@ interface Form {
   scriptContainer: string;
   scriptEntry: string;
   script: string;
+  done: string;
+  stripAnsi: boolean;
+  features: string;
+  denylist: string;
+  /** config_files as JSON text */
+  files: string;
+}
+const lines = (t: string) =>
+  t
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+/** config_files from its JSON text, or the error to show */
+export function parseConfigFiles(t: string): { ok: true; value: unknown[] } | { ok: false; error: string } {
+  if (!t.trim()) return { ok: true, value: [] };
+  try {
+    const v = JSON.parse(t);
+    if (!Array.isArray(v)) return { ok: false, error: 'It must be a list: [ … ].' };
+    for (const x of v)
+      if (
+        !x ||
+        typeof x !== 'object' ||
+        typeof x.file !== 'string' ||
+        typeof x.parser !== 'string' ||
+        !Array.isArray(x.replace)
+      )
+        return { ok: false, error: 'Each entry needs file, parser and replace.' };
+    return { ok: true, value: v };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
+  }
 }
 const formOf = (e: EditableEgg): Form => ({
   name: e.name,
@@ -55,6 +90,11 @@ const formOf = (e: EditableEgg): Form => ({
   scriptContainer: e.config_script?.container ?? '',
   scriptEntry: e.config_script?.entrypoint ?? 'bash',
   script: e.config_script?.content ?? '',
+  done: (e.config_startup?.done ?? []).join('\n'),
+  stripAnsi: !!e.config_startup?.strip_ansi,
+  features: (e.features ?? []).join('\n'),
+  denylist: (e.file_denylist ?? []).join('\n'),
+  files: e.config_files?.length ? JSON.stringify(e.config_files, null, 2) : '',
 });
 
 /** Only the changed fields, in the PATCH's shape. */
@@ -81,6 +121,14 @@ export function eggPatch(saved: Form, f: Form): Record<string, unknown> {
       entrypoint: f.scriptEntry.trim(),
       content: f.script,
     };
+  if (lines(f.done).join('\n') !== lines(saved.done).join('\n') || f.stripAnsi !== saved.stripAnsi)
+    out.config_startup = { done: lines(f.done), strip_ansi: f.stripAnsi };
+  if (lines(f.features).join('\n') !== lines(saved.features).join('\n')) out.features = lines(f.features);
+  if (lines(f.denylist).join('\n') !== lines(saved.denylist).join('\n'))
+    out.file_denylist = lines(f.denylist);
+  const cf = parseConfigFiles(f.files);
+  const was = parseConfigFiles(saved.files);
+  if (cf.ok && was.ok && JSON.stringify(cf.value) !== JSON.stringify(was.value)) out.config_files = cf.value;
   return out;
 }
 
@@ -245,13 +293,75 @@ export function EggSettings({ nest, id, egg }: { nest: string; id: string; egg: 
                 <small>How the server stops, and its network.</small>
               </div>
             </div>
-            <Row label="Stop command" hint="What is typed into the console to stop the server, like stop.">
-              <Input
-                aria-label="Stop command"
-                mono
-                disabled={ro || f.stopType !== 'command'}
-                value={f.stopType === 'command' ? f.stopValue : f.stopType}
-                onChange={(e) => set({ stopValue: e.target.value })}
+            <Row
+              label="How it stops"
+              hint={
+                f.stopType === 'command'
+                  ? 'Typed into the console, like stop.'
+                  : f.stopType === 'signal'
+                    ? 'A signal sent to the process.'
+                    : 'Docker stops the container.'
+              }
+            >
+              <Select
+                label="Stop method"
+                width={150}
+                disabled={ro}
+                value={f.stopType}
+                onChange={(v) =>
+                  set({
+                    stopType: v,
+                    stopValue: v === 'signal' ? 'SIGTERM' : v === 'command' ? f.stopValue : '',
+                  })
+                }
+                options={[
+                  { value: 'command', label: 'Command' },
+                  { value: 'signal', label: 'Signal' },
+                  { value: 'docker', label: 'Docker stop' },
+                ]}
+              />
+              {f.stopType === 'command' ? (
+                <Input
+                  aria-label="Stop command"
+                  mono
+                  disabled={ro}
+                  value={f.stopValue}
+                  onChange={(e) => set({ stopValue: e.target.value })}
+                />
+              ) : f.stopType === 'signal' ? (
+                <Select
+                  label="Stop signal"
+                  width={150}
+                  disabled={ro}
+                  value={f.stopValue}
+                  onChange={(stopValue) => set({ stopValue })}
+                  options={['SIGTERM', 'SIGINT', 'SIGQUIT', 'SIGABRT', 'SIGKILL'].map((x) => ({
+                    value: x,
+                    label: x,
+                  }))}
+                />
+              ) : null}
+            </Row>
+            <Row
+              label="Started when the console shows"
+              hint="One per line. Until one appears, the server shows as starting."
+            >
+              <textarea
+                className="inp mono"
+                aria-label="Startup done text"
+                rows={3}
+                disabled={ro}
+                style={{ width: '100%', height: 'auto', padding: 10, fontSize: 12.5, resize: 'vertical' }}
+                value={f.done}
+                onChange={(e) => set({ done: e.target.value })}
+              />
+            </Row>
+            <Row label="Strip colours" hint="Remove colour codes before matching.">
+              <Switch
+                label="Strip colours"
+                checked={f.stripAnsi}
+                disabled={ro}
+                onChange={(stripAnsi) => set({ stripAnsi })}
               />
             </Row>
             <Row label="Separate port" hint="Give the server its own port apart from the primary address.">
@@ -270,6 +380,67 @@ export function EggSettings({ nest, id, egg }: { nest: string; id: string; egg: 
                 onChange={(outgoing) => set({ outgoing })}
               />
             </Row>
+          </div>
+          <div className="acard">
+            <div className="acard-h">
+              <div className="grow">
+                <h3>Files</h3>
+                <small>What the panel writes into config files, and what owners can’t touch.</small>
+              </div>
+            </div>
+            <Row label="Hidden files" hint="One pattern per line; owners and users can’t see or edit these.">
+              <textarea
+                className="inp mono"
+                aria-label="Hidden files"
+                rows={3}
+                disabled={ro}
+                style={{ width: '100%', height: 'auto', padding: 10, fontSize: 12.5, resize: 'vertical' }}
+                value={f.denylist}
+                onChange={(e) => set({ denylist: e.target.value })}
+              />
+            </Row>
+            <Row
+              label="Features"
+              hint="One per line, such as eula or java_version; they turn on panel helpers."
+            >
+              <textarea
+                className="inp mono"
+                aria-label="Features"
+                rows={3}
+                disabled={ro}
+                style={{ width: '100%', height: 'auto', padding: 10, fontSize: 12.5, resize: 'vertical' }}
+                value={f.features}
+                onChange={(e) => set({ features: e.target.value })}
+              />
+            </Row>
+            <div style={{ padding: '0 16px 16px' }}>
+              <div className="cbk">
+                <div className="cbk-h">
+                  <span className="t">config files (JSON)</span>
+                </div>
+                <textarea
+                  className="h0-cfg"
+                  aria-label="Config files"
+                  spellCheck={false}
+                  wrap="off"
+                  readOnly={ro}
+                  rows={10}
+                  placeholder={
+                    '[\n  { "file": "server.properties", "parser": "properties",\n    "replace": [{ "match": "server-port", "replace_with": "{{server.allocations.default.port}}" }] }\n]'
+                  }
+                  value={f.files}
+                  onChange={(e) => set({ files: e.target.value })}
+                />
+              </div>
+              {(() => {
+                const r = parseConfigFiles(f.files);
+                return r.ok ? null : (
+                  <span className="hint" style={{ color: 'var(--bad)' }}>
+                    {r.error}
+                  </span>
+                );
+              })()}
+            </div>
           </div>
           <div className="acard">
             <div className="acard-h">
@@ -320,7 +491,12 @@ export function EggSettings({ nest, id, egg }: { nest: string; id: string; egg: 
           <Button variant="ghost" onClick={() => setF(saved)} disabled={busy}>
             Discard
           </Button>
-          <Button variant="primary" busy={busy} disabled={!f.name.trim()} onClick={() => void save()}>
+          <Button
+            variant="primary"
+            busy={busy}
+            disabled={!f.name.trim() || !parseConfigFiles(f.files).ok}
+            onClick={() => void save()}
+          >
             Save
           </Button>
         </div>
