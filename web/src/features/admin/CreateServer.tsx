@@ -1,14 +1,23 @@
 // Admin › Create server (design system AdminCreateServer, dialog template D2): a six-step stepper (`.wzst`) — Start
 // from, Owner, Placement, Software, Limits, Review — that ends in install progress rows and a link to the server.
+// On the H0rizon egg the Software step is the SoftwarePicker on MCJars, or a marketplace preset (owner, 2026-11-17);
+// the image follows the version's Java and the raw image/startup/variables sit under Advanced. Once the server's own
+// install finishes, the progress dialog installs the first instance from MCJars and applies the preset.
 // Core routes only [Verified: openapi 1.2.9]: GET /api/admin/nests, /nests/{nest}/eggs, /nests/{nest}/eggs/{egg}
 // (startup_commands, docker_images), /eggs/{egg}/variables (default_value), /api/admin/users?search,
 // /api/admin/nodes/{node}/allocations/available, POST /api/admin/servers.
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminNode, AdminUser } from '@h0/core/api/types';
+import { freeSlug, javaOfImage } from '@h0/core/instances';
+import { listPresets, type PresetCard } from '@h0/core/marketPresets';
+import { fetchBuilds, fetchVersions } from '@h0/core/mcjars';
 import { Button, Icon, Input, RichDialog, Select, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { applyPreset, installFromMcjars } from '@/features/instances/api';
+import { useMcTypes } from '@/features/instances/mcjarsQueries';
+import { SoftwarePicker } from '@/features/settings/SoftwarePicker';
 import { adminKey, all, type NodeLive, useNodesLive } from './api';
 
 const STEPS = ['Start', 'Owner', 'Placement', 'Software', 'Limits', 'Review'] as const;
@@ -88,7 +97,18 @@ export function CreateServerDialog({
   const [limits, setLimits] = useState({ memory: 4096, disk: 20480, cpu: 200, swap: 0 });
   const [features, setFeatures] = useState({ allocations: 1, databases: 0, backups: 3, schedules: 5 });
   const [busy, setBusy] = useState(false);
-  const [created, setCreated] = useState<{ uuid: string; name: string } | null>(null);
+  const [created, setCreated] = useState<Created | null>(null);
+  const [first, setFirst] = useState<FirstSetup | null>(null);
+  const [preset, setPreset] = useState<PresetCard | null>(null);
+  const isH0 = !!egg && H0_EGG.test(egg.name);
+  const mc = useMcTypes(open && isH0);
+  const presets = useQuery({
+    queryKey: ['market', 'presets', 'create-server'],
+    queryFn: () => listPresets({ sort: 'popular' }),
+    enabled: open && isH0 && step === 4,
+    staleTime: 60_000,
+    retry: false,
+  });
 
   const eggs = useEggs(open);
   const users = useQuery({
@@ -157,6 +177,20 @@ export function CreateServerDialog({
     setPrimary('');
     setExtra([]);
     setCreated(null);
+    setFirst(null);
+    setPreset(null);
+  };
+  const images = Object.values(detail.data?.egg.docker_images ?? {});
+  // the egg's image for a Java version (names differ per egg: compare the number)
+  const imageFor = (java: number | null) => {
+    if (!java) return null;
+    const j = java === 16 ? 17 : java;
+    return images.find((i) => javaOfImage(i) === j) ?? null;
+  };
+  const pickFirst = (f: FirstSetup | null) => {
+    setFirst(f);
+    const img = imageFor(f?.java ?? null);
+    if (img) setImage(img);
   };
   const ok = [
     !!egg && name.trim().length > 0,
@@ -194,7 +228,14 @@ export function CreateServerDialog({
         }),
       );
       const s = (r as { server: { uuid: string; name: string } }).server;
-      setCreated({ uuid: s.uuid, name: s.name });
+      setCreated({
+        uuid: s.uuid,
+        name: s.name,
+        first: isH0 ? first : null,
+        preset: isH0 ? preset : null,
+        image,
+        images,
+      });
       await qc.invalidateQueries({ queryKey: adminKey.servers });
     } catch (e) {
       toast({ title: 'Couldn’t create the server', description: (e as Error).message, tone: 'error' });
@@ -391,38 +432,114 @@ export function CreateServerDialog({
         </>
       ) : step === 4 ? (
         <>
-          <Fl label="Image">
-            <Select
-              label="Image"
-              value={image}
-              onChange={setImage}
-              options={Object.entries(detail.data?.egg.docker_images ?? {}).map(([label, value]) => ({
-                value,
-                label,
-                aside: value.split('/').pop(),
-              }))}
-            />
-          </Fl>
-          <Fl label="Startup command" htmlFor="cs-startup">
-            <Input id="cs-startup" mono value={startup} onChange={(e) => setStartup(e.target.value)} />
-          </Fl>
-          {(detail.data?.vars ?? []).map((v) => (
-            <Fl
-              key={v.env_variable}
-              label={v.name}
-              htmlFor={`cs-v-${v.env_variable}`}
-              hint={v.description ?? undefined}
-            >
-              <Input
-                id={`cs-v-${v.env_variable}`}
-                mono
-                type={v.is_secret ? 'password' : 'text'}
-                autoComplete="off"
-                value={vars[v.env_variable] ?? ''}
-                onChange={(e) => setVars({ ...vars, [v.env_variable]: e.target.value })}
+          {isH0 ? (
+            <>
+              <Fl
+                label="Software"
+                hint="Installed as the server’s first instance once the server is set up. The owner can add more later."
+              >
+                <SoftwarePicker
+                  now={{ software: '', version: '' }}
+                  worlds={null}
+                  allowed={() => true}
+                  allowSnapshots={false}
+                  fresh
+                  triggerLabel={
+                    first
+                      ? `${first.name} ${first.version}${first.buildName ? ` · ${first.buildName}` : ''}`
+                      : 'Choose software…'
+                  }
+                  doneHint=""
+                  onApply={(c) => {
+                    setPreset(null);
+                    pickFirst({
+                      type: c.type.id,
+                      slug: c.type.slug,
+                      name: c.type.name,
+                      version: c.version.id,
+                      java: c.version.java,
+                      build: c.build.id,
+                      buildName: c.build.name,
+                    });
+                  }}
+                />
+              </Fl>
+              <Fl label="Or start from a preset">
+                <div className="lst" role="radiogroup" aria-label="Preset">
+                  {(presets.data?.presets ?? [])
+                    .filter((p) => p.kind === 'preset')
+                    .slice(0, 6)
+                    .map((p) => {
+                      const t = mc.data?.find((x) => x.slug === p.software);
+                      return (
+                        <PickRow
+                          key={p.id}
+                          icon="layers"
+                          title={p.name}
+                          sub={`${t?.name ?? p.software} ${p.version} · by ${p.publisher.name}`}
+                          checked={preset?.id === p.id}
+                          disabled={!t}
+                          onPick={() => {
+                            if (!t) return;
+                            setPreset(p);
+                            pickFirst({
+                              type: t.id,
+                              slug: t.slug,
+                              name: t.name,
+                              version: p.version,
+                              java: null,
+                              build: null,
+                              buildName: null,
+                            });
+                          }}
+                        />
+                      );
+                    })}
+                  {presets.isPending ? <span className="hint">Loading presets…</span> : null}
+                  {presets.data && !presets.data.presets.length ? (
+                    <span className="hint">No presets published yet.</span>
+                  ) : null}
+                </div>
+              </Fl>
+            </>
+          ) : null}
+          <details className="h0-adv" open={!isH0}>
+            <summary>
+              {isH0 ? 'Advanced: image, startup command and egg settings' : 'Image, startup and settings'}
+            </summary>
+            <Fl label="Image">
+              <Select
+                label="Image"
+                value={image}
+                onChange={setImage}
+                options={Object.entries(detail.data?.egg.docker_images ?? {}).map(([label, value]) => ({
+                  value,
+                  label,
+                  aside: value.split('/').pop(),
+                }))}
               />
             </Fl>
-          ))}
+            <Fl label="Startup command" htmlFor="cs-startup">
+              <Input id="cs-startup" mono value={startup} onChange={(e) => setStartup(e.target.value)} />
+            </Fl>
+            {(detail.data?.vars ?? []).map((v) => (
+              <Fl
+                key={v.env_variable}
+                label={v.name}
+                htmlFor={`cs-v-${v.env_variable}`}
+                hint={v.description ?? undefined}
+              >
+                <Input
+                  id={`cs-v-${v.env_variable}`}
+                  mono
+                  type={v.is_secret ? 'password' : 'text'}
+                  autoComplete="off"
+                  value={vars[v.env_variable] ?? ''}
+                  onChange={(e) => setVars({ ...vars, [v.env_variable]: e.target.value })}
+                />
+              </Fl>
+            ))}
+          </details>
         </>
       ) : step === 5 ? (
         <div className="cs-grid">
@@ -485,7 +602,17 @@ export function CreateServerDialog({
               .join(', ')}`}
             onEdit={() => setStep(3)}
           />
-          <Kv k="Software" v={image.split('/').pop() ?? image} onEdit={() => setStep(4)} />
+          <Kv
+            k="Software"
+            v={[
+              preset ? `${preset.name} (preset)` : null,
+              first ? `${first.name} ${first.version}` : null,
+              image.split('/').pop() ?? image,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            onEdit={() => setStep(4)}
+          />
           <Kv
             k="Limits"
             v={`${limits.memory} MB memory · ${limits.disk} MB disk · ${limits.cpu || 'no'} % CPU · ${features.backups} backups`}
@@ -504,7 +631,7 @@ const SUBTITLE = [
   'Give it a name and choose what it runs.',
   'Who owns it. They can invite others later.',
   'Choose where it runs. Nodes in maintenance can’t take new servers.',
-  'The image, startup command and the egg’s settings.',
+  'What it runs. The details are under Advanced.',
   'How much of the node it may use.',
   'Check everything, then create it.',
 ];
@@ -700,15 +827,93 @@ function Kv({ k, v, onEdit }: { k: string; v: string; onEdit: () => void }) {
 }
 
 /** After Create: progress rows (install started → done / failed) and a link to the server (README). */
-function Progress({
-  open,
-  server,
-  onClose,
-}: {
-  open: boolean;
-  server: { uuid: string; name: string };
-  onClose: () => void;
-}) {
+interface FirstSetup {
+  type: string;
+  slug: string;
+  name: string;
+  version: string;
+  java: number | null;
+  /** a chosen MCJars build, or null for the newest */
+  build: number | null;
+  buildName: string | null;
+}
+interface Created {
+  uuid: string;
+  name: string;
+  first: FirstSetup | null;
+  preset: PresetCard | null;
+  image: string;
+  images: string[];
+}
+
+type SetupState = 'wait' | 'run' | 'ok' | 'bad';
+
+/** After the server's own install: the first instance from MCJars, then the preset (both through client routes). */
+function useFirstSetup(server: Created, installed: boolean) {
+  const [st, setSt] = useState<{ inst: SetupState; preset: SetupState; err: string | null }>({
+    inst: 'wait',
+    preset: 'wait',
+    err: null,
+  });
+  const started = useRef(false);
+  useEffect(() => {
+    const f = server.first;
+    if (!installed || !f || started.current) return;
+    started.current = true;
+    void (async () => {
+      setSt((x) => ({ ...x, inst: 'run' }));
+      try {
+        let build = f.build;
+        let java = f.java;
+        if (!build) {
+          const vs = await fetchVersions(f.type);
+          const v = vs.find((x) => x.id === f.version);
+          if (!v) throw new Error(`MCJars has no ${f.name} ${f.version}.`);
+          java = v.java;
+          build = (await fetchBuilds(f.type, f.version))[0]?.id ?? null;
+          if (!build) throw new Error(`MCJars has no build of ${f.name} ${f.version}.`);
+        }
+        const slug = freeSlug(server.preset?.name ?? f.name, []) || 'main';
+        const name = server.preset?.name ?? `${f.name} ${f.version}`;
+        await installFromMcjars(server.uuid, {
+          slug,
+          meta: {
+            name,
+            created: new Date().toISOString(),
+            origin: server.preset ? `preset ${server.preset.slug}` : 'create server',
+          },
+          type: f.type,
+          software: f.slug,
+          version: f.version,
+          build,
+          java,
+          active: false,
+          makeActive: true,
+          currentImage: server.image,
+          images: server.images,
+          canImage: true,
+          start: false,
+          onStep: () => undefined,
+        });
+        setSt((x) => ({ ...x, inst: 'ok' }));
+        if (server.preset) {
+          setSt((x) => ({ ...x, preset: 'run' }));
+          await applyPreset(server.uuid, server.preset.slug, slug, name, () => undefined);
+          setSt((x) => ({ ...x, preset: 'ok' }));
+        }
+      } catch (e) {
+        setSt((x) => ({
+          inst: x.inst === 'run' ? 'bad' : x.inst,
+          preset: x.preset === 'run' ? 'bad' : x.preset,
+          err: (e as Error).message,
+        }));
+      }
+    })();
+  }, [installed, server]);
+  return st;
+}
+
+function Progress({ open, server, onClose }: { open: boolean; server: Created; onClose: () => void }) {
   const st = useQuery({
     queryKey: ['admin', 'server', server.uuid, 'install'],
     queryFn: () =>
@@ -719,7 +924,12 @@ function Progress({
   });
   const s = st.data;
   const failed = s === 'install_failed';
-  const done = s === null;
+  const installed = s === null;
+  const setup = useFirstSetup(server, installed);
+  const f = server.first;
+  const setupDone = !f || (setup.inst === 'ok' && (!server.preset || setup.preset === 'ok'));
+  const setupBad = setup.inst === 'bad' || setup.preset === 'bad';
+  const done = installed && setupDone;
   return (
     <RichDialog
       open={open}
@@ -756,16 +966,63 @@ function Progress({
           <span>Server created</span>
           <small>{server.uuid.slice(0, 8)}</small>
         </div>
-        <div className={failed ? 'bd' : done ? 'ok' : ''}>
+        <div className={failed ? 'bd' : installed ? 'ok' : ''}>
           <Icon
-            name={failed ? 'x' : done ? 'check' : 'refresh'}
+            name={failed ? 'x' : installed ? 'check' : 'refresh'}
             size={14}
-            label={failed ? 'Failed' : done ? 'Done' : 'Working'}
+            label={failed ? 'Failed' : installed ? 'Done' : 'Working'}
           />
-          <span>{failed ? 'Install failed' : done ? 'Install finished' : 'Installing…'}</span>
-          <small>{done ? 'Stopped until its owner starts it' : ''}</small>
+          <span>{failed ? 'Install failed' : installed ? 'Server set up' : 'Setting up the server…'}</span>
+          <small>{installed && !f ? 'Stopped until its owner starts it' : ''}</small>
         </div>
+        {f ? (
+          <SetupRow
+            state={setup.inst}
+            label={`${f.name} ${f.version}`}
+            doing={`Installing ${f.name} ${f.version}…`}
+            done={`${f.name} ${f.version} installed`}
+          />
+        ) : null}
+        {server.preset ? (
+          <SetupRow
+            state={setup.preset}
+            label={server.preset.name}
+            doing={`Adding ${server.preset.name}…`}
+            done={`${server.preset.name} added`}
+          />
+        ) : null}
+        {setupBad ? (
+          <p className="hint" role="alert" style={{ margin: 0 }}>
+            {setup.err} Open the server’s Instances page to finish.
+          </p>
+        ) : null}
       </div>
     </RichDialog>
+  );
+}
+
+function SetupRow({
+  state,
+  label,
+  doing,
+  done,
+}: {
+  state: SetupState;
+  label: string;
+  doing: string;
+  done: string;
+}) {
+  return (
+    <div className={state === 'bad' ? 'bd' : state === 'ok' ? 'ok' : ''}>
+      <Icon
+        name={state === 'bad' ? 'x' : state === 'ok' ? 'check' : state === 'run' ? 'refresh' : 'clock'}
+        size={14}
+        label={state === 'bad' ? 'Failed' : state === 'ok' ? 'Done' : state === 'run' ? 'Working' : 'Waiting'}
+      />
+      <span>
+        {state === 'ok' ? done : state === 'run' ? doing : state === 'bad' ? `${label} failed` : label}
+      </span>
+      <small>{state === 'wait' ? 'After the server install' : ''}</small>
+    </div>
   );
 }

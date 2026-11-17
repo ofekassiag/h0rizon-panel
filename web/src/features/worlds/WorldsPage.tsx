@@ -974,7 +974,7 @@ function ResetDialog({
         api.GET('/api/client/servers/{server}/files/list', {
           params: {
             path: { server: id },
-            query: { directory: dimDir, page: 1, per_page: 200, sort: 'name_asc' } as never,
+            query: { directory: dimDir, page: 1, per_page: 100, sort: 'name_asc' } as never,
           },
         }),
       );

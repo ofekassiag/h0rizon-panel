@@ -6,7 +6,9 @@ import {
   ACTIVE_FILE,
   type Instance,
   instanceBackupIgnores,
+  javaFor,
   javaImage,
+  javaOfImage,
   metaPath,
   parseMeta,
   patchMeta,
@@ -14,6 +16,9 @@ import {
   ROOT,
   SLUG_RE,
 } from '@h0/core/instances';
+import { getJob, isFinal, startJob } from '@h0/core/marketEngine';
+import { planPreset } from '@h0/core/marketPresets';
+import { fetchBuild, fetchBuilds, fetchVersions, type McBuild, typeIdOf } from '@h0/core/mcjars';
 import { trimLine } from '@h0/core/minecraft/gameRoot';
 import { useQuery } from '@tanstack/react-query';
 import { files } from '@/features/files/queries';
@@ -185,7 +190,7 @@ export async function changeSoftware(
   if (!SLUG_RE.test(o.slug)) throw new Error('Invalid instance folder.');
   const w = o.waits ?? WAITS;
   // compare Java versions, not image names: eggs name their images differently (pterodactyl/yolks, ptero-eggs/…)
-  const javaOf = (img: string) => Number(/java_?(\d+)/i.exec(img)?.[1] ?? 0);
+  const javaOf = javaOfImage;
   const switchJava = javaOf(o.currentImage) !== o.java;
   const want = o.images.find((i) => javaOf(i) === o.java) ?? javaImage(o.java);
   if (switchJava && (!o.canImage || !o.images.includes(want)))
@@ -228,8 +233,14 @@ export async function activateInstance(
 ) {
   if (!SLUG_RE.test(o.slug)) throw new Error('Invalid instance folder.');
   const w = o.waits ?? WAITS;
-  const want = o.java ? javaImage(o.java) : null;
-  if (want && want !== o.currentImage && (!o.canImage || !o.images.includes(want)))
+  // compare Java versions, not image names (eggs name their images differently); 16 runs on 17
+  const javaOf = javaOfImage;
+  const wantJava = o.java === 16 ? 17 : o.java;
+  const want =
+    wantJava && javaOf(o.currentImage) !== wantJava
+      ? (o.images.find((i) => javaOf(i) === wantJava) ?? javaImage(wantJava))
+      : null;
+  if (want && (!o.canImage || !o.images.includes(want)))
     throw new Error(
       `This instance needs Java ${o.java}, which this server can’t switch to. Ask an administrator.`,
     );
@@ -243,8 +254,8 @@ export async function activateInstance(
   const meta = await readText(id, metaPath(o.slug));
   if (meta !== null)
     await writeText(id, metaPath(o.slug), patchMeta(meta, { activated: new Date().toISOString() }));
-  if (want && want !== o.currentImage) {
-    o.onStep(`Switching to Java ${o.java}…`);
+  if (want) {
+    o.onStep(`Switching to Java ${wantJava}…`);
     await unwrap(
       api.PUT('/api/client/servers/{server}/startup/docker-image', { params: P(id), body: { image: want } }),
     );
@@ -331,4 +342,224 @@ export async function copyInto(id: string, fromRoot: string, toSlug: string, nam
     if (!r.response.ok && r.response.status !== 404)
       throw new Error(`Couldn’t copy ${n} (HTTP ${r.response.status}).`);
   }
+}
+
+/**
+ * The instance's `.h0/start.sh`, the same launcher the egg installer writes (deploy/eggs/h0rizon-minecraft/
+ * install.sh): refuses a too-old Java with a plain message, then runs `server.jar`.
+ */
+export function startScript(software: string, version: string, java: number): string {
+  const label = `${software} ${version}`.replace(/[^\w .+-]/g, '');
+  const j = Math.max(8, Math.min(99, Math.trunc(java) || 21));
+  return `#!/bin/sh
+# Written by H0rizon (MCJars install) for ${label}; needs Java ${j}.
+HAVE=$(java -version 2>&1 | sed -n 's/.*version "\\([0-9]*\\)\\.\\{0,1\\}\\([0-9]*\\).*/\\1 \\2/p' | head -n1)
+MAJOR=\${HAVE%% *}
+[ "$MAJOR" = 1 ] && MAJOR=\${HAVE##* }
+if [ -n "$MAJOR" ] && [ "$MAJOR" -lt ${j} ]; then
+  echo "[H0rizon] This instance needs Java ${j} but the server image has Java $MAJOR. Activate it again under Instances (it picks the right image), then start."
+  exit 1
+fi
+exec java -Xms128M -XX:MaxRAMPercentage=95.0 -Dterminal.jline=false -Dterminal.ansi=true -jar server.jar nogui
+`;
+}
+
+const parent = (p: string) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
+const base = (p: string) => p.slice(p.lastIndexOf('/') + 1);
+const join = (dir: string, rel: string) => (rel === '.' || !rel ? dir : `${dir.replace(/\/$/, '')}/${rel}`);
+
+/**
+ * Runs an MCJars build's steps inside `dir` with core file routes: download → files/pull (Wings fetches it, in the
+ * foreground), unzip → files/decompress, remove → files/delete (permanently for what this run downloaded, to the
+ * trash otherwise; a missing path is fine). Steps were checked by `parseBuild` (https, no `..`).
+ */
+export async function runBuildSteps(id: string, dir: string, build: McBuild, onStep: (s: string) => void) {
+  const fetched = new Set<string>();
+  const total = build.steps.flat().filter((s) => s.type === 'download').length;
+  let n = 0;
+  for (const group of build.steps)
+    for (const s of group) {
+      if (s.type === 'download') {
+        n++;
+        onStep(
+          total > 1 ? `Downloading ${base(s.file)} (${n} of ${total})…` : `Downloading ${base(s.file)}…`,
+        );
+        const sub = parent(s.file);
+        if (sub) await files.mkdir(id, dir, sub).catch(() => undefined);
+        await unwrap(
+          api.POST('/api/client/servers/{server}/files/pull', {
+            params: P(id),
+            body: { root: join(dir, sub), url: s.url, name: base(s.file), foreground: true },
+          }),
+        );
+        fetched.add(s.file);
+      } else if (s.type === 'unzip') {
+        onStep('Unpacking…');
+        let root = dir;
+        let file = s.file;
+        if (s.location !== '.') {
+          if (!s.file.startsWith(`${s.location}/`))
+            throw new Error('This build unpacks somewhere the panel can’t.');
+          root = join(dir, s.location);
+          file = s.file.slice(s.location.length + 1);
+        }
+        await unwrap(
+          api.POST('/api/client/servers/{server}/files/decompress', {
+            params: P(id),
+            body: { root, file, foreground: true } as never,
+          }),
+        );
+      } else {
+        const r = await api.POST('/api/client/servers/{server}/files/delete', {
+          params: P(id),
+          body: {
+            root: join(dir, parent(s.location)),
+            files: [base(s.location)],
+            permanent: fetched.has(s.location),
+          },
+        });
+        if (!r.response.ok && r.response.status !== 404)
+          throw new Error(`Couldn’t clear ${s.location} (HTTP ${r.response.status}).`);
+      }
+    }
+}
+
+/**
+ * Installs software from MCJars into an instance folder, without the egg installer and without a reinstall:
+ * stops the server when this is the running instance, runs the build's steps, writes `.h0/start.sh` and the
+ * instance description, and switches the Java image when it's the active instance and needs another one.
+ * `build` is a chosen build id, or the version's newest one.
+ */
+export async function installFromMcjars(
+  id: string,
+  o: {
+    slug: string;
+    /** a new instance's description (name, created, origin); existing ones are patched */
+    meta?: { name: string; created?: string; origin?: string };
+    type: string;
+    software: string;
+    version: string;
+    build: number;
+    /** the version's Java when MCJars knows it */
+    java: number | null;
+    active: boolean;
+    makeActive?: boolean;
+    /** stop the server first even when it isn't this instance (copying worlds from the running one) */
+    stop?: boolean;
+    currentImage: string;
+    images: string[];
+    canImage: boolean;
+    start: boolean;
+    onStep: (s: string) => void;
+    /** runs after the description is written and before the download (copies from another instance) */
+    prepare?: () => Promise<void>;
+    waits?: Waits;
+  },
+) {
+  if (!SLUG_RE.test(o.slug)) throw new Error('Invalid instance folder.');
+  const w = o.waits ?? WAITS;
+  o.onStep('Looking up the build…');
+  const build = await fetchBuild(o.build);
+  const java = build.java ?? o.java ?? javaFor(o.version);
+  const runs = o.active || !!o.makeActive;
+  const stops = runs || !!o.stop;
+  const javaOf = javaOfImage;
+  // Java 16 runs on the 17 image (the egg has no 16)
+  const wantJava = java === 16 ? 17 : java;
+  const switchJava = runs && javaOf(o.currentImage) !== wantJava;
+  const want = o.images.find((i) => javaOf(i) === wantJava) ?? javaImage(wantJava);
+  if (switchJava && (!o.canImage || !o.images.includes(want)))
+    throw new Error(
+      `This version needs Java ${java}, which this server can’t switch to. Ask an administrator.`,
+    );
+  if (stops) await stopFirst(id, o.onStep, w);
+  const dir = `${ROOT}/${o.slug}`;
+  const now = new Date().toISOString();
+  const old = await readText(id, metaPath(o.slug));
+  const metaText = o.meta
+    ? `${JSON.stringify({ ...o.meta, software: o.software, version: o.version }, null, 2)}\n`
+    : patchMeta(old, { software: o.software, version: o.version });
+  await writeText(id, metaPath(o.slug), patchMeta(metaText, { installed: undefined }));
+  if (o.prepare) await o.prepare();
+  await runBuildSteps(id, dir, build, o.onStep);
+  o.onStep('Finishing…');
+  await writeText(id, `${dir}/.h0/start.sh`, startScript(o.software, o.version, java));
+  await writeText(
+    id,
+    metaPath(o.slug),
+    patchMeta(metaText, { build: build.name || String(build.number ?? build.id), java, installed: now }),
+  );
+  if (o.makeActive) await writeText(id, ACTIVE_FILE, `${o.slug}\n`);
+  if (switchJava) {
+    o.onStep(`Switching to Java ${wantJava}…`);
+    await unwrap(
+      api.PUT('/api/client/servers/{server}/startup/docker-image', { params: P(id), body: { image: want } }),
+    );
+    if (o.start) await sleep(w.sync);
+  }
+  if (o.start && stops) {
+    o.onStep('Starting…');
+    await power(id, 'start');
+  }
+}
+
+/**
+ * Adds a preset's add-ons, files and world to a freshly installed instance: the extension plans it (mode replace on
+ * that target, the software already matches) and runs it as a job with its restore point [Verified:
+ * docs/marketplace-api-presets-community.md, extension presets/service.rs, engine/service.rs confirm_gate].
+ */
+export async function applyPreset(
+  id: string,
+  preset: string,
+  slug: string,
+  name: string,
+  onStep: (s: string) => void,
+) {
+  onStep('Adding the preset’s add-ons and settings…');
+  const r = await planPreset(id, {
+    preset,
+    mode: 'replace',
+    target: slug,
+    optional: [],
+    replace_world: true,
+  });
+  if (!r) throw new Error('This panel’s marketplace can’t apply presets yet.');
+  if (r.plan.blocked) throw new Error(`The preset can’t be applied: ${r.plan.blocked.reason}`);
+  let job = await startJob(id, r.plan, { accept_destructive: true, typed: name || slug });
+  if (!job) throw new Error('This server’s marketplace engine is missing.');
+  const end = Date.now() + 10 * 60_000;
+  while (!isFinal(job.state) && Date.now() < end) {
+    await new Promise((res) => setTimeout(res, 1500));
+    job = (await getJob(id, job.id)) ?? job;
+  }
+  if (job.state !== 'succeeded')
+    throw new Error(
+      `The software is installed, but adding the preset failed: ${
+        typeof job.error === 'string' ? job.error : (job.error?.message ?? job.state)
+      }`,
+    );
+}
+
+/** Instances › Reinstall software: the newest MCJars build of the version the instance already runs. */
+export async function reinstallInstance(
+  id: string,
+  o: {
+    slug: string;
+    software: string;
+    version: string;
+    active: boolean;
+    start: boolean;
+    currentImage: string;
+    images: string[];
+    canImage: boolean;
+    onStep: (s: string) => void;
+  },
+) {
+  const type = typeIdOf(o.software);
+  o.onStep('Looking up the newest build…');
+  const v = (await fetchVersions(type)).find((x) => x.id === o.version);
+  if (!v) throw new Error(`MCJars has no ${o.software} ${o.version}.`);
+  const b = (await fetchBuilds(type, o.version))[0];
+  if (!b) throw new Error(`MCJars has no build of ${o.software} ${o.version}.`);
+  await installFromMcjars(id, { ...o, type, build: b.id, java: v.java });
 }

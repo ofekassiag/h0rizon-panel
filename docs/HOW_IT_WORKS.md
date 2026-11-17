@@ -322,7 +322,16 @@ on disk immediately [Verified: panel shared/src/models/server/mod.rs `batch_sync
 `sync_configuration`, files/write.rs]. This also meant no extension work and no panel restart.
 
 ### The flows (all core Calagopus APIs; v1 code: `h0rizon-v1/frontend/src/features/instances/api.ts`)
-- **Create**: if the server runs, stop it gracefully and wait (Wings's reinstall would otherwise kill it after
+- **Install software (since 2026-11-17, D-028)**: New instance, Settings › Software, Reinstall software and the
+  admin Create server wizard all install from **MCJars**: the browser reads the build (`GET mcjars.app/api/v1/build/{id}`)
+  and runs its steps in `instances/<slug>/` with core routes (`files/pull` in the foreground for downloads,
+  `files/decompress` for archives such as Forge's prebuilt `server.jar.zip`, `files/delete` for removals), then
+  writes `.h0/start.sh` (the same launcher the installer writes) and completes `instance.json` (`build`, `java`,
+  `installed`). Any MCJars software works (Paper, Purpur, Folia, Spigot, Fabric, Forge, NeoForge, Quilt, Velocity…),
+  not only the four the egg's installer knows. The server is stopped only when the installed instance is the one
+  that runs (or worlds are being copied from it). A preset (marketplace) is applied afterwards as a normal engine
+  job (`presets/plan` mode `replace` on the new target, then `jobs`).
+- **Create (egg installer, before 2026-11-17; still how the first `.h0/boot.sh` is written)**: if the server runs, stop it gracefully and wait (Wings's reinstall would otherwise kill it after
   30 s, which can cut a world save short); write `instances/<slug>/.h0/instance.json`, write `.h0/install` (and `.h0/active` for the first
   instance), then **reinstall** with `truncate_directory: false`. Wings runs the egg's installer
   (`deploy/eggs/h0rizon-minecraft/install.sh`, Alpine): it reads the queued slug, looks up the Java version for that
@@ -332,7 +341,7 @@ on disk immediately [Verified: panel shared/src/models/server/mod.rs `batch_sync
   change the server's Docker image to `ghcr.io/ptero-eggs/yolks:java_<n>` → wait 7 s (that 5-second batch) → start.
   The launcher validates the slug, refreshes the `active` link and runs the instance's `start.sh`, which refuses a
   too-old Java with a clear message.
-- **Reinstall software**: queue the slug again and reinstall; worlds and configs stay.
+- **Reinstall software**: the newest MCJars build of the same version, installed in place; worlds and configs stay.
 - **Delete**: move `instances/<slug>` to the trash; never the active one or one being installed. An install that
   never finished is dropped too.
 

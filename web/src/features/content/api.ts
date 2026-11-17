@@ -2,13 +2,11 @@
 // src/routes/engine.rs]: GET S/installed, POST S/updates/check, POST S/plan/update {target, items:[{path}]},
 // POST S/plan/remove {target, paths} → {plan}; POST S/jobs {plan_sha256, confirm} → {job}; GET S/jobs/{id}.
 // Turning a jar off is a core files/rename into `<dir>/.disabled/` (the server doesn't load sub-folders).
-import { api } from '@h0/core/api/client';
 import type { InstalledView } from '@h0/core/content';
 import { platform } from '@h0/core/platform';
 import { useQuery } from '@tanstack/react-query';
-import { files } from '@/features/files/queries';
+import { files, listAll } from '@/features/files/queries';
 
-const P = (id: string) => ({ path: { server: id } });
 export const contentKey = (id: string, target: string | null) => ['server', id, 'content', target] as const;
 
 /** The extension's routes aren't in the generated client types; they're plain JSON. */
@@ -61,20 +59,12 @@ export function useDisabled(id: string, root: string | null, dirs: string[], ena
     queryFn: async () => {
       const out: { path: string; size: number }[] = [];
       for (const d of dirs) {
-        const r = await api.GET('/api/client/servers/{server}/files/list', {
-          params: {
-            ...P(id),
-            query: {
-              directory: `${root === '/' ? '' : root}/${d}/.disabled`,
-              page: 1,
-              per_page: 500,
-            } as never,
-          },
-        });
-        if (!r.response.ok) continue;
-        const list = (
-          r.data as unknown as { entries: { data: { name: string; file: boolean; size: number }[] } }
-        ).entries.data;
+        let list: { name: string; file: boolean; size: number }[];
+        try {
+          list = (await listAll(id, `${root === '/' ? '' : root}/${d}/.disabled`)).entries;
+        } catch {
+          continue; // no .disabled folder
+        }
         for (const e of list)
           if (e.file && /\.(jar|zip)$/i.test(e.name))
             out.push({ path: `${d}/.disabled/${e.name}`, size: e.size });

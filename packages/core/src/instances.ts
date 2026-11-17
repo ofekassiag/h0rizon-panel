@@ -163,6 +163,9 @@ export function instanceState(
   return ctx.active === i.slug ? 'active' : 'ready';
 }
 
+/** The Java major version an image runs (yolks:java_21, …/java:17, eclipse-temurin-21-jre → 0 when unknown). */
+export const javaOfImage = (img: string) => Number(/java[_:-]?(\d+)/i.exec(img)?.[1] ?? 0);
+
 /** yolks image for a Java major version (the egg offers 8, 11, 17, 21 and 25; 16 runs on 17). */
 export function javaImage(java: number): string {
   const v = java === 16 ? 17 : java;

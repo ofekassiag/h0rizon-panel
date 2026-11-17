@@ -80,7 +80,8 @@ The full target list, mapped to the design system, is the parity inventory in
   `truncate_directory: false` (rule 7). Automatic backups card edits or creates a Calagopus schedule (cron trigger,
   save-all, create_backup with ignored files). Permissions: `backups.*`, `schedules.*`.
 - **Files, Advanced view (M3, 2026-11-16)** (`web/src/features/files/Advanced.tsx`, `?view=advanced`, remembered as
-  `h0:fm:view`; desktop only): FileManagerAdvanced. Activity bar (Explorer, Search in files via `files/search`,
+  `h0:fm:view`; desktop only): FileManagerAdvanced, using the whole window width and height (2026-11-17, no 1440px
+  cap). Activity bar (Explorer, Search in files via `files/search`,
   Backups, Unsaved files with a count badge, editor settings), explorer tree loading folders on open (unsaved files
   marked M), editor tabs with unsaved dot (× on hover; closing asks Save / Don't save / Cancel), breadcrumb with the
   YAML key path, editor with line numbers, current line, syntax colours (`@h0/core/highlight`: YAML, properties,
@@ -250,6 +251,9 @@ The full target list, mapped to the design system, is the parity inventory in
   Create server (AdminCreateServer, D2; Servers › Create server): Start from (eggs, the H0rizon multi-instance egg
   first) and name, Owner (search), Placement (location, nodes with free memory/disk meters; maintenance, deployment
   off and unreachable nodes can't be picked; primary and extra addresses from the node's free allocations), Software
+  (2026-11-17, H0rizon egg: the SoftwarePicker on MCJars or a marketplace preset; the image follows the version's
+  Java; raw image, startup and variables under Advanced. After the server's install the progress dialog installs the
+  first instance from MCJars and applies the preset, with a row each)
   (image, startup command, the egg's variables with their defaults), Limits, Review (each step editable), then
   install progress and Open server. `POST /api/admin/servers` with `start_on_completion: false` [Verified:
   openapi 1.2.9].
@@ -307,18 +311,23 @@ The full target list, mapped to the design system, is the parity inventory in
   Switch dialog (ServerDialogs): stops, starts, address, Back up first (an instance-only backup) → stop, backup,
   write `.h0/active`, Java image when needed, start. Menu: Rename, Duplicate (foreground `files/copy`), Back up this
   instance, Reinstall software, Delete (to the trash, type the name). New instance wizard (InstanceWizard): type
-  rail, software tiles (unsupported ones greyed), versions with find and Releases/Snapshots, what runs here; name and
-  folder, Copy from the active instance (worlds, plugins or mods when the kind matches, player lists,
-  server.properties), keep or switch; review with the install queue. Create = stop, write instance.json, copy,
-  queue, non-truncating reinstall (rule 7). Settings › Reinstall on an instance server now queues the active one.
+  rail plus "Or start from a preset", curated software tiles per type (anything MCJars has; Waterfall greyed as end
+  of life), MCJars versions with dates, Java, find and Releases/Snapshots, a Build Select, what runs here; or a
+  preset grid (its software and version, then its add-ons, settings and world as an engine job); name and folder,
+  Copy from the active instance (worlds, plugins or mods when the kind matches, player lists, server.properties),
+  keep or switch; review with what happens next. Create = install the MCJars build into the new folder with core
+  file routes (no reinstall, rule 7; stops the server only when switching to it or copying worlds), then the preset
+  if one was chosen (2026-11-17). Reinstall software = the newest MCJars build of the same version.
 - **Server settings (M4/M5, 2026-11-16)** (`web/src/features/settings/`, `/servers/:id/settings`, NavBar Settings):
   the ServerSettings preview. The section index shows one section at a time (2026-11-17; `#section` in the address),
   with Startup command and Java & image under "For experts", and one save bar for every unsaved field in any section
   ("Unsaved changes · …", Discard, Save; warns before leaving). Fields wait for Save; list actions apply at once.
   General: name (`settings/rename`), server icon (64×64 PNG upload/remove as `server-icon.png`), MOTD with a live
   preview (server.properties), time zone (`settings/timezone`). Software: detected software and the SoftwarePicker
-  (H0rizon egg: writes the active instance's software and version, switches Java when needed, non-wiping reinstall;
-  stock egg: the version variable, build back to latest, non-wiping reinstall), plus "keep builds up to date" on
+  on MCJars data (2026-11-17; H0rizon egg: any software and version with dates, snapshots and builds, installed into
+  the active instance without a reinstall, Java switched when needed, a backup first for snapshots, a confirm when the
+  kind changes; stock egg: its own software's releases and builds through the version and build variables and a
+  non-wiping reinstall), plus "keep builds up to date" on
   stock eggs. Startup: the command
   with variables highlighted (click to edit), resolved line, variables table, Reset to default (the egg's command).
   Configuration: tabs for server.properties, bukkit.yml, spigot.yml and paper-global.yml (only files that exist),

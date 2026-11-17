@@ -42,6 +42,7 @@ import { Link, useParams } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { getPlayerHistory, type MinecraftStatus, useMinecraftStatus } from '@/api/h0rizon';
 import { classicServerUrl } from '@/app/handoff';
+import { listAll } from '@/features/files/queries';
 import { address } from '@/features/home/HomePage';
 import { Announcements } from '@/shell/Announcements';
 import { Console } from './console/Console';
@@ -624,14 +625,7 @@ function useJar(s: ApiServer) {
 type Entry = { name: string; directory: boolean };
 
 function listDir(s: ApiServer, directory: string) {
-  return unwrap(
-    api.GET('/api/client/servers/{server}/files/list', {
-      params: {
-        path: { server: s.uuid_short },
-        query: { directory, page: 1, per_page: 500, sort: 'name_asc' },
-      },
-    }),
-  ).then((d) => d.entries.data as Entry[]);
+  return listAll(s.uuid_short, directory).then((d) => d.entries as Entry[]);
 }
 
 const NOT_WORLDS =

@@ -302,9 +302,77 @@ describe('Server settings', { timeout: 20_000 }, () => {
     expect(q?.body).toBe('survival\n');
   });
 
-  it('changes the software with the picker without wiping (rule 7)', async () => {
+  it('installs another version from MCJars into the instance, without a reinstall', async () => {
     const calls = setup({ startup: 'sh .h0/boot.sh', image: 'ghcr.io/ptero-eggs/yolks:java_21' });
+    const rec = async (request: Request) => {
+      const u = new URL(request.url);
+      calls.push({ method: request.method, path: `${u.pathname}${u.search}`, body: await request.json() });
+      return HttpResponse.json({});
+    };
+    const ver = (type: string, created: string, java = 21) => ({
+      type,
+      supported: true,
+      java,
+      builds: 3,
+      created,
+      latest: { id: 1 },
+    });
     msw.use(
+      http.get('https://mcjars.app/api/v2/types', () =>
+        HttpResponse.json({
+          success: true,
+          types: {
+            recommended: {
+              PAPER: { name: 'Paper', categories: ['plugins'], versions: { minecraft: 68 } },
+              FABRIC: { name: 'Fabric', categories: ['modded'], versions: { minecraft: 500 } },
+            },
+            miscellaneous: { LEAF: { name: 'Leaf', categories: ['plugins'], versions: { minecraft: 9 } } },
+          },
+        }),
+      ),
+      http.get('https://mcjars.app/api/v2/builds/PAPER', () =>
+        HttpResponse.json({
+          success: true,
+          builds: {
+            '1.20.6': ver('RELEASE', '2024-04-29T00:00:00'),
+            '1.21.1': ver('RELEASE', '2024-08-08T00:00:00'),
+            '1.21.4': ver('RELEASE', '2024-12-03T00:00:00'),
+            '25w46a': ver('SNAPSHOT', '2025-11-12T00:00:00'),
+          },
+        }),
+      ),
+      http.get('https://mcjars.app/api/v2/builds/PAPER/1.21.4', () =>
+        HttpResponse.json({
+          success: true,
+          builds: [
+            { id: 233, name: '#233', buildNumber: 233, created: '2025-06-01T00:00:00' },
+            { id: 232, name: '#232', buildNumber: 232, created: '2025-05-01T00:00:00' },
+          ],
+        }),
+      ),
+      http.get('https://mcjars.app/api/v1/build/233', () =>
+        HttpResponse.json({
+          success: true,
+          build: {
+            id: 233,
+            name: '#233',
+            buildNumber: 233,
+            type: 'PAPER',
+            versionId: '1.21.4',
+            java: null,
+            installation: [
+              [
+                {
+                  type: 'download',
+                  url: 'https://fill-data.papermc.io/paper-1.21.4-233.jar',
+                  file: 'server.jar',
+                  size: 5,
+                },
+              ],
+            ],
+          },
+        }),
+      ),
       http.get('*/api/client/servers/:id/files/list', ({ request }) => {
         const dir = new URL(request.url).searchParams.get('directory');
         const data = dir === '/instances' ? [{ ...entry('survival', false) }] : [];
@@ -313,47 +381,61 @@ describe('Server settings', { timeout: 20_000 }, () => {
           is_filesystem_writable: true,
           is_filesystem_fast: true,
           uploads: [],
-          entries: { total: data.length, per_page: 500, page: 1, data },
+          entries: { total: data.length, per_page: 100, page: 1, data },
         });
       }),
       http.get('*/api/client/servers/:id/files/contents', ({ request }) => {
         const f = new URL(request.url).searchParams.get('file');
         if (f === '/.h0/active') return HttpResponse.text('survival\n');
         if (f === '/instances/survival/.h0/instance.json')
-          return HttpResponse.text('{"name":"Survival","software":"paper","version":"1.21.1"}');
+          return HttpResponse.text(
+            '{"name":"Survival","software":"paper","version":"1.21.1","build":"#130"}',
+          );
         return HttpResponse.json({ errors: ['not found'] }, { status: 404 });
       }),
       http.get('*/api/client/servers/:id/resources', () =>
         HttpResponse.json({ resources: { state: 'offline' } }),
       ),
-      http.post('*/api/client/servers/:id/settings/install', async ({ request }) => {
-        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
-        return HttpResponse.json({});
-      }),
+      http.post('*/api/client/servers/:id/files/pull', ({ request }) => rec(request)),
     );
     renderApp('/servers/a4ed0a21/settings');
     await open('Software');
-    const trigger = await screen.findByRole('button', { name: /Paper 1\.21\.1/ }, T);
+    const trigger = await screen.findByRole('button', { name: /Paper 1\.21\.1 · #130/ }, T);
     await waitFor(() => expect(trigger).not.toBeDisabled(), T);
     await userEvent.click(trigger);
     const pop = await screen.findByRole('dialog', { name: 'Choose software' }, T);
-    // versions older than the worlds aren't offered
+    // the well-known software first, the rest behind More software
+    expect(within(pop).getByRole('option', { name: /Paper/ })).toBeInTheDocument();
+    expect(within(pop).queryByRole('option', { name: /Leaf/ })).not.toBeInTheDocument();
+    // versions older than the worlds aren't offered; dates and Latest show
+    await within(pop).findByRole('option', { name: /^1\.21\.4/ }, T);
     expect(within(pop).queryByRole('option', { name: /^1\.20\.6/ })).not.toBeInTheDocument();
     expect(within(pop).getByText(/can’t open your worlds, so they’re hidden/)).toBeInTheDocument();
     await userEvent.click(within(pop).getByRole('option', { name: /^1\.21\.4/ }));
-    await userEvent.click(within(pop).getByRole('button', { name: 'Use Paper 1.21.4' }));
+    const use = await within(pop).findByRole('button', { name: 'Use Paper 1.21.4' }, T);
+    await waitFor(() => expect(use).not.toBeDisabled(), T);
+    await userEvent.click(use);
+    await waitFor(() => expect(calls.some((c) => c.path.includes('/files/pull'))).toBe(true), T);
+    expect(calls.find((c) => c.path.includes('/files/pull'))?.body).toEqual({
+      root: '/instances/survival',
+      url: 'https://fill-data.papermc.io/paper-1.21.4-233.jar',
+      name: 'server.jar',
+      foreground: true,
+    });
     await waitFor(
       () =>
-        expect(calls.find((c) => c.path.endsWith('/settings/install'))?.body).toMatchObject({
-          truncate_directory: false,
-        }),
+        expect(
+          calls
+            .filter((c) => decodeURIComponent(c.path).includes('/instances/survival/.h0/instance.json'))
+            .at(-1)?.body,
+        ).toMatchObject({ software: 'paper', version: '1.21.4', build: '#233', java: 21 }),
       T,
     );
-    const meta = calls.find((c) =>
-      decodeURIComponent(c.path).includes('/instances/survival/.h0/instance.json'),
-    );
-    expect(meta?.body).toMatchObject({ software: 'paper', version: '1.21.4' });
-    expect(calls.some((c) => decodeURIComponent(c.path).includes('file=/.h0/install'))).toBe(true);
+    const start = calls.find((c) => decodeURIComponent(c.path).includes('/instances/survival/.h0/start.sh'));
+    expect(String(start?.body)).toContain('-jar server.jar nogui');
+    // no reinstall and no install queue: nothing can wipe the other instances
+    expect(calls.some((c) => c.path.endsWith('/settings/install'))).toBe(false);
+    expect(calls.some((c) => decodeURIComponent(c.path).includes('file=/.h0/install'))).toBe(false);
   });
 
   it('changes a user’s access in the permission matrix', async () => {

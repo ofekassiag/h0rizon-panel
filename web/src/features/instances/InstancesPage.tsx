@@ -46,8 +46,8 @@ import {
   backupInstance,
   deleteInstance,
   duplicateInstance,
-  installInstance,
   instancesKey,
+  reinstallInstance,
   renameInstance,
   useInstanceSizes,
   useInstances,
@@ -190,12 +190,24 @@ function Instances({ s }: { s: ApiServer }) {
           {
             label: st === 'ready' ? 'Reinstall software' : 'Install again',
             icon: 'refresh',
+            disabled: !i.meta,
             onSelect: () =>
-              void installInstance(id, i.slug, null, {
-                makeActive: false,
-                start: running,
+              i.meta &&
+              void reinstallInstance(id, {
+                slug: i.slug,
+                software: i.meta.software,
+                version: i.meta.version,
+                // never offered on the running instance: nothing to stop or start
+                active: false,
+                start: false,
+                currentImage: s.image,
+                images: Object.values(s.egg?.docker_images ?? {}),
+                canImage: can(s, 'startup.docker-image'),
                 onStep: (t) => toast({ title: t, tone: 'working' }),
-              }).then(() => refresh(), fail('Couldn’t start the install')),
+              }).then(() => {
+                toast({ title: `${nameOf(i)} is reinstalled`, tone: 'ok' });
+                return refresh();
+              }, fail('Couldn’t reinstall')),
           } as MenuEntry,
         ]
       : []),

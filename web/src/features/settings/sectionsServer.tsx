@@ -7,7 +7,8 @@ import { parseAnsi } from '@h0/core/ansi';
 import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
-import { javaFor, SOFTWARE, softwareLabel } from '@h0/core/instances';
+import { SOFTWARE } from '@h0/core/instances';
+import type { McType } from '@h0/core/mcjars';
 import { at, isMultiInstance } from '@h0/core/minecraft/gameRoot';
 import { MC_COLORS, motdFromInput, motdToInput, parseMotd } from '@h0/core/minecraft/motd';
 import { parseProperties, serializeProperties, toRecord } from '@h0/core/minecraft/properties';
@@ -23,19 +24,20 @@ import {
   yamlSet,
 } from '@h0/core/serverConfig';
 import { uploadFile } from '@h0/core/upload';
-import { Button, Icon, Input, Select, Skeleton, Switch, ToggleGroup, toast } from '@h0/ds';
+import { Button, ConfirmDialog, Icon, Input, Select, Skeleton, Switch, ToggleGroup, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useMemo, useRef, useState } from 'react';
 import { useMinecraftStatus } from '@/api/h0rizon';
 import { usePublicSettings } from '@/api/queries';
 import { fileListQuery, files, uploadTransport } from '@/features/files/queries';
-import { changeSoftware, useInstances } from '@/features/instances/api';
+import { backupInstance, installFromMcjars, useInstances } from '@/features/instances/api';
+import { swName, useMcTypes } from '@/features/instances/mcjarsQueries';
 import { readText, writeText } from '@/features/server/queries';
 import { useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
 import { Row, Section, Unit, usePending, useRefreshServer } from './kit';
-import { SoftwarePicker } from './SoftwarePicker';
+import { SoftwarePicker, type SwChoice, type SwNow } from './SoftwarePicker';
 
 const P = (id: string) => ({ path: { server: id } });
 
@@ -376,48 +378,64 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
       }),
     [lines, mc.data, jarVar?.value, s.egg?.name],
   );
+  const types = useMcTypes();
   const detId = SOFTWARE.find((x) => x.label.toLowerCase() === (det.name ?? '').toLowerCase())?.id ?? null;
-  const now = multi
-    ? { software: active?.meta?.software ?? detId ?? '', version: active?.meta?.version ?? det.mc ?? '' }
+  const now: SwNow = multi
+    ? {
+        software: active?.meta?.software ?? detId ?? '',
+        version: active?.meta?.version ?? det.mc ?? '',
+        build: active?.meta?.build ?? null,
+      }
     : {
-        software: detId ?? '',
+        software: detId ?? (det.name ?? '').toLowerCase(),
         version: verVar?.value && verVar.value !== 'latest' ? verVar.value : (det.mc ?? ''),
+        build: det.build ? `#${det.build}` : null,
       };
   const canInstall = can(s, 'settings.install');
-  // what this server can switch to: anything the H0rizon installer sets up, or the stock egg's own software
-  const allowed = !canInstall
-    ? []
-    : multi
-      ? active && can(s, 'files.create')
-        ? SOFTWARE.map((x) => x.id)
-        : []
-      : detId && verVar?.is_editable && can(s, 'startup.update')
-        ? [detId]
-        : [];
+  // what this server can switch to: any MCJars software on the H0rizon egg (installed into the instance folder),
+  // or the stock egg's own software (its installer takes the version and build variables)
+  const canSwitch = multi
+    ? canInstall && !!active && can(s, 'files.create') && can(s, 'files.archive')
+    : canInstall && !!detId && !!verVar?.is_editable && can(s, 'startup.update');
+  const allowed = (t: McType) => canSwitch && (multi || t.slug === now.software);
   const [busy, setBusy] = useState(false);
-  const apply = async (c: { software: string; version: string }) => {
+  const [confirm, setConfirm] = useState<SwChoice | null>(null);
+  const run = async (c: SwChoice) => {
     setBusy(true);
     const start = power === 'running' || power === 'starting';
     const step = (t: string) => toast({ title: t, tone: 'working' });
     try {
-      if (multi && active)
-        await changeSoftware(id, {
+      if (multi && active) {
+        if (c.version.snapshot && insts.data) {
+          step('Backing up first…');
+          await backupInstance(
+            id,
+            active.slug,
+            insts.data.items.map((x) => x.slug),
+            active.meta?.name ?? active.slug,
+          );
+        }
+        await installFromMcjars(id, {
           slug: active.slug,
-          software: c.software,
-          version: c.version,
-          java: javaFor(c.version),
+          type: c.type.id,
+          software: c.type.slug,
+          version: c.version.id,
+          build: c.build.id,
+          java: c.version.java,
+          active: true,
           currentImage: s.image,
           images: Object.values(s.egg?.docker_images ?? {}),
           canImage: can(s, 'startup.docker-image'),
           start,
           onStep: step,
         });
-      else {
+      } else {
         step('Saving the new version…');
         await putVars(id, {
-          ...(verVar ? { [verVar.env_variable]: c.version } : {}),
-          // a pinned build belongs to the old version
-          ...(buildVar?.is_editable ? { [buildVar.env_variable]: 'latest' } : {}),
+          ...(verVar ? { [verVar.env_variable]: c.version.id } : {}),
+          ...(buildVar?.is_editable
+            ? { [buildVar.env_variable]: c.newest ? 'latest' : String(c.build.number ?? 'latest') }
+            : {}),
         });
         step('Installing…');
         await unwrap(
@@ -428,8 +446,10 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
         );
       }
       toast({
-        title: `Installing ${softwareLabel(c.software)} ${c.version}`,
-        description: start ? 'It starts again when it’s done.' : 'Start it when it’s done.',
+        title: multi
+          ? `${c.type.name} ${c.version.id} is installed`
+          : `Installing ${c.type.name} ${c.version.id}`,
+        description: start ? 'It starts again when it’s done.' : 'Start it when you’re ready.',
         tone: 'ok',
       });
     } catch (e) {
@@ -440,6 +460,9 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
       await qc.invalidateQueries({ queryKey: ['server', id, 'instances'] });
     }
   };
+  const curKind = types.data?.find((t) => t.slug === now.software)?.kind ?? null;
+  // another kind of software (say Plugins → Modded) asks first: content won't carry over (DS SoftwarePicker)
+  const apply = (c: SwChoice) => (curKind && curKind !== c.type.kind ? setConfirm(c) : void run(c));
   const [edit, setEdit] = useState<Record<string, string>>({});
   const val = (x: Variable | undefined) => (x ? (edit[x.env_variable] ?? x.value) : '');
   const changed = Object.entries(edit).filter(
@@ -455,8 +478,9 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
     restart: false,
   });
   const editable = (x: Variable | undefined) => !!x && x.is_editable && can(s, 'startup.update');
+  const name = now.software ? swName(types.data, now.software) : (det.name ?? '');
   const label = now.software
-    ? `${softwareLabel(now.software)} ${now.version}`.trim()
+    ? `${name} ${now.version}${now.build ? ` · ${now.build}` : ''}`.trim()
     : (det.name ?? 'Unknown');
   return (
     <Section
@@ -465,12 +489,12 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
       sub="What runs your server, and which Minecraft version players join."
     >
       <div className="sst-sw">
-        <span className="tile">{(det.name ?? softwareLabel(now.software) ?? '?').charAt(0)}</span>
+        <span className="tile">{(name || '?').charAt(0)}</span>
         <div className="grow">
           <b>
-            {now.software ? softwareLabel(now.software) : (det.name ?? 'Unknown software')}
+            {name || 'Unknown software'}
             {now.version ? ` ${now.version}` : det.mc ? ` ${det.mc}` : ''}
-            {det.build ? ` · build ${det.build}` : ''}
+            {now.build ? ` · build ${now.build.replace(/^#/, '')}` : ''}
           </b>
           <small>
             {multi && active ? `Instance ${active.meta?.name ?? active.slug} · ` : ''}
@@ -481,8 +505,10 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
       <Row
         label="Change software or version"
         hint={
-          allowed.length
-            ? 'Pick another version, or another software. Your files stay.'
+          canSwitch
+            ? multi
+              ? 'Pick any software and version. Your worlds and files stay.'
+              : 'Pick another version or build. Your files stay.'
             : !canInstall
               ? 'Only people who may reinstall the server can change this.'
               : 'This server’s software is set by your admin.'
@@ -492,20 +518,31 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
           now={now}
           worlds={now.version || null}
           allowed={allowed}
-          disabled={!allowed.length || busy}
+          allowSnapshots={multi}
+          disabled={!canSwitch || busy}
           busy={busy}
           triggerLabel={multi ? label : jarVar?.value || label}
-          doneHint="The server stops while it installs."
-          build={
-            <>
-              <span className="lb">Build</span>
-              <span className="mono">Newest</span>
-              <span className="hint">The newest build of the version you pick is installed.</span>
-            </>
-          }
-          onApply={(c) => void apply(c)}
+          doneHint={multi ? 'The server stops while it installs.' : 'The server reinstalls (files stay).'}
+          onApply={apply}
         />
       </Row>
+      <ConfirmDialog
+        open={!!confirm}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        icon="box"
+        title={confirm ? `Switch to ${confirm.type.name}?` : ''}
+        description={
+          confirm
+            ? `${confirm.type.name} runs ${confirm.type.kind === 'modded' ? 'mods' : confirm.type.kind === 'vanilla' ? 'no add-ons' : 'plugins'}, so what you added for ${name} won’t load. Your worlds stay. Want to keep both? Make a new instance under Instances instead.`
+            : ''
+        }
+        confirmLabel={confirm ? `Switch to ${confirm.type.name}` : 'Switch'}
+        onConfirm={() => {
+          const c = confirm;
+          setConfirm(null);
+          if (c) void run(c);
+        }}
+      />
       {!multi && buildVar ? (
         <Row
           label="Keep builds up to date"

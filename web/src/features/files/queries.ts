@@ -14,9 +14,32 @@ export const fk = {
   trash: (id: string) => ['server', id, 'files', 'trash'] as const,
 };
 
-const PER_PAGE = 500;
+// Calagopus refuses per_page over 100 ("per_page: greater than 100"), so big folders take several pages.
+const PER_PAGE = 100;
+const MAX_PAGES = 100;
 
-/** One folder, every page (Calagopus pages the listing; big folders are rare and capped at 10 pages). */
+/** Every entry in one folder, page by page (capped at 10,000 entries). */
+export async function listAll(id: string, dir: string, signal?: AbortSignal) {
+  const out: Entry[] = [];
+  let writable = true;
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const d = await unwrap(
+      api.GET('/api/client/servers/{server}/files/list', {
+        params: {
+          path: { server: id },
+          query: { directory: dir, page, per_page: PER_PAGE, sort: 'name_asc' },
+        },
+        signal,
+      }),
+    );
+    writable = d.is_filesystem_writable;
+    out.push(...(d.entries.data as Entry[]));
+    if (out.length >= d.entries.total || d.entries.data.length < PER_PAGE) break;
+  }
+  return { entries: out, writable };
+}
+
+/** One folder, every page. */
 export function useListing(id: string, dir: string, enabled = true) {
   return useQuery({ ...fileListQuery(id, dir), enabled });
 }
@@ -25,24 +48,7 @@ export function useListing(id: string, dir: string, enabled = true) {
 export function fileListQuery(id: string, dir: string) {
   return {
     queryKey: fk.list(id, dir),
-    queryFn: async () => {
-      const out: Entry[] = [];
-      let writable = true;
-      for (let page = 1; page <= 10; page++) {
-        const d = await unwrap(
-          api.GET('/api/client/servers/{server}/files/list', {
-            params: {
-              path: { server: id },
-              query: { directory: dir, page, per_page: PER_PAGE, sort: 'name_asc' },
-            },
-          }),
-        );
-        writable = d.is_filesystem_writable;
-        out.push(...(d.entries.data as Entry[]));
-        if (out.length >= d.entries.total || d.entries.data.length < PER_PAGE) break;
-      }
-      return { entries: out, writable };
-    },
+    queryFn: ({ signal }: { signal?: AbortSignal }) => listAll(id, dir, signal),
     staleTime: 10_000,
     retry: false,
   };

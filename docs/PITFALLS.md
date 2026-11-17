@@ -108,6 +108,12 @@ segment (`/servers/$id/$section/$`).
   bottom margin is for axis labels). A vertical SVG line has no width, so Playwright's `:visible` never matches it.
 - Smooth `scrollIntoView` moves the page after a click; measure positions only after it settles.
 
+## File listing pages (2026-11-17)
+- Calagopus answers `per_page` above 100 on `GET /api/client/servers/{server}/files/list` with
+  "per_page: greater than 100" (the Files page showed "Couldn't open this folder" and Advanced showed nothing). Use
+  `listAll()` in `web/src/features/files/queries.ts`, which pages 100 at a time. The extension calls Wings directly
+  and isn't limited.
+
 ## Files and CSS (2026-11-16)
 - **App CSS beats the design system no matter the specificity.** `web/src/index.css` imports the DS stylesheet into
   `@layer components`; everything in `index.css` itself is unlayered and wins. `all: unset` on a helper class

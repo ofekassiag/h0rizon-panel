@@ -38,6 +38,9 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   configuration rules, transfer options. Only extension add/rebuild/restart and the items in
   [CLASSIC_PARITY.md](CLASSIC_PARITY.md) (database agents, system pages, system backup policies) still need the
   classic admin.
+- **2026-11-17, second round**: Files listing fixed (per_page cap), Advanced editor full width, server software from
+  MCJars everywhere (any software, versions, snapshots, builds; installs without a reinstall), presets in the New
+  instance and Create server wizards. Marketplace layout, Spigot and merged cross-platform items are in progress.
 
 ## Waiting on you
 | # | What | Why it matters | Where |

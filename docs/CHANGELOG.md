@@ -4,6 +4,21 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Files fix and MCJars software** (owner feedback, not deployed yet):
+  - **Files** said "Couldn’t open this folder · per_page: greater than 100" and Advanced showed nothing: Calagopus
+    caps a listing page at 100. Every folder listing now pages 100 at a time (Files, Overview counts, Content's
+    disabled plugins, Worlds reset).
+  - **Advanced** file editor uses the whole window (no 1440px cap, full height) on wide screens.
+  - **Software from MCJars** (D-028; `https://mcjars.app` and `https://api.spiget.org` added to the CSP with the
+    owner's approval): the SoftwarePicker, the New instance wizard and admin Create server list every server
+    software with versions, dates, snapshots, Java and builds, and install the chosen build straight into the instance
+    folder (pull, unpack, remove with core file routes), so Forge, NeoForge, Folia, Spigot, Velocity and the rest now
+    work and no reinstall is needed. Reinstall software uses the newest build of the same version.
+  - **Presets in the wizards**: New instance has "Start from a preset" (its software from MCJars, then its add-ons,
+    settings and world as an engine job); admin Create server offers the SoftwarePicker or a preset, the image
+    follows Java, and the raw image/startup/variables fold under Advanced.
+  - Fixed: switching instances compared image names (`yolks:java_21`), so eggs naming images differently would ask
+    for a Java switch they didn't need.
 - **Deployed** release 20261117-163656: everything below since release 20261117-075527. Admin pages now load on
   first visit (the entry script had grown to 154 KB gzip, over the 150 KB budget; it is 80 KB now). Checks: 245 + 6 +
   147 unit tests, lint, 242 visual checks axe clean. Smoke test: /, /market, /market/creators/…, /servers/…/settings,

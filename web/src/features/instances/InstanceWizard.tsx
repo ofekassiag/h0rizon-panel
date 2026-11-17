@@ -1,24 +1,18 @@
-// New instance (design system InstanceWizard): 1 Software → 2 Name and folder → 3 Review. Creating writes the
-// instance description and queues a non-truncating reinstall (rule 7). Only software the egg's installer can set up
-// is selectable; the others are shown greyed with the reason (docs/DESIGN_GAPS.md).
+// New instance (design system InstanceWizard): 1 Software → 2 Name and folder → 3 Review. Software, versions
+// (releases and snapshots, with dates) and builds come from MCJars (owner, 2026-11-17); creating installs the chosen
+// build straight into `instances/<slug>/` with core file routes (no reinstall, so nothing can wipe the others, rule
+// 7). The tiles stay a short curated list per type so the step isn't overwhelming.
 import type { ApiServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
-import {
-  freeSlug,
-  type Instance,
-  javaFor,
-  ROOT,
-  type SoftwareKind,
-  SUGGESTED_VERSIONS,
-  softwareLabel,
-  VERSION_RE,
-  validateNew,
-} from '@h0/core/instances';
-import { Button, CheckField, Icon, type IconName, RichDialog, toast } from '@h0/ds';
+import { freeSlug, type Instance, javaFor, ROOT, type SoftwareKind, validateNew } from '@h0/core/instances';
+import { listPresets, type PresetCard } from '@h0/core/marketPresets';
+import { can as can_ } from '@h0/core/permissions';
+import { Button, CheckField, Icon, type IconName, RichDialog, Select, toast } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { fileListQuery } from '@/features/files/queries';
-import { copyInto, installInstance } from './api';
+import { applyPreset, copyInto, installFromMcjars } from './api';
+import { shortDate, swName, useMcBuilds, useMcTypes, useMcVersions } from './mcjarsQueries';
 
 type Tile = { id: string; label: string; hint: string; takes: string; ok: boolean };
 const TYPES: {
@@ -162,6 +156,8 @@ const CAPS: Record<SoftwareKind, { t: string; s: 'ok' | 'no' | 'wn' }[]> = {
     { t: 'Mods', s: 'no' },
   ],
 };
+const makeActiveMsg = (on: boolean) =>
+  on ? 'It’s the server’s instance now.' : 'Switch to it any time from Instances.';
 const CAP_ICON = { ok: 'check', no: 'x', wn: 'help' } as const;
 const LISTS = ['whitelist.json', 'ops.json', 'banned-players.json', 'banned-ips.json'];
 
@@ -185,8 +181,12 @@ export function InstanceWizard({
   const id = s.uuid_short;
   const [step, setStep] = useState(1);
   const [kind, setKind] = useState<SoftwareKind>('plugins');
+  // start from a marketplace preset: its software and version come from MCJars, then the extension adds the rest
+  const [preset, setPreset] = useState<PresetCard | null>(null);
+  const [fromPreset, setFromPreset] = useState(false);
   const [sw, setSw] = useState('paper');
-  const [ver, setVer] = useState(SUGGESTED_VERSIONS[2] as string);
+  const [ver, setVer] = useState('');
+  const [buildId, setBuildId] = useState<number | null>(null);
   const [find, setFind] = useState('');
   const [chan, setChan] = useState<'rel' | 'snap'>('rel');
   const [name, setName] = useState('');
@@ -197,7 +197,22 @@ export function InstanceWizard({
   const taken = items.map((i) => i.slug);
   const slugV = slug ?? freeSlug(name, taken);
   const type = TYPES.find((t) => t.id === kind) ?? TYPES[0];
+  const mc = useMcTypes(open);
+  const mcType = mc.data?.find((t) => t.slug === sw) ?? null;
+  // a tile is offered when MCJars has it (Waterfall is end of life and stays greyed)
+  const can = (id: string) => !!mc.data?.some((t) => t.slug === id && !t.deprecated);
   const tile = type?.tiles.find((t) => t.id === sw);
+  const vq = useMcVersions(open ? (mcType?.id ?? null) : null);
+  const allVers = vq.data ?? [];
+  const verObj = allVers.find((v) => v.id === ver) ?? null;
+  const bq = useMcBuilds(open ? (mcType?.id ?? null) : null, verObj?.id ?? null);
+  const buildObj = bq.data?.find((b) => b.id === buildId) ?? bq.data?.[0] ?? null;
+  const java = verObj?.java ?? javaFor(ver);
+  // the newest release once the list loads (and after switching software)
+  if (open && allVers.length && !verObj && !(fromPreset && preset)) {
+    const latest = allVers.find((v) => !v.snapshot) ?? allVers[0];
+    if (latest && latest.id !== ver) setVer(latest.id);
+  }
   const first = items.length === 0;
 
   const srcRoot = active ? `${ROOT}/${active.slug}` : null;
@@ -206,13 +221,8 @@ export function InstanceWizard({
   const worldDirs = entries
     .filter((e) => !e.file && (/^world/.test(e.name) || /_(nether|the_end)$/.test(e.name)))
     .map((e) => e.name);
-  const sameKind =
-    active?.meta &&
-    (['paper', 'purpur'].includes(active.meta.software)
-      ? 'plugins'
-      : active.meta.software === 'fabric'
-        ? 'modded'
-        : 'vanilla') === kind;
+  const activeKind = mc.data?.find((t) => t.slug === active?.meta?.software)?.kind;
+  const sameKind = !!activeKind && activeKind === kind;
   const addonDir = kind === 'modded' ? 'mods' : 'plugins';
   const hasAddons = entries.some((e) => !e.file && e.name === addonDir) && sameKind;
   const lists = LISTS.filter((l) => entries.some((e) => e.file && e.name === l));
@@ -224,9 +234,22 @@ export function InstanceWizard({
     ...(copy.props && hasProps ? ['server.properties'] : []),
   ];
 
-  const versions = (chan === 'rel' ? SUGGESTED_VERSIONS : []).filter((v) => v.includes(find.trim()));
-  const typed = find.trim();
-  const custom = typed && VERSION_RE.test(typed) && !SUGGESTED_VERSIONS.includes(typed) ? typed : null;
+  const versions = allVers.filter(
+    (v) => (chan === 'snap' ? v.snapshot : !v.snapshot) && v.id.includes(find.trim()),
+  );
+  const newestRel = allVers.find((v) => !v.snapshot)?.id;
+  const presets = useQuery({
+    queryKey: ['market', 'presets', 'wizard'],
+    queryFn: () => listPresets({ sort: 'popular' }),
+    enabled: open && fromPreset,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const presetList = (presets.data?.presets ?? []).filter((p) => p.kind === 'preset');
+  const presetReady = !!preset && !!mc.data?.some((t) => t.slug === preset.software);
+  const ready1 = fromPreset
+    ? presetReady && !!verObj && !!buildObj
+    : !!tile && can(tile.id) && !!verObj && !!buildObj;
   const err = validateNew({ name: name || 'x', slug: slugV, software: sw, version: ver }, taken);
   const err2 = validateNew({ name, slug: slugV, software: sw, version: ver }, taken);
 
@@ -236,13 +259,15 @@ export function InstanceWizard({
     setSlug(null);
     setFind('');
     setSwitchTo(false);
+    setFromPreset(false);
+    setPreset(null);
   };
   const close = () => {
     reset();
     onClose();
   };
   const next = () => {
-    if (step === 1 && tile?.ok && VERSION_RE.test(ver)) setStep(2);
+    if (step === 1 && ready1) setStep(2);
     else if (step === 2 && !err2) setStep(3);
     else if (step === 3) void create();
   };
@@ -250,27 +275,38 @@ export function InstanceWizard({
     setBusy(true);
     try {
       const makeActive = first || switchTo;
-      await installInstance(
-        id,
-        slugV,
-        {
+      if (!mcType || !verObj || !buildObj) throw new Error('Pick software and a version first.');
+      await installFromMcjars(id, {
+        slug: slugV,
+        meta: {
           name: name.trim(),
-          software: sw,
-          version: ver.trim(),
           created: new Date().toISOString(),
           origin: copyList.length && active ? `copied from ${active.meta?.name || active.slug}` : undefined,
         },
-        {
-          makeActive,
-          start: running || makeActive,
-          onStep: (t) => toast({ title: t, tone: 'working' }),
-          prepare: srcRoot && copyList.length ? () => copyInto(id, srcRoot, slugV, copyList) : undefined,
-        },
-      );
+        type: mcType.id,
+        software: mcType.slug,
+        version: verObj.id,
+        build: buildObj.id,
+        java: verObj.java,
+        active: false,
+        makeActive,
+        // copying worlds from the running instance: stop it so the copy is consistent
+        stop: running && copy.worlds && worldDirs.length > 0,
+        currentImage: s.image,
+        images: Object.values(s.egg?.docker_images ?? {}),
+        canImage: can_(s, 'startup.docker-image'),
+        start: running || makeActive,
+        onStep: (t) => toast({ title: t, tone: 'working' }),
+        prepare: srcRoot && copyList.length ? () => copyInto(id, srcRoot, slugV, copyList) : undefined,
+      });
+      if (fromPreset && preset)
+        await applyPreset(id, preset.slug, slugV, name.trim(), (t: string) =>
+          toast({ title: t, tone: 'working' }),
+        );
       toast({
-        title: `Installing ${name.trim()}`,
-        description: 'Follow it in the console. It shows as Ready when done.',
-        tone: 'working',
+        title: `${name.trim()} is ready`,
+        description: makeActiveMsg(first || switchTo),
+        tone: 'ok',
       });
       close();
       void onDone();
@@ -282,7 +318,8 @@ export function InstanceWizard({
   };
 
   const activeName = active?.meta?.name || active?.slug || '';
-  const pickLine = `${softwareLabel(sw)} ${ver}`;
+  const pickLine = `${swName(mc.data, sw)} ${ver}`;
+  const buildLine = buildObj ? `build ${buildObj.name || buildObj.number}` : 'newest build';
   const sub =
     step === 1
       ? 'Pick what this instance runs. You name it on the next step.'
@@ -325,12 +362,7 @@ export function InstanceWizard({
           <Button variant="outline" onClick={() => (step === 1 ? close() : setStep(step - 1))}>
             {step === 1 ? 'Cancel' : 'Back'}
           </Button>
-          <Button
-            variant="primary"
-            busy={busy}
-            disabled={step === 1 ? !tile?.ok || !VERSION_RE.test(ver) : !!err2}
-            onClick={next}
-          >
+          <Button variant="primary" busy={busy} disabled={step === 1 ? !ready1 : !!err2} onClick={next}>
             {step === 3 ? 'Create instance' : 'Continue'}
           </Button>
         </>
@@ -355,11 +387,15 @@ export function InstanceWizard({
                 type="button"
                 className="iw-t"
                 role="radio"
-                aria-checked={kind === t.id}
+                aria-checked={!fromPreset && kind === t.id}
                 onClick={() => {
+                  setFromPreset(false);
+                  setPreset(null);
                   setKind(t.id);
-                  const firstOk = t.tiles.find((x) => x.ok);
+                  const firstOk = t.tiles.find((x) => can(x.id));
                   setSw(firstOk?.id ?? t.tiles[0]?.id ?? '');
+                  setVer('');
+                  setBuildId(null);
                 }}
               >
                 <span className="tile" style={{ background: `hsl(${t.hue} 50% 50%/.22)` }}>
@@ -377,16 +413,20 @@ export function InstanceWizard({
               type="button"
               className="iw-t"
               role="radio"
-              aria-checked={false}
-              disabled
-              title="Comes with Marketplace presets"
+              aria-checked={fromPreset}
+              onClick={() => {
+                setFromPreset(true);
+                setPreset(null);
+                setVer('');
+                setBuildId(null);
+              }}
             >
               <span className="tile" style={{ background: 'hsl(330 50% 50%/.22)' }}>
                 <Icon name="store" size={18} />
               </span>
               <span className="grow">
                 <b>A preset</b>
-                <small>Comes with Marketplace v2</small>
+                <small>Software, add-ons and settings in one go</small>
               </span>
             </button>
             <button
@@ -416,14 +456,14 @@ export function InstanceWizard({
                 </span>
                 <span>
                   <b>{pickLine}</b>
-                  <small>Latest build</small>
+                  <small>{buildLine}</small>
                 </span>
               </div>
               <dl>
                 <dt>Type</dt>
                 <dd>{type?.label}</dd>
                 <dt>Java</dt>
-                <dd>{javaFor(ver)}</dd>
+                <dd>{java}</dd>
               </dl>
               <Button variant="ghost" size="sm" icon="arrl" onClick={() => setStep(1)}>
                 Change software
@@ -450,7 +490,82 @@ export function InstanceWizard({
               </div>
             ))}
           </div>
-          {step === 1 ? (
+          {step === 1 && fromPreset ? (
+            <>
+              <div className="sws-sw n3" role="radiogroup" aria-label="Presets">
+                {presetList.slice(0, 12).map((p) => {
+                  const ok = !!mc.data?.some((t) => t.slug === p.software);
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={preset?.id === p.id ? 'pk on' : 'pk'}
+                      role="radio"
+                      aria-checked={preset?.id === p.id}
+                      disabled={!ok && !mc.isPending}
+                      onClick={() => {
+                        setPreset(p);
+                        const t = mc.data?.find((x) => x.slug === p.software);
+                        if (t) setKind(t.kind);
+                        setSw(p.software);
+                        setVer(p.version);
+                        setBuildId(null);
+                        if (!name) setName(p.name.slice(0, 64));
+                      }}
+                    >
+                      <span className={preset?.id === p.id ? 'rad on' : 'rad'} />
+                      <b>{p.name}</b>
+                      <small>{p.summary}</small>
+                      <span className="tg2">
+                        {swName(mc.data, p.software)} {p.version}
+                        {p.publisher.verified ? ' · verified' : ''}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+              {presets.isPending ? (
+                <span className="hint">Loading presets…</span>
+              ) : presets.isError || presets.data === null ? (
+                <span className="hint">
+                  Presets need the marketplace on this panel. Pick a server type instead.
+                </span>
+              ) : !presetList.length ? (
+                <span className="hint">
+                  No presets yet. Publish one from a server you like, or pick a server type on the left.
+                </span>
+              ) : null}
+              {preset ? (
+                <div className="sws-vp">
+                  <div className="hd2">
+                    <b>
+                      {swName(mc.data, preset.software)} {preset.version}
+                    </b>
+                  </div>
+                  <div className="swp-b">
+                    <span className="lb">Build</span>
+                    <Select
+                      label="Build"
+                      value={buildObj ? String(buildObj.id) : ''}
+                      onChange={(v) => setBuildId(Number(v))}
+                      disabled={!bq.data?.length}
+                      placeholder={bq.isFetching || vq.isFetching ? 'Loading…' : 'Not on MCJars'}
+                      options={(bq.data ?? []).slice(0, 50).map((b, i) => ({
+                        value: String(b.id),
+                        label: `${b.name || `#${b.number}`}${i === 0 ? ' · newest' : ''}`,
+                        aside: shortDate(b.created),
+                      }))}
+                    />
+                    <span className="hint">
+                      {vq.data && !verObj
+                        ? `MCJars has no ${preset.version} for ${swName(mc.data, preset.software)}.`
+                        : 'Then its add-ons, settings and world are added.'}
+                    </span>
+                  </div>
+                </div>
+              ) : null}
+            </>
+          ) : step === 1 ? (
             <>
               <div
                 className={`sws-sw${type?.tiles.length === 3 ? ' n3' : type?.tiles.length === 1 ? ' n1' : ''}`}
@@ -464,19 +579,29 @@ export function InstanceWizard({
                     className={sw === t.id ? 'pk on' : 'pk'}
                     role="radio"
                     aria-checked={sw === t.id}
-                    disabled={!t.ok}
-                    onClick={() => setSw(t.id)}
+                    disabled={!can(t.id)}
+                    onClick={() => {
+                      setSw(t.id);
+                      setVer('');
+                      setBuildId(null);
+                    }}
                   >
                     <span className={sw === t.id ? 'rad on' : 'rad'} />
                     <b>{t.label}</b>
-                    <small>{t.ok ? t.hint : 'Not on this server’s installer yet'}</small>
+                    <small>
+                      {can(t.id) || mc.isPending
+                        ? t.hint
+                        : mc.isError
+                          ? 'MCJars is unreachable'
+                          : 'End of life'}
+                    </small>
                     <span className="tg2">{t.takes}</span>
                   </button>
                 ))}
               </div>
               <div className="sws-vp">
                 <div className="hd2">
-                  <b>{softwareLabel(sw)} versions</b>
+                  <b>{swName(mc.data, sw)} versions</b>
                   <div className="spill">
                     <Icon name="search" size={14} />
                     <input
@@ -507,49 +632,89 @@ export function InstanceWizard({
                     </button>
                   </div>
                 </div>
-                <div className="swp-v" role="listbox" aria-label={`${softwareLabel(sw)} versions`}>
-                  {custom ? (
+                <div
+                  className="swp-v"
+                  role="listbox"
+                  aria-label={`${swName(mc.data, sw)} versions`}
+                  aria-busy={vq.isFetching}
+                >
+                  {versions.slice(0, 200).map((v) => (
                     <button
+                      key={v.id}
                       type="button"
                       role="option"
-                      aria-selected={ver === custom}
-                      onClick={() => setVer(custom)}
+                      aria-selected={ver === v.id}
+                      onClick={() => {
+                        setVer(v.id);
+                        setBuildId(null);
+                      }}
                     >
                       <span>
-                        {custom} <small>typed</small>
+                        {v.id}{' '}
+                        <small>
+                          {[shortDate(v.created), v.java ? `Java ${v.java}` : ''].filter(Boolean).join(' · ')}
+                        </small>
                       </span>
-                      <span />
-                      <span>{ver === custom ? <Icon name="check" size={14} /> : null}</span>
-                    </button>
-                  ) : null}
-                  {versions.map((v, k) => (
-                    <button
-                      key={v}
-                      type="button"
-                      role="option"
-                      aria-selected={ver === v}
-                      onClick={() => setVer(v)}
-                    >
-                      <span>
-                        {v} <small>Java {javaFor(v)}</small>
-                      </span>
-                      {k === 0 && !find ? <span className="chip">Latest</span> : <span />}
-                      <span>{ver === v ? <Icon name="check" size={14} /> : null}</span>
+                      {v.snapshot ? (
+                        <span className="chip exp">
+                          <span className="dot warn" />
+                          Experimental
+                        </span>
+                      ) : v.id === newestRel && !find ? (
+                        <span className="chip">Latest</span>
+                      ) : active?.meta?.version === v.id && sameKind ? (
+                        <span className="chip">Like {activeName}</span>
+                      ) : (
+                        <span />
+                      )}
+                      <span>{ver === v.id ? <Icon name="check" size={14} /> : null}</span>
                     </button>
                   ))}
-                  {chan === 'snap' && !custom ? (
+                  {vq.isPending && mcType ? (
                     <div className="hint" style={{ padding: '8px 10px' }}>
-                      Type a snapshot id (like 25w46a) in Find a version. Snapshots can break worlds: try them
-                      on a copy.
+                      Loading versions…
+                    </div>
+                  ) : vq.isError || mc.isError ? (
+                    <div className="hint" style={{ padding: '8px 10px' }}>
+                      Couldn’t reach MCJars for the version list.{' '}
+                      <button
+                        type="button"
+                        className="lnk"
+                        onClick={() => void (mc.isError ? mc.refetch() : vq.refetch())}
+                      >
+                        Try again
+                      </button>
+                    </div>
+                  ) : !versions.length && mcType ? (
+                    <div className="hint" style={{ padding: '8px 10px' }}>
+                      {find
+                        ? `No version matches “${find}”.`
+                        : chan === 'snap'
+                          ? 'No snapshots right now.'
+                          : 'No versions.'}
+                    </div>
+                  ) : null}
+                  {chan === 'snap' && versions.length ? (
+                    <div className="hint" style={{ padding: '8px 10px' }}>
+                      Snapshots are test versions and can break worlds: try them on a copy.
                     </div>
                   ) : null}
                 </div>
                 <div className="swp-b">
-                  <span className="lb">
-                    {kind === 'modded' ? 'Loader' : kind === 'vanilla' ? 'Jar' : 'Build'}
-                  </span>
-                  <span className="mono">{kind === 'vanilla' ? `server.jar · ${ver}` : 'Latest stable'}</span>
-                  <span className="hint">The installer fetches it and checks its hash.</span>
+                  <span className="lb">Build</span>
+                  <Select
+                    label="Build"
+                    value={buildObj ? String(buildObj.id) : ''}
+                    onChange={(v) => setBuildId(Number(v))}
+                    disabled={!bq.data?.length}
+                    placeholder={bq.isFetching ? 'Loading…' : 'Pick a version'}
+                    options={(bq.data ?? []).slice(0, 50).map((b, i) => ({
+                      value: String(b.id),
+                      label: `${b.name || `#${b.number}`}${i === 0 ? ' · newest' : ''}`,
+                      aside: shortDate(b.created),
+                    }))}
+                  />
+                  <span className="hint">From MCJars. Java {java}.</span>
                 </div>
               </div>
               <div className="fl" style={{ gap: 6 }}>
@@ -678,11 +843,24 @@ export function InstanceWizard({
               <dl className="nw-rv">
                 <div>
                   <dt>Software</dt>
-                  <dd>{pickLine} · latest build</dd>
+                  <dd>
+                    {pickLine} · {buildLine}
+                  </dd>
                   <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
                     Edit
                   </Button>
                 </div>
+                {fromPreset && preset ? (
+                  <div>
+                    <dt>Preset</dt>
+                    <dd>
+                      {preset.name} · by {preset.publisher.name}
+                    </dd>
+                    <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
+                      Edit
+                    </Button>
+                  </div>
+                ) : null}
                 <div>
                   <dt>Name</dt>
                   <dd>{name}</dd>
@@ -720,11 +898,14 @@ export function InstanceWizard({
                 <span className="h0-lbl">What happens next</span>
                 <div className="nw-q">
                   {[
-                    running ? 'Stop the server and save the worlds' : null,
+                    running && (first || switchTo || (copy.worlds && worldDirs.length))
+                      ? 'Stop the server and save the worlds'
+                      : null,
                     copyList.length
                       ? `Copy ${copyList.length} ${copyList.length === 1 ? 'item' : 'items'} from ${activeName}`
                       : null,
                     `Make the folder and download ${pickLine}`,
+                    fromPreset && preset ? `Add ${preset.name}’s add-ons, settings and world` : null,
                     'Accept the EULA on the first start and make the configs',
                     first || switchTo
                       ? `Start ${name || 'it'} as the server’s instance`

@@ -1,12 +1,16 @@
-// Settings › Software: the design system SoftwarePicker (`.pop.swp`): a Select-style trigger showing what runs now,
-// then type tabs (Plugins, Modded, Vanilla, Proxy) over the software list, and on the right Find a version, Releases /
-// Snapshots, version rows with chips (Latest, Your worlds, Can't open your worlds), the build row and a footer that
-// says what will change, with Cancel and a primary naming the result. Only software the server can actually run is
-// offered: every SOFTWARE choice on the H0rizon egg (its installer sets it up), just the egg's own software on a stock
-// egg. Proxy and snapshots are not offered yet (DESIGN_GAPS).
-import { SOFTWARE, type SoftwareKind, SUGGESTED_VERSIONS, softwareLabel } from '@h0/core/instances';
-import { Button, Icon, type IconName, Popover } from '@h0/ds';
-import { type ReactNode, useState } from 'react';
+// The design system SoftwarePicker (`.pop.swp`) on live MCJars data (owner, 2026-11-17): a Select-style trigger
+// showing what runs now, then type tabs (Plugins, Modded, Vanilla, Proxy) over the software list, and on the right
+// Find a version, Releases / Snapshots, version rows with dates and chips (Latest, Your worlds, Experimental,
+// Can't open your worlds), the Build Select and a footer that says what will change, with Cancel and a primary
+// naming the result ("Use build 233", "Try snapshot 25w46a", "Use Paper 1.21.4").
+// Kept simple for everyone: the well-known software shows first and the rest sits behind "More software"; versions
+// older than the worlds are hidden behind one quiet line. `allowed` limits the choice (a stock egg runs only its own
+// software); the others show greyed.
+import type { SoftwareKind } from '@h0/core/instances';
+import type { McBuildRow, McType, McVersion } from '@h0/core/mcjars';
+import { Button, Icon, type IconName, Popover, Select } from '@h0/ds';
+import { useState } from 'react';
+import { shortDate, useMcBuilds, useMcTypes, useMcVersions } from '@/features/instances/mcjarsQueries';
 
 const TYPES: { id: SoftwareKind; label: string; icon: IconName }[] = [
   { id: 'plugins', label: 'Plugins', icon: 'plug' },
@@ -14,11 +18,19 @@ const TYPES: { id: SoftwareKind; label: string; icon: IconName }[] = [
   { id: 'vanilla', label: 'Vanilla', icon: 'home' },
   { id: 'proxy', label: 'Proxy', icon: 'layers' },
 ];
+/** One short line per well-known software (MCJars' own descriptions are long). */
 const SHORT: Record<string, string> = {
-  paper: 'Fast, Bukkit plugins',
-  purpur: 'More gameplay settings',
+  paper: 'Fast, runs Bukkit plugins',
+  purpur: 'Paper with more options',
+  folia: 'Paper for huge player counts',
+  spigot: 'The classic plugin server',
   fabric: 'Light, updates first',
+  forge: 'The original mod loader',
+  neoforge: 'Modern Forge mods',
+  quilt: 'Fabric-compatible loader',
   vanilla: 'Mojang’s own server',
+  velocity: 'Links servers together',
+  bungeecord: 'The classic proxy',
 };
 const tile = (label: string) => (label.length > 1 ? label[0] + (label[1] ?? '').toLowerCase() : label);
 
@@ -32,37 +44,51 @@ export function cmpVersion(a: string, b: string): number {
   }
   return 0;
 }
-const kindOf = (sw: string) => SOFTWARE.find((x) => x.id === sw)?.kind ?? 'plugins';
 
-export interface SwChoice {
+export interface SwNow {
+  /** instance.json `software` (MCJars type in lower case) */
   software: string;
   version: string;
+  /** the installed build's name ("#232"), when known */
+  build?: string | null;
 }
+
+export interface SwChoice {
+  type: McType;
+  version: McVersion;
+  build: McBuildRow;
+  /** the newest build of that version */
+  newest: boolean;
+}
+
+const LOST: Record<SoftwareKind, string> = {
+  modded: 'mods',
+  plugins: 'plugins',
+  vanilla: 'datapacks',
+  proxy: 'proxy plugins',
+};
 
 /** What the footer says will happen, in plain words. */
 export function changeHint(
-  now: SwChoice,
-  next: SwChoice,
+  nowKind: SoftwareKind | null,
+  now: SwNow,
+  next: { kind: SoftwareKind; name: string; software: string; version: string; snapshot: boolean },
   worlds: string | null,
 ): { text: string; warn: boolean } {
-  if (kindOf(now.software) !== kindOf(next.software)) {
-    const lost =
-      kindOf(now.software) === 'modded'
-        ? 'mods'
-        : kindOf(now.software) === 'plugins'
-          ? 'plugins'
-          : 'datapacks';
+  if (next.snapshot)
+    return { text: 'Worlds opened on a snapshot can’t go back. A backup is made first.', warn: true };
+  if (nowKind && nowKind !== next.kind)
     return {
-      text: `Your ${lost} won’t load on ${softwareLabel(next.software)}. Worlds stay; a newer version upgrades them for good.`,
+      text: `Your ${LOST[nowKind]} won’t load on ${next.name}. Worlds stay; a newer version upgrades them for good.`,
       warn: true,
     };
-  }
-  const newer = worlds && cmpVersion(next.version, worlds) > 0;
+  const newer = worlds && next.kind !== 'proxy' && cmpVersion(next.version, worlds) > 0;
   if (next.software !== now.software)
     return {
-      text: `Swaps ${softwareLabel(now.software)} for ${softwareLabel(next.software)}. Worlds and plugins stay.${newer ? ' Worlds upgrade and can’t go back.' : ''}`,
+      text: `Swaps to ${next.name}. Worlds and ${nowKind ? LOST[nowKind] : 'files'} stay.${newer ? ' Worlds upgrade and can’t go back.' : ''}`,
       warn: !!newer,
     };
+  if (next.version === now.version) return { text: 'Swaps the jar. Worlds and plugins stay.', warn: false };
   return newer
     ? {
         text: 'Worlds upgrade to the new version and can’t go back. A backup first is a good idea.',
@@ -75,22 +101,23 @@ export function SoftwarePicker({
   now,
   worlds,
   allowed,
+  allowSnapshots = true,
+  fresh = false,
   triggerLabel,
-  build,
   doneHint,
   busy,
   disabled,
   onApply,
 }: {
-  /** what runs now */
-  now: SwChoice;
+  now: SwNow;
   /** the version the worlds were saved with (versions below can't open them) */
   worlds: string | null;
-  /** software ids this server can switch to */
-  allowed: string[];
+  /** which software this server can switch to */
+  allowed: (t: McType) => boolean;
+  allowSnapshots?: boolean;
+  /** nothing is installed yet (a new server): the footer says what gets set up instead of what changes */
+  fresh?: boolean;
   triggerLabel: string;
-  /** the build or loader row, when there is one */
-  build?: ReactNode;
   /** added to the footer: when it takes effect */
   doneHint: string;
   busy?: boolean;
@@ -98,29 +125,86 @@ export function SoftwarePicker({
   onApply: (c: SwChoice) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<SoftwareKind>(kindOf(now.software));
-  const [sw, setSw] = useState(now.software);
-  const [ver, setVer] = useState(now.version);
+  const types = useMcTypes(open || !!now.software);
+  const all = types.data ?? [];
+  const current = all.find((t) => t.slug === now.software) ?? null;
+  const [kind, setKind] = useState<SoftwareKind>('plugins');
+  const [sw, setSw] = useState<string | null>(null);
+  const [ver, setVer] = useState<string | null>(null);
+  const [build, setBuild] = useState<number | null>(null);
   const [chan, setChan] = useState<'rel' | 'snap'>('rel');
   const [find, setFind] = useState('');
+  const [more, setMore] = useState(false);
+  const type = all.find((t) => t.id === sw) ?? null;
+  const versions = useMcVersions(open ? (type?.id ?? null) : null);
+  const builds = useMcBuilds(open ? (type?.id ?? null) : null, ver);
   const reset = () => {
-    setType(kindOf(now.software));
-    setSw(now.software);
-    setVer(now.version);
+    setKind(current?.kind ?? 'plugins');
+    setSw(current?.id ?? null);
+    setVer(now.version || null);
+    setBuild(null);
     setChan('rel');
     setFind('');
+    setMore(!!current && current.group === 'miscellaneous');
   };
-  const list = SOFTWARE.filter((x) => x.kind === type && allowed.includes(x.id));
-  const all = [
-    ...new Set([...(SUGGESTED_VERSIONS as readonly string[]), ...(now.version ? [now.version] : [])]),
-  ].sort((a, b) => cmpVersion(b, a));
-  const tooOld = (v: string) => !!worlds && cmpVersion(v, worlds) < 0;
-  // versions older than the worlds are left out (one quiet note instead of a wall of red rows)
-  const older = chan === 'rel' ? all.filter((v) => tooOld(v)).length : 0;
-  const versions = chan === 'rel' ? all.filter((v) => !tooOld(v) && v.includes(find.trim())) : [];
-  const same = sw === now.software && ver === now.version;
-  const hint = changeHint(now, { software: sw, version: ver }, worlds);
-  const ok = !same && !!ver && !tooOld(ver) && allowed.includes(sw);
+
+  const ofKind = all.filter((t) => t.kind === kind && (!t.deprecated || t.id === current?.id));
+  const main = ofKind.filter((t) => t.group !== 'miscellaneous' || t.id === current?.id);
+  const extra = ofKind.filter((t) => !main.includes(t));
+  const list = more ? ofKind : main;
+  const isProxy = type?.kind === 'proxy';
+  const tooOld = (v: McVersion) => !isProxy && !!worlds && !v.snapshot && cmpVersion(v.id, worlds) < 0;
+  const vs = versions.data ?? [];
+  const inChan = vs.filter((v) => (chan === 'snap' ? v.snapshot : !v.snapshot));
+  const older = inChan.filter(tooOld).length;
+  const shown = inChan.filter((v) => !tooOld(v) && v.id.includes(find.trim()));
+  const newestRel = vs.find((v) => !v.snapshot)?.id;
+  const verObj = vs.find((v) => v.id === ver) ?? null;
+  const bl = builds.data ?? [];
+  const buildObj = bl.find((b) => b.id === build) ?? bl[0] ?? null;
+  const sameSw = type?.slug === now.software;
+  const installedBuild = sameSw && ver === now.version ? now.build : null;
+  const same =
+    sameSw &&
+    ver === now.version &&
+    !!buildObj &&
+    (!now.build || now.build === buildObj.name || now.build === String(buildObj.number));
+  const ok =
+    !!type &&
+    allowed(type) &&
+    !!verObj &&
+    !!buildObj &&
+    !tooOld(verObj) &&
+    !same &&
+    !busy &&
+    !builds.isFetching;
+  const hint =
+    fresh && type && verObj
+      ? { text: `${type.name} ${verObj.id} is set up as the first instance.`, warn: verObj.snapshot }
+      : type && verObj
+        ? changeHint(
+            current?.kind ?? null,
+            now,
+            {
+              kind: type.kind,
+              name: type.name,
+              software: type.slug,
+              version: verObj.id,
+              snapshot: verObj.snapshot,
+            },
+            worlds,
+          )
+        : null;
+  const primary = !type
+    ? 'Pick software'
+    : !verObj
+      ? 'Pick a version'
+      : verObj.snapshot && !fresh
+        ? `Try snapshot ${verObj.id}`
+        : sameSw && ver === now.version && buildObj
+          ? `Use build ${buildObj.number ?? buildObj.name}`
+          : `Use ${type.name} ${verObj.id}`;
+
   return (
     <Popover
       open={open}
@@ -143,152 +227,249 @@ export function SoftwarePicker({
         </button>
       }
     >
-      <div className="swp-g">
-        <div className="swp-l2">
-          <div className="swp-f" role="tablist" aria-label="Type">
-            {TYPES.map((t) => {
-              const has = SOFTWARE.some((x) => x.kind === t.id && allowed.includes(x.id));
-              return (
+      {types.isError ? (
+        <div className="swp-ft" style={{ padding: 16 }}>
+          <span className="hint">
+            Couldn’t load the software list from MCJars. {(types.error as Error).message}
+          </span>
+          <Button variant="outline" size="sm" onClick={() => void types.refetch()}>
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <div className="swp-g">
+          <div className="swp-l2">
+            <div className="swp-f" role="tablist" aria-label="Type">
+              {TYPES.map((t) => {
+                const has = all.some((x) => x.kind === t.id && allowed(x));
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={kind === t.id}
+                    disabled={!types.isPending && !has}
+                    title={has || types.isPending ? undefined : 'This server can’t run it'}
+                    onClick={() => {
+                      setKind(t.id);
+                      setMore(false);
+                      const first = all.find(
+                        (x) => x.kind === t.id && allowed(x) && x.group !== 'miscellaneous' && !x.deprecated,
+                      );
+                      setSw(first?.id ?? null);
+                      setVer(null);
+                      setBuild(null);
+                    }}
+                  >
+                    <Icon name={t.icon} size={16} />
+                    {t.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="swp-l" role="listbox" aria-label="Software" aria-busy={types.isPending}>
+              {types.isPending ? (
+                <span className="hint" style={{ padding: 10 }}>
+                  Loading…
+                </span>
+              ) : null}
+              {list.map((x) => (
                 <button
-                  key={t.id}
+                  key={x.id}
                   type="button"
-                  role="tab"
-                  aria-selected={type === t.id}
-                  disabled={!has}
-                  title={has ? undefined : t.id === 'proxy' ? 'Not offered yet' : 'This server can’t run it'}
+                  role="option"
+                  aria-selected={sw === x.id}
+                  aria-disabled={!allowed(x) || undefined}
+                  title={allowed(x) ? undefined : 'This server can’t run it'}
                   onClick={() => {
-                    setType(t.id);
-                    const first = SOFTWARE.find((x) => x.kind === t.id && allowed.includes(x.id));
-                    if (first) setSw(first.id);
+                    if (!allowed(x)) return;
+                    setSw(x.id);
+                    setVer(x.slug === now.software ? now.version || null : null);
+                    setBuild(null);
                   }}
                 >
-                  <Icon name={t.icon} size={16} />
-                  {t.label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="swp-l" role="listbox" aria-label="Software">
-            {list.map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                role="option"
-                aria-selected={sw === x.id}
-                onClick={() => setSw(x.id)}
-              >
-                <span className="t">{tile(x.label)}</span>
-                <span>
-                  <b>{x.label}</b>
-                  <small>{SHORT[x.id] ?? x.hint}</small>
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="swp-r">
-          <div className="hd2">
-            <div className="spill">
-              <Icon name="search" size={16} />
-              <input
-                placeholder="Find a version"
-                aria-label="Find a version"
-                value={find}
-                onChange={(e) => setFind(e.target.value)}
-              />
-            </div>
-            <div className="tl" role="tablist">
-              <button
-                type="button"
-                className={chan === 'rel' ? 'on' : ''}
-                role="tab"
-                aria-selected={chan === 'rel'}
-                onClick={() => setChan('rel')}
-              >
-                Releases
-              </button>
-              <button
-                type="button"
-                className={chan === 'snap' ? 'on' : ''}
-                role="tab"
-                aria-selected={chan === 'snap'}
-                onClick={() => setChan('snap')}
-              >
-                Snapshots
-              </button>
-            </div>
-          </div>
-          <div className="swp-v" role="listbox" aria-label={`${softwareLabel(sw)} versions`}>
-            {versions.map((v, i) => (
-              <button
-                key={v}
-                type="button"
-                role="option"
-                aria-selected={ver === v}
-                aria-disabled={tooOld(v) || undefined}
-                onClick={() => setVer(v)}
-              >
-                <span>{v}</span>
-                {tooOld(v) ? (
-                  <span className="chip">
-                    <span className="dot error" />
-                    Can’t open your worlds
+                  <span className="t">
+                    {x.icon ? (
+                      <img src={x.icon} alt="" width={18} height={18} loading="lazy" />
+                    ) : (
+                      tile(x.name)
+                    )}
                   </span>
-                ) : worlds === v ? (
-                  <span className="chip">Your worlds</span>
-                ) : i === 0 && !find ? (
-                  <span className="chip">Latest</span>
-                ) : (
-                  <span />
-                )}
-                <span>{ver === v ? <Icon name="check" size={16} /> : null}</span>
-              </button>
-            ))}
-            {older && !find ? (
-              <span className="hint" style={{ padding: '8px 10px' }}>
-                {older} older version{older === 1 ? '' : 's'} can’t open your worlds, so they’re hidden.
-              </span>
-            ) : null}
-            {chan === 'snap' ? (
-              <span className="hint" style={{ padding: 10 }}>
-                Test versions aren’t offered yet. Pick a release.
-              </span>
-            ) : versions.length ? null : (
-              <span className="hint" style={{ padding: 10 }}>
-                No version matches “{find}”.
-              </span>
-            )}
+                  <span>
+                    <b>{x.name}</b>
+                    <small>
+                      {x.experimental ? 'Experimental · ' : ''}
+                      {SHORT[x.slug] ?? x.description}
+                    </small>
+                  </span>
+                </button>
+              ))}
+              {extra.length && !more ? (
+                <button type="button" className="h0-swmore" onClick={() => setMore(true)}>
+                  <span className="t">
+                    <Icon name="plus" size={14} />
+                  </span>
+                  <span>
+                    <b>More software</b>
+                    <small>{extra.map((x) => x.name).join(', ')}</small>
+                  </span>
+                </button>
+              ) : null}
+            </div>
           </div>
-          {build ? <div className="swp-b">{build}</div> : null}
-          <div className="swp-ft">
-            <span
-              className="hint"
-              style={hint.warn && !same ? { color: 'var(--warn-text, var(--warn))' } : undefined}
+          <div className="swp-r">
+            <div className="hd2">
+              <div className="spill">
+                <Icon name="search" size={16} />
+                <input
+                  placeholder="Find a version"
+                  aria-label="Find a version"
+                  value={find}
+                  onChange={(e) => setFind(e.target.value)}
+                />
+              </div>
+              <div className="tl" role="tablist">
+                <button
+                  type="button"
+                  className={chan === 'rel' ? 'on' : ''}
+                  role="tab"
+                  aria-selected={chan === 'rel'}
+                  onClick={() => setChan('rel')}
+                >
+                  Releases
+                </button>
+                <button
+                  type="button"
+                  className={chan === 'snap' ? 'on' : ''}
+                  role="tab"
+                  aria-selected={chan === 'snap'}
+                  disabled={!allowSnapshots}
+                  title={allowSnapshots ? undefined : 'This server can’t run test versions'}
+                  onClick={() => setChan('snap')}
+                >
+                  Snapshots
+                </button>
+              </div>
+            </div>
+            <div
+              className="swp-v"
+              role="listbox"
+              aria-label={type ? `${type.name} versions` : 'Versions'}
+              aria-busy={versions.isFetching}
             >
-              {same
-                ? 'This is what runs now.'
-                : tooOld(ver)
-                  ? 'Your worlds were saved with a newer version.'
-                  : `${hint.text} ${doneHint}`}
-            </span>
-            <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              busy={busy}
-              disabled={!ok}
-              onClick={() => {
-                onApply({ software: sw, version: ver });
-                setOpen(false);
-              }}
-            >
-              Use {softwareLabel(sw)} {ver}
-            </Button>
+              {shown.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  role="option"
+                  aria-selected={ver === v.id}
+                  onClick={() => {
+                    setVer(v.id);
+                    setBuild(null);
+                  }}
+                >
+                  <span>
+                    {v.id} <small>{shortDate(v.created)}</small>
+                  </span>
+                  {worlds === v.id && !isProxy ? (
+                    <span className="chip">Your worlds</span>
+                  ) : v.snapshot ? (
+                    <span className="chip exp">
+                      <span className="dot warn" />
+                      Experimental
+                    </span>
+                  ) : v.id === newestRel && !find ? (
+                    <span className="chip">Latest</span>
+                  ) : (
+                    <span />
+                  )}
+                  <span>{ver === v.id ? <Icon name="check" size={14} /> : null}</span>
+                </button>
+              ))}
+              {older && !find ? (
+                <span className="hint" style={{ padding: '8px 10px' }}>
+                  {older} older version{older === 1 ? '' : 's'} can’t open your worlds, so they’re hidden.
+                </span>
+              ) : null}
+              {!type ? (
+                <span className="hint" style={{ padding: 10 }}>
+                  Pick a software on the left.
+                </span>
+              ) : versions.isPending ? (
+                <span className="hint" style={{ padding: 10 }}>
+                  Loading versions…
+                </span>
+              ) : versions.isError ? (
+                <span className="hint" style={{ padding: 10 }}>
+                  Couldn’t load versions: {(versions.error as Error).message}
+                </span>
+              ) : shown.length ? null : (
+                <span className="hint" style={{ padding: 10 }}>
+                  {find
+                    ? `No version matches “${find}”.`
+                    : chan === 'snap'
+                      ? `${type.name} has no snapshots right now.`
+                      : 'No versions.'}
+                </span>
+              )}
+            </div>
+            {verObj ? (
+              <div className="swp-b">
+                <span className="lb">Build</span>
+                <Select
+                  label="Build"
+                  value={buildObj ? String(buildObj.id) : ''}
+                  onChange={(v) => setBuild(Number(v))}
+                  disabled={!bl.length}
+                  placeholder={builds.isPending ? 'Loading…' : 'No builds'}
+                  options={bl.slice(0, 50).map((b, i) => ({
+                    value: String(b.id),
+                    label: `${b.name || `#${b.number}`}${i === 0 ? ' · newest' : ''}`,
+                    aside: shortDate(b.created),
+                  }))}
+                />
+                <span className="hint">
+                  {installedBuild
+                    ? `${installedBuild} is installed`
+                    : bl.length > 1
+                      ? `${bl.length} builds; the newest is picked`
+                      : ''}
+                </span>
+              </div>
+            ) : null}
+            <div className="swp-ft">
+              <span
+                className="hint"
+                style={hint?.warn && !same ? { color: 'var(--warn-text, var(--warn))' } : undefined}
+              >
+                {same
+                  ? 'This is what runs now.'
+                  : verObj && tooOld(verObj)
+                    ? 'Your worlds were saved with a newer version.'
+                    : hint
+                      ? `${hint.text} ${doneHint}`
+                      : 'Pick software and a version.'}
+              </span>
+              <Button variant="outline" size="sm" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                busy={busy}
+                disabled={!ok}
+                onClick={() => {
+                  if (!type || !verObj || !buildObj) return;
+                  onApply({ type, version: verObj, build: buildObj, newest: buildObj.id === bl[0]?.id });
+                  setOpen(false);
+                }}
+              >
+                {primary}
+              </Button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </Popover>
   );
 }

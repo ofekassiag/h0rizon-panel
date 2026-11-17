@@ -542,6 +542,77 @@ describe('Admin area', { timeout: 20_000 }, () => {
         calls.push({ method: 'POST', path: '/api/admin/servers', body: await request.json() });
         return HttpResponse.json({ server: { uuid: 's9', name: 'newbie' } });
       }),
+      // the H0rizon egg: a preset from the marketplace, its software from MCJars, then the preset job
+      http.get('*/api/client/h0rizon/market/presets', () =>
+        HttpResponse.json({
+          presets: [
+            {
+              id: 'p1',
+              slug: 'skyblock-classic',
+              name: 'Skyblock Classic',
+              summary: '',
+              tags: [],
+              kind: 'preset',
+              software: 'paper',
+              version: '1.21.4',
+              publisher: { uuid: 'u1', name: 'steve', verified: true },
+              downloads: 1,
+              rating: { avg: null, count: 0 },
+              health: null,
+              verified_build: true,
+              cover_url: null,
+              updated_at: '',
+            },
+          ],
+          total: 1,
+        }),
+      ),
+      http.get('https://mcjars.app/api/v2/types', () =>
+        HttpResponse.json({
+          success: true,
+          types: { recommended: { PAPER: { name: 'Paper', categories: ['plugins'] } } },
+        }),
+      ),
+      http.get('https://mcjars.app/api/v2/builds/PAPER', () =>
+        HttpResponse.json({
+          success: true,
+          builds: { '1.21.4': { type: 'RELEASE', java: 21, created: '2024-12-03', latest: { id: 9 } } },
+        }),
+      ),
+      http.get('https://mcjars.app/api/v2/builds/PAPER/1.21.4', () =>
+        HttpResponse.json({ success: true, builds: [{ id: 232, name: '#232', buildNumber: 232 }] }),
+      ),
+      http.get('https://mcjars.app/api/v1/build/232', () =>
+        HttpResponse.json({
+          success: true,
+          build: {
+            id: 232,
+            name: '#232',
+            installation: [
+              [{ type: 'download', url: 'https://fill-data.papermc.io/p.jar', file: 'server.jar' }],
+            ],
+          },
+        }),
+      ),
+      http.get('*/api/admin/servers/s9', () => HttpResponse.json({ server: { status: null } })),
+      http.post('*/api/client/servers/s9/files/pull', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/files/pull', body: await request.json() });
+        return HttpResponse.json({});
+      }),
+      http.post('*/api/client/servers/s9/files/write', () => HttpResponse.json({})),
+      http.get('*/api/client/servers/s9/files/contents', () =>
+        HttpResponse.json({ errors: ['nf'] }, { status: 404 }),
+      ),
+      http.get('*/api/client/servers/s9/resources', () =>
+        HttpResponse.json({ resources: { state: 'offline' } }),
+      ),
+      http.post('*/api/client/servers/s9/h0rizon/market/presets/plan', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/presets/plan', body: await request.json() });
+        return HttpResponse.json({ plan: { sha256: 'x', blocked: null, summary: {} }, diff: {} });
+      }),
+      http.post('*/api/client/servers/s9/h0rizon/market/jobs', () =>
+        HttpResponse.json({ job: { id: 'j', state: 'succeeded' } }),
+      ),
     );
     renderApp('/manage/servers');
     await userEvent.click(await screen.findByRole('button', { name: 'Create server' }, T));
@@ -557,8 +628,12 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.click(await screen.findByRole('option', { name: '10.0.0.1:25565' }, T));
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
     expect(await within(d).findByDisplayValue('java -jar server.jar', {}, T)).toBeInTheDocument();
+    // the raw image and startup sit under Advanced; a preset picks the software
+    expect(within(d).getByText(/Advanced: image, startup command/)).toBeInTheDocument();
+    await userEvent.click(await within(d).findByRole('radio', { name: /Skyblock Classic/ }, T));
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    expect(within(d).getByText(/Skyblock Classic \(preset\) · Paper 1\.21\.4/)).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: 'Create server' }));
     await waitFor(
       () => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/admin/servers')).toBe(true),
@@ -574,6 +649,15 @@ describe('Admin area', { timeout: 20_000 }, () => {
       variables: [{ env_variable: 'VERSION', value: 'latest' }],
     });
     expect(await screen.findByRole('link', { name: 'Open server' }, T)).toBeInTheDocument();
+    // after the server's install: the first instance from MCJars, then the preset on it
+    expect(await screen.findByText('Skyblock Classic added', {}, T)).toBeInTheDocument();
+    expect(calls.find((c) => c.path === '/files/pull')?.body).toMatchObject({
+      root: '/instances/skyblock-classic',
+    });
+    expect(calls.find((c) => c.path === '/presets/plan')?.body).toMatchObject({
+      preset: 'skyblock-classic',
+      target: 'skyblock-classic',
+    });
   });
 
   it('searches admin groups with Ctrl K and lists alerts under the bell', async () => {
