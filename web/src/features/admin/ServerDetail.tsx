@@ -32,6 +32,7 @@ import { useNodesLive } from './api';
 import { adminState } from './Overview';
 import { ChangeOwnerDialog } from './Picker';
 import { deleteServer, power, setSuspended } from './ServerList';
+import { ServerBackups, ServerDatabases, ServerNetwork } from './ServerTabs';
 import { TransferDialog } from './Transfer';
 
 const ini = (n: string) =>
@@ -78,7 +79,7 @@ export function ServerDetail() {
   return <Detail s={q.data} />;
 }
 
-type Tab = 'overview' | 'build' | 'startup';
+type Tab = 'overview' | 'build' | 'startup' | 'network' | 'databases' | 'backups';
 
 function Detail({ s }: { s: AdminServer }) {
   const nav = useNavigate();
@@ -296,6 +297,9 @@ function Detail({ s }: { s: AdminServer }) {
           { value: 'overview', label: 'Overview' },
           { value: 'build', label: 'Build & limits' },
           { value: 'startup', label: 'Startup' },
+          { value: 'network', label: 'Network' },
+          { value: 'databases', label: 'Databases' },
+          { value: 'backups', label: 'Backups' },
         ]}
       >
         <TabPanel value="overview">
@@ -499,6 +503,15 @@ function Detail({ s }: { s: AdminServer }) {
               <div className="ctl">{s.timezone ?? 'Panel default'}</div>
             </div>
           </div>
+        </TabPanel>
+        <TabPanel value="network">
+          <ServerNetwork server={s.uuid} node={s.node.uuid} limit={s.feature_limits.allocations} />
+        </TabPanel>
+        <TabPanel value="databases">
+          <ServerDatabases server={s.uuid} limit={s.feature_limits.databases} />
+        </TabPanel>
+        <TabPanel value="backups">
+          <ServerBackups server={s.uuid} limit={s.feature_limits.backups} />
         </TabPanel>
       </Tabs>
       <ConfirmDialog

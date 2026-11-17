@@ -4,6 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Admin server page: Network, Databases and Backups tabs.** Network lists the server's addresses (primary first,
+  notes), Make primary, Remove, and Add address from the node's free ports, up to the server's limit. Databases lists
+  each database with where to connect and its user; passwords are never shown (test). Backups lists each backup's
+  state, size and age, with the total stored and failures. Visual checks `adminsrv-network`, `adminsrv-databases`,
+  `adminsrv-backups` axe clean. Not deployed yet.
 - **Admin server transfers**: Transfer (row menu, server page, and the bulk bar) opens a dialog with the Create-server
   node picker, Keep port numbers / New ports, and Move backups too (and delete them from the old node). It starts one
   mass transfer per source node and follows each server in the progress tray (D8): % while moving (from the node's

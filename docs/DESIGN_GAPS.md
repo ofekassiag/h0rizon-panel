@@ -226,7 +226,7 @@ Places where the app intentionally differs from a preview because the preview ha
 - AdminServerList: no Import dialog yet (it opens the classic admin), no card view, no "Open as owner".
   Transfer has no archive format, compression or channel choices (the stock defaults are used; the classic admin
   has them).
-- AdminServerDetail: tabs are Overview, Build & limits and Startup; Network, Databases, Backups, Instances,
+- AdminServerDetail: tabs are Overview, Build & limits, Startup, Network, Databases and Backups; Instances,
   Content, Preset and More are not built (the classic admin and the panel's own server pages cover them). Players
   in the stat strip is replaced by Network (the admin has no player count without opening each server).
 - AdminSettings: sections follow the preview's list where Calagopus has the settings (General, Accounts & sign-up,

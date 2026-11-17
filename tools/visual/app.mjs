@@ -680,6 +680,20 @@ await check('admintransfertray', xferRoutes, '/manage/servers', 'dark', SIZES[0]
   await p.getByRole('button', { name: 'Transfer to node2' }).click();
   await p.getByText('62 %').waitFor({ timeout: 10000 });
 });
+const srvTabRoutes = [
+  [/^\/api\/admin\/servers\/[^/]+\/allocations(\?.*)?$/, { allocations: { total: 2, per_page: 100, page: 1, data: [
+    { uuid: 'sa1', ip: '10.0.1.4', ip_alias: 'play.example.com', port: 25566, notes: null, is_primary: true, created: '' },
+    { uuid: 'sa2', ip: '10.0.1.4', ip_alias: null, port: 24454, notes: 'Simple Voice Chat', is_primary: false, created: '' }] } }],
+  [/^\/api\/admin\/servers\/[^/]+\/databases(\?.*)?$/, { databases: { total: 1, per_page: 100, page: 1, data: [
+    { uuid: 'db1', name: 's1_luckperms', type: 'mysql', host: 'db.example.com', port: 3306, username: 'u1_lp', password: 'hidden', is_locked: false, created: new Date(Date.now() - 40 * 86400e3).toISOString() }] } }],
+  [/^\/api\/admin\/servers\/[^/]+\/backups(\?.*)?$/, { failed: 1, failed_deletions: 0, backups: { total: 3, per_page: 100, page: 1, data: [
+    { uuid: 'bk1', name: 'Nightly', bytes: 2254857830, is_successful: true, is_locked: true, completed: new Date().toISOString(), created: new Date(Date.now() - 8 * 3600e3).toISOString() },
+    { uuid: 'bk2', name: 'Before 1.21.4', bytes: 2104857830, is_successful: true, is_locked: false, completed: new Date().toISOString(), created: new Date(Date.now() - 6 * 86400e3).toISOString() },
+    { uuid: 'bk3', name: 'Nightly', bytes: 0, is_successful: false, is_locked: false, completed: new Date().toISOString(), created: new Date(Date.now() - 2 * 86400e3).toISOString() }] } }],
+  ...adminRoutes,
+];
+for (const t of ['Network', 'Databases', 'Backups'])
+  await check(`adminsrv-${t.toLowerCase()}`, srvTabRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], async (p) => { await p.getByRole('tab', { name: t }).click(); await p.waitForTimeout(500); });
 await check('adminowner', adminRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], async (p) => {
   await p.getByRole('button', { name: 'Change owner' }).click();
   await p.getByRole('textbox', { name: 'Search users' }).fill('a');

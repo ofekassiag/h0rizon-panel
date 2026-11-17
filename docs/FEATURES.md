@@ -177,6 +177,9 @@ The full target list, mapped to the design system, is the parity inventory in
   Auto-sync switch), Sync now, Delete, New repository (public; private ones and installing eggs stay in the classic
   admin). `GET/POST /api/admin/egg-repositories`, `GET …/counts`, `PATCH/DELETE …/{egg_repository}`,
   `POST …/{egg_repository}/sync` [Verified: openapi 1.2.9].
+  Server page tabs Network / Databases / Backups: `GET/POST /api/admin/servers/{server}/allocations`, `PATCH/DELETE
+  …/allocations/{allocation}`, `GET /api/admin/nodes/{node}/allocations/available`, `GET …/servers/{server}/databases`
+  (password never rendered), `GET …/servers/{server}/backups` [Verified: openapi 1.2.9].
   Server transfers (Servers): one `POST /api/admin/nodes/{source}/servers/transfer` per source node (servers by uuid,
   target, allocation_mode preserve_ports or random_all, backups, the stock defaults tar_zstd / good_speed / 0
   channels), progress from `GET /api/admin/nodes/{node}/transfers` and the server's `is_transferring` and node

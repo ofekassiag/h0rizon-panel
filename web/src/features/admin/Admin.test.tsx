@@ -1406,4 +1406,65 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(within(tray).getByText('100 B')).toBeInTheDocument();
     expect(within(tray).getByText('Moved')).toBeInTheDocument();
   });
+  it('server Network tab makes an address primary; Databases never shows passwords', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/servers/:id/allocations', () =>
+        HttpResponse.json(
+          page('allocations', [
+            {
+              uuid: 'a1',
+              ip: '10.0.0.1',
+              ip_alias: null,
+              port: 25565,
+              notes: null,
+              is_primary: true,
+              created: '',
+            },
+            {
+              uuid: 'a2',
+              ip: '10.0.0.1',
+              ip_alias: null,
+              port: 25566,
+              notes: 'Voice',
+              is_primary: false,
+              created: '',
+            },
+          ]),
+        ),
+      ),
+      http.patch('*/api/admin/servers/:id/allocations/:a', async ({ request }) => {
+        calls.push({ method: 'PATCH', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+      http.get('*/api/admin/servers/:id/databases', () =>
+        HttpResponse.json(
+          page('databases', [
+            {
+              uuid: 'd1',
+              name: 's1_main',
+              type: 'mysql',
+              host: 'db.example.com',
+              port: 3306,
+              username: 'u1_x',
+              password: 'db-user-password',
+              is_locked: false,
+              created: '2026-11-01T00:00:00Z',
+            },
+          ]),
+        ),
+      ),
+    );
+    const { container } = renderApp('/manage/servers/s1');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Network' }, T));
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for 10.0.0.1:25566' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Make primary' }, T));
+    await waitFor(
+      () => expect(calls.find((c) => c.path.endsWith('/allocations/a2'))?.body).toEqual({ primary: true }),
+      T,
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Databases' }));
+    expect(await screen.findByText('s1_main', {}, T)).toBeInTheDocument();
+    expect(container.ownerDocument.body.innerHTML).not.toContain('db-user-password');
+  });
 });
