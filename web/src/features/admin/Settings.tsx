@@ -316,6 +316,11 @@ export const SETTINGS_SECTIONS: Section[] = [
     ],
   },
   {
+    id: 'storage',
+    label: 'Storage',
+    cards: [],
+  },
+  {
     id: 'players',
     label: 'Player history',
     cards: [],
@@ -369,6 +374,7 @@ function Editor({ sec, saved }: { sec: Section; saved: Obj }) {
   const [draft, setDraft] = useState<Record<string, unknown>>({});
   const [mail, setMail] = useState<Obj | null>(null);
   const [captcha, setCaptcha] = useState<Obj | null>(null);
+  const [storage, setStorage] = useState<Obj | null>(null);
   const [busy, setBusy] = useState(false);
   const val = (path: string) => (path in draft ? draft[path] : get(saved, path));
   const set = (path: string, v: unknown) => {
@@ -377,11 +383,12 @@ function Editor({ sec, saved }: { sec: Section; saved: Obj }) {
     else n[path] = v;
     setDraft(n);
   };
-  const changed = Object.keys(draft).length + (mail ? 1 : 0) + (captcha ? 1 : 0);
+  const changed = Object.keys(draft).length + (mail ? 1 : 0) + (captcha ? 1 : 0) + (storage ? 1 : 0);
   const discard = () => {
     setDraft({});
     setMail(null);
     setCaptcha(null);
+    setStorage(null);
   };
   const save = async () => {
     const body: Obj = {};
@@ -394,6 +401,7 @@ function Editor({ sec, saved }: { sec: Section; saved: Obj }) {
     }
     if (mail) body.mail_mode = mail;
     if (captcha) body.captcha_provider = captcha;
+    if (storage) body.storage_driver = storage;
     setBusy(true);
     try {
       await unwrap(api.PUT('/api/admin/settings', { body: body as never }));
@@ -413,6 +421,8 @@ function Editor({ sec, saved }: { sec: Section; saved: Obj }) {
         <div className="acol">
           {sec.id === 'email' ? (
             <EmailCard saved={saved.mail_mode as Obj} draft={mail} onChange={setMail} ro={ro} />
+          ) : sec.id === 'storage' ? (
+            <StorageCard saved={saved.storage_driver as Obj} draft={storage} onChange={setStorage} ro={ro} />
           ) : sec.id === 'players' ? (
             <PlayerHistoryCard />
           ) : sec.id === 'captcha' ? (
@@ -798,6 +808,119 @@ function EmailCard({
           </Row>
         </>
       ) : null}
+    </div>
+  );
+}
+
+/** Where the panel keeps assets (StorageDriver): a folder on the panel host or an S3 bucket. The S3 secret key is
+ *  write-only: the saved object goes back unchanged unless it is replaced (the GET returns it in clear, PITFALLS).
+ *  Changing the driver does not move files already uploaded [Verified: backend settings.rs replaces the value]. */
+function StorageCard({
+  saved,
+  draft,
+  onChange,
+  ro,
+}: {
+  saved: Obj;
+  draft: Obj | null;
+  onChange: (m: Obj | null) => void;
+  ro: boolean;
+}) {
+  const m = draft ?? saved;
+  const s3 = m.type === 's3';
+  const edit = (patch: Obj) => {
+    const n = { ...m, ...patch };
+    onChange(JSON.stringify(n) === JSON.stringify(saved) ? null : n);
+  };
+  const text = (key: string, label: string, hint?: string, placeholder?: string) => (
+    <Row label={label} hint={hint}>
+      <Input
+        aria-label={label}
+        mono
+        disabled={ro}
+        placeholder={placeholder}
+        value={String(m[key] ?? '')}
+        onChange={(e) => edit({ [key]: e.target.value })}
+      />
+    </Row>
+  );
+  return (
+    <div className="acard">
+      <div className="acard-h">
+        <div className="grow">
+          <h3>Storage</h3>
+          <small>Where uploaded assets, like logos and email images, are kept.</small>
+        </div>
+      </div>
+      <Row
+        label="Keep files"
+        hint={
+          draft && draft.type !== saved.type
+            ? 'Files already uploaded stay where they are; move them yourself.'
+            : undefined
+        }
+      >
+        <ToggleGroup
+          label="Keep files"
+          outline
+          value={String(m.type)}
+          onChange={(v) =>
+            !ro &&
+            onChange(
+              v === saved.type
+                ? null
+                : v === 's3'
+                  ? {
+                      type: 's3',
+                      public_url: '',
+                      access_key: '',
+                      secret_key: '',
+                      bucket: '',
+                      region: 'us-east-1',
+                      endpoint: '',
+                      path_style: false,
+                    }
+                  : { type: 'filesystem', path: '' },
+            )
+          }
+          options={[
+            { value: 'filesystem', label: 'On the panel' },
+            { value: 's3', label: 'S3 storage' },
+          ]}
+        />
+      </Row>
+      {s3 ? (
+        <>
+          {text('endpoint', 'Endpoint', 'The S3 API address.', 'https://s3.eu-central-1.amazonaws.com')}
+          {text('bucket', 'Bucket')}
+          {text('region', 'Region')}
+          {text(
+            'public_url',
+            'Public address',
+            'Where people download the files from.',
+            'https://cdn.example.com',
+          )}
+          {text('access_key', 'Access key')}
+          <Row label="Secret key" hint="Stored encrypted. Never shown again.">
+            <Secret
+              label="S3 secret key"
+              isSet={!!m.secret_key}
+              ro={ro}
+              onReplace={(v) => edit({ secret_key: v })}
+            />
+          </Row>
+          <Row label="Path-style addresses" hint="Turn on for MinIO and most self-hosted S3.">
+            <Switch
+              label="Path-style addresses"
+              checked={!!m.path_style}
+              disabled={ro}
+              onChange={(path_style) => edit({ path_style })}
+            />
+          </Row>
+        </>
+      ) : (
+        text('path', 'Folder', 'On the panel’s host.', '/var/lib/calagopus/storage')
+      )}
     </div>
   );
 }

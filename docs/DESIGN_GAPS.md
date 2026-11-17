@@ -230,8 +230,8 @@ Places where the app intentionally differs from a preview because the preview ha
   in the stat strip is replaced by Network (the admin has no player count without opening each server).
 - AdminSettings: sections follow the preview's list where Calagopus has the settings (General, Accounts & sign-up,
   Passkeys, Servers, Email, Captcha, Activity & privacy, Rate limits, Player history; Captcha is extra). Storage
-  (it holds S3 credentials) and Sign-in providers stay in the classic admin. The preview's Digest card (a daily alert email on a cron) is left out:
-  Calagopus has no digest setting and we add no backend for it yet. Sign-in providers and Storage are not built; "Everything else" opens the classic admin settings. Captcha
+  (filesystem folder or S3, secret key write-only) follows Rate limits as in the preview; Sign-in providers is its own page. The preview's Digest card (a daily alert email on a cron) is left out:
+  Calagopus has no digest setting and we add no backend for it yet. "Everything else" opens the classic admin settings. Captcha
   offers Off and Cloudflare Turnstile (other providers show as read-only). "From" is one `Name <address>` field as
   in the preview, split into Calagopus' `from_name` and `from_address`.
 - Mounts and Databases (T1 per D-031, no DS screen of their own): Mounts edits in a Dialog; choosing which nodes and

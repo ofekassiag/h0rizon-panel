@@ -171,6 +171,16 @@ const ADMIN_SETTINGS = {
     skip_cert_validation: false,
   },
   captcha_provider: { type: 'none' },
+  storage_driver: {
+    type: 's3',
+    public_url: 'https://cdn.example.com',
+    access_key: 'AKIA1',
+    secret_key: 'S3-SECRET-VALUE',
+    bucket: 'assets',
+    region: 'eu-central-1',
+    endpoint: 'https://s3.example.com',
+    path_style: false,
+  },
   ratelimits: { auth_login: { hits: 5, window_seconds: 60 } },
 };
 
@@ -438,6 +448,21 @@ describe('Admin area', { timeout: 20_000 }, () => {
       mail_mode: { type: 'smtp', host: 'mail.example.com', password: SMTP_PASS },
     });
     expect(container.ownerDocument.body.innerHTML).not.toContain(SMTP_PASS);
+  });
+
+  it('never shows the S3 secret key and keeps it unless replaced', async () => {
+    const calls = setup();
+    const { container } = renderApp('/manage/settings/storage');
+    const bucket = await screen.findByRole('textbox', { name: 'Bucket' }, T);
+    expect(container.ownerDocument.body.innerHTML).not.toContain('S3-SECRET-VALUE');
+    await userEvent.clear(bucket);
+    await userEvent.type(bucket, 'media');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true), T);
+    expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+      storage_driver: { ...ADMIN_SETTINGS.storage_driver, bucket: 'media' },
+    });
+    expect(container.ownerDocument.body.innerHTML).not.toContain('S3-SECRET-VALUE');
   });
 
   it('reviews the queue: reject needs a note, approve moves on', async () => {

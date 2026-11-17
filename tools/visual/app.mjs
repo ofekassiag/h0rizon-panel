@@ -583,7 +583,7 @@ const adminRoutes = [
   [/^\/api\/admin\/system\/overview$/, { version: '1.2.9' }],
   [/^\/api\/admin\/system\/updates$/, { update_information: { panel_version: '1.2.9', latest_panel_version: '1.2.9', latest_wings_version: '1.11.3', latest_db_agent_version: '1', extensions: {} } }],
   [/^\/api\/admin\/system\/updates\/nodes$/, { outdated_nodes: { total: 1, per_page: 100, page: 1, data: [{ node: aNode(3, 'node3'), current_version: '1.11.2', latest_version: '1.11.3', update_available: true, upgradable: true, source: 'x' }] }, failed_nodes: 0 }],
-  [/^\/api\/admin\/settings$/, { settings: {
+  [/^\/api\/admin\/settings$/, { settings: { storage_driver: { type: 's3', public_url: 'https://cdn.example.com', access_key: 'AKIAEXAMPLE', secret_key: 'hidden', bucket: 'h0-assets', region: 'eu-central-1', endpoint: 'https://fsn1.your-objectstorage.com', path_style: false },
     mail_mode: { type: 'smtp', host: 'smtp.postmarkapp.com', port: 587, tls_mode: 'start_tls', username: 'pm-token', password: 'x-secret', from_address: 'no-reply@ofekassiag.com', from_name: 'H0rizon', skip_cert_validation: false },
     captcha_provider: { type: 'none' },
     ratelimits: { auth_login: { hits: 5, window_seconds: 60 }, auth_login_checkpoint: { hits: 10, window_seconds: 300 }, auth_register: { hits: 3, window_seconds: 3600 }, auth_password_forgot: { hits: 2, window_seconds: 600 }, client: { hits: 600, window_seconds: 60 }, client_servers_backups_create: { hits: 2, window_seconds: 300 }, client_servers_files_pull: { hits: 5, window_seconds: 60 } },
@@ -617,6 +617,7 @@ for (const size of SIZES)
   await check('adminsettings', adminRoutes, '/manage/settings/email', 'dark', size, (p) => p.getByText('Host and port').first().waitFor());
 await check('adminsettings-servers', adminRoutes, '/manage/settings/servers', 'dark', SIZES[0], (p) => p.getByText('What owners may do').waitFor());
 await check('adminsettings-rates', adminRoutes, '/manage/settings/ratelimits', 'dark', SIZES[0], (p) => p.getByText('Using the panel').waitFor());
+for (const size of SIZES) await check('adminsettings-storage', adminRoutes, '/manage/settings/storage', 'dark', size, (p) => p.getByText('Path-style addresses').waitFor());
 await check('adminsettings-acct', adminRoutes, '/manage/settings/accounts', 'light', SIZES[0], (p) => p.getByText('Two-step sign-in').first().waitFor());
 for (const size of SIZES)
   await check('adminmod', adminRoutes, '/manage/market', 'dark', size, (p) => p.getByText('Cozy Farms Pack').first().waitFor());
