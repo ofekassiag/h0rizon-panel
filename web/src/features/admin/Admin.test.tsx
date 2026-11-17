@@ -14,6 +14,7 @@ import { badNodeUrl, enrollCommand } from './NodeConnect';
 import { nodeForm, nodePatch } from './NodeSettings';
 import { parsePorts } from './Nodes';
 import { checkConfig } from './SelfServe';
+import { badUsername } from './UserCreate';
 
 const T = { timeout: 5000 };
 const loc = { uuid: 'l1', name: 'Frankfurt', backup_configuration: null, created: '' };
@@ -1282,5 +1283,33 @@ describe('Admin area', { timeout: 20_000 }, () => {
       () => expect(calls.find((c) => c.path.endsWith('/nodes/n1'))?.body).toEqual({ disk: 51200 }),
       T,
     );
+  });
+  it('creates a user who gets a setup email', async () => {
+    expect(badUsername('steve_2')).toBeNull();
+    expect(badUsername('st')).toMatch(/3 to 15/);
+    expect(badUsername('steve!')).toMatch(/3 to 15/);
+    const calls = setup();
+    msw.use(
+      http.post('*/api/admin/users', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/api/admin/users', body: await request.json() });
+        return HttpResponse.json({ user: owner('mia') });
+      }),
+    );
+    renderApp('/manage/users');
+    await userEvent.click(await screen.findByRole('button', { name: 'Create user' }, T));
+    const dlg = await screen.findByRole('dialog', {}, T);
+    await userEvent.type(within(dlg).getByLabelText('Username'), 'mia');
+    await userEvent.type(within(dlg).getByLabelText('Email'), 'mia@example.com');
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Create user' }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/api/admin/users')).toBeTruthy(), T);
+    expect(calls.find((c) => c.path === '/api/admin/users')?.body).toEqual({
+      username: 'mia',
+      email: 'mia@example.com',
+      role_uuid: null,
+      admin: false,
+      password: null,
+      send_email: true,
+      language: 'en',
+    });
   });
 });

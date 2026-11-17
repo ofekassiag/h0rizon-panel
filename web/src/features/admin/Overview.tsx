@@ -470,13 +470,13 @@ function Checklist() {
       done: settings?.mail_mode?.type !== 'none',
       title: 'Email (SMTP) configured',
       sub: 'Password resets and sign-in codes need it.',
-      fix: `${CLASSIC}/admin/settings`,
+      fix: '/manage/settings/email',
     },
     {
       done: settings?.captcha_provider?.type !== 'none',
       title: 'Captcha on sign-up',
       sub: 'Bots can register accounts.',
-      fix: `${CLASSIC}/admin/settings`,
+      fix: '/manage/settings/captcha',
     },
     ...live
       .filter((n) => !n.node.backup_configuration && !n.node.location.backup_configuration)
@@ -484,7 +484,7 @@ function Checklist() {
         done: false,
         title: `Backup configuration on ${n.node.name}`,
         sub: 'Its servers have nowhere to store backups.',
-        fix: `${CLASSIC}/admin/nodes/${n.node.uuid}`,
+        fix: `/manage/nodes/${n.node.uuid}`,
       })),
     {
       done: !!eggs?.eggs.some((e) => /h0rizon/i.test(e.name)),
@@ -496,7 +496,7 @@ function Checklist() {
       done: queue.data !== null,
       title: 'H0rizon extension answering',
       sub: 'Marketplace, presets and player history need it.',
-      fix: `${CLASSIC}/admin/extensions`,
+      fix: '/manage/extensions',
     },
   ];
   const ready = !!settings;
@@ -524,9 +524,15 @@ function Checklist() {
             {i.title}
             <small>{i.sub}</small>
           </span>
-          <a className="pbtn ol btn-sm" href={i.fix}>
-            Fix
-          </a>
+          {i.fix.startsWith('/manage') ? (
+            <Link className="pbtn ol btn-sm" to={i.fix as never}>
+              Fix
+            </Link>
+          ) : (
+            <a className="pbtn ol btn-sm" href={i.fix}>
+              Fix
+            </a>
+          )}
         </div>
       ))}
       {(showDone ? done : done.slice(0, 2)).map((i) => (

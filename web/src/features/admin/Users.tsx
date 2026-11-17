@@ -25,6 +25,7 @@ import { useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
 import { ActivityLog, type ActivityPage as Page } from '@/features/activity/ActivityLog';
 import { useAdminServers, useAdminUsers } from './api';
+import { NewUserDialog } from './UserCreate';
 
 const ini = (n: string) =>
   n
@@ -51,6 +52,7 @@ export function UserList() {
   const q = useAdminUsers();
   const servers = useAdminServers().data ?? [];
   const [find, setFind] = useState('');
+  const [adding, setAdding] = useState(false);
   const [fRole, setFRole] = useState<string[]>([]);
   const [per, setPer] = useState(25);
   const [page, setPage] = useState(0);
@@ -121,10 +123,9 @@ export function UserList() {
           <p>Everyone with an account, their role and the servers they own.</p>
         </div>
         {canAdmin('users.create') ? (
-          <a className="pbtn wh" href={`${CLASSIC}/admin/users`}>
-            <Icon name="plus" size={14} />
+          <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
             Create user
-          </a>
+          </Button>
         ) : null}
       </div>
       <div className="atool">
@@ -288,6 +289,7 @@ export function UserList() {
           }
         }}
       />
+      <NewUserDialog open={adding} onOpenChange={setAdding} />
     </div>
   );
 }

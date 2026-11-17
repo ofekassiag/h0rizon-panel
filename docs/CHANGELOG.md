@@ -4,6 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Admin Create user** dialog (Users › Create user): username (Calagopus' 3–15 letters, digits, underscores),
+  email, role, admin, and either a setup email (the account-created email; offered when Email is on) or a password
+  (8+ characters, the rule Calagopus uses for password changes). Lands on the new user. Overview's setup checklist
+  now fixes Email, Captcha, a node's backups and the extension inside the app (egg import still opens the classic
+  admin). Visual check `adminusernew` axe clean. Not deployed yet.
 - **Node Settings tab**: name, description, location, backup target, takes new servers, Wings and public address,
   SFTP host and port, memory and disk (GiB); Save sends one PATCH with only what changed (test). Wings card shows
   the version and, when one is out, Upgrade (confirm; POST /nodes/{node}/upgrade). Wings' config.yml (holds the

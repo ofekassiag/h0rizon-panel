@@ -177,6 +177,8 @@ The full target list, mapped to the design system, is the parity inventory in
   Auto-sync switch), Sync now, Delete, New repository (public; private ones and installing eggs stay in the classic
   admin). `GET/POST /api/admin/egg-repositories`, `GET …/counts`, `PATCH/DELETE …/{egg_repository}`,
   `POST …/{egg_repository}/sync` [Verified: openapi 1.2.9].
+  Create user (Users): Dialog posting `POST /api/admin/users` {username, email, role_uuid, admin, password |
+  send_email, language} [Verified: openapi 1.2.9; shared/src/models/user/mod.rs].
   Node Settings tab (`/manage/nodes/<id>`): node fields saved as one PATCH of what changed; Wings version with
   Upgrade [Verified: openapi 1.2.9 PATCH /api/admin/nodes/{node}, GET/POST /nodes/{node}/upgrade (UpgradeStatus)].
   Node onboarding: Add node dialog (POST /api/admin/nodes) → the node page with Connect Wings: an enrollment command
