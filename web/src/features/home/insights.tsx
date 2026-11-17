@@ -12,7 +12,7 @@ import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { type MinecraftStatus, mcStatusQuery } from '@/api/h0rizon';
-import { axisLabels, type HistPoint, runningShare, weekHeat } from '@/features/server/history';
+import { axisLabels, blankPoints, type HistPoint, runningShare, weekHeat } from '@/features/server/history';
 import { historyQuery, playersQuery } from '@/features/server/queries';
 
 const MiB = 1024 * 1024;
@@ -82,7 +82,6 @@ function addUp(rows: (number | null)[][], n: number): (number | null)[] {
 export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
   const [range, setRange] = useState<(typeof RANGES)[number]['id']>('24h');
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
-  const [table, setTable] = useState(false);
   const r = RANGES.find((x) => x.id === range) ?? RANGES[1];
   const rangeSlide = useSlider<HTMLDivElement>(range);
   const hist = useQueries({
@@ -91,8 +90,15 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
   const pl = useQueries({
     queries: list.map((s) => playersQuery(s.uuid_short, r.seconds, POINTS, !s.is_suspended)),
   });
-  const base = hist.find((h) => h.data?.points.length)?.data;
-  const pending = hist.some((h) => h.isPending) && !base;
+  const found = hist.find((h) => h.data?.points.length)?.data;
+  const pending = hist.some((h) => h.isPending) && !found;
+  // no history anywhere: draw the range as 0 (owner, 2026-11-17)
+  const now = Date.now();
+  const base = found ?? {
+    start: now - r.seconds * 1000,
+    end: now,
+    points: blankPoints(now - r.seconds * 1000, now, POINTS),
+  };
   const starts = base ? base.points.map((p) => new Date(p.start).getTime()) : [];
   const n = starts.length;
   const memLimit = list.reduce((a, s) => a + s.limits.memory * MiB, 0);
@@ -210,41 +216,10 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
             </button>
           ))}
         </div>
-        <button type="button" className="pbtn ol" aria-pressed={table} onClick={() => setTable((t) => !t)}>
-          {table ? 'Chart' : 'Table'}
-        </button>
       </div>
       {pending ? (
         <Skeleton w="100%" h={190} />
-      ) : !n ? (
-        <EmptyState icon="gauge" small title="No history yet">
-          Your nodes keep no resource history for these servers yet.
-        </EmptyState>
-      ) : table ? (
-        <div style={{ maxHeight: 240, overflow: 'auto' }}>
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Time</th>
-                {visible.map((x) => (
-                  <th key={x.key}>{x.name}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {times.map((t, i) => (
-                <tr key={t}>
-                  <td>{t}</td>
-                  {visible.map((x) => {
-                    const v = x.values[i];
-                    return <td key={x.key}>{v == null ? '—' : x.fmt(v)}</td>;
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : visible.length && base ? (
+      ) : visible.length ? (
         <TimeSeries
           height={190}
           label={`Players and memory across all servers, ${r.label.toLowerCase()}`}
@@ -269,7 +244,7 @@ export function UptimeAll({ list }: { list: ApiServer[] }) {
     const shares = per
       .map((pts) => (pts[i] ? runningShare(pts[i] as HistPoint) : null))
       .filter((v): v is number => v != null);
-    if (!shares.length) return null;
+    if (!shares.length) return 'down';
     const low = Math.min(...shares);
     return low >= 0.99 ? 'up' : shares.some((v) => v > 0) ? 'part' : 'down';
   });
@@ -277,20 +252,20 @@ export function UptimeAll({ list }: { list: ApiServer[] }) {
     .flat()
     .map(runningShare)
     .filter((v): v is number => v != null);
-  const share = sampled.length ? sampled.reduce((a, b) => a + b, 0) / sampled.length : null;
+  const share = sampled.length ? sampled.reduce((a, b) => a + b, 0) / sampled.length : 0;
   return (
     <>
       <div className="side-h">
         <h3>Uptime</h3>
-        <span className="hint">Last 30 days{share == null ? '' : ` · ${(share * 100).toFixed(1)} %`}</span>
+        <span className="hint">Last 30 days · {(share * 100).toFixed(1)} %</span>
       </div>
       {q.some((h) => h.isPending) && !sampled.length ? (
         <Skeleton w="100%" h={24} />
-      ) : states.some((x) => x) ? (
+      ) : (
         <>
           <UptimeStrip
             states={states}
-            label={`Uptime across all servers, last 30 days${share == null ? '' : `: ${(share * 100).toFixed(1)} %`}`}
+            label={`Uptime across all servers, last 30 days: ${(share * 100).toFixed(1)} %`}
           />
           <div className="ulg" aria-hidden="true">
             <span>
@@ -307,8 +282,6 @@ export function UptimeAll({ list }: { list: ApiServer[] }) {
             </span>
           </div>
         </>
-      ) : (
-        <span className="hint">No history on your nodes yet.</span>
       )}
     </>
   );
@@ -324,27 +297,19 @@ export function WhenOnlineAll({ list }: { list: ApiServer[] }) {
   const samples: [number, number][] = q.flatMap((x) =>
     (x.data ?? []).map((p): [number, number] => [new Date(p.start).getTime(), p.players]),
   );
-  const rows = weekHeat(samples);
+  const rows = weekHeat(samples) ?? Array.from({ length: 7 }, () => new Array<number>(12).fill(0));
   return (
     <>
       <div className="side-h">
         <h3>When players are online</h3>
         <span className="hint">All servers</span>
       </div>
-      {rows ? (
-        <Heat
-          rows={rows}
-          rowLabels={WEEKDAYS}
-          colLabels={HOURS}
-          label="Players by weekday and hour, all servers"
-        />
-      ) : (
-        <span className="hint">
-          {q.some((x) => x.data === null)
-            ? 'Player history needs the H0rizon extension.'
-            : 'No players recorded yet.'}
-        </span>
-      )}
+      <Heat
+        rows={rows}
+        rowLabels={WEEKDAYS}
+        colLabels={HOURS}
+        label="Players by weekday and hour, all servers"
+      />
     </>
   );
 }

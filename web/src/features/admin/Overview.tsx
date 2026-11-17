@@ -253,7 +253,6 @@ function Players({ servers }: { servers: AdminServer[] }) {
               label={`Players online across all servers, ${r.label}`}
               series={[{ name: 'Players', values: has ? sum : sum.map(() => null), kind: 'area', c: 3 }]}
               labels={axisLabels(end - r.s * 1000, end, 5)}
-              gapLabel={has ? undefined : 'No player history yet'}
             />
           )}
         </div>

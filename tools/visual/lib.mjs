@@ -10,6 +10,8 @@ const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/htm
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.json': 'application/json' };
 export const THEMES = ['dark', 'light', 'charcoal'];
 export const SIZES = [[1440, 900, 'desktop'], [390, 844, 'phone']];
+/** Round 4 (owner, 2026-11-17): every page touched is checked at phone, desktop and 4K. */
+export const SIZES3 = [...SIZES, [2560, 1440, '4k']];
 
 /** routes: [RegExp, body | () => body | {status, body}][] for /api paths. Unmatched /api answers 404. */
 export async function serve(page, routes = []) {

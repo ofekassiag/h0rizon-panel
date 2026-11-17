@@ -20,11 +20,11 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 6. Phones: the bottom bar stays fixed; the top bar hides on scroll down.
 
 ## Phase A: quick fixes
-- [ ] 2 Usage and players ranges: Last hour, 24 h, 7 days, 30 days; no "Last 3 months", no Table button
-- [ ] 3 Instance card: no folder, no egg; server type (Paper, Forge…) instead of jar count
-- [ ] 7 Charts show 0 instead of "offline / no history"
-- [ ] 10 Health card not cut off
-- [ ] 25 Health meter centred in its card
+- [x] 2 Usage and players ranges: Last hour, 24 h, 7 days, 30 days; no "Last 3 months", no Table button
+- [x] 3 Instance card: no folder, no egg; server type (Paper, Forge…) instead of jar count
+- [x] 7 Charts show 0 instead of "offline / no history"
+- [x] 10 Health card not cut off
+- [x] 25 Health meter centred in its card
 - [ ] 13 Add role / edit role: narrow centred page
 - [ ] 16 Marketplace item Details card not cut off
 - [ ] 19 Profile button bottom-left on the marketplace
@@ -43,7 +43,7 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 - [ ] 1 Quick type lists every available command; opens inward (inside the console card) with motion
 - [ ] 11 Console Share as a Popover; Markers in the console, the Activity page and schedule run history
 - [ ] 12 Right-click menu in Files
-- [ ] 9 Health dialog one-to-one with HealthScoreDialog
+- [x] 9 Health dialog one-to-one with HealthScoreDialog
 - [ ] Health score falling into Poor shows in the bell
 - [ ] Schedules empty state redesigned
 

@@ -97,3 +97,9 @@ export function axisLabels(startMs: number, endMs: number, n = 7): string[] {
         : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
   });
 }
+
+/** n empty slices between start and end: charts draw them as 0 when a node keeps no history (owner, 2026-11-17). */
+export function blankPoints(startMs: number, endMs: number, n: number): HistPoint[] {
+  const step = (endMs - startMs) / n;
+  return Array.from({ length: n }, (_, i) => ({ start: new Date(startMs + i * step).toISOString() }));
+}

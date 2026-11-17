@@ -753,7 +753,6 @@ function Usage({ s }: { s: AdminServer }) {
                 },
               ]}
               labels={h.data ? axisLabels(h.data.start, h.data.end, 5) : []}
-              gapLabel="Offline"
             />
           )}
         </div>

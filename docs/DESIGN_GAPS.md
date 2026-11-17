@@ -337,3 +337,10 @@ Places where the app intentionally differs from a preview because the preview ha
   extension's `remove`.
 - Phones: the shell's content area keeps the design system's own 12px/8px side padding (the wide-screen rule had
   set it to 0 in release 20261116-212450; fixed).
+- Charts (round 4, owner 2026-11-17): slices without data are drawn as 0 (no "Offline" hatched band, no "No history
+  yet" empty state); uptime with no samples counts as down, the "when online" heatmap shows an empty grid. The usage
+  card has Last hour / 24 h / 7 days / 30 days and no Table view.
+- Overview Instance card (owner 2026-11-17): "Server type" (Paper · 1.21.4) instead of the Folder, Jar and Egg rows.
+- Health card: the gauge is 104px and the band word slightly tighter so "Excellent" stays inside the ring; the
+  "fine" line names two checks and "+N". HealthScoreDialog: the gauge column is centred vertically (owner's picture);
+  the empty sparkline box is hidden without the extension; the primary fix button shows whenever a fix exists.

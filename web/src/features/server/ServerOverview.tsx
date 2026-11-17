@@ -49,7 +49,7 @@ import { Console } from './console/Console';
 import { openConsolePopout } from './console/popout';
 import { HealthDialog } from './HealthDialog';
 import { type HealthView, healthView } from './health';
-import { axisLabels, type HistPoint, summarise, uptimeStates, weekHeat } from './history';
+import { axisLabels, blankPoints, type HistPoint, summarise, uptimeStates, weekHeat } from './history';
 import { atToday, joinTimes, lastBoot, type PluginError, pluginErrors } from './logFacts';
 import { PowerGroup } from './PowerGroup';
 import { readText, useGameRoot, useServer } from './queries';
@@ -274,14 +274,14 @@ function Tiles({
 
 /**
  * Ranges: the design's UsageChart range control (2–4 ranges; its RangeControl example is "Last 3 months · Last 30
- * days · Last 7 days"). Longer history lives here instead of a separate view (owner, 2026-11-16); the live tiles
- * cover the last minutes, so "Last hour" gave way to 30 days and 3 months.
+ * days · Last 7 days"). Owner 2026-11-17: Last hour, 24 hours, 7 days, 30 days; no table view. Missing slices are
+ * drawn as 0 (no "offline" gaps).
  */
 const RANGES = [
+  { id: '1h', label: 'Last hour', seconds: 3_600 },
   { id: '24h', label: 'Last 24 hours', seconds: 86_400 },
   { id: '7d', label: 'Last 7 days', seconds: 7 * 86_400 },
   { id: '30d', label: 'Last 30 days', seconds: 30 * 86_400 },
-  { id: '90d', label: 'Last 3 months', seconds: 90 * 86_400 },
 ] as const;
 type RangeId = (typeof RANGES)[number]['id'];
 const POINTS = 96;
@@ -299,7 +299,6 @@ const FOCUS_KEY: Record<Exclude<Focus, null>, Key> = { cpu: 'cpu', mem: 'mem', d
 function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null | undefined; focus: Focus }) {
   const [range, setRange] = useState<RangeId>('24h');
   const [hidden, setHidden] = useState<Partial<Record<Key, boolean>>>({});
-  const [table, setTable] = useState(false);
   const [hv, setHv] = useState<number | null>(null);
   const r = RANGES.find((x) => x.id === range) ?? RANGES[0];
   const rangeSlide = useSlider<HTMLDivElement>(range);
@@ -318,7 +317,9 @@ function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null 
   useEffect(() => {
     if (focusKey) setHidden((h) => (h[focusKey] ? { ...h, [focusKey]: false } : h));
   }, [focusKey]);
-  const pts = hist.data?.points ?? [];
+  const now = Date.now();
+  const span = hist.data ?? { start: now - r.seconds * 1000, end: now };
+  const pts = hist.data?.points.length ? hist.data.points : blankPoints(span.start, span.end, POINTS);
   const starts = pts.map((p) => new Date(p.start).getTime());
   const samples =
     players.data != null
@@ -331,11 +332,9 @@ function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null 
   const diskLimit = s.limits.disk ? s.limits.disk * MiB : null;
   const offline = (p: HistPoint) => p.states != null && p.states.running + p.states.starting === 0;
   const mem = pts.map((p) =>
-    offline(p) || p.memory_average_bytes == null || !memLimit
-      ? null
-      : (p.memory_average_bytes / memLimit) * 100,
+    offline(p) || p.memory_average_bytes == null || !memLimit ? 0 : (p.memory_average_bytes / memLimit) * 100,
   );
-  const cpu = pts.map((p) => (offline(p) || p.cpu_average == null ? null : (p.cpu_average / cpuLimit) * 100));
+  const cpu = pts.map((p) => (offline(p) || p.cpu_average == null ? 0 : (p.cpu_average / cpuLimit) * 100));
   const slice = r.seconds / POINTS;
   const rx = pts.map((p) => (p.network_rx_bytes == null ? null : p.network_rx_bytes / slice));
   const tx = pts.map((p) => (p.network_tx_bytes == null ? null : p.network_tx_bytes / slice));
@@ -396,7 +395,7 @@ function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null 
       hour12: false,
     }),
   );
-  const labels = hist.data ? axisLabels(hist.data.start, hist.data.end) : [];
+  const labels = axisLabels(span.start, span.end);
   // the one tooltip (on the top chart) also lists the strips below it
   const row = (name: string, c: number, value: string, dash = false) => (
     <div key={name}>
@@ -409,11 +408,11 @@ function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null 
     <>
       {on('net') && !skipNet ? (
         <>
-          {row('Network in', 4, rx[i] == null ? 'No data' : rate(rx[i] as number))}
-          {row('Network out', 5, tx[i] == null ? 'No data' : rate(tx[i] as number), true)}
+          {row('Network in', 4, rate(rx[i] ?? 0))}
+          {row('Network out', 5, rate(tx[i] ?? 0), true)}
         </>
       ) : null}
-      {on('disk') ? row('Disk', 6, disk[i] == null ? 'No data' : bytes(disk[i] as number)) : null}
+      {on('disk') ? row('Disk', 6, bytes(disk[i] ?? 0)) : null}
     </>
   );
   const charts: ReactNode[] = [];
@@ -448,7 +447,6 @@ function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null 
           label={`Network in and out, ${r.label.toLowerCase()}`}
           series={net}
           times={times}
-          gapLabel=" "
           hover={hv}
           onHover={setHv}
           tip={!visibleMain.length}
@@ -473,29 +471,12 @@ function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null 
           label={`Disk use, ${r.label.toLowerCase()}`}
           series={diskSeries}
           times={times}
-          gapLabel=" "
           hover={hv}
           onHover={setHv}
           tip={!visibleMain.length && !on('net')}
         />
       </div>,
     );
-  // table: every visible measure, one row per slice
-  const cols = [
-    ...visibleMain.map((x) => ({
-      name: x.name,
-      v: (i: number) => (x.values[i] == null ? '—' : x.fmt(x.values[i] as number)),
-    })),
-    ...(on('net')
-      ? [
-          { name: 'Network in', v: (i: number) => (rx[i] == null ? '—' : rate(rx[i] as number)) },
-          { name: 'Network out', v: (i: number) => (tx[i] == null ? '—' : rate(tx[i] as number)) },
-        ]
-      : []),
-    ...(on('disk')
-      ? [{ name: 'Disk', v: (i: number) => (disk[i] == null ? '—' : bytes(disk[i] as number)) }]
-      : []),
-  ];
   return (
     <div className="ccard" id="h0-usage">
       <div className="ccard-h">
@@ -556,39 +537,9 @@ function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null 
             );
           })}
         </div>
-        <button type="button" className="pbtn ol" aria-pressed={table} onClick={() => setTable((t) => !t)}>
-          {table ? 'Chart' : 'Table'}
-        </button>
       </div>
       {hist.isPending ? (
         <Skeleton w="100%" h={200} />
-      ) : hist.isError || !pts.length ? (
-        <EmptyState icon="gauge" small title="No history yet">
-          This node keeps no resource history for this server, or it hasn’t run in this range.
-        </EmptyState>
-      ) : table ? (
-        <div style={{ maxHeight: 300, overflow: 'auto' }}>
-          <table className="tbl">
-            <thead>
-              <tr>
-                <th>Time</th>
-                {cols.map((c) => (
-                  <th key={c.name}>{c.name}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {times.map((t, i) => (
-                <tr key={t}>
-                  <td>{t}</td>
-                  {cols.map((c) => (
-                    <td key={c.name}>{c.v(i)}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       ) : (
         <div className="h0-stack">
           {charts}
@@ -605,23 +556,6 @@ function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null 
 }
 
 /* ---------------- side column ---------------- */
-
-function useJar(s: ApiServer) {
-  const vars = useQuery({
-    queryKey: ['server', s.uuid_short, 'startup', 'variables'],
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/client/servers/{server}/startup/variables', {
-          params: { path: { server: s.uuid_short } },
-        }),
-      ).then((d) => d.variables as { env_variable: string; value: string; default_value?: string | null }[]),
-    enabled: can(s, 'startup.read'),
-    staleTime: 60_000,
-    retry: false,
-  });
-  const v = vars.data?.find((x) => /^(SERVER_JARFILE|JARFILE|SERVER_JAR)$/i.test(x.env_variable));
-  return v?.value || v?.default_value || null;
-}
 
 type Entry = { name: string; directory: boolean };
 
@@ -666,8 +600,17 @@ function useContent(s: ApiServer) {
   });
 }
 
-function InstanceCard({ s, software, sub }: { s: ApiServer; software: string; sub: string }) {
-  const jar = useJar(s);
+function InstanceCard({
+  s,
+  software,
+  version,
+  sub,
+}: {
+  s: ApiServer;
+  software: string;
+  version: string | null;
+  sub: string;
+}) {
   const content = useContent(s).data;
   const java = /java[_:-]?(\d+)/i.exec(s.image ?? '')?.[1];
   return (
@@ -697,16 +640,14 @@ function InstanceCard({ s, software, sub }: { s: ApiServer; software: string; su
             <Chip tone="running">Active</Chip>
           </dd>
         </div>
+        {/* owner 2026-11-17: the server type (Paper, Forge…) instead of the folder, jar file and egg */}
         <div>
-          <dt>Folder</dt>
-          <dd className="mono">/home/container</dd>
+          <dt>Server type</dt>
+          <dd>
+            {software}
+            {version ? <span className="hint"> · {version}</span> : null}
+          </dd>
         </div>
-        {jar ? (
-          <div>
-            <dt>Jar</dt>
-            <dd className="mono">{jar}</dd>
-          </div>
-        ) : null}
         <div>
           <dt>Java</dt>
           <dd>{java ? `Java ${java}` : 'Custom image'}</dd>
@@ -726,10 +667,6 @@ function InstanceCard({ s, software, sub }: { s: ApiServer; software: string; su
             </dd>
           </div>
         ) : null}
-        <div>
-          <dt>Egg</dt>
-          <dd>{s.egg.name}</dd>
-        </div>
       </dl>
     </>
   );
@@ -838,9 +775,11 @@ function PlayersCard({
 
 function UptimeCard({ s }: { s: ApiServer }) {
   const h = useHistory(s.uuid_short, 30 * 86_400, 30);
-  const pts = h.data?.points ?? [];
-  const states = uptimeStates(pts);
-  const share = summarise(pts).online;
+  const now = Date.now();
+  const pts = h.data?.points.length ? h.data.points : blankPoints(now - 30 * 86_400_000, now, 30);
+  // no samples = not running: drawn as down and counted as 0 % (owner, 2026-11-17: show 0, not "no history")
+  const states = uptimeStates(pts).map((x) => x ?? 'down');
+  const share = summarise(pts).online ?? 0;
   const titles = pts.map((p) =>
     new Date(p.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
   );
@@ -848,18 +787,16 @@ function UptimeCard({ s }: { s: ApiServer }) {
     <>
       <div className="side-h">
         <h3>Uptime</h3>
-        <span className="hint">Last 30 days{share == null ? '' : ` · ${(share * 100).toFixed(1)} %`}</span>
+        <span className="hint">Last 30 days · {(share * 100).toFixed(1)} %</span>
       </div>
       {h.isPending ? (
         <Skeleton w="100%" h={24} />
-      ) : states.some((x) => x) ? (
+      ) : (
         <UptimeStrip
           states={states}
           titles={titles}
-          label={`Uptime, last 30 days${share == null ? '' : `: ${(share * 100).toFixed(1)} %`}`}
+          label={`Uptime, last 30 days: ${(share * 100).toFixed(1)} %`}
         />
-      ) : (
-        <span className="hint">No history on this node yet.</span>
       )}
     </>
   );
@@ -882,18 +819,14 @@ function WhenOnlineCard({ s }: { s: ApiServer }) {
   const samples: [number, number][] = fromServer
     ? (q.data ?? []).map((p) => [new Date(p.start).getTime(), p.players])
     : readPlayerSamples(s.uuid_short).map((p) => [p.t, p.n]);
-  const rows = weekHeat(samples);
+  const rows = weekHeat(samples) ?? Array.from({ length: 7 }, () => new Array<number>(12).fill(0));
   return (
     <>
       <div className="side-h">
         <h3>When players are online</h3>
         <span className="hint">{fromServer ? 'Last 7 days' : 'Recorded by this browser'}</span>
       </div>
-      {rows ? (
-        <Heat rows={rows} rowLabels={WEEKDAYS} colLabels={HOURS} c={3} label="Players by weekday and hour" />
-      ) : (
-        <span className="hint">No players recorded yet.</span>
-      )}
+      <Heat rows={rows} rowLabels={WEEKDAYS} colLabels={HOURS} c={3} label="Players by weekday and hour" />
     </>
   );
 }
@@ -1056,7 +989,11 @@ function HealthCard({
     : local;
   const { score, factors } = view;
   const top = factors.slice(0, 2);
-  const fine = view.good.slice(0, 4).map((g) => g.label);
+  // short, so it never runs out of the card (owner 2026-11-17: the card got cut off)
+  const goodNames = view.good.map((g, i) => (i ? g.label.toLowerCase() : g.label));
+  const fine = goodNames.length
+    ? `${goodNames.slice(0, 2).join(', ')}${goodNames.length > 2 ? ` +${goodNames.length - 2}` : ''} fine`
+    : '';
   const tone = (t: string) => (t === 'bad' ? 'bd' : t === 'warn' ? 'wn' : 'ok');
   return (
     <>
@@ -1067,7 +1004,7 @@ function HealthCard({
         </button>
       </div>
       <button type="button" className="hs-card" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <HealthGauge score={score} />
+        <HealthGauge score={score} size={104} />
         <span className="hs-t">
           <b>
             {factors.length
@@ -1081,10 +1018,10 @@ function HealthCard({
               <em>+{f.points}</em>
             </span>
           ))}
-          {fine.length ? (
-            <span className="hs-f">
+          {fine ? (
+            <span className="hs-f" title={view.good.map((g) => g.label).join(', ')}>
               <i className="ok" />
-              <span>{fine.join(', ')} fine</span>
+              <span>{fine}</span>
             </span>
           ) : null}
         </span>
@@ -1159,7 +1096,7 @@ export function ServerOverview() {
           <UsageCard s={s} mc={mc.data} focus={focus} />
         </div>
         <div>
-          <InstanceCard s={s} software={d.name} sub={sub} />
+          <InstanceCard s={s} software={d.name} version={d.mc ?? null} sub={sub} />
           <HealthCard s={s} errors={errors} stats={stats} day={day.data?.points} software={sub} />
           <PlayersCard s={s} power={power} mc={mc.data} plain={plain} />
           <UptimeCard s={s} />

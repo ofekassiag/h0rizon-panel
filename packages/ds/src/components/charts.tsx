@@ -77,13 +77,14 @@ export interface Series {
   c?: number;
 }
 
-/** Time series: areas, lines and a dashed series on its own scale, gaps as an "Offline" band, hover tooltip. */
+/** Time series: areas, lines and a dashed series on its own scale (missing values drawn as 0), hover tooltip. */
 export function TimeSeries(o: {
   series: Series[];
   height?: number;
   labels?: string[];
   times?: string[];
   rightAxis?: [string, string];
+  /** @deprecated gaps are drawn as 0 now (owner, 2026-11-17); ignored */
   gapLabel?: string;
   label?: string;
   pin?: number;
@@ -109,7 +110,9 @@ export function TimeSeries(o: {
   const T = o.compact ? 3 : 10;
   const B = o.compact ? 3 : 26;
   const R = o.rightAxis ? 34 : 0;
-  const first = o.series[0];
+  // No gaps (owner, 2026-11-17): a slice without data (server offline, nothing sampled) is drawn as 0.
+  const series = o.series.map((s) => ({ ...s, values: s.values.map((v) => v ?? 0) }));
+  const first = series[0];
   const n = first?.values.length ?? 0;
   if (!first || n < 2) return null;
   const x = (i: number) => i * ((W - R) / (n - 1));
@@ -119,21 +122,7 @@ export function TimeSeries(o: {
     const gy = T + k * ((H - T - B) / 4);
     grid.push(<line key={k} className="gl" x1="0" x2={W} y1={gy} y2={gy} />);
   }
-  const off = segs(first.values.map((v) => (v == null ? 1 : null))).map((s) => {
-    const a = s[0] ?? 0;
-    const z = s[s.length - 1] ?? a;
-    const x0 = x(Math.max(0, a - 1));
-    const x1 = x(Math.min(n - 1, z + 1));
-    return (
-      <g key={a}>
-        <rect className="off" x={x0} y={T} width={x1 - x0} height={H - T - B} fill={`url(#${id}h)`} />
-        <text className="ax offl" x={(x0 + x1) / 2} y={T + 14} textAnchor="middle">
-          {o.gapLabel || 'Offline'}
-        </text>
-      </g>
-    );
-  });
-  const paths = o.series.flatMap((s, si) => {
+  const paths = series.flatMap((s, si) => {
     const cc = ` c${s.c || si + 1}${o.dim?.includes(s.name) ? ' dim' : ''}`;
     return segs(s.values).map((seg) => {
       const pts = seg.map((i): [number, number] => [x(i), yOf(s, s.values[i] as number)]);
@@ -178,7 +167,7 @@ export function TimeSeries(o: {
       >
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={o.label || 'Chart'}>
           <defs>
-            {o.series.map((s, i) => (
+            {series.map((s, i) => (
               <linearGradient
                 key={s.name}
                 className={`c${s.c || i + 1}`}
@@ -192,18 +181,8 @@ export function TimeSeries(o: {
                 <stop className="s0" offset="1" stopOpacity="0" />
               </linearGradient>
             ))}
-            <pattern
-              id={`${id}h`}
-              width="8"
-              height="8"
-              patternUnits="userSpaceOnUse"
-              patternTransform="rotate(45)"
-            >
-              <line className="hatch" x1="0" y1="0" x2="0" y2="8" />
-            </pattern>
           </defs>
           {grid}
-          {off}
           {paths}
           <line
             className="xh"
@@ -230,20 +209,16 @@ export function TimeSeries(o: {
           {hover == null || o.tip === false ? null : (
             <>
               <small>{o.times?.[hover] ?? ''}</small>
-              {first.values[hover] == null ? (
-                <div className="mute">Server offline</div>
-              ) : (
-                o.series.map((s, si) => {
-                  const v = s.values[hover];
-                  return (
-                    <div key={s.name}>
-                      <i className={`k c${s.c || si + 1}${s.kind === 'dash' ? ' kd' : ''}`} />
-                      {s.name}
-                      <b>{v == null ? 'No data' : s.fmt ? s.fmt(v) : Math.round(v)}</b>
-                    </div>
-                  );
-                })
-              )}
+              {series.map((s, si) => {
+                const v = s.values[hover] ?? 0;
+                return (
+                  <div key={s.name}>
+                    <i className={`k c${s.c || si + 1}${s.kind === 'dash' ? ' kd' : ''}`} />
+                    {s.name}
+                    <b>{s.fmt ? s.fmt(v) : Math.round(v)}</b>
+                  </div>
+                );
+              })}
               {o.tipRows?.(hover)}
             </>
           )}
@@ -251,7 +226,7 @@ export function TimeSeries(o: {
         <div className="ch-dots">
           {hover == null
             ? null
-            : o.series.map((s, si) => {
+            : series.map((s, si) => {
                 const v = s.values[hover];
                 if (v == null) return null;
                 return (
@@ -446,7 +421,8 @@ export function healthBand(score: number): { word: string; cls: 'bd' | 'wn' | 'o
 }
 
 /** HealthScore gauge (`.hg`): a 270° ticked arc from bad through warn to ok, a marker at the score, number + band. */
-export function HealthGauge({ score, size = 92 }: { score: number; size?: number }) {
+/** `big`: the dialog's 220px gauge (DS `.hg.big`: the band word at a fixed 13px so long words fit). */
+export function HealthGauge({ score, size = 92, big }: { score: number; size?: number; big?: boolean }) {
   const id = `hgs${cleanId(useId())}`;
   const s = Math.max(0, Math.min(100, Math.round(score)));
   const band = healthBand(s);
@@ -464,7 +440,7 @@ export function HealthGauge({ score, size = 92 }: { score: number; size?: number
   const [mx, my] = at(s, 80);
   return (
     <span
-      className="hg"
+      className={big ? 'hg big' : 'hg'}
       style={{ ['--s' as string]: `${size}px` }}
       role="img"
       aria-label={`Health score ${s} of 100, ${band.word}`}

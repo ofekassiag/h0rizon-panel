@@ -394,3 +394,13 @@ a.pbtn {
     border-end-end-radius: 0;
   }
 }
+
+/* Health (round 4, owner 2026-11-17): the band word stays inside the ring in the card ("Excellent" ran over it),
+   and the dialog's gauge column centres its content vertically instead of leaving a gap under it. */
+.hs-card .hg-c em {
+  letter-spacing: 0.02em;
+  font-size: calc(var(--s) * 0.085);
+}
+.hsd .hsd-l {
+  justify-content: center;
+}

@@ -2,7 +2,7 @@
 // width: screenshots + axe with colour contrast + no horizontal scroll. Usage: ./run.sh app.mjs out/
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
-import { axe, open, ORIGIN, serve, SIZES, THEMES } from './lib.mjs';
+import { axe, open, ORIGIN, serve, SIZES, SIZES3, THEMES } from './lib.mjs';
 
 const out = process.argv[2] ?? 'out';
 await mkdir(out, { recursive: true });
@@ -1064,5 +1064,15 @@ for (const theme of ['dark', 'light']) {
     await p.getByRole('menu').waitFor();
   });
 }
+// ---- round 4 (docs/PLAN_ROUND4.md): phone, desktop and 4K for every page touched ----
+for (const size of SIZES3) {
+  await check('r4-server', serverRoutes, '/servers/10000000', 'dark', size, (p) => p.getByText('Recent events').first().waitFor());
+  await check('r4-health', serverRoutes, '/servers/10000000', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: 'Details' }).first().click();
+    await p.getByRole('dialog').waitFor();
+    await p.waitForTimeout(1200);
+  });
+}
+
 await b.close();
 process.exit(bad ? 1 : 0);

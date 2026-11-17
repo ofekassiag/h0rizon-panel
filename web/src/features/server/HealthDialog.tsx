@@ -149,7 +149,7 @@ export function HealthDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-          {primary && view.score < 90 ? (
+          {primary ? (
             <Button variant="primary" onClick={primary.fix.run}>
               {primaryLabel(primary.f)}
             </Button>
@@ -158,14 +158,18 @@ export function HealthDialog({
       }
     >
       <div className="hsd-l">
-        <HealthGauge score={view.score} size={220} />
+        <HealthGauge score={view.score} size={220} big />
         {trend !== null ? (
           <span className="trend">
             <Icon name={trend >= 0 ? 'up' : 'chev'} size={13} />
             {trend === 0 ? 'Same as last week' : `${trend > 0 ? '+' : ''}${trend} since last week`}
           </span>
         ) : null}
-        <div className="hsd-sp">{spark ? <Spark values={spark} max={100} /> : null}</div>
+        {spark ? (
+          <div className="hsd-sp">
+            <Spark values={spark} max={100} />
+          </div>
+        ) : null}
         <span className="hint">
           {ext
             ? `Updated ${calculated} · every ${Math.round(ext.refresh_secs / 60)} min`
