@@ -4,6 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Admin eggs can be edited**: a Settings tab on each egg (name, author, description, startup commands and images
+  as editable lists, stop command, separate port, force outgoing IP, install script) saving one PATCH of what changed,
+  and variables can be added, edited (secret defaults stay write-only) and deleted. Config-file parsers, startup-done
+  patterns, features and the file deny list stay in the classic admin. Tests cover the patch and variable bodies;
+  visual checks `adminegg-settings`, `adminegg-var` axe clean. Not deployed yet.
 - **Admin egg configurations can be created, edited and deleted**: name, order, description; applies to all
   servers or ticked eggs, nests, nodes or locations; custom startup (Inherit / Allow / Block), firewall and private
   network (Inherit / On / Off); owners pick their own ports from a range. Saving keeps what the form doesn't cover

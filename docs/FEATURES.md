@@ -195,6 +195,8 @@ The full target list, mapped to the design system, is the parity inventory in
   target, allocation_mode preserve_ports or random_all, backups, the stock defaults tar_zstd / good_speed / 0
   channels), progress from `GET /api/admin/nodes/{node}/transfers` and the server's `is_transferring` and node
   [Verified: openapi 1.2.9; stock ServersTransferModal.tsx].
+  Egg Settings and variables: `PATCH /api/admin/nests/{nest}/eggs/{egg}` (changed fields only), `POST …/variables`,
+  `PATCH/DELETE …/variables/{variable}` [Verified: openapi 1.2.9].
   Import egg (Nests & eggs): JSON egg file or pasted JSON, posted as parsed (`POST /api/admin/nests/{nest}/eggs/import`);
   a duplicate name updates that egg instead (`POST …/eggs/{egg}/update/import`) [Verified: openapi 1.2.9; backend
   nests/_nest_/eggs/import/mod.rs refuses duplicate names].

@@ -10,6 +10,7 @@ import { crumbs } from './Assets';
 import { permWords } from './Devices';
 import { configBody } from './EggConfigEdit';
 import { describeMatcher } from './EggConfigs';
+import { eggPatch, variableBody } from './EggEdit';
 import { readEgg } from './EggImport';
 import { repoCredentials, safeRepo } from './EggRepos';
 import { badPath } from './Mounts';
@@ -1802,5 +1803,54 @@ describe('Admin area', { timeout: 20_000 }, () => {
         }),
       T,
     );
+  });
+  it('egg settings send only changes; a new variable sends the full body', async () => {
+    const base = {
+      name: 'Paper',
+      author: 'p',
+      description: '',
+      starts: [['Default', 'java -jar s.jar']] as [string, string][],
+      images: [['Java 21', 'img:21']] as [string, string][],
+      stopType: 'command',
+      stopValue: 'stop',
+      separate: false,
+      outgoing: false,
+      scriptContainer: 'c',
+      scriptEntry: 'bash',
+      script: 'echo',
+    };
+    expect(eggPatch(base, { ...base, images: [...base.images, ['Java 17', 'img:17'], ['', '']] })).toEqual({
+      docker_images: { 'Java 21': 'img:21', 'Java 17': 'img:17' },
+    });
+    expect(eggPatch(base, { ...base, stopValue: 'end', name: ' Paper ' })).toEqual({
+      config_stop: { type: 'command', value: 'end' },
+    });
+    expect(
+      variableBody(
+        {
+          name: 'Jar',
+          description: '',
+          env: 'SERVER_JARFILE',
+          def: 'server.jar',
+          rules: 'required| string',
+          viewable: false,
+          editable: true,
+          secret: false,
+        },
+        3,
+      ),
+    ).toEqual({
+      name: 'Jar',
+      name_translations: {},
+      description: null,
+      description_translations: {},
+      order: 3,
+      env_variable: 'SERVER_JARFILE',
+      default_value: 'server.jar',
+      user_viewable: false,
+      user_editable: false,
+      secret: false,
+      rules: ['required', 'string'],
+    });
   });
 });

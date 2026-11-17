@@ -814,6 +814,8 @@ for (const size of SIZES)
 const eggFile = { name: 'egg-paper.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ name: 'Paper', author: 'parker@pterodactyl.io', docker_images: { a: 1, b: 2, c: 3, d: 4 }, variables: [1, 2, 3, 4, 5, 6] }) + ' '.repeat(12000)) };
 await check('admineggimport', eggRoutes, '/manage/eggs', 'dark', SIZES[0], async (p) => { await p.getByRole('button', { name: 'Import egg' }).click(); await p.getByRole('dialog').waitFor(); await p.getByLabel('Egg file').setInputFiles(eggFile); await p.getByText('1 conflict').waitFor(); await p.waitForTimeout(300); });
 await check('adminegg', eggRoutes, '/manage/eggs/ns/e2', 'dark', SIZES[0], (p) => p.getByText('Startup commands').waitFor());
+await check('adminegg-settings', eggRoutes, '/manage/eggs/ns/e2', 'dark', SIZES[0], async (p) => { await p.getByRole('tab', { name: 'Settings' }).click(); await p.getByRole('textbox', { name: 'Image 2' }).fill('ghcr.io/pterodactyl/yolks:java_17'); await p.waitForTimeout(400); });
+await check('adminegg-var', eggRoutes, '/manage/eggs/ns/e2', 'dark', SIZES[0], async (p) => { await p.getByRole('tab', { name: /Variables/ }).click(); await p.getByRole('button', { name: 'Add variable' }).click(); await p.getByRole('dialog').waitFor(); await p.waitForTimeout(300); });
 const bkStats = (t, s, f, b) => ({ all_time: { total: t * 6, successful: s * 6, successful_bytes: b, failed: f, deleted: 0, deleted_bytes: 0 }, today: {}, week: {}, month: { total: t, successful: s, successful_bytes: b / 6, failed: f, deleted: 0, deleted_bytes: 0 } });
 const bkRoutes = [
   [/^\/api\/admin\/backup-configurations$/, { backup_configurations: { total: 2, per_page: 100, page: 1, data: [

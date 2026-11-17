@@ -1,17 +1,30 @@
 // Admin › Software › Nests & eggs, from the admin templates (D-031): the list (T1, eggs grouped by nest, with how
-// many servers use each) and an egg (T2: header, `.tline` tabs Overview / Variables / Servers, `.kvl` facts). Read
-// only: editing an egg (install script, config files, variables) stays in the classic admin, linked from each page.
+// many servers use each, Import egg) and an egg (T2: header, `.tline` tabs Overview / Variables / Servers / Settings,
+// `.kvl` facts). Variables are added, edited and deleted here and Settings edits the egg (EggEdit.tsx); config-file
+// parsers, startup-done patterns, features and the file deny list stay in the classic admin.
 // Core routes [Verified: openapi 1.2.9]: GET /api/admin/nests, /nests/{nest}/eggs, /nests/{nest}/eggs/{egg},
 // /eggs/{egg}/variables, /eggs/{egg}/servers.
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminServer } from '@h0/core/api/types';
 import { canAdmin } from '@h0/core/permissions';
-import { Button, EmptyState, Icon, Skeleton, TabPanel, Tabs } from '@h0/ds';
-import { useQuery } from '@tanstack/react-query';
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  Icon,
+  IconButton,
+  Menu,
+  Skeleton,
+  TabPanel,
+  Tabs,
+  toast,
+} from '@h0/ds';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
 import { all, useAdminServers } from './api';
+import { EggSettings, type EggVar, VariableDialog } from './EggEdit';
 import { ImportEggDialog } from './EggImport';
 
 interface Nest {
@@ -186,7 +199,29 @@ export function EggList() {
 
 export function EggDetail() {
   const { nest, id } = useParams({ strict: false }) as { nest: string; id: string };
-  const [tab, setTab] = useState<'overview' | 'variables' | 'servers'>('overview');
+  const [tab, setTab] = useState<'overview' | 'variables' | 'servers' | 'settings'>('overview');
+  const qc = useQueryClient();
+  const [varEdit, setVarEdit] = useState<EggVar | 'new' | null>(null);
+  const [varDel, setVarDel] = useState<EggVar | null>(null);
+  const [busyVar, setBusyVar] = useState(false);
+  const deleteVar = async () => {
+    if (!varDel) return;
+    setBusyVar(true);
+    try {
+      await unwrap(
+        api.DELETE('/api/admin/nests/{nest}/eggs/{egg}/variables/{variable}', {
+          params: { path: { nest, egg: id, variable: varDel.uuid } },
+        } as never),
+      );
+      toast({ title: `${varDel.name} deleted`, tone: 'ok' });
+      setVarDel(null);
+      await qc.invalidateQueries({ queryKey: ['admin', 'egg', id, 'variables'] });
+    } catch (err) {
+      toast({ title: 'Couldn’t delete it', description: (err as Error).message, tone: 'error' });
+    } finally {
+      setBusyVar(false);
+    }
+  };
   const p = { params: { path: { nest, egg: id } } } as never;
   const egg = useQuery({
     queryKey: ['admin', 'egg', id, 'detail'],
@@ -257,7 +292,7 @@ export function EggDetail() {
         <div className="acts">
           <a className="pbtn ol" href={`${CLASSIC}/admin/nests/${nest}/eggs/${id}`}>
             <Icon name="out" size={14} />
-            Edit in classic admin
+            Config files in classic admin
           </a>
         </div>
       </div>
@@ -269,6 +304,7 @@ export function EggDetail() {
           { value: 'overview', label: 'Overview' },
           { value: 'variables', label: 'Variables', count: vars.data?.length },
           { value: 'servers', label: 'Servers', count: servers.data?.length },
+          ...(canAdmin('eggs.update') ? [{ value: 'settings' as const, label: 'Settings' }] : []),
         ]}
       >
         <TabPanel value="overview">
@@ -344,13 +380,14 @@ export function EggDetail() {
         <TabPanel value="variables">
           <div
             className="acard atb"
-            style={{ ['--cols' as string]: 'minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) 150px' }}
+            style={{ ['--cols' as string]: 'minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) 150px 32px' }}
           >
             <div className="r h">
               <span>Variable</span>
               <span className="x">Default</span>
               <span className="x">Rules</span>
               <span className="x">Owners</span>
+              <span />
             </div>
             {(vars.data ?? []).map((v) => (
               <div className="r" key={v.env_variable}>
@@ -367,10 +404,56 @@ export function EggDetail() {
                 <span className="x">
                   {v.user_editable ? 'Can change' : v.user_viewable ? 'Can see' : 'Hidden'}
                 </span>
+                <span className="acts">
+                  {canAdmin('eggs.update') ? (
+                    <Menu
+                      trigger={<IconButton icon="dots" label={`Actions for ${v.name}`} />}
+                      items={[
+                        { label: 'Edit…', icon: 'edit', onSelect: () => setVarEdit(v as EggVar) },
+                        { kind: 'separator' },
+                        {
+                          label: 'Delete…',
+                          icon: 'trash',
+                          danger: true,
+                          onSelect: () => setVarDel(v as EggVar),
+                        },
+                      ]}
+                    />
+                  ) : null}
+                </span>
               </div>
             ))}
             {vars.data && !vars.data.length ? <EmptyState icon="list" title="No variables" /> : null}
           </div>
+          {canAdmin('eggs.update') ? (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
+              <Button variant="outline" size="sm" icon="plus" onClick={() => setVarEdit('new')}>
+                Add variable
+              </Button>
+            </div>
+          ) : null}
+          <VariableDialog
+            nest={nest}
+            id={id}
+            variable={varEdit === 'new' ? null : varEdit}
+            open={!!varEdit}
+            count={vars.data?.length ?? 0}
+            onOpenChange={(o) => !o && setVarEdit(null)}
+          />
+          <ConfirmDialog
+            open={!!varDel}
+            onOpenChange={(o) => !o && setVarDel(null)}
+            tone="bad"
+            icon="trash"
+            title={`Delete ${varDel?.name}?`}
+            description="Servers using this egg lose the variable and its value."
+            confirmLabel="Delete"
+            busy={busyVar}
+            onConfirm={() => void deleteVar()}
+          />
+        </TabPanel>
+        <TabPanel value="settings">
+          <EggSettings key={e.uuid} nest={nest} id={id} egg={e as never} />
         </TabPanel>
         <TabPanel value="servers">
           <div
