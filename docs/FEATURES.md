@@ -177,6 +177,9 @@ The full target list, mapped to the design system, is the parity inventory in
   Auto-sync switch), Sync now, Delete, New repository (public; private ones and installing eggs stay in the classic
   admin). `GET/POST /api/admin/egg-repositories`, `GET …/counts`, `PATCH/DELETE …/{egg_repository}`,
   `POST …/{egg_repository}/sync` [Verified: openapi 1.2.9].
+  Server page tabs Instances / Content / Players / Egg / Activity: the panel's own sources (files API for instances,
+  extension `market/installed` and `minecraft/status`), `GET/PUT /api/admin/servers/{server}/variables` [Verified:
+  openapi 1.2.9] and `GET /api/client/servers/{server}/activity`.
   Server page tabs Mounts & devices / Install log: `GET/POST /api/admin/servers/{server}/{mounts|devices}`
   ({mount_uuid|device_uuid}), `…/available`, `DELETE …/{mount|device}`, `GET …/logs/install?lines` (text)
   [Verified: openapi 1.2.9].

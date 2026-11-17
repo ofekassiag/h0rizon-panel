@@ -692,10 +692,27 @@ const srvTabRoutes = [
     { uuid: 'bk3', name: 'Nightly', bytes: 0, is_successful: false, is_locked: false, completed: new Date().toISOString(), created: new Date(Date.now() - 2 * 86400e3).toISOString() }] } }],
   [/^\/api\/admin\/servers\/[^/]+\/mounts(\?.*)?$/, { mounts: { total: 1, per_page: 100, page: 1, data: [{ mount: { uuid: 'm1', name: 'Shared maps', source: '/srv/shared/maps', target: '/home/container/maps', read_only: true }, created: '' }] } }],
   [/^\/api\/admin\/servers\/[^/]+\/devices(\?.*)?$/, { devices: { total: 0, per_page: 100, page: 1, data: [] } }],
+  [/^\/api\/admin\/servers\/[^/]+\/variables$/, { variables: [
+    { name: 'Server jar', description: 'The jar to run.', env_variable: 'SERVER_JARFILE', value: 'server.jar', default_value: 'server.jar', is_editable: true, is_secret: false, rules: [] },
+    { name: 'Active instance', description: null, env_variable: 'H0_INSTANCE', value: 'main', default_value: 'main', is_editable: false, is_secret: false, rules: [] },
+    { name: 'RCON password', description: null, env_variable: 'RCON_PASS', value: 'x', default_value: '', is_editable: false, is_secret: true, rules: [] }] }],
+  [/^\/api\/client\/servers\/[^/]+\/h0rizon\/market\/installed/, { items: [
+    { category: 'plugin', provider: 'modrinth', project_id: 'lp', version_id: 'v', version_number: '5.4.141', path: 'plugins/LuckPerms.jar', size: 1400000, origin: 'market', installed_at: '', title: 'LuckPerms', update: true, latest_version_number: '5.4.145' },
+    { category: 'plugin', provider: 'hangar', project_id: 'ess', version_id: 'v', version_number: '2.21.0', path: 'plugins/EssentialsX.jar', size: 3100000, origin: 'market', installed_at: '', title: 'EssentialsX' }], unknown: [] }],
+  [/^\/api\/client\/servers\/[^/]+\/activity/, { activities: { total: 2, per_page: 25, page: 1, data: [
+    { event: 'server:power.start', user: { uuid: 'u1', username: 'steve' }, is_api: false, ip: '1.2.3.4', data: {}, created: new Date(Date.now() - 3600e3).toISOString() },
+    { event: 'server:file.write', user: { uuid: 'u2', username: 'alex' }, is_api: false, ip: '1.2.3.5', data: { file: '/server.properties' }, created: new Date(Date.now() - 7200e3).toISOString() }] } }],
   ...adminRoutes,
 ];
-for (const t of ['Network', 'Databases', 'Backups', 'Mounts & devices'])
-  await check(`adminsrv-${t.toLowerCase().replace(/\W+/g, "-")}`, srvTabRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], async (p) => { await p.getByRole('tab', { name: t }).click(); await p.waitForTimeout(500); });
+const MORE = ['Databases', 'Egg', 'Mounts & devices', 'Players', 'Install log', 'Activity'];
+for (const t of ['Network', 'Backups', 'Content', 'Databases', 'Egg', 'Mounts & devices', 'Activity'])
+  await check(`adminsrv-${t.toLowerCase().replace(/\W+/g, '-')}`, srvTabRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], async (p) => {
+    if (MORE.includes(t)) {
+      await p.getByRole('tab', { name: 'More tabs' }).click();
+      await p.getByRole('menuitem', { name: t }).click();
+    } else await p.getByRole('tab', { name: t }).click();
+    await p.waitForTimeout(600);
+  });
 await check('adminowner', adminRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], async (p) => {
   await p.getByRole('button', { name: 'Change owner' }).click();
   await p.getByRole('textbox', { name: 'Search users' }).fill('a');

@@ -31,6 +31,7 @@ import { historyQuery } from '@/features/server/queries';
 import { useNodesLive } from './api';
 import { adminState } from './Overview';
 import { ChangeOwnerDialog } from './Picker';
+import { ServerActivity, ServerContent, ServerEgg, ServerInstances, ServerPlayers } from './ServerH0Tabs';
 import { deleteServer, power, setSuspended } from './ServerList';
 import {
   ServerBackups,
@@ -85,7 +86,20 @@ export function ServerDetail() {
   return <Detail s={q.data} />;
 }
 
-type Tab = 'overview' | 'build' | 'startup' | 'network' | 'databases' | 'backups' | 'mounts' | 'log';
+type Tab =
+  | 'overview'
+  | 'build'
+  | 'startup'
+  | 'network'
+  | 'databases'
+  | 'backups'
+  | 'instances'
+  | 'content'
+  | 'egg'
+  | 'mounts'
+  | 'players'
+  | 'log'
+  | 'activity';
 
 function Detail({ s }: { s: AdminServer }) {
   const nav = useNavigate();
@@ -304,10 +318,17 @@ function Detail({ s }: { s: AdminServer }) {
           { value: 'build', label: 'Build & limits' },
           { value: 'startup', label: 'Startup' },
           { value: 'network', label: 'Network' },
-          { value: 'databases', label: 'Databases' },
           { value: 'backups', label: 'Backups' },
+          ...(/h0rizon/i.test(s.egg.name) ? [{ value: 'instances' as const, label: 'Instances' }] : []),
+          { value: 'content', label: 'Content' },
+        ]}
+        more={[
+          { value: 'databases', label: 'Databases' },
+          { value: 'egg', label: 'Egg' },
           { value: 'mounts', label: 'Mounts & devices' },
+          { value: 'players', label: 'Players' },
           { value: 'log', label: 'Install log' },
+          { value: 'activity', label: 'Activity' },
         ]}
       >
         <TabPanel value="overview">
@@ -526,6 +547,21 @@ function Detail({ s }: { s: AdminServer }) {
         </TabPanel>
         <TabPanel value="log">
           <ServerInstallLog server={s.uuid} />
+        </TabPanel>
+        <TabPanel value="instances">
+          <ServerInstances s={s} />
+        </TabPanel>
+        <TabPanel value="content">
+          <ServerContent s={s} />
+        </TabPanel>
+        <TabPanel value="egg">
+          <ServerEgg s={s} />
+        </TabPanel>
+        <TabPanel value="players">
+          <ServerPlayers s={s} />
+        </TabPanel>
+        <TabPanel value="activity">
+          <ServerActivity s={s} />
         </TabPanel>
       </Tabs>
       <ConfirmDialog

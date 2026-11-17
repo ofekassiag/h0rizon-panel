@@ -1463,7 +1463,8 @@ describe('Admin area', { timeout: 20_000 }, () => {
       () => expect(calls.find((c) => c.path.endsWith('/allocations/a2'))?.body).toEqual({ primary: true }),
       T,
     );
-    await userEvent.click(screen.getByRole('tab', { name: 'Databases' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'More tabs' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Databases' }, T));
     expect(await screen.findByText('s1_main', {}, T)).toBeInTheDocument();
     expect(container.ownerDocument.body.innerHTML).not.toContain('db-user-password');
   });
@@ -1492,7 +1493,8 @@ describe('Admin area', { timeout: 20_000 }, () => {
       ),
     );
     renderApp('/manage/servers/s1');
-    await userEvent.click(await screen.findByRole('tab', { name: 'Mounts & devices' }, T));
+    await userEvent.click(await screen.findByRole('tab', { name: 'More tabs' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Mounts & devices' }, T));
     await userEvent.click(await screen.findByRole('button', { name: 'Attach mount' }, T));
     const dlg = await screen.findByRole('dialog', { name: 'Attach a mount' }, T);
     (await within(dlg).findByRole('combobox', { name: 'Mounts' }, T)).focus();
@@ -1504,7 +1506,56 @@ describe('Admin area', { timeout: 20_000 }, () => {
         expect(calls.find((c) => c.path.endsWith('/servers/s1/mounts'))?.body).toEqual({ mount_uuid: 'm1' }),
       T,
     );
-    await userEvent.click(screen.getByRole('tab', { name: 'Install log' }));
+    await userEvent.click(screen.getByRole('tab', { name: /Mounts & devices, more tabs/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Install log' }, T));
     expect(await screen.findByText('Downloading paper.jar', {}, T)).toBeInTheDocument();
+  });
+  it('server Egg tab saves only changed variables and never shows secret values', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/servers/:id/variables', () =>
+        HttpResponse.json({
+          variables: [
+            {
+              name: 'Jar',
+              env_variable: 'SERVER_JARFILE',
+              value: 'server.jar',
+              default_value: 'server.jar',
+              is_editable: true,
+              is_secret: false,
+              rules: [],
+            },
+            {
+              name: 'RCON password',
+              env_variable: 'RCON_PASS',
+              value: 'rcon-secret-value',
+              default_value: '',
+              is_editable: false,
+              is_secret: true,
+              rules: [],
+            },
+          ],
+        }),
+      ),
+      http.put('*/api/admin/servers/:id/variables', async ({ request }) => {
+        calls.push({ method: 'PUT', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    const { container } = renderApp('/manage/servers/s1');
+    await userEvent.click(await screen.findByRole('tab', { name: 'More tabs' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Egg' }, T));
+    const jar = await screen.findByRole('textbox', { name: 'Jar' }, T);
+    expect(container.ownerDocument.body.innerHTML).not.toContain('rcon-secret-value');
+    await userEvent.clear(jar);
+    await userEvent.type(jar, 'paper.jar');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+          variables: [{ env_variable: 'SERVER_JARFILE', value: 'paper.jar' }],
+        }),
+      T,
+    );
   });
 });

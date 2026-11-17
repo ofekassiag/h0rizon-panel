@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { cn } from '../cn';
 import { useSlider } from '../motion';
 import { Button, Icon, IconButton, type IconName, Spinner } from './basics';
+import { Menu } from './overlays';
 
 export type AlertTone = 'neutral' | 'info' | 'ok' | 'warn' | 'error';
 
@@ -170,6 +171,7 @@ export function Tabs<T extends string>({
   onChange,
   variant = 'line',
   full,
+  more,
   children,
 }: {
   label: string;
@@ -178,8 +180,12 @@ export function Tabs<T extends string>({
   onChange: (v: T) => void;
   variant?: 'line' | 'pill' | 'vertical';
   full?: boolean;
+  /** Overflow tabs behind a `More ▾` menu at the end of a line tab bar (AdminServerDetail `.tline .more`). They stay
+   *  real tabs (hidden triggers) so their panels keep their labels; the More button shows the open one's name. */
+  more?: TabItem<T>[];
   children?: ReactNode;
 }) {
+  const inMore = more?.find((t) => t.value === value);
   const cls = variant === 'line' ? 'tline' : variant === 'pill' ? cn('tl', full && 'full') : 'tvert';
   const slide = useSlider<HTMLDivElement>(variant === 'vertical' ? null : value);
   return (
@@ -195,6 +201,32 @@ export function Tabs<T extends string>({
             {t.count !== undefined ? <small> {t.count}</small> : null}
           </TabsPrimitive.Trigger>
         ))}
+        {more?.length ? (
+          <>
+            <span hidden>
+              {more.map((t) => (
+                <TabsPrimitive.Trigger key={t.value} value={t.value} tabIndex={-1}>
+                  {t.label}
+                </TabsPrimitive.Trigger>
+              ))}
+            </span>
+            <Menu
+              trigger={
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!!inMore}
+                  className={cn('more', inMore && 'on')}
+                  aria-label={inMore ? `${String(inMore.label)}, more tabs` : 'More tabs'}
+                >
+                  {inMore ? inMore.label : 'More'}
+                  <Icon name="chev" size={14} />
+                </button>
+              }
+              items={more.map((t) => ({ label: String(t.label), onSelect: () => onChange(t.value) }))}
+            />
+          </>
+        ) : null}
       </TabsPrimitive.List>
       {children}
     </TabsPrimitive.Root>

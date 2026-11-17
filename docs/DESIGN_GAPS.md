@@ -226,9 +226,11 @@ Places where the app intentionally differs from a preview because the preview ha
 - AdminServerList: no Import dialog yet (it opens the classic admin), no card view, no "Open as owner".
   Transfer has no archive format, compression or channel choices (the stock defaults are used; the classic admin
   has them).
-- AdminServerDetail: tabs are Overview, Build & limits, Startup, Network, Databases, Backups, Mounts & devices and
-  Install log (the preview's More ▾ items shown as tabs); Instances, Content, Preset, Egg, Players and Activity are not built (the classic admin and the panel's own server pages cover them). Players
-  in the stat strip is replaced by Network (the admin has no player count without opening each server).
+- AdminServerDetail: the tab bar follows the preview (Overview … Content, then More ▾), with Databases also under
+  More. Preset is left out: Calagopus and the extension keep no record of which preset a server came from, so there
+  is no drift to show. Tabs carry no counts (each would need its own request on page load). The Players tab shows who
+  is online now; the history chart is on the panel's Players page. Players in the stat strip is replaced by Network
+  (the admin has no player count without opening each server).
 - AdminSettings: sections follow the preview's list where Calagopus has the settings (General, Accounts & sign-up,
   Passkeys, Servers, Email, Captcha, Activity & privacy, Rate limits, Player history; Captcha is extra). Storage
   (filesystem folder or S3, secret key write-only) follows Rate limits as in the preview; Sign-in providers is its own page. The preview's Digest card (a daily alert email on a cron) is left out:

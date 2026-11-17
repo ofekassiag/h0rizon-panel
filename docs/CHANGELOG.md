@@ -4,6 +4,13 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Admin server page follows the preview's tab bar**: Overview, Build & limits, Startup, Network, Backups,
+  Instances (H0rizon egg only), Content, then **More ▾** with Databases, Egg, Mounts & devices, Players, Install log
+  and Activity (new `Tabs more` in `@h0/ds`: a `.tline .more` tab that opens a menu; the open item's name shows on
+  it). New tabs: Instances (each instance, active / next restart, software), Content (marketplace items, updates,
+  size), Players (online now from the game's status), Egg (the server's variables; secret values write-only; saves
+  only changed ones), Activity (the server's log). Each opens the panel's own page for more. Tests cover the Egg
+  save and secrets; visual checks `adminsrv-*` axe clean. Not deployed yet.
 - **Deployed** release 20261117-061330: everything below back to release 20261117-000006 (Settings › Storage, node
   onboarding and the node Settings tab, Create user, Import egg, server transfers and the new bulk bar, the server
   page's Network, Databases, Backups, Mounts & devices and Install log tabs; entries say "Not deployed yet" as
