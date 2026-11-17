@@ -23,7 +23,7 @@ need the same extension route as the node count.
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Bell with unread count (title strip) | later (M7) | NotificationCenter needs the extension's notification store. |
+| Bell with unread count (title strip) | built (M7, 2026-11-17) | NotificationCenter on the extension v1.0 store; without v1.0 the panel shows its empty state and says what fills it. |
 | Title strip menus Edit, Profiles; search "servers, players, files, commands" | later (M2–M5) | Profiles and command search come with the pages they open. |
 | NavBar tabs "Servers", "Shared with me" | later (M5) | Their pages (all servers, servers shared with you) aren't built. |
 | Rail Marketplace icon; header "Marketplace" button | later (M4) | Marketplace pages. |
@@ -48,8 +48,9 @@ server" (admins).
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Instance: Folder `/instances/…`, "All instances", Others "2 more · Switch", build | later (M4) | Multi-instance servers (InstanceWizard, extension markers). Single servers show `/home/container`. |
-| Health: crashes factor | blocked | No crash record: Calagopus logs no crash event we can read (needs the extension, M7). |
-| Health card: TPS, outdated content, Java version factors | blocked / later | The score is computed from what we have (errors in the log, memory, CPU, disk, backups); TPS (M7), updates (M4) and Java-vs-software (M4) factors are left out and the dialog says so. |
+| Health: crashes factor | built with v1.0 | Corrected 2026-11-17: Wings does log `server:crash.detected` in the activity log; the extension v1.0 counts it. The browser-only score (no v1.0) still leaves it out and says so. |
+| Health card: TPS factor | blocked | No TPS source (Wings stats have none; asking the game with `tps` floods the console). The extension v1.0 scores updates and Java; TPS is listed under "Not counted". |
+| HealthScoreDialog "See when" / usage chart at the dips, crash log | partial | Fix buttons go to the page that fixes it (console is on the Overview, crash → Activity, updates → Content, backups → Files › Backups, Java → Settings); no deep link to a chart point or a crash log line exists. |
 | Players "first join" | blocked | Needs player history by name (M7). Online time (from the console's join lines) and "op" (ops.json) are shown. |
 
 | Server NavBar Content, Instances; More: Properties, Worlds | later (M4) | Players is built (2026-11-16, with the online count). Their pages don't exist yet and have no classic page. The bar shows Overview, Files, Schedules, Settings; More holds the classic Backups, Startup, Databases, Network, Users and Activity until Files (M3) and Settings (M5) hold them as tabs, as the design does. |
@@ -99,8 +100,9 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Biome-coloured terrain map | partial | Rendering terrain needs every chunk's biomes from the region files (megabytes per region). The map draws one cell per region file that exists (the generated area, 512×512 blocks each) with the border, spawn and online players from playerdata; terrain needs the extension (M7, world map). |
-| Pre-generation card (Pause / Stop, lit circle) | later (M7) | Needs a pre-generator (Chunky) and the extension's pre-generation API. Hidden until then. |
+| Biome-coloured terrain map | partial (M7, 2026-11-17) | Terrain is read in the browser from region files (Web Worker, IndexedDB cache): the 9 regions nearest the spawn first, "Draw more" adds 9 (up to 64). Files above 24 MiB, LZ4-compressed chunks and pre-1.18 chunks stay flat; 4 samples per chunk (not per block). |
+| Pre-generation card (Pause / Stop) | built (M7, 2026-11-17) | Chunky through the console (no extension API): offered when Chunky is installed, else "Find Chunky". Progress is read from Chunky's console lines [Unverified format]; "TPS is protected" is not claimed (Chunky has no such guarantee we can show). |
+| Pre-generation: the lit circle on the map | later | Chunky reports no area per chunk to the console; the map's terrain fills in as regions are read again instead. |
 | Other worlds thumbnails | picture | A small pattern per world (flat worlds checkered), like the preview's; not their terrain. |
 | "Imported from event_2025.zip" | blocked | Nothing records where a world came from. The line shows type, size and when it was last played. |
 | Game rules while stopped | partial | Changing a rule sends `/gamerule` (applies now); editing level.dat offline would need an NBT writer, so the switches are disabled while the server is stopped. |
@@ -114,7 +116,8 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | SoftwarePicker software list | changed | MCJars lists ~25 types; the well-known ones show and the rest (Leaf, Canvas, DivineMC…) sit behind one "More software" row, so the list isn't overwhelming. Limbo servers are left out. |
 | SoftwarePicker "content support counts" in the build hint | blocked | No source counts mods per loader version. |
 | SoftwarePicker "Can't open your worlds" rows | changed | Versions older than the worlds are hidden behind one line ("9 older versions can't open your worlds, so they're hidden") instead of a column of red chips (owner 2026-11-17: never intimidating). |
-| "Build 233 is out · Update" chip, Software index dot "Update available" | later | Needs a build lookup (extension). |
+| "Build 233 is out · Update" chip | built (M7, 2026-11-17) | From MCJars in the browser (works without the extension); Update runs the SoftwarePicker install. |
+| Software index dot "Update available" | later | The index doesn't know about builds until the Software section loads; left out. |
 | Every section on one long page | changed (owner 2026-11-17) | Thirteen stacked sections overwhelmed people. The `.tvert` index now shows one section at a time (unsaved changes in other sections stay in the save bar), Configuration is called "Game settings", Startup and Java & image sit in a "For experts" group, and Mounts only appears when an admin added one. The server jar choice moved out of Software (it is a Startup variable for experts). |
 | Memory "Upgrade" link | blocked | No billing or plans in Calagopus. |
 | Restart after a crash switch | read only | Wings' node-wide crash detection restarts crashed servers; a client can't change it. The row says what the node does. |
@@ -157,7 +160,8 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Follow, Followers stat | blocked | No follow route for publishers. |
+| Follow, Followers stat | built with v1.0 (M7) | Extension v1.0 follow routes; hidden without it. |
+| "On your servers" stat, More (⋯) menu | blocked | No per-creator install count across servers; nothing for the menu yet. |
 | Links (website, Discord, GitHub, donate), Location, Languages, Licence, Team, Recent releases, Pinned project | blocked | The publisher profile has a name and bio only; Modrinth/Hangar authors come with a bio and projects. About shows member since, where they publish and the project count. |
 | ⋯ Report | later | The report route takes presets and reviews; publisher reports come with moderation of profiles. |
 | "On your servers" stat, compatibility line and Install on cards | later | Cards open the item page (View), where compatibility and Install live; preset cards have no page yet. |
@@ -185,7 +189,7 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Last 5 runs as squares, "Ran 24 times", Run history, run durations | partial | Calagopus keeps only `last_run` and `last_failure` per schedule: rows show the last result (and the failing step from the step's `error`); Recent runs lists those times. |
+| Last 5 runs as squares, "Ran 24 times", Run history, run durations | partial | With the extension v1.0 rows show the last 5 runs and Recent runs real runs (recorded once a minute from core's `last_run`). "Ran N times" in the editor and run durations are left out (core records no duration). Without v1.0: the last result only. |
 | Lane colours chosen in the editor | changed | Calagopus has no colour field: the slot is saved in this browser (`h0:sched-colours`), else picked from the id. |
 | Repeats: Once | blocked | Cron here has no year field, so a one-off would repeat every year; not offered. |
 | Only if: fewer than N players, skip when nobody is online | blocked | No player-count condition in Calagopus 1.2.9 (server state, uptime, resources, files and variables only). "The server is running" is offered; other conditions are kept and shown in words. |
@@ -198,7 +202,7 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Five steps (image, download Paper, EULA, first start) | blocked | A self-serve server's first install has three real steps (created, launcher install, ready for Minecraft); Minecraft itself is added later under Instances (ADR 0006). The dialog shows those three. |
-| Notify me when it's ready (Checkbox) | later (M7) | Needs NotificationCenter (extension notification store). |
+| Notify me when it's ready (Checkbox) | later | NotificationCenter exists (M7) but setup progress has no producer yet. |
 | Footer "Pick another build" | blocked | The setup install picks no build; Try again resumes it. |
 | Exact time left | — | Shown only once the installer reports progress (estimated from its speed). |
 
@@ -211,6 +215,17 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | Admin users (`/manage/users`, `/manage/users/:id`) | The T1 list (AdminServerList parts) and T2 detail (AdminServerDetail parts); no user preview exists. |
 | Account (`/me`) | The ServerSettings layout (`.fm2-h`, `.sst` + `.tvert` index, `.acard` sections, `.frow` rows, `.sst-us` lists), every change in a RichDialog or ConfirmDialog, the TwoFactorStep `.otp` boxes for the authenticator code. The QR code is drawn on a white plate so it scans in every theme. Missing for now: command snippets and the account `settings` blob (no design for either), choosing individual API-key permissions (read-only or everything you can do; the classic panel has the full matrix). |
 | `/status`, `/terms`, `/privacy` | No design-system preview exists. Built from its tokens, the sign-in brand header and `.kvl` rows; ask the design system for a "Document" and "Status" preview if they should look different. |
+
+## NotificationCenter and HealthScoreDialog (M7, 2026-11-17)
+
+| What the preview shows | Status | Why / what it needs |
+|---|---|---|
+| Mentions tab | blocked | Nothing in Calagopus mentions a user; only All and Unread are shown. |
+| Notification settings (gear) | later | No per-kind preferences yet; left out rather than a dead button. |
+| Item actions (View log, Raise memory, Accept / Decline an invite) | partial | The whole item opens its page; per-item buttons are left out. Calagopus subusers are added directly, with no invite to accept. |
+| "Planned maintenance on node1" | blocked | No maintenance source. |
+| Phone: full-height sheet | later | The panel opens as the same popover on phones. |
+| HealthScoreDialog trend and 7-day sparkline | built with v1.0 | Need the extension's hourly samples; without v1.0 they are left out and the dialog says so. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
 - MarketplaceHome Browse: the inner "Search N admin tools" bar is left out; the top search box searches the open category as you type (owner 2026-11-17: two search bars were confusing).

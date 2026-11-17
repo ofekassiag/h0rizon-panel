@@ -3,6 +3,8 @@
 // settings/auto-kill {enabled, seconds 1–3600} (settings.auto-kill), settings/trash {custom: {retention s,
 // usage_threshold %} | null} (settings.trash), /subusers GET/POST {email, permissions, ignored_files}/PATCH/DELETE
 // (subusers.*; path id = user UUID), settings/install {truncate_directory, start_on_completion} (settings.install).
+// Stop when empty is the extension v1.0 `automation` route (GET/PUT, PUT needs control.stop; the stop later runs as
+// the user who saved it) [Verified: extension src/routes/extras.rs; not installed yet].
 // Crash restarts are Wings' own crash detection (node config `system.crash_detection`, [Verified: wings
 // application/src/server/mod.rs]); a client can't change it, so the row only says what the node does.
 import { api, unwrap } from '@h0/core/api/client';
@@ -32,6 +34,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { saveAutomation, useAutomation } from '@/api/extras';
 import { toGroups, usePermissionCatalog } from '@/api/permissions';
 import { useAccount } from '@/api/queries';
 import { readText, writeText } from '@/features/server/queries';
@@ -57,14 +60,27 @@ export function Automation({ s }: { s: ApiServer }) {
   const killSV = killS ?? String(s.auto_kill.seconds || 60);
   const killChanged = killOnV !== s.auto_kill.enabled || (killOnV && Number(killSV) !== s.auto_kill.seconds);
   const badKill = killOnV && !(Number(killSV) >= 1 && Number(killSV) <= 3600);
+  // stop when empty: extension v1.0 (null = not installed)
+  const qc = useQueryClient();
+  const auto = useAutomation(id);
+  const emptyNow = auto.data?.automation?.stop_when_empty_minutes ?? null;
+  const [emptyOn, setEmptyOn] = useState<boolean | null>(null);
+  const [emptyM, setEmptyM] = useState<string | null>(null);
+  const emptyOnV = emptyOn ?? emptyNow !== null;
+  const emptyMV = emptyM ?? String(emptyNow ?? 30);
+  const emptyChanged = emptyOnV !== (emptyNow !== null) || (emptyOnV && Number(emptyMV) !== emptyNow);
+  const badEmpty = emptyOnV && !(Number(emptyMV) >= 5 && Number(emptyMV) <= 1440);
+  const canEmpty = !!auto.data && can(s, 'control.stop');
   const labels = [
     startV !== startNow ? 'Start with the node' : null,
     killChanged ? 'Kill if stuck stopping' : null,
+    emptyChanged ? 'Stop when empty' : null,
   ].filter(Boolean) as string[];
   usePending('automation', {
     labels,
     save: async () => {
       if (badKill) throw new Error('Kill after must be between 1 and 3600 seconds.');
+      if (badEmpty) throw new Error('Stop when empty takes 5 to 1440 minutes.');
       if (startV !== startNow)
         await unwrap(
           api.PUT('/api/client/servers/{server}/settings/auto-start', {
@@ -79,17 +95,36 @@ export function Automation({ s }: { s: ApiServer }) {
             body: { enabled: killOnV, seconds: killOnV ? Number(killSV) : null },
           }),
         );
+      if (emptyChanged) await saveAutomation(qc, id, emptyOnV ? Number(emptyMV) : null);
       setStart(null);
       setKillOn(null);
       setKillS(null);
+      setEmptyOn(null);
+      setEmptyM(null);
       await refresh();
     },
     discard: () => {
       setStart(null);
       setKillOn(null);
       setKillS(null);
+      setEmptyOn(null);
+      setEmptyM(null);
     },
   });
+  const a = auto.data?.automation;
+  const emptyHint = auto.isPending
+    ? 'Saves resources when nobody plays.'
+    : !auto.data
+      ? 'Saves resources when nobody plays. Needs the H0rizon extension v1.0, which isn’t installed yet.'
+      : a?.last_error
+        ? a.last_error
+        : !can(s, 'control.stop')
+          ? 'Saves resources when nobody plays. Only people who may stop the server can change this.'
+          : a?.empty_since && emptyNow !== null
+            ? `Nobody has played since ${new Date(a.empty_since).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Checked once a minute.`
+            : emptyNow !== null && auto.data.set_by_me === false
+              ? 'Saves resources when nobody plays. Someone else switched it on; saving makes it stop as you.'
+              : 'Saves resources when nobody plays. Checked once a minute, and it stops the server as you.';
   const node = s.node_name || 'the node';
   return (
     <Section
@@ -135,6 +170,17 @@ export function Automation({ s }: { s: ApiServer }) {
           disabled={!can(s, 'settings.auto-kill')}
           onChange={setKillOn}
         />
+      </Row>
+      <Row label="Stop when empty" hint={emptyHint}>
+        <Unit
+          label="Minutes empty"
+          unit="minutes"
+          width={150}
+          value={emptyMV}
+          disabled={!emptyOnV || !canEmpty}
+          onChange={setEmptyM}
+        />
+        <Switch label="Stop when empty" checked={emptyOnV} disabled={!canEmpty} onChange={setEmptyOn} />
       </Row>
     </Section>
   );

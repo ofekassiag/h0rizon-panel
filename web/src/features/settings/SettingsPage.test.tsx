@@ -438,6 +438,124 @@ describe('Server settings', { timeout: 20_000 }, () => {
     expect(calls.some((c) => decodeURIComponent(c.path).includes('file=/.h0/install'))).toBe(false);
   });
 
+  it('saves Stop when empty through the extension (v1.0)', async () => {
+    const calls = setup();
+    const off = {
+      stop_when_empty_minutes: null,
+      set_by: null,
+      empty_since: null,
+      last_stop_at: null,
+      last_error: null,
+    };
+    msw.use(
+      http.get('*/api/client/servers/:id/h0rizon/automation', () =>
+        HttpResponse.json({ automation: off, set_by_me: false, player_source: 'ping' }),
+      ),
+      http.put('*/api/client/servers/:id/h0rizon/automation', async ({ request }) => {
+        const body = (await request.json()) as { stop_when_empty_minutes: number };
+        calls.push({ method: 'PUT', path: new URL(request.url).pathname, body });
+        return HttpResponse.json({
+          automation: { ...off, stop_when_empty_minutes: body.stop_when_empty_minutes, set_by: user.uuid },
+          set_by_me: true,
+          player_source: 'ping',
+        });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/settings');
+    await open('Automation');
+    const sw = await screen.findByRole('switch', { name: 'Stop when empty' }, T);
+    await waitFor(() => expect(sw).not.toBeDisabled(), T);
+    await userEvent.click(sw);
+    const mins = screen.getByRole('textbox', { name: 'Minutes empty' });
+    await userEvent.clear(mins);
+    await userEvent.type(mins, '45');
+    const bar = await screen.findByRole('region', { name: 'Unsaved changes' }, T);
+    expect(bar).toHaveTextContent('Stop when empty');
+    await userEvent.click(within(bar).getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/h0rizon/automation'))?.body).toEqual({
+          stop_when_empty_minutes: 45,
+        }),
+      T,
+    );
+  });
+
+  it('without the extension, Stop when empty is off and says what it needs', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/client/servers/:id/h0rizon/automation', () =>
+        HttpResponse.json({ errors: ['x'] }, { status: 404 }),
+      ),
+    );
+    renderApp('/servers/a4ed0a21/settings');
+    await open('Automation');
+    expect(await screen.findByText(/Needs the H0rizon extension v1\.0/, {}, T)).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Stop when empty' })).toBeDisabled();
+  });
+
+  it('shows “Build N is out” when MCJars has a newer build of the installed version', async () => {
+    setup({ startup: 'sh .h0/boot.sh' });
+    msw.use(
+      http.get('https://mcjars.app/api/v2/types', () =>
+        HttpResponse.json({
+          success: true,
+          types: {
+            recommended: { PAPER: { name: 'Paper', categories: ['plugins'], versions: { minecraft: 68 } } },
+          },
+        }),
+      ),
+      http.get('https://mcjars.app/api/v2/builds/PAPER', () =>
+        HttpResponse.json({
+          success: true,
+          builds: {
+            '1.21.4': {
+              type: 'RELEASE',
+              supported: true,
+              java: 21,
+              builds: 2,
+              created: '2024-12-03T00:00:00',
+            },
+          },
+        }),
+      ),
+      http.get('https://mcjars.app/api/v2/builds/PAPER/1.21.4', () =>
+        HttpResponse.json({
+          success: true,
+          builds: [
+            { id: 234, name: '#234', buildNumber: 234, experimental: true, created: '2025-07-01T00:00:00' },
+            { id: 233, name: '#233', buildNumber: 233, created: '2025-06-01T00:00:00' },
+            { id: 232, name: '#232', buildNumber: 232, created: '2025-05-01T00:00:00' },
+          ],
+        }),
+      ),
+      http.get('*/api/client/servers/:id/files/list', ({ request }) => {
+        const dir = new URL(request.url).searchParams.get('directory');
+        const data = dir === '/instances' ? [{ ...entry('survival', false) }] : [];
+        return HttpResponse.json({
+          is_filesystem_primary: true,
+          is_filesystem_writable: true,
+          is_filesystem_fast: true,
+          uploads: [],
+          entries: { total: data.length, per_page: 100, page: 1, data },
+        });
+      }),
+      http.get('*/api/client/servers/:id/files/contents', ({ request }) => {
+        const f = new URL(request.url).searchParams.get('file');
+        if (f === '/.h0/active') return HttpResponse.text('survival\n');
+        if (f === '/instances/survival/.h0/instance.json')
+          return HttpResponse.text(
+            '{"name":"Survival","software":"paper","version":"1.21.4","build":"#232"}',
+          );
+        return HttpResponse.json({ errors: ['not found'] }, { status: 404 });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/settings');
+    await open('Software');
+    expect(await screen.findByText('Build 233 is out', {}, T)).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Update' }, T)).toBeInTheDocument();
+  });
+
   it('changes a user’s access in the permission matrix', async () => {
     const calls = setup();
     renderApp('/servers/a4ed0a21/settings');

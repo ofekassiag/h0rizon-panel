@@ -61,14 +61,14 @@ motion; pages stop at 1440px and centre on wide screens.
 ## Overlays
 | Component | Use it for | Key classes | Code |
 |---|---|---|---|
-| RichDialog | Every pick-and-do flow (title, tabs, body, divider footer) | `.pbox.rdlg .rdlg-hd .rdlg-body .rdlg-ft` | `@h0/ds RichDialog` (size sm/md/lg/xl, icon, tile, meta, tabs, footerStart) |
+| RichDialog | Every pick-and-do flow (title, tabs, body, divider footer) | `.pbox.rdlg .rdlg-hd .rdlg-body .rdlg-ft` | `@h0/ds RichDialog` (size sm/md/lg/xl, icon, tile, meta, tabs, footerStart, bodyClass, className) |
 | Dialog | Confirms and one-question prompts (icon tile, typed confirm) | `.dd-hd .dic .cfm` | `@h0/ds ConfirmDialog` (`typeToConfirm` for deletes) |
 | DetailDialog | Detail of a modpack, preset, world or plugin | `.dd-hd .art .shots` | — (marketplace uses ItemPage) |
 | Menu | Every menu: actions, context, account, menubar, Select lists | `.pop .r .k .ml .ck .cb .r.dgr .r.me` | `@h0/ds Menu` (entries: item with icon/shortcut/value/end, separator, label, check, radio, me) |
 | Popover | Small floating panel with a few quick fields | `.popv .pd` | — (the `Popover` React wrapper in `packages/ds` anchors `.pop` panels such as SoftwarePicker; bottom sheet under 860px) |
 | CommandPalette | Ctrl K: servers, pages, actions, console mode | `.cp2` | `shell/CommandPalette.tsx` |
-| NotificationCenter | The bell's panel | `.pop.ntf .ng .ni` | — (M7) |
-| HealthScoreDialog | Health score large + what to do | `.rdlg-lg.hsd` | — (M7) |
+| NotificationCenter | The bell's panel | `.pop.ntf .ng .ni` | `shell/NotificationCenter.tsx` (title strip; items are `.ni.h0-nbtn` buttons) |
+| HealthScoreDialog | Health score large + what to do | `.rdlg-lg.hsd` | `features/server/HealthDialog.tsx` (`RichDialog className="hsd" bodyClass="hsd-g"`) |
 | ServerDialogs | Reinstall, transfer, delete and other big server actions | Dialog parts | `features/settings/sectionsBehaviour.tsx` (Danger zone) |
 | Wizard | Multi-step task with a step rail | `.rdlg-lg .wz` | — (InstanceWizard uses its own type filter) |
 
@@ -120,14 +120,14 @@ motion; pages stop at 1440px and centre on wide screens.
 | FileManagerAdvanced | Files (Advanced editor) | `features/files/Advanced.tsx` |
 | Backups | Files › Backups tab | `features/files/BackupsTab.tsx` |
 | Players | Players | `features/players/PlayersPage.tsx` |
-| Worlds | Worlds | `features/worlds/WorldsPage.tsx` |
+| Worlds | Worlds | `features/worlds/WorldsPage.tsx` (terrain tiles `terrain.ts`, pre-generation `.wd-pg` `Pregen.tsx`) |
 | Content | Content | `features/content/ContentPage.tsx` |
 | Instances | Instances | `features/instances/InstancesPage.tsx` |
 | Schedules | Schedules (+ templates and editor dialogs) | `features/schedules/SchedulesPage.tsx`, `Editor.tsx` |
 | ServerSettings | Settings (vertical index showing one section at a time, "For experts" group, `.frow` rows, save bar) | `features/settings/SettingsPage.tsx`; the same layout for `/me` (`features/account/AccountPage.tsx`) |
 | MarketplaceHome | Marketplace | `features/market/MarketPage.tsx` (presets shelf `.pset-row .pc`, Installed `.own`); SpigotMC item page `features/market/Spigot.tsx` on the MarketItemPage classes |
 | MarketItemPage | A marketplace item | `features/market/ItemPage.tsx` |
-| CreatorProfile | An author's public page (`.cpf`) | `features/market/CreatorPage.tsx` (`/market/creators/<provider>/<id>`) |
+| CreatorProfile | An author's public page (`.cpf`) | `features/market/CreatorPage.tsx` (`/market/creators/<provider>/<id>`; Follow + Followers from extension v1.0) |
 | Cover | The design system's cover card (not a screen) | — |
 
 ## Flows (dialogs with steps)

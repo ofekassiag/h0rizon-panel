@@ -118,3 +118,12 @@ Admin permission: `settings.update`, the same as v0.6's featured and flags route
   ≤50 collections × 100 items. Moderation writes `h0_market_events` + admin activity `h0rizon:market.moderate`.
 - Resource estimate uses the server's memory limit, not live usage; crash rate comes from `preset_crash` events
   written by `diagnose`. Unlisted presets are viewable by link without approval.
+
+## Creator follows (v1.0, built 2026-11-17, not installed)
+[Verified: extension source `src/extras/follow.rs`, `src/routes/extras.rs`; not in the live openapi yet]
+- `GET|PUT|DELETE /api/client/h0rizon/market/{provider}/authors/{author}/follow` → `{following, followers}`.
+  `provider` ∈ `modrinth|hangar|curseforge|spigot|h0rizon`; `author` 1–64 of `[A-Za-z0-9_.-]` (a UUID for
+  `h0rizon`). PUT/DELETE: 60 per hour per user, at most 500 follows; you can't follow yourself.
+- `GET /api/client/h0rizon/market/follows` → `{follows: [{provider, author, created}]}`, newest first.
+- Followers of an `h0rizon` publisher get a `follow` notification when one of their presets becomes published and
+  public (the `h0_extras` task, `h0_notify_cursors` row `follow`). Table `h0_market_follows`.

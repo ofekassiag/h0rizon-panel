@@ -420,6 +420,8 @@ mod tests {
             "/market/presets/{preset}/submit", "/market/presets/{preset}/remix", "/market/{provider}/projects/{project}/reviews",
             "/market/{provider}/projects/{project}/reviews/mine", "/market/reports", "/market/publishers/me", "/market/publishers/{uuid}",
             "/market/collections", "/market/collections/{id}", "/market/collections/{id}/follow",
+            // v1.0 extras
+            "/notifications", "/notifications/read", "/market/follows", "/market/{provider}/authors/{author}/follow",
         ];
         let admin = [
             "/market/curseforge", "/market/featured", "/market/flags", "/market/queue", "/market/presets/{preset}/{action}",

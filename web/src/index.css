@@ -235,6 +235,42 @@ main:focus {
   color: var(--text);
 }
 
+/* NotificationCenter (M7): buttons that look like the design's `.ntf .nh a` / `.ntf .nf a` links */
+.ntf .h0-nlink {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.ntf .nf .h0-nlink {
+  color: var(--mute);
+}
+.ntf .h0-nlink:hover {
+  text-decoration: underline;
+}
+.ntf .h0-nbtn {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ntf .h0-nbtn .nl {
+  display: block;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--mute);
+}
+.ntf .ni:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 /* Public pages (Status, Terms, Privacy): no design-system preview exists, so they use its tokens, the sign-in brand
    header and `.kvl` lists (docs/DESIGN_GAPS.md). */
 .h0-doc {

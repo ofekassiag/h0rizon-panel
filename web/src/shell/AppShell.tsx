@@ -34,6 +34,7 @@ import { useLogout } from '@/features/auth/session';
 import { useT } from '@/i18n';
 import { accountMenuItems } from './accountMenu';
 import { CommandPalette, usePaletteHotkey } from './CommandPalette';
+import { NotificationCenter } from './NotificationCenter';
 
 export interface NavLink {
   to: string;
@@ -219,12 +220,7 @@ function TitleStrip({
         <kbd>Ctrl K</kbd>
       </button>
       <div className="dk-end">
-        {bell ?? (
-          <Menu
-            trigger={<IconButton icon="bell" label="Notifications" />}
-            items={[{ kind: 'label', label: 'No notifications yet' }]}
-          />
-        )}
+        {bell ?? <NotificationCenter />}
         <IconButton icon="help" label="Help" onClick={onHelp} />
       </div>
     </header>

@@ -4,7 +4,7 @@
 // (Instance, Players, Uptime, When players are online, Recent events).
 // Data: GET /api/client/servers/{s}, the Wings socket (console, live stats), resources/history [Verified: openapi
 // 1.2.9], the extension's minecraft/status and players/history (v0.1, v0.3), and the server activity log.
-// Not shown yet: the Health card (needs the health score, REBUILD_PLAN M7) and per-player online time (the ping
+// The Health card uses the extension v1.0 score when installed (HealthDialog), else the browser's own. Not shown: per-player online time (the ping
 // doesn't report it).
 import { eventLabel } from '@h0/core/activity';
 import { parseAnsi } from '@h0/core/ansi';
@@ -29,7 +29,6 @@ import {
   Icon,
   IconButton,
   Menu,
-  RichDialog,
   Skeleton,
   Spark,
   TimeSeries,
@@ -40,6 +39,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { useExtHealth } from '@/api/extras';
 import { getPlayerHistory, type MinecraftStatus, useMinecraftStatus } from '@/api/h0rizon';
 import { classicServerUrl } from '@/app/handoff';
 import { listAll } from '@/features/files/queries';
@@ -47,7 +47,8 @@ import { address } from '@/features/home/HomePage';
 import { Announcements } from '@/shell/Announcements';
 import { Console } from './console/Console';
 import { openConsolePopout } from './console/popout';
-import { healthScore } from './health';
+import { HealthDialog } from './HealthDialog';
+import { type HealthView, healthView } from './health';
 import { axisLabels, type HistPoint, summarise, uptimeStates, weekHeat } from './history';
 import { atToday, joinTimes, lastBoot, type PluginError, pluginErrors } from './logFacts';
 import { PowerGroup } from './PowerGroup';
@@ -1011,13 +1012,17 @@ function HealthCard({
   errors,
   stats,
   day,
+  software,
 }: {
   s: ApiServer;
   errors: PluginError[];
   stats: ConsoleState['stats'];
   day: HistPoint[] | undefined;
+  software: string;
 }) {
   const [open, setOpen] = useState(false);
+  // extension v1.0: the score with crashes, updates, Java and a 7-day history; null = not installed
+  const ext = useExtHealth(s.uuid_short, can(s, 'control.read-console') && !s.is_suspended);
   const backups = useQuery({
     queryKey: ['server', s.uuid_short, 'backups', 'home'],
     queryFn: () =>
@@ -1026,7 +1031,7 @@ function HealthCard({
           params: { path: { server: s.uuid_short }, query: { page: 1, per_page: 100, ungrouped: false } },
         }),
       ).then((d) => d.backups.data as { created: string; is_successful: boolean }[]),
-    enabled: can(s, 'backups.read') && !s.is_suspended,
+    enabled: can(s, 'backups.read') && !s.is_suspended && ext.data === null,
     staleTime: 5 * 60_000,
     retry: false,
   });
@@ -1037,7 +1042,7 @@ function HealthCard({
     return v.length && memLimit ? v.reduce((a, b) => a + b, 0) / v.length / memLimit : null;
   })();
   const ok = (backups.data ?? []).filter((b) => b.is_successful).map((b) => new Date(b.created).getTime());
-  const { score, factors } = healthScore({
+  const local = healthView({
     errors,
     crashes7d: 0,
     memAvg,
@@ -1045,10 +1050,14 @@ function HealthCard({
     disk: stats && s.limits.disk ? stats.disk_bytes / (s.limits.disk * MiB) : null,
     lastBackup: backups.data ? (ok.length ? Math.max(...ok) : null) : undefined,
   });
-  const fine = ['CPU', 'memory', 'backups', 'disk'].filter(
-    (w) => !factors.some((f) => f.label.toLowerCase().includes(w.toLowerCase())),
-  );
+  const e = ext.data?.health;
+  const view: HealthView = e
+    ? { score: e.score, factors: e.factors, good: e.good, notCounted: e.not_counted }
+    : local;
+  const { score, factors } = view;
   const top = factors.slice(0, 2);
+  const fine = view.good.slice(0, 4).map((g) => g.label);
+  const tone = (t: string) => (t === 'bad' ? 'bd' : t === 'warn' ? 'wn' : 'ok');
   return (
     <>
       <div className="side-h">
@@ -1067,8 +1076,8 @@ function HealthCard({
           </b>
           {top.map((f) => (
             <span key={f.key} className="hs-f">
-              <i className={f.tone} />
-              <span>{f.label}</span>
+              <i className={tone(f.tone)} />
+              <span>{f.title}</span>
               <em>+{f.points}</em>
             </span>
           ))}
@@ -1081,34 +1090,14 @@ function HealthCard({
         </span>
         <Icon name="chevr" size={16} />
       </button>
-      <RichDialog
+      <HealthDialog
+        s={s}
         open={open}
         onOpenChange={setOpen}
-        title={`Health · ${score}`}
-        description="Starts at 100; each problem below takes points off. Recalculated from the console, the last 24 hours and your backups."
-        icon="gauge"
-        size="sm"
-      >
-        <div style={{ display: 'grid', placeItems: 'center', padding: '8px 0 16px' }}>
-          <HealthGauge score={score} size={160} />
-        </div>
-        <div className="kvl">
-          {factors.length ? (
-            factors.map((f) => (
-              <div key={f.key} className="hs-f">
-                <i className={f.tone} />
-                <span className="grow">{f.label}</span>
-                <em>+{f.points}</em>
-              </div>
-            ))
-          ) : (
-            <div>Nothing to fix.</div>
-          )}
-        </div>
-        <p className="hint" style={{ marginTop: 12 }}>
-          Not counted yet: TPS, waiting updates and the Java version.
-        </p>
-      </RichDialog>
+        view={view}
+        ext={ext.data ?? null}
+        software={software}
+      />
     </>
   );
 }
@@ -1171,7 +1160,7 @@ export function ServerOverview() {
         </div>
         <div>
           <InstanceCard s={s} software={d.name} sub={sub} />
-          <HealthCard s={s} errors={errors} stats={stats} day={day.data?.points} />
+          <HealthCard s={s} errors={errors} stats={stats} day={day.data?.points} software={sub} />
           <PlayersCard s={s} power={power} mc={mc.data} plain={plain} />
           <UptimeCard s={s} />
           <WhenOnlineCard s={s} />

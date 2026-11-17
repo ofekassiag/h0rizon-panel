@@ -29,6 +29,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { useEffect, useMemo, useState } from 'react';
+import { useScheduleRuns } from '@/api/extras';
 import { getPlayerHistory } from '@/api/h0rizon';
 import { useServer } from '@/features/server/queries';
 import { LockBanner } from '@/features/server/ServerLayout';
@@ -168,15 +169,29 @@ function Schedules({ s }: { s: ApiServer }) {
       (tab === 'all' || (tab === 'paused' ? !f.s.enabled : kindOf(f.steps.map((x) => x.action)) === tab)) &&
       (!find || f.s.name.toLowerCase().includes(find.toLowerCase())),
   );
-  const recent = all
-    .flatMap((f) => [
-      ...(f.s.last_run ? [{ f, at: f.s.last_run, ok: lastResult(f.s) !== 'failed' }] : []),
-      ...(f.s.last_failure && f.s.last_failure !== f.s.last_run
-        ? [{ f, at: f.s.last_failure, ok: false }]
-        : []),
-    ])
-    .sort((a, b) => b.at.localeCompare(a.at))
-    .slice(0, 5);
+  // extension v1.0 run history (null = not installed: one result per schedule from core's last_run/last_failure)
+  const runs = useScheduleRuns(id, can(s, 'schedules.read')).data ?? null;
+  const byId = new Map(all.map((f) => [f.s.uuid, f]));
+  const fromExt = runs
+    ? Object.entries(runs.schedules)
+        .flatMap(([sid, h]) => {
+          const f = byId.get(sid);
+          return f ? h.runs.map((r) => ({ f, at: r.at, ok: r.ok })) : [];
+        })
+        .sort((a, b) => b.at.localeCompare(a.at))
+        .slice(0, 5)
+    : null;
+  const recent =
+    (fromExt?.length ? fromExt : null) ??
+    all
+      .flatMap((f) => [
+        ...(f.s.last_run ? [{ f, at: f.s.last_run, ok: lastResult(f.s) !== 'failed' }] : []),
+        ...(f.s.last_failure && f.s.last_failure !== f.s.last_run
+          ? [{ f, at: f.s.last_failure, ok: false }]
+          : []),
+      ])
+      .sort((a, b) => b.at.localeCompare(a.at))
+      .slice(0, 5);
   const latestFail = recent.find((r) => !r.ok);
   // a restart that already runs inside the quiet window (the Best time card says so)
   const hourIn = (d: Date) =>
@@ -395,6 +410,7 @@ function Schedules({ s }: { s: ApiServer }) {
                   tz={tz}
                   now={now}
                   canEdit={canEdit}
+                  history={runs?.schedules[f.s.uuid] ?? null}
                   onOpen={() => setEditing(f)}
                   onToggle={(on) => void toggle(f, on)}
                   menu={[
@@ -602,6 +618,7 @@ function Row({
   tz,
   now,
   canEdit,
+  history,
   onOpen,
   onToggle,
   menu,
@@ -611,6 +628,8 @@ function Row({
   tz: string;
   now: Date;
   canEdit: boolean;
+  /** extension v1.0 run history, newest first (null = only core's last result) */
+  history: { runs: { at: string; ok: boolean }[]; total: number; failed: number } | null;
   onOpen: () => void;
   onToggle: (on: boolean) => void;
   menu: Parameters<typeof Menu>[0]['items'];
@@ -621,6 +640,8 @@ function Row({
     : undefined;
   const res = lastResult(f.s);
   const failStep = f.steps.findIndex((x) => x.error);
+  // oldest → newest, like the design's squares
+  const last5 = (history?.runs ?? []).slice(0, 5).reverse();
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: a mouse shortcut; the name below is the keyboard target
     // biome-ignore lint/a11y/useKeyWithClickEvents: the name button handles the keyboard
@@ -659,7 +680,13 @@ function Row({
       ) : (
         <div className="s2-runs">
           <span className="dts" aria-hidden="true">
-            {res === 'never' ? (
+            {last5.length ? (
+              last5.map((r) => (
+                <i key={r.at} className={r.ok ? undefined : 'f'} title={r.ok ? 'OK' : 'Failed'}>
+                  <Icon name={r.ok ? 'check' : 'x'} size={12} />
+                </i>
+              ))
+            ) : res === 'never' ? (
               <i style={{ background: 'none', boxShadow: 'inset 0 0 0 1px var(--w3)' }} />
             ) : (
               <i className={res === 'failed' ? 'f' : undefined}>
@@ -672,7 +699,9 @@ function Row({
               ? 'Hasn’t run yet'
               : res === 'failed'
                 ? `Failed${failStep >= 0 ? ` at step ${failStep + 1}` : ''} · ${new Date(f.s.last_failure ?? '').toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz })}`
-                : 'Last run went fine'}
+                : last5.length > 1 && last5.every((r) => r.ok)
+                  ? `Last ${last5.length} ran fine`
+                  : 'Last run went fine'}
           </span>
         </div>
       )}

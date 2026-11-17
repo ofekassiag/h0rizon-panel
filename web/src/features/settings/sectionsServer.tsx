@@ -6,6 +6,7 @@
 import { parseAnsi } from '@h0/core/ansi';
 import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
+import { newerBuild } from '@h0/core/extras';
 import { bytes } from '@h0/core/format';
 import { SOFTWARE } from '@h0/core/instances';
 import type { McType } from '@h0/core/mcjars';
@@ -32,7 +33,7 @@ import { useMinecraftStatus } from '@/api/h0rizon';
 import { usePublicSettings } from '@/api/queries';
 import { fileListQuery, files, uploadTransport } from '@/features/files/queries';
 import { backupInstance, installFromMcjars, useInstances } from '@/features/instances/api';
-import { swName, useMcTypes } from '@/features/instances/mcjarsQueries';
+import { swName, useMcBuilds, useMcTypes, useMcVersions } from '@/features/instances/mcjarsQueries';
 import { readText, writeText } from '@/features/server/queries';
 import { useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
@@ -461,6 +462,17 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
     }
   };
   const curKind = types.data?.find((t) => t.slug === now.software)?.kind ?? null;
+  // "Build 233 is out": the newest stable MCJars build of the installed software and version (browser-side, so it
+  // works without the extension; the extension v1.0 also sends a notification)
+  const curType = types.data?.find((t) => t.slug === now.software) ?? null;
+  const builds = useMcBuilds(curType && now.build ? curType.id : null, now.version || null);
+  const versions = useMcVersions(curType && now.build ? curType.id : null);
+  const newer = builds.data ? newerBuild(builds.data, now.build) : null;
+  const newerVersion = versions.data?.find((x) => x.id === now.version) ?? null;
+  const update = () =>
+    curType && newer && newerVersion
+      ? apply({ type: curType, version: newerVersion, build: newer, newest: true })
+      : undefined;
   // another kind of software (say Plugins → Modded) asks first: content won't carry over (DS SoftwarePicker)
   const apply = (c: SwChoice) => (curKind && curKind !== c.type.kind ? setConfirm(c) : void run(c));
   const [edit, setEdit] = useState<Record<string, string>>({});
@@ -501,6 +513,19 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
             {det.from ? `Detected ${EVIDENCE_LABEL[det.from]}` : 'Start the server once to check it'}
           </small>
         </div>
+        {newer ? (
+          <>
+            <span className="chip">
+              <span className="dot starting" />
+              Build {newer.number} is out
+            </span>
+            {canSwitch && newerVersion ? (
+              <Button variant="accent" size="sm" icon="up" busy={busy} disabled={busy} onClick={update}>
+                Update
+              </Button>
+            ) : null}
+          </>
+        ) : null}
       </div>
       <Row
         label="Change software or version"

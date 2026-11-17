@@ -39,6 +39,12 @@
 //! `market/publishers/{uuid}/{verify|unverify|suspend|unsuspend}`, `market/reports/{id}/resolve` (open reports also
 //! appear in `market/queue`). See `market::community`.
 //!
+//! v1.0 (extras, REBUILD_PLAN §4.6 / M7; migration `20261119000000_h0_extras` adds `h0_health_samples`,
+//! `h0_notifications`, `h0_notify_cursors`, `h0_market_follows`, `h0_automation`, `h0_schedule_runs`,
+//! `h0_software_builds`; background task `h0_extras`): server `health`, `automation` (GET|PUT), `schedules/runs`;
+//! client `notifications`, `notifications/read`, `market/follows`, `market/{provider}/authors/{author}/follow`
+//! (GET|PUT|DELETE). See `extras`.
+//!
 //! v0.4 (setup gate, ADR 0006; no tables): `GET /api/client/h0rizon/servers/{server}/setup` and
 //! `POST /api/client/h0rizon/servers/{server}/setup/retry` (own self-serve server only).
 //!
@@ -55,6 +61,7 @@ use shared::{
     extensions::{Extension, ExtensionRouteBuilder, background_tasks::BackgroundTaskBuilder},
 };
 
+pub mod extras;
 pub mod market;
 pub mod mcstatus;
 pub mod playerhistory;
@@ -78,6 +85,7 @@ impl Extension for ExtensionStruct {
     ) -> BackgroundTaskBuilder {
         builder.add_task("h0_player_history", playerhistory::run).await;
         builder.add_task("h0_market_engine", market::engine::task::run).await;
+        builder.add_task("h0_extras", extras::task::run).await;
         builder
     }
 

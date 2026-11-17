@@ -373,3 +373,61 @@ These work today and the new app will use them. Routes are in the live `/openapi
 - **Marketplace**: providers (Modrinth, Hangar, CurseForge with a key), catalog, install engine (jobs, rollback,
   content index), presets and community (reviews, reports, publishers, moderation). API contract:
   [marketplace-api-presets-community.md](marketplace-api-presets-community.md) and `extension/README.md`.
+
+## M7 extras (built 2026-11-17, not deployed; extension v1.0 built, not installed)
+Every extra works with the extension v1.0 and shows a clear empty state without it (its routes answer 404 then).
+Extension routes are [Verified: extension source `src/routes/extras.rs`, compiled and unit-tested inside a copy of the
+Calagopus release-1.2.9 workspace]; they are **not** in the live `/openapi.json` until the owner installs v1.0. The
+SQL is [Unverified] against a real database (it compiles, but no test database ran it).
+- **NotificationCenter** (title-strip bell, `shell/NotificationCenter.tsx`): unread count on the bell, `.pop.ntf`
+  with All / Unread tabs, Today / Yesterday / Earlier groups, a tone tile only for meaning, one line, the time, an
+  unread dot. Opening the panel marks nothing read; opening an item marks it read and goes to its page; Mark all as
+  read is one click; Shift N opens and closes it; See all activity opens `/activity`. Data:
+  `GET /api/client/h0rizon/notifications?unread&before&limit` and `POST …/notifications/read {ids}|{all:true}`.
+  Producers (extension task `h0_extras`, polling once a minute, because extensions get no core event hooks
+  [Verified: shared/src/extensions/mod.rs]): crashes (`server:crash.detected` activity that Wings logs with
+  `exit_code` and `oom_killed` [Verified: wings application/src/server/mod.rs]), finished and failed backups
+  (`server_backups.completed`), content updates found by the install engine, failed schedule runs, new builds,
+  stop-when-empty stops and new presets from followed H0rizon creators. Recipients: owner plus subusers with the
+  permission that shows the source. 30 days, 200 per user. Without the extension: "No notifications yet … once the
+  H0rizon extension v1.0 is installed".
+- **Health score** (ServerOverview card + HealthScoreDialog `.rdlg-lg.hsd`, `server/HealthDialog.tsx`): with the
+  extension, `GET /api/client/servers/{s}/h0rizon/health` (`control.read-console`) scores the design system's rules
+  server-side every 5 minutes: plugin errors from the console log tail, crashes in 7 days, 24-hour memory and CPU
+  averages (Wings utilization history), disk, waiting content updates, the last successful backup, Java of the active
+  instance (or the image tag) against its Minecraft version; hourly samples give the 7-day sparkline and the trend
+  since last week. TPS is never scored (no source) and the dialog says so. Without the extension the browser score
+  (console errors, memory, CPU, disk, backups) is shown and the dialog says crashes, updates, Java and the trend need
+  v1.0. Each fix row has one outline button to the fix (console, Add memory for admins, the crash in Activity,
+  Content, Backups, Settings); one the person can't do is disabled with the reason, and the white primary is the
+  biggest fix they can do. 90 or more: "Nothing to fix right now."
+- **Creator Follow** (CreatorProfile): Follow / Following and the Followers stat from
+  `GET|PUT|DELETE /api/client/h0rizon/market/{provider}/authors/{author}/follow` (providers modrinth, hangar,
+  curseforge, spigot, h0rizon; 500 follows per user, 60 changes an hour). Followers of an H0rizon creator get a
+  notification when one of their presets is published. Without the extension Follow and Followers are hidden.
+- **Stop when empty** (Settings › Automation): N minutes (5–1440) with nobody online → the server stops.
+  `GET|PUT /api/client/servers/{s}/h0rizon/automation` (PUT needs `control.stop`). The task checks once a minute by
+  Server List Ping (the status cache the player-history task fills, else its own ping); a server that doesn't answer
+  is never stopped; after a stop it waits 10 minutes before another. The stop runs **as the user who saved it**
+  (their credential scope is stored; access and `control.stop` are re-checked before every stop, otherwise the row
+  shows `last_error`) through Wings' power API like core's power route, logs `server:power.action` and notifies.
+  Without the extension the switch is disabled with "Needs the H0rizon extension v1.0".
+- **Software builds**: Settings › Software shows "Build N is out" (the newest stable MCJars build of the installed
+  software and version, fetched in the browser, so it works without the extension) and an accent Update that installs
+  it through the existing SoftwarePicker flow. The extension also checks H0rizon multi-instance servers every 6 hours
+  (`h0_software_builds`) and sends a `build` notification.
+- **Schedule insights**: with the extension each row shows its last 5 runs as check/x squares ("Last 5 ran fine")
+  and Recent runs lists real runs, from `GET /api/client/servers/{s}/h0rizon/schedules/runs` (`schedules.read`): the
+  task copies each new `last_run` (failed when core also set `last_failure` to it [Verified:
+  backend/src/routes/api/remote/schedule.rs]) into `h0_schedule_runs` (90 days, 100 per schedule; runs closer than a
+  minute apart are missed). Without it, core's last result as before. Best time to restart already uses player
+  history (v0.3).
+- **World map terrain** (Worlds, browser only, no extension): the regions nearest the spawn are read through
+  `files/contents`, decoded in a Web Worker (`packages/core/src/minecraft/region.ts`: Anvil header, zlib chunks,
+  1.18+ heightmap, surface block and biome → the design's map colours) and cached in IndexedDB by path and modified
+  time; 9 at first, "Draw more" adds 9 (up to 64; files above 24 MiB are skipped). Older chunk formats stay flat.
+- **Pre-generation** (Worlds `.wd-pg`, console only): offered when Chunky is in `plugins/` or `mods/`; otherwise
+  "Find Chunky" opens its Marketplace page. Pre-generate… asks for a radius (the border by default) and sends
+  `chunky world/center/radius/start`; Pause / Resume / Stop send `chunky pause/continue/cancel` + `confirm`;
+  progress, chunks and time left are read from Chunky's console lines [Unverified: message format from Chunky
+  1.3/1.4, not checked against a live server].

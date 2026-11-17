@@ -126,6 +126,43 @@ describe('Schedules', { timeout: 20_000 }, () => {
     expect(screen.getByText('say Restarting soon')).toBeInTheDocument();
   });
 
+  it('shows the last 5 runs from the extension’s run history (v1.0)', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/client/servers/:id/h0rizon/schedules/runs', () =>
+        HttpResponse.json({
+          schedules: {
+            s1: {
+              runs: [
+                { at: '2026-11-16T04:00:00Z', ok: true },
+                { at: '2026-11-15T04:00:00Z', ok: true },
+                { at: '2026-11-14T04:00:00Z', ok: true },
+              ],
+              total: 3,
+              failed: 0,
+            },
+          },
+          resolution_secs: 60,
+          keep_days: 90,
+        }),
+      ),
+    );
+    renderApp('/servers/a4ed0a21/schedules');
+    expect(await screen.findByText('Last 3 ran fine', {}, T)).toBeInTheDocument();
+  });
+
+  it('without the extension, each row shows core’s last result', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/client/servers/:id/h0rizon/schedules/runs', () =>
+        HttpResponse.json({ errors: ['x'] }, { status: 404 }),
+      ),
+    );
+    renderApp('/servers/a4ed0a21/schedules');
+    expect(await screen.findByText('Last run went fine', {}, T)).toBeInTheDocument();
+    expect(screen.queryByText(/ran fine$/)).not.toBeInTheDocument();
+  });
+
   it('turns a schedule on with its switch', async () => {
     const calls = setup();
     renderApp('/servers/a4ed0a21/schedules');

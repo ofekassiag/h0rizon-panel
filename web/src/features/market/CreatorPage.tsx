@@ -2,8 +2,9 @@
 // bio, stats strip, line tabs per kind they publish, and the same `.gc` cards as MarketplaceHome; About on the side.
 // Two sources: an H0rizon publisher (someone on this panel, `h0rizon/<user uuid>`, with their presets; "My profile"
 // in the account menu opens your own and swaps Follow for Edit profile, edited in place, not in a dialog) and a
-// Modrinth or Hangar author (`modrinth/<id>`, their projects). Left out (DESIGN_GAPS): Follow and followers, links,
-// team, location, pinned project, recent releases and Report (no data for them yet).
+// Modrinth or Hangar author (`modrinth/<id>`, their projects). Follow and Followers come from the extension v1.0
+// (`market/{provider}/authors/{author}/follow`); without it both are hidden. Left out (DESIGN_GAPS): links, team,
+// location, pinned project, recent releases, "On your servers" and Report (no data for them yet).
 // [Verified: extension routes/community.rs publisher, put_me; GET …/market/{provider}/authors/{author}.]
 import {
   type CreatorProfile,
@@ -21,6 +22,7 @@ import { Button, EmptyState, Field, Icon, type IconName, Input, Skeleton, toast 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
+import { useFollow, useSetFollow } from '@/api/extras';
 import { useAccount } from '@/api/queries';
 
 const KIND: Record<string, { label: string; icon: IconName }> = {
@@ -124,6 +126,8 @@ export function CreatorPage() {
     },
     retry: false,
   });
+  // extension v1.0: follow state and followers (null = not installed: no Follow, no Followers stat)
+  const follow = useFollow(provider, id, !!q.data);
   const [tab, setTab] = useState('all');
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
@@ -212,6 +216,7 @@ export function CreatorPage() {
               Edit profile
             </Button>
           ) : null}
+          {mine ? null : <FollowButton provider={provider} author={id} />}
           <Button variant="outline" icon="out" onClick={() => void share()}>
             Share
           </Button>
@@ -266,6 +271,12 @@ export function CreatorPage() {
             <b>{compactNumber(downloads)}</b>
             <small>Downloads</small>
           </div>
+          {follow.data ? (
+            <div>
+              <b>{compactNumber(follow.data.followers)}</b>
+              <small>{follow.data.followers === 1 ? 'Follower' : 'Followers'}</small>
+            </div>
+          ) : null}
         </div>
       </div>
       <div className="cpf-tabs" role="tablist" aria-label="Projects">
@@ -358,3 +369,36 @@ export function CreatorPage() {
 
 /** The account's own creator page (account menu › Profile). */
 export const myProfilePath = (uuid: string) => `/market/creators/h0rizon/${uuid}`;
+
+/** Follow / Following (white primary while not following, as the design; outline once following). */
+function FollowButton({ provider, author }: { provider: string; author: string }) {
+  const q = useFollow(provider, author, true);
+  const set = useSetFollow(provider, author);
+  if (!q.data) return null;
+  const on = q.data.following;
+  return (
+    <Button
+      variant={on ? 'outline' : 'primary'}
+      icon={on ? 'check' : 'plus'}
+      busy={set.isPending}
+      aria-pressed={on}
+      onClick={() =>
+        set.mutate(!on, {
+          onSuccess: (r) =>
+            toast({
+              title: r.following ? 'Following' : 'Unfollowed',
+              description:
+                r.following && provider === 'h0rizon'
+                  ? 'New presets from them show up in your notifications.'
+                  : undefined,
+              tone: 'ok',
+            }),
+          onError: (e) =>
+            toast({ title: 'Couldn’t change that', description: (e as Error).message, tone: 'error' }),
+        })
+      }
+    >
+      {on ? 'Following' : 'Follow'}
+    </Button>
+  );
+}

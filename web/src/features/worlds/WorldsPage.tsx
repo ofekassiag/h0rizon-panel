@@ -3,7 +3,9 @@
 // dimension), the other worlds you can load, a new-world dialog and game rules. Worlds are folders under the game
 // root that hold a `region` folder; level.dat is gzipped NBT read with @h0/core/minecraft/nbt. The map draws one cell
 // per region file (512×512 blocks) inside the border, with the spawn and online players' positions
-// (playerdata/<uuid>.dat). Server settings change through server.properties (level-name, level-seed, level-type).
+// (playerdata/<uuid>.dat); the regions nearest the spawn get real terrain read from their region files (terrain.ts,
+// M7), the rest keep a flat colour until "Draw more". Pre-generation (Pregen.tsx) runs Chunky from the console. Server settings change through server.properties (level-name, level-seed, level-type).
+import { parseAnsi } from '@h0/core/ansi';
 import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
@@ -49,6 +51,8 @@ import { readText, useGameRoot, useServer, writeText } from '@/features/server/q
 import { LockBanner, useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
 import { Announcements } from '@/shell/Announcements';
+import { Pregen } from './Pregen';
+import { BATCH, MAX_REGIONS, pickRegions, type RegionFile, useTerrain } from './terrain';
 
 type Dim = 'overworld' | 'nether' | 'end';
 const DIMS: { k: Dim; label: string; icon: 'globe' | 'spark' | 'star'; mc: string }[] = [
@@ -93,6 +97,19 @@ function Worlds({ s }: { s: ApiServer }) {
   const power = useConsole(store, (x) => x.power);
   const conn = useConsole(store, (x) => x.conn);
   const socket = useConsole(store, (x) => x.socket);
+  const lines = useConsole(store, (x) => x.lines);
+  const plain = useMemo(
+    () =>
+      lines
+        .filter((l) => !l.kind)
+        .slice(-400)
+        .map((l) =>
+          parseAnsi(l.text)
+            .map((x) => x.text)
+            .join(''),
+        ),
+    [lines],
+  );
   const running = power === 'running';
   const readable = can(s, 'files.read-content') && root !== null && !s.is_suspended;
   const propsQ = useQuery({
@@ -252,6 +269,15 @@ function Worlds({ s }: { s: ApiServer }) {
             loading={infos.some((q) => q.isPending) && readable}
             top={top}
             running={running}
+          />
+          <Pregen
+            s={s}
+            home={home}
+            level={level}
+            info={main}
+            running={running}
+            lines={plain}
+            send={(c) => socket?.send('send command', c) ?? false}
           />
         </div>
         <div>
@@ -436,6 +462,29 @@ function MainWorld({
     .filter((p): p is NonNullable<typeof p> => !!p && p.dim === DIMS.find((d) => d.k === dim)?.mc);
   const regs = regionsOf((regions.data?.entries ?? []).map((e) => e.name));
   const label = DIMS.find((d) => d.k === dim)?.label ?? '';
+  // terrain tiles from the region files, nearest the spawn first (terrain.ts)
+  const [drawN, setDrawN] = useState(BATCH);
+  const regionFiles: RegionFile[] = (regions.data?.entries ?? []).flatMap((e) => {
+    const m = /^r\.(-?\d+)\.(-?\d+)\.mca$/.exec(e.name);
+    return m
+      ? [
+          {
+            x: Number(m[1]),
+            z: Number(m[2]),
+            path: at(home, `${dirs[dim]}/region/${e.name}`),
+            size: e.size,
+            modified: e.modified,
+          },
+        ]
+      : [];
+  });
+  const drawable = pickRegions(
+    regionFiles,
+    dim === 'overworld' ? (info?.spawn ?? null) : null,
+    MAX_REGIONS,
+  ).length;
+  const picked = pickRegions(regionFiles, dim === 'overworld' ? (info?.spawn ?? null) : null, drawN);
+  const terrain = useTerrain(id, picked, can(s, 'files.read-content') && !s.is_suspended);
   const backup = async () => {
     try {
       await unwrap(
@@ -470,6 +519,7 @@ function MainWorld({
       border={info?.border ?? null}
       spawn={dim === 'overworld' ? (info?.spawn ?? null) : null}
       players={here}
+      tiles={terrain.tiles}
       loading={regions.isPending}
       big={big}
       onFull={() => setFull(true)}
@@ -497,7 +547,10 @@ function MainWorld({
               role="tab"
               aria-selected={dim === d.k}
               className={dim === d.k ? 'on' : undefined}
-              onClick={() => setDim(d.k)}
+              onClick={() => {
+                setDim(d.k);
+                setDrawN(BATCH);
+              }}
             >
               <Icon name={d.icon} size={14} />
               {d.label}
@@ -516,6 +569,19 @@ function MainWorld({
           <i style={{ background: 'var(--w3)' }} />
           Not generated yet
         </span>
+        {regionFiles.length ? (
+          <span>
+            <Icon name="map" size={12} />
+            {terrain.pending
+              ? `Drawing terrain… ${terrain.tiles.size} of ${picked.length}`
+              : `Terrain for ${terrain.tiles.size} of ${regionFiles.length} ${regionFiles.length === 1 ? 'region' : 'regions'}`}
+            {!terrain.pending && drawN < drawable ? (
+              <button type="button" className="h0-side-link" onClick={() => setDrawN((n) => n + BATCH)}>
+                Draw more
+              </button>
+            ) : null}
+          </span>
+        ) : null}
         {info?.border && hasBorder(info.border) ? (
           <span>
             <i style={{ border: '1.5px dashed var(--text)', background: 'none' }} />
@@ -640,6 +706,7 @@ function WorldMap({
   border,
   spawn,
   players,
+  tiles,
   loading,
   big,
   onFull,
@@ -647,6 +714,8 @@ function WorldMap({
   dim: Dim;
   label: string;
   regions: { x: number; z: number }[];
+  /** terrain tiles (PNG data URLs) by "x,z" */
+  tiles: Map<string, string>;
   border: WorldInfo['border'];
   spawn: WorldInfo['spawn'];
   players: { name: string; x: number; z: number }[];
@@ -716,6 +785,13 @@ function WorldMap({
               width: vh(512),
               height: vh(512),
               background: colours[Math.abs(r.x * 7 + r.z * 13) % colours.length],
+              ...(tiles.has(`${r.x},${r.z}`)
+                ? {
+                    backgroundImage: `url(${tiles.get(`${r.x},${r.z}`)})`,
+                    backgroundSize: '100% 100%',
+                    imageRendering: 'pixelated',
+                  }
+                : {}),
             }}
           />
         ))}

@@ -30,6 +30,8 @@ export interface RichDialogProps {
   locked?: ReactNode;
   /** Extra class on the body (e.g. `sp2` for SetupProgress). */
   bodyClass?: string;
+  /** Extra class on the dialog box itself (e.g. `hsd` for HealthScoreDialog). */
+  className?: string;
 }
 
 /** The standard dialog. Header and footer stay put; the body scrolls. On phones it is a bottom sheet (CSS). */
@@ -48,6 +50,7 @@ export function RichDialog(p: RichDialogProps) {
               size === 'sm' && 'rdlg-sm',
               size === 'lg' && 'rdlg-lg',
               size === 'xl' && 'rdlg-xl',
+              p.className,
             )}
             {...(p.description ? {} : { 'aria-describedby': undefined })}
             onEscapeKeyDown={block}

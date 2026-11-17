@@ -4,6 +4,23 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **M7 extras built (not deployed; extension v1.0 built, not installed)**. Details: FEATURES.md "M7 extras".
+  - **Extension v1.0** (`extension/com_ofekassiag_h0rizon`, version 1.0.0): module `src/extras/` (health, notify,
+    follow, automation, schedruns, builds, task) and `src/routes/extras.rs`; migration `20261119000000_h0_extras`
+    (7 new `h0_*` tables, additive); background task `h0_extras`. Routes: server `health`, `automation` (GET|PUT),
+    `schedules/runs`; client `notifications`, `notifications/read`, `market/follows`,
+    `market/{provider}/authors/{author}/follow`. `cargo test -p com_ofekassiag_h0rizon`: 126 passed, 1 ignored
+    (29 new), 0 warnings, built in a scratch copy of the release-1.2.9 workspace. Zip:
+    `extension/dist/com_ofekassiag_h0rizon-v1.0.c7s.zip` (not committed; `dist/` is ignored).
+  - **Web**: NotificationCenter on the title-strip bell; HealthScoreDialog to the design (`.rdlg-lg.hsd`) with the
+    extension's score, trend and 7-day sparkline, else the browser score; Follow / Followers on creator pages; Stop
+    when empty in Settings › Automation; "Build N is out" + Update in Settings › Software (MCJars, works without the
+    extension); last 5 runs and real Recent runs in Schedules; terrain tiles from region files on the Worlds map
+    (Web Worker + IndexedDB); Chunky pre-generation card on Worlds. `RichDialog` gained a `className` prop.
+  - Checks: typecheck clean; lint 0 errors (the 29 CSS warnings were there before); tests 285 core + 6 ds + 169
+    web (12 new in `features/extras.test.tsx`, 3 in settings, 2 in schedules, 16 in core `extras` and `region`).
+  - Correction: Wings does log crashes (`server:crash.detected` in the activity log); DESIGN_GAPS said there was no
+    crash record.
 - **Deployed** release 20261117-210004 (commit c2d0b01): the marketplace item page and Browse fixes below. Checks:
   270 core + 6 + 152 web unit tests, lint, 245 visual checks axe clean. Smoke test: /, /market, /market?category=plugin,
   /market/modrinth/… and old.ofekassiag.com return 200. Not clicked through signed in.

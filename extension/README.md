@@ -1,6 +1,7 @@
 # com.ofekassiag.h0rizon (Calagopus backend extension)
 
-Status: **v0.5 installed (2026-11-13 06:19, includes v0.2-v0.4)** (marketplace: Modrinth, Hangar, CurseForge; `docs/runbooks/extension-v0.5-marketplace.md`; zip `dist/com_ofekassiag_h0rizon-v0.5.c7s.zip`). v0.4 (setup gate, ADR 0006,
+Status (2026-11-17): **v0.9 installed** (per docs/STATUS.md and SOURCE_OF_TRUTH; the line below is older),
+**v1.0 built, not installed** (see "What v1.0 adds"). Older status: **v0.5 installed (2026-11-13 06:19, includes v0.2-v0.4)** (marketplace: Modrinth, Hangar, CurseForge; `docs/runbooks/extension-v0.5-marketplace.md`; zip `dist/com_ofekassiag_h0rizon-v0.5.c7s.zip`). v0.4 (setup gate, ADR 0006,
 `docs/runbooks/extension-v0.4-setup-gate.md`: two client routes `…/servers/{server}/setup` and `…/setup/retry`, no
 migration) includes v0.3 (player history, ADR 0008) and v0.2 (self-serve, `docs/runbooks/extension-v0.2-selfserve.md`).
 Zips in `dist/`: `-v0.1-installed` (rollback), `-v0.2`, `-v0.3` (installed), `-v0.4` = the candidate. `package.py`
@@ -102,6 +103,39 @@ the contract `docs/marketplace-api-presets-community.md`. Zips: `dist/com_ofekas
   and follows.
 
 New dependencies, both already in the 1.2.9 lock: workspace `regex` and `serde-saphyr`.
+
+## What v1.0 adds (built 2026-11-17, not installed)
+The M7 extras (REBUILD_PLAN §4.6), version `1.0.0`, on top of v0.9 (all earlier routes and shapes unchanged).
+- `src/extras/`: `health` (design-system score rules, log-tail plugin errors, Java check, hourly samples),
+  `notify` (store, recipients, crash / backup / update producers), `follow`, `automation` (stop when empty),
+  `schedruns` (run history), `builds` (MCJars latest build, `build` notifications), `task` (background task
+  `h0_extras`: every minute automation + producers, every 5 min health, every 6 h builds, hourly pruning).
+- Routes (`src/routes/extras.rs`):
+  - server `GET …/servers/{server}/h0rizon/health` (`control.read-console`), `GET|PUT …/automation` (PUT
+    `{stop_when_empty_minutes: 5..1440 | null}`, needs `control.stop`; stores the caller's credential scope and later
+    stops as that user after re-checking access and `control.stop`), `GET …/schedules/runs` (`schedules.read`).
+  - client `GET /api/client/h0rizon/notifications?unread&before&limit`, `POST …/notifications/read`
+    `{ids: [..≤200]} | {all: true}`, `GET …/market/follows`, `GET|PUT|DELETE
+    …/market/{provider}/authors/{author}/follow` (`modrinth|hangar|curseforge|spigot|h0rizon`).
+- Migration `20261119000000_h0_extras` (additive): `h0_health_samples`, `h0_notifications`, `h0_notify_cursors`,
+  `h0_market_follows`, `h0_automation`, `h0_schedule_runs`, `h0_software_builds`. No core table is altered.
+- No new dependencies (workspace `regex` and the v0.7 market fetcher are reused).
+- Built and tested 2026-11-17 in a scratch copy of the release-1.2.9 workspace (the dev checkout's symlink still points
+  at the main repo): `SQLX_OFFLINE=true cargo test -j 3 -p com_ofekassiag_h0rizon` → 126 passed, 1 ignored, 0 warnings.
+  Clippy is not installed; `cargo fmt` not run. The SQL has not run against a database [Unverified].
+- Packaged: `python3 extension/package.py`, renamed to `dist/com_ofekassiag_h0rizon-v1.0.c7s.zip`.
+
+**Install (owner approval needed: restarts the panel, rule 2)**
+1. Back up: `sudo cp /opt/calagopus-panel/build/extensions/com_ofekassiag_h0rizon.c7s.zip
+   /opt/calagopus-panel/build/extensions/com_ofekassiag_h0rizon.c7s.zip.bak-$(date +%Y%m%d-%H%M%S)` (keep it outside
+   that folder if Calagopus picks up every zip there [Unverified]).
+2. Rebuild the zip from the commit (`python3 extension/package.py`), copy it over the installed one, then
+   `cd /opt/calagopus-panel && sudo docker compose restart web`; watch Admin → Extensions → build logs (the heavy
+   image compiles it; the migration runs on start).
+3. Check: `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8000/api/client/h0rizon/notifications`
+   → 401 (route there) instead of 404, and the new paths appear in `/openapi.json`.
+4. Deploy the web build (`deploy/deploy-frontend.sh`), which works with or without v1.0.
+- Rollback: restore the saved zip and restart `web`. The new tables can stay (nothing reads them without v1.0).
 
 ## Verify (owner, on this host)
 ```bash
