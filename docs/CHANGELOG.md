@@ -4,6 +4,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Deployed** release 20261117-163656: everything below since release 20261117-075527. Admin pages now load on
+  first visit (the entry script had grown to 154 KB gzip, over the 150 KB budget; it is 80 KB now). Checks: 245 + 6 +
+  147 unit tests, lint, 242 visual checks axe clean. Smoke test: /, /market, /market/creators/…, /servers/…/settings,
+  /manage, /manage/databases and old.ofekassiag.com return 200; `live.mjs` axe clean on desktop and phone (sign-in
+  page; signed-in pages were not clicked through live).
 - **Owner feedback round (friendlier, less intimidating):**
   - **Server Settings** shows one section at a time from the index instead of thirteen stacked sections; unsaved
     changes in other sections stay in the save bar. Startup command and Java & image moved to a "For experts" group;
@@ -21,7 +26,7 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
     before, the log page was opened after the upload, which browsers block as a popup.
   - Admin: database host page (version, databases with sizes, typed-confirm delete) and location page (nodes,
     linked database hosts and agents).
-  Tests: 245 core + 6 + 149 web; new visual checks creator, consoleshare, settings-software, navhover.
+  Tests: 245 core + 6 + 147 web, 242 visual checks axe clean; new visual checks creator, consoleshare, settings-software, navhover.
 - **Admin parity with the classic admin** (commits 30a83b8 … this one; not deployed until the release line above
   says so). Settings: every Calagopus setting, including Branding, Updates (release tokens write-only) and Email
   templates (edit, preview, reset). Backup targets: new, edit, test, duplicate, delete and a target page. Sign-in

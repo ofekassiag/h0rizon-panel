@@ -10,27 +10,51 @@ import {
 } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 import { useBrandHead } from '@/api/branding';
-import { AnnouncementDetail, AnnouncementList } from '@/features/admin/AdminAnnouncements';
-import { Assets } from '@/features/admin/Assets';
-import { BackupTargetDetail, BackupTargets } from '@/features/admin/BackupTargets';
-import { DeviceList } from '@/features/admin/Devices';
-import { EggConfigList } from '@/features/admin/EggConfigs';
-import { EggRepoList } from '@/features/admin/EggRepos';
-import { EggDetail, EggList } from '@/features/admin/Eggs';
-import { Extensions } from '@/features/admin/Extensions';
-import { LocationList } from '@/features/admin/Locations';
-import { MarketFeatured, MarketFlags, MarketSources } from '@/features/admin/MarketCuration';
-import { AdminModeration } from '@/features/admin/Moderation';
-import { DatabaseHosts, MountList } from '@/features/admin/Mounts';
-import { NodeDetail, NodeList } from '@/features/admin/Nodes';
-import { RoleDetail, RoleList } from '@/features/admin/Roles';
-import { SelfServe } from '@/features/admin/SelfServe';
-import { AdminSettings } from '@/features/admin/Settings';
-import { SignInProviderDetail } from '@/features/admin/SignInProviderEdit';
-import { SignInProviders } from '@/features/admin/SignInProviders';
 import { useT } from '@/i18n';
 import { NotFound, RouteError } from '@/pages/system';
 
+// Admin pages load on first visit (entry budget 150 KB gzip).
+const AnnouncementDetail = lazyRouteComponent(
+  () => import('@/features/admin/AdminAnnouncements'),
+  'AnnouncementDetail',
+);
+const AnnouncementList = lazyRouteComponent(
+  () => import('@/features/admin/AdminAnnouncements'),
+  'AnnouncementList',
+);
+const Assets = lazyRouteComponent(() => import('@/features/admin/Assets'), 'Assets');
+const BackupTargetDetail = lazyRouteComponent(
+  () => import('@/features/admin/BackupTargets'),
+  'BackupTargetDetail',
+);
+const BackupTargets = lazyRouteComponent(() => import('@/features/admin/BackupTargets'), 'BackupTargets');
+const DeviceList = lazyRouteComponent(() => import('@/features/admin/Devices'), 'DeviceList');
+const EggConfigList = lazyRouteComponent(() => import('@/features/admin/EggConfigs'), 'EggConfigList');
+const EggRepoList = lazyRouteComponent(() => import('@/features/admin/EggRepos'), 'EggRepoList');
+const EggDetail = lazyRouteComponent(() => import('@/features/admin/Eggs'), 'EggDetail');
+const EggList = lazyRouteComponent(() => import('@/features/admin/Eggs'), 'EggList');
+const Extensions = lazyRouteComponent(() => import('@/features/admin/Extensions'), 'Extensions');
+const LocationList = lazyRouteComponent(() => import('@/features/admin/Locations'), 'LocationList');
+const MarketFeatured = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketFeatured');
+const MarketFlags = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketFlags');
+const MarketSources = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketSources');
+const AdminModeration = lazyRouteComponent(() => import('@/features/admin/Moderation'), 'AdminModeration');
+const DatabaseHosts = lazyRouteComponent(() => import('@/features/admin/Mounts'), 'DatabaseHosts');
+const MountList = lazyRouteComponent(() => import('@/features/admin/Mounts'), 'MountList');
+const NodeDetail = lazyRouteComponent(() => import('@/features/admin/Nodes'), 'NodeDetail');
+const NodeList = lazyRouteComponent(() => import('@/features/admin/Nodes'), 'NodeList');
+const RoleDetail = lazyRouteComponent(() => import('@/features/admin/Roles'), 'RoleDetail');
+const RoleList = lazyRouteComponent(() => import('@/features/admin/Roles'), 'RoleList');
+const SelfServe = lazyRouteComponent(() => import('@/features/admin/SelfServe'), 'SelfServe');
+const AdminSettings = lazyRouteComponent(() => import('@/features/admin/Settings'), 'AdminSettings');
+const SignInProviderDetail = lazyRouteComponent(
+  () => import('@/features/admin/SignInProviderEdit'),
+  'SignInProviderDetail',
+);
+const SignInProviders = lazyRouteComponent(
+  () => import('@/features/admin/SignInProviders'),
+  'SignInProviders',
+);
 const DsPage = lazy(() => import('@/pages/DsPage').then((m) => ({ default: m.DsPage })));
 // Every page is its own chunk, so the entry script stays under the 150 KB budget (deploy script).
 const LoginPage = lazyRouteComponent(() => import('@/features/auth/LoginPage'), 'LoginPage');

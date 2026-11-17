@@ -557,7 +557,7 @@ const permRoutes = [
     schedules: { description: '', permissions: { read: 'See schedules', create: 'Create schedules', update: 'Edit schedules', delete: 'Delete schedules' } } } }],
   ...serverRoutes,
 ];
-await check('permmatrix', permRoutes, '/servers/10000000/settings', 'dark', SIZES[0], async (p) => {
+await check('permmatrix', permRoutes, '/servers/10000000/settings#users', 'dark', SIZES[0], async (p) => {
   await p.getByRole('button', { name: 'Actions for Mia' }).click();
   await p.getByRole('menuitem', { name: 'Change access…' }).click();
   const d = p.getByRole('dialog', { name: 'Access for Mia' });
