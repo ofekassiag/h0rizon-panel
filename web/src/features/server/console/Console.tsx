@@ -6,12 +6,12 @@
 import { parseAnsi } from '@h0/core/ansi';
 import type { ApiServer } from '@h0/core/api/types';
 import { classify, type LogLevel } from '@h0/core/console/levels';
-import { fitLog, pasteLog } from '@h0/core/mclogs';
+import { fitLog, type PastedLog, pasteLog } from '@h0/core/mclogs';
 import { checkCommand, isMinecraftEgg, type Suggestion, suggest } from '@h0/core/minecraft/commands';
 import { can } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
 import { storage } from '@h0/core/storage';
-import { ConfirmDialog, Icon, IconButton, type IconName, Menu, toast, useSlider } from '@h0/ds';
+import { Button, Icon, IconButton, type IconName, Input, Menu, RichDialog, toast, useSlider } from '@h0/ds';
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { StoreApi } from 'zustand';
 import { type ConsoleLine, type ConsoleState, pushLine, useConsole } from '../socket';
@@ -107,6 +107,7 @@ export function Console({
   const [sugOpen, setSugOpen] = useState(false);
   const [share, setShare] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [shared, setShared] = useState<PastedLog | null>(null);
   const [view, setView] = useState(VIEW);
   const [stuck, setStuck] = useState(true);
   const [unseen, setUnseen] = useState(0);
@@ -195,14 +196,12 @@ export function Console({
   const doShare = async () => {
     setSharing(true);
     try {
-      const r = await pasteLog(fitLog(output.map((l) => l.text).join('\n')).text);
-      copy(r.url, 'Log link');
-      platform().openExternal(r.url);
+      // the dialog then shows the link: opening a window after the upload would be blocked as a popup
+      setShared(await pasteLog(fitLog(output.map((l) => l.text).join('\n')).text));
     } catch (e) {
       toast({ title: 'Couldn’t share the log', description: (e as Error).message, tone: 'error' });
     } finally {
       setSharing(false);
-      setShare(false);
     }
   };
   const logText = () =>
@@ -482,16 +481,66 @@ export function Console({
           <Icon name="up" size={14} />
         </button>
       </form>
-      <ConfirmDialog
+      <RichDialog
         open={share}
-        onOpenChange={setShare}
-        icon="upload"
-        title="Share this log?"
-        description="The log is uploaded to mclo.gs, a public log viewer for Minecraft. Anyone with the link can read it."
-        confirmLabel="Upload and copy link"
-        busy={sharing}
-        onConfirm={() => void doShare()}
-      />
+        onOpenChange={(o) => {
+          setShare(o);
+          if (!o) setShared(null);
+        }}
+        size="sm"
+        icon={shared ? 'check' : 'upload'}
+        iconTone={shared ? 'acc' : 'neutral'}
+        title={shared ? 'Your log is online' : 'Share this log?'}
+        description={
+          shared
+            ? 'Send this link to whoever is helping you. It stops working after a while.'
+            : 'It goes to mclo.gs, a free log viewer for Minecraft. Anyone with the link can read it.'
+        }
+        footer={
+          shared ? (
+            <>
+              <Button variant="outline" size="lg" icon="copy" onClick={() => copy(shared.url, 'Log link')}>
+                Copy link
+              </Button>
+              <Button
+                variant="primary"
+                size="lg"
+                icon="out"
+                onClick={() => platform().openExternal(shared.url)}
+              >
+                Open log
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline" size="lg" onClick={() => setShare(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="lg" busy={sharing} onClick={() => void doShare()}>
+                Upload log
+              </Button>
+            </>
+          )
+        }
+      >
+        {shared ? (
+          <>
+            <Input
+              aria-label="Log link"
+              mono
+              readOnly
+              value={shared.url}
+              onFocus={(e) => e.target.select()}
+            />
+            {shared.errors ? (
+              <span className="hint">
+                mclo.gs spotted {shared.errors} error{shared.errors === 1 ? '' : 's'}; the log page explains
+                them.
+              </span>
+            ) : null}
+          </>
+        ) : null}
+      </RichDialog>
     </div>
   );
 }

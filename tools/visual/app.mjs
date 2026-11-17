@@ -363,6 +363,15 @@ for (const size of SIZES) {
   });
   await check('popout', serverRoutes, '/popout/10000000', 'dark', size, (p) => p.getByText('Console · Survival').waitFor());
 }
+await check('consoleshare', serverRoutes, '/servers/10000000', 'dark', SIZES[0], async (p) => {
+  // never upload for real: answer mclo.gs here
+  await p.route('https://api.mclo.gs/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ success: true, id: 'abc123', url: 'https://mclo.gs/abc123', raw: 'https://api.mclo.gs/1/raw/abc123', errors: 2 }) }));
+  await p.waitForFunction(() => !document.querySelector('.cmd input')?.disabled);
+  await p.getByRole('button', { name: 'Share' }).click();
+  await p.getByRole('button', { name: 'Upload log' }).click();
+  await p.getByText('Your log is online').waitFor();
+  await p.waitForTimeout(600);
+});
 await check('cmdbad', serverRoutes, '/servers/10000000', 'dark', SIZES[0], async (p) => {
   const box = p.getByRole('combobox', { name: 'Command' });
   await p.waitForFunction(() => !document.querySelector('.cmd input')?.disabled);
@@ -440,11 +449,23 @@ for (const theme of ['dark', 'light'])
     await check('worlds', serverRoutes, '/servers/10000000/worlds', theme, size, (p) => p.getByText('-4172140003311204111').waitFor());
 for (const theme of ['dark', 'light'])
   for (const size of SIZES)
-    await check('settings', serverRoutes, '/servers/10000000/settings', theme, size, (p) => p.getByText('s12_coreprotect').waitFor());
-await check('settings-dirty', serverRoutes, '/servers/10000000/settings', 'dark', SIZES[0], async (p) => {
-  await p.getByText('s12_coreprotect').waitFor();
+    await check('settings', serverRoutes, '/servers/10000000/settings', theme, size, (p) => p.getByRole('textbox', { name: 'Name' }).waitFor());
+await check('settings-dirty', serverRoutes, '/servers/10000000/settings#java', 'dark', SIZES[0], async (p) => {
   await p.getByRole('radio', { name: '17' }).click();
   await p.getByText(/Unsaved changes/).waitFor();
+});
+for (const size of SIZES)
+  await check('settings-software', serverRoutes, '/servers/10000000/settings#software', 'dark', size, async (p) => {
+    const t = p.locator('.h0-setpane:not([hidden]) .strig').first();
+    await t.waitFor();
+    await p.waitForFunction(() => !document.querySelector('.h0-setpane:not([hidden]) .strig')?.disabled, null, { timeout: 15000 }).catch(() => {});
+    await t.click();
+    await p.getByRole('dialog', { name: 'Choose software' }).waitFor();
+    await p.waitForTimeout(300);
+  });
+await check('navhover', serverRoutes, '/servers/10000000', 'dark', SIZES[0], async (p) => {
+  await p.locator('.tnav .tn a').nth(2).hover();
+  await p.waitForTimeout(250);
 });
 for (const theme of ['dark', 'light'])
   for (const size of SIZES)
@@ -465,6 +486,17 @@ for (const theme of ['dark', 'light'])
 for (const theme of ['dark', 'light'])
   for (const size of SIZES)
     await check('market', marketRoutes, '/market', theme, size, (p) => p.getByText('New this week').waitFor());
+const creatorRoutes = [
+  [/^\/api\/client\/h0rizon\/market\/publishers\/[^/]+$/, { publisher: { uuid: 'u1', name: 'NovaDev', bio: 'We build small, fast presets for survival and skyblock servers.', verified: true, joined: '2024-03-02T00:00:00Z' }, presets: [
+    { id: 'p1', slug: 'skyblock', name: 'Skyblock Classic', summary: 'One island, challenges and a shop, ready in one click.', downloads: 2100, updated_at: new Date().toISOString() },
+    { id: 'p2', slug: 'smp', name: 'Friendly SMP', summary: 'Claims, homes and a spawn shop for a small group.', downloads: 980, updated_at: new Date().toISOString() },
+    { id: 'p3', slug: 'mini', name: 'Minigames Hub', summary: 'Lobby with parkour, spleef and a leaderboard.', downloads: 450, updated_at: new Date().toISOString() },
+  ] }],
+  ...marketRoutes,
+];
+for (const theme of ['dark', 'light'])
+  for (const size of SIZES)
+    await check('creator', creatorRoutes, '/market/creators/h0rizon/u1', theme, size, (p) => p.getByText('Minigames Hub').waitFor());
 await check('marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], (p) => p.getByText('Restart the server after installing.').waitFor());
 await check('marketinstall', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], async (p) => {
   await p.getByText('Restart the server after installing.').waitFor();

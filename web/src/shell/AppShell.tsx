@@ -413,6 +413,7 @@ function AccountButton({
         choice,
         setChoice,
         go: (to) => void router.navigate({ to: to as never }),
+        profileTo: me?.uuid ? `/market/creators/h0rizon/${me.uuid}` : undefined,
         classicLabel: t('handoff.open'),
         classicHref: CLASSIC,
         logout: () => void logout(),

@@ -1,6 +1,6 @@
 // Overlays on Radix primitives with the artifact's classes: RichDialog (every pick-and-do flow), ConfirmDialog
 // (Dialog .rdlg-sm with the icon tile), Menu (.pop/.r), Select (.strig + .pop.slist).
-import { Dialog as D, DropdownMenu as M, Select as S } from 'radix-ui';
+import { Dialog as D, DropdownMenu as M, Popover as Po, Select as S } from 'radix-ui';
 import { type ReactNode, useState } from 'react';
 import { cn } from '../cn';
 import { Button, Icon, type IconName, Kbd } from './basics';
@@ -414,5 +414,37 @@ export function Select({
         </S.Content>
       </S.Portal>
     </S.Root>
+  );
+}
+
+/**
+ * A `.pop` surface anchored to its trigger (SoftwarePicker and other pick-in-place panels). Esc closes and returns
+ * focus to the trigger; under 860px the content is pinned to the bottom as a sheet (`.h0-popsheet`).
+ */
+export function Popover(p: {
+  trigger: ReactNode;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  label: string;
+  className?: string;
+  align?: 'start' | 'center' | 'end';
+  children: ReactNode;
+}) {
+  return (
+    <Po.Root open={p.open} onOpenChange={p.onOpenChange}>
+      <Po.Trigger asChild>{p.trigger}</Po.Trigger>
+      <Po.Portal>
+        <Po.Content
+          className={cn('pop h0-popsheet', p.className)}
+          aria-label={p.label}
+          align={p.align ?? 'start'}
+          sideOffset={6}
+          collisionPadding={16}
+          style={{ zIndex: 55 }}
+        >
+          {p.children}
+        </Po.Content>
+      </Po.Portal>
+    </Po.Root>
   );
 }

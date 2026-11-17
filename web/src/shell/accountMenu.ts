@@ -11,6 +11,8 @@ export function accountMenuItems(o: {
   choice: string;
   setChoice: (c: 'dark' | 'light' | 'charcoal') => void;
   go: (to: string) => void;
+  /** the person's creator page (DS AccountMenu "Profile"); left out until the account has loaded */
+  profileTo?: string;
   /** extra rows before the theme group (e.g. "Back to the panel") */
   extra?: MenuEntry[];
   classicLabel: string;
@@ -31,6 +33,9 @@ export function accountMenuItems(o: {
       chip: o.role ?? undefined,
       onSelect: () => o.go('/me'),
     },
+    ...(o.profileTo
+      ? [{ label: 'Profile', icon: 'users', onSelect: () => o.go(o.profileTo as string) } as MenuEntry]
+      : []),
     { label: 'Settings', icon: 'gear', onSelect: () => o.go('/me') },
     ...(o.admin
       ? [{ label: 'Admin area', icon: 'shield', end: 'out', onSelect: () => o.go('/manage') } as MenuEntry]

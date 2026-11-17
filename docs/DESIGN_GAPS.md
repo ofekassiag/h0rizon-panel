@@ -109,9 +109,11 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| "Change software…" and the "Build 233 is out · Update" chip | later (M4 SoftwarePicker) | Needs the software picker and a build lookup (extension). The detected software and build show without the update chip. |
-| Software index dot "Update available" | later | Same build lookup. |
-| Minecraft version as a picker ("1.21.4 · Latest release") | partial | A text field on the egg variable until the version list comes from the extension. |
+| "Change software…" | built (2026-11-17) | The SoftwarePicker opens from the Software section. On the H0rizon egg it offers Paper, Purpur, Fabric and Vanilla (what its installer sets up) and installs the choice into the active instance without wiping; on a stock egg only the egg's own software, by its version variable. |
+| SoftwarePicker version dates, builds list, snapshots, Proxy | later | The browser can't reach PaperMC, Fabric or Mojang (CSP; changing it needs the owner) and no extension route lists versions, so versions are the suggested release list without dates, the build row says the newest build is installed, the Snapshots tab says test versions aren't offered, and Proxy is greyed. |
+| SoftwarePicker "Can't open your worlds" rows | changed | Versions older than the worlds are hidden behind one line ("9 older versions can't open your worlds, so they're hidden") instead of a column of red chips (owner 2026-11-17: never intimidating). |
+| "Build 233 is out · Update" chip, Software index dot "Update available" | later | Needs a build lookup (extension). |
+| Every section on one long page | changed (owner 2026-11-17) | Thirteen stacked sections overwhelmed people. The `.tvert` index now shows one section at a time (unsaved changes in other sections stay in the save bar), Configuration is called "Game settings", Startup and Java & image sit in a "For experts" group, and Mounts only appears when an admin added one. The server jar choice moved out of Software (it is a Startup variable for experts). |
 | Memory "Upgrade" link | blocked | No billing or plans in Calagopus. |
 | Restart after a crash switch | read only | Wings' node-wide crash detection restarts crashed servers; a client can't change it. The row says what the node does. |
 | Stop when empty | later | Needs player counts over time and a stop action (extension or schedule); hidden. |
@@ -145,6 +147,20 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | Menu: Versions | later | Picking an older version needs the item page from Marketplace v2. |
 | Recently changed "Alex installed …", "Steve turned off …", Activity link | partial | From the manifest's install times (no names); turning things on or off shows in the restart Alert instead. |
 | Restart button in the Alert | changed | The Alert lists what waits; restarting is the header's power control, so it isn't repeated. |
+
+## CreatorProfile (2026-11-17)
+
+Built at `/market/creators/<provider>/<id>`: your own page from the account menu's **Profile** row (an H0rizon
+publisher, with your presets) and any Modrinth or Hangar author from an item page's author name.
+
+| What the preview shows | Status | Why / what it needs |
+|---|---|---|
+| Follow, Followers stat | blocked | No follow route for publishers. |
+| Links (website, Discord, GitHub, donate), Location, Languages, Licence, Team, Recent releases, Pinned project | blocked | The publisher profile has a name and bio only; Modrinth/Hangar authors come with a bio and projects. About shows member since, where they publish and the project count. |
+| ⋯ Report | later | The report route takes presets and reviews; publisher reports come with moderation of profiles. |
+| "On your servers" stat, compatibility line and Install on cards | later | Cards open the item page (View), where compatibility and Install live; preset cards have no page yet. |
+| Edit profile | changed | Edits name and bio in place on the page, not in a dialog (owner 2026-11-17: not everything is a dialog). |
+| `@handle` | changed | Calagopus users have no public handle; the line says where they publish ("On this panel", Modrinth, Hangar) and when they joined. |
 
 ## Marketplace: MarketplaceHome, MarketItemPage, InstallDialog (M4, 2026-11-16)
 
@@ -192,6 +208,12 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | `/status`, `/terms`, `/privacy` | No design-system preview exists. Built from its tokens, the sign-in brand header and `.kvl` rows; ask the design system for a "Document" and "Status" preview if they should look different. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
+- Top nav hover (2026-11-17, owner): the FileTree row rule `.tn:hover` also matched the NavBar's link strip
+  (`.tnav .tn`), so hovering anywhere on it lit the whole strip. Only the hovered link lights now (web/src/index.css).
+- Dialog backdrop (2026-11-17, owner: "don't use blur as background when a dialog pops out"): the scrim is a
+  plain dim with no backdrop blur (packages/ds/src/styles/glue.css). Dialog surfaces stay solid `surf`.
+- Console Share (2026-11-17): after the mclo.gs upload the dialog shows the link with Copy link and Open log,
+  instead of opening a window after the upload (browsers block that as a popup, so the log seemed not to open).
 - Wide screens (owner, 2026-11-16): previews are drawn at 1280px; past 1440px of content the page is centred
   instead of stretching (`.h0-dk > .dk-c` side padding). The toolbar and NavBar still span the window.
 - Menus (2026-11-16, owner: "under Menu in the design system is how you make menus, not blur"): every `.pop`

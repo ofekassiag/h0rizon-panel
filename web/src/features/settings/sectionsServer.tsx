@@ -7,7 +7,8 @@ import { parseAnsi } from '@h0/core/ansi';
 import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
-import { at } from '@h0/core/minecraft/gameRoot';
+import { javaFor, SOFTWARE, softwareLabel } from '@h0/core/instances';
+import { at, isMultiInstance } from '@h0/core/minecraft/gameRoot';
 import { MC_COLORS, motdFromInput, motdToInput, parseMotd } from '@h0/core/minecraft/motd';
 import { parseProperties, serializeProperties, toRecord } from '@h0/core/minecraft/properties';
 import { detectSoftware, EVIDENCE_LABEL } from '@h0/core/minecraft/software';
@@ -29,10 +30,12 @@ import { useMemo, useRef, useState } from 'react';
 import { useMinecraftStatus } from '@/api/h0rizon';
 import { usePublicSettings } from '@/api/queries';
 import { fileListQuery, files, uploadTransport } from '@/features/files/queries';
+import { changeSoftware, useInstances } from '@/features/instances/api';
 import { readText, writeText } from '@/features/server/queries';
 import { useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
 import { Row, Section, Unit, usePending, useRefreshServer } from './kit';
+import { SoftwarePicker } from './SoftwarePicker';
 
 const P = (id: string) => ({ path: { server: id } });
 
@@ -342,23 +345,17 @@ const JAR_VARS = ['SERVER_JARFILE', 'JARFILE', 'SERVER_JAR'];
 const VERSION_VARS = ['MINECRAFT_VERSION', 'MC_VERSION', 'VERSION'];
 const BUILD_VARS = ['BUILD_NUMBER', 'BUILD'];
 
-export function Software({
-  s,
-  root,
-  vars,
-}: {
-  s: ApiServer;
-  root: string | null;
-  vars: Variable[] | undefined;
-}) {
+export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefined }) {
   const id = s.uuid_short;
   const store = useServerStore();
   const lines = useConsole(store, (x) => x.lines);
+  const power = useConsole(store, (x) => x.power);
   const mc = useMinecraftStatus(id, true);
-  const list = useQuery({
-    ...fileListQuery(id, root ?? '/'),
-    enabled: root !== null && can(s, 'files.read'),
-  });
+  const refresh = useRefreshServer(s);
+  const qc = useQueryClient();
+  const multi = isMultiInstance(s);
+  const insts = useInstances(id, multi && can(s, 'files.read'), false);
+  const active = insts.data?.items.find((x) => x.slug === insts.data?.active) ?? null;
   const v = (names: string[]) => vars?.find((x) => names.includes(x.env_variable));
   const jarVar = v(JAR_VARS);
   const verVar = v(VERSION_VARS);
@@ -379,90 +376,140 @@ export function Software({
       }),
     [lines, mc.data, jarVar?.value, s.egg?.name],
   );
-  const jars = (list.data?.entries ?? []).filter((e) => e.file && /\.jar$/i.test(e.name));
+  const detId = SOFTWARE.find((x) => x.label.toLowerCase() === (det.name ?? '').toLowerCase())?.id ?? null;
+  const now = multi
+    ? { software: active?.meta?.software ?? detId ?? '', version: active?.meta?.version ?? det.mc ?? '' }
+    : {
+        software: detId ?? '',
+        version: verVar?.value && verVar.value !== 'latest' ? verVar.value : (det.mc ?? ''),
+      };
+  const canInstall = can(s, 'settings.install');
+  // what this server can switch to: anything the H0rizon installer sets up, or the stock egg's own software
+  const allowed = !canInstall
+    ? []
+    : multi
+      ? active && can(s, 'files.create')
+        ? SOFTWARE.map((x) => x.id)
+        : []
+      : detId && verVar?.is_editable && can(s, 'startup.update')
+        ? [detId]
+        : [];
+  const [busy, setBusy] = useState(false);
+  const apply = async (c: { software: string; version: string }) => {
+    setBusy(true);
+    const start = power === 'running' || power === 'starting';
+    const step = (t: string) => toast({ title: t, tone: 'working' });
+    try {
+      if (multi && active)
+        await changeSoftware(id, {
+          slug: active.slug,
+          software: c.software,
+          version: c.version,
+          java: javaFor(c.version),
+          currentImage: s.image,
+          images: Object.values(s.egg?.docker_images ?? {}),
+          canImage: can(s, 'startup.docker-image'),
+          start,
+          onStep: step,
+        });
+      else {
+        step('Saving the new version…');
+        await putVars(id, {
+          ...(verVar ? { [verVar.env_variable]: c.version } : {}),
+          // a pinned build belongs to the old version
+          ...(buildVar?.is_editable ? { [buildVar.env_variable]: 'latest' } : {}),
+        });
+        step('Installing…');
+        await unwrap(
+          api.POST('/api/client/servers/{server}/settings/install', {
+            params: P(id),
+            body: { truncate_directory: false, start_on_completion: start },
+          }),
+        );
+      }
+      toast({
+        title: `Installing ${softwareLabel(c.software)} ${c.version}`,
+        description: start ? 'It starts again when it’s done.' : 'Start it when it’s done.',
+        tone: 'ok',
+      });
+    } catch (e) {
+      toast({ title: 'Couldn’t change the software', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(false);
+      await refresh();
+      await qc.invalidateQueries({ queryKey: ['server', id, 'instances'] });
+    }
+  };
   const [edit, setEdit] = useState<Record<string, string>>({});
   const val = (x: Variable | undefined) => (x ? (edit[x.env_variable] ?? x.value) : '');
   const changed = Object.entries(edit).filter(
     ([k, nv]) => vars?.find((x) => x.env_variable === k)?.value !== nv,
   );
   usePending('software', {
-    labels: changed.map(([k]) =>
-      k === jarVar?.env_variable
-        ? 'Server jar'
-        : k === verVar?.env_variable
-          ? 'Minecraft version'
-          : 'Keep builds up to date',
-    ),
+    labels: changed.map(() => 'Keep builds up to date'),
     save: async () => {
       await putVars(id, Object.fromEntries(changed));
       setEdit({});
     },
     discard: () => setEdit({}),
-    restart: true,
+    restart: false,
   });
   const editable = (x: Variable | undefined) => !!x && x.is_editable && can(s, 'startup.update');
+  const label = now.software
+    ? `${softwareLabel(now.software)} ${now.version}`.trim()
+    : (det.name ?? 'Unknown');
   return (
     <Section
       id="software"
       title="Software"
-      sub="What runs the server. Changing it swaps the jar; worlds and plugins stay."
+      sub="What runs your server, and which Minecraft version players join."
     >
       <div className="sst-sw">
-        <span className="tile">{(det.name ?? '?').charAt(0)}</span>
+        <span className="tile">{(det.name ?? softwareLabel(now.software) ?? '?').charAt(0)}</span>
         <div className="grow">
           <b>
-            {det.name ?? 'Unknown software'}
-            {det.mc ? ` ${det.mc}` : ''}
+            {now.software ? softwareLabel(now.software) : (det.name ?? 'Unknown software')}
+            {now.version ? ` ${now.version}` : det.mc ? ` ${det.mc}` : ''}
             {det.build ? ` · build ${det.build}` : ''}
           </b>
           <small>
-            {det.from ? `Detected ${EVIDENCE_LABEL[det.from]}` : 'Start the server once to detect it'}
-            {` · ${s.egg?.name ?? ''}`}
+            {multi && active ? `Instance ${active.meta?.name ?? active.slug} · ` : ''}
+            {det.from ? `Detected ${EVIDENCE_LABEL[det.from]}` : 'Start the server once to check it'}
           </small>
         </div>
       </div>
-      {jarVar ? (
-        <Row label="Server jar" hint="Which jar in the server folder starts the server.">
-          {jars.length ? (
-            <Select
-              label="Server jar"
-              value={val(jarVar)}
-              onChange={(nv) => setEdit((e) => ({ ...e, [jarVar.env_variable]: nv }))}
-              options={[
-                ...jars.map((j) => ({ value: j.name, label: j.name, aside: bytes(j.size) })),
-                ...(jars.some((j) => j.name === val(jarVar))
-                  ? []
-                  : [{ value: val(jarVar), label: `${val(jarVar)} (not in the folder)` }]),
-              ]}
-              disabled={!editable(jarVar)}
-              width="100%"
-            />
-          ) : (
-            <Input
-              mono
-              value={val(jarVar)}
-              aria-label="Server jar"
-              disabled={!editable(jarVar)}
-              onChange={(e) => setEdit((x) => ({ ...x, [jarVar.env_variable]: e.target.value }))}
-            />
-          )}
-        </Row>
-      ) : null}
-      {verVar ? (
-        <Row label="Minecraft version" hint="Newer versions upgrade worlds and can’t go back.">
-          <Input
-            mono
-            value={val(verVar)}
-            aria-label="Minecraft version"
-            disabled={!editable(verVar)}
-            onChange={(e) => setEdit((x) => ({ ...x, [verVar.env_variable]: e.target.value }))}
-          />
-        </Row>
-      ) : null}
-      {buildVar ? (
+      <Row
+        label="Change software or version"
+        hint={
+          allowed.length
+            ? 'Pick another version, or another software. Your files stay.'
+            : !canInstall
+              ? 'Only people who may reinstall the server can change this.'
+              : 'This server’s software is set by your admin.'
+        }
+      >
+        <SoftwarePicker
+          now={now}
+          worlds={now.version || null}
+          allowed={allowed}
+          disabled={!allowed.length || busy}
+          busy={busy}
+          triggerLabel={multi ? label : jarVar?.value || label}
+          doneHint="The server stops while it installs."
+          build={
+            <>
+              <span className="lb">Build</span>
+              <span className="mono">Newest</span>
+              <span className="hint">The newest build of the version you pick is installed.</span>
+            </>
+          }
+          onApply={(c) => void apply(c)}
+        />
+      </Row>
+      {!multi && buildVar ? (
         <Row
           label="Keep builds up to date"
-          hint="Install new builds of the same version on the next reinstall."
+          hint="Take new builds of the same version when the server reinstalls."
         >
           <Switch
             label="Keep builds up to date"
@@ -558,7 +605,7 @@ export function Startup({ s, vars }: { s: ApiServer; vars: Variable[] | undefine
   return (
     <Section
       id="startup"
-      title="Startup"
+      title="Startup command"
       sub="The command that starts the server, with variables filled in from below."
       action={
         canCmd && defaultCmd && cmdV !== defaultCmd ? (
@@ -803,7 +850,7 @@ export function Configuration({ s, root }: { s: ApiServer; root: string | null }
   return (
     <Section
       id="configuration"
-      title="Configuration"
+      title="Game settings"
       sub="The settings people change most, from the server’s own config files."
       action={
         present.includes(shown) ? (

@@ -287,7 +287,10 @@ The full target list, mapped to the design system, is the parity inventory in
   compatible, inner search, sort, pages of 20). MarketItemPage: header, Overview (safe Markdown), Gallery, Versions,
   Dependencies, Install card with the verdict, Details. InstallDialog: Install into, the engine's plan as the
   verdict (blocked, incompatible, conflicts, dependencies, warnings), required and optional dependencies, Install
-  starts the job and follows it. Content's Browse marketplace opens it.
+  starts the job and follows it. Content's Browse marketplace opens it. Creator pages (2026-11-17,
+  `/market/creators/<provider>/<id>`, CreatorProfile): banner, avatar, name with Verified, bio, Projects and Downloads,
+  tabs per kind, cards; your own (account menu › Profile) edits name and bio in place (`PUT …/market/publishers/me`);
+  item pages link author names to theirs (Modrinth, Hangar; not CurseForge).
 - **Content (M4, 2026-11-16)** (`web/src/features/content/`, `/servers/:id/content`, NavBar Content): the Content
   preview. Tabs Plugins (Mods on modded software), Datapacks, Resource pack, Updates. Rows come from the extension's
   installed view (manifest items and unknown jars) plus jars in `plugins/.disabled` (or `mods/.disabled`). Each row:
@@ -309,11 +312,14 @@ The full target list, mapped to the design system, is the parity inventory in
   server.properties), keep or switch; review with the install queue. Create = stop, write instance.json, copy,
   queue, non-truncating reinstall (rule 7). Settings › Reinstall on an instance server now queues the active one.
 - **Server settings (M4/M5, 2026-11-16)** (`web/src/features/settings/`, `/servers/:id/settings`, NavBar Settings):
-  the ServerSettings preview. One page of cards with a sticky section index (scroll spy) and one save bar for
-  every unsaved field ("Unsaved changes · …", Discard, Save; warns before leaving). Fields wait for Save; list actions
-  apply at once. General: name (`settings/rename`), server icon (64×64 PNG upload/remove as `server-icon.png`), MOTD
-  with a live preview (server.properties), time zone (`settings/timezone`). Software: detected software, server jar
-  (from the jars in the folder), Minecraft version and "keep builds up to date" (egg variables). Startup: the command
+  the ServerSettings preview. The section index shows one section at a time (2026-11-17; `#section` in the address),
+  with Startup command and Java & image under "For experts", and one save bar for every unsaved field in any section
+  ("Unsaved changes · …", Discard, Save; warns before leaving). Fields wait for Save; list actions apply at once.
+  General: name (`settings/rename`), server icon (64×64 PNG upload/remove as `server-icon.png`), MOTD with a live
+  preview (server.properties), time zone (`settings/timezone`). Software: detected software and the SoftwarePicker
+  (H0rizon egg: writes the active instance's software and version, switches Java when needed, non-wiping reinstall;
+  stock egg: the version variable, build back to latest, non-wiping reinstall), plus "keep builds up to date" on
+  stock eggs. Startup: the command
   with variables highlighted (click to edit), resolved line, variables table, Reset to default (the egg's command).
   Configuration: tabs for server.properties, bukkit.yml, spigot.yml and paper-global.yml (only files that exist),
   the common keys as controls; files are edited in place (other lines byte for byte; `@h0/core/serverConfig`

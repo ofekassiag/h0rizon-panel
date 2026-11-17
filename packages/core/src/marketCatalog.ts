@@ -222,6 +222,51 @@ export const getCreator = (provider: ProviderId, id: string, signal?: AbortSigna
     signal,
   );
 
+/** A preset card as the extension lists it (presets/service.rs `card`). */
+export interface PresetCard {
+  id: string;
+  slug: string;
+  name: string;
+  summary: string;
+  kind?: string | null;
+  software?: string | null;
+  version?: string | null;
+  downloads: number;
+  rating?: { avg: number | null; count: number };
+  cover_url?: string | null;
+  updated_at: string;
+  status?: string;
+  visibility?: string;
+}
+/** An H0rizon publisher (a user of this panel) and their presets. */
+export interface Publisher {
+  publisher: {
+    uuid: string;
+    name: string;
+    bio: string;
+    verified: boolean;
+    joined: string;
+    suspended?: boolean;
+  };
+  presets: PresetCard[];
+}
+/** GET …/market/publishers/{uuid} [Verified: extension routes/community.rs `publisher`]. */
+export const getPublisher = (uuid: string, signal?: AbortSignal) =>
+  get(
+    `${BASE}/publishers/${enc(uuid)}`,
+    (b) => ((b as Publisher | null)?.publisher && arr(b, 'presets') ? (b as Publisher) : undefined),
+    'this profile',
+    signal,
+  );
+/** PUT …/market/publishers/me {display_name 2–40, bio ≤ 1000} [Verified: community.rs `put_me`, validate.rs]. */
+export async function putMyProfile(display_name: string, bio: string) {
+  const { status, body } = await call(`${BASE}/publishers/me`, {
+    method: 'PUT',
+    body: JSON.stringify({ display_name, bio }),
+  });
+  if (status !== 200) throw new MarketError(errText(body, `Saving failed (${status})`), status);
+}
+
 /** Security flags (#17) for installed or shown items; `null` = extension without flags. */
 export async function checkFlags(
   items: { provider: ProviderId; project_id: string; version_id?: string | null }[],

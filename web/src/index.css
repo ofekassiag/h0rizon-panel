@@ -1338,3 +1338,23 @@ button.h0-plainbtn {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* Deliberate fix (DESIGN_GAPS): the DS file-tree row rule `.tn:hover` (FileTree) also matches the top nav's link strip
+   `.tnav .tn`, so hovering anywhere on the strip lit the whole strip. Only the hovered link lights up. */
+.tnav .tn:hover {
+  background: transparent;
+}
+
+/* SoftwarePicker: type tabs this server can't use look off; on phones the version header wraps so both tabs show. */
+.swp-f button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+@media (max-width: 860px) {
+  .swp-r .hd2 {
+    flex-wrap: wrap;
+  }
+  .swp-r .hd2 .spill {
+    flex-basis: 100%;
+  }
+}

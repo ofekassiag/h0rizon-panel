@@ -162,6 +162,52 @@ export async function installInstance(
   await reinstall(id, o.start);
 }
 
+/**
+ * Settings › Software on the H0rizon egg: change an instance's software or Minecraft version. Stops the server,
+ * updates the instance's description, switches the Java image when the version needs another one, and reinstalls
+ * without wiping (rule 7); the installer fetches the newest build of the new choice into the same folder.
+ */
+export async function changeSoftware(
+  id: string,
+  o: {
+    slug: string;
+    software: string;
+    version: string;
+    java: number;
+    currentImage: string;
+    images: string[];
+    canImage: boolean;
+    start: boolean;
+    onStep: (s: string) => void;
+    waits?: Waits;
+  },
+) {
+  if (!SLUG_RE.test(o.slug)) throw new Error('Invalid instance folder.');
+  const w = o.waits ?? WAITS;
+  // compare Java versions, not image names: eggs name their images differently (pterodactyl/yolks, ptero-eggs/…)
+  const javaOf = (img: string) => Number(/java_?(\d+)/i.exec(img)?.[1] ?? 0);
+  const switchJava = javaOf(o.currentImage) !== o.java;
+  const want = o.images.find((i) => javaOf(i) === o.java) ?? javaImage(o.java);
+  if (switchJava && (!o.canImage || !o.images.includes(want)))
+    throw new Error(
+      `Minecraft ${o.version} needs Java ${o.java}, which this server can’t switch to. Ask an administrator.`,
+    );
+  await stopFirst(id, o.onStep, w);
+  o.onStep('Saving the new choice…');
+  const meta = await readText(id, metaPath(o.slug));
+  await writeText(id, metaPath(o.slug), patchMeta(meta, { software: o.software, version: o.version }));
+  await writeText(id, QUEUE_FILE, `${o.slug}\n`);
+  if (switchJava) {
+    o.onStep(`Switching to Java ${o.java}…`);
+    await unwrap(
+      api.PUT('/api/client/servers/{server}/startup/docker-image', { params: P(id), body: { image: want } }),
+    );
+    await sleep(w.sync);
+  }
+  o.onStep('Installing…');
+  await reinstall(id, o.start);
+}
+
 /** Stop, back up first (optional), point .h0/active at it, switch the Java image when needed, then start. */
 export async function activateInstance(
   id: string,

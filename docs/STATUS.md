@@ -1,6 +1,6 @@
 # H0rizon Panel: status at a glance
 
-For the owner. Updated 2026-11-16. Details: what changed is in [CHANGELOG.md](CHANGELOG.md), the plan is
+For the owner. Updated 2026-11-17. Details: what changed is in [CHANGELOG.md](CHANGELOG.md), the plan is
 [REBUILD_PLAN.md](../REBUILD_PLAN.md), how the system fits together is [HOW_IT_WORKS.md](HOW_IT_WORKS.md), and facts
 and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
@@ -31,6 +31,13 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   account page hands off to the classic panel any more (only the admin area does).
 - **M6 started and live** (2026-11-16, release 20261116-212450): the admin area `/manage` with Overview, Alerts, Activity, Servers and Users; the
   other admin sections still open the classic admin. Release 20261116-221111 added admin Settings and marketplace moderation; release 20261116-233618 added Create server, admin search and alerts, the progress tray, Nodes, Roles, Announcements, Locations, Self-serve, Player history, marketplace curation, Nests & eggs, Backups, Extensions and Sign-in providers. Release 20261117-000006 added Mounts, Databases, Devices, Egg repositories, Egg configurations (read only) and Assets. Release 20261117-061330 added Settings › Storage node onboarding (Add node, Connect Wings) the node Settings tab with Wings upgrade, Create user, Import egg, server transfers and the server page's Network, Databases, Backups, Mounts & devices and Install log tabs. Release 20261117-072312 added the rest of the server page's tabs (Instances, Content, Players, Egg, Activity) under the preview's More ▾; Add database host; mount and device allow-lists; private egg repositories and installing their eggs; egg configuration editing; egg settings and variables; node private network; editing database hosts. Release 20261117-075527 added the node Configuration tab (Wings' config.yml, secrets blanked; new node token shown once) and the server Preset tab. No admin section is left only in the classic admin.
+- **2026-11-17, after your feedback** (deployed with the release noted in CHANGELOG): server Settings shows one
+  section at a time with expert sections grouped last; Software uses the SoftwarePicker; the account menu has
+  Profile (your creator page); top-nav hover lights one link; no blur behind dialogs; console Share ends with the
+  link in the dialog. Admin parity: database host and location pages, egg repository edit, combined egg
+  configuration rules, transfer options. Only extension add/rebuild/restart and the items in
+  [CLASSIC_PARITY.md](CLASSIC_PARITY.md) (database agents, system pages, system backup policies) still need the
+  classic admin.
 
 ## Waiting on you
 | # | What | Why it matters | Where |

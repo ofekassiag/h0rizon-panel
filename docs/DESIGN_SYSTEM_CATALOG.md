@@ -42,7 +42,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | RangeControl | Joined segmented control for chart ranges | `.rng` | markup (`server/ServerOverview.tsx`, `home/insights.tsx`) |
 | Captcha | Turnstile slot on sign-up / sign-in / reset | `.cft .cft.inv` | `features/auth/Turnstile.tsx` |
 | CommandInput | The console's command line (last row of the console card) | `.cmd .pr .send .sug` | `features/server/console/Console.tsx` |
-| SoftwarePicker | Compact software + version chooser | `.pop.swp .swp-g` | `features/instances/InstanceWizard.tsx` (software step) |
+| SoftwarePicker | Compact software + version chooser | `.pop.swp .swp-g` | `features/settings/SoftwarePicker.tsx` (Settings › Software, on the DS `Popover`); `features/instances/InstanceWizard.tsx` (software step) |
 | ThemePicker | Dark / Light / Charcoal cards | `.thp .ckcard .thm` | `@h0/ds ThemePicker` |
 
 ## Feedback and status
@@ -65,7 +65,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | Dialog | Confirms and one-question prompts (icon tile, typed confirm) | `.dd-hd .dic .cfm` | `@h0/ds ConfirmDialog` (`typeToConfirm` for deletes) |
 | DetailDialog | Detail of a modpack, preset, world or plugin | `.dd-hd .art .shots` | — (marketplace uses ItemPage) |
 | Menu | Every menu: actions, context, account, menubar, Select lists | `.pop .r .k .ml .ck .cb .r.dgr .r.me` | `@h0/ds Menu` (entries: item with icon/shortcut/value/end, separator, label, check, radio, me) |
-| Popover | Small floating panel with a few quick fields | `.popv .pd` | — |
+| Popover | Small floating panel with a few quick fields | `.popv .pd` | — (the `Popover` React wrapper in `packages/ds` anchors `.pop` panels such as SoftwarePicker; bottom sheet under 860px) |
 | CommandPalette | Ctrl K: servers, pages, actions, console mode | `.cp2` | `shell/CommandPalette.tsx` |
 | NotificationCenter | The bell's panel | `.pop.ntf .ng .ni` | — (M7) |
 | HealthScoreDialog | Health score large + what to do | `.rdlg-lg.hsd` | — (M7) |
@@ -77,7 +77,7 @@ motion; pages stop at 1440px and centre on wide screens.
 |---|---|---|---|
 | Menubar | Title strip: logo, back/forward, menus, search, bell, help | `.dk-top .dk-mb .mt .dk-cc .dk-end` | `shell/AppShell.tsx` (TitleStrip) |
 | NavBar | Rail (where) + bar (pages of that place), More menu | `.railv.dk-rail .tnav.dk-bar .more` | `shell/AppShell.tsx` (Rail, NavBar) |
-| AccountMenu | The avatar menu (panel and admin) | `.pop .r.me` | `shell/accountMenu.ts` (items for `Menu`) |
+| AccountMenu | The avatar menu (panel and admin) | `.pop .r.me` | `shell/accountMenu.ts` (items for `Menu`; Profile row opens CreatorProfile) |
 | Tabs | Line tabs, pill tabs, vertical index | `.tline .tl .tvert .tv-lb` | `@h0/ds Tabs` + `TabPanel` (variant line, pill, vertical); vertical index markup in `settings/SettingsPage.tsx` |
 | Pagination | Page navigation and the table footer | `.pgft .pag` | markup `.pgft` (`activity/ActivityLog.tsx`, `admin/ServerList.tsx`) |
 | Steps | Wizard steps and progress dots | `.steps .stp .dots2 .wzst` | markup (`instances/InstanceWizard.tsx`) |
@@ -124,10 +124,10 @@ motion; pages stop at 1440px and centre on wide screens.
 | Content | Content | `features/content/ContentPage.tsx` |
 | Instances | Instances | `features/instances/InstancesPage.tsx` |
 | Schedules | Schedules (+ templates and editor dialogs) | `features/schedules/SchedulesPage.tsx`, `Editor.tsx` |
-| ServerSettings | Settings (sticky vertical index, `.frow` rows, save bar) | `features/settings/SettingsPage.tsx`; the same layout for `/me` (`features/account/AccountPage.tsx`) |
+| ServerSettings | Settings (vertical index showing one section at a time, "For experts" group, `.frow` rows, save bar) | `features/settings/SettingsPage.tsx`; the same layout for `/me` (`features/account/AccountPage.tsx`) |
 | MarketplaceHome | Marketplace | `features/market/MarketPage.tsx` |
 | MarketItemPage | A marketplace item | `features/market/ItemPage.tsx` |
-| CreatorProfile | An author's public page | — |
+| CreatorProfile | An author's public page (`.cpf`) | `features/market/CreatorPage.tsx` (`/market/creators/<provider>/<id>`) |
 | Cover | The design system's cover card (not a screen) | — |
 
 ## Flows (dialogs with steps)

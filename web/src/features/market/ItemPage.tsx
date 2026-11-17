@@ -140,7 +140,24 @@ export function ItemPage() {
           <div className="mute">{d.description}</div>
           <div className="ex" style={{ marginTop: 6, gap: 14, fontSize: 13 }}>
             {d.authors[0] ? (
-              <span style={{ color: 'var(--text)' }}>{d.authors.map((a) => a.name).join(', ')}</span>
+              <span style={{ color: 'var(--text)' }}>
+                {d.authors.map((a, i) => (
+                  <span key={a.id}>
+                    {i ? ', ' : ''}
+                    {provider === 'curseforge' ? (
+                      a.name
+                    ) : (
+                      <Link
+                        className="lnk"
+                        to="/market/creators/$provider/$id"
+                        params={{ provider, id: a.id }}
+                      >
+                        {a.name}
+                      </Link>
+                    )}
+                  </span>
+                ))}
+              </span>
             ) : null}
             <span className="mute">
               <Icon name="download" size={12} /> {compactNumber(d.downloads)} downloads

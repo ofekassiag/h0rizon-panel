@@ -4,6 +4,24 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Owner feedback round (friendlier, less intimidating):**
+  - **Server Settings** shows one section at a time from the index instead of thirteen stacked sections; unsaved
+    changes in other sections stay in the save bar. Startup command and Java & image moved to a "For experts" group;
+    Configuration is "Game settings"; Mounts only shows when an admin added one.
+  - **Software** uses the design system **SoftwarePicker** (type tabs, software, versions with Latest and Your
+    worlds, build row, a footer that says what will change). On the H0rizon egg it installs the choice into the
+    active instance without wiping (rule 7) and switches Java when the version needs it, matching Java by version
+    rather than image name (an image-name mismatch would have refused every change); on a stock egg it sets the
+    version variable and reinstalls without wiping. Versions older than the worlds are hidden behind one line.
+  - **Profile**: the account menu has the DS AccountMenu's Profile row, opening the new **creator page**
+    (CreatorProfile) with your presets and an in-place Edit profile; marketplace author names open their page.
+  - **Top nav hover** lights only the hovered link (a FileTree `.tn:hover` rule matched the nav strip).
+  - **Dialogs** have no blur behind them, just a plain dim.
+  - **Console Share** keeps using api.mclo.gs but now ends in the dialog with the link, Copy link and Open log;
+    before, the log page was opened after the upload, which browsers block as a popup.
+  - Admin: database host page (version, databases with sizes, typed-confirm delete) and location page (nodes,
+    linked database hosts and agents).
+  Tests: 245 core + 6 + 149 web; new visual checks creator, consoleshare, settings-software, navhover.
 - **Admin parity with the classic admin** (commits 30a83b8 … this one; not deployed until the release line above
   says so). Settings: every Calagopus setting, including Branding, Updates (release tokens write-only) and Email
   templates (edit, preview, reset). Backup targets: new, edit, test, duplicate, delete and a target page. Sign-in

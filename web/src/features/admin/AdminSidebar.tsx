@@ -426,6 +426,7 @@ function AdminAccount({ unread }: { unread: number }) {
         choice,
         setChoice,
         go: (to) => void router.navigate({ to: to as never }),
+        profileTo: me?.uuid ? `/market/creators/h0rizon/${me.uuid}` : undefined,
         extra: [
           { label: 'Back to the panel', icon: 'home', onSelect: () => void router.navigate({ to: '/' }) },
         ],

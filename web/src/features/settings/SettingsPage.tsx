@@ -7,7 +7,7 @@ import { can } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
 import { Button, Icon, type IconName, toast } from '@h0/ds';
 import { useParams } from '@tanstack/react-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGameRoot, useServer } from '@/features/server/queries';
 import { LockBanner } from '@/features/server/ServerLayout';
 import { Announcements } from '@/shell/Announcements';
@@ -85,58 +85,46 @@ function Settings({ s }: { s: ApiServer }) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [labels.length]);
 
-  // ---- section index with scroll spy ----
+  // ---- section index: one section at a time (owner 2026-11-17: one long scroll of every setting was too much) ----
+  // Startup and Java & image sit under "For experts"; Mounts only shows when an admin added one.
   const entries: Entry[] = [
     { group: 'Server' },
     { id: 'general', label: 'General', icon: 'gear' },
     { id: 'software', label: 'Software', icon: 'box' },
-    { id: 'startup', label: 'Startup', icon: 'play' },
-    { id: 'configuration', label: 'Configuration', icon: 'file' },
+    { id: 'configuration', label: 'Game settings', icon: 'file' },
     { group: 'Resources' },
-    { id: 'java', label: 'Java & image', icon: 'gauge' },
     { id: 'databases', label: 'Databases', icon: 'layers', count: dbs.data?.length },
     { id: 'network', label: 'Network & firewall', icon: 'plug', count: allocs.data?.length },
-    { id: 'mounts', label: 'Mounts', icon: 'folder', count: mounts.data?.length },
+    ...(mounts.data?.length
+      ? [{ id: 'mounts', label: 'Mounts', icon: 'folder', count: mounts.data.length } as Entry]
+      : []),
     { group: 'Behaviour' },
     { id: 'automation', label: 'Automation', icon: 'clock' },
     { id: 'storage', label: 'Storage & trash', icon: 'archive' },
     { id: 'users', label: 'Users', icon: 'users', count: subs.data?.length },
+    { group: 'For experts' },
+    ...(can(s, 'startup.read') ? [{ id: 'startup', label: 'Startup command', icon: 'play' } as Entry] : []),
+    { id: 'java', label: 'Java & image', icon: 'gauge' },
     { group: '' },
     { id: 'danger', label: 'Danger zone', icon: 'trash', danger: true },
   ];
-  const [on, setOn] = useState('general');
+  const ids = entries.flatMap((e) => ('id' in e ? [e.id] : []));
+  const [on, setOn] = useState(() => {
+    const h = typeof location === 'undefined' ? '' : location.hash.replace(/^#/, '');
+    return h || 'general';
+  });
+  const cur = ids.includes(on) ? on : 'general';
   const content = useRef<HTMLDivElement>(null);
-  const jumping = useRef(0);
-  useEffect(() => {
-    const box = content.current;
-    if (!box || typeof IntersectionObserver === 'undefined') return;
-    const seen = new Map<string, number>();
-    const io = new IntersectionObserver(
-      (es) => {
-        for (const e of es)
-          seen.set(
-            e.target.id.replace(/^set-/, ''),
-            e.isIntersecting ? e.boundingClientRect.top : Number.POSITIVE_INFINITY,
-          );
-        if (Date.now() < jumping.current) return;
-        const top = [...seen.entries()]
-          .filter(([, t]) => t !== Number.POSITIVE_INFINITY)
-          .sort((a, b) => a[1] - b[1])[0];
-        if (top) setOn(top[0]);
-      },
-      { rootMargin: '-10% 0px -60% 0px' },
-    );
-    for (const sec of box.querySelectorAll('section[id^="set-"]')) io.observe(sec);
-    return () => io.disconnect();
-  }, []);
   const jump = (sid: string) => {
     setOn(sid);
-    jumping.current = Date.now() + 800;
-    const el = document.getElementById(`set-${sid}`);
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    el?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    el?.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
+    history.replaceState(history.state, '', `#${sid}`);
+    content.current?.scrollIntoView({ block: 'nearest' });
   };
+  const show = (sid: string, node: ReactNode) => (
+    <div hidden={cur !== sid} className="h0-setpane">
+      {node}
+    </div>
+  );
 
   // ---- header meta ----
   const det = detectSoftware({
@@ -216,10 +204,10 @@ function Settings({ s }: { s: ApiServer }) {
                   key={e.id}
                   type="button"
                   role="tab"
-                  aria-selected={on === e.id}
+                  aria-selected={cur === e.id}
                   aria-controls={`set-${e.id}`}
                   className={
-                    [on === e.id ? 'on' : '', e.danger ? 'dng' : ''].filter(Boolean).join(' ') || undefined
+                    [cur === e.id ? 'on' : '', e.danger ? 'dng' : ''].filter(Boolean).join(' ') || undefined
                   }
                   onClick={() => jump(e.id)}
                 >
@@ -231,18 +219,18 @@ function Settings({ s }: { s: ApiServer }) {
             )}
           </div>
           <div className="sst-c" ref={content}>
-            <General s={s} root={root} />
-            <Software s={s} root={root} vars={vars.data} />
-            {can(s, 'startup.read') ? <Startup s={s} vars={vars.data} /> : null}
-            <Configuration s={s} root={root} />
-            <JavaImage s={s} />
-            <Databases s={s} />
-            <Network s={s} />
-            <Mounts s={s} />
-            <Automation s={s} />
-            <Storage s={s} />
-            <Users s={s} />
-            <Danger s={s} multi={multi} />
+            {show('general', <General s={s} root={root} />)}
+            {show('software', <Software s={s} vars={vars.data} />)}
+            {can(s, 'startup.read') ? show('startup', <Startup s={s} vars={vars.data} />) : null}
+            {show('configuration', <Configuration s={s} root={root} />)}
+            {show('java', <JavaImage s={s} />)}
+            {show('databases', <Databases s={s} />)}
+            {show('network', <Network s={s} />)}
+            {mounts.data?.length ? show('mounts', <Mounts s={s} />) : null}
+            {show('automation', <Automation s={s} />)}
+            {show('storage', <Storage s={s} />)}
+            {show('users', <Users s={s} />)}
+            {show('danger', <Danger s={s} multi={multi} />)}
             {labels.length ? (
               <div className="savebar" role="region" aria-label="Unsaved changes">
                 <span className="grow">

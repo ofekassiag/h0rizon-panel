@@ -157,4 +157,44 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     });
     expect(calls.find((c) => c.path.endsWith('/market/jobs'))?.body).toMatchObject({ plan_sha256: 'p1' });
   });
+  it('shows your creator profile from the account menu and edits it in place', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/client/h0rizon/market/publishers/u-1', () =>
+        HttpResponse.json({
+          publisher: { uuid: 'u-1', name: 'steve', bio: '', verified: false, joined: '2026-03-01T00:00:00Z' },
+          presets: [
+            {
+              id: 'p1',
+              slug: 'skyblock',
+              name: 'Skyblock Classic',
+              summary: 'One island and a shop.',
+              downloads: 2100,
+              updated_at: '2026-11-01T00:00:00Z',
+            },
+          ],
+        }),
+      ),
+      http.put('*/api/client/h0rizon/market/publishers/me', async ({ request }) => {
+        calls.push({ method: 'PUT', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({ publisher: {} });
+      }),
+    );
+    renderApp('/market');
+    await userEvent.click(await screen.findByRole('button', { name: /Account: / }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Profile' }, T));
+    expect(await screen.findByText('Skyblock Classic', {}, T)).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /Presets/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+    await userEvent.type(screen.getByLabelText('About you'), 'I build skyblock.');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({
+          display_name: 'steve',
+          bio: 'I build skyblock.',
+        }),
+      T,
+    );
+  });
 });

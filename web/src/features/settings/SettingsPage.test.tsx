@@ -206,31 +206,44 @@ function setup(o: Record<string, unknown> = {}) {
   return calls;
 }
 
+const open = async (section: RegExp | string) =>
+  userEvent.click(await screen.findByRole('tab', { name: section }, T));
+
 describe('Server settings', { timeout: 20_000 }, () => {
-  it('shows every section and saves fields together from the save bar', async () => {
+  it('shows one section at a time and saves fields from several together', async () => {
     const calls = setup();
     renderApp('/servers/a4ed0a21/settings');
     const name = await screen.findByRole('textbox', { name: 'Name' }, T);
     expect(screen.getByRole('tablist', { name: 'Settings sections' })).toBeInTheDocument();
-    for (const h of [
-      'General',
-      'Software',
-      'Startup',
-      'Configuration',
-      'Java & image',
-      'Databases',
-      'Danger zone',
-    ])
+    // only General shows; expert sections sit under "For experts"
+    expect(screen.getByRole('heading', { name: 'General' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Databases' })).not.toBeInTheDocument();
+    expect(screen.getByText('For experts')).toBeInTheDocument();
+    for (const [tab, h] of [
+      ['Software', 'Software'],
+      ['Startup command', 'Startup command'],
+      ['Game settings', 'Game settings'],
+      ['Java & image', 'Java & image'],
+      [/^Databases/, 'Databases'],
+      ['Danger zone', 'Danger zone'],
+    ] as const) {
+      await open(tab);
       expect(screen.getByRole('heading', { name: h })).toBeInTheDocument();
+    }
+    await open(/^Databases/);
     expect(await screen.findByText('s12_luckperms', {}, T)).toBeInTheDocument();
+    await open(/^Network/);
     expect(await screen.findByText('203.0.113.0/24 → all ports', {}, T)).toBeInTheDocument();
+    await open('Storage & trash');
     expect(
       await screen.findByText(`${user.username}.a4ed0a21@node1.example.com:2022`, {}, T),
     ).toBeInTheDocument();
-    const max = await screen.findByRole('textbox', { name: 'Max players' }, T);
 
+    await open('General');
     await userEvent.clear(name);
     await userEvent.type(name, 'skyblock');
+    await open('Game settings');
+    const max = await screen.findByRole('textbox', { name: 'Max players' }, T);
     await userEvent.clear(max);
     await userEvent.type(max, '40');
     const bar = await screen.findByRole('region', { name: 'Unsaved changes' }, T);
@@ -249,6 +262,7 @@ describe('Server settings', { timeout: 20_000 }, () => {
   it('invites a user with a preset and deletes a firewall rule', async () => {
     const calls = setup();
     renderApp('/servers/a4ed0a21/settings');
+    await open(/^Users/);
     await userEvent.click(await screen.findByRole('button', { name: 'Invite' }, T));
     const dlg = await screen.findByRole('dialog', { name: 'Invite a user' });
     await userEvent.type(within(dlg).getByRole('textbox', { name: 'Email' }), 'mia@example.com');
@@ -262,7 +276,8 @@ describe('Server settings', { timeout: 20_000 }, () => {
     expect(inv.email).toBe('mia@example.com');
     expect(inv.permissions).toContain('control.console');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Actions for rule 1' }));
+    await open(/^Network/);
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for rule 1' }, T));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete rule' }));
     await waitFor(() => expect(calls.find((c) => c.path.endsWith('/firewall'))?.body).toEqual({ rules: [] }));
   });
@@ -270,6 +285,7 @@ describe('Server settings', { timeout: 20_000 }, () => {
   it('never wipes a multi-instance server on reinstall (rule 7)', async () => {
     const calls = setup({ startup: 'sh .h0/boot.sh' });
     renderApp('/servers/a4ed0a21/settings');
+    await open('Danger zone');
     await userEvent.click(await screen.findByRole('button', { name: 'Reinstall…' }, T));
     const dlg = await screen.findByRole('dialog');
     expect(within(dlg).queryByRole('checkbox', { name: /Wipe/ })).not.toBeInTheDocument();
@@ -286,9 +302,64 @@ describe('Server settings', { timeout: 20_000 }, () => {
     expect(q?.body).toBe('survival\n');
   });
 
+  it('changes the software with the picker without wiping (rule 7)', async () => {
+    const calls = setup({ startup: 'sh .h0/boot.sh', image: 'ghcr.io/ptero-eggs/yolks:java_21' });
+    msw.use(
+      http.get('*/api/client/servers/:id/files/list', ({ request }) => {
+        const dir = new URL(request.url).searchParams.get('directory');
+        const data = dir === '/instances' ? [{ ...entry('survival', false) }] : [];
+        return HttpResponse.json({
+          is_filesystem_primary: true,
+          is_filesystem_writable: true,
+          is_filesystem_fast: true,
+          uploads: [],
+          entries: { total: data.length, per_page: 500, page: 1, data },
+        });
+      }),
+      http.get('*/api/client/servers/:id/files/contents', ({ request }) => {
+        const f = new URL(request.url).searchParams.get('file');
+        if (f === '/.h0/active') return HttpResponse.text('survival\n');
+        if (f === '/instances/survival/.h0/instance.json')
+          return HttpResponse.text('{"name":"Survival","software":"paper","version":"1.21.1"}');
+        return HttpResponse.json({ errors: ['not found'] }, { status: 404 });
+      }),
+      http.get('*/api/client/servers/:id/resources', () =>
+        HttpResponse.json({ resources: { state: 'offline' } }),
+      ),
+      http.post('*/api/client/servers/:id/settings/install', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/servers/a4ed0a21/settings');
+    await open('Software');
+    const trigger = await screen.findByRole('button', { name: /Paper 1\.21\.1/ }, T);
+    await waitFor(() => expect(trigger).not.toBeDisabled(), T);
+    await userEvent.click(trigger);
+    const pop = await screen.findByRole('dialog', { name: 'Choose software' }, T);
+    // versions older than the worlds aren't offered
+    expect(within(pop).queryByRole('option', { name: /^1\.20\.6/ })).not.toBeInTheDocument();
+    expect(within(pop).getByText(/can’t open your worlds, so they’re hidden/)).toBeInTheDocument();
+    await userEvent.click(within(pop).getByRole('option', { name: /^1\.21\.4/ }));
+    await userEvent.click(within(pop).getByRole('button', { name: 'Use Paper 1.21.4' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/settings/install'))?.body).toMatchObject({
+          truncate_directory: false,
+        }),
+      T,
+    );
+    const meta = calls.find((c) =>
+      decodeURIComponent(c.path).includes('/instances/survival/.h0/instance.json'),
+    );
+    expect(meta?.body).toMatchObject({ software: 'paper', version: '1.21.4' });
+    expect(calls.some((c) => decodeURIComponent(c.path).includes('file=/.h0/install'))).toBe(true);
+  });
+
   it('changes a user’s access in the permission matrix', async () => {
     const calls = setup();
     renderApp('/servers/a4ed0a21/settings');
+    await open(/^Users/);
     await userEvent.click(await screen.findByRole('button', { name: 'Actions for Alex' }, T));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Change access…' }));
     const dlg = await screen.findByRole('dialog', { name: 'Access for Alex' });
