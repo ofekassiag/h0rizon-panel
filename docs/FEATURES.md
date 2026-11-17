@@ -290,7 +290,9 @@ The full target list, mapped to the design system, is the parity inventory in
   same project into one row with the platforms it's on; a merged row installs through the engine from Modrinth or
   Hangar, a SpigotMC-only one downloads into `plugins/` with `files/pull` (`Spigot.tsx`), external or paid ones link
   to SpigotMC. `/market/spigot/:id` is a SpigotMC item page (text description, tested versions, Install, Open on
-  SpigotMC).
+  SpigotMC). Item pages show cleaned descriptions (`marketText.ts`), whole screenshots, versions for the target's
+  loaders, a Dependencies container and every platform the project is on; Browse has one search box and Loader /
+  Platform / Minecraft version filters.
 - **Marketplace (M4, 2026-11-16)** (`web/src/features/market/`, `/market`, `/market/:provider/:id`, side rail
   Marketplace): MarketplaceHome with search (`/` focuses it), Install into (servers and their instances, from the
   engine's targets, remembered per browser), category pills, a featured hero (rotates every 7 s, pauses on hover and

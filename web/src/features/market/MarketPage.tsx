@@ -14,7 +14,7 @@ import {
   type SortId,
   searchCatalog,
 } from '@h0/core/marketCatalog';
-import { hueOf, loadersFor, type QuickCompat, quickCompat } from '@h0/core/marketCompat';
+import { hueOf, loadersFor, type QuickCompat, quickCompat, softwareName } from '@h0/core/marketCompat';
 import { getInstalled } from '@h0/core/marketEngine';
 import { type Fused, fuse, PLATFORM } from '@h0/core/marketFuse';
 import { listPresets, type PresetCard } from '@h0/core/marketPresets';
@@ -36,6 +36,7 @@ import {
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { useMcVersions } from '@/features/instances/mcjarsQueries';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { SpigotInstallDialog, type SpigotItem } from './Spigot';
 import { targetLabel, useMarketTarget } from './target';
@@ -64,6 +65,31 @@ type Search = { category?: string; q?: string };
 const ENGINE: ProviderId[] = ['modrinth', 'hangar'];
 /** Hangar's platform names (it has no Purpur/Spigot/Folia tags). */
 const HANGAR_LOADERS = ['paper', 'velocity', 'waterfall'];
+const PLUGIN_ALL = ['paper', 'purpur', 'spigot', 'bukkit', 'folia', 'velocity', 'bungeecord', 'waterfall'];
+const MOD_ALL = ['fabric', 'forge', 'neoforge', 'quilt'];
+
+/** A design-system filter row (`.flt .fr` with a `.cb` checkbox). */
+function Check({
+  label,
+  icon,
+  on,
+  onChange,
+}: {
+  label: string;
+  icon: string;
+  on: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <button type="button" className="fr" role="checkbox" aria-checked={on} onClick={onChange}>
+      <span className={`cb h0-cb${on ? ' on' : ''}`} aria-hidden="true">
+        {on ? <Icon name="check" size={12} /> : null}
+      </span>
+      <Icon name={icon as never} size={14} />
+      {label}
+    </button>
+  );
+}
 
 export function MarketPage() {
   const search = useSearch({ strict: false }) as Search;
@@ -90,6 +116,20 @@ export function MarketPage() {
   }, []);
   const go = (category: string | undefined, query?: string) =>
     void navigate({ to: '/market', search: { category, q: query || undefined } as never });
+  // one search box (owner, 2026-11-17: no second bar): inside a category it searches as you type
+  useEffect(() => {
+    if (cat === 'discover' || q.trim() === (search.q ?? '')) return;
+    const h = setTimeout(
+      () =>
+        void navigate({
+          to: '/market',
+          search: { category: cat, q: q.trim() || undefined } as never,
+          replace: true,
+        }),
+      350,
+    );
+    return () => clearTimeout(h);
+  }, [q, cat, search.q, navigate]);
   const defCat: CategoryId = target && loadersFor('mod', target.software)?.length ? 'mod' : 'plugin';
   const browseCat: CategoryId = cat === 'discover' ? defCat : cat;
   const open = (l: Listing, c: CategoryId) =>
@@ -184,7 +224,11 @@ export function MarketPage() {
           <Icon name="search" size={14} />
           <input
             ref={box}
-            placeholder="Search plugins, mods, datapacks and presets"
+            placeholder={
+              cat === 'discover' || cat === 'preset'
+                ? 'Search plugins, mods, datapacks and presets'
+                : `Search ${countOf(cat) ?? ''} ${(TYPE[cat] ?? 'item').toLowerCase()}s`.replace('  ', ' ')
+            }
             aria-label="Search the marketplace"
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -263,7 +307,7 @@ export function MarketPage() {
         <PresetBrowse q={search.q ?? ''} target={target} onPreset={openPreset} />
       ) : (
         <Browse
-          key={`${browseCat}:${search.q ?? ''}`}
+          key={browseCat}
           cat={browseCat}
           q={search.q ?? ''}
           target={target}
@@ -576,17 +620,31 @@ function Browse({
   has: (l: Listing) => boolean;
   onAct: Act;
 }) {
-  const loaders = loadersFor(cat, target?.software ?? null);
+  const fits = loadersFor(cat, target?.software ?? null);
   const [onlyOk, setOnlyOk] = useState(true);
   const [ver, setVer] = useState<string>('');
   const [sort, setSort] = useState<SortId>(q ? 'relevance' : 'downloads');
-  const [inner, setInner] = useState('');
   const [page, setPage] = useState(0);
+  // Loader: the server's loaders, ticked, while Only compatible is on; otherwise every loader, none ticked (= any)
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const [plats, setPlats] = useState<string[]>(['modrinth', 'hangar', 'spigot']);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new search starts on page one
+  useEffect(() => setPage(0), [q]);
+  const allLoaders = cat === 'plugin' ? PLUGIN_ALL : cat === 'mod' || cat === 'modpack' ? MOD_ALL : [];
+  const loaderRows = onlyOk && fits?.length ? fits : allLoaders;
+  const loaders = picked ?? (onlyOk && fits?.length ? fits : []);
+  const toggle = (list: string[], x: string) =>
+    list.includes(x) ? list.filter((y) => y !== x) : [...list, x];
+  const mc = useMcVersions('VANILLA');
+  const mcList = (mc.data ?? [])
+    .filter((v) => !v.snapshot)
+    .map((v) => v.id)
+    .slice(0, 60);
   const gameVersion = ver || (onlyOk ? (target?.version ?? '') : '');
   const res = useQuery({
-    queryKey: ['market', 'search', cat, q, inner, onlyOk ? loaders : null, gameVersion, sort, page],
+    queryKey: ['market', 'search', cat, q, loaders, gameVersion, sort, page, plats, onlyOk],
     queryFn: async ({ signal }) => {
-      const words = [q, inner].filter(Boolean).join(' ');
+      const words = q;
       const base = {
         category: cat,
         q: words,
@@ -594,16 +652,19 @@ function Browse({
         sort,
         offset: page * PER,
       };
-      const filtered = onlyOk && loaders?.length ? loaders : undefined;
-      // plugins live on Modrinth, Hangar and SpigotMC: ask all three, then merge the same project into one row
+      const filtered = loaders.length ? loaders : undefined;
+      // plugins live on Modrinth, Hangar and SpigotMC: ask the ticked ones, then merge the same project into one row
       const plugins = cat === 'plugin';
       const hangarLoaders = filtered?.filter((x) => HANGAR_LOADERS.includes(x));
       const wantSpigot =
         plugins &&
+        plats.includes('spigot') &&
         (!filtered || filtered.some((x) => ['paper', 'spigot', 'bukkit', 'bungeecord'].includes(x)));
       const [m, h, sp] = await Promise.all([
-        searchCatalog('modrinth', { ...base, loaders: filtered }),
-        plugins && (!filtered || hangarLoaders?.length)
+        !plugins || plats.includes('modrinth')
+          ? searchCatalog('modrinth', { ...base, loaders: filtered })
+          : null,
+        plugins && plats.includes('hangar') && (!filtered || hangarLoaders?.length)
           ? searchCatalog('hangar', { ...base, loaders: hangarLoaders }).catch(() => null)
           : null,
         wantSpigot ? searchSpigot({ q: words, sort, page, size: PER }, signal).catch(() => null) : null,
@@ -660,15 +721,38 @@ function Browse({
       style={full ? { minHeight: '60vh' } : undefined}
     >
       <aside className="flt" aria-label="Filters">
-        {loaders?.length ? (
+        {loaderRows.length ? (
           <div>
             <h4>LOADER</h4>
-            {loaders.map((l) => (
-              <span className="fr" key={l}>
-                <Icon name="box" size={14} />
-                {l[0]?.toUpperCase()}
-                {l.slice(1)}
-              </span>
+            {loaderRows.map((l) => (
+              <Check
+                key={l}
+                label={softwareName(l)}
+                icon="box"
+                on={loaders.includes(l)}
+                onChange={() => {
+                  setPicked(toggle(loaders, l));
+                  setPage(0);
+                }}
+              />
+            ))}
+          </div>
+        ) : null}
+        {cat === 'plugin' ? (
+          <div>
+            <h4>PLATFORM</h4>
+            {(['modrinth', 'hangar', 'spigot'] as const).map((p) => (
+              <Check
+                key={p}
+                label={PLATFORM[p] ?? p}
+                icon="globe"
+                on={plats.includes(p)}
+                onChange={() => {
+                  const next = toggle(plats, p);
+                  setPlats(next.length ? next : [p]);
+                  setPage(0);
+                }}
+              />
             ))}
           </div>
         ) : null}
@@ -684,19 +768,22 @@ function Browse({
             width="100%"
             options={[
               { value: '', label: target?.version ? `${target.version} (this server)` : 'Any' },
-              ...[
-                '1.21.10',
-                '1.21.8',
-                '1.21.4',
-                '1.21.1',
-                '1.20.6',
-                '1.20.4',
-                '1.20.1',
-                '1.19.4',
-                '1.18.2',
-                '1.16.5',
-                '1.12.2',
-              ]
+              ...(mcList.length
+                ? mcList
+                : [
+                    '1.21.10',
+                    '1.21.8',
+                    '1.21.4',
+                    '1.21.1',
+                    '1.20.6',
+                    '1.20.4',
+                    '1.20.1',
+                    '1.19.4',
+                    '1.18.2',
+                    '1.16.5',
+                    '1.12.2',
+                  ]
+              )
                 .filter((v) => v !== target?.version)
                 .map((v) => ({ value: v, label: v })),
             ]}
@@ -709,6 +796,7 @@ function Browse({
             checked={onlyOk}
             onChange={(v) => {
               setOnlyOk(v);
+              setPicked(null);
               setPage(0);
             }}
           />
@@ -718,29 +806,17 @@ function Browse({
         <div className="shelf-h">
           <h3>{q ? `Results for “${q}”` : `Browse ${label}s`}</h3>
           <span className="hint">
-            {[
-              onlyOk && loaders?.length
-                ? loaders.map((l) => l[0]?.toUpperCase() + l.slice(1)).join(', ')
-                : null,
-              gameVersion || null,
-            ]
+            {[loaders.length ? loaders.map(softwareName).join(', ') : null, gameVersion || null]
               .filter(Boolean)
               .join(' · ')}
           </span>
         </div>
         <div className="res-t">
-          <div className="spill">
-            <Icon name="search" size={14} />
-            <input
-              placeholder={`Search ${total ? compactNumber(total) : ''} ${label}s`}
-              aria-label={`Search ${label}s`}
-              value={inner}
-              onChange={(e) => {
-                setInner(e.target.value);
-                setPage(0);
-              }}
-            />
-          </div>
+          <span className="res-c grow">
+            {total
+              ? `${(res.data?.platforms.length ?? 0) > 1 ? 'About ' : ''}${compactNumber(total)} ${label}s`
+              : ''}
+          </span>
           <span className="lbl">Sort by</span>
           <Select
             label="Sort by"
@@ -848,7 +924,7 @@ function Browse({
           })
         ) : (
           <EmptyState icon="search" title="Nothing found">
-            Try other words, or turn off Only compatible.
+            Try other words, tick more loaders or platforms, or turn off Only compatible.
           </EmptyState>
         )}
         <div className="ex" style={{ justifyContent: 'space-between' }}>

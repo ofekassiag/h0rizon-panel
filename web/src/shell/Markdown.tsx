@@ -36,14 +36,22 @@ export function Markdown({ text }: { text: string }) {
         b.t === 'p' ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: static parse of one string
           <p key={i}>{inl(b.c)}</p>
-        ) : (
+        ) : b.t === 'h' ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: static parse of one string
-          <ul key={i}>
-            {b.items.map((it, j) => (
+          <h4 key={i}>{inl(b.c)}</h4>
+        ) : (
+          (() => {
+            const L = b.ordered ? 'ol' : 'ul';
+            return (
               // biome-ignore lint/suspicious/noArrayIndexKey: static parse of one string
-              <li key={j}>{inl(it)}</li>
-            ))}
-          </ul>
+              <L key={i} start={b.ordered && b.start && b.start > 1 ? b.start : undefined}>
+                {b.items.map((it, j) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: static parse of one string
+                  <li key={j}>{inl(it)}</li>
+                ))}
+              </L>
+            );
+          })()
         ),
       )}
     </>

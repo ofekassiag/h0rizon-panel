@@ -175,7 +175,7 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | Installed badge on cards | built (2026-11-17) | From the engine's installed list for the target: the card shows Installed and Open; a result row shows an Installed chip. |
 | Shelf hint and See all | built (2026-11-17) | Hints are fixed words per shelf (Most downloaded, Fresh releases); See all opens that category's browse. |
 | Results from SpigotMC and Hangar, one row per project | added (2026-11-17, owner) | Not in the preview: plugins come from Modrinth, Hangar and SpigotMC at once and the same project is merged (`marketFuse`), with a "Modrinth · Hangar · SpigotMC" line. SpigotMC-only plugins install by a direct download into `plugins/` (no dependencies or restore point, the dialog says so); external or paid ones show View and link out. |
-| Browse CATEGORY facet with counts | blocked | No facet counts from the catalog; the filter column has Loader (from the target), Minecraft version and Only compatible. |
+| Browse CATEGORY facet with counts | blocked | The extension search only takes loader names (they share Modrinth's `categories` facet), so a category filter needs an extension change and owner approval. The filter column has Loader and Platform checkboxes, Minecraft version (MCJars) and Only compatible. No per-row counts. |
 | Item page tabs Alternatives, Reviews; Add to collection, Report | later | Community features (extension v0.9 routes) come with M5. |
 | Item page Install into as a picker | changed | It shows the current target; the install dialog has the picker. |
 | Rich provider descriptions (headings, images, tables) | partial | Provider text is untrusted: the safe Markdown renderer keeps paragraphs, lists, bold and links only. |
@@ -213,6 +213,7 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | `/status`, `/terms`, `/privacy` | No design-system preview exists. Built from its tokens, the sign-in brand header and `.kvl` rows; ask the design system for a "Document" and "Status" preview if they should look different. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
+- MarketplaceHome Browse: the inner "Search N admin tools" bar is left out; the top search box searches the open category as you type (owner 2026-11-17: two search bars were confusing).
 - Top nav hover (2026-11-17, owner): the FileTree row rule `.tn:hover` also matched the NavBar's link strip
   (`.tnav .tn`), so hovering anywhere on it lit the whole strip. Only the hovered link lights now (web/src/index.css).
 - Dialog backdrop (2026-11-17, owner: "don't use blur as background when a dialog pops out"): the scrim is a

@@ -1,14 +1,17 @@
 // A small, safe Markdown subset for admin-written text (announcements, later the public-pages editor). It returns a
 // tree, never HTML, so nothing an admin types can become markup or script. Supported: paragraphs, line breaks,
-// "- " / "* " lists, **bold**, *italic* / _italic_, `code`, and [links](https://…) (http/https and same-site paths
-// only; anything else stays text).
+// "- " / "* " / "1." lists, "#" headings, **bold**, *italic* / _italic_, `code`, and [links](https://…) (http/https and
+// same-site paths only; anything else stays text).
 export type Inline =
   | { t: 'text'; v: string }
   | { t: 'b' | 'i'; c: Inline[] }
   | { t: 'code'; v: string }
   | { t: 'a'; href: string; c: Inline[] }
   | { t: 'br' };
-export type Block = { t: 'p'; c: Inline[] } | { t: 'ul'; items: Inline[][] };
+export type Block =
+  | { t: 'p'; c: Inline[] }
+  | { t: 'h'; c: Inline[] }
+  | { t: 'ul'; items: Inline[][]; ordered?: boolean; start?: number };
 
 export function safeHref(href: string): string | null {
   const h = href.trim();
@@ -59,15 +62,64 @@ function lines(text: string): Inline[] {
   return parts.flatMap((l, i) => (i < parts.length - 1 ? [...inline(l), { t: 'br' } as Inline] : inline(l)));
 }
 
+const LIST = /^\s*(?:[-*+]|(\d{1,3})[.)])\s+/;
+const HEAD = /^#{1,6}\s+/;
+
 export function markdown(src: string): Block[] {
   const blocks: Block[] = [];
   for (const chunk of src.replace(/\r\n?/g, '\n').split(/\n{2,}/)) {
     const text = chunk.trim();
     if (!text) continue;
-    const rows = text.split('\n');
-    if (rows.every((r) => /^\s*[-*]\s+/.test(r)))
-      blocks.push({ t: 'ul', items: rows.map((r) => inline(r.replace(/^\s*[-*]\s+/, ''))) });
-    else blocks.push({ t: 'p', c: lines(text) });
+    // one chunk can hold a heading, a paragraph and a list without blank lines between them
+    let para: string[] = [];
+    let list: { items: string[]; ordered: boolean; start: number } | null = null;
+    const flush = () => {
+      if (para.length) blocks.push({ t: 'p', c: lines(para.join('\n')) });
+      if (list)
+        blocks.push({
+          t: 'ul',
+          items: list.items.map((x) => inline(x)),
+          ...(list.ordered ? { ordered: true, start: list.start } : {}),
+        });
+      para = [];
+      list = null;
+    };
+    for (const row of text.split('\n')) {
+      const m = LIST.exec(row);
+      if (HEAD.test(row.trim())) {
+        flush();
+        blocks.push({
+          t: 'h',
+          c: inline(
+            row
+              .trim()
+              .replace(HEAD, '')
+              .replace(/\s#+\s*$/, ''),
+          ),
+        });
+      } else if (m) {
+        if (para.length) {
+          blocks.push({ t: 'p', c: lines(para.join('\n')) });
+          para = [];
+        }
+        list ??= { items: [], ordered: !!m[1], start: Number(m[1] ?? 1) };
+        list.items.push(row.replace(LIST, ''));
+      } else if (list && /^\s+\S/.test(row)) {
+        // an indented line continues the list item above it
+        list.items[list.items.length - 1] += ` ${row.trim()}`;
+      } else {
+        if (list) {
+          blocks.push({
+            t: 'ul',
+            items: list.items.map((x) => inline(x)),
+            ...(list.ordered ? { ordered: true, start: list.start } : {}),
+          });
+          list = null;
+        }
+        para.push(row);
+      }
+    }
+    flush();
   }
   return blocks;
 }

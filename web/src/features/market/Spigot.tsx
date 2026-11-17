@@ -5,6 +5,7 @@
 import { api, unwrap } from '@h0/core/api/client';
 import { compactNumber } from '@h0/core/marketCatalog';
 import { hueOf, type MarketTarget, quickCompat } from '@h0/core/marketCompat';
+import { cleanDescription } from '@h0/core/marketText';
 import { platform } from '@h0/core/platform';
 import { getSpigot, getSpigotAuthor, spigotDownload, spigotPage, toListing } from '@h0/core/spiget';
 import { ago } from '@h0/core/time';
@@ -12,6 +13,7 @@ import { Button, EmptyState, Icon, RichDialog, Skeleton, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
+import { Markdown } from '@/shell/Markdown';
 import { targetLabel, useMarketTarget } from './target';
 
 export interface SpigotItem {
@@ -178,8 +180,8 @@ export function SpigotItemPage() {
         </div>
       </div>
       <div className="two" style={{ gridTemplateColumns: 'minmax(0,1fr) 320px' }}>
-        <div className="card prose" style={{ padding: '16px 20px', whiteSpace: 'pre-wrap' }}>
-          {d.text || d.tag || 'No description.'}
+        <div className="card prose" style={{ padding: '16px 20px' }}>
+          <Markdown text={cleanDescription(d.html, d.name) || d.tag || 'No description.'} />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="card" style={{ padding: 16, display: 'grid', gap: 10 }}>

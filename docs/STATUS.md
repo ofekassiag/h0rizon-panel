@@ -38,6 +38,9 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   configuration rules, transfer options. Only extension add/rebuild/restart and the items in
   [CLASSIC_PARITY.md](CLASSIC_PARITY.md) (database agents, system pages, system backup policies) still need the
   classic admin.
+- **2026-11-17, third round**: marketplace item pages clean up descriptions, show whole screenshots, a working
+  Versions tab, a Dependencies container and every platform; Browse has one search box and Loader/Platform filters.
+  A Category filter needs an extension update (your approval).
 - **2026-11-17, second round**: Files listing fixed (per_page cap), Advanced editor full width, server software from
   MCJars everywhere (any software, versions, snapshots, builds; installs without a reinstall), presets in the New
   instance and Create server wizards. Marketplace now follows the MarketplaceHome layout, with SpigotMC plugins and one row per project across platforms.

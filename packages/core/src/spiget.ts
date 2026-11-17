@@ -158,13 +158,13 @@ export async function getSpigot(id: number, signal?: AbortSignal) {
   const r = parseResource(body as Record<string, unknown>);
   if (!r) throw new Error('This SpigotMC resource doesn’t exist.');
   const desc = str((body as { description?: unknown }).description);
-  let text = '';
+  let html = '';
   try {
-    text = htmlToText(atob(desc));
+    html = new TextDecoder().decode(Uint8Array.from(atob(desc), (c) => c.charCodeAt(0)));
   } catch {
-    text = '';
+    html = '';
   }
-  return { ...r, text };
+  return { ...r, html, text: htmlToText(html) };
 }
 
 export async function getSpigotAuthor(id: number, signal?: AbortSignal): Promise<string | null> {

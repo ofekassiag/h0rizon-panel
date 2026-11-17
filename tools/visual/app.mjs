@@ -552,6 +552,15 @@ for (const theme of ['dark', 'light'])
   for (const size of SIZES)
     await check('creator', creatorRoutes, '/market/creators/h0rizon/u1', theme, size, (p) => p.getByText('Minigames Hub').waitFor());
 await check('marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], (p) => p.getByText('Restart the server after installing.').waitFor());
+await check('marketitem-versions', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('tab', { name: /Versions/ }).click();
+  await p.getByText('2.4.1').first().waitFor();
+});
+await check('marketitem-deps', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('tab', { name: /Dependencies/ }).click();
+  await p.getByText('Required', { exact: true }).waitFor();
+});
+await check('marketbrowse', marketRoutes, '/market?category=plugin', 'dark', SIZES[0], (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
 await check('marketinstall', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], async (p) => {
   await p.getByText('Restart the server after installing.').waitFor();
   await p.getByRole('button', { name: 'Install', exact: true }).click();

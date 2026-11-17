@@ -4,6 +4,26 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Marketplace item page and Browse fixes** (owner feedback with screenshots):
+  - **Descriptions cleaned** (`packages/core/src/marketText.ts`): HTML becomes Markdown; badges, banners, images,
+    YouTube embeds, comments, "Modrinth | CurseForge | Discord" link bars, link tables and Downloads / Links /
+    Support / Donate / Discord / Credits / Icons sections are left out, as is a heading repeating the name. The
+    Markdown renderer gained headings and numbered lists. SpigotMC descriptions go through the same cleaner.
+  - **Versions tab fixed**: big projects (Simple Voice Chat) have a version list over the extension's 4 MB cap
+    ("provider response too large" in the panel log). The page now always asks for the loaders that matter (the
+    target's, else the project's for the category), e.g. Paper only: 4.8 MB → 180 KB. Errors and empty lists now
+    say so instead of a blank tab.
+  - A project that ships both mods and plugins opens as a **plugin** from Plugins or for a plugin server (it said
+    "Paper can't load mods" before).
+  - Screenshots are **never cropped** (16:9 frames, whole image); Gallery opens the full image.
+  - **Dependencies** is a container like Details: icon, linked name (looked up on the platform), Required/Optional.
+  - The header shows **every platform** the project is on (Modrinth · Hangar · SpigotMC), each linking to its page.
+  - **Browse**: one search box (the top one searches as you type inside a category; the second bar is gone), Loader
+    and Platform checkboxes (design-system `.fr` rows), Minecraft versions from MCJars. The Category filter needs
+    an extension change (owner approval).
+  - Filter checkboxes draw a real tick icon (the rotated-border tick looked like a white line), and tabs no longer
+    show a clipped blue focus box after a mouse click: `main.tsx` marks pointer use on `<html data-pointer>`, and the
+    tab ring (inset, rounded) shows for keyboard use only.
 - **Deployed** release 20261117-182258 (commits 78fe961, f28d9f0): the round below. Checks: 263 core + 6 + 150 web
   unit tests, lint, 242 visual checks axe clean (MCJars and Spiget answered by fixtures). Smoke test: /, /market,
   /market/spigot/…, /servers/…/files, /manage and old.ofekassiag.com return 200; the CSP carries mcjars.app and

@@ -1,6 +1,7 @@
 // A marketplace item (design system MarketItemPage): header, tabs (Overview, Gallery, Versions, Dependencies), the
 // description on the left; Install card, Details and actions on the right. Provider text is untrusted: rendered
-// with the safe Markdown component (paragraphs, lists, links, no HTML).
+// with the safe Markdown component (paragraphs, lists, links, no HTML) after `cleanDescription` drops badges, embeds,
+// link bars and Downloads/Support sections. The header names every platform the project is on (marketFuse).
 import type { ProviderId } from '@h0/core/market';
 import {
   type CategoryId,
@@ -8,14 +9,19 @@ import {
   getDetail,
   getVersions,
   httpsOnly,
+  type Listing,
   type ListingVersion,
+  searchCatalog,
 } from '@h0/core/marketCatalog';
-import { hueOf, quickCompat, softwareName } from '@h0/core/marketCompat';
+import { hueOf, loadersFor, quickCompat, softwareName } from '@h0/core/marketCompat';
+import { fuse, PLATFORM } from '@h0/core/marketFuse';
+import { cleanDescription } from '@h0/core/marketText';
+import { searchSpigot, toListing } from '@h0/core/spiget';
 import { ago } from '@h0/core/time';
 import { Button, EmptyState, Icon, Skeleton, TabPanel, Tabs } from '@h0/ds';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Markdown } from '@/shell/Markdown';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { SpigotItemPage } from './Spigot';
@@ -28,7 +34,46 @@ const CAT_LABEL: Record<string, string> = {
   datapack: 'Datapacks',
   resourcepack: 'Resource packs',
 };
-const PROVIDER: Record<string, string> = { modrinth: 'Modrinth', hangar: 'Hangar', curseforge: 'CurseForge' };
+const PLUGIN_LOADERS = [
+  'paper',
+  'purpur',
+  'spigot',
+  'bukkit',
+  'folia',
+  'velocity',
+  'waterfall',
+  'bungeecord',
+];
+const MOD_LOADERS = ['fabric', 'forge', 'neoforge', 'quilt'];
+
+/**
+ * Which category to treat a project as. Modrinth calls a project that ships both mods and plugins (Simple Voice
+ * Chat) a "mod"; opened from Plugins, or for a server that runs plugins, it's a plugin.
+ */
+export function itemCategory(
+  reported: string | undefined,
+  loaders: string[],
+  from: string | undefined,
+  software: string | null | undefined,
+): string {
+  const plugin = loaders.some((l) => PLUGIN_LOADERS.includes(l));
+  const mod = loaders.some((l) => MOD_LOADERS.includes(l));
+  if (plugin && mod) {
+    if (from === 'plugin' || from === 'mod') return from;
+    const s = (software ?? '').toLowerCase();
+    if (loadersFor('plugin', s)?.length) return 'plugin';
+    if (loadersFor('mod', s)?.length) return 'mod';
+  }
+  return reported ?? from ?? 'plugin';
+}
+
+/** The loaders to ask versions for: the target's (when the project has them), else the project's for the category. */
+export function versionLoaders(cat: string, projectLoaders: string[], software: string | null | undefined) {
+  const pool = cat === 'plugin' ? PLUGIN_LOADERS : cat === 'mod' || cat === 'modpack' ? MOD_LOADERS : [];
+  const own = projectLoaders.filter((l) => pool.includes(l));
+  const fits = (loadersFor(cat as CategoryId, software ?? null) ?? []).filter((l) => own.includes(l));
+  return fits.length ? fits : own;
+}
 type Tab = 'overview' | 'gallery' | 'versions' | 'deps';
 
 /** "1.20.6 – 1.21.4" from a version list (release ids only). */
@@ -62,14 +107,53 @@ function ProviderItemPage() {
     staleTime: 5 * 60_000,
   });
   const d = detail.data;
-  const cat = (d?.category ?? search.category ?? 'plugin') as CategoryId;
+  const cat = itemCategory(
+    d?.category ?? undefined,
+    d?.loaders ?? [],
+    search.category,
+    target?.software,
+  ) as CategoryId;
+  // big projects have thousands of versions (Modrinth's full list is several MB): always ask for the loaders that matter
+  const vLoaders = versionLoaders(cat, d?.loaders ?? [], target?.software);
   const versions = useQuery({
-    queryKey: ['market', 'versions', provider, id, cat],
-    queryFn: () => getVersions(provider, id, { category: cat }),
+    queryKey: ['market', 'versions', provider, id, cat, vLoaders],
+    queryFn: () => getVersions(provider, id, { category: cat, loaders: vLoaders }),
     enabled: !!d,
     retry: false,
     staleTime: 5 * 60_000,
   });
+  // the same project on other platforms, for the header chips
+  const others = useQueries({
+    queries: (['hangar', 'spigot'] as const).map((p) => ({
+      queryKey: ['market', 'also', p, d?.title],
+      queryFn: async ({ signal }: { signal: AbortSignal }): Promise<Listing[]> => {
+        const q = d?.title ?? '';
+        if (p === 'spigot')
+          return (await searchSpigot({ q, page: 0, size: 10 }, signal)).hits.map((r) => toListing(r));
+        const r = await searchCatalog('hangar', { category: 'plugin', q }, signal);
+        return ((r?.hits ?? []) as Listing[]).map((x) => ({ ...x, provider: 'hangar' as const }));
+      },
+      enabled: !!d && cat === 'plugin' && p !== provider,
+      staleTime: 30 * 60_000,
+      retry: false,
+    })),
+  });
+  const sources = useMemo(() => {
+    if (!d) return [];
+    const self: Listing = {
+      provider,
+      project_id: d.project_id,
+      slug: d.slug,
+      title: d.title,
+      description: d.description,
+      // every author, so a platform listing that names any one of them matches (marketFuse compares by inclusion)
+      author: d.authors.map((x) => x.name).join(' '),
+      downloads: d.downloads,
+    };
+    const row = fuse([[self], ...others.map((o) => o.data ?? [])])[0];
+    return row?.sources ?? [];
+  }, [d, provider, others]);
+  const body = useMemo(() => (d ? cleanDescription(d.body || '', d.title) : ''), [d]);
   const [tab, setTab] = useState<Tab>('overview');
   const [install, setInstall] = useState<InstallItem | null>(null);
   if (detail.isPending)
@@ -101,7 +185,7 @@ function ProviderItemPage() {
     target,
   );
   const vs = (versions.data ?? []) as ListingVersion[];
-  const latest = vs[0];
+  const latest = vs.find((x) => x.files.length) ?? vs[0];
   const deps = (latest?.dependencies ?? []).filter(
     (x) => x.dependency_type === 'required' || x.dependency_type === 'optional',
   );
@@ -175,7 +259,24 @@ function ProviderItemPage() {
               </span>
             ) : null}
             {d.updated ? <span className="mute">Updated {ago(d.updated)}</span> : null}
-            <span className="chip">{PROVIDER[provider] ?? provider}</span>
+            {(sources.length ? sources : [{ provider, slug: id, project_id: id }]).map((x) =>
+              x.provider === provider ? (
+                <span key={x.provider} className="chip">
+                  {PLATFORM[x.provider] ?? x.provider}
+                </span>
+              ) : (
+                <Link
+                  key={x.provider}
+                  className="chip h0-plain"
+                  to="/market/$provider/$id"
+                  params={{ provider: x.provider, id: x.slug || x.project_id }}
+                  search={{ category: cat } as never}
+                  title={`Open it on ${PLATFORM[x.provider] ?? x.provider}`}
+                >
+                  {PLATFORM[x.provider] ?? x.provider}
+                </Link>
+              ),
+            )}
           </div>
         </div>
       </div>
@@ -196,101 +297,86 @@ function ProviderItemPage() {
               {tab === 'overview' ? (
                 <>
                   {d.gallery.length ? (
-                    <div className="g" style={{ gridTemplateColumns: 'repeat(3,1fr)', gap: 8 }}>
-                      {d.gallery
-                        .slice(0, 2)
-                        .map((g) =>
-                          httpsOnly(g.url) ? (
-                            <img
-                              key={g.url}
-                              src={httpsOnly(g.url) ?? ''}
-                              alt={g.title ?? ''}
-                              loading="lazy"
-                              style={{ height: 120, width: '100%', objectFit: 'cover', borderRadius: 12 }}
-                            />
-                          ) : null,
-                        )}
+                    <div className="h0-shots">
+                      {d.gallery.slice(0, 2).map((g) =>
+                        httpsOnly(g.url) ? (
+                          <button
+                            type="button"
+                            key={g.url}
+                            onClick={() => setTab('gallery')}
+                            aria-label={g.title ? `See ${g.title}` : 'See the gallery'}
+                          >
+                            <img src={httpsOnly(g.url) ?? ''} alt={g.title ?? ''} loading="lazy" />
+                          </button>
+                        ) : null,
+                      )}
                       {d.gallery.length > 2 ? (
-                        <button
-                          type="button"
-                          onClick={() => setTab('gallery')}
-                          className="mute"
-                          style={{
-                            height: 120,
-                            borderRadius: 12,
-                            background: 'var(--w2)',
-                            display: 'grid',
-                            placeItems: 'center',
-                          }}
-                        >
+                        <button type="button" onClick={() => setTab('gallery')} className="mute">
                           +{d.gallery.length - 2} more
                         </button>
                       ) : null}
                     </div>
                   ) : null}
                   <div className="card prose" style={{ padding: '16px 20px' }}>
-                    {d.body_format === 'html' ? (
-                      <p>{d.description}</p>
-                    ) : (
-                      <Markdown text={d.body.slice(0, 20_000)} />
-                    )}
+                    {body ? <Markdown text={body} /> : <p>{d.description}</p>}
                   </div>
                 </>
               ) : tab === 'gallery' ? (
-                <div className="g" style={{ gridTemplateColumns: 'repeat(2,1fr)', gap: 8 }}>
+                <div className="h0-gal">
                   {d.gallery.map((g) =>
                     httpsOnly(g.url) ? (
-                      <figure key={g.url} style={{ margin: 0 }}>
-                        <img
-                          src={httpsOnly(g.url) ?? ''}
-                          alt={g.title ?? ''}
-                          loading="lazy"
-                          style={{ width: '100%', borderRadius: 12 }}
-                        />
+                      <figure key={g.url}>
+                        <a href={httpsOnly(g.url) ?? undefined} target="_blank" rel="noreferrer noopener">
+                          <img src={httpsOnly(g.url) ?? ''} alt={g.title ?? ''} loading="lazy" />
+                        </a>
                         {g.title ? <figcaption className="hint">{g.title}</figcaption> : null}
                       </figure>
                     ) : null,
                   )}
                 </div>
               ) : tab === 'versions' ? (
-                <div
-                  className="acard atb"
-                  style={{ ['--cols' as string]: 'minmax(0,1fr) minmax(0,1.2fr) 120px' }}
-                >
-                  <div className="r h">
-                    <span>Version</span>
-                    <span className="x">Runs on</span>
-                    <span className="x">Published</span>
-                  </div>
-                  {vs.slice(0, 50).map((x) => (
-                    <div className="r" key={x.id}>
+                versions.isPending ? (
+                  <Skeleton w="100%" h={200} />
+                ) : versions.isError ? (
+                  <EmptyState icon="list" title="Versions couldn’t be loaded">
+                    {(versions.error as Error).message}
+                  </EmptyState>
+                ) : !vs.length ? (
+                  <EmptyState icon="list" title="No versions for this server">
+                    {vLoaders.length
+                      ? `Nothing published for ${vLoaders.map(softwareName).join(' or ')}.`
+                      : 'Nothing published yet.'}
+                  </EmptyState>
+                ) : (
+                  <div
+                    className="acard atb"
+                    style={{ ['--cols' as string]: 'minmax(0,1fr) minmax(0,1.2fr) 120px' }}
+                  >
+                    <div className="r h">
                       <span>
-                        <b>{x.version_number}</b>{' '}
-                        {x.version_type && x.version_type !== 'release' ? (
-                          <span className="chip">{x.version_type}</span>
-                        ) : null}
+                        Version{vLoaders.length ? ` · ${vLoaders.map(softwareName).join(', ')}` : ''}
                       </span>
-                      <span className="x mute">
-                        {x.loaders.map(softwareName).join(', ')} · {range(x.game_versions)}
-                      </span>
-                      <span className="x mute">{x.date_published ? ago(x.date_published) : ''}</span>
+                      <span className="x">Runs on</span>
+                      <span className="x">Published</span>
                     </div>
-                  ))}
-                </div>
+                    {vs.slice(0, 50).map((x) => (
+                      <div className="r" key={x.id}>
+                        <span>
+                          <b>{x.version_number}</b>{' '}
+                          {x.version_type && x.version_type !== 'release' ? (
+                            <span className="chip">{x.version_type}</span>
+                          ) : null}
+                        </span>
+                        <span className="x mute">
+                          {x.loaders.map(softwareName).join(', ')} · {range(x.game_versions)}
+                        </span>
+                        <span className="x mute">{x.date_published ? ago(x.date_published) : ''}</span>
+                      </div>
+                    ))}
+                  </div>
+                )
               ) : (
-                <div className="card" style={{ padding: 16 }}>
-                  {deps.length ? (
-                    <ul style={{ margin: 0, paddingInlineStart: 18 }}>
-                      {deps.map((x) => (
-                        <li key={`${x.project_id}${x.version_id}`}>
-                          {x.name ?? x.project_id} <span className="mute">· {x.dependency_type}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <span className="mute">The latest version needs nothing else.</span>
-                  )}
-                </div>
+                <Deps provider={provider} deps={deps} pending={versions.isPending} cat={cat} />
               )}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -399,5 +485,86 @@ function ProviderItemPage() {
       </Tabs>
       <InstallDialog item={install} onClose={() => setInstall(null)} />
     </div>
+  );
+}
+
+type Dep = NonNullable<ListingVersion['dependencies']>[number];
+
+/** Dependencies of the newest version, as a container like Details: name (linked) and Required / Optional. */
+function Deps({
+  provider,
+  deps,
+  pending,
+  cat,
+}: {
+  provider: ProviderId;
+  deps: Dep[];
+  pending: boolean;
+  cat: string;
+}) {
+  const named = useQueries({
+    queries: deps.map((x) => ({
+      queryKey: ['market', 'detail', provider, x.project_id],
+      queryFn: () => getDetail(provider, x.project_id ?? ''),
+      enabled: !!x.project_id && !x.name,
+      staleTime: 30 * 60_000,
+      retry: false,
+    })),
+  });
+  if (pending) return <Skeleton w="100%" h={120} />;
+  if (!deps.length)
+    return (
+      <dl className="kvl" style={{ margin: 0 }}>
+        <div>
+          <dt>Needs</dt>
+          <dd>Nothing else: it works on its own.</dd>
+        </div>
+      </dl>
+    );
+  const sorted = deps
+    .map((x, i) => ({ x, d: named[i]?.data }))
+    .sort(
+      (a, b) => (a.x.dependency_type === 'required' ? 0 : 1) - (b.x.dependency_type === 'required' ? 0 : 1),
+    );
+  return (
+    <>
+      <span className="hint">
+        What the newest version uses. Required ones are added for you when you install.
+      </span>
+      <dl className="kvl h0-deps" style={{ margin: 0 }}>
+        {sorted.map(({ x, d }) => {
+          const name = x.name ?? d?.title ?? 'A project';
+          const icon = httpsOnly(d?.icon_url);
+          return (
+            <div key={`${x.project_id}${x.version_id}${x.name}`}>
+              <dt style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                {icon ? (
+                  <img src={icon} alt="" width={20} height={20} style={{ borderRadius: 5 }} />
+                ) : (
+                  <Icon name="plug" size={16} />
+                )}
+                {x.project_id ? (
+                  <Link
+                    className="lnk"
+                    to="/market/$provider/$id"
+                    params={{ provider, id: x.project_id }}
+                    search={{ category: cat } as never}
+                  >
+                    {name}
+                  </Link>
+                ) : (
+                  name
+                )}
+              </dt>
+              <dd>
+                <span className={`chip${x.dependency_type === 'required' ? '' : ' mute'}`}>
+                  {x.dependency_type === 'required' ? 'Required' : 'Optional'}
+                </span>
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+    </>
   );
 }

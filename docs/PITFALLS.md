@@ -109,6 +109,8 @@ segment (`/servers/$id/$section/$`).
 - Smooth `scrollIntoView` moves the page after a click; measure positions only after it settles.
 
 ## File listing pages (2026-11-17)
+- Modrinth's `/project/{id}/version` without a loader filter is several MB for big projects (Simple Voice Chat:
+  4.8 MB), over the extension's 4 MB provider cap: the extension answers an error. Always pass `loaders`.
 - Calagopus answers `per_page` above 100 on `GET /api/client/servers/{server}/files/list` with
   "per_page: greater than 100" (the Files page showed "Couldn't open this folder" and Advanced showed nothing). Use
   `listAll()` in `web/src/features/files/queries.ts`, which pages 100 at a time. The extension calls Wings directly

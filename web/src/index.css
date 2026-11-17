@@ -1453,3 +1453,90 @@ button.h0-plainbtn {
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* Marketplace item screenshots: whole images, never cropped (owner 2026-11-17). Overview shows two plus "+N more";
+   the Gallery tab shows each at its own shape. */
+.h0-shots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.h0-shots > button {
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: var(--w1);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+}
+.h0-shots img,
+.h0-gal img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.h0-gal {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 12px;
+}
+.h0-gal figure {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.h0-gal a {
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: var(--w1);
+  overflow: hidden;
+}
+.prose h4:first-child {
+  margin-top: 0;
+}
+.prose ul,
+.prose ol {
+  margin: 0 0 10px;
+  padding-inline-start: 22px;
+}
+
+/* Browse filter rows are buttons with role=checkbox; the box is a span, so give it the DS box shape. */
+.flt button.fr {
+  width: 100%;
+  background: none;
+  border: 0;
+  text-align: start;
+  font: inherit;
+}
+.flt .fr > .cb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.h0-deps > div > dd {
+  margin-inline-start: auto;
+}
+/* A drawn tick instead of the rotated-border one (owner 2026-11-17: it looked like a white line). */
+.flt .fr > .h0-cb.on::after {
+  content: none;
+}
+.flt .fr > .h0-cb .i {
+  color: var(--on-accent, #fff);
+  stroke-width: 3;
+}
+/* Tabs: the keyboard focus ring sits inside the tab (the strip clipped it), and a mouse click shows none. */
+.tline [role="tab"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+.tline [role="tab"]:focus:not(:focus-visible),
+html[data-pointer] .tline [role="tab"]:focus-visible {
+  outline: none;
+}

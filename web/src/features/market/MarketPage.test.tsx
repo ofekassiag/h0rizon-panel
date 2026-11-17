@@ -223,6 +223,119 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     });
   });
 
+  it('uses one search box and filters by loader and platform', async () => {
+    const calls = setup();
+    let spiget = 0;
+    msw.use(
+      http.get('*/api/client/h0rizon/market/modrinth/search', ({ request }) => {
+        calls.push({ method: 'GET', path: new URL(request.url).search, body: null });
+        return HttpResponse.json({ hits: [hit({ title: 'LuckPerms' })], total_hits: 1, offset: 0 });
+      }),
+      http.get('https://api.spiget.org/v2/resources', () => {
+        spiget++;
+        return HttpResponse.json([]);
+      }),
+    );
+    renderApp('/market?category=plugin');
+    expect(await screen.findByText('LuckPerms', {}, T)).toBeInTheDocument();
+    expect(
+      screen.queryAllByRole('textbox').filter((x) => /search/i.test(x.getAttribute('aria-label') ?? '')),
+    ).toHaveLength(1);
+    // the server runs Paper: its loaders are ticked
+    await waitFor(
+      () => expect(screen.getByRole('checkbox', { name: 'Paper' })).toHaveAttribute('aria-checked', 'true'),
+      T,
+    );
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Spigot' }));
+    await waitFor(() => expect(calls.at(-1)?.path).toContain('loaders=paper%2Cbukkit'), T);
+    const before = spiget;
+    await userEvent.click(screen.getByRole('checkbox', { name: 'SpigotMC' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Search the marketplace' }), 'perms');
+    await waitFor(() => expect(calls.at(-1)?.path).toContain('q=perms'), T);
+    expect(spiget).toBe(before);
+  });
+
+  it('opens a mod-and-plugin project as a plugin: Paper versions, every platform, named dependencies', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/client/h0rizon/market/modrinth/projects/svc', () =>
+        HttpResponse.json({
+          project_id: 'svc',
+          slug: 'svc',
+          title: 'Simple Voice Chat',
+          description: 'Voice chat',
+          body: '[Modrinth](https://m)\n|\n[Discord](https://d)\n\n# Simple Voice Chat\n\nTalk to people.\n\n## Downloads\n\n- [Fabric](https://f)',
+          body_format: 'markdown',
+          authors: [{ id: 'a', name: 'henkelmax' }],
+          downloads: 10,
+          loaders: ['fabric', 'paper', 'bukkit'],
+          categories: ['social'],
+          game_versions: ['1.21.4'],
+          gallery: [],
+          links: {},
+          category: 'mod',
+        }),
+      ),
+      http.get('*/api/client/h0rizon/market/modrinth/projects/svc/versions', ({ request }) => {
+        calls.push({ method: 'GET', path: new URL(request.url).search, body: null });
+        return HttpResponse.json({
+          versions: [
+            {
+              id: 'v1',
+              name: 'v1',
+              version_number: 'bukkit-2.6.6',
+              version_type: 'release',
+              game_versions: ['1.21.4'],
+              loaders: ['paper'],
+              files: [{ url: 'https://cdn.modrinth.com/x.jar', filename: 'x.jar', primary: true }],
+              dependencies: [{ project_id: 'vault', dependency_type: 'required' }],
+            },
+          ],
+        });
+      }),
+      http.get('*/api/client/h0rizon/market/modrinth/projects/vault', () =>
+        HttpResponse.json({
+          project_id: 'vault',
+          slug: 'vault',
+          title: 'Vault',
+          authors: [],
+          gallery: [],
+          loaders: [],
+          categories: [],
+          game_versions: [],
+          links: {},
+          body: '',
+          downloads: 1,
+        }),
+      ),
+      http.get('*/api/client/h0rizon/market/hangar/search', () =>
+        HttpResponse.json({
+          hits: [
+            hit({
+              project_id: 'h',
+              slug: 'SimpleVoiceChat',
+              title: 'Simple Voice Chat',
+              author: 'henkelmax',
+            }),
+          ],
+          total_hits: 1,
+        }),
+      ),
+      http.get('https://api.spiget.org/v2/search/resources/:q', () => HttpResponse.json([])),
+    );
+    renderApp('/market/modrinth/svc?category=plugin');
+    expect(await screen.findByText('Talk to people.', {}, T)).toBeInTheDocument();
+    expect(screen.queryByText('Discord')).not.toBeInTheDocument();
+    expect(screen.queryByText('Downloads')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Plugins' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Hangar' }, T)).toBeInTheDocument();
+    await waitFor(() => expect(calls.some((c) => c.path.includes('loaders=paper'))).toBe(true), T);
+    expect(calls.find((c) => c.path.includes('loaders='))?.path).toContain('category=plugin');
+    await userEvent.click(screen.getByRole('tab', { name: /Dependencies/ }));
+    expect(await screen.findByRole('link', { name: 'Vault' }, T)).toBeInTheDocument();
+    expect(screen.getByText('Required')).toBeInTheDocument();
+  });
+
   it('shows server presets and opens New instance on one', async () => {
     setup();
     msw.use(

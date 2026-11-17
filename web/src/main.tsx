@@ -18,6 +18,10 @@ setUnauthorizedHandler(() => void client.invalidateQueries({ queryKey: ['account
 const router = makeRouter();
 const el = document.getElementById('root');
 if (el) {
+  // pointer or keyboard: focus rings that libraries trigger by focusing in code (Radix tabs) show for keys only
+  const root = document.documentElement;
+  window.addEventListener('pointerdown', () => root.setAttribute('data-pointer', ''), true);
+  window.addEventListener('keydown', () => root.removeAttribute('data-pointer'), true);
   createRoot(el).render(
     <StrictMode>
       <QueryClientProvider client={client}>
