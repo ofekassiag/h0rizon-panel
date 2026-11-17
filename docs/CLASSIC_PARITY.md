@@ -10,8 +10,8 @@ CLAUDE.md rule 8); this list is about features, not links.
 
 | # | Area | What's missing | Routes [Verified: openapi 1.2.9] |
 |---|------|----------------|------|
-| 8 | Database hosts | Databases on a host (sizes, delete); server version; host counts; locations' and nodes' hosts | `database-hosts/{h}/{databases*,version}`, `locations/{l}/database-hosts*` |
-| 9 | Locations | Nodes in a location; database hosts and agents per location; duplicate | `locations/{l}/{nodes,database-hosts*,database-agent-hosts*}` |
+| ~~8~~ done | Database hosts | Databases on a host (sizes, delete); server version; host counts; locations' and nodes' hosts | `database-hosts/{h}/{databases*,version}`, `locations/{l}/database-hosts*` |
+| ~~9~~ done | Locations | Nodes in a location; database hosts and agents per location; duplicate | `locations/{l}/{nodes,database-hosts*,database-agent-hosts*}` |
 | 10 | Extensions | Add (upload), rebuild, cancel, restart, remove, build logs and status; switch one on or off | `extensions/manage/*`, `extensions/{e}` (running them restarts the panel: rule 2, owner only) |
 | 11 | System | Health (general, nodes), debug report, telemetry preview, update history, database agent updates | `system/{health/*,debug,telemetry,updates/*}` |
 | 12 | Database agents | Hosts (create, config, token, upgrade, test, capacity, stats, instances, backups) and templates | `database-agent-hosts*`, `database-agent-templates*` |

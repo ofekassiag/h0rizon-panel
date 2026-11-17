@@ -426,7 +426,9 @@ export function DatabaseHosts() {
                 <Icon name="layers" size={14} />
               </span>
               <span className="nm">
-                <b>{h.name}</b>
+                <Link className="lnk" to="/manage/databases/$id" params={{ id: h.uuid }}>
+                  <b>{h.name}</b>
+                </Link>
                 <small>
                   {h.maintenance_enabled
                     ? 'In maintenance'

@@ -1192,6 +1192,89 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(body).not.toHaveProperty('credentials');
     expect(body).not.toHaveProperty('git_repository');
   });
+  it('shows the databases on a host without their passwords and deletes one', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/database-hosts/h1', () =>
+        HttpResponse.json({
+          database_host: {
+            uuid: 'h1',
+            name: 'MySQL A',
+            type: 'mysql',
+            deployment_enabled: true,
+            maintenance_enabled: false,
+            credentials: { password: 'host-secret' },
+          },
+        }),
+      ),
+      http.get('*/api/admin/database-hosts/h1/version', () => HttpResponse.json({ version: '8.4.2' })),
+      http.get('*/api/admin/database-hosts/h1/databases', () =>
+        HttpResponse.json({
+          databases: {
+            total: 1,
+            per_page: 100,
+            page: 1,
+            data: [
+              {
+                uuid: 'd1',
+                name: 's1_world',
+                is_locked: false,
+                username: 'u_s1',
+                password: 'db-secret',
+                created: '2026-11-01T00:00:00Z',
+                server: { uuid: 's1', name: 'Survival' },
+              },
+            ],
+          },
+        }),
+      ),
+      http.get('*/api/admin/database-hosts/h1/databases/sizes', () =>
+        HttpResponse.json({ databases: [{ uuid: 'd1', name: 's1_world', server: {}, size: 2048 }] }),
+      ),
+      http.delete('*/api/admin/database-hosts/h1/databases/d1', async ({ request }) => {
+        calls.push({ method: 'DELETE', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    const { container } = renderApp('/manage/databases/h1');
+    expect(await screen.findByText('s1_world', {}, T)).toBeTruthy();
+    expect(await screen.findByText(/Version 8\.4\.2/, {}, T)).toBeTruthy();
+    const html = container.ownerDocument.body.innerHTML;
+    expect(html).not.toContain('db-secret');
+    expect(html).not.toContain('host-secret');
+    await userEvent.click(screen.getByRole('button', { name: 'Delete s1_world' }));
+    await userEvent.type(await screen.findByRole('textbox', {}, T), 's1_world');
+    await userEvent.click(screen.getByRole('button', { name: 'Delete database' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'DELETE')?.body).toEqual({ force: false }), T);
+  });
+  it('links a database host to a location', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/locations/l1', () =>
+        HttpResponse.json({ location: { uuid: 'l1', name: 'Frankfurt', description: null } }),
+      ),
+      http.get('*/api/admin/locations/l1/nodes', () => HttpResponse.json(page('nodes', []))),
+      http.get('*/api/admin/locations/l1/database-hosts', () =>
+        HttpResponse.json(page('database_hosts', [])),
+      ),
+      http.get('*/api/admin/database-hosts', () =>
+        HttpResponse.json(page('database_hosts', [{ uuid: 'h1', name: 'MySQL A', type: 'mysql' }])),
+      ),
+      http.post('*/api/admin/locations/l1/database-hosts', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/manage/locations/l1');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Database hosts' }, T));
+    (await screen.findByRole('combobox', { name: 'Link a database host' }, T)).focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByRole('option', { name: 'MySQL A' }, T));
+    await waitFor(
+      () => expect(calls.find((c) => c.method === 'POST')?.body).toEqual({ database_host_uuid: 'h1' }),
+      T,
+    );
+  });
   it('browses, uploads into and deletes from assets', async () => {
     const calls = setup();
     expect(crumbs('images/logos')).toEqual([

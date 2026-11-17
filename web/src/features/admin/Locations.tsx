@@ -161,7 +161,9 @@ export function LocationList() {
                   <Icon name="globe" size={14} />
                 </span>
                 <span className="nm">
-                  <b>{l.name}</b>
+                  <Link className="lnk" to="/manage/locations/$id" params={{ id: l.uuid }}>
+                    <b>{l.name}</b>
+                  </Link>
                   <small>{l.description || 'No description'}</small>
                 </span>
                 <span className="x">{c?.location_nodes ?? '—'}</span>

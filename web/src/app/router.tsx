@@ -196,6 +196,18 @@ const manageDatabases = createRoute({
   path: '/databases',
   component: DatabaseHosts,
 });
+const DbHostDetail = lazyRouteComponent(() => import('@/features/admin/DbHostDetail'), 'DbHostDetail');
+const manageDatabase = createRoute({
+  getParentRoute: () => manage,
+  path: '/databases/$id',
+  component: DbHostDetail,
+});
+const LocationDetail = lazyRouteComponent(() => import('@/features/admin/LocationDetail'), 'LocationDetail');
+const manageLocation = createRoute({
+  getParentRoute: () => manage,
+  path: '/locations/$id',
+  component: LocationDetail,
+});
 const manageSelfServe = createRoute({
   getParentRoute: () => manage,
   path: '/selfserve',
@@ -344,8 +356,10 @@ export const routeTree = root.addChildren([
       manageSources,
       manageSelfServe,
       manageLocations,
+      manageLocation,
       manageMounts,
       manageDatabases,
+      manageDatabase,
       manageDevices,
       manageAssets,
       manageEggRepos,
