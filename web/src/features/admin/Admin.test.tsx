@@ -6,7 +6,6 @@ import { settings, user } from '@/test/fixtures';
 import { server as msw } from '@/test/msw';
 import { renderApp } from '@/test/render';
 import { diffSets } from './AllowList';
-import { fillPreview, templateBody, templateName } from './EmailTemplates';
 import { crumbs } from './Assets';
 import { permWords } from './Devices';
 import { configBody } from './EggConfigEdit';
@@ -14,6 +13,7 @@ import { describeMatcher } from './EggConfigs';
 import { eggPatch, variableBody } from './EggEdit';
 import { readEgg } from './EggImport';
 import { repoCredentials, safeRepo } from './EggRepos';
+import { fillPreview, templateBody, templateName } from './EmailTemplates';
 import { badPath } from './Mounts';
 import { badNodeUrl, enrollCommand } from './NodeConnect';
 import { nodeForm, nodePatch } from './NodeSettings';
@@ -588,7 +588,7 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(await screen.findByRole('option', { name: /skyblock/ }, T)).toBeInTheDocument();
     await userEvent.clear(box);
     await userEvent.type(box, 'email');
-    expect(await screen.findByRole('option', { name: /Settings › Email/ }, T)).toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: /Settings › Email(?! templates)/ }, T)).toBeInTheDocument();
   });
 
   it('runs bulk power in the progress tray, one row per server', async () => {
