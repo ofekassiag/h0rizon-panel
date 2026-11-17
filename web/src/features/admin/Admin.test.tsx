@@ -1467,4 +1467,44 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(await screen.findByText('s1_main', {}, T)).toBeInTheDocument();
     expect(container.ownerDocument.body.innerHTML).not.toContain('db-user-password');
   });
+  it('attaches a mount to a server and shows the install log', async () => {
+    const calls = setup();
+    const m = {
+      uuid: 'm1',
+      name: 'Maps',
+      source: '/srv/maps',
+      target: '/home/container/maps',
+      read_only: true,
+    };
+    msw.use(
+      http.get('*/api/admin/servers/:id/mounts', () => HttpResponse.json(page('mounts', []))),
+      http.get('*/api/admin/servers/:id/devices', () => HttpResponse.json(page('devices', []))),
+      http.get('*/api/admin/servers/:id/mounts/available', () =>
+        HttpResponse.json(page('mounts', [{ mount: m, created: '' }])),
+      ),
+      http.post('*/api/admin/servers/:id/mounts', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+      http.get(
+        '*/api/admin/servers/:id/logs/install',
+        () => new HttpResponse('Downloading paper.jar\nDone', { headers: { 'Content-Type': 'text/plain' } }),
+      ),
+    );
+    renderApp('/manage/servers/s1');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Mounts & devices' }, T));
+    await userEvent.click(await screen.findByRole('button', { name: 'Attach mount' }, T));
+    const dlg = await screen.findByRole('dialog', { name: 'Attach a mount' }, T);
+    (await within(dlg).findByRole('combobox', { name: 'Mounts' }, T)).focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByRole('option', { name: /Maps/ }, T));
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Attach' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/servers/s1/mounts'))?.body).toEqual({ mount_uuid: 'm1' }),
+      T,
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Install log' }));
+    expect(await screen.findByText('Downloading paper.jar', {}, T)).toBeInTheDocument();
+  });
 });

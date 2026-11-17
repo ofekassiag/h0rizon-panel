@@ -178,7 +178,11 @@ export function ServerNetwork({ server, node, limit }: { server: string; node: s
                       } as never),
                     ),
                   'Address added',
-                ).then((ok) => ok && (setAdding(false), setPick('')))
+                ).then((ok) => {
+                  if (!ok) return;
+                  setAdding(false);
+                  setPick('');
+                })
               }
             >
               Add
@@ -378,5 +382,243 @@ export function ServerBackups({ server, limit }: { server: string; limit: number
         {q.data?.failed ? ` · ${q.data.failed} failed` : ''}
       </span>
     </>
+  );
+}
+
+interface Attachable {
+  uuid: string;
+  name: string;
+  description?: string | null;
+  source: string;
+  target: string;
+  read_only?: boolean;
+  permissions?: string;
+}
+type Kind = 'mounts' | 'devices';
+const ONE: Record<Kind, 'mount' | 'device'> = { mounts: 'mount', devices: 'device' };
+
+/** Mounts or devices attached to a server: attach from what its node and egg allow, detach.
+ *  [Verified: openapi 1.2.9 GET/POST /api/admin/servers/{server}/{mounts|devices} {mount_uuid|device_uuid},
+ *  GET …/available, DELETE …/{mount|device}; rows are {mount|device, created}.] */
+function Attached({ server, kind }: { server: string; kind: Kind }) {
+  const qc = useQueryClient();
+  const one = ONE[kind];
+  const key = ['admin', 'server', server, kind];
+  const write = canAdmin('servers.update');
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () =>
+      all<Record<string, Attachable>>(`/api/admin/servers/${server}/${kind}`, kind).then((l) =>
+        l.map((r) => r[one] as Attachable),
+      ),
+  });
+  const [adding, setAdding] = useState(false);
+  const [pick, setPick] = useState('');
+  const [busy, setBusy] = useState(false);
+  const free = useQuery({
+    queryKey: [...key, 'available'],
+    enabled: adding,
+    queryFn: () =>
+      all<Record<string, Attachable>>(`/api/admin/servers/${server}/${kind}/available`, kind).then((l) =>
+        l.map((r) => r[one] as Attachable),
+      ),
+  });
+  const run = async (f: () => Promise<unknown>, ok: string) => {
+    setBusy(true);
+    try {
+      await f();
+      toast({ title: ok, tone: 'ok' });
+      await qc.invalidateQueries({ queryKey: key });
+      return true;
+    } catch (e) {
+      toast({ title: 'That didn’t work', description: (e as Error).message, tone: 'error' });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const title = kind === 'mounts' ? 'Mounts' : 'Devices';
+  return (
+    <div className="acard">
+      <div className="acard-h">
+        <div className="grow">
+          <h3>{title}</h3>
+          <small>
+            {kind === 'mounts'
+              ? 'Folders from the node this server can see.'
+              : 'Hardware from the node this server can use.'}
+          </small>
+        </div>
+        {write ? (
+          <Button variant="outline" size="sm" icon="plus" onClick={() => setAdding(true)}>
+            Attach {one}
+          </Button>
+        ) : null}
+      </div>
+      {q.isPending ? (
+        <Skeleton w="100%" h={48} />
+      ) : q.data?.length ? (
+        q.data.map((m) => (
+          <div className="frow" key={m.uuid}>
+            <div className="fl2">
+              <b>{m.name}</b>
+              <small className="mono">
+                {m.source} → {m.target}
+                {m.read_only ? ' · read only' : ''}
+              </small>
+            </div>
+            <div className="ctl">
+              {write ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  busy={busy}
+                  onClick={() =>
+                    void run(
+                      () =>
+                        unwrap(
+                          api.DELETE(
+                            `/api/admin/servers/{server}/${kind}/{${one}}` as never,
+                            {
+                              params: { path: { server, [one]: m.uuid } },
+                            } as never,
+                          ),
+                        ),
+                      `${m.name} detached`,
+                    )
+                  }
+                >
+                  Detach
+                </Button>
+              ) : null}
+            </div>
+          </div>
+        ))
+      ) : (
+        <div className="frow">
+          <div className="fl2">
+            <small>None attached.</small>
+          </div>
+        </div>
+      )}
+      <RichDialog
+        open={adding}
+        onOpenChange={(o) => {
+          setAdding(o);
+          if (!o) setPick('');
+        }}
+        size="sm"
+        icon="plus"
+        iconTone="neutral"
+        title={`Attach a ${one}`}
+        description={`Only ${kind} allowed on this server’s node and egg are listed.`}
+        footer={
+          <>
+            <Button variant="outline" size="lg" onClick={() => setAdding(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="lg"
+              busy={busy}
+              disabled={!pick}
+              onClick={() =>
+                void run(
+                  () =>
+                    unwrap(
+                      api.POST(
+                        `/api/admin/servers/{server}/${kind}` as never,
+                        {
+                          params: { path: { server } },
+                          body: { [`${one}_uuid`]: pick },
+                        } as never,
+                      ),
+                    ),
+                  'Attached',
+                ).then((ok) => {
+                  if (!ok) return;
+                  setAdding(false);
+                  setPick('');
+                })
+              }
+            >
+              Attach
+            </Button>
+          </>
+        }
+      >
+        {free.isPending ? (
+          <Skeleton w="100%" h={36} />
+        ) : free.data?.length ? (
+          <Select
+            label={title}
+            value={pick}
+            onChange={setPick}
+            placeholder={`Choose a ${one}…`}
+            options={free.data.map((m) => ({ value: m.uuid, label: `${m.name} (${m.target})` }))}
+          />
+        ) : (
+          <span className="hint">
+            None available. Allow a {one} on this node or egg first ({title} page, “Nodes and eggs…”).
+          </span>
+        )}
+      </RichDialog>
+    </div>
+  );
+}
+
+export function ServerMountsDevices({ server }: { server: string }) {
+  return (
+    <div className="aset solo">
+      <div className="acol">
+        <Attached server={server} kind="mounts" />
+        <Attached server={server} kind="devices" />
+      </div>
+    </div>
+  );
+}
+
+/** The last lines of the install script's output [Verified: openapi 1.2.9 GET /api/admin/servers/{server}/logs/install
+ *  ?lines → text/plain]. */
+export function ServerInstallLog({ server }: { server: string }) {
+  const q = useQuery({
+    queryKey: ['admin', 'server', server, 'install-log'],
+    queryFn: async () => {
+      const r = await api.GET('/api/admin/servers/{server}/logs/install', {
+        params: { path: { server }, query: { lines: 300 } },
+        parseAs: 'text',
+      } as never);
+      if (!r.response.ok) throw new Error(`HTTP ${r.response.status}`);
+      return String(r.data ?? '');
+    },
+    retry: false,
+  });
+  return (
+    <div className="cbk">
+      <div className="cbk-h">
+        <span className="t">Install log · last 300 lines</span>
+        <IconButton icon="refresh" label="Reload the log" onClick={() => void q.refetch()} />
+      </div>
+      {q.isPending ? (
+        <Skeleton w="100%" h={120} />
+      ) : q.isError ? (
+        <div className="erow" style={{ padding: 14 }}>
+          <b>The log isn’t available</b>
+          {(q.error as Error).message}
+        </div>
+      ) : (
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling log must be reachable by keyboard (axe)
+        <pre tabIndex={0} style={{ maxHeight: 480 }}>
+          <code>
+            {(q.data || 'Nothing logged yet.').split('\n').map((l, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: log lines have no identity
+              <span className="cl" key={i}>
+                {l || ' '}
+              </span>
+            ))}
+          </code>
+        </pre>
+      )}
+    </div>
   );
 }

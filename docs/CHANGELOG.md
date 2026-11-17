@@ -4,6 +4,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-17
+- **Admin server page: Mounts & devices and Install log tabs.** Attach a mount or device the server's node and egg
+  allow, or detach one; the install log shows the script's last 300 lines. Test covers attach and the log; visual check
+  `adminsrv-mounts-devices` axe clean. Not deployed yet.
 - **Admin server page: Network, Databases and Backups tabs.** Network lists the server's addresses (primary first,
   notes), Make primary, Remove, and Add address from the node's free ports, up to the server's limit. Databases lists
   each database with where to connect and its user; passwords are never shown (test). Backups lists each backup's

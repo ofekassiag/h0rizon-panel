@@ -690,10 +690,12 @@ const srvTabRoutes = [
     { uuid: 'bk1', name: 'Nightly', bytes: 2254857830, is_successful: true, is_locked: true, completed: new Date().toISOString(), created: new Date(Date.now() - 8 * 3600e3).toISOString() },
     { uuid: 'bk2', name: 'Before 1.21.4', bytes: 2104857830, is_successful: true, is_locked: false, completed: new Date().toISOString(), created: new Date(Date.now() - 6 * 86400e3).toISOString() },
     { uuid: 'bk3', name: 'Nightly', bytes: 0, is_successful: false, is_locked: false, completed: new Date().toISOString(), created: new Date(Date.now() - 2 * 86400e3).toISOString() }] } }],
+  [/^\/api\/admin\/servers\/[^/]+\/mounts(\?.*)?$/, { mounts: { total: 1, per_page: 100, page: 1, data: [{ mount: { uuid: 'm1', name: 'Shared maps', source: '/srv/shared/maps', target: '/home/container/maps', read_only: true }, created: '' }] } }],
+  [/^\/api\/admin\/servers\/[^/]+\/devices(\?.*)?$/, { devices: { total: 0, per_page: 100, page: 1, data: [] } }],
   ...adminRoutes,
 ];
-for (const t of ['Network', 'Databases', 'Backups'])
-  await check(`adminsrv-${t.toLowerCase()}`, srvTabRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], async (p) => { await p.getByRole('tab', { name: t }).click(); await p.waitForTimeout(500); });
+for (const t of ['Network', 'Databases', 'Backups', 'Mounts & devices'])
+  await check(`adminsrv-${t.toLowerCase().replace(/\W+/g, "-")}`, srvTabRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], async (p) => { await p.getByRole('tab', { name: t }).click(); await p.waitForTimeout(500); });
 await check('adminowner', adminRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], async (p) => {
   await p.getByRole('button', { name: 'Change owner' }).click();
   await p.getByRole('textbox', { name: 'Search users' }).fill('a');

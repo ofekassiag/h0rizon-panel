@@ -32,7 +32,13 @@ import { useNodesLive } from './api';
 import { adminState } from './Overview';
 import { ChangeOwnerDialog } from './Picker';
 import { deleteServer, power, setSuspended } from './ServerList';
-import { ServerBackups, ServerDatabases, ServerNetwork } from './ServerTabs';
+import {
+  ServerBackups,
+  ServerDatabases,
+  ServerInstallLog,
+  ServerMountsDevices,
+  ServerNetwork,
+} from './ServerTabs';
 import { TransferDialog } from './Transfer';
 
 const ini = (n: string) =>
@@ -79,7 +85,7 @@ export function ServerDetail() {
   return <Detail s={q.data} />;
 }
 
-type Tab = 'overview' | 'build' | 'startup' | 'network' | 'databases' | 'backups';
+type Tab = 'overview' | 'build' | 'startup' | 'network' | 'databases' | 'backups' | 'mounts' | 'log';
 
 function Detail({ s }: { s: AdminServer }) {
   const nav = useNavigate();
@@ -300,6 +306,8 @@ function Detail({ s }: { s: AdminServer }) {
           { value: 'network', label: 'Network' },
           { value: 'databases', label: 'Databases' },
           { value: 'backups', label: 'Backups' },
+          { value: 'mounts', label: 'Mounts & devices' },
+          { value: 'log', label: 'Install log' },
         ]}
       >
         <TabPanel value="overview">
@@ -512,6 +520,12 @@ function Detail({ s }: { s: AdminServer }) {
         </TabPanel>
         <TabPanel value="backups">
           <ServerBackups server={s.uuid} limit={s.feature_limits.backups} />
+        </TabPanel>
+        <TabPanel value="mounts">
+          <ServerMountsDevices server={s.uuid} />
+        </TabPanel>
+        <TabPanel value="log">
+          <ServerInstallLog server={s.uuid} />
         </TabPanel>
       </Tabs>
       <ConfirmDialog

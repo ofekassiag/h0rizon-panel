@@ -177,6 +177,9 @@ The full target list, mapped to the design system, is the parity inventory in
   Auto-sync switch), Sync now, Delete, New repository (public; private ones and installing eggs stay in the classic
   admin). `GET/POST /api/admin/egg-repositories`, `GET …/counts`, `PATCH/DELETE …/{egg_repository}`,
   `POST …/{egg_repository}/sync` [Verified: openapi 1.2.9].
+  Server page tabs Mounts & devices / Install log: `GET/POST /api/admin/servers/{server}/{mounts|devices}`
+  ({mount_uuid|device_uuid}), `…/available`, `DELETE …/{mount|device}`, `GET …/logs/install?lines` (text)
+  [Verified: openapi 1.2.9].
   Server page tabs Network / Databases / Backups: `GET/POST /api/admin/servers/{server}/allocations`, `PATCH/DELETE
   …/allocations/{allocation}`, `GET /api/admin/nodes/{node}/allocations/available`, `GET …/servers/{server}/databases`
   (password never rendered), `GET …/servers/{server}/backups` [Verified: openapi 1.2.9].
