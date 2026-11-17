@@ -588,7 +588,9 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(await screen.findByRole('option', { name: /skyblock/ }, T)).toBeInTheDocument();
     await userEvent.clear(box);
     await userEvent.type(box, 'email');
-    expect(await screen.findByRole('option', { name: /Settings › Email(?! templates)/ }, T)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('option', { name: /Settings › Email(?! templates)/ }, T),
+    ).toBeInTheDocument();
   });
 
   it('runs bulk power in the progress tray, one row per server', async () => {
