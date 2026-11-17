@@ -24,6 +24,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { AllowDialog } from './AllowList';
 import { all } from './api';
+import { DuplicateDialog, type DupTarget, dupWithPaths } from './Duplicate';
 import { badPath } from './Mounts';
 
 interface Device {
@@ -66,6 +67,7 @@ const toggle = (p: string, k: string, on: boolean) =>
     .join('');
 
 export function DeviceList() {
+  const [dup, setDup] = useState<DupTarget | null>(null);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: KEY, queryFn: () => all<Device>('/api/admin/devices', 'devices') });
   const [edit, setEdit] = useState<Device | 'new' | null>(null);
@@ -119,6 +121,7 @@ export function DeviceList() {
   const row = { padding: 0, gridTemplateColumns: 'minmax(0,1fr) auto' };
   return (
     <div className="adm2">
+      <DuplicateDialog key={dup?.url ?? 'none'} target={dup} onOpenChange={(o) => !o && setDup(null)} />
       <nav className="crumb" aria-label="Breadcrumb">
         <Link className="cr" to="/manage/nodes">
           Infrastructure
@@ -180,6 +183,15 @@ export function DeviceList() {
                         ? [{ label: 'Edit…', icon: 'edit' as const, onSelect: () => open(x) }]
                         : []),
                       { label: 'Nodes and eggs…', icon: 'panel', onSelect: () => setAllow(x) },
+                      ...(canAdmin('devices.create')
+                        ? [
+                            {
+                              label: 'Duplicate…',
+                              icon: 'copy' as const,
+                              onSelect: () => setDup(dupWithPaths('devices', x, [...KEY])),
+                            },
+                          ]
+                        : []),
                       ...(canAdmin('devices.delete')
                         ? [
                             { kind: 'separator' as const },

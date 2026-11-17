@@ -22,6 +22,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { adminKey, all } from './api';
+import { DuplicateDialog, type DupTarget, dupSimple } from './Duplicate';
 
 interface Loc {
   uuid: string;
@@ -33,6 +34,7 @@ interface Loc {
 const KEY = ['admin', 'locations'] as const;
 
 export function LocationList() {
+  const [dup, setDup] = useState<DupTarget | null>(null);
   const qc = useQueryClient();
   const locs = useQuery({ queryKey: KEY, queryFn: () => all<Loc>('/api/admin/locations', 'locations') });
   const counts = useQuery({
@@ -110,6 +112,7 @@ export function LocationList() {
   };
   return (
     <div className="adm2">
+      <DuplicateDialog key={dup?.url ?? 'none'} target={dup} onOpenChange={(o) => !o && setDup(null)} />
       <nav className="crumb" aria-label="Breadcrumb">
         <Link className="cr" to="/manage/nodes">
           Infrastructure
@@ -173,6 +176,15 @@ export function LocationList() {
                       items={[
                         ...(canAdmin('locations.update')
                           ? [{ label: 'Edit…', icon: 'edit' as const, onSelect: () => open(l) }]
+                          : []),
+                        ...(canAdmin('locations.create')
+                          ? [
+                              {
+                                label: 'Duplicate…',
+                                icon: 'copy' as const,
+                                onSelect: () => setDup(dupSimple('locations', l.uuid, l.name, [...KEY])),
+                              },
+                            ]
                           : []),
                         ...(canAdmin('locations.delete')
                           ? [

@@ -29,8 +29,8 @@ import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { lazy, Suspense, useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
 import { adminKey, all, type NodeLive, useNodesLive } from './api';
+import { DuplicateDialog, type DupTarget, dupSimple } from './Duplicate';
 import { ConnectWingsDialog, NewNodeDialog } from './NodeConnect';
-
 import { NodeSettings } from './NodeSettings';
 
 // the config editor brings a YAML parser; load it only when the tab opens
@@ -72,6 +72,7 @@ function Meter({ used, total, label }: { used: number; total: number; label: str
 }
 
 export function NodeList() {
+  const [dup, setDup] = useState<DupTarget | null>(null);
   const q = useNodesLive();
   const qc = useQueryClient();
   const nav = useNavigate();
@@ -105,6 +106,7 @@ export function NodeList() {
   const write = canAdmin('nodes.update');
   return (
     <div className="adm2">
+      <DuplicateDialog key={dup?.url ?? 'none'} target={dup} onOpenChange={(o) => !o && setDup(null)} />
       <nav className="crumb" aria-label="Breadcrumb">
         <span>Infrastructure</span>
         <Icon name="chevr" size={14} />
@@ -224,6 +226,15 @@ export function NodeList() {
                                   icon: 'lock' as const,
                                   onSelect: () => setConfirm(n.node),
                                 },
+                          ]
+                        : []),
+                      ...(canAdmin('nodes.create')
+                        ? [
+                            {
+                              label: 'Duplicate…',
+                              icon: 'copy' as const,
+                              onSelect: () => setDup(dupSimple('nodes', n.node.uuid, n.node.name, ['admin'])),
+                            },
                           ]
                         : []),
                       { kind: 'separator' as const },

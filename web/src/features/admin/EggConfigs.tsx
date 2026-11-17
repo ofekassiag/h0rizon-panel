@@ -11,6 +11,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { CLASSIC } from '@/app/handoff';
 import { all } from './api';
+import { DuplicateDialog, type DupTarget, dupSimple } from './Duplicate';
 import { type EggConfig, EggConfigDialog } from './EggConfigEdit';
 
 export type Matcher =
@@ -81,6 +82,7 @@ export function describeChanges(c: Config): string[] {
 }
 
 export function EggConfigList() {
+  const [dup, setDup] = useState<DupTarget | null>(null);
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ['admin', 'egg-configurations'],
@@ -112,6 +114,7 @@ export function EggConfigList() {
   };
   return (
     <div className="adm2">
+      <DuplicateDialog key={dup?.url ?? 'none'} target={dup} onOpenChange={(o) => !o && setDup(null)} />
       <nav className="crumb" aria-label="Breadcrumb">
         <Link className="cr" to="/manage/eggs">
           Software
@@ -189,6 +192,21 @@ export function EggConfigList() {
                                 label: 'Edit…',
                                 icon: 'edit' as const,
                                 onSelect: () => setEdit(c as EggConfig),
+                              },
+                            ]
+                          : []),
+                        ...(canAdmin('egg-configurations.create')
+                          ? [
+                              {
+                                label: 'Duplicate…',
+                                icon: 'copy' as const,
+                                onSelect: () =>
+                                  setDup(
+                                    dupSimple('egg-configurations', c.uuid, c.name, [
+                                      'admin',
+                                      'egg-configurations',
+                                    ]),
+                                  ),
                               },
                             ]
                           : []),

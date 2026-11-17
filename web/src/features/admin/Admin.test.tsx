@@ -2388,4 +2388,71 @@ describe('Admin area', { timeout: 20_000 }, () => {
     );
     expect(await screen.findByRole('checkbox', { name: 'Select Paper' }, T)).toBeInTheDocument();
   });
+  it('targets an announcement at a node, adds a Hebrew translation, and duplicates a mount', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/locations', () => HttpResponse.json(page('locations', []))),
+      http.get('*/api/admin/backup-configurations', () =>
+        HttpResponse.json(page('backup_configurations', [])),
+      ),
+      http.get('*/api/admin/nests', () => HttpResponse.json(page('nests', []))),
+      http.get('*/api/admin/mounts', () =>
+        HttpResponse.json(
+          page('mounts', [
+            {
+              uuid: 'm1',
+              name: 'Maps',
+              source: '/srv/maps',
+              target: '/home/container/maps',
+              read_only: true,
+              user_mountable: false,
+              created: '',
+            },
+          ]),
+        ),
+      ),
+      http.post('*/api/admin/mounts/:id/duplicate', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({ mount: {} });
+      }),
+    );
+    renderApp('/manage/announcements');
+    await userEvent.click(await screen.findByRole('link', { name: 'Maintenance tonight' }, T));
+    await userEvent.click(await screen.findByRole('button', { name: 'Choose…' }, T));
+    const d = await screen.findByRole('dialog', { name: 'Who sees it' });
+    await userEvent.click(await within(d).findByRole('checkbox', { name: 'Nodes: node1' }, T));
+    await userEvent.click(within(d).getByRole('button', { name: 'Use these' }));
+    const add = screen.getByRole('combobox', { name: 'Add a language' });
+    add.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByRole('option', { name: 'Hebrew' }, T));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Title in Hebrew' }), 'תחזוקה');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/announcements/an1'))?.body).toEqual({
+          nodes: ['n1'],
+          title_translations: { he: 'תחזוקה' },
+          content_translations: { he: '' },
+        }),
+      T,
+    );
+    renderApp('/manage/mounts');
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for Maps' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Duplicate…' }, T));
+    const dd = await screen.findByRole('dialog', { name: 'Duplicate Maps' });
+    const src = within(dd).getByRole('textbox', { name: 'Source on the node' });
+    await userEvent.clear(src);
+    await userEvent.type(src, '/srv/maps2');
+    await userEvent.click(within(dd).getByRole('button', { name: 'Duplicate' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/mounts/m1/duplicate'))?.body).toEqual({
+          name: 'Maps (copy)',
+          source: '/srv/maps2',
+          target: '/home/container/maps',
+        }),
+      T,
+    );
+  });
 });

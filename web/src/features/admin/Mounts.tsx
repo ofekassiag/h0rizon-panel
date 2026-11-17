@@ -27,6 +27,7 @@ import { useState } from 'react';
 import { AllowDialog } from './AllowList';
 import { all } from './api';
 import { NewDbHostDialog, testDbHost } from './DbHostCreate';
+import { DuplicateDialog, type DupTarget, dupWithPaths } from './Duplicate';
 
 interface Mount {
   uuid: string;
@@ -57,6 +58,7 @@ export const badPath = (p: string) =>
       : null;
 
 export function MountList() {
+  const [dup, setDup] = useState<DupTarget | null>(null);
   const qc = useQueryClient();
   const q = useQuery({ queryKey: MKEY, queryFn: () => all<Mount>('/api/admin/mounts', 'mounts') });
   const [edit, setEdit] = useState<Mount | 'new' | null>(null);
@@ -109,6 +111,7 @@ export function MountList() {
   };
   return (
     <div className="adm2">
+      <DuplicateDialog key={dup?.url ?? 'none'} target={dup} onOpenChange={(o) => !o && setDup(null)} />
       <nav className="crumb" aria-label="Breadcrumb">
         <Link className="cr" to="/manage/nodes">
           Infrastructure
@@ -170,6 +173,15 @@ export function MountList() {
                         ? [{ label: 'Edit…', icon: 'edit' as const, onSelect: () => open(m) }]
                         : []),
                       { label: 'Nodes and eggs…', icon: 'panel', onSelect: () => setAllow(m) },
+                      ...(canAdmin('mounts.create')
+                        ? [
+                            {
+                              label: 'Duplicate…',
+                              icon: 'copy' as const,
+                              onSelect: () => setDup(dupWithPaths('mounts', m, [...MKEY])),
+                            },
+                          ]
+                        : []),
                       ...(canAdmin('mounts.delete')
                         ? [
                             { kind: 'separator' as const },

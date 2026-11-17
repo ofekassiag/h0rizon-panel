@@ -1,8 +1,8 @@
 // Admin › Settings › Announcements (REBUILD_PLAN §2.4: AdminSettings, editor + preview): the list (T1: tone, title,
 // where it shows, the window, on/off) and the editor (T3 `.acard` of `.frow` rows beside a live preview that is the
 // exact Alert people see). Core routes [Verified: openapi 1.2.9]: GET/POST /api/admin/announcements,
-// GET/PATCH/DELETE /api/admin/announcements/{announcement}. Targeting (locations, nodes, backup configurations, eggs)
-// and translations are kept as they are and edited in the classic admin.
+// GET/PATCH/DELETE /api/admin/announcements/{announcement}, POST …/duplicate. Who sees it and translations are
+// AnnouncementAudience.tsx.
 import type { Announcement } from '@h0/core/announcements';
 import { api, unwrap } from '@h0/core/api/client';
 import { canAdmin } from '@h0/core/permissions';
@@ -10,8 +10,8 @@ import { Button, ConfirmDialog, EmptyState, Icon, Input, Skeleton, Switch, Toggl
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import { AnnouncementPreview } from '@/shell/Announcements';
+import { AudienceDialog, Translations } from './AnnouncementAudience';
 import { all } from './api';
 
 type Type = Announcement['type'];
@@ -223,10 +223,19 @@ function Editor({ saved }: { saved: AdminAnn }) {
     'enabled_start',
     'enabled_end',
     'dismissible',
+    'dismissible_end',
     'title',
     'content',
+    'title_translations',
+    'content_translations',
+    'locations',
+    'nodes',
+    'backup_configurations',
+    'eggs',
   ] as const;
-  const changed = FIELDS.filter((k) => (a[k] ?? null) !== (saved[k] ?? null));
+  const changed = FIELDS.filter((k) => JSON.stringify(a[k] ?? null) !== JSON.stringify(saved[k] ?? null));
+  const [aud, setAud] = useState(false);
+  const [dup, setDup] = useState(false);
   const badWindow = !!(a.enabled_start && a.enabled_end && a.enabled_end <= a.enabled_start);
   const save = async () => {
     setBusy(true);
@@ -235,15 +244,7 @@ function Editor({ saved }: { saved: AdminAnn }) {
       if (isNew) {
         const r = await unwrap(
           api.POST('/api/admin/announcements', {
-            body: {
-              ...fields,
-              title_translations: {},
-              content_translations: {},
-              locations: [],
-              nodes: [],
-              backup_configurations: [],
-              eggs: [],
-            } as never,
+            body: fields as never,
           }),
         );
         toast({ title: 'Announcement published', tone: 'ok' });
@@ -266,6 +267,23 @@ function Editor({ saved }: { saved: AdminAnn }) {
       toast({ title: 'Couldn’t save it', description: (e as Error).message, tone: 'error' });
     } finally {
       setBusy(false);
+    }
+  };
+  const duplicate = async () => {
+    setDup(true);
+    try {
+      const r = (await unwrap(
+        api.POST('/api/admin/announcements/{announcement}/duplicate', {
+          params: { path: { announcement: saved.uuid } },
+        } as never),
+      )) as { announcement: { uuid: string } };
+      toast({ title: 'Copy made', description: 'It starts switched off.', tone: 'ok' });
+      await qc.invalidateQueries({ queryKey: KEY });
+      void nav({ to: '/manage/announcements/$id', params: { id: r.announcement.uuid } });
+    } catch (e) {
+      toast({ title: 'Couldn’t duplicate it', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setDup(false);
     }
   };
   const remove = async () => {
@@ -302,11 +320,10 @@ function Editor({ saved }: { saved: AdminAnn }) {
             {isNew ? 'It shows at the top of every page for everyone once you publish it.' : scope(saved)}
           </p>
         </div>
-        {isNew ? null : (
-          <a className="pbtn ol" href={`${CLASSIC}/admin/announcements/${saved.uuid}`}>
-            <Icon name="out" size={14} />
-            Open in classic admin
-          </a>
+        {isNew || !canAdmin('announcements.create') ? null : (
+          <Button variant="outline" icon="copy" busy={dup} onClick={() => void duplicate()}>
+            Duplicate
+          </Button>
         )}
       </div>
       <div className="aset solo">
@@ -399,10 +416,55 @@ function Editor({ saved }: { saved: AdminAnn }) {
                 onChange={(dismissible) => set({ dismissible })}
               />
             </Row>
-            <Row label="Shows to" hint={targeted ? 'Change who sees it in the classic admin.' : undefined}>
+            <Row
+              label="Dismissible until"
+              hint="Empty: always. After it, it can’t be closed and shows again to people who closed it."
+            >
+              <Input
+                aria-label="Dismissible until"
+                type="datetime-local"
+                disabled={ro || !a.dismissible}
+                value={toLocal(a.dismissible_end)}
+                onChange={(e) => set({ dismissible_end: fromLocal(e.target.value) })}
+              />
+            </Row>
+            <Row label="Shows to" hint={targeted ? 'People whose servers are on any of these.' : undefined}>
               <span>{scope(a)}</span>
+              {ro ? null : (
+                <Button variant="outline" size="sm" onClick={() => setAud(true)}>
+                  Choose…
+                </Button>
+              )}
             </Row>
           </div>
+          <div className="acard">
+            <div className="acard-h">
+              <div className="grow">
+                <h3>Translations</h3>
+                <small>People whose panel is in that language see these instead.</small>
+              </div>
+            </div>
+            <Translations
+              title={a.title_translations}
+              content={a.content_translations}
+              ro={ro}
+              onChange={(title_translations, content_translations) =>
+                set({ title_translations, content_translations })
+              }
+            />
+          </div>
+          <AudienceDialog
+            key={String(aud)}
+            open={aud}
+            value={{
+              locations: a.locations as string[],
+              nodes: a.nodes as string[],
+              backup_configurations: a.backup_configurations as string[],
+              eggs: a.eggs as string[],
+            }}
+            onOpenChange={setAud}
+            onApply={(x) => set(x)}
+          />
           {!isNew && canAdmin('announcements.delete') ? (
             <div className="danger">
               <div className="dh">
