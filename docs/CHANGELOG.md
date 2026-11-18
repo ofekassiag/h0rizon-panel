@@ -3,6 +3,29 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-18
+- **Audit: bugs, unfinished work, Calagopus parity, design-system sweep** (branch `audit/bugs-gaps`; not deployed).
+  - **Classic URLs answered by H0rizon** (so it can replace the stock UI, with Wings unchanged): `/auth/reset-password`
+    (choose a new password from the emailed link), `/auth/verify-email`, `/auth/login/checkpoint?data=` (two-step
+    after an OAuth sign-in), `/auth/login?error=` (OAuth errors explained), and `/server/*`, `/account/*`, `/admin/*`
+    redirect to their H0rizon pages (`@h0/core/classicRoutes`, tested); pages we don't have yet still open the
+    classic panel. They take effect when the owner points Calagopus' app URL at panel. and drops Caddy's `@stock`
+    redirect (STATUS "Waiting on you"). OAuth providers now show on the sign-in page ("Continue with …").
+  - **User-side parity** (core routes the classic UI uses and we didn't): schedules show "Running · step N of M" with
+    **Stop this run**, **Export** and **Import**; **command snippets** on `/me` (per server type; `useEggSnippets` for the
+    console); **password sign-in on/off**; **server groups** on Home (sections, New/Edit/Delete group); Files
+    **History** in the Advanced editor (file revisions, use an old version), **Copy to…** other servers (selection
+    bar) and **From link** (download a URL into the folder, with a size/name preview).
+  - **Home**: header Marketplace button, **Updates** (waiting add-on updates across your servers, from the extension's
+    installed view) and **Picked for your servers** (first marketplace shelf), as HomeOverview shows.
+  - **Bugs fixed**: MarketPage test broke after the source logos (text split across spans); `routes.test.ts` checked
+    nothing (route `fullPath`s are empty until a router is built) and now builds one; a flaky 1 s timeout in the Home
+    announcement test; `sr-only` (not a DS class) left "(yes)/(no)" visible in the instance wizard (now `.sr`); icon-only
+    buttons on phones (Import, New group) had no name (axe); three unused lint suppressions and an optional chain.
+  - **Design**: admin Backup runs bars are now disjoint periods (8–30 days, 2–7 days, today) so heights compare.
+  - Checks: typecheck clean, lint 0 errors, all tests pass (see the commit), visual check of 15 screens against
+    their previews (`ref.mjs` vs `app.mjs`).
+
 ## 2026-11-17
 - **Round 4, Phase A** (docs/PLAN_ROUND4.md, the owner's list): charts draw missing data as 0 everywhere (no
   "Offline" band or "No history yet"); the usage card has Last hour / 24 h / 7 days / 30 days and no Table button

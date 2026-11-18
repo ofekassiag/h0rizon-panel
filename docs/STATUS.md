@@ -52,10 +52,10 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 ## Waiting on you
 | # | What | Why it matters | Where |
 |---|---|---|---|
-| 18 | **Install extension v1.0** (restarts the panel; rule 2), then deploy the M7 web build | notifications, the full health score, Follow, Stop when empty and schedule run history start working; until then those screens show their empty states | `extension/README.md` "What v1.0 adds" (steps and rollback) |
 | — | Review the open questions in REBUILD_PLAN §9 | they change later milestones | REBUILD_PLAN.md |
 | — | Optional: set the session length to 30 days (classic admin → Settings → session duration 2592000) | then the sign-in checkbox can say "Remember me for 30 days" as the design does | classic admin |
 | — | Read /terms and /privacy and tell me what to change | I wrote them from what the panel really does; they're published under your panel's name | https://panel.ofekassiag.com/terms |
+| — | **Make H0rizon the panel's own address** (when you're ready): in classic admin → Settings set the app URL to `https://panel.ofekassiag.com`, and approve removing Caddy's `@stock` redirect (rule 2) | emails (password reset, verify email, server links) and OAuth sign-in then land on H0rizon, which now answers every classic URL (`/auth/*`, `/server/*`, `/account/*`, `/admin/*`); Wings is unaffected (it talks to the API, not the UI). old. keeps working | deploy/caddy/README.md, docs/CHANGELOG.md 2026-11-18 |
 | — | Sign in once on panel.ofekassiag.com and tell me if anything looks wrong | first real-account check of the new app | — |
 | 13 | Sign-up protection: set up email (SMTP), verify your address, then require email verification | anyone can create an account today (Turnstile captcha is on) | [signup-protection.md](runbooks/signup-protection.md) |
 | — | Import the H0rizon egg in the classic admin and make a test server | instances only work on servers using it | `deploy/eggs/README.md` |

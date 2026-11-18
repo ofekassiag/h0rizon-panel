@@ -20,6 +20,22 @@ CLAUDE.md rule 8); this list is about features, not links.
 Not planned: `user.route_order` (the classic panel's own sidebar order; H0rizon has its own navigation) and
 `oobe_step` (the classic first-run wizard).
 
+## User side (client routes), checked 2026-11-18
+
+Same diff for `/api/client/*` and `/api/auth/*`. Built on 2026-11-18 (branch `audit/bugs-gaps`): reset password,
+verify email, OAuth sign-in buttons and checkpoint, `password-login`, command snippets (account + egg), server groups,
+schedule `status`/`abort`/`export`/`import`, file `revisions`, `copy-remote-many`, `pull/query`. Step reordering
+already worked (each step's `order` is PATCHed; `steps/order` isn't needed).
+
+| Area | Status | Why |
+|------|--------|-----|
+| Database instances and the database explorer (`databases/instances*`, `…/explorer/*`) | later | Needs database agents (admin item 12); none exist on this panel. |
+| Backup groups (`backups/groups*`) | later | Folders for backups; the Backups tab lists them flat. |
+| `files/create-symlink`, `files/sqlite-query`, `files/largest-directories`, `files/fingerprint`, `files/lines` | later / not needed | Niche; Storage already shows folder sizes. |
+| `settings/install/unlock` | not planned | Clears a failed install even when the admin turned off "allow acknowledging installation failure"; the classic UI doesn't offer it either. We use `install/cancel`, which honours the setting. |
+| `account/settings` | not planned | A free-form store for the classic UI's own preferences; H0rizon keeps its own. |
+| Server tunnel (`servers/{s}/tunnel*`) | later | Calagopus tunnels; not set up on this panel. |
+
 ## Done
 
 | Release | Area |

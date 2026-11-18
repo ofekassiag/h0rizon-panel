@@ -360,6 +360,16 @@ The full target list, mapped to the design system, is the parity inventory in
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
 
+### Added 2026-11-18 (classic parity, not deployed yet)
+- Sign-in: "Continue with <provider>" for each OAuth provider; `/auth/reset-password` (new password from the email
+  link), `/auth/verify-email`, `/auth/login/checkpoint` (two-step after OAuth) and OAuth error messages.
+- Classic links (`/server/<id>/<section>`, `/account/*`, `/admin/*`) open the matching H0rizon page.
+- Home: server groups (sections; New/Edit/Delete group), Marketplace button, Updates across servers, Picked for your
+  servers.
+- Schedules: live "Running · step N of M", Stop this run, Export (JSON) and Import.
+- Files: Download from a link, Copy the selection to other servers, file History in the Advanced editor.
+- Account (`/me`): Command snippets (per server type), Sign in with a password on/off.
+
 ## Backend features already live (extension v0.9)
 These work today and the new app will use them. Routes are in the live `/openapi.json` [Verified 2026-11-15].
 - **Minecraft status** (`GET /api/client/servers/{server}/h0rizon/minecraft/status`): MOTD, version, players, ping

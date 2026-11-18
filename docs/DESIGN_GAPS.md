@@ -25,18 +25,26 @@ need the same extension route as the node count.
 |---|---|---|
 | Bell with unread count (title strip) | built (M7, 2026-11-17) | NotificationCenter on the extension v1.0 store; without v1.0 the panel shows its empty state and says what fills it. |
 | Title strip menus Edit, Profiles; search "servers, players, files, commands" | later (M2–M5) | Profiles and command search come with the pages they open. |
-| NavBar tabs "Servers", "Shared with me" | later (M5) | Their pages (all servers, servers shared with you) aren't built. |
-| Rail Marketplace icon; header "Marketplace" button | later (M4) | Marketplace pages. |
+| NavBar tabs "Servers", "Shared with me" | later (round 4) | M5 is done but their pages (all servers, servers shared with you) still aren't built; the NavBar lives in AppShell (round-4 shell work). |
 | Server card "20.0 TPS" | blocked | No TPS source: Wings stats have none; needs the extension to ask the server (M7). |
 | Server card "Loading 112 mods…" while starting | later (M2) | Needs each starting server's console on Home; the server page shows boot progress. |
 | Stopped card shows "Players 0 / 20" | blocked | The slot count comes from the live ping, which a stopped server doesn't answer. Stopped cards show Disk instead. |
 | Players and memory: "Unique players" | blocked | The extension stores counts, not names (needs a player-names history, M7). |
 | Needs attention "Plugin error in Shops" | later (M7) | Needs log scanning per server (extension); the server page shows errors from its console. |
-| Updates section (plugin/software updates, Update all) | later (M4) | Needs installed-content detection and the marketplace engine. |
-| Picked for your servers | later (M4) | Needs the marketplace catalog. |
+| Updates: software builds ("Paper 1.21.4 build 233") | later | Add-on updates are shown (built 2026-11-18); software builds come from MCJars per server (Settings › Software shows them). "Update" opens the server's Content page, where the update runs with its restart prompt; "Update all" only shows when every update is on one server. |
+| Picked for your servers: compatibility line, Preset and Modpack cards, Install in place | partial | Built 2026-11-18 from the first marketplace shelf (plugins) with View; installing happens on the item page, which knows the target server. |
 | Coming up "· keeps 3" | later (M5) | Needs each schedule's steps (backup retention); comes with Schedules. |
 | Shared with me "by Alex" | blocked | The client server object has no owner name [Verified: openapi 1.2.9 ApiServer]; needs an extension route. The permission summary ("Console, Files") is shown. |
 | Recent activity "Alex installed Warp Master 2.4.1" (marketplace wording) | later (M4) | Marketplace installs don't write activity yet; other server activity is shown with who did it. |
+
+Done 2026-11-18: header Marketplace button; Updates; Picked for your servers.
+
+Additions not in the preview (2026-11-18, classic parity; built from DS parts): server **groups** as `.hm-sec`
+sections with a ghost "New group" button; Schedules **Import** button and Stop/Export in the row menu, "Running · step N"
+in `.s2-runs`; Files **From link** button, **Copy to…** in the selection bar, **History** in the Advanced status bar
+(RichDialog with `.lst` + `.cbk`); `/me` **Command snippets** section and **Sign in with a password** switch;
+sign-in **Continue with <provider>** rows reuse the passkey row `.lg2-pk` (the preview lists OAuth as a method but
+draws no button), and the reset-password / verify-email boxes reuse `.lg2-box`.
 
 Done 2026-11-16 (kept here as a record for one release): Players now with peak, trend and sparkline; Servers online
 24-hour strip; Backups "last 03:00"; "Add memory" (admins; opens the server's admin page); "Stopped 3 days ago";
