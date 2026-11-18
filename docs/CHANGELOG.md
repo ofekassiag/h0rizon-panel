@@ -7,6 +7,16 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 - Deployed main (release 20261118-065635), then, owner approved, removed Caddy's `@stock` redirect of `/auth/* /account/* /admin/* /server/*` to old. (backup `/etc/caddy/Caddyfile.bak-20261118-065922`). `/oobe` still goes to old. Calagopus' app URL is still old.; the owner sets it in classic admin.
 
 ## 2026-11-18
+- **Round 4, Phase G (part 2)**: Admin › Infrastructure › **Database agents** (`/manage/database-agents`, tabs
+  Hosts and Templates): agents with their kinds, memory and disk meters and the two switches; a row opens in place
+  to show the machine, its databases and an Upgrade when one is out; Add/Edit, Test, Show token, Make a new token
+  (typed name, shown once), Remove. Templates: list with Offered switch, New/Edit (images, environment and volumes
+  as `key = value` lines), Duplicate, Delete. Admin › Backups › **Policies** (`/manage/backup-policies`; the Backups
+  sidebar item is now Storage targets and Policies): one card per policy with the schedule in words, what it covers
+  and keeps, where it stores, the last run as a segmented bar (done, failed, skipped, running, waiting), Run now /
+  Stop, Runs in place, What it covers (nodes and locations, saved as you tick), New/Edit with schedule presets,
+  Delete (optionally with its backups, then typed). Visual checks `r4-system`, `r4-extensions`, `r4-dbagents`,
+  `r4-policies` at three sizes.
 - **Round 4, Phase G (part 1)**: Admin › System › **Health and updates** (`/manage/system`): a check-up strip
   (version, clock offset, database migrations, node clocks), updates for the panel, Wings, the database agent,
   extensions (with change notes) and nodes behind, Check for updates, the version history as a timeline, the debug

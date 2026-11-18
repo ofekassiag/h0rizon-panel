@@ -160,6 +160,13 @@ The full target list, mapped to the design system, is the parity inventory in
   tailing build log) and restart the panel (typed "restart"). H0rizon's own extension can't be turned off or
   removed there. Agents still never press these without the owner (CLAUDE.md rule 2). The sidebar header shows the
   H0rizon extension's version.
+  Database agents (`/manage/database-agents`, round 4): Hosts (kinds, memory/disk meters, New databases and
+  Maintenance switches, a row opens in place with the machine, its databases and Upgrade; Add/Edit, Test, Show token,
+  Make a new token shown once, Remove) and Templates (Offered switch, New/Edit with `key = value` images, environment
+  and volumes, Duplicate, Delete).
+  Backup policies (`/manage/backup-policies`, round 4): policy cards (schedule in words, covers, keeps, stored on,
+  backups, last run bar), on/off, Run now / Stop, Runs in place, What it covers (nodes, locations), New/Edit with
+  schedule presets and retention, Delete with optional backups (typed).
   Health and updates (`/manage/system`, round 4): the check-up strip (panel version vs the newest, the worst NTP
   offset against 500 ms, migrations applied incl. extensions', node clocks and unreachable nodes), Updates (panel,
   Wings, database agent, extensions with change notes, nodes behind with links), Check for updates, Version

@@ -357,3 +357,11 @@ Places where the app intentionally differs from a preview because the preview ha
 - Health card: the gauge is 104px and the band word slightly tighter so "Excellent" stays inside the ring; the
   "fine" line names two checks and "+N". HealthScoreDialog: the gauge column is centred vertically (owner's picture);
   the empty sparkline box is hidden without the extension; the primary fix button shows whenever a fix exists.
+
+## Admin round 4: System, Database agents, Backup policies (2026-11-18)
+No design-system screen exists for these three; they follow the admin T1 list / card patterns.
+- Database agents: the agent's config (YAML) and template instance updates ("update all databases made from it")
+  aren't offered yet; edit the config on the machine. Agent backups are listed in the classic admin.
+- Backup policies: What it covers ticks nodes and locations only; single servers and database agents are added in the
+  classic admin (the card counts them). A run's targets list isn't shown, only its totals bar.
+

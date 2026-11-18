@@ -37,6 +37,8 @@ const EggRepoList = lazyRouteComponent(() => import('@/features/admin/EggRepos')
 const EggDetail = lazyRouteComponent(() => import('@/features/admin/Eggs'), 'EggDetail');
 const EggList = lazyRouteComponent(() => import('@/features/admin/Eggs'), 'EggList');
 const Extensions = lazyRouteComponent(() => import('@/features/admin/Extensions'), 'Extensions');
+const DatabaseAgents = lazyRouteComponent(() => import('@/features/admin/DatabaseAgents'), 'DatabaseAgents');
+const BackupPolicies = lazyRouteComponent(() => import('@/features/admin/BackupPolicies'), 'BackupPolicies');
 const SystemHealth = lazyRouteComponent(() => import('@/features/admin/System'), 'SystemHealth');
 const LocationList = lazyRouteComponent(() => import('@/features/admin/Locations'), 'LocationList');
 const MarketFeatured = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketFeatured');
@@ -326,6 +328,16 @@ const manageBackup = createRoute({
   path: '/backups/$id',
   component: BackupTargetDetail,
 });
+const manageDbAgents = createRoute({
+  getParentRoute: () => manage,
+  path: '/database-agents',
+  component: DatabaseAgents,
+});
+const manageBackupPolicies = createRoute({
+  getParentRoute: () => manage,
+  path: '/backup-policies',
+  component: BackupPolicies,
+});
 const manageSystem = createRoute({ getParentRoute: () => manage, path: '/system', component: SystemHealth });
 const manageExtensions = createRoute({
   getParentRoute: () => manage,
@@ -439,6 +451,8 @@ export const routeTree = root.addChildren([
       manageOAuthOne,
       manageExtensions,
       manageSystem,
+      manageBackupPolicies,
+      manageDbAgents,
       manageBackups,
       manageBackup,
       manageEggs,

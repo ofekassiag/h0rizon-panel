@@ -28,6 +28,8 @@ const NAMES: [RegExp, string][] = [
   [/^\/manage\/egg-repositories/, 'Software › Egg repositories'],
   [/^\/manage\/egg-configurations/, 'Software › Egg configurations'],
   [/^\/manage\/backups/, 'Backups'],
+  [/^\/manage\/database-agents/, 'Database agents'],
+  [/^\/manage\/backup-policies/, 'Backups › Policies'],
   [/^\/manage\/system/, 'System › Health and updates'],
   [/^\/manage\/extensions/, 'System › Extensions'],
   [/^\/manage\/eggs\/./, 'Software › Egg'],

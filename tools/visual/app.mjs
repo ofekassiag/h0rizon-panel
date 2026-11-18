@@ -1104,6 +1104,45 @@ for (const size of SIZES3) {
   await check('r4-marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', size, (p) => p.getByText('Restart the server after installing.').waitFor());
   await check('r4-adminrole', roleRoutes, '/manage/roles/r1', 'dark', size, (p) => p.getByText('Admin permissions').first().waitFor());
   await check('r4-admin', adminRoutes, '/manage', 'dark', size, (p) => p.getByText('Setup checklist').first().waitFor());
+  // Phase G: admin System, Extensions management, Database agents, Backup policies
+  const gRoutes = [
+    [/^\/api\/admin\/system\/health\/general$/, { local_time: '2026-11-18T08:00:00Z', ntp_offsets: { 'pool.ntp.org': { offset_micros: 1800 } }, migrations: { total: 41, applied: 41, extensions: { h0: { total: 6, applied: 6 } } } }],
+    [/^\/api\/admin\/system\/health\/nodes$/, { desync_nodes: { total: 0, per_page: 50, page: 1, data: [] }, failed_nodes: 0 }],
+    [/^\/api\/admin\/system\/updates\/nodes$/, { outdated_nodes: { total: 1, per_page: 50, page: 1, data: [{ current_version: '1.2.9', latest_version: '1.3.0', update_available: true, upgradable: true, source: 'daemon', node: { uuid: 'n1', name: 'node1' } }] }, failed_nodes: 0 }],
+    [/^\/api\/admin\/system\/updates\/history$/, { version_history: { panel: [{ version: '1.2.9', timestamp: '2026-11-01T00:00:00Z' }, { version: '1.2.8', timestamp: '2026-10-12T00:00:00Z' }], extensions: { 'com.ofekassiag.h0rizon': [{ version: '1.0.0', timestamp: '2026-11-17T22:00:00Z' }] } } }],
+    [/^\/api\/admin\/system\/updates$/, { update_information: { panel_version: '1.2.9', latest_panel_version: '1.3.0', latest_wings_version: '1.3.0', latest_db_agent_version: '0.4.0', extensions: { 'com.ofekassiag.h0rizon': { type: 'update_available', version: '1.0.0', latest_version: '1.1.0', changes: ['Poor health in the bell', 'Faster health refresh'] } } } }],
+    [/^\/api\/admin\/system\/debug$/, { enabled: false, default: false }],
+    [/^\/api\/admin\/system\/telemetry$/, { telemetry: { uuid: '0000', panel: { version: '1.2.9', architecture: 'aarch64' }, resources: { users: { total: 4 }, servers: { total: 3 } } } }],
+    [/^\/api\/admin\/extensions\/manage\/status$/, { is_building: true, running_panel_version: '1.2.9', supervisor: { state: { type: 'building' }, build_id: 4, log_len: 10 }, pending_extensions: [], removed_extensions: [] }],
+    [/^\/api\/admin\/extensions\/manage\/logs$/, { offset: 120, data: '   Compiling com_ofekassiag_h0rizon v1.0.0\n   Compiling panel v1.2.9\n', eof: false }],
+    [/^\/api\/admin\/extensions$/, { extensions: [{ package_name: 'com.ofekassiag.h0rizon', description: 'H0rizon backend', authors: ['ofek'], version: '1.0.0', metadata_toml: { package_name: 'com.ofekassiag.h0rizon', name: 'H0rizon', panel_version: '1.2.9' } }, { package_name: 'com.example.tickets', description: 'Support tickets', authors: ['someone'], version: '0.3.1', metadata_toml: { package_name: 'com.example.tickets', name: 'Tickets', panel_version: '1.2.9' } }], disabled: [], pending_disabled: [], failed: {}, management_disabled: false }],
+    [/^\/api\/admin\/database-agent-hosts\/capacities$/, { allocated: { ag1: { instances: 3, cpu: 150, memory: 5900, disk: 12000 } } }],
+    [/^\/api\/admin\/database-agent-hosts$/, { database_agent_hosts: { total: 1, per_page: 100, page: 1, data: [{ uuid: 'ag1', name: 'db-box', deployment_enabled: true, maintenance_enabled: false, url: 'https://db.example.com', memory: 8192, disk: 40960, types: { postgres: { enabled: true }, mariadb: { enabled: true }, redis: { enabled: true } }, created: '2026-11-01T00:00:00Z' }] } }],
+    [/^\/api\/admin\/database-agent-hosts\/ag1\/system\/overview$/, { version: '0.4.0', local_time: '', container_type: 'official', cpu: { name: '', brand: 'Ampere', vendor_id: '', frequency_mhz: 0, cpu_count: 4 }, memory: { total_bytes: 8 * 1024 ** 3, free_bytes: 0, used_bytes: 3 * 1024 ** 3, used_bytes_process: 0 }, instances: { total: 3, online: 3, offline: 0 }, architecture: 'aarch64', kernel_version: '' }],
+    [/^\/api\/admin\/database-agent-hosts\/ag1\/capacity$/, { limits: { memory: 8192, disk: 40960 }, allocated: { instances: 2, cpu: 100, memory: 1536, disk: 4096 }, instances: [{ uuid: 'i1', name: 'shop-db', server_uuid: 's1', server_name: 'survival-smp', cpu: 50, memory: 1024, disk: 2048 }, { uuid: 'i2', name: 'cache', server_uuid: 's2', server_name: 'creative-plots', cpu: 50, memory: 512, disk: 2048 }] }],
+    [/^\/api\/admin\/database-agent-hosts\/ag1\/upgrade$/, { current_version: '0.4.0', latest_version: '0.4.1', update_available: true, upgradable: true, source: 'daemon' }],
+    [/^\/api\/admin\/database-agent-templates$/, { database_agent_templates: { total: 0, per_page: 100, page: 1, data: [] } }],
+    [/^\/api\/admin\/system-backup-policies\/latest-runs$/, { latest_runs: { bp1: { uuid: 'r1', manual: false, occurrence: '', total_targets: 12, pending_targets: 0, running_targets: 0, successful_targets: 10, failed_targets: 1, skipped_targets: 1, completed: '2026-11-18T03:12:00Z', created: '2026-11-18T03:00:00Z' }, bp2: { uuid: 'r2', manual: true, occurrence: '', total_targets: 6, pending_targets: 2, running_targets: 1, successful_targets: 3, failed_targets: 0, skipped_targets: 0, created: '2026-11-18T08:01:00Z' } } }],
+    [/^\/api\/admin\/system-backup-policies$/, { system_backup_policies: { total: 2, per_page: 100, page: 1, data: [
+      { uuid: 'bp1', backup_configuration: { uuid: 'bc1', name: 'S3 bucket' }, name: 'Nightly nodes', enabled: true, kind: 'server', cron: '0 0 3 * * *', retention: { count: 7, days: 0, daily: 0, weekly: 4, monthly: 2, yearly: 0 }, parallelism: 2, total_nodes: 2, total_database_agent_hosts: 0, total_locations: 0, total_servers: 0, total_backups: 84, created: '' },
+      { uuid: 'bp2', backup_configuration: null, name: 'Databases every 6 h', enabled: true, kind: 'database_instance', cron: '0 0 */6 * * *', retention: { count: 12, days: 0, daily: 0, weekly: 0, monthly: 0, yearly: 0 }, parallelism: 1, total_nodes: 0, total_database_agent_hosts: 1, total_locations: 1, total_servers: 0, total_backups: 40, created: '' },
+    ] } }],
+    ...adminRoutes,
+  ];
+  await check('r4-system', gRoutes, '/manage/system', 'dark', size, (p) => p.getByText('Version history').waitFor());
+  await check('r4-extensions', gRoutes, '/manage/extensions', 'dark', size, async (p) => {
+    await p.getByText('Tickets').first().waitFor();
+    await p.getByRole('button', { name: 'Build log' }).click();
+    await p.waitForTimeout(600);
+  });
+  await check('r4-dbagents', gRoutes, '/manage/database-agents', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: 'Open db-box' }).click();
+    await p.getByText('shop-db').waitFor();
+    await p.waitForTimeout(300);
+  });
+  await check('r4-policies', gRoutes, '/manage/backup-policies', 'dark', size, async (p) => {
+    await p.getByText('Databases every 6 h').waitFor();
+  });
   // Phase E: one create-server wizard. Self-serve New server (a non-admin with a plan), Import in New instance,
   // and the admin stepper's Software step (the same shared step)
   const selfRoutes = [

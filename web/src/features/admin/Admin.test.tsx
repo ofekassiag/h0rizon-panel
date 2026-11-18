@@ -1159,7 +1159,9 @@ describe('Admin area', { timeout: 20_000 }, () => {
           removed_extensions: [],
         }),
       ),
-      http.get('*/api/admin/extensions/manage/logs', () => HttpResponse.json({ offset: 0, data: '', eof: true })),
+      http.get('*/api/admin/extensions/manage/logs', () =>
+        HttpResponse.json({ offset: 0, data: '', eof: true }),
+      ),
       http.patch('*/api/admin/extensions/:pkg', async ({ request, params }) => {
         calls.push({ method: 'PATCH', path: `/ext/${params.pkg}`, body: await request.json() });
         return HttpResponse.json({ pending_restart: true });
@@ -1175,7 +1177,8 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.click(screen.getByRole('button', { name: 'Actions for Tickets' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Turn off' }));
     await waitFor(
-      () => expect(calls.find((c) => c.path === '/ext/com.example.tickets')?.body).toEqual({ enabled: false }),
+      () =>
+        expect(calls.find((c) => c.path === '/ext/com.example.tickets')?.body).toEqual({ enabled: false }),
       T,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Restart panel' }));
@@ -1185,6 +1188,165 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.type(within(d).getByRole('textbox'), 'restart');
     await userEvent.click(go);
     await waitFor(() => expect(calls.some((c) => c.path === '/restart')).toBe(true), T);
+  });
+
+  it('lists database agents, opens one in place and makes a template from key = value lines', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/database-agent-hosts', () =>
+        HttpResponse.json({
+          database_agent_hosts: {
+            total: 1,
+            per_page: 100,
+            page: 1,
+            data: [
+              {
+                uuid: 'ag1',
+                name: 'db-box',
+                deployment_enabled: true,
+                maintenance_enabled: false,
+                url: 'https://db.example.com',
+                memory: 8192,
+                disk: 40960,
+                types: { postgres: { enabled: true }, redis: { enabled: true } },
+                created: '2026-11-01T00:00:00Z',
+              },
+            ],
+          },
+        }),
+      ),
+      http.get('*/api/admin/database-agent-hosts/capacities', () =>
+        HttpResponse.json({ allocated: { ag1: { instances: 2, cpu: 100, memory: 2048, disk: 4096 } } }),
+      ),
+      http.get('*/api/admin/database-agent-hosts/ag1/system/overview', () =>
+        HttpResponse.json({
+          version: '0.4.0',
+          local_time: '',
+          container_type: 'official',
+          cpu: { name: '', brand: 'x', vendor_id: '', frequency_mhz: 0, cpu_count: 8 },
+          memory: {
+            total_bytes: 8 * 1024 ** 3,
+            free_bytes: 0,
+            used_bytes: 2 * 1024 ** 3,
+            used_bytes_process: 0,
+          },
+          instances: { total: 2, online: 2, offline: 0 },
+          architecture: 'aarch64',
+          kernel_version: '',
+        }),
+      ),
+      http.get('*/api/admin/database-agent-hosts/ag1/capacity', () =>
+        HttpResponse.json({
+          limits: { memory: 8192, disk: 40960 },
+          allocated: { instances: 1, cpu: 50, memory: 1024, disk: 2048 },
+          instances: [
+            {
+              uuid: 'i1',
+              name: 'shop-db',
+              server_uuid: 's1',
+              server_name: 'survival',
+              cpu: 50,
+              memory: 1024,
+              disk: 2048,
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/admin/database-agent-hosts/ag1/upgrade', () =>
+        HttpResponse.json({
+          current_version: '0.4.0',
+          latest_version: '0.4.0',
+          update_available: false,
+          upgradable: true,
+          source: 'daemon',
+        }),
+      ),
+      http.get('*/api/admin/database-agent-templates', () =>
+        HttpResponse.json({ database_agent_templates: { total: 0, per_page: 100, page: 1, data: [] } }),
+      ),
+      http.post('*/api/admin/database-agent-templates', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/templates', body: await request.json() });
+        return HttpResponse.json({ database_agent_template: {} });
+      }),
+    );
+    renderApp('/manage/database-agents');
+    expect(await screen.findByText('db-box', {}, T)).toBeInTheDocument();
+    expect(screen.getByText(/Postgres · Redis · 2 databases/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Open db-box' }));
+    expect(await screen.findByText('shop-db', {}, T)).toBeInTheDocument();
+    expect(await screen.findByText('8 cores · aarch64', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Templates' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'New template' }, T));
+    const d = await screen.findByRole('dialog', { name: 'New database template' });
+    await userEvent.type(within(d).getByLabelText('Name'), 'Postgres 17');
+    const images = within(d).getByLabelText('Images');
+    await userEvent.clear(images);
+    await userEvent.type(images, 'Postgres 17 = postgres:17-alpine');
+    await userEvent.type(within(d).getByLabelText('Socket path'), '/var/run/postgresql');
+    await userEvent.click(within(d).getByRole('button', { name: 'Make template' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/templates')).toBe(true), T);
+    expect(calls.find((c) => c.path === '/templates')?.body).toMatchObject({
+      name: 'Postgres 17',
+      type: 'postgres',
+      docker_images: { 'Postgres 17': 'postgres:17-alpine' },
+      socket_path: '/var/run/postgresql',
+    });
+  });
+
+  it('shows backup policies as cards with the last run and runs one now', async () => {
+    const calls = setup();
+    const policy = {
+      uuid: 'bp1',
+      backup_configuration: { uuid: 'bc1', name: 'S3 bucket' },
+      name: 'Nightly nodes',
+      enabled: true,
+      kind: 'server',
+      cron: '0 0 3 * * *',
+      retention: { count: 7, days: 0, daily: 0, weekly: 4, monthly: 0, yearly: 0 },
+      parallelism: 2,
+      total_nodes: 2,
+      total_database_agent_hosts: 0,
+      total_locations: 0,
+      total_servers: 0,
+      total_backups: 31,
+      created: '2026-11-01T00:00:00Z',
+    };
+    msw.use(
+      http.get('*/api/admin/system-backup-policies', () =>
+        HttpResponse.json({ system_backup_policies: { total: 1, per_page: 100, page: 1, data: [policy] } }),
+      ),
+      http.get('*/api/admin/system-backup-policies/latest-runs', () =>
+        HttpResponse.json({
+          latest_runs: {
+            bp1: {
+              uuid: 'r1',
+              manual: false,
+              occurrence: '',
+              total_targets: 4,
+              pending_targets: 0,
+              running_targets: 0,
+              successful_targets: 3,
+              failed_targets: 1,
+              skipped_targets: 0,
+              completed: '2026-11-18T03:10:00Z',
+              created: '2026-11-18T03:00:00Z',
+            },
+          },
+        }),
+      ),
+      http.post('*/api/admin/system-backup-policies/bp1/trigger', () => {
+        calls.push({ method: 'POST', path: '/trigger', body: null });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/manage/backup-policies');
+    const card = await screen.findByRole('region', { name: 'Nightly nodes' }, T);
+    expect(within(card).getByText('Daily at 03:00')).toBeInTheDocument();
+    expect(within(card).getByText('last 7 · 4 weekly')).toBeInTheDocument();
+    expect(within(card).getByText('2 nodes')).toBeInTheDocument();
+    expect(within(card).getByRole('img', { name: '3 done, 1 failed' })).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole('button', { name: 'Run now' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/trigger')).toBe(true), T);
   });
 
   it('sends a whole rate limit when one number changes', async () => {

@@ -64,7 +64,7 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 
 ## Phase G: rest of the admin panel (docs/CLASSIC_PARITY.md)
 - [x] System: health, debug report, telemetry preview, updates (`/manage/system`)
-- [ ] Database agents (hosts, templates)
-- [ ] System backup policies
+- [x] Database agents (hosts, templates) (`/manage/database-agents`)
+- [x] System backup policies (`/manage/backup-policies`)
 - [x] Extensions: add, rebuild, restart, remove (owner-only, typed confirm)
 - [ ] Leftover admin rows in docs/DESIGN_GAPS.md

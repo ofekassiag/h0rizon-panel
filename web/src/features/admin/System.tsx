@@ -285,22 +285,32 @@ export function SystemHealth() {
             <dl className="sum h0-sys-up">
               <div>
                 <dt>Panel</dt>
-                <dd className="mono">{u.panel_version}</dd>
-                {panelBehind ? (
-                  <span className="chip warn">{u.latest_panel_version} available</span>
-                ) : (
-                  <span className="chip">Latest</span>
-                )}
+                <dd>
+                  <span className="mono">{u.panel_version}</span>
+                  {panelBehind ? (
+                    <span className="chip warn">{u.latest_panel_version} available</span>
+                  ) : (
+                    <span className="chip">Latest</span>
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>Wings</dt>
-                <dd className="mono">{u.latest_wings_version}</dd>
-                <span className="chip">{behind.length ? `${behind.length} behind` : 'Newest'}</span>
+                <dd>
+                  <span className="mono">{u.latest_wings_version}</span>
+                  <span className="chip">
+                    {behind.length
+                      ? `${behind.length} ${behind.length === 1 ? 'node' : 'nodes'} behind`
+                      : 'Newest'}
+                  </span>
+                </dd>
               </div>
               <div>
                 <dt>Database agent</dt>
-                <dd className="mono">{u.latest_db_agent_version}</dd>
-                <span className="chip">Newest</span>
+                <dd>
+                  <span className="mono">{u.latest_db_agent_version}</span>
+                  <span className="chip">Newest</span>
+                </dd>
               </div>
             </dl>
           )}
