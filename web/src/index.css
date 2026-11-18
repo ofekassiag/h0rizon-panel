@@ -3762,3 +3762,60 @@ button.h0-bare {
     transition: none;
   }
 }
+
+/* NotificationCenter: item actions (.na) sit under the item text; the settings list; on phones a full-height sheet
+   (the design README) with a Close button, the list scrolling between the header and the footer. */
+.ntf .h0-na {
+  margin: -4px 0 0;
+  padding: 0 14px 10px 56px;
+}
+.h0-nset {
+  padding: 0 14px 12px;
+  max-height: 60vh;
+  overflow: auto;
+}
+.h0-nset .swr {
+  padding: 10px 0;
+  box-shadow: inset 0 1px var(--w1);
+}
+.ntf .h0-ntf-x {
+  display: none;
+}
+@media (max-width: 640px) {
+  [data-radix-popper-content-wrapper]:has(> .h0-ntf) {
+    position: fixed !important;
+    inset: 0 !important;
+    transform: none !important;
+    min-width: 0 !important;
+  }
+  .ntf.h0-ntf {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    animation: h0-sheet-up 0.22s ease;
+  }
+  .ntf.h0-ntf .h0-nlist,
+  .ntf.h0-ntf .h0-nset,
+  .ntf.h0-ntf .nemp {
+    flex: 1;
+    max-height: none;
+    overflow: auto;
+  }
+  .ntf .h0-ntf-x {
+    display: grid;
+  }
+}
+@keyframes h0-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ntf.h0-ntf {
+    animation: none;
+  }
+}

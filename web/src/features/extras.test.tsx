@@ -142,6 +142,66 @@ describe('NotificationCenter', { timeout: 20_000 }, () => {
     await waitFor(() => expect(posts).toEqual([{ all: true }]), T);
   });
 
+  it('crash items offer View log and (for admins) Raise memory; the gear mutes a kind on the account', async () => {
+    const patches: unknown[] = [];
+    let saved: Record<string, unknown> = {};
+    msw.use(
+      http.get('*/api/client/account', () => HttpResponse.json({ user: { ...user, admin: true } })),
+      http.get('*/api/client/account/settings', () => HttpResponse.json({ settings: saved })),
+      http.patch('*/api/client/account/settings', async ({ request }) => {
+        const b = (await request.json()) as { settings: Record<string, unknown> };
+        patches.push(b);
+        saved = { ...saved, ...b.settings };
+        return HttpResponse.json({});
+      }),
+      http.get('*/api/client/h0rizon/notifications', () =>
+        HttpResponse.json({
+          items: [
+            {
+              id: 7,
+              kind: 'crash',
+              title: 'survival-smp crashed',
+              body: 'It ran out of memory. Wings restarts it if crash detection is on.',
+              link: '/servers/a4ed0a21-0000-0000-0000-000000000000',
+              server_uuid: 'a4ed0a21-0000-0000-0000-000000000000',
+              created: ago(3),
+              read: false,
+            },
+            {
+              id: 8,
+              kind: 'update',
+              title: 'LuckPerms 5.4.145 is out',
+              body: '',
+              link: null,
+              server_uuid: null,
+              created: ago(4),
+              read: false,
+            },
+          ],
+          unread: 2,
+          next: null,
+        }),
+      ),
+      http.post('*/api/client/h0rizon/notifications/read', () => HttpResponse.json({ unread: 1 })),
+    );
+    const { router } = harness(<NotificationCenter />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Notifications, 2 unread' }, T));
+    const panel = await screen.findByRole('dialog', { name: 'Notifications' });
+    expect(await within(panel).findByRole('button', { name: 'Raise memory' }, T)).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole('button', { name: 'Notification settings' }));
+    const set = await screen.findByRole('dialog', { name: 'Notification settings' });
+    await userEvent.click(within(set).getByRole('switch', { name: 'Updates' }));
+    await waitFor(
+      () => expect(patches).toEqual([{ settings: { 'h0.notifications.muted': ['build', 'update'] } }]),
+      T,
+    );
+    await userEvent.click(within(set).getByRole('button', { name: 'Back to notifications' }));
+    const list = await screen.findByRole('dialog', { name: 'Notifications' });
+    await waitFor(() => expect(within(list).queryByText('LuckPerms 5.4.145 is out')).toBeNull(), T);
+    await userEvent.click(within(list).getByRole('button', { name: 'View log' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/servers/a4ed0a21'), T);
+  });
+
   it('without the extension: an empty panel that says what fills it', async () => {
     msw.use(
       http.get('*/api/client/h0rizon/notifications', () =>
