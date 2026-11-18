@@ -5,12 +5,10 @@ For the owner. Updated 2026-11-18. Details: what changed is in [CHANGELOG.md](CH
 and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
-- **Round 4 (your list of 25, [PLAN_ROUND4.md](PLAN_ROUND4.md))**: Phases A–E, the G admin pages (System,
-  Extensions, Database agents, Backup policies) and F's plugin commands, marketplace badges and home layout are built
-  and committed, **not deployed** (the deploy needs your OK). Extension code waiting for your OK to install: the
-  Poor-health bell notice, badges, home layout and Official presets (one migration, `20261120000000_h0_round4`).
-  The admin preset maker (Official presets) and the leftover admin rows are built too: every round 4 checklist item
-  is done apart from deploying and installing.
+- **Round 4 (your list of 25, [PLAN_ROUND4.md](PLAN_ROUND4.md)) is live** (2026-11-18, your approval): web
+  release 20261118-133303 and extension **v1.1** installed (migration `20261120000000_h0_round4` applied; new
+  badges/layout routes answer 401 when signed out). Every checklist item is done; the NavBar Servers and Shared tabs
+  still wait on the other session's `/servers` and `/shared` pages.
 - **The new H0rizon app is live on https://panel.ofekassiag.com** (2026-11-15, milestone M1, your approval): sign-in
   (passkey, password, two-step check, create account, forgot password, Turnstile), and Home (your servers with live
   CPU, memory and disk, Start and Stop). Pages it doesn't have yet live (server Files, Schedules, Settings and the
@@ -25,7 +23,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   setup dialog, EULA/Java prompts, and all usage history on the overview (network and disk strips, 3-month range).
   Checked with mock data in a real browser; not yet against a real server (Halevi stays read-only). Everything still missing from a screen is listed in
   [DESIGN_GAPS.md](DESIGN_GAPS.md).
-- Extension **v1.0** is **installed** (2026-11-17, M7; migration `20261119000000_h0_extras` applied; routes answer 401 when signed out). Web release 20261117-220602 deployed with it.
+- Extension **v1.1** is **installed** (2026-11-18, round 4, on top of v1.0). Extension v1.0 was installed 2026-11-17 ( M7; migration `20261119000000_h0_extras` applied; routes answer 401 when signed out). Web release 20261117-220602 deployed with it.
 - **M7 extras are built, not deployed** (2026-11-17): the bell's notifications, the full health score dialog, Follow
   on creator pages, Stop when empty, "Build N is out", the last 5 schedule runs, real terrain on the Worlds map and
   Chunky pre-generation. The terrain, the build chip and pre-generation work without the extension; the others need

@@ -440,8 +440,8 @@ These work today and the new app will use them. Routes are in the live `/openapi
 ## M7 extras (deployed 2026-11-17; extension v1.0 installed)
 Every extra works with the extension v1.0 and shows a clear empty state without it (its routes answer 404 then).
 Extension routes are [Verified: extension source `src/routes/extras.rs`, compiled and unit-tested inside a copy of the
-Calagopus release-1.2.9 workspace]; they are **not** in the live `/openapi.json` until the owner installs v1.0. The
-SQL is [Unverified] against a real database (it compiles, but no test database ran it).
+Calagopus release-1.2.9 workspace]; they are in the live `/openapi.json` since v1.0 was installed (v1.1, round 4, installed 2026-11-18). The
+SQL ran against the real database when the migrations applied on install [Verified 2026-11-18: panel log "applied extension migrations"].
 - **NotificationCenter** (title-strip bell, `shell/NotificationCenter.tsx`): unread count on the bell, `.pop.ntf`
   with All / Unread tabs, Today / Yesterday / Earlier groups, a tone tile only for meaning, one line, the time, an
   unread dot. Opening the panel marks nothing read; opening an item marks it read and goes to its page; Mark all as

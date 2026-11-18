@@ -1,7 +1,7 @@
 # com.ofekassiag.h0rizon (Calagopus backend extension)
 
 Status (2026-11-17): **v0.9 installed** (per docs/STATUS.md and SOURCE_OF_TRUTH; the line below is older),
-**v1.0 installed 2026-11-17** (see "What v1.0 adds"; the v0.9 zip is backed up in /home/ubuntu/h0rizon-backups/). Older status: **v0.5 installed (2026-11-13 06:19, includes v0.2-v0.4)** (marketplace: Modrinth, Hangar, CurseForge; `docs/runbooks/extension-v0.5-marketplace.md`; zip `dist/com_ofekassiag_h0rizon-v0.5.c7s.zip`). v0.4 (setup gate, ADR 0006,
+**v1.1 installed 2026-11-18** (round 4), v1.0 installed 2026-11-17 (see "What v1.0 adds"; the v0.9 zip is backed up in /home/ubuntu/h0rizon-backups/). Older status: **v0.5 installed (2026-11-13 06:19, includes v0.2-v0.4)** (marketplace: Modrinth, Hangar, CurseForge; `docs/runbooks/extension-v0.5-marketplace.md`; zip `dist/com_ofekassiag_h0rizon-v0.5.c7s.zip`). v0.4 (setup gate, ADR 0006,
 `docs/runbooks/extension-v0.4-setup-gate.md`: two client routes `…/servers/{server}/setup` and `…/setup/retry`, no
 migration) includes v0.3 (player history, ADR 0008) and v0.2 (self-serve, `docs/runbooks/extension-v0.2-selfserve.md`).
 Zips in `dist/`: `-v0.1-installed` (rollback), `-v0.2`, `-v0.3` (installed), `-v0.4` = the candidate. `package.py`
@@ -47,7 +47,7 @@ follows, dates, server side, gallery thumbnail, license; versions: changelog, do
 `GET|PUT /api/admin/h0rizon/market/featured` and `…/market/flags` (`settings.read`/`settings.update`). Migration
 `20261115000000_h0_market_featured` adds `h0_market_featured` and `h0_market_flags`. v0.5 shapes unchanged.
 
-Round 4 (built 2026-11-18, not installed): `GET|PUT /api/admin/h0rizon/market/badges` ({badges: [{slug?, name, color,
+Round 4 = **v1.1.0** (built 2026-11-18, **installed 2026-11-18 13:37 UTC**, owner approval; zip `dist/com_ofekassiag_h0rizon-v1.1.c7s.zip`, v1.0 zip saved in /home/ubuntu/h0rizon-backups/): `GET|PUT /api/admin/h0rizon/market/badges` ({badges: [{slug?, name, color,
 icon, items: [{provider, project_id}]}]}; PUT replaces all, ≤30 badges, ≤500 placements, built-ins stay) and
 `…/market/layout` ({shelves: [{kind, title?, hidden}], hero: {off}}), `settings.read`/`settings.update`; client
 `GET /api/client/h0rizon/market/badges` ({badges, on: {"provider:id": [slug]}}) and `…/market/layout`. Presets get

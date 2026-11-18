@@ -3,6 +3,12 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-18 (evening): round 4 live
+- Owner approved: deployed main (release 20261118-133303) and installed extension **v1.1.0** (badges, home layout,
+  Official presets, Poor-health bell notice). Backups first: `h0-backup` 20261118-133327 and the v1.0 zip. The panel
+  restart took about two minutes (compile); migration `20261120000000_h0_round4` applied; the new routes answer 401
+  signed out; panel., old. and `/api/settings` answer 200. Not yet clicked through signed in.
+
 ## 2026-11-18 (later): classic links answered by H0rizon
 - Deployed main (release 20261118-065635), then, owner approved, removed Caddy's `@stock` redirect of `/auth/* /account/* /admin/* /server/*` to old. (backup `/etc/caddy/Caddyfile.bak-20261118-065922`). `/oobe` still goes to old. Calagopus' app URL is still old.; the owner sets it in classic admin.
 
