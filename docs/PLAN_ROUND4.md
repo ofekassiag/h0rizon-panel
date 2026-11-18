@@ -48,9 +48,9 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 - [x] Schedules empty state redesigned (start card with one-click recipes)
 
 ## Phase D: Search all (6)
-- [ ] CommandPalette scopes (All, Servers, Actions, Players, Files, Marketplace) with counts
-- [ ] Deep search: players, files (current server deep, other servers by name), marketplace
-- [ ] Quick-look preview pane; `>` `@` `/` prefixes
+- [x] CommandPalette scopes (All, Servers, Actions, Players, Files, Marketplace) with counts
+- [x] Deep search: players, files (current server deep, other servers by name), marketplace
+- [x] Quick-look preview pane; `>` `@` `/` prefixes
 
 ## Phase E: create-server wizard (8)
 - [ ] Instance wizard Import (now disabled "Not yet: upload in Files")

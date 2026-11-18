@@ -30,8 +30,17 @@ The full target list, mapped to the design system, is the parity inventory in
 - **Shell (M1)** (`web/src/shell/`): title strip (Horizon mark → Home, back/forward, File/View/Help menus, Ctrl K
   search, bell, help), NavBar for the place (Home: Overview, Activity), rail (Home, Activity, Admin for admins, a
   tile per server with its state dot), account menu (account settings, theme, admin area, classic panel, log out),
-  phone bottom nav (Home, Activity, More) and the design system's phone rules. Ctrl K palette: servers and pages, all
-  words must match, ↑ ↓ Enter. `?` shows shortcuts. A live region announces the page after navigation.
+  phone bottom nav (Home, Activity, More) and the design system's phone rules. Ctrl K "Search all" (design system
+  CommandPalette, round 4): scope tabs with counts (All, Servers, Actions, Players, Files, Marketplace; Tab cycles),
+  servers, verb-first actions (console, start, restart, stop, back up, files, players, settings, only what the user
+  may do), players online (the extension's status ping of up to 8 servers), files (the current server searched by
+  name through its whole tree with Calagopus `files/search`, up to 4 other servers by file name too), Modrinth
+  plugins and mods, and pages; all words must match and matches are marked. The quick look (`.cp2-p`, desktop only)
+  shows the highlighted result: a server's state, uptime, software, players, address, node, CPU and memory with
+  Console/Files/Players/Settings; a file's folder, size, age and its first lines; a player's servers; a listing's
+  description and downloads. Prefixes: `>` console mode (a server chip to switch servers, completions from the
+  console's command list, Tab completes, Enter sends with POST `command` and opens the server), `@` players, `/`
+  files. Ctrl K help says "Search all". `?` shows shortcuts. A live region announces the page after navigation.
 - **Sign-in (M1)** (`web/src/features/auth/`): split page (brand panel + form). Passkey first (discoverable unless
   the panel turns it off; RP ID checked against the host), password, Create account tab (Calagopus rules: username
   3–15 `[A-Za-z0-9_]`, password 8–512), Forgot password (never says whether the account exists), Turnstile in the

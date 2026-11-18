@@ -1104,6 +1104,37 @@ for (const size of SIZES3) {
   await check('r4-marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', size, (p) => p.getByText('Restart the server after installing.').waitFor());
   await check('r4-adminrole', roleRoutes, '/manage/roles/r1', 'dark', size, (p) => p.getByText('Admin permissions').first().waitFor());
   await check('r4-admin', adminRoutes, '/manage', 'dark', size, (p) => p.getByText('Setup checklist').first().waitFor());
+  // Search all (Ctrl K): servers + quick look, `/` deep file search with the first lines, `>` console mode
+  const palRoutes = [
+    [/^\/api\/client\/servers\/[^/]+\/files\/search$/, { entries: [
+      { name: 'plugins/Skywars/config.yml', size: 2140, modified: '2026-11-17T10:00:00Z', directory: false },
+      { name: 'plugins/Skywars', size: 0, modified: '2026-11-17T10:00:00Z', directory: true },
+      { name: 'world_skyblock/level.dat', size: 18400, modified: '2026-11-16T10:00:00Z', directory: false },
+    ] }],
+    [/^\/api\/client\/servers\/[^/]+\/files\/contents/, { raw: '# Skywars arenas\narena:\n  name: sky-islands\n  players: 8\n  chests: refill-every-3m\nlobby:\n  world: lobby\n  x: 0\n  y: 64\n  z: 0\n' }],
+    ...serverRoutes,
+  ];
+  const openPal = async (p, text) => {
+    await p.getByRole('combobox', { name: 'Command' }).waitFor();
+    await p.keyboard.press('Control+k');
+    const box = p.getByRole('combobox', { name: 'Search all' });
+    await box.waitFor();
+    if (text) await box.pressSequentially(text, { delay: 20 });
+  };
+  await check('r4-palette', palRoutes, '/servers/10000000', 'dark', size, async (p) => {
+    await openPal(p, '');
+    await p.waitForTimeout(900);
+  });
+  await check('r4-palfiles', palRoutes, '/servers/10000000', 'dark', size, async (p) => {
+    await openPal(p, '/sky');
+    await p.locator('.h0-cp-peek').waitFor({ timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(500);
+  });
+  await check('r4-palconsole', palRoutes, '/servers/10000000', 'dark', size, async (p) => {
+    await openPal(p, '>');
+    await p.getByRole('combobox', { name: 'Command' }).last().pressSequentially('gam', { delay: 20 });
+    await p.waitForTimeout(400);
+  });
   // the frame stays: scroll the content (desktop) or the window (phone) to the bottom, chrome must still show
   await check('frame-market', marketRoutes, '/market', 'dark', size, async (p) => {
     await p.getByText('New this week').waitFor();

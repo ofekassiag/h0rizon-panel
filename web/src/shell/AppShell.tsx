@@ -217,7 +217,9 @@ function TitleStrip({
       <button className="dk-cc" type="button" onClick={onSearch}>
         <Icon name="search" size={14} />
         <span>
-          {bell ? 'Search everything: servers, users, nodes, settings…' : 'Search servers and pages…'}
+          {bell
+            ? 'Search everything: servers, users, nodes, settings…'
+            : 'Search all: servers, players, files…'}
         </span>
         <kbd>Ctrl K</kbd>
       </button>
@@ -563,7 +565,12 @@ export function AppShell() {
       </main>
       <PhoneNav name={name} admin={u.admin} />
       <RouteAnnouncer />
-      <CommandPalette open={palette} onOpenChange={setPalette} servers={list} />
+      <CommandPalette
+        open={palette}
+        onOpenChange={setPalette}
+        servers={list}
+        current={list.find((s) => s.uuid_short === sid || s.uuid === sid)}
+      />
       <ShortcutsHelp open={help} onOpenChange={setHelp} />
     </div>
   );
@@ -571,7 +578,7 @@ export function AppShell() {
 
 function ShortcutsHelp({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const rows: [string[], string][] = [
-    [['Ctrl', 'K'], 'Search servers and pages'],
+    [['Ctrl', 'K'], 'Search all'],
     [['?'], 'Show keyboard shortcuts'],
     [['Esc'], 'Close a dialog or menu'],
   ];

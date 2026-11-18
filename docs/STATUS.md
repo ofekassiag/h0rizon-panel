@@ -1,10 +1,13 @@
 # H0rizon Panel: status at a glance
 
-For the owner. Updated 2026-11-17. Details: what changed is in [CHANGELOG.md](CHANGELOG.md), the plan is
+For the owner. Updated 2026-11-18. Details: what changed is in [CHANGELOG.md](CHANGELOG.md), the plan is
 [REBUILD_PLAN.md](../REBUILD_PLAN.md), how the system fits together is [HOW_IT_WORKS.md](HOW_IT_WORKS.md), and facts
 and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
+- **Round 4 (your list of 25, [PLAN_ROUND4.md](PLAN_ROUND4.md))**: Phases A–D are built and committed, **not
+  deployed** (the deploy needs your OK). D is Ctrl K "Search all" with scopes, deep file/player/marketplace results and
+  the quick look. The Poor-health bell notice is extension code waiting for your OK to install. E–G are next.
 - **The new H0rizon app is live on https://panel.ofekassiag.com** (2026-11-15, milestone M1, your approval): sign-in
   (passkey, password, two-step check, create account, forgot password, Turnstile), and Home (your servers with live
   CPU, memory and disk, Start and Stop). Pages it doesn't have yet live (server Files, Schedules, Settings and the

@@ -66,7 +66,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | DetailDialog | Detail of a modpack, preset, world or plugin | `.dd-hd .art .shots` | — (marketplace uses ItemPage) |
 | Menu | Every menu: actions, context, account, menubar, Select lists | `.pop .r .k .ml .ck .cb .r.dgr .r.me` | `@h0/ds Menu` (entries: item with icon/shortcut/value/end, separator, label, check, radio, me) |
 | Popover | Small floating panel with a few quick fields | `.popv .pd` | — (the `Popover` React wrapper in `packages/ds` anchors `.pop` panels such as SoftwarePicker; bottom sheet under 860px) |
-| CommandPalette | Ctrl K: servers, pages, actions, console mode | `.cp2` | `shell/CommandPalette.tsx` |
+| CommandPalette | Ctrl K Search all: scope tabs, servers, actions, players, files, marketplace, pages, quick look (`.cp2-p`), `>` `@` `/` | `.cp2` | `shell/CommandPalette.tsx` |
 | NotificationCenter | The bell's panel | `.pop.ntf .ng .ni` | `shell/NotificationCenter.tsx` (title strip; items are `.ni.h0-nbtn` buttons) |
 | HealthScoreDialog | Health score large + what to do | `.rdlg-lg.hsd` | `features/server/HealthDialog.tsx` (`RichDialog className="hsd" bodyClass="hsd-g"`) |
 | ServerDialogs | Reinstall, transfer, delete and other big server actions | Dialog parts | `features/settings/sectionsBehaviour.tsx` (Danger zone) |

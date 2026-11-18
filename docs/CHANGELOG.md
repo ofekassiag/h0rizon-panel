@@ -25,6 +25,13 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   - **Design**: admin Backup runs bars are now disjoint periods (8–30 days, 2–7 days, today) so heights compare.
   - Checks: typecheck clean, lint 0 errors, all tests pass (see the commit), visual check of 15 screens against
     their previews (`ref.mjs` vs `app.mjs`).
+- **Round 4, Phase D: Search all** (Ctrl K, owner answer 5): scope tabs with counts, deep results (servers,
+  actions, players online, files on the current server by name anywhere in its tree plus other servers' file names,
+  Modrinth plugins and mods, pages), the quick-look pane, and the `>` console, `@` players and `/` files prefixes.
+  Tests in `shell/CommandPalette.test.tsx`; visual checks `r4-palette`, `r4-palfiles`, `r4-palconsole` at phone,
+  desktop and 4K.
+- **Extension (not installed)**: a `health_poor` bell notification once a day when a server's health score falls
+  below 40 (migration `20261120000000_h0_round4` widens the kind check). Needs owner approval to install.
 
 ## 2026-11-17
 - **Round 4, Phase A** (docs/PLAN_ROUND4.md, the owner's list): charts draw missing data as 0 everywhere (no
