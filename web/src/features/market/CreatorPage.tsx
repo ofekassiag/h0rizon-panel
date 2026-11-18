@@ -3,9 +3,14 @@
 // Two sources: an H0rizon publisher (someone on this panel, `h0rizon/<user uuid>`, with their presets; "My profile"
 // in the account menu opens your own and swaps Follow for Edit profile, edited in place, not in a dialog) and a
 // Modrinth or Hangar author (`modrinth/<id>`, their projects). Follow and Followers come from the extension v1.0
-// (`market/{provider}/authors/{author}/follow`); without it both are hidden. Left out (DESIGN_GAPS): links, team,
-// location, pinned project, recent releases, "On your servers" and Report (no data for them yet).
+// (`market/{provider}/authors/{author}/follow`); without it both are hidden. "On your servers" counts their projects
+// in your library (`market/library`, every server you can open); cards say whether they fit the Install into target
+// and Install or Set up in place. More (dots) > Report sends a publisher report to Admin > Moderation. Left out
+// (DESIGN_GAPS): links, team, location, pinned project and recent releases.
 // [Verified: extension routes/community.rs publisher, put_me; GET …/market/{provider}/authors/{author}.]
+
+import type { ProviderId } from '@h0/core/market';
+import type { CategoryId } from '@h0/core/marketCatalog';
 import {
   type CreatorProfile,
   compactNumber,
@@ -17,13 +22,29 @@ import {
   type PresetCard,
   putMyProfile,
 } from '@h0/core/marketCatalog';
-import { hueOf } from '@h0/core/marketCompat';
-import { Button, EmptyState, Field, Icon, type IconName, Input, Skeleton, toast } from '@h0/ds';
+import { hueOf, type QuickCompat } from '@h0/core/marketCompat';
+import { getLibrary } from '@h0/core/marketEngine';
+import {
+  Button,
+  EmptyState,
+  Field,
+  Icon,
+  IconButton,
+  type IconName,
+  Input,
+  Menu,
+  Skeleton,
+  toast,
+} from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useFollow, useSetFollow } from '@/api/extras';
 import { useAccount } from '@/api/queries';
+import { ReportDialog, type ReportTarget } from './Community';
+import { compat, useChecks } from './checked';
+import { InstallDialog, type InstallItem } from './InstallDialog';
+import { useMarketTarget } from './target';
 
 const KIND: Record<string, { label: string; icon: IconName }> = {
   plugin: { label: 'Plugins', icon: 'plug' },
@@ -51,6 +72,8 @@ interface Card {
   icon?: string | null;
   /** the item page, for marketplace projects (presets have no page yet) */
   open?: { provider: string; id: string };
+  listing?: Listing;
+  preset?: PresetCard;
 }
 interface Profile {
   name: string;
@@ -76,6 +99,7 @@ const fromPublisher = (p: {
     description: c.summary,
     downloads: c.downloads,
     icon: c.cover_url,
+    preset: c,
   })),
 });
 const fromCreator = (provider: string, c: CreatorProfile): Profile => ({
@@ -92,6 +116,7 @@ const fromCreator = (provider: string, c: CreatorProfile): Profile => ({
     downloads: l.downloads,
     icon: l.icon_url,
     open: { provider: l.provider ?? provider, id: l.slug || l.project_id },
+    listing: { ...l, provider: (l.provider ?? provider) as ProviderId },
   })),
 });
 
@@ -108,7 +133,15 @@ const month = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : null;
 
 export function CreatorPage() {
+  useChecks();
   const { provider, id } = useParams({ strict: false }) as { provider: string; id: string };
+  const navigate = useNavigate();
+  const t = useMarketTarget();
+  const target = t.target;
+  const [install, setInstall] = useState<InstallItem | null>(null);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
+  // everything installed on servers you can open (null without the engine: no stat, no Installed chips)
+  const lib = useQuery({ queryKey: ['market', 'library'], queryFn: () => getLibrary(), retry: false });
   const me = useAccount().data;
   const mine = provider === 'h0rizon' && me?.uuid === id;
   const qc = useQueryClient();
@@ -180,6 +213,44 @@ export function CreatorPage() {
   const shown = tab === 'all' ? p.cards : p.cards.filter((c) => c.kind === tab);
   const downloads = p.cards.reduce((a, c) => a + (c.downloads || 0), 0);
   const avatar = httpsOnly(p.avatar);
+  const installed = new Set((lib.data ?? []).map((r) => `${r.provider}:${r.project_id}`));
+  const isInstalled = (c: Card) =>
+    !!c.listing && installed.has(`${c.listing.provider}:${c.listing.project_id}`);
+  const onServers = lib.data ? p.cards.filter(isInstalled).length : null;
+  const fit = (c: Card): QuickCompat | null =>
+    c.preset
+      ? presetFit(c.preset, target)
+      : c.listing
+        ? compat(c.listing, c.kind as CategoryId, target)
+        : null;
+  const act = (c: Card, v: QuickCompat) => {
+    if (c.preset) {
+      const srv = target && t.targets.some((x) => x.instance) ? target.server : null;
+      if (!srv) {
+        toast({
+          title: 'Presets need a server with instances',
+          description: 'Pick a server with instances under Install into.',
+          tone: 'error',
+        });
+        return;
+      }
+      void navigate({
+        to: '/servers/$id/instances',
+        params: { id: srv },
+        search: { preset: c.preset.slug } as never,
+      });
+    } else if (c.listing && v.action === 'install')
+      setInstall({
+        provider: c.listing.provider as ProviderId,
+        project_id: c.listing.project_id,
+        title: c.title,
+        category: c.kind as CategoryId,
+        author: p.name,
+        downloads: c.downloads,
+        icon: httpsOnly(c.icon),
+      });
+  };
+  const reportRef = provider === 'h0rizon' ? id : `${provider}/${id}`;
   return (
     <div className="cpf">
       <div className="cpf-ban cov" style={{ ['--h' as string]: hue }} />
@@ -220,6 +291,19 @@ export function CreatorPage() {
           <Button variant="outline" icon="out" onClick={() => void share()}>
             Share
           </Button>
+          {mine ? null : (
+            <Menu
+              trigger={<IconButton icon="dots" variant="outline" label="More" />}
+              items={[
+                {
+                  label: `Report ${p.name}`,
+                  icon: 'shield',
+                  onSelect: () =>
+                    setReporting({ kind: 'publisher', ref: reportRef, name: `the creator ${p.name}` }),
+                },
+              ]}
+            />
+          )}
         </div>
       </div>
       <div className="cpf-bio">
@@ -277,6 +361,12 @@ export function CreatorPage() {
               <small>{follow.data.followers === 1 ? 'Follower' : 'Followers'}</small>
             </div>
           ) : null}
+          {onServers != null ? (
+            <div>
+              <b>{onServers}</b>
+              <small>On your servers</small>
+            </div>
+          ) : null}
         </div>
       </div>
       <div className="cpf-tabs" role="tablist" aria-label="Projects">
@@ -293,47 +383,81 @@ export function CreatorPage() {
         <div className="cpf-main">
           {shown.length ? (
             <div className="cpf-grid">
-              {shown.map((c) => (
-                <article className="gc" key={c.key}>
-                  {c.open ? (
-                    <Link
-                      className="h0-cardbtn"
-                      aria-label={`Open ${c.title}`}
-                      to="/market/$provider/$id"
-                      params={{ provider: c.open.provider, id: c.open.id }}
-                      search={{ category: c.kind } as never}
-                    />
-                  ) : null}
-                  <span className="cov" style={{ ['--h' as string]: hueOf(c.title) }}>
-                    {httpsOnly(c.icon) ? (
-                      <img
-                        src={httpsOnly(c.icon) ?? ''}
-                        alt=""
-                        loading="lazy"
-                        width={56}
-                        height={56}
-                        style={{ borderRadius: 12 }}
+              {shown.map((c) => {
+                const v = fit(c);
+                const own = isInstalled(c);
+                return (
+                  <article className="gc" key={c.key}>
+                    {c.open ? (
+                      <Link
+                        className="h0-cardbtn"
+                        aria-label={`Open ${c.title}`}
+                        to="/market/$provider/$id"
+                        params={{ provider: c.open.provider, id: c.open.id }}
+                        search={{ category: c.kind } as never}
                       />
-                    ) : (
-                      <Icon name={KIND[c.kind]?.icon ?? 'plug'} size={26} />
-                    )}
-                    <span className="typ">{ONE[c.kind] ?? c.kind}</span>
-                  </span>
-                  <div className="gc-b">
-                    <b>{c.title}</b>
-                    <span className="by">by {p.name}</span>
-                    <p>{c.description}</p>
-                    <div className="gc-f">
-                      <span className="dl">
-                        <Icon name="download" size={12} />
-                        {compactNumber(c.downloads)}
-                      </span>
-                      <span className="grow" />
-                      {c.open ? <span className="pbtn ol">View</span> : null}
+                    ) : null}
+                    <span className="cov" style={{ ['--h' as string]: hueOf(c.title) }}>
+                      {httpsOnly(c.icon) ? (
+                        <img
+                          src={httpsOnly(c.icon) ?? ''}
+                          alt=""
+                          loading="lazy"
+                          width={56}
+                          height={56}
+                          style={{ borderRadius: 12 }}
+                        />
+                      ) : (
+                        <Icon name={KIND[c.kind]?.icon ?? 'plug'} size={26} />
+                      )}
+                      <span className="typ">{ONE[c.kind] ?? c.kind}</span>
+                      {own ? (
+                        <span className="own">
+                          <span className="dot running" />
+                          Installed
+                        </span>
+                      ) : null}
+                    </span>
+                    <div className="gc-b">
+                      <b>{c.title}</b>
+                      <span className="by">by {p.name}</span>
+                      <p>{c.description}</p>
+                      {v && target ? (
+                        <span className={`cmp ${v.tone}`}>
+                          <Icon name={v.tone === 'ok' ? 'check' : v.tone === 'no' ? 'x' : 'help'} size={13} />
+                          {v.text}
+                        </span>
+                      ) : null}
+                      <div className="gc-f">
+                        <span className="dl">
+                          <Icon name="download" size={12} />
+                          {compactNumber(c.downloads)}
+                        </span>
+                        <span className="grow" />
+                        {v && target && !own && v.action === 'install' ? (
+                          <Button
+                            variant="accent"
+                            onClick={() => act(c, v)}
+                            aria-label={`Install ${c.title}`}
+                          >
+                            Install
+                          </Button>
+                        ) : v && target && v.action === 'setup' && c.preset ? (
+                          <Button
+                            variant="outline"
+                            onClick={() => act(c, v)}
+                            aria-label={`Set up ${c.title}`}
+                          >
+                            Set up
+                          </Button>
+                        ) : c.open ? (
+                          <span className="pbtn ol">View</span>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <EmptyState icon="spark" title={mine ? 'Nothing published yet' : 'Nothing here yet'}>
@@ -363,8 +487,22 @@ export function CreatorPage() {
           </dl>
         </aside>
       </div>
+      <InstallDialog item={install} onClose={() => setInstall(null)} />
+      <ReportDialog target={reporting} onClose={() => setReporting(null)} />
     </div>
   );
+}
+
+/** A preset fits when the target runs its software and version; otherwise it sets up a new instance. */
+function presetFit(
+  p: PresetCard,
+  target: { software?: string | null; version?: string | null } | null,
+): QuickCompat {
+  const sw = p.software ?? '';
+  const name = `${sw[0]?.toUpperCase() ?? ''}${sw.slice(1)} ${p.version ?? ''}`.trim();
+  if (!!sw && target?.software === sw && target?.version === p.version)
+    return { tone: 'ok', text: `Works on ${name}`, action: 'install' };
+  return { tone: 'wn', text: `Sets up ${name} as a new instance`, action: 'setup' };
 }
 
 /** The account's own creator page (account menu › Profile). */
