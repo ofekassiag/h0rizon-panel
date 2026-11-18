@@ -144,6 +144,41 @@ The M7 extras (REBUILD_PLAN §4.6), version `1.0.0`, on top of v0.9 (all earlier
 4. Deploy the web build (`deploy/deploy-frontend.sh`), which works with or without v1.0.
 - Rollback: restore the saved zip and restart `web`. The new tables can stay (nothing reads them without v1.0).
 
+## What v1.2 adds (built 2026-11-18, **not installed**: needs owner approval)
+Version `1.2.0`, on top of v1.1 (every earlier route and shape unchanged; new fields are additive). The plan.md §3/§4
+[ext] items except plugins (§4b). Migration `20261121000000_h0_v12` (additive): tables `h0_health_latest`,
+`h0_schedule_notify`, `h0_schedule_once`, `h0_schedule_player_conditions`, `h0_setup_watch`, `h0_backup_quotas`,
+`h0_file_changes`, `h0_timed_bans`, `h0_firewall_notes`, `h0_maintenance`; columns `h0_market_installs.compat`,
+`compat_reason`, `h0_schedule_runs.players`, `errors`, `h0_settings.backup_quota_default_bytes`,
+`h0_market_publishers.links`, `location`, `languages`, `team`; notification kinds `setup_ready`, `setup_failed`,
+`schedule_ran`, `maintenance`. No core table is altered. Code: `src/extras/{attention,setupwatch,schedx,bans,
+filechanges,backups,firewall,maintenance,people,nodes}.rs`, `src/market/engine/activity.rs`, routes `src/routes/v12.rs`.
+- Server (`/api/client/servers/{server}/h0rizon/…`): `GET schedules/extras` (Tell me modes, run-once, player
+  conditions; `schedules.read`), `PUT schedules/{schedule}/tell` `{mode: failure|always|never}`, `PUT|DELETE
+  schedules/{schedule}/once` (`schedules.update` + `schedules.delete`; deleted after its first run as the user who set
+  it, permission re-checked), `PUT|DELETE schedules/{schedule}/players-condition` `{max_players}` (`schedules.update`;
+  the extension keeps `.h0/players-below-N` while fewer than N are online; the schedule needs the returned
+  `file_exists` condition, set through core), `GET|PUT|DELETE setup/notify` (PUT only while installing),
+  `GET subusers/activity` (`subusers.read`), `GET backups/storage`, `GET backups/{backup}/failure` (`backups.read`;
+  reads only the Wings log lines naming that backup), `GET files/changes?file&limit` (`files.read`), `GET|POST
+  bans/timed` `{player, reason, minutes}`, `DELETE bans/timed/{id}` (`control.console`), `GET|PUT firewall/notes`
+  `{index, note}` (`firewall.read`/`firewall.update`).
+- Client (`/api/client/h0rizon/…`): `GET attention`, `GET maintenance`, `GET shared/owners`. Existing routes gain
+  fields: installed items `compat`, `compat_reason`, `checked_at`; `updates/check` returns `compat` and `checked_at`;
+  schedule runs `players`, `errors`; publisher `links`, `location`, `languages`, `team` (PUT `market/publishers/me`),
+  `releases` and `on_your_servers`; author pages `on_your_servers {servers, installs}`.
+- Admin (`/api/admin/h0rizon/…`): `GET|PUT backup-quota` (`settings.*`), `GET|PUT servers/{server}/backup-quota`
+  (`servers.read`/`servers.update`), `GET|POST maintenance`, `PUT|DELETE maintenance/{id}` (`nodes.read`/
+  `nodes.update`; POST sends one bell notification to the affected users).
+- Public (`/api/auth/h0rizon/…`): `GET nodes/online` → `{online}` (Wings `GET /api/system` per node, 3 s timeout,
+  cached 60 s).
+- Activity: a succeeded install job writes `h0rizon:market.install|update|remove` per item (≤20 per job; one for a
+  modpack, world or preset), data `{title, version, kind, action, provider, project_id, job, count}`.
+- Task `h0_extras` gains: setup watch, player markers, timed unbans, file line counts (each minute).
+- Not built: unique players / first join / player history by name (privacy, owner question); uploading a backup
+  archive (Wings 1.2.9 has no import route).
+- Install is the same as v1.0's steps below with the v1.2 zip; rollback restores the v1.1 zip (the new tables can stay).
+
 ## Verify (owner, on this host)
 ```bash
 # one-time: dev checkout at the deployed tag (already present)

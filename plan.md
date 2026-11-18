@@ -74,12 +74,12 @@ Stock eggs stay only for non-Minecraft games.
 ### Home and shell
 - [ ] [build] Title strip **Edit** and **Profiles** menus; palette search for commands.
 - [ ] [build] Server card "Loading 112 mods…" while starting (read the boot line from each starting server's console).
-- [ ] [ext] Needs attention "Plugin error in Shops": the v1.0 health check already reads plugin errors from the log; send them to Home.
+- [x] [ext] Needs attention "Plugin error in Shops": the v1.0 health check already reads plugin errors from the log; send them to Home. **Data built in extension v1.2 (not installed); Home UI = brief C** (`GET /api/client/h0rizon/attention`).
 - [ ] [build] Coming up "· keeps 3" (backup retention from the schedule's steps).
 - [ ] [build] Recent activity in marketplace wording ("Alex installed Warp Master 2.4.1"), once installs write activity.
-- [ ] [ext] Activity events for marketplace installs (so the line above has data).
+- [x] [ext] Activity events for marketplace installs (so the line above has data). **v1.2: `h0rizon:market.install|update|remove`, data `{title, version, kind, action}` (not installed).**
 - [ ] [build] Picked for your servers: compatibility line, Preset and Modpack cards, Install in place.
-- [ ] [ext] Login page "· 3 nodes online": a public, count-only extension route.
+- [x] [ext] Login page "· 3 nodes online": a public, count-only extension route. **v1.2: `GET /api/auth/h0rizon/nodes/online` (not installed); UI = brief C.**
 
 ### Server overview
 - [ ] [build] Stopped server card "Players 0 / 20": read `max-players` from server.properties (was listed as blocked).
@@ -115,7 +115,7 @@ Stock eggs stay only for non-Minecraft games.
 ### Content and marketplace
 - [ ] [build] Content row menu **Versions** (pick an older version).
 - [ ] [build] One-line descriptions for installed plugins (from the marketplace record).
-- [ ] [ext] "Version mismatch" status and "Checked 4 min ago" (a compatibility check per installed version).
+- [x] [ext] "Version mismatch" status and "Checked 4 min ago" (a compatibility check per installed version). **v1.2: `compat`, `compat_reason`, `checked_at` on installed items (not installed); UI = brief E.**
 - [ ] [build] Recently changed with names ("Alex installed…", "Steve turned off…") and an Activity link.
 - [ ] [build] Item page tabs **Alternatives** and **Reviews**; **Add to collection**; **Report** (the extension v0.9 community routes exist).
 - [ ] [build] Hero "FEATURED PRESET" with install counts.
@@ -126,11 +126,11 @@ Stock eggs stay only for non-Minecraft games.
 
 ### Schedules
 - [ ] [build] Steps: Switch instance, Run another schedule, Notify me / Discord; drag to reorder.
-- [ ] [ext] **Tell me** on failure or every run; Players at that time; View log for a run.
+- [x] [ext] **Tell me** on failure or every run; Players at that time; View log for a run. **v1.2: `schedules/extras`, `…/tell`, runs carry `players` + `errors` (not installed); UI = brief E.**
 - [ ] [build] "Ran N times" in the editor.
 
 ### Setup, notifications
-- [ ] [ext] SetupProgress "Notify me when it's ready" (a setup producer for the bell).
+- [x] [ext] SetupProgress "Notify me when it's ready" (a setup producer for the bell). **v1.2: `PUT|DELETE …/h0rizon/setup/notify` (not installed); UI = brief E.**
 - [ ] [build] Notification settings (the gear: which kinds you get).
 - [ ] [build] Notification item actions (View log, Raise memory).
 - [ ] [build] Phones: notifications as a full-height sheet.
@@ -141,25 +141,25 @@ Stock eggs stay only for non-Minecraft games.
 
 | Item | Why blocked | What would unblock it |
 |---|---|---|
-| "Unique players", "first join" on the session, player history by name | the extension stores counts, not names | [ext] store names from the join lines (privacy: say so in /privacy) |
-| Shared "by Alex" (who shared it) | client server object has no owner | [ext] a route that returns the owner's name to subusers |
-| Users "Last active", "Invite sent · not joined" | subuser API has no last-seen or invite state | [ext] record last activity per subuser |
+| "Unique players", "first join" on the session, player history by name | the extension stores counts, not names | [ext] store names from the join lines (privacy: say so in /privacy) → **not built: privacy, waiting for the owner (brief F question)** |
+| Shared "by Alex" (who shared it) | client server object has no owner | [ext] a route that returns the owner's name to subusers → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
+| Users "Last active", "Invite sent · not joined" | subuser API has no last-seen or invite state | [ext] record last activity per subuser → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
 | Storage / Memory "Upgrade" links | no plans or billing | [owner] only if you ever sell plans |
-| Upload a backup archive | Calagopus 1.2.9 has no upload route | a Calagopus release, or an [ext] route |
-| Backup storage "of 20 GiB" | no backup storage limit in Calagopus | [ext] a per-server backup quota setting |
-| Failed backup reason | API keeps no reason | [ext] read Wings' log for the failure |
-| Recent changes "· 2 lines" | activity has no line counts | [ext] record diffs on save |
-| Ban duration | vanilla bans are permanent | [ext] timed unban via a schedule |
+| Upload a backup archive | Calagopus 1.2.9 has no upload route | a Calagopus release, or an [ext] route → v1.2 checked: Wings 1.2.9 has no backup import route, so no [ext] route is possible |
+| Backup storage "of 20 GiB" | no backup storage limit in Calagopus | [ext] a per-server backup quota setting → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
+| Failed backup reason | API keeps no reason | [ext] read Wings' log for the failure → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
+| Recent changes "· 2 lines" | activity has no line counts | [ext] record diffs on save → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
+| Ban duration | vanilla bans are permanent | [ext] timed unban via a schedule → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
 | SoftwarePicker "content support counts" | no source counts mods per loader version | a Modrinth facet count query |
-| Firewall rule notes | rules have no note field | [ext] notes stored beside the rule |
-| Schedules "Repeats: Once" | cron has no year | [ext] one-shot schedules that delete themselves |
-| Schedules "only if fewer than N players" | no player condition in Calagopus | [ext] a condition checked by the extension before running |
+| Firewall rule notes | rules have no note field | [ext] notes stored beside the rule → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
+| Schedules "Repeats: Once" | cron has no year | [ext] one-shot schedules that delete themselves → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
+| Schedules "only if fewer than N players" | no player condition in Calagopus | [ext] a condition checked by the extension before running → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
 | Schedules "Last edited by Alex" | not in the schedule API | read it from activity events |
 | SetupProgress five steps, "Pick another build" | the first install has three real steps | becomes moot after item 1 (software from MCJars) |
 | NotificationCenter Mentions tab | nothing mentions users | only if comments or mentions are added |
-| "Planned maintenance on node1" | no maintenance source | [ext] admin maintenance notices, or node `maintenance` flag |
-| Creator profile links, location, languages, team, releases | publisher profile has name and bio only | [ext] more publisher fields |
-| Creator "On your servers" stat, ⋯ menu | no per-creator install count | [ext] count installs by author |
+| "Planned maintenance on node1" | no maintenance source | [ext] admin maintenance notices, or node `maintenance` flag → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
+| Creator profile links, location, languages, team, releases | publisher profile has name and bio only | [ext] more publisher fields → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
+| Creator "On your servers" stat, ⋯ menu | no per-creator install count | [ext] count installs by author → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
 
 ---
 
