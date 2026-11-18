@@ -4,7 +4,7 @@
 
   | Site | Serves |
   |---|---|
-  | `panel.` | the new H0rizon app from `/srv/h0rizon-panel/current` + Calagopus paths (`/api`, `/openapi.json`, `/assets`, `/avatars`, `/publicdata`, `/wings-proxy`); stock-only paths redirect to old. |
+  | `panel.` | the new H0rizon app from `/srv/h0rizon-panel/current` + Calagopus paths (`/api`, `/openapi.json`, `/assets`, `/avatars`, `/publicdata`, `/wings-proxy`); classic `/auth/* /account/* /admin/* /server/*` links are answered by H0rizon (since 2026-11-18); only `/oobe` redirects to old. |
   | `old.` | stock Calagopus UI |
   | `node.` | Wings |
 
@@ -17,6 +17,8 @@
 ## Emergency: send panel. back to the classic panel
 ```bash
 sudo cp /etc/caddy/Caddyfile.bak-20261115-211353 /etc/caddy/Caddyfile   # the redirect version
+# undo only the 2026-11-18 removal of the classic-path redirect:
+# sudo cp /etc/caddy/Caddyfile.bak-20261118-065922 /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 ```
 

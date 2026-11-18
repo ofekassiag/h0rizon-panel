@@ -47,7 +47,7 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 ### Domains
 | Domain | DNS | Serves today | Target |
 |---|---|---|---|
-| panel.ofekassiag.com | → this host | **New H0rizon app** (`/srv/h0rizon-panel/current`, since 2026-11-15 M1) + Calagopus paths proxied; stock-only paths 302 → old. [Verified 2026-11-15: curl, live browser check] | same |
+| panel.ofekassiag.com | → this host | **New H0rizon app** (`/srv/h0rizon-panel/current`, since 2026-11-15 M1) + Calagopus paths proxied; classic `/auth/* /account/* /admin/* /server/*` answered by H0rizon, only `/oobe` 302 → old. [Verified 2026-11-18: curl; owner approved removing `@stock`] | same |
 | old.ofekassiag.com | → this host | **Stock Calagopus UI** (Caddy → :8000, added 2026-11-09) | Stock Calagopus UI |
 | node.ofekassiag.com | → this host | Wings API (Caddy → 127.0.0.1:8080) | unchanged |
 | ofekassiag.com (apex) | → this host | Nothing | out of scope |

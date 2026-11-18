@@ -32,8 +32,9 @@ panel.ofekassiag.com {
         reverse_proxy 127.0.0.1:8000
     }
 
-    # Routes that only exist in the stock UI (email links, admin, old bookmarks) → classic panel
-    @stock path /auth/* /account /account/* /admin /admin/* /server/* /oobe /oobe/*
+    # Classic /auth/* /account/* /admin/* /server/* links are answered by H0rizon itself (classicToH0, owner approved
+    # 2026-11-18). Only the classic first-run setup has no H0rizon page → classic panel.
+    @stock path /oobe /oobe/*
     handle @stock {
         redir https://old.ofekassiag.com{uri} 302
     }

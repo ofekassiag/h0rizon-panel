@@ -3,6 +3,9 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-18 (later): classic links answered by H0rizon
+- Deployed main (release 20261118-065635), then, owner approved, removed Caddy's `@stock` redirect of `/auth/* /account/* /admin/* /server/*` to old. (backup `/etc/caddy/Caddyfile.bak-20261118-065922`). `/oobe` still goes to old. Calagopus' app URL is still old.; the owner sets it in classic admin.
+
 ## 2026-11-18
 - **Audit: bugs, unfinished work, Calagopus parity, design-system sweep** (branch `audit/bugs-gaps`; not deployed).
   - **Classic URLs answered by H0rizon** (so it can replace the stock UI, with Wings unchanged): `/auth/reset-password`
