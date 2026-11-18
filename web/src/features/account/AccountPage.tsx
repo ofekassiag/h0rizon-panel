@@ -2,7 +2,7 @@
 // accounts (your own activity is /activity). No design-system preview exists for it: it is composed like Settings
 // (ServerSettings: `.fm2-h` header, `.sst` sticky `.tvert` index, `.acard` sections of `.frow` rows and `.sst-us`
 // lists), with every pick-and-do flow in a RichDialog (docs/DESIGN_GAPS.md, "Pages without a preview").
-import { Button, Chip, Field, Icon, type IconName, Input, RichDialog, toast } from '@h0/ds';
+import { Button, Chip, Field, Icon, type IconName, Input, RichDialog, Switch, toast } from '@h0/ds';
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useAccount } from '@/api/queries';
@@ -12,12 +12,14 @@ import {
   changePassword,
   removeAvatar,
   resendVerification,
+  setPasswordLogin,
   updateProfile,
   uploadAvatar,
   useRefreshAccount,
 } from './api';
 import { ApiKeys, Connected, SshKeys } from './Keys';
 import { Passkeys, Sessions, TwoStep } from './Security';
+import { Snippets } from './Snippets';
 
 type Entry = { id: string; label: string; icon: IconName } | { group: string };
 const ENTRIES: Entry[] = [
@@ -32,6 +34,8 @@ const ENTRIES: Entry[] = [
   { group: 'Access' },
   { id: 'ssh', label: 'SSH keys', icon: 'lock' },
   { id: 'api', label: 'API keys', icon: 'bolt' },
+  { group: 'Console' },
+  { id: 'snippets', label: 'Command snippets', icon: 'list' },
 ];
 
 export type Me = NonNullable<ReturnType<typeof useAccount>['data']>;
@@ -158,6 +162,7 @@ export function AccountPage() {
           <Connected />
           <SshKeys />
           <ApiKeys />
+          <Snippets />
         </div>
       </div>
     </div>
@@ -288,7 +293,7 @@ function Profile({ me }: { me: Me }) {
 }
 
 function EmailPassword({ me }: { me: Me }) {
-  const [dlg, setDlg] = useState<'email' | 'password' | null>(null);
+  const [dlg, setDlg] = useState<'email' | 'password' | 'login' | null>(null);
   const refresh = useRefreshAccount();
   return (
     <Section
@@ -336,7 +341,29 @@ function EmailPassword({ me }: { me: Me }) {
           {me.has_password ? 'Change password' : 'Set a password'}
         </Button>
       </Row>
+      {me.has_password ? (
+        <Row
+          label="Sign in with a password"
+          hint={
+            me.password_login_disabled
+              ? 'Off: you sign in with a passkey or a connected account.'
+              : 'Turn it off to sign in only with a passkey or a connected account.'
+          }
+        >
+          <Switch
+            label="Sign in with a password"
+            checked={!me.password_login_disabled}
+            onChange={() => setDlg('login')}
+          />
+        </Row>
+      ) : null}
       <EmailDialog open={dlg === 'email'} me={me} onClose={() => setDlg(null)} onDone={refresh} />
+      <PasswordLoginDialog
+        open={dlg === 'login'}
+        turnOff={!me.password_login_disabled}
+        onClose={() => setDlg(null)}
+        onDone={refresh}
+      />
       <PasswordDialog open={dlg === 'password'} onClose={() => setDlg(null)} />
     </Section>
   );
@@ -456,6 +483,77 @@ function EmailDialog({
             />
           )}
         </Field>
+        <PasswordField value={pw} onChange={setPw} error={err} />
+        <button type="submit" hidden />
+      </form>
+    </RichDialog>
+  );
+}
+
+/** PUT /api/client/account/password-login {disabled, password} [Verified: openapi 1.2.9]. */
+function PasswordLoginDialog({
+  open,
+  turnOff,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  turnOff: boolean;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [pw, setPw] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const close = () => {
+    setPw('');
+    setErr(null);
+    onClose();
+  };
+  const submit = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await setPasswordLogin(turnOff, pw);
+      toast({ title: turnOff ? 'Password sign-in is off' : 'Password sign-in is on', tone: 'ok' });
+      onDone();
+      close();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <RichDialog
+      open={open}
+      onOpenChange={(o) => !o && close()}
+      size="sm"
+      icon="lock"
+      title={turnOff ? 'Turn off password sign-in?' : 'Turn on password sign-in?'}
+      description={
+        turnOff
+          ? 'You’ll sign in with a passkey or a connected account. Make sure one of them works first.'
+          : 'You’ll be able to sign in with your username and password again.'
+      }
+      footer={
+        <>
+          <Button variant="outline" size="lg" onClick={close}>
+            Cancel
+          </Button>
+          <Button variant="primary" size="lg" disabled={!pw} busy={busy} onClick={() => void submit()}>
+            {turnOff ? 'Turn off' : 'Turn on'}
+          </Button>
+        </>
+      }
+    >
+      <form
+        className="h0-stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (pw) void submit();
+        }}
+      >
         <PasswordField value={pw} onChange={setPw} error={err} />
         <button type="submit" hidden />
       </form>

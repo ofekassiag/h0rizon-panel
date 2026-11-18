@@ -27,7 +27,7 @@ const ACCOUNT: Record<string, string> = {
   'ssh-keys': '/me#set-ssh',
   'oauth-links': '/me#set-connected',
   sessions: '/me#set-sessions',
-  'command-snippets': '/me',
+  'command-snippets': '/me#set-snippets',
   shortcuts: '/me',
 };
 

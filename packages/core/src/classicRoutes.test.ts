@@ -22,6 +22,7 @@ describe('classicToH0', () => {
     expect(classicToH0('/server/nope')).toBe('/');
     expect(classicToH0('/account')).toBe('/me');
     expect(classicToH0('/account/activity')).toBe('/activity');
+    expect(classicToH0('/account/command-snippets')).toBe('/me#set-snippets');
     expect(classicToH0('/admin')).toBe('/manage');
     expect(classicToH0('/admin/servers/new')).toBe('/manage/servers?create=1');
     expect(classicToH0('/admin/nodes/5b0d3b8e-1111-2222-3333-444455556666')).toBe(

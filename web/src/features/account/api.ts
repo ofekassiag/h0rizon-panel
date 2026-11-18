@@ -139,6 +139,9 @@ export const resendVerification = () => unwrap(api.POST('/api/client/account/ema
 export const changePassword = (password: string, new_password: string) =>
   unwrap(api.PUT('/api/client/account/password', { body: { password, new_password } }));
 
+export const setPasswordLogin = (disabled: boolean, password: string) =>
+  unwrap(api.PUT('/api/client/account/password-login', { body: { disabled, password } }));
+
 export const totpSetup = () =>
   unwrap(api.GET('/api/client/account/two-factor')) as Promise<{ otp_url: string; secret: string }>;
 export const totpEnable = (code: string, password: string) =>

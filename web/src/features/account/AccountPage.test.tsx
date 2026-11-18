@@ -82,6 +82,17 @@ function setup() {
     ),
     http.patch('*/api/client/account', rec()),
     http.put('*/api/client/account/password', rec()),
+    http.put('*/api/client/account/password-login', rec()),
+    http.get('*/api/client/account/command-snippets', () => HttpResponse.json(paged('command_snippets', []))),
+    http.post('*/api/client/account/command-snippets', rec({ command_snippet: { uuid: 'c1' } })),
+    http.get('*/api/client/servers/eggs', () =>
+      HttpResponse.json(
+        paged('nest_eggs', [
+          { uuid: 'e1', name: 'Paper' },
+          { uuid: 'e2', name: 'Velocity' },
+        ]),
+      ),
+    ),
     http.post('*/api/client/account/api-keys', rec({ api_key: { uuid: 'a1' }, key: 'h0_secret_value' })),
     http.delete('*/api/client/account/sessions', rec({ deleted: 1 })),
     http.get('*/api/client/account/activity', () =>
@@ -208,5 +219,42 @@ describe('Account', { timeout: 20_000 }, () => {
     expect(screen.getByText('Set up two-step sign-in')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(screen.queryByText('Set up two-step sign-in')).not.toBeInTheDocument(), T);
+  });
+
+  it('turns password sign-in off after asking for the password', async () => {
+    const calls = setup();
+    renderApp('/me');
+    await userEvent.click(await screen.findByRole('switch', { name: 'Sign in with a password' }, T));
+    const d = await screen.findByRole('dialog', { name: 'Turn off password sign-in?' });
+    await userEvent.type(within(d).getByLabelText('Current password'), 'old-pass');
+    await userEvent.click(within(d).getByRole('button', { name: 'Turn off' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/password-login'))?.body).toEqual({
+          disabled: true,
+          password: 'old-pass',
+        }),
+      T,
+    );
+  });
+
+  it('adds a command snippet for one server type', async () => {
+    const calls = setup();
+    renderApp('/me');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add snippet' }, T));
+    const d = await screen.findByRole('dialog', { name: 'Add a snippet' });
+    await userEvent.type(within(d).getByLabelText('Name'), 'Warn');
+    await userEvent.type(within(d).getByLabelText('Command'), '/say Restarting soon');
+    await userEvent.click(within(d).getByRole('checkbox', { name: 'Paper' }));
+    await userEvent.click(within(d).getByRole('button', { name: 'Add snippet' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/command-snippets'))?.body).toEqual({
+          name: 'Warn',
+          command: 'say Restarting soon',
+          eggs: ['e1'],
+        }),
+      T,
+    );
   });
 });
