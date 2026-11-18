@@ -10,7 +10,7 @@ import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
 import { at } from '@h0/core/minecraft/gameRoot';
-import { gunzip, gzip, type Nbt, parseNbt, parseNbtDoc, writeNbt } from '@h0/core/minecraft/nbt';
+import type { Nbt } from '@h0/core/minecraft/nbt';
 import { parseProperties, serializeProperties, toRecord } from '@h0/core/minecraft/properties';
 import {
   dimensionDirs,
@@ -18,7 +18,6 @@ import {
   mapFrame,
   RULES,
   regionsOf,
-  withGameRules,
   type WorldInfo,
   worldInfo,
 } from '@h0/core/minecraft/world';
@@ -52,6 +51,7 @@ import { readText, useGameRoot, useServer, writeText } from '@/features/server/q
 import { LockBanner, useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
 import { Announcements } from '@/shell/Announcements';
+import { readNbt, writeRulesOffline } from './levelDat';
 import { Pregen } from './Pregen';
 import { BATCH, MAX_REGIONS, pickRegions, type RegionFile, useTerrain } from './terrain';
 
@@ -69,41 +69,6 @@ const TYPES = [
 ] as const;
 const fail = (title: string) => (e: unknown) =>
   toast({ title, description: (e as Error).message, tone: 'error' });
-
-async function readBinary(id: string, file: string): Promise<Uint8Array | null> {
-  const r = await api.GET('/api/client/servers/{server}/files/contents', {
-    params: { path: { server: id }, query: { file } },
-    parseAs: 'arrayBuffer',
-  });
-  return r.response.ok && r.data ? new Uint8Array(r.data as ArrayBuffer) : null;
-}
-async function readNbt(id: string, file: string) {
-  const b = await readBinary(id, file);
-  return b ? parseNbt(await gunzip(b)) : null;
-}
-/** files/write streams the raw body to Wings, so binary files can be written too [Verified: panel 1.2.9 write.rs]. */
-async function writeBinary(id: string, file: string, bytes: Uint8Array): Promise<void> {
-  await unwrap(
-    api.POST('/api/client/servers/{server}/files/write', {
-      params: { path: { server: id }, query: { file } },
-      body: bytes as never,
-      bodySerializer: (b: unknown) => b as BodyInit,
-      headers: { 'Content-Type': 'application/octet-stream' },
-    }),
-  );
-}
-/**
- * Game rules into level.dat while the server is stopped (@h0/core/minecraft/world `withGameRules`). The file as it was
- * is kept as level.dat_old first, the backup Minecraft itself keeps and falls back to.
- */
-async function writeRulesOffline(id: string, file: string, changes: Record<string, string>) {
-  const raw = await readBinary(id, file);
-  if (!raw) throw new Error('Couldn’t read level.dat.');
-  const doc = withGameRules(parseNbtDoc(await gunzip(raw)), changes);
-  const out = await gzip(writeNbt(doc));
-  await writeBinary(id, `${file}_old`, raw);
-  await writeBinary(id, file, out);
-}
 
 export function WorldsPage() {
   const { id } = useParams({ strict: false }) as { id: string };
@@ -364,7 +329,19 @@ function Worlds({ s }: { s: ApiServer }) {
               ) : null}
             </div>
           </section>
-          <GameRules s={s} info={main} live={live} send={(c) => socket?.send('send command', c) ?? false} />
+          <GameRules
+            s={s}
+            info={main}
+            live={live}
+            offline={power === 'offline' && canWrite && readable && !!main}
+            send={(c) => socket?.send('send command', c) ?? false}
+            write={async (changes) => {
+              await writeRulesOffline(id, at(home, `${level}/level.dat`), changes);
+              await qc.invalidateQueries({
+                queryKey: ['server', id, 'files', 'mc', 'level.dat', home, level],
+              });
+            }}
+          />
         </div>
       </div>
 
@@ -913,27 +890,60 @@ function GameRules({
   s,
   info,
   live,
+  offline,
   send,
+  write,
 }: {
   s: ApiServer;
   info: WorldInfo | null;
+  /** running with a live console: rules change with /gamerule */
   live: boolean;
+  /** stopped and level.dat writable: rules are written into level.dat */
+  offline: boolean;
   send: (c: string) => boolean;
+  write: (changes: Record<string, string>) => Promise<void>;
 }) {
   const [over, setOver] = useState<Record<string, string>>({});
   const [all, setAll] = useState(false);
   const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(false);
   const rules = { ...(info?.gameRules ?? {}), ...over };
   const keys = Object.keys(rules);
   const featured = ['keepInventory', 'doDaylightCycle', 'mobGriefing', 'doFireTick'].filter(
     (k) => k in rules,
   );
-  const set = (k: string, v: string) => {
+  const set = async (k: string, v: string) => {
     if (!/^[A-Za-z_]+$/.test(k) || !/^[A-Za-z0-9_.-]+$/.test(v)) return;
-    if (!send(`minecraft:gamerule ${k} ${v}`))
-      return toast({ title: 'The console isn’t connected', tone: 'error' });
-    setOver((o) => ({ ...o, [k]: v }));
+    if (live) {
+      if (!send(`minecraft:gamerule ${k} ${v}`))
+        return toast({ title: 'The console isn’t connected', tone: 'error' });
+      setOver((o) => ({ ...o, [k]: v }));
+      return;
+    }
+    if (!offline) return;
+    setBusy(true);
+    try {
+      await write({ [k]: v });
+      setOver((o) => ({ ...o, [k]: v }));
+      toast({
+        title: `${RULES[k]?.name ?? k} saved`,
+        description: 'It applies when the server starts.',
+        tone: 'ok',
+      });
+    } catch (e) {
+      fail('Couldn’t change the rule')(e);
+    } finally {
+      setBusy(false);
+    }
   };
+  const canChange = (live || offline) && !busy;
+  const hint = live
+    ? 'Changes apply now, without a restart.'
+    : offline
+      ? 'The server is stopped: changes are saved to level.dat and apply when it starts.'
+      : can(s, 'control.console')
+        ? 'Start the server to change rules.'
+        : 'You can’t send console commands on this server.';
   const row = (k: string) => {
     const v = rules[k] ?? '';
     const meta = RULES[k];
@@ -950,23 +960,22 @@ function GameRules({
         {bool ? (
           <Switch
             checked={v === 'true'}
-            onChange={(on) => set(k, String(on))}
+            onChange={(on) => void set(k, String(on))}
             label={meta?.name ?? k}
-            disabled={!live}
+            disabled={!canChange}
           />
         ) : (
           <input
             className="inp h0-rule-num"
             aria-label={meta?.name ?? k}
             defaultValue={v}
-            disabled={!live}
-            onBlur={(e) => e.target.value !== v && set(k, e.target.value)}
+            disabled={!canChange}
+            onBlur={(e) => e.target.value !== v && void set(k, e.target.value)}
           />
         )}
       </div>
     );
   };
-  const editable = can(s, 'control.console');
   return (
     <section>
       <div className="side-h" style={{ marginBottom: 8 }}>
@@ -983,11 +992,7 @@ function GameRules({
         <EmptyState icon="gear" title={info ? 'No game rules saved yet' : 'Reading level.dat…'} small />
       )}
       <span className="hint" style={{ display: 'block', marginTop: 6 }}>
-        {live
-          ? 'Changes apply now, without a restart.'
-          : editable
-            ? 'Start the server to change rules.'
-            : 'You can’t send console commands on this server.'}
+        {hint}
       </span>
       <RichDialog
         open={all}
@@ -995,7 +1000,7 @@ function GameRules({
         title="Game rules"
         icon="gear"
         size="md"
-        description={live ? 'Changes apply now, without a restart.' : 'Start the server to change rules.'}
+        description={hint}
       >
         <SearchRules q={q} setQ={setQ} />
         <div className="wd-gr h0-rules-all">
