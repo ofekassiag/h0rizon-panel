@@ -425,8 +425,8 @@ await check('consoleshare', serverRoutes, '/servers/10000000', 'dark', SIZES[0],
   await p.route('https://api.mclo.gs/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ success: true, id: 'abc123', url: 'https://mclo.gs/abc123', raw: 'https://api.mclo.gs/1/raw/abc123', errors: 2 }) }));
   await p.waitForFunction(() => !document.querySelector('.cmd input')?.disabled);
   await p.getByRole('button', { name: 'Share' }).click();
-  await p.getByRole('button', { name: 'Upload log' }).click();
-  await p.getByText('Your log is online').waitFor();
+  await p.getByRole('button', { name: /^Upload \d+ lines/ }).click();
+  await p.getByRole('heading', { name: 'Your log is online' }).waitFor();
   await p.waitForTimeout(600);
 });
 await check('cmdbad', serverRoutes, '/servers/10000000', 'dark', SIZES[0], async (p) => {
@@ -1091,6 +1091,7 @@ for (const size of SIZES3) {
     await p.locator('.sug li').first().waitFor();
     await p.waitForTimeout(300);
   });
+  await check('r4-activity', serverRoutes, '/servers/10000000/activity', 'dark', size, (p) => p.getByText('Today').first().waitFor());
   await check('r4-marketbrowse', marketRoutes, '/market?category=plugin', 'dark', size, (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
   await check('r4-marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', size, (p) => p.getByText('Restart the server after installing.').waitFor());
   await check('r4-adminrole', roleRoutes, '/manage/roles/r1', 'dark', size, (p) => p.getByText('Admin permissions').first().waitFor());

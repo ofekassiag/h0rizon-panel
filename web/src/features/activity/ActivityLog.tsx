@@ -197,7 +197,43 @@ export function ActivityLog({
             // the power action is already in the label
             const detail = eventGroup(a.event) === 'Power' ? null : eventDetail(a.data);
             const when = new Date(a.created);
-            return (
+            // Markers (design system Marker, owner 2026-11-17): a labelled separator where the day changes, and
+            // power changes as separators ("Restarted by steve · 04:00") instead of ordinary rows
+            const prev = rows[i - 1];
+            const sep =
+              !prev || new Date(prev.created).toDateString() !== when.toDateString() ? (
+                // biome-ignore lint/suspicious/noArrayIndexKey: events have no id
+                <div className="mkr sep h0-act-sep" role="separator" key={`d-${a.created}-${i}`}>
+                  {dayWord(when)}
+                </div>
+              ) : null;
+            if (eventGroup(a.event) === 'Power' && !search)
+              return [
+                sep,
+                <div
+                  // biome-ignore lint/suspicious/noArrayIndexKey: events have no id; two can share a second and a name
+                  key={`${a.created}-${a.event}-${i}`}
+                  className={`mkr sep h0-act-sep${/kill|crash/.test(a.event) ? ' err' : /start/.test(a.event) ? ' ok' : ''}`}
+                >
+                  <Icon
+                    name={/stop|kill/.test(a.event) ? 'x' : /restart/.test(a.event) ? 'refresh' : 'play'}
+                    size={14}
+                  />
+                  <span>
+                    <b>{eventLabel(a.event)}</b> · <span>{who.name}</span>
+                    {who.via ? ` · ${who.via}` : ''} ·{' '}
+                    <time dateTime={a.created} title={when.toLocaleString()}>
+                      {when.toLocaleTimeString(undefined, {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: false,
+                      })}
+                    </time>
+                  </span>
+                </div>,
+              ];
+            return [
+              sep,
               // biome-ignore lint/suspicious/noArrayIndexKey: events have no id; two can share a second and a name
               <div className="r" key={`${a.created}-${a.event}-${i}`}>
                 <span className="cn-st">
@@ -222,8 +258,8 @@ export function ActivityLog({
                     {ago(a.created)}
                   </time>
                 </span>
-              </div>
-            );
+              </div>,
+            ];
           })
         ) : (
           <div className="erow">
@@ -269,4 +305,12 @@ export function ActivityLog({
       </div>
     </div>
   );
+}
+
+function dayWord(d: Date) {
+  const today = new Date();
+  const y = new Date(today.getTime() - 86_400_000);
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 }

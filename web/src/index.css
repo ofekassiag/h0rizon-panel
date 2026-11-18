@@ -1795,3 +1795,36 @@ html[data-pointer] .tline [role="tab"]:focus-visible {
 .h0-sug kbd {
   color: var(--text);
 }
+/* Console Share popover: no glass blur (owner: no blur), buttons full width. */
+.popv.h0-sharepop {
+  width: 300px;
+  padding: 16px;
+  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--surf);
+}
+.popv.h0-sharepop > .pbtn {
+  width: 100%;
+  justify-content: center;
+}
+/* Console markers (round 4): joins and leaves are quiet rows between the log lines. */
+.con .h0-mkr-join {
+  padding: 2px 0;
+  font-family: var(--font-sans);
+}
+.con .h0-mkr-join.ok > svg {
+  color: var(--ok);
+}
+/* Activity markers (round 4): day separators and power changes span the whole table row. */
+.dtx .h0-act-sep {
+  grid-column: 1 / -1;
+  padding: 8px 16px;
+}
+.dtx .h0-act-sep > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

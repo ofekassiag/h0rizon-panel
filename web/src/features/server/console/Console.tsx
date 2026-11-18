@@ -11,7 +11,7 @@ import { checkCommand, isMinecraftEgg, type Suggestion, suggest } from '@h0/core
 import { can } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
 import { storage } from '@h0/core/storage';
-import { Button, Icon, IconButton, type IconName, Input, Menu, RichDialog, toast, useSlider } from '@h0/ds';
+import { Button, Icon, IconButton, type IconName, Menu, Popover, toast, useSlider } from '@h0/ds';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { StoreApi } from 'zustand';
 import { type ConsoleLine, type ConsoleState, pushLine, useConsole } from '../socket';
@@ -30,6 +30,18 @@ const MORE = 500;
 const SIZES = { s: 11.5, m: 12.5, l: 14 } as const;
 type Size = keyof typeof SIZES;
 const MARKER_ICON: Record<string, IconName> = { ok: 'play', err: 'x', warn: 'bulb' };
+/** "[12:00:01 INFO]: Steve joined the game" (vanilla wording; Paper and forks keep it) */
+const JOIN = /\]:\s+([A-Za-z0-9_.]{1,16}) (joined|left) the game\s*$/;
+/** the startup's last line, "Done (8.123s)! For help, type "help"" */
+const DONE = /\]:\s+Done \(([\d.]+)s\)!/;
+function dayWord(t: number) {
+  const d = new Date(t);
+  const today = new Date();
+  const y = new Date(today.getTime() - 86_400_000);
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+}
 
 const stored = storage.pick;
 const store = storage.set;
@@ -52,6 +64,7 @@ interface Row {
   at: number;
   kind?: ConsoleLine['kind'];
   tone?: ConsoleLine['tone'];
+  icon?: ConsoleLine['icon'];
 }
 
 function copy(text: string, what: string) {
@@ -126,7 +139,7 @@ export function Console({
           .map((x) => x.text)
           .join('');
         const level: LogLevel = l.kind ? 'system' : classify(text, l.sys);
-        return { id: l.id, text, level, at: l.at, kind: l.kind, tone: l.tone };
+        return { id: l.id, text, level, at: l.at, kind: l.kind, tone: l.tone, icon: l.icon };
       }),
     [lines],
   );
@@ -201,7 +214,9 @@ export function Console({
     setSharing(true);
     try {
       // the dialog then shows the link: opening a window after the upload would be blocked as a popup
-      setShared(await pasteLog(fitLog(output.map((l) => l.text).join('\n')).text));
+      const res = await pasteLog(fitLog(output.map((l) => l.text).join('\n')).text);
+      setShared(res);
+      pushLine(cs, `Log shared · ${res.url.replace(/^https:\/\//, '')}`, { kind: 'marker', icon: 'upload' });
     } catch (e) {
       toast({ title: 'Couldn’t share the log', description: (e as Error).message, tone: 'error' });
     } finally {
@@ -249,10 +264,54 @@ export function Console({
             onChange={(e) => setFilter(e.target.value)}
           />
         </div>
-        <button type="button" className="pbtn ol" disabled={!output.length} onClick={() => setShare(true)}>
-          <Icon name="upload" size={14} />
-          Share
-        </button>
+        {/* Share is a Popover anchored to the button (owner 2026-11-17, design system Popover): a quick upload
+            and the link, without a dialog in the way of the console */}
+        <Popover
+          open={share}
+          onOpenChange={(o) => {
+            setShare(o);
+            if (!o) setShared(null);
+          }}
+          label={shared ? 'Your log is online' : 'Share this log'}
+          className="popv h0-sharepop"
+          align="end"
+          trigger={
+            <button type="button" className="pbtn ol" disabled={!output.length}>
+              <Icon name="upload" size={14} />
+              Share
+            </button>
+          }
+        >
+          <div>
+            <h4>{shared ? 'Your log is online' : 'Share this log'}</h4>
+            <p className="pd">
+              {shared
+                ? 'Send this link to whoever is helping you. It stops working after a while.'
+                : 'It goes to mclo.gs, a free log viewer for Minecraft. Anyone with the link can read it.'}
+            </p>
+          </div>
+          {shared ? (
+            <>
+              <div className="copyrow" style={{ height: 36 }}>
+                <code title={shared.url}>{shared.url.replace(/^https:\/\//, '')}</code>
+                <IconButton icon="copy" label="Copy log link" onClick={() => copy(shared.url, 'Log link')} />
+              </div>
+              {shared.errors ? (
+                <span className="hint">
+                  mclo.gs spotted {shared.errors} error{shared.errors === 1 ? '' : 's'}; the log page explains
+                  them.
+                </span>
+              ) : null}
+              <Button variant="outline" icon="out" onClick={() => platform().openExternal(shared.url)}>
+                Open log
+              </Button>
+            </>
+          ) : (
+            <Button variant="primary" icon="upload" busy={sharing} onClick={() => void doShare()}>
+              Upload {output.length} lines
+            </Button>
+          )}
+        </Popover>
         <Menu
           trigger={<IconButton icon="dots" label="More" />}
           align="end"
@@ -328,19 +387,51 @@ export function Console({
           <div className="m">{hidden.toLocaleString('en')} earlier lines · scroll up to load</div>
         ) : null}
         {shown.length ? (
-          shown.map((l) =>
-            l.kind === 'marker' ? (
-              <div key={l.id} className={`mkr sep${l.tone ? ` ${l.tone}` : ''}`}>
-                <Icon name={(l.tone && MARKER_ICON[l.tone]) || 'refresh'} size={14} />
-                {l.text} · {hm(l.at)}
-              </div>
-            ) : (
+          shown.map((l, k) => {
+            // Markers between lines (design system Marker, owner 2026-11-17): a day separator when the date changes,
+            // joins and leaves as quiet rows, "Ready" after the startup's Done line, and events (power, backups, share)
+            const prev = shown[k - 1];
+            const day =
+              prev && new Date(prev.at).toDateString() !== new Date(l.at).toDateString() ? (
+                <div className="mkr sep" key={`d${l.id}`}>
+                  {dayWord(l.at)}
+                </div>
+              ) : null;
+            if (l.kind === 'marker')
+              return [
+                day,
+                <div key={l.id} className={`mkr sep${l.tone ? ` ${l.tone}` : ''}`}>
+                  <Icon name={l.icon ?? ((l.tone && MARKER_ICON[l.tone]) || 'refresh')} size={14} />
+                  {l.text} · {hm(l.at)}
+                </div>,
+              ];
+            const who = l.kind ? null : JOIN.exec(l.text);
+            if (who)
+              return [
+                day,
+                <div key={l.id} className={`mkr h0-mkr-join${who[2] === 'joined' ? ' ok' : ''}`}>
+                  <Icon name="users" size={14} />
+                  <span>
+                    <b>{who[1]}</b> {who[2] === 'joined' ? 'joined' : 'left'}
+                  </span>
+                  <time>{hm(l.at)}</time>
+                </div>,
+              ];
+            const done = l.kind ? null : DONE.exec(l.text);
+            return [
+              day,
               <div key={l.id} className={l.kind === 'echo' ? 'm' : LINE_CLASS[l.level]}>
                 {times && !HAS_TIME.test(l.text) ? <span className="m">[{hms(l.at)}] </span> : null}
                 {l.text || ' '}
-              </div>
-            ),
-          )
+              </div>,
+              done ? (
+                <div key={`r${l.id}`} className="mkr sep ok">
+                  <Icon name="check" size={14} />
+                  Ready · started in {Number(done[1]).toFixed(1)} s
+                </div>
+              ) : null,
+            ];
+          })
         ) : (
           <div className="m">
             {conn === 'live'
@@ -487,66 +578,6 @@ export function Console({
           <Icon name="up" size={14} />
         </button>
       </form>
-      <RichDialog
-        open={share}
-        onOpenChange={(o) => {
-          setShare(o);
-          if (!o) setShared(null);
-        }}
-        size="sm"
-        icon={shared ? 'check' : 'upload'}
-        iconTone={shared ? 'acc' : 'neutral'}
-        title={shared ? 'Your log is online' : 'Share this log?'}
-        description={
-          shared
-            ? 'Send this link to whoever is helping you. It stops working after a while.'
-            : 'It goes to mclo.gs, a free log viewer for Minecraft. Anyone with the link can read it.'
-        }
-        footer={
-          shared ? (
-            <>
-              <Button variant="outline" size="lg" icon="copy" onClick={() => copy(shared.url, 'Log link')}>
-                Copy link
-              </Button>
-              <Button
-                variant="primary"
-                size="lg"
-                icon="out"
-                onClick={() => platform().openExternal(shared.url)}
-              >
-                Open log
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="outline" size="lg" onClick={() => setShare(false)}>
-                Cancel
-              </Button>
-              <Button variant="primary" size="lg" busy={sharing} onClick={() => void doShare()}>
-                Upload log
-              </Button>
-            </>
-          )
-        }
-      >
-        {shared ? (
-          <>
-            <Input
-              aria-label="Log link"
-              mono
-              readOnly
-              value={shared.url}
-              onFocus={(e) => e.target.select()}
-            />
-            {shared.errors ? (
-              <span className="hint">
-                mclo.gs spotted {shared.errors} error{shared.errors === 1 ? '' : 's'}; the log page explains
-                them.
-              </span>
-            ) : null}
-          </>
-        ) : null}
-      </RichDialog>
     </div>
   );
 }

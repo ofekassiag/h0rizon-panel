@@ -40,8 +40,8 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 - [x] 4 Server overview skeleton while console and stats load
 
 ## Phase C: console, files, health, schedules
-- [ ] 1 Quick type lists every available command; opens inward (inside the console card) with motion
-- [ ] 11 Console Share as a Popover; Markers in the console, the Activity page and schedule run history
+- [x] 1 Quick type lists every available command; opens inward (inside the console card) with motion (plugin commands: Phase F)
+- [x] 11 Console Share as a Popover; Markers in the console, the Activity page and schedule run history
 - [ ] 12 Right-click menu in Files
 - [x] 9 Health dialog one-to-one with HealthScoreDialog
 - [ ] Health score falling into Poor shows in the bell

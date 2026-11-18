@@ -23,6 +23,8 @@ export interface ConsoleLine {
   /** `echo`: a command you sent (`> cmd`); `marker`: an event between lines (Marker `.mkr.sep`) */
   kind?: 'echo' | 'marker';
   tone?: 'ok' | 'warn' | 'err';
+  /** the marker's icon when it isn't a power change (backup, share) */
+  icon?: 'archive' | 'upload' | 'users';
 }
 
 /** Progress of the work that locks a server (WS `install progress`, `transfer progress`, `backup restore progress`). */
@@ -60,7 +62,7 @@ const initial = (): ConsoleState => ({
 export function pushLine(
   store: StoreApi<ConsoleState>,
   text: string,
-  extra: Partial<Pick<ConsoleLine, 'sys' | 'kind' | 'tone'>> = {},
+  extra: Partial<Pick<ConsoleLine, 'sys' | 'kind' | 'tone' | 'icon'>> = {},
 ) {
   const at = Date.now();
   store.setState((s) => {
@@ -162,7 +164,10 @@ export function useServerSocket(id: string, enabled: boolean): StoreApi<ConsoleS
       }),
       sock.on('transfer status', () => void qc.invalidateQueries({ queryKey: ['server', id] })),
       // backups (Wings events, as the stock useServerBackupSocket reads them [Verified: release-1.2.9])
-      sock.on('backup started', () => void qc.invalidateQueries({ queryKey: ['server', id, 'backups'] })),
+      sock.on('backup started', () => {
+        pushLine(store, 'Backup started', { kind: 'marker', icon: 'archive' });
+        void qc.invalidateQueries({ queryKey: ['server', id, 'backups'] });
+      }),
       sock.on('backup progress', (uuid, raw) => {
         try {
           const p = structuredArg<{ bytes_processed: number; bytes_total: number; files_processed: number }>(
@@ -178,7 +183,18 @@ export function useServerSocket(id: string, enabled: boolean): StoreApi<ConsoleS
           /* malformed frame */
         }
       }),
-      sock.on('backup completed', (uuid) => {
+      sock.on('backup completed', (uuid, raw) => {
+        let ok = true;
+        try {
+          ok = structuredArg<{ is_successful?: boolean }>(raw)?.is_successful !== false;
+        } catch {
+          /* older Wings: no body */
+        }
+        pushLine(store, ok ? 'Backup finished' : 'Backup failed', {
+          kind: 'marker',
+          tone: ok ? 'ok' : 'err',
+          icon: 'archive',
+        });
         store.setState((st) => {
           const { [String(uuid)]: _done, ...rest } = st.backups;
           return { backups: rest };
