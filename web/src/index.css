@@ -417,7 +417,7 @@ main:focus {
   border: 0;
   font: inherit;
   font-size: 12.5px;
-  background: var(--pop, var(--card));
+  background: var(--surf, var(--card));
   box-shadow: inset 0 0 0 1px var(--w3);
   animation: h0-in-up 0.18s ease-out;
 }
@@ -1749,4 +1749,49 @@ html[data-pointer] .tline [role="tab"]:focus-visible {
   padding-inline: 0;
   padding-top: 0;
   background: none;
+}
+/* Console quick type (round 4): the completions open inward, over the bottom of the log above the command line,
+   instead of pushing the console card taller; they rise in from the line and the list scrolls when long. */
+.h0-cmdrel {
+  position: relative;
+}
+.h0-sug {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  max-height: min(260px, 45vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  background: var(--surf, var(--card));
+  box-shadow:
+    inset 0 0 0 1px var(--w2),
+    0 -10px 30px rgb(0 0 0 / 0.35);
+  transform-origin: 50% 100%;
+  animation: h0-sugin 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes h0-sugin {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scaleY(0.96);
+  }
+}
+.h0-sug .h0-sug-from {
+  flex: none;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--w1);
+  color: var(--mute);
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-sug {
+    animation: none;
+  }
+}
+.h0-sug kbd {
+  color: var(--text);
 }

@@ -1083,6 +1083,14 @@ for (const size of SIZES3) {
     await p.getByRole('dialog').waitFor();
     await p.waitForTimeout(1200);
   });
+  await check('r4-quicktype', serverRoutes, '/servers/10000000', 'dark', size, async (p) => {
+    const box = p.getByRole('combobox', { name: 'Command' });
+    await box.waitFor();
+    await p.waitForFunction(() => !document.querySelector('.cmd input')?.disabled);
+    await box.fill('/');
+    await p.locator('.sug li').first().waitFor();
+    await p.waitForTimeout(300);
+  });
   await check('r4-marketbrowse', marketRoutes, '/market?category=plugin', 'dark', size, (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
   await check('r4-marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', size, (p) => p.getByText('Restart the server after installing.').waitFor());
   await check('r4-adminrole', roleRoutes, '/manage/roles/r1', 'dark', size, (p) => p.getByText('Admin permissions').first().waitFor());

@@ -153,6 +153,90 @@ export const MC_DESCRIPTIONS: Record<string, string> = {
   xp: 'Change experience',
 };
 
+/**
+ * Commands the server software adds on top of vanilla (owner 2026-11-17: quick type lists every command the player
+ * can use). Plugin commands come from the extension later (PLAN_ROUND4 Phase F).
+ */
+const BUKKIT: Record<string, string> = {
+  plugins: 'List the plugins',
+  pl: 'List the plugins',
+  version: 'Show the server version',
+  ver: 'Show the server version',
+  tps: 'Show ticks per second',
+  timings: 'Profile the server',
+  restart: 'Restart the server',
+  spigot: 'Spigot settings',
+};
+export const SOFTWARE_COMMANDS: Record<string, Record<string, string>> = {
+  spigot: BUKKIT,
+  bukkit: BUKKIT,
+  paper: { ...BUKKIT, paper: 'Paper tools (heap dump, chunk info, version)', mspt: 'Show tick times' },
+  purpur: {
+    ...BUKKIT,
+    paper: 'Paper tools (heap dump, chunk info, version)',
+    mspt: 'Show tick times',
+    purpur: 'Purpur settings',
+    ping: 'Show a player’s ping',
+    uptime: 'Show how long the server has been up',
+    compass: 'Toggle the compass bar',
+    credits: 'Show the credits',
+    demo: 'Show the demo screen',
+    ram: 'Show memory use',
+    rambar: 'Toggle the memory bar',
+    tpsbar: 'Toggle the TPS bar',
+  },
+  folia: { ...BUKKIT, paper: 'Paper tools', mspt: 'Show tick times' },
+  forge: { forge: 'Forge tools (tps, entity, generate, track)' },
+  neoforge: { neoforge: 'NeoForge tools (tps, entity, generate, track)' },
+  velocity: {
+    velocity: 'Velocity info, dump, reload',
+    server: 'Move to another server',
+    glist: 'Players on every server',
+    send: 'Send players to a server',
+    shutdown: 'Stop the proxy',
+    end: 'Stop the proxy',
+    callback: 'Run a click callback',
+  },
+  bungeecord: {
+    alert: 'Message everyone',
+    end: 'Stop the proxy',
+    find: 'Find a player',
+    glist: 'Players on every server',
+    greload: 'Reload the proxy',
+    ip: 'Show a player’s address',
+    perms: 'Your permissions',
+    send: 'Send players to a server',
+    server: 'Move to another server',
+  },
+  waterfall: {
+    alert: 'Message everyone',
+    end: 'Stop the proxy',
+    find: 'Find a player',
+    glist: 'Players on every server',
+    greload: 'Reload the proxy',
+    ip: 'Show a player’s address',
+    send: 'Send players to a server',
+    server: 'Move to another server',
+    waterfall: 'Waterfall info',
+  },
+};
+const PROXY = /velocity|bungee|waterfall/;
+
+/** Every command the server answers to: vanilla (game servers) plus what its software adds, with what each does. */
+export function commandList(software: string | null | undefined, extra: Record<string, string> = {}) {
+  const sw = (software ?? '').toLowerCase();
+  const key = Object.keys(SOFTWARE_COMMANDS).find((k) => sw.includes(k));
+  const out = new Map<string, { hint: string; syntax?: string; from: string }>();
+  if (!PROXY.test(sw))
+    for (const [n, syn] of Object.entries(MC_COMMANDS))
+      out.set(n, { hint: MC_DESCRIPTIONS[n] ?? syn, syntax: syn, from: 'Minecraft' });
+  if (key)
+    for (const [n, hint] of Object.entries(SOFTWARE_COMMANDS[key] ?? {}))
+      out.set(n, { hint, from: key[0]?.toUpperCase() + key.slice(1) });
+  for (const [n, hint] of Object.entries(extra)) if (!out.has(n)) out.set(n, { hint, from: 'Plugin' });
+  return [...out.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, v]) => ({ name, ...v }));
+}
+
 /** Game servers (not proxies like Velocity/BungeeCord, whose commands differ). */
 export function isMinecraftEgg(name: string | undefined): boolean {
   if (!name || /velocity|bungee|waterfall|proxy/i.test(name)) return false;
@@ -180,6 +264,8 @@ export interface Suggestion {
   hint: string;
   /** the arguments, for a tooltip */
   syntax?: string;
+  /** where the command comes from: Minecraft, Paper, Velocity, Plugin */
+  from?: string;
 }
 
 /**
@@ -191,17 +277,21 @@ export function suggest(
   history: readonly string[],
   minecraft: boolean,
   max = 6,
+  software?: string | null,
 ): Suggestion[] {
   const t = typed.replace(/^\//, '');
-  if (t.trim().length < 2) return [];
-  const out: Suggestion[] = minecraft
-    ? completeCommand(t, max).map((c) => ({
-        value: c.name,
-        typed: t.trim(),
-        hint: MC_DESCRIPTIONS[c.name] ?? c.hint,
-        syntax: c.hint,
-      }))
-    : [];
+  // "/" alone (or the first letter) opens the whole list; it narrows as you type
+  if (!t.trim() && !typed.startsWith('/')) return [];
+  const word = t.trim().toLowerCase();
+  const out: Suggestion[] =
+    minecraft || software
+      ? t.includes(' ')
+        ? []
+        : commandList(minecraft ? software || 'vanilla' : software)
+            .filter((c) => c.name.startsWith(word) && c.name !== word)
+            .slice(0, max)
+            .map((c) => ({ value: c.name, typed: t.trim(), hint: c.hint, syntax: c.syntax, from: c.from }))
+      : [];
   const lower = t.toLowerCase();
   for (const h of history) {
     if (out.length >= max) break;

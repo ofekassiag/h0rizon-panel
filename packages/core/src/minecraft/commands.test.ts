@@ -30,7 +30,13 @@ describe('console completions and checks', () => {
     expect(suggest('gamemode c', ['gamemode creative Alex'], true).map((x) => x.value)).toEqual([
       'gamemode creative Alex',
     ]);
-    expect(suggest('g', [], true)).toEqual([]);
+    expect(suggest('', [], true)).toEqual([]);
+    expect(suggest('g', [], true).map((x) => x.value)).toContain('gamemode');
+    expect(suggest('/', [], true, 100).length).toBeGreaterThan(60);
+    // the software's own commands join vanilla; proxies get only theirs
+    expect(suggest('pl', [], true, 10, 'Paper').map((x) => x.value)).toContain('plugins');
+    expect(suggest('gl', [], false, 10, 'Velocity').map((x) => x.value)).toEqual(['glist']);
+    expect(suggest('gam', [], false, 10, 'Velocity')).toEqual([]);
     expect(suggest('gam', [], false)).toEqual([]);
   });
   it('rejects a command that misses its required argument', async () => {

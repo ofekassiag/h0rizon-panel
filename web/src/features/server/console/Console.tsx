@@ -12,7 +12,7 @@ import { can } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
 import { storage } from '@h0/core/storage';
 import { Button, Icon, IconButton, type IconName, Input, Menu, RichDialog, toast, useSlider } from '@h0/ds';
-import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { StoreApi } from 'zustand';
 import { type ConsoleLine, type ConsoleState, pushLine, useConsole } from '../socket';
 import { openConsolePopout } from './popout';
@@ -104,6 +104,10 @@ export function Console({
   const [hi, setHi] = useState(-1);
   const [bad, setBad] = useState<string | null>(null);
   const [sel, setSel] = useState(0);
+  // keep the highlighted completion in view while the arrows move through a long list
+  useEffect(() => {
+    document.getElementById(`sug-${s.uuid_short}-${sel}`)?.scrollIntoView({ block: 'nearest' });
+  }, [sel, s.uuid_short]);
   const [sugOpen, setSugOpen] = useState(false);
   const [share, setShare] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -167,8 +171,8 @@ export function Console({
   };
 
   const sugs = useMemo(
-    () => (sugOpen && !bad && cmd ? suggest(cmd, hist, minecraft) : []),
-    [sugOpen, bad, cmd, hist, minecraft],
+    () => (sugOpen && !bad && cmd ? suggest(cmd, hist, minecraft, 60, s.egg?.name) : []),
+    [sugOpen, bad, cmd, hist, minecraft, s.egg?.name],
   );
   const canSend = can(s, 'control.console') && conn === 'live';
   const send = () => {
@@ -355,39 +359,41 @@ export function Console({
           Jump to latest · {unseen > 999 ? '999+' : unseen} new
         </button>
       ) : null}
-      {sugs.length ? (
-        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the design system's `.sug` listbox (CommandInput preview); focus stays in the combobox input
-        <ul className="sug" role="listbox" id={`sug-${s.uuid_short}`} aria-label="Completions">
-          {sugs.map((x, i) => (
-            // biome-ignore lint/a11y/useFocusableInteractive: combobox pattern, the input owns focus via aria-activedescendant
-            <li
-              key={x.value}
-              id={`sug-${s.uuid_short}-${i}`}
-              // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the `.sug` listbox option
-              role="option"
-              aria-selected={i === sel}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                accept(x.value);
-              }}
-            >
-              <Highlight s={x} />
-              <span className="d" title={x.syntax ? `${x.value} ${x.syntax}` : undefined}>
-                {x.hint}
-              </span>
-              {i === sel ? <kbd>Tab</kbd> : null}
-            </li>
-          ))}
-        </ul>
-      ) : null}
       <form
-        className={`cmd${bad ? ' bad' : ''}`}
+        className={`cmd h0-cmdrel${bad ? ' bad' : ''}`}
         aria-invalid={bad ? true : undefined}
         onSubmit={(e) => {
           e.preventDefault();
           send();
         }}
       >
+        {/* quick type opens inward: over the bottom of the log, sliding up from the line (owner 2026-11-17) */}
+        {sugs.length ? (
+          // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the design system's `.sug` listbox (CommandInput preview); focus stays in the combobox input
+          <ul className="sug h0-sug" role="listbox" id={`sug-${s.uuid_short}`} aria-label="Completions">
+            {sugs.map((x, i) => (
+              // biome-ignore lint/a11y/useFocusableInteractive: combobox pattern, the input owns focus via aria-activedescendant
+              <li
+                key={x.value}
+                id={`sug-${s.uuid_short}-${i}`}
+                // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: the `.sug` listbox option
+                role="option"
+                aria-selected={i === sel}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  accept(x.value);
+                }}
+              >
+                <Highlight s={x} />
+                <span className="d" title={x.syntax ? `${x.value} ${x.syntax}` : undefined}>
+                  {x.hint}
+                </span>
+                {x.from && x.from !== 'Minecraft' ? <span className="h0-sug-from">{x.from}</span> : null}
+                {i === sel ? <kbd>Tab</kbd> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <span className="pr" style={bad ? { color: 'var(--bad)' } : undefined}>
           ›
         </span>
