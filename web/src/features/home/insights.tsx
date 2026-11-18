@@ -527,7 +527,13 @@ export function useLastRunning(list: ApiServer[]) {
   return out;
 }
 
-type ServerEvent = { event: string; created: string; user?: { username: string } | null; server: ApiServer };
+type ServerEvent = {
+  event: string;
+  created: string;
+  data?: unknown;
+  user?: { username: string } | null;
+  server: ApiServer;
+};
 
 /** The latest activity across your servers (3 per server, newest first). */
 export function useServersActivity(list: ApiServer[]) {
@@ -549,6 +555,7 @@ export function useServersActivity(list: ApiServer[]) {
     (x.data ?? []).map((a) => ({
       event: a.event,
       created: a.created,
+      data: a.data,
       user: a.user,
       server: shown[i] as ApiServer,
     })),

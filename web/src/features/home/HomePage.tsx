@@ -10,6 +10,7 @@ import type { ApiServer, PowerState, ResourceUsage } from '@h0/core/api/types';
 import { serverStatus } from '@h0/core/api/types';
 import { bytes, uptime } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
+import { marketSentence } from '@h0/core/marketActivity';
 import { can } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
 import { describeStatus, lockReason } from '@h0/core/status';
@@ -385,8 +386,8 @@ function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> 
                 aria-hidden="true"
               />
               <div className="grow">
-                {a.user?.username ? `${a.user.username}: ` : ''}
-                {eventLabel(a.event)}
+                {marketSentence(a.event, a.data, a.user?.username) ??
+                  `${a.user?.username ? `${a.user.username}: ` : ''}${eventLabel(a.event)}`}
                 <small>{a.server.name}</small>
               </div>
               <time dateTime={a.created}>{ago(a.created)}</time>

@@ -198,6 +198,36 @@ describe('Home', () => {
     expect(await screen.findByText('Loading 112 mods…', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
+  it('words marketplace installs in Recent activity', async () => {
+    setup('running');
+    msw.use(
+      http.get('*/api/client/servers/:id/activity', () =>
+        HttpResponse.json({
+          activities: {
+            total: 1,
+            per_page: 3,
+            page: 1,
+            data: [
+              {
+                event: 'h0rizon:market.install',
+                data: { title: 'Warp Master', version: '2.4.1', kind: 'plugin', action: 'install' },
+                user: { username: 'Alex' },
+                impersonator: null,
+                is_api: false,
+                ip: null,
+                created: new Date(Date.now() - 4 * 60_000).toISOString(),
+              },
+            ],
+          },
+        }),
+      ),
+    );
+    renderApp('/');
+    expect(
+      await screen.findByText('Alex installed Warp Master 2.4.1', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+  });
+
   it('says how many backups a backup schedule keeps in Coming up', async () => {
     setup('running');
     msw.use(
