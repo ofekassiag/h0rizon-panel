@@ -15,6 +15,7 @@ import { Button, Icon, IconButton, type IconName, Menu, Popover, toast, useSlide
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { StoreApi } from 'zustand';
 import { type ConsoleLine, type ConsoleState, pushLine, useConsole } from '../socket';
+import { usePluginCommands } from './pluginCommands';
 import { openConsolePopout } from './popout';
 
 const LEVEL_TABS: { id: LogLevel | 'all'; label: string; dot?: 'error' | 'starting' }[] = [
@@ -183,9 +184,13 @@ export function Console({
     el.scrollTop = el.scrollHeight;
   };
 
+  // plugin commands (plugin.yml in each jar) are read the first time quick type opens
+  const [sugUsed, setSugUsed] = useState(false);
+  if (sugOpen && !sugUsed) setSugUsed(true);
+  const plugins = usePluginCommands(s, sugUsed);
   const sugs = useMemo(
-    () => (sugOpen && !bad && cmd ? suggest(cmd, hist, minecraft, 60, s.egg?.name) : []),
-    [sugOpen, bad, cmd, hist, minecraft, s.egg?.name],
+    () => (sugOpen && !bad && cmd ? suggest(cmd, hist, minecraft, 60, s.egg?.name, plugins) : []),
+    [sugOpen, bad, cmd, hist, minecraft, s.egg?.name, plugins],
   );
   const canSend = can(s, 'control.console') && conn === 'live';
   const send = () => {

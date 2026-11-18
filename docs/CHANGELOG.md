@@ -7,6 +7,11 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 - Deployed main (release 20261118-065635), then, owner approved, removed Caddy's `@stock` redirect of `/auth/* /account/* /admin/* /server/*` to old. (backup `/etc/caddy/Caddyfile.bak-20261118-065922`). `/oobe` still goes to old. Calagopus' app URL is still old.; the owner sets it in classic admin.
 
 ## 2026-11-18
+- **Round 4, Phase F (part 1): plugin commands in quick type** (owner answer 1): the first time quick type opens,
+  each `plugins/*.jar` of the running instance is read through core's files/contents and its `plugin.yml`
+  `commands:` (descriptions, usage, aliases) are added, labelled with the plugin's name. A small zip reader in
+  `@h0/core/minecraft/pluginYml` takes just that one entry; results are remembered per jar (path, size, time) in this
+  browser. Mods don't list commands, so modded servers show vanilla plus the loader's.
 - **Round 4, Phase G (part 2)**: Admin › Infrastructure › **Database agents** (`/manage/database-agents`, tabs
   Hosts and Templates): agents with their kinds, memory and disk meters and the two switches; a row opens in place
   to show the machine, its databases and an Upgrade when one is out; Add/Edit, Test, Show token, Make a new token

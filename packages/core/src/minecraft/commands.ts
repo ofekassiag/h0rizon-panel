@@ -223,7 +223,10 @@ export const SOFTWARE_COMMANDS: Record<string, Record<string, string>> = {
 const PROXY = /velocity|bungee|waterfall/;
 
 /** Every command the server answers to: vanilla (game servers) plus what its software adds, with what each does. */
-export function commandList(software: string | null | undefined, extra: Record<string, string> = {}) {
+export function commandList(
+  software: string | null | undefined,
+  extra: Record<string, string | { hint: string; from: string }> = {},
+) {
   const sw = (software ?? '').toLowerCase();
   const key = Object.keys(SOFTWARE_COMMANDS).find((k) => sw.includes(k));
   const out = new Map<string, { hint: string; syntax?: string; from: string }>();
@@ -233,7 +236,8 @@ export function commandList(software: string | null | undefined, extra: Record<s
   if (key)
     for (const [n, hint] of Object.entries(SOFTWARE_COMMANDS[key] ?? {}))
       out.set(n, { hint, from: key[0]?.toUpperCase() + key.slice(1) });
-  for (const [n, hint] of Object.entries(extra)) if (!out.has(n)) out.set(n, { hint, from: 'Plugin' });
+  for (const [n, v] of Object.entries(extra))
+    if (!out.has(n)) out.set(n, typeof v === 'string' ? { hint: v, from: 'Plugin' } : v);
   return [...out.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([name, v]) => ({ name, ...v }));
 }
 
@@ -278,16 +282,18 @@ export function suggest(
   minecraft: boolean,
   max = 6,
   software?: string | null,
+  /** the server's plugin commands (plugin.yml), shown with their plugin's name */
+  extra: Record<string, string | { hint: string; from: string }> = {},
 ): Suggestion[] {
   const t = typed.replace(/^\//, '');
   // "/" alone (or the first letter) opens the whole list; it narrows as you type
   if (!t.trim() && !typed.startsWith('/')) return [];
   const word = t.trim().toLowerCase();
   const out: Suggestion[] =
-    minecraft || software
+    minecraft || software || Object.keys(extra).length
       ? t.includes(' ')
         ? []
-        : commandList(minecraft ? software || 'vanilla' : software)
+        : commandList(minecraft ? software || 'vanilla' : software, extra)
             .filter((c) => c.name.startsWith(word) && c.name !== word)
             .slice(0, max)
             .map((c) => ({ value: c.name, typed: t.trim(), hint: c.hint, syntax: c.syntax, from: c.from }))

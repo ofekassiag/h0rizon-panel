@@ -40,7 +40,7 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 - [x] 4 Server overview skeleton while console and stats load
 
 ## Phase C: console, files, health, schedules
-- [x] 1 Quick type lists every available command; opens inward (inside the console card) with motion (plugin commands: Phase F)
+- [x] 1 Quick type lists every available command; opens inward (inside the console card) with motion; plugin commands too
 - [x] 11 Console Share as a Popover; Markers in the console, the Activity page and schedule run history
 - [x] 12 Right-click menu in Files
 - [x] 9 Health dialog one-to-one with HealthScoreDialog
@@ -57,7 +57,7 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 - [x] One wizard (NewServerDialog = InstanceWizard's software step) for self-serve and admin; admin extras
 
 ## Phase F: extension update (needs owner approval to install)
-- [ ] Plugin commands for quick type (read plugin.yml / mods' command lists)
+- [x] Plugin commands for quick type (each jar's plugin.yml, read in the browser; no extension change needed)
 - [ ] 14 Admin preset maker (from scratch, from a server; Official)
 - [ ] Marketplace bar: My library and Publish preset working (extension has library/history, presets/mine, POST/submit/versions, capture); Instances "Export as preset" (PresetPublishWizard)
 - [ ] 15 Marketplace customisation: badges (admin-made + 4 defaults), home layout (shelves order/hide/add, hero)
