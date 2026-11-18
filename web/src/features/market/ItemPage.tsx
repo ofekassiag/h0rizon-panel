@@ -1,6 +1,8 @@
-// A marketplace item (design system MarketItemPage): header, tabs (Overview, Gallery, Versions, Dependencies), the
+// A marketplace item (design system MarketItemPage): header, tabs (Overview, Gallery, Versions, Dependencies,
+// Alternatives, Reviews), the
 // description on the left; Install card, Details and actions on the right. Provider text is untrusted: rendered
-// with the safe Markdown component (paragraphs, lists, links, no HTML) after `cleanDescription` drops badges, embeds,
+// with the safe Markdown component (rich: headings, lists, links, https images, tables; no HTML) after
+// `cleanDescription` drops badges, embeds,
 // link bars and Downloads/Support sections. The header names every platform the project is on (marketFuse).
 
 import type { ProviderId } from '@h0/core/market';
@@ -16,6 +18,7 @@ import {
 } from '@h0/core/marketCatalog';
 import { hueOf, loadersFor, softwareName } from '@h0/core/marketCompat';
 import { fuse, PLATFORM } from '@h0/core/marketFuse';
+import { getReviews } from '@h0/core/marketPresets';
 import { cleanDescription } from '@h0/core/marketText';
 import { searchSpigot, toListing } from '@h0/core/spiget';
 import { ago } from '@h0/core/time';
@@ -25,6 +28,14 @@ import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { Markdown } from '@/shell/Markdown';
 import { BadgeTags } from './Badges';
+import {
+  AddToCollectionDialog,
+  AlternativesPanel,
+  type CollectionItem,
+  ReportDialog,
+  type ReportTarget,
+  ReviewsPanel,
+} from './Community';
 import { compat, useChecks } from './checked';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { SpigotItemPage } from './Spigot';
@@ -77,7 +88,7 @@ export function versionLoaders(cat: string, projectLoaders: string[], software: 
   const fits = (loadersFor(cat as CategoryId, software ?? null) ?? []).filter((l) => own.includes(l));
   return fits.length ? fits : own;
 }
-type Tab = 'overview' | 'gallery' | 'versions' | 'deps';
+type Tab = 'overview' | 'gallery' | 'versions' | 'deps' | 'alts' | 'reviews';
 
 /** "1.20.6 – 1.21.4" from a version list (release ids only). */
 function range(vs: string[]) {
@@ -160,6 +171,14 @@ function ProviderItemPage() {
   const body = useMemo(() => (d ? cleanDescription(d.body || '', d.title, 20_000, { rich: true }) : ''), [d]);
   const [tab, setTab] = useState<Tab>('overview');
   const [install, setInstall] = useState<InstallItem | null>(null);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
+  const [collect, setCollect] = useState<CollectionItem | null>(null);
+  const reviews = useQuery({
+    queryKey: ['market', 'reviews', provider, d?.project_id],
+    queryFn: () => getReviews(provider, d?.project_id ?? id),
+    enabled: !!d,
+    retry: false,
+  });
   if (detail.isPending)
     return (
       <div className="scr">
@@ -258,9 +277,14 @@ function ProviderItemPage() {
             <span className="mute">
               <Icon name="download" size={12} /> {compactNumber(d.downloads)} downloads
             </span>
+            {reviews.data?.summary.count && reviews.data.summary.avg != null ? (
+              <button type="button" className="mute h0-bare" onClick={() => setTab('reviews')}>
+                <Icon name="star" size={12} /> {reviews.data.summary.avg.toFixed(1)}
+              </button>
+            ) : null}
             {d.followers != null ? (
-              <span className="mute">
-                <Icon name="star" size={12} /> {compactNumber(d.followers)}
+              <span className="mute" title="Followers">
+                <Icon name="users" size={12} /> {compactNumber(d.followers)}
               </span>
             ) : null}
             {d.updated ? <span className="mute">Updated {ago(d.updated)}</span> : null}
@@ -294,6 +318,8 @@ function ProviderItemPage() {
           { value: 'gallery', label: 'Gallery', count: d.gallery.length || undefined },
           { value: 'versions', label: 'Versions', count: vs.length || undefined },
           { value: 'deps', label: 'Dependencies', count: deps.length || undefined },
+          { value: 'alts', label: 'Alternatives' },
+          { value: 'reviews', label: 'Reviews', count: reviews.data?.summary.count || undefined },
         ]}
       >
         <TabPanel value={tab}>
@@ -380,8 +406,22 @@ function ProviderItemPage() {
                     ))}
                   </div>
                 )
-              ) : (
+              ) : tab === 'deps' ? (
                 <Deps provider={provider} deps={deps} pending={versions.isPending} cat={cat} />
+              ) : tab === 'alts' ? (
+                <AlternativesPanel
+                  provider={provider as 'modrinth' | 'hangar' | 'curseforge'}
+                  project={d.project_id}
+                  category={cat}
+                  tags={d.categories}
+                />
+              ) : (
+                <ReviewsPanel
+                  provider={provider}
+                  project={d.project_id}
+                  title={d.title}
+                  onReport={setReporting}
+                />
               )}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -412,10 +452,24 @@ function ProviderItemPage() {
                   <Button variant="primary" className="wfull" onClick={doInstall}>
                     Install
                   </Button>
+                ) : v.action === 'setup' &&
+                  target &&
+                  (provider === 'modrinth' || provider === 'curseforge') ? (
+                  <>
+                    <Link
+                      className="pbtn wh wfull"
+                      to="/servers/$id/instances"
+                      params={{ id: target.server }}
+                      search={{ modpack: `${provider}/${d.project_id}` } as never}
+                    >
+                      Set up
+                    </Link>
+                    <span className="hint">It becomes a new instance on {target.serverName}.</span>
+                  </>
                 ) : (
                   <span className="hint">
                     {v.action === 'setup'
-                      ? 'Modpacks set up a new instance; that comes with presets.'
+                      ? 'Pick a server to set this modpack up on.'
                       : `Pick a server that runs ${d.loaders.map(softwareName).join(' or ')}.`}
                   </span>
                 )}
@@ -484,11 +538,33 @@ function ProviderItemPage() {
                   </div>
                 </dl>
               </div>
+              <div className="ex" style={{ gap: 8 }}>
+                <Button
+                  variant="outline"
+                  icon="plus"
+                  onClick={() =>
+                    setCollect({ provider, project_id: d.project_id, category: cat, title: d.title })
+                  }
+                >
+                  Add to collection
+                </Button>
+                <Button
+                  variant="outline"
+                  icon="shield"
+                  onClick={() =>
+                    setReporting({ kind: 'listing', ref: `${provider}/${d.project_id}`, name: d.title })
+                  }
+                >
+                  Report
+                </Button>
+              </div>
             </div>
           </div>
         </TabPanel>
       </Tabs>
       <InstallDialog item={install} onClose={() => setInstall(null)} />
+      <ReportDialog target={reporting} onClose={() => setReporting(null)} />
+      <AddToCollectionDialog item={collect} onClose={() => setCollect(null)} />
     </div>
   );
 }

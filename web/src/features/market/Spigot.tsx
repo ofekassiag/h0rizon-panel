@@ -184,7 +184,10 @@ export function SpigotItemPage() {
       </div>
       <div className="two" style={{ gridTemplateColumns: 'minmax(0,1fr) 320px' }}>
         <div className="card prose" style={{ padding: '16px 20px' }}>
-          <Markdown rich text={cleanDescription(d.html, d.name, 20_000, { rich: true }) || d.tag || 'No description.'} />
+          <Markdown
+            rich
+            text={cleanDescription(d.html, d.name, 20_000, { rich: true }) || d.tag || 'No description.'}
+          />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="card" style={{ padding: 16, display: 'grid', gap: 10 }}>
