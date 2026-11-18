@@ -37,6 +37,7 @@ import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react';
 import { useMinecraftStatus } from '@/api/h0rizon';
 import { fileListQuery } from '@/features/files/queries';
+import { PublishWizard } from '@/features/market/PublishWizard';
 import { useServer } from '@/features/server/queries';
 import { LockBanner, useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
@@ -498,6 +499,7 @@ function ActiveCard({
   menu: MenuEntry[];
 }) {
   const id = s.uuid_short;
+  const [pub, setPub] = useState(false);
   const c = useCounts(id, i.slug, can(s, 'files.read'));
   const m = i.meta;
   return (
@@ -551,9 +553,20 @@ function ActiveCard({
           <Icon name="folder" size={14} />
           Files
         </Link>
-        <Button variant="outline" icon="layers" disabled title="Publishing presets comes with Marketplace v2">
+        <Button variant="outline" icon="layers" onClick={() => setPub(true)}>
           Export as preset
         </Button>
+        <PublishWizard
+          open={pub}
+          onClose={() => setPub(false)}
+          source={{
+            server: id,
+            serverName: s.name,
+            instance: i.slug,
+            software: m?.software ? softwareLabel(m.software) : null,
+            version: m?.version ?? null,
+          }}
+        />
         {menu.length ? (
           <Menu trigger={<IconButton icon="dots" label={`More for ${nameOf(i)}`} />} items={menu} />
         ) : null}

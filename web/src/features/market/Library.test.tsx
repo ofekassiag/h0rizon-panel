@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -67,5 +67,62 @@ describe('My library', () => {
     expect(within(row).getByText('Update')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'History' }));
     expect(await screen.findByText('Installed Chunky', {}, T)).toBeInTheDocument();
+  });
+});
+
+describe('Publish preset', () => {
+  it('captures the server, then creates the preset and submits it for review', async () => {
+    setup();
+    const calls: { path: string; body: unknown }[] = [];
+    msw.use(
+      http.get('*/api/client/servers/:id/h0rizon/market/targets', () =>
+        HttpResponse.json({
+          targets: [
+            {
+              instance: null,
+              name: 'survival-smp',
+              root: '/',
+              software: 'paper',
+              version: '1.21.4',
+              active: true,
+            },
+          ],
+        }),
+      ),
+      http.post('*/api/client/servers/:id/h0rizon/market/presets/capture', async ({ request }) => {
+        calls.push({ path: 'capture', body: await request.json() });
+        return HttpResponse.json({
+          manifest: { schema: 'h0preset/1', components: [{ id: 'LuckPerms', title: 'LuckPerms' }] },
+          secrets: [{ path: 'server.properties', hint: 'rcon.password' }],
+          unmatched: [],
+        });
+      }),
+      http.post('*/api/client/h0rizon/market/presets', async ({ request }) => {
+        calls.push({ path: 'create', body: await request.json() });
+        return HttpResponse.json({ preset: { id: 'p1', slug: 'my-smp', name: 'My SMP' } }, { status: 201 });
+      }),
+      http.post('*/api/client/h0rizon/market/presets/p1/submit', () =>
+        HttpResponse.json({ preset: { id: 'p1', slug: 'my-smp', name: 'My SMP', status: 'pending' } }),
+      ),
+    );
+    renderApp('/market/library');
+    const open = await screen.findByRole('button', { name: 'Publish preset' }, T);
+    await waitFor(() => expect(open).toBeEnabled(), T);
+    await userEvent.click(open);
+    const d = await screen.findByRole('dialog', { name: 'Publish preset' });
+    await userEvent.type(within(d).getByLabelText('Name'), 'My SMP');
+    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    expect(await within(d).findByText(/1 · LuckPerms/, {}, T)).toBeInTheDocument();
+    expect(within(d).getByText('Removed for safety')).toBeInTheDocument();
+    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    await userEvent.click(within(d).getByRole('button', { name: 'Submit for review' }));
+    expect(await within(d).findByText('Pending review', {}, T)).toBeInTheDocument();
+    expect(calls.find((c) => c.path === 'create')?.body).toMatchObject({
+      name: 'My SMP',
+      kind: 'preset',
+      visibility: 'public',
+      version: '1.0.0',
+      manifest: { schema: 'h0preset/1' },
+    });
   });
 });

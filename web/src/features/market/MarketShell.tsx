@@ -3,11 +3,13 @@
 // bar and category pills stay mounted, only the content under them changes (with the page fade).
 import type { CategoryId } from '@h0/core/marketCatalog';
 import { compactNumber, searchCatalog } from '@h0/core/marketCatalog';
+import { softwareName } from '@h0/core/marketCompat';
 import { listPresets } from '@h0/core/marketPresets';
 import { Button, Icon, type IconName, Menu } from '@h0/ds';
 import { useQueries } from '@tanstack/react-query';
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
+import { PublishWizard } from './PublishWizard';
 import { targetLabel, useMarketTarget } from './target';
 
 export const CATS: { id: CategoryId | 'discover'; label: string; icon: IconName; soon?: boolean }[] = [
@@ -56,6 +58,7 @@ export function MarketShell() {
   const navigate = useNavigate();
   const t = useMarketTarget();
   const target = t.target;
+  const [pub, setPub] = useState(false);
   const home = loc.pathname === '/market';
   // on an item page the pill of its category stays lit; the search box starts empty there
   const cat = (CATS.find((c) => c.id === search.category && !c.soon)?.id ?? (home ? 'discover' : null)) as
@@ -160,9 +163,24 @@ export function MarketShell() {
           <Icon name="list" size={14} />
           My library
         </Link>
-        <Button variant="outline" icon="upload" disabled title="Publishing presets comes in a later update">
+        <Button variant="outline" icon="upload" disabled={!target} onClick={() => setPub(true)}>
           Publish preset
         </Button>
+        <PublishWizard
+          open={pub}
+          onClose={() => setPub(false)}
+          source={
+            target
+              ? {
+                  server: target.server,
+                  serverName: target.serverName,
+                  instance: target.instance,
+                  software: target.software ? softwareName(target.software) : null,
+                  version: target.version,
+                }
+              : null
+          }
+        />
       </div>
       <nav className="mk3-cats" aria-label="Categories">
         {CATS.map((c) => (
