@@ -19,8 +19,8 @@ const matcher = (name: string) =>
 const calagopus = matcher('calagopus');
 const stock = matcher('stock');
 const reserved = [...calagopus, ...stock];
-// Classic-URL compatibility routes (router.tsx): they answer the stock panel's links once the owner stops Caddy
-// redirecting @stock to old. (docs/STATUS "Waiting on you"); until then Caddy wins and nothing changes.
+// Classic-URL compatibility routes (router.tsx): they answer the stock panel's links. Since 2026-11-18 Caddy no
+// longer redirects them (only /oobe stays in @stock), so they must not be in @stock again or Caddy would win.
 const COMPAT = new Set([
   '/auth/reset-password',
   '/auth/verify-email',
@@ -43,7 +43,8 @@ describe('routes', () => {
     expect(paths(routeTree as never)).toEqual(expect.arrayContaining(['/login', '/servers/$id/files']));
   });
   it('reads the reserved paths from the Caddy copy', () => {
-    expect(reserved).toEqual(expect.arrayContaining(['/api', '/admin', '/server', '/auth']));
+    expect(reserved).toEqual(expect.arrayContaining(['/api', '/oobe']));
+    for (const p of ['/auth', '/account', '/admin', '/server']) expect(stock).not.toContain(p);
   });
   it('never use a path Caddy sends to Calagopus', () => {
     const bad = paths(routeTree as never).filter(
