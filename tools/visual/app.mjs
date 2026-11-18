@@ -217,6 +217,12 @@ async function fakeWings(page) {
         setTimeout(() => send('install progress', JSON.stringify({ progress: 62, total: 100, label: '29 of 47 MB · 6.1 MB/s' })), 600);
         return;
       }
+      // brief C: a Fabric server that is still starting (Home "Loading 112 mods…")
+      if (n === '4' && event === 'send logs') {
+        send('console output', `[${at(0)}] [main/INFO]: Loading Minecraft 1.21.4 with Fabric Loader 0.16.9`);
+        send('console output', `[${at(0)}] [main/INFO]: Loading 112 mods:`);
+        return;
+      }
       if (n !== '1' && n !== undefined) return;
       if (event === 'send logs') {
         for (const l of LOG) send('console output', l);
@@ -1315,6 +1321,52 @@ for (const size of SIZES3) {
   for (const size of SIZES3) {
     await check('r4-servers', fleetRoutes, '/servers', 'dark', size, (p) => p.getByRole('main').getByText('friends-survival').waitFor());
     await check('r4-shared', fleetRoutes, '/shared', 'dark', size, (p) => p.getByText('Some access').waitFor());
+  }
+}
+
+// ---- brief C (plan.md §3 Home and shell, Server overview): phone, desktop and 4K ----
+{
+  const lim = { feature_limits: { allocations: 3, databases: 3, backups: 3, schedules: 10 } };
+  const cServers = [srv(1, 'survival-smp', lim), srv(2, 'creative-plots', lim), srv(3, 'modded-fabric', { ...lim, egg: { name: 'Fabric' } })];
+  const cRoutes = [
+    [/^\/api\/client\/servers$/, { servers: { total: 3, per_page: 100, page: 1, data: cServers } }],
+    [/^\/api\/client\/servers\/30000000\/resources$/, res('starting', 4.1 * 1024 ** 3)],
+    [/^\/api\/client\/servers\/30000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/4/ws' }],
+    [/^\/api\/client\/servers\/20000000\/files\/contents$/, { raw: 'motd=Creative\nmax-players=20\n' }],
+    [/^\/api\/client\/servers\/[0-9]+\/schedules\/s1\/steps$/, { schedule_steps: [{ uuid: 'b1', order: 1, created: '', error: null, action: { type: 'create_backup', name: 'nightly', foreground: false, ignore_failure: false } }] }],
+    [/^\/api\/client\/servers\/10000000\/activity$/, { activities: { total: 1, per_page: 3, page: 1, data: [
+      { event: 'h0rizon:market.install', data: { title: 'Warp Master', version: '2.4.1', kind: 'plugin', action: 'install' }, user: { username: 'Alex' }, impersonator: null, is_api: false, ip: null, created: new Date(Date.now() - 240_000).toISOString() }] } }],
+  ];
+  const homeC = [...cRoutes, ...marketRoutes, ...serverRoutes];
+  for (const size of SIZES3) {
+    await check('c-home', homeC, '/', 'dark', size, async (p) => {
+      await p.getByText('Loading 112 mods…').waitFor();
+      await p.getByText(/keeps 3/).first().waitFor();
+      await p.getByText('Alex installed Warp Master 2.4.1').waitFor();
+      await p.getByRole('region', { name: 'Picked for your servers' }).getByText('Skyblock Classic').waitFor();
+    });
+    await check('c-edit', homeC, '/servers/10000000', 'dark', size, async (p) => {
+      await p.getByText('Usage and players').waitFor();
+      if (size[2] === 'phone') return;
+      await p.getByRole('button', { name: 'Edit' }).click();
+      await p.getByRole('menuitem', { name: /Copy address/ }).waitFor();
+    });
+    await check('c-profiles', homeC, '/', 'dark', size, async (p) => {
+      if (size[2] === 'phone') return p.getByText('Your servers').first().waitFor();
+      await p.getByRole('button', { name: 'Profiles' }).click();
+      await p.getByRole('menuitem', { name: 'Sign out' }).waitFor();
+    });
+    await check('c-palette', homeC, '/', 'dark', size, async (p) => {
+      await p.getByText('Your servers').first().waitFor();
+      await p.keyboard.press('Control+k');
+      await p.getByRole('combobox', { name: 'Search all' }).fill('whitel');
+      await p.getByRole('option', { name: /^whitelist/ }).first().waitFor();
+    });
+    await check('c-seewhen', homeC, '/servers/10000000', 'dark', size, async (p) => {
+      await p.getByText('Usage and players').waitFor();
+      await p.evaluate(() => window.dispatchEvent(new CustomEvent('h0:usage-jump', { detail: { key: 'mem' } })));
+      await p.waitForTimeout(1200);
+    });
   }
 }
 
