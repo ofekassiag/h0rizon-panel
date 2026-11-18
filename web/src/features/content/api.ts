@@ -3,8 +3,10 @@
 // POST S/plan/remove {target, paths} → {plan}; POST S/jobs {plan_sha256, confirm} → {job}; GET S/jobs/{id}.
 // Turning a jar off is a core files/rename into `<dir>/.disabled/` (the server doesn't load sub-folders).
 import type { InstalledView } from '@h0/core/content';
+import type { ProviderId } from '@h0/core/market';
+import { getDetail } from '@h0/core/marketCatalog';
 import { platform } from '@h0/core/platform';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { files, listAll } from '@/features/files/queries';
 
 export const contentKey = (id: string, target: string | null) => ['server', id, 'content', target] as const;
@@ -134,6 +136,36 @@ export const updateItems = (id: string, target: string | null, paths: string[], 
 
 export const removeItems = (id: string, target: string | null, paths: string[], every?: number) =>
   runPlan(id, target, 'plan/remove', { paths }, every);
+
+/** Installs one exact version of an installed project (row menu > Versions): the engine replaces the old file. */
+export const installVersion = (
+  id: string,
+  target: string | null,
+  item: { category: string; provider: string; project_id: string; version_id: string },
+  every?: number,
+) => runPlan(id, target, 'plan', { items: [item], options: {} }, every);
+
+/**
+ * One-line descriptions for installed items, from their marketplace records (GET C/market/{provider}/projects/{id},
+ * the same query the item page uses, so it's shared and cached for an hour). At most 60 per page.
+ */
+export function useDescriptions(items: { provider: string; project_id: string }[]) {
+  const list = items.filter((i) => i.provider && i.project_id && i.provider !== 'url').slice(0, 60);
+  const qs = useQueries({
+    queries: list.map((i) => ({
+      queryKey: ['market', 'detail', i.provider, i.project_id],
+      queryFn: () => getDetail(i.provider as ProviderId, i.project_id),
+      staleTime: 60 * 60_000,
+      retry: false,
+    })),
+  });
+  const out = new Map<string, string>();
+  list.forEach((i, k) => {
+    const d = qs[k]?.data;
+    if (d?.description) out.set(`${i.provider}:${i.project_id}`, d.description);
+  });
+  return out;
+}
 
 /** Moves a jar between `<dir>/x.jar` and `<dir>/.disabled/x.jar` (paths relative to the game root). */
 export async function moveJar(id: string, root: string, from: string, to: string) {

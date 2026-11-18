@@ -141,6 +141,80 @@ describe('Content', { timeout: 20_000 }, () => {
     expect(calls.find((c) => c.path.endsWith('/market/jobs'))?.body).toMatchObject({ plan_sha256: 'abc' });
   });
 
+  it('shows marketplace descriptions, who changed what, and installs an older version', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/client/h0rizon/market/:provider/projects/:pid', ({ params }) =>
+        params.pid === 'lp'
+          ? HttpResponse.json({ title: 'LuckPerms', description: 'A permissions plugin', project_id: 'lp' })
+          : HttpResponse.json({ errors: ['x'] }, { status: 404 }),
+      ),
+      http.get('*/api/client/h0rizon/market/modrinth/projects/lp/versions', () =>
+        HttpResponse.json({
+          versions: [
+            {
+              id: 'v2',
+              version_number: '5.4.145',
+              loaders: ['paper'],
+              game_versions: ['1.21.4'],
+              files: [{}],
+            },
+            {
+              id: 'v0',
+              version_number: '5.4.100',
+              loaders: ['paper'],
+              game_versions: ['1.21.1'],
+              files: [{}],
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/client/servers/:id/activity', () =>
+        HttpResponse.json({
+          activities: {
+            total: 2,
+            per_page: 50,
+            page: 1,
+            data: [
+              {
+                event: 'server:file.rename',
+                data: { files: [{ from: 'plugins/Shops.jar', to: 'plugins/.disabled/Shops.jar' }] },
+                created: '2026-11-17T10:00:00Z',
+                is_api: false,
+                user: { uuid: 'u2', username: 'Steve' },
+              },
+              {
+                event: 'h0rizon:market.job.create',
+                data: { kind: 'install' },
+                created: '2026-11-16T09:59:00Z',
+                is_api: false,
+                user: { uuid: 'u1', username: 'Alex' },
+              },
+            ],
+          },
+        }),
+      ),
+      http.post('*/api/client/servers/:id/h0rizon/market/plan', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/plan', body: await request.json() });
+        return HttpResponse.json({ plan: { sha256: 'p1', blocked: null } });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/content');
+    expect(await screen.findByText('A permissions plugin', {}, T)).toBeInTheDocument();
+    expect(await screen.findByText('Steve turned off Shops', {}, T)).toBeInTheDocument();
+    expect(screen.getByText('Alex installed LuckPerms 5.4.141')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Activity' }).some((a) => a.closest('.side-h'))).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for LuckPerms' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Versions…' }));
+    await userEvent.click(await screen.findByRole('radio', { name: /5\.4\.100/ }, T));
+    await userEvent.click(screen.getByRole('button', { name: 'Install 5.4.100' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/plan')).toBe(true), T);
+    expect(calls.find((c) => c.path === '/plan')?.body).toMatchObject({
+      items: [{ provider: 'modrinth', project_id: 'lp', version_id: 'v0', category: 'plugin' }],
+      target: null,
+    });
+  });
+
   it('warns about dependants before removing', async () => {
     const calls = setup();
     renderApp('/servers/a4ed0a21/content');

@@ -3661,7 +3661,9 @@ html[data-pointer] .tline [role="tab"]:focus-visible {
   color: var(--mute);
   font-size: 22px;
   cursor: pointer;
-  transition: color 0.15s ease, transform 0.15s ease;
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
 }
 .h0-rate button.on {
   color: var(--warn);
@@ -3712,4 +3714,32 @@ button.h0-bare {
   color: inherit;
   font: inherit;
   cursor: pointer;
+}
+
+/* Content › Versions: a picked version gets the accent ring (role=radio rows). */
+.h0-vlist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.h0-vlist button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--w1);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+.h0-vlist button.on {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.h0-vlist button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
 }

@@ -1,6 +1,7 @@
 // Content (design system Content): plugins or mods, datapacks and the resource pack, with status from the boot log,
 // updates from the extension's marketplace engine, on/off by moving jars to `.disabled/`, and dependencies.
 import { parseAnsi } from '@h0/core/ansi';
+import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
 import {
   bootLog,
@@ -13,6 +14,7 @@ import {
   type Row,
   toggledPath,
 } from '@h0/core/content';
+import { changeText, recentChanges } from '@h0/core/contentChanges';
 import { bytes } from '@h0/core/format';
 import { parseProperties, toRecord } from '@h0/core/minecraft/properties';
 import { detectSoftware } from '@h0/core/minecraft/software';
@@ -48,7 +50,17 @@ import { readText, useGameRoot, useServer } from '@/features/server/queries';
 import { LockBanner, useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
 import { Announcements } from '@/shell/Announcements';
-import { checkUpdates, moveJar, removeItems, updateItems, useDisabled, useInstalled } from './api';
+import {
+  checkUpdates,
+  installVersion,
+  moveJar,
+  removeItems,
+  updateItems,
+  useDescriptions,
+  useDisabled,
+  useInstalled,
+} from './api';
+import { VersionsDialog } from './Versions';
 
 type Tab = 'main' | 'datapacks' | 'pack' | 'updates';
 const PAGE = 25;
@@ -120,6 +132,20 @@ function Content({ s }: { s: ApiServer }) {
 
   const readable = can(s, 'files.read') && !s.is_suspended;
   const installed = useInstalled(id, target, readable && root !== null);
+  const descs = useDescriptions(installed.data?.items ?? []);
+  // who changed what (Recently changed): the newest 50 server activity entries
+  const acts = useQuery({
+    queryKey: ['server', id, 'activity', 'recent'],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/client/servers/{server}/activity', {
+          params: { path: { server: id }, query: { page: 1, per_page: 50 } },
+        }),
+      ).then((d) => (d.activities as unknown as { data: unknown[] }).data),
+    enabled: can(s, 'activity.read'),
+    retry: false,
+    staleTime: 30_000,
+  });
   const software = detectSoftware({
     consoleLines: [],
     pingVersion: null,
@@ -170,6 +196,7 @@ function Content({ s }: { s: ApiServer }) {
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const [remove, setRemove] = useState<Row | null>(null);
+  const [versionsOf, setVersionsOf] = useState<Row | null>(null);
   const [updAll, setUpdAll] = useState<Row[] | null>(null);
   const [checking, setChecking] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
@@ -267,6 +294,31 @@ function Content({ s }: { s: ApiServer }) {
     }
   };
 
+  const pickVersion = async (r: Row, v: { id: string; version_number: string }) => {
+    if (!r.item) return;
+    setBusy(r.path);
+    toast({ title: `Installing ${r.name} ${v.version_number}…`, tone: 'working' });
+    try {
+      await installVersion(id, target, {
+        category: r.item.category,
+        provider: r.item.provider,
+        project_id: r.item.project_id,
+        version_id: v.id,
+      });
+      addPending(id, r.file);
+      setVersionsOf(null);
+      toast({
+        title: `${r.name} ${v.version_number} installed`,
+        description: 'Restart the server to load it.',
+        tone: 'ok',
+      });
+    } catch (e) {
+      fail(`Couldn’t install ${r.name} ${v.version_number}`)(e);
+    } finally {
+      setBusy(null);
+      await refresh();
+    }
+  };
   const menu = (r: Row): MenuEntry[] => [
     ...(r.item?.provider === 'modrinth'
       ? [
@@ -294,6 +346,9 @@ function Content({ s }: { s: ApiServer }) {
     ...(r.update && canWrite
       ? [{ label: `Update to ${r.update}`, icon: 'up', onSelect: () => void update([r]) } as MenuEntry]
       : []),
+    ...(r.item && canWrite && ['modrinth', 'hangar', 'curseforge'].includes(r.item.provider)
+      ? [{ label: 'Versions…', icon: 'list', onSelect: () => setVersionsOf(r) } as MenuEntry]
+      : []),
     ...(can(s, 'files.delete')
       ? [
           { kind: 'separator' } as MenuEntry,
@@ -306,10 +361,11 @@ function Content({ s }: { s: ApiServer }) {
   const works = main.filter((r) => r.enabled && status(r).text === 'Loaded').length;
   const flagged = rows.filter((r) => r.item?.flag);
   const deps = dependencies(rows);
-  const recent = rows
-    .filter((r) => r.item?.installed_at)
-    .sort((a, b) => (b.item?.installed_at ?? '').localeCompare(a.item?.installed_at ?? ''))
-    .slice(0, 4);
+  const recent = recentChanges(
+    rows.map((r) => ({ name: r.name, version: r.version, installed_at: r.item?.installed_at })),
+    (acts.data ?? []) as Parameters<typeof recentChanges>[1],
+    4,
+  );
   const tabLabel = (icon: IconName, text: string) => (
     <>
       <Icon name={icon} size={14} />
@@ -539,7 +595,7 @@ function Content({ s }: { s: ApiServer }) {
                                 <small>
                                   {r.item?.flag
                                     ? `Flagged: ${r.item.flag.note ?? r.item.flag.level}`
-                                    : r.file}
+                                    : (descs.get(`${r.item?.provider}:${r.item?.project_id}`) ?? r.file)}
                                 </small>
                               </div>
                             </span>
@@ -730,17 +786,20 @@ function Content({ s }: { s: ApiServer }) {
               ) : null}
               <div className="side-h">
                 <h3>Recently changed</h3>
+                {can(s, 'activity.read') ? (
+                  <Link className="lnk" style={{ fontSize: 12.5 }} to="/servers/$id/activity" params={{ id }}>
+                    Activity
+                  </Link>
+                ) : null}
               </div>
               <div className="kvl">
                 {recent.length ? (
-                  recent.map((r) => (
-                    <div className="ev" key={`r${r.path}`}>
-                      <Dot tone={r.enabled ? 'running' : 'idle'} />
-                      <div className="grow">
-                        Installed {r.name} {r.version ?? ''}
-                        <small>{ORIGIN[r.item?.origin ?? ''] ?? r.item?.origin}</small>
-                      </div>
-                      <time dateTime={r.item?.installed_at}>{ago(r.item?.installed_at ?? '')}</time>
+                  recent.map((c, k) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: two changes can share a name and a second
+                    <div className="ev" key={`${c.at}${c.name}${k}`}>
+                      <Dot tone={c.verb === 'turned off' ? 'idle' : 'running'} />
+                      <div className="grow">{changeText(c)}</div>
+                      <time dateTime={c.at}>{ago(c.at)}</time>
                     </div>
                   ))
                 ) : (
@@ -756,6 +815,12 @@ function Content({ s }: { s: ApiServer }) {
         </TabPanel>
       </Tabs>
 
+      <VersionsDialog
+        row={versionsOf}
+        busy={!!versionsOf && busy === versionsOf.path}
+        onPick={(r, v) => void pickVersion(r, v)}
+        onClose={() => setVersionsOf(null)}
+      />
       <ConfirmDialog
         open={!!remove}
         onOpenChange={(o) => !o && setRemove(null)}
@@ -817,13 +882,6 @@ function Content({ s }: { s: ApiServer }) {
     </div>
   );
 }
-
-const ORIGIN: Record<string, string> = {
-  marketplace: 'from the marketplace',
-  preset: 'from a preset',
-  adopted: 'recognised from its file',
-  modpack: 'from a modpack',
-};
 
 function Facet({
   name,
