@@ -33,23 +33,24 @@ Stock eggs stay only for non-Minecraft games.
 - [ ] 1.1 [owner] **Import the H0rizon egg** (`deploy/eggs/h0rizon-minecraft/egg-h0rizon-minecraft.json`). Use
   H0rizon admin › Nests & eggs › Import, or the classic admin. Then make a throwaway test server on it and run
   the first real Wings check (the egg was only tested in throwaway containers).
-- [ ] 1.2 [build] **New servers default to the H0rizon egg**: the admin Create server wizard and self-serve preselect
+- [x] 1.2 [build] **New servers default to the H0rizon egg**: the admin Create server wizard and self-serve preselect
   it, and its software step is the MCJars picker. Users never pick an egg.
-- [ ] 1.3 [build] **"Move to H0rizon" for existing servers** (admin server page, and in bulk). It backs the server up,
+- [x] 1.3 [build] **"Move to H0rizon" for existing servers** (admin server page, and in bulk). It backs the server up,
   switches its egg (core admin server update) and moves the root files into `instances/main/` (core `files/rename`;
   the world, plugins, configs and jar go along). It then writes `.h0/active` and runs one reinstall with
   `truncate_directory: false` (rule 7) so the egg writes its launcher; with nothing queued, the installer only
   writes the launcher. Rollback: switch the egg back and move the files out again; nothing is deleted.
 - [ ] 1.4 [owner] **Halevi**: moved only with your OK on the day, after a fresh backup (rule 1), and after 1.3 has
   worked on a test server.
-- [ ] 1.5 [build] Until a server is moved, Settings › Software on a stock-egg server offers "Move to H0rizon to use
+- [x] 1.5 [build] Until a server is moved, Settings › Software on a stock-egg server offers "Move to H0rizon to use
   any software" to admins, and a plain sentence to everyone else ("Ask an admin to unlock other software"). Never
   the word "egg".
-- [ ] 1.6 [build] Remove "egg" from everything users see; admin pages keep it.
+- [x] 1.6 [build] Remove "egg" from everything users see; admin pages keep it.
 - [ ] 1.7 [build] Mark the Instances gap row "Folia, Spigot, NeoForge, Forge, Quilt, Velocity, BungeeCord, Waterfall:
   blocked (egg installer)" as built. MCJars installs replaced the egg installer on 2026-11-17 (D-028).
 - [ ] 1.8 [build] Tests for the move (files, rule 7, rollback) and each software type on the H0rizon egg; a real move
-  of a test server, never Halevi first.
+  of a test server, never Halevi first. *Tests built 2026-11-18 (`moveToH0rizon.test.ts`, `admin/move.test.ts`,
+  `instances/softwareTypes.test.ts`); the real move waits for 1.1.*
 
 ---
 

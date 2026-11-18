@@ -1,8 +1,9 @@
 // Admin › Create server (design system AdminCreateServer, dialog template D2): a six-step stepper (`.wzst`) — Start
 // from, Owner, Placement, Software, Limits, Review — that ends in install progress rows and a link to the server.
-// On the H0rizon egg the Software step is the SoftwarePicker on MCJars, or a marketplace preset (owner, 2026-11-17);
-// the image follows the version's Java and the raw image/startup/variables sit under Advanced. Once the server's own
-// install finishes, the progress dialog installs the first instance from MCJars and applies the preset.
+// The H0rizon egg is preselected (every Minecraft server uses it, owner 2026-11-18; plan §1.2). On it the Software
+// step is the SoftwarePicker on MCJars, or a marketplace preset (owner, 2026-11-17); the image follows the version's
+// Java and the raw image/startup/variables sit under Advanced. Once the server's own install finishes, the progress
+// dialog installs the first instance from MCJars and applies the preset.
 // Core routes only [Verified: openapi 1.2.9]: GET /api/admin/nests, /nests/{nest}/eggs, /nests/{nest}/eggs/{egg}
 // (startup_commands, docker_images), /eggs/{egg}/variables (default_value), /api/admin/users?search,
 // /api/admin/nodes/{node}/allocations/available, POST /api/admin/servers.
@@ -10,6 +11,7 @@ import { api, unwrap } from '@h0/core/api/client';
 import type { AdminNode, AdminUser } from '@h0/core/api/types';
 import { javaOfImage } from '@h0/core/instances';
 import type { PresetCard } from '@h0/core/marketPresets';
+import { isMinecraftEgg } from '@h0/core/minecraft/commands';
 import { Button, Icon, Input, RichDialog, Select, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -103,6 +105,12 @@ export function CreateServerDialog({
   const sw = useSoftwareChoice(open && isH0);
 
   const eggs = useEggs(open);
+  // every Minecraft server uses the H0rizon egg (owner, 2026-11-18): it is preselected, stock eggs are for other games
+  useEffect(() => {
+    if (!open || egg) return;
+    const h0 = eggs.data?.find((e) => H0_EGG.test(e.name));
+    if (h0) setEgg(h0);
+  }, [open, egg, eggs.data]);
   const users = useQuery({
     queryKey: ['admin', 'users', 'search', userQ],
     enabled: open && step === 2,
@@ -328,8 +336,10 @@ export function CreateServerDialog({
                   title={e.name}
                   sub={
                     H0_EGG.test(e.name)
-                      ? `${e.nest.name} · suggested: several instances on one server`
-                      : e.nest.name
+                      ? `${e.nest.name} · every Minecraft server: any software, several instances`
+                      : isMinecraftEgg(e.name)
+                        ? `${e.nest.name} · Minecraft servers use the H0rizon egg instead`
+                        : `${e.nest.name} · other games`
                   }
                   checked={egg?.uuid === e.uuid}
                   first={i === 0 && !egg}

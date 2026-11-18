@@ -120,7 +120,7 @@ function Instances({ s }: { s: ApiServer }) {
         </div>
         <EmptyState icon="layers" title="This server runs one setup">
           Instances let one server hold several installs (say, a Paper survival world and a Fabric test world)
-          and run one at a time. They need the H0rizon Minecraft egg; an admin can switch the server to it.
+          and run one at a time. An admin can unlock them by moving the server to H0rizon.
         </EmptyState>
       </div>
     );

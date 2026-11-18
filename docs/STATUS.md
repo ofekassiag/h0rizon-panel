@@ -5,6 +5,9 @@ For the owner. Updated 2026-11-18. Details: what changed is in [CHANGELOG.md](CH
 and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
+- **Plan §1 (every Minecraft server on the H0rizon egg) is built on branch `brief-a-h0rizon-egg`, not deployed**:
+  new servers preselect the egg, Admin › Servers › Move to H0rizon / Move back, the unlock hint in Settings ›
+  Software, no "egg" for users. Not tried on Wings: the egg isn't imported yet (plan 1.1 waits on you).
 - **Round 4 (your list of 25, [PLAN_ROUND4.md](PLAN_ROUND4.md)) is live** (2026-11-18, your approval): web
   release 20261118-133303 and extension **v1.1** installed (migration `20261120000000_h0_round4` applied; new
   badges/layout routes answer 401 when signed out). Every checklist item is done. The Home NavBar's Servers and Shared
@@ -62,7 +65,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 | — | **Set the app URL** in classic admin → Settings to `https://panel.ofekassiag.com` (Caddy part done 2026-11-18) | emails (password reset, verify email, server links) and OAuth sign-in then point at H0rizon, which answers every classic URL; until then they point at old. and still work | deploy/caddy/README.md |
 | — | Sign in once on panel.ofekassiag.com and tell me if anything looks wrong | first real-account check of the new app | — |
 | 13 | Sign-up protection: set up email (SMTP), verify your address, then require email verification | anyone can create an account today (Turnstile captcha is on) | [signup-protection.md](runbooks/signup-protection.md) |
-| — | Import the H0rizon egg in the classic admin and make a test server | instances only work on servers using it | `deploy/eggs/README.md` |
+| — | Import the H0rizon egg (Admin › Nests & eggs › Import, or the classic admin) and make one test server (plan 1.1) | every Minecraft server moves to it (plan §1); Move to H0rizon is built and waits for the egg and a first real Wings check | `deploy/eggs/README.md` |
 | 15 | Switch on self-serve servers when you want it (extension installed, off) | lets people you choose create servers | classic admin today; the new admin area later |
 | 17 | Optional: CurseForge API key | third marketplace source | new admin area later |
 | 10 | Add a database host | the Databases page stays empty until one exists | classic admin |
