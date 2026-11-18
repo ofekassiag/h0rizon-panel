@@ -31,6 +31,7 @@ import {
   Button,
   Checkbox,
   ConfirmDialog,
+  ContextMenu,
   EmptyState,
   Field,
   Icon,
@@ -296,6 +297,7 @@ function Files({
               onDropFiles={(f) => setUpload(f)}
               ask={ask}
               setAsk={setAsk}
+              onPickUpload={() => picker.current?.click()}
             />
           )}
         </TabPanel>
@@ -353,6 +355,7 @@ function Browse({
   onDropFiles,
   ask,
   setAsk,
+  onPickUpload,
 }: {
   s: ApiServer;
   dir: string;
@@ -363,6 +366,7 @@ function Browse({
   onDropFiles: (f: File[]) => void;
   ask: null | 'folder' | 'file';
   setAsk: (v: null | 'folder' | 'file') => void;
+  onPickUpload: () => void;
 }) {
   const id = s.uuid_short;
   const list = useListing(id, dir, can(s, 'files.read'));
@@ -564,132 +568,158 @@ function Browse({
 
         {upload ? <Uploads s={s} dir={dir} list={Array.from(upload)} onDone={clearUpload} /> : null}
 
-        <div className="card ftbl">
-          <div className="tbl">
-            <div className="tr h">
-              <Checkbox
-                label="Select all"
-                checked={picked.length === 0 ? false : picked.length === entries.length ? true : 'mixed'}
-                onChange={(on) => setSel(on ? new Set(entries.map((e) => e.name)) : new Set())}
-                disabled={!entries.length}
-              />
-              {sortBtn('name', 'Name')}
-              {sortBtn('size', 'Size')}
-              {sortBtn('modified', 'Modified')}
-              <span>By</span>
-              <span />
-            </div>
-            {list.isPending ? (
-              [0, 1, 2, 3].map((i) => (
-                <div key={i} className="tr">
-                  <span />
-                  <Skeleton w="60%" h={14} />
-                  <Skeleton w={50} h={12} />
-                  <Skeleton w={80} h={12} />
-                  <span />
-                  <span />
-                </div>
-              ))
-            ) : list.isError ? (
-              <div className="h0-fm-empty">
-                <EmptyState
-                  icon="x"
-                  title="Couldn’t open this folder"
-                  small
-                  actions={
-                    <Button variant="outline" onClick={() => go(home)}>
-                      Go to {home === '/' ? 'Files' : 'Game files'}
-                    </Button>
-                  }
-                >
-                  {(list.error as Error).message}
-                </EmptyState>
+        {/* right-click on the list's empty space: make, upload, refresh (rows have their own menu) */}
+        <ContextMenu
+          items={[
+            ...(can(s, 'files.create')
+              ? [
+                  { label: 'New folder', icon: 'folder' as const, onSelect: () => setAsk('folder') },
+                  { label: 'New file', icon: 'file' as const, onSelect: () => setAsk('file') },
+                  { label: 'Upload…', icon: 'upload' as const, onSelect: onPickUpload },
+                  { kind: 'separator' as const },
+                ]
+              : []),
+            { label: 'Copy path', icon: 'copy' as const, onSelect: () => copy(here, 'Path') },
+            { label: 'Refresh', icon: 'refresh' as const, onSelect: () => void refresh() },
+          ]}
+        >
+          <div className="card ftbl">
+            <div className="tbl">
+              <div className="tr h">
+                <Checkbox
+                  label="Select all"
+                  checked={picked.length === 0 ? false : picked.length === entries.length ? true : 'mixed'}
+                  onChange={(on) => setSel(on ? new Set(entries.map((e) => e.name)) : new Set())}
+                  disabled={!entries.length}
+                />
+                {sortBtn('name', 'Name')}
+                {sortBtn('size', 'Size')}
+                {sortBtn('modified', 'Modified')}
+                <span>By</span>
+                <span />
               </div>
-            ) : entries.length === 0 ? (
-              <div className="h0-fm-empty">
-                <EmptyState icon="folder" title={q ? 'Nothing matches' : 'This folder is empty'} small>
-                  {q ? 'Try fewer words.' : can(s, 'files.create') ? 'Upload files or drop them here.' : null}
-                </EmptyState>
-              </div>
-            ) : (
-              entries.map((e) => {
-                const b = badge(e);
-                const on = sel.has(e.name);
-                return (
-                  // biome-ignore lint/a11y/noStaticElementInteractions: rows open on double-click and Enter (README); every action also has a button
-                  <div
-                    key={e.name}
-                    className={on ? 'tr sel' : 'tr'}
-                    onDoubleClick={() => open(e)}
-                    onKeyDown={(k) => {
-                      if (k.key === 'Enter' && k.target === k.currentTarget) open(e);
-                    }}
-                    // biome-ignore lint/a11y/noNoninteractiveTabindex: rows open with Enter, as the README asks
-                    tabIndex={0}
-                  >
-                    <Checkbox label={`Select ${e.name}`} checked={on} onChange={(v) => toggle(e.name, v)} />
-                    <span className="nm2">
-                      {b ? (
-                        <span className={`ft ${b.cls}`} aria-hidden="true">
-                          {b.letter}
-                        </span>
-                      ) : (
-                        <span className="fo" aria-hidden="true">
-                          <Icon name="folder" size={14} />
-                        </span>
-                      )}
-                      <span>
-                        {e.directory ? (
-                          <a
-                            href={`?path=${encodeURIComponent(join(dir, e.name))}`}
-                            onClick={(ev) => {
-                              ev.preventDefault();
-                              open(e);
-                            }}
-                          >
-                            {e.name}
-                          </a>
-                        ) : (
-                          e.name
-                        )}
-                      </span>
-                    </span>
-                    <span className="mute">{e.directory ? '—' : bytes(e.size)}</span>
-                    <span className="mute">
-                      <time dateTime={e.modified}>{ago(e.modified)}</time>
-                    </span>
-                    <span className="who">
-                      {who.get(join(dir, e.name)) ? (
-                        <>
-                          <i>{who.get(join(dir, e.name))?.slice(0, 2).toUpperCase()}</i>
-                          {who.get(join(dir, e.name))}
-                        </>
-                      ) : (
-                        '—'
-                      )}
-                    </span>
-                    <span className="acts">
-                      <Menu
-                        trigger={<IconButton icon="dots" label={`Actions for ${e.name}`} />}
-                        items={rowMenu(e)}
-                      />
-                    </span>
+              {list.isPending ? (
+                [0, 1, 2, 3].map((i) => (
+                  <div key={i} className="tr">
+                    <span />
+                    <Skeleton w="60%" h={14} />
+                    <Skeleton w={50} h={12} />
+                    <Skeleton w={80} h={12} />
+                    <span />
+                    <span />
                   </div>
-                );
-              })
-            )}
-            {entries.length ? (
-              <div className="foot">
-                <span>
-                  {sum.folders} {sum.folders === 1 ? 'folder' : 'folders'} · {sum.files}{' '}
-                  {sum.files === 1 ? 'file' : 'files'} · {bytes(sum.bytes)}
-                </span>
-                <span className="grow" />
-                <span>Folders first</span>
-              </div>
-            ) : null}
+                ))
+              ) : list.isError ? (
+                <div className="h0-fm-empty">
+                  <EmptyState
+                    icon="x"
+                    title="Couldn’t open this folder"
+                    small
+                    actions={
+                      <Button variant="outline" onClick={() => go(home)}>
+                        Go to {home === '/' ? 'Files' : 'Game files'}
+                      </Button>
+                    }
+                  >
+                    {(list.error as Error).message}
+                  </EmptyState>
+                </div>
+              ) : entries.length === 0 ? (
+                <div className="h0-fm-empty">
+                  <EmptyState icon="folder" title={q ? 'Nothing matches' : 'This folder is empty'} small>
+                    {q
+                      ? 'Try fewer words.'
+                      : can(s, 'files.create')
+                        ? 'Upload files or drop them here.'
+                        : null}
+                  </EmptyState>
+                </div>
+              ) : (
+                entries.map((e) => {
+                  const b = badge(e);
+                  const on = sel.has(e.name);
+                  return (
+                    // right-click (or the menu key) opens the same actions as ⋯ (owner 2026-11-17)
+                    <ContextMenu key={e.name} items={rowMenu(e)}>
+                      {/* biome-ignore lint/a11y/noStaticElementInteractions: rows open on double-click and Enter (README); every action also has a button */}
+                      <div
+                        className={on ? 'tr sel' : 'tr'}
+                        onDoubleClick={() => open(e)}
+                        onKeyDown={(k) => {
+                          if (k.key === 'Enter' && k.target === k.currentTarget) open(e);
+                        }}
+                        // biome-ignore lint/a11y/noNoninteractiveTabindex: rows open with Enter, as the README asks
+                        tabIndex={0}
+                      >
+                        <Checkbox
+                          label={`Select ${e.name}`}
+                          checked={on}
+                          onChange={(v) => toggle(e.name, v)}
+                        />
+                        <span className="nm2">
+                          {b ? (
+                            <span className={`ft ${b.cls}`} aria-hidden="true">
+                              {b.letter}
+                            </span>
+                          ) : (
+                            <span className="fo" aria-hidden="true">
+                              <Icon name="folder" size={14} />
+                            </span>
+                          )}
+                          <span>
+                            {e.directory ? (
+                              <a
+                                href={`?path=${encodeURIComponent(join(dir, e.name))}`}
+                                onClick={(ev) => {
+                                  ev.preventDefault();
+                                  open(e);
+                                }}
+                              >
+                                {e.name}
+                              </a>
+                            ) : (
+                              e.name
+                            )}
+                          </span>
+                        </span>
+                        <span className="mute">{e.directory ? '—' : bytes(e.size)}</span>
+                        <span className="mute">
+                          <time dateTime={e.modified}>{ago(e.modified)}</time>
+                        </span>
+                        <span className="who">
+                          {who.get(join(dir, e.name)) ? (
+                            <>
+                              <i>{who.get(join(dir, e.name))?.slice(0, 2).toUpperCase()}</i>
+                              {who.get(join(dir, e.name))}
+                            </>
+                          ) : (
+                            '—'
+                          )}
+                        </span>
+                        <span className="acts">
+                          <Menu
+                            trigger={<IconButton icon="dots" label={`Actions for ${e.name}`} />}
+                            items={rowMenu(e)}
+                          />
+                        </span>
+                      </div>
+                    </ContextMenu>
+                  );
+                })
+              )}
+              {entries.length ? (
+                <div className="foot">
+                  <span>
+                    {sum.folders} {sum.folders === 1 ? 'folder' : 'folders'} · {sum.files}{' '}
+                    {sum.files === 1 ? 'file' : 'files'} · {bytes(sum.bytes)}
+                  </span>
+                  <span className="grow" />
+                  <span>Folders first</span>
+                </div>
+              ) : null}
+            </div>
           </div>
-        </div>
+        </ContextMenu>
         {can(s, 'files.create') && list.data?.writable !== false ? (
           <div className="drop">
             <Icon name="upload" size={16} />

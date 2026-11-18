@@ -1092,6 +1092,13 @@ for (const size of SIZES3) {
     await p.waitForTimeout(300);
   });
   await check('r4-activity', serverRoutes, '/servers/10000000/activity', 'dark', size, (p) => p.getByText('Today').first().waitFor());
+  await check('r4-filesmenu', serverRoutes, '/servers/10000000/files', 'dark', size, async (p) => {
+    const row = p.locator('.ftbl .tr:not(.h)').nth(2);
+    await row.waitFor();
+    await row.click({ button: 'right' });
+    await p.getByRole('menu').waitFor();
+    await p.waitForTimeout(300);
+  });
   await check('r4-marketbrowse', marketRoutes, '/market?category=plugin', 'dark', size, (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
   await check('r4-marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', size, (p) => p.getByText('Restart the server after installing.').waitFor());
   await check('r4-adminrole', roleRoutes, '/manage/roles/r1', 'dark', size, (p) => p.getByText('Admin permissions').first().waitFor());

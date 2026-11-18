@@ -1,6 +1,6 @@
 // Overlays on Radix primitives with the artifact's classes: RichDialog (every pick-and-do flow), ConfirmDialog
 // (Dialog .rdlg-sm with the icon tile), Menu (.pop/.r), Select (.strig + .pop.slist).
-import { Dialog as D, DropdownMenu as M, Popover as Po, Select as S } from 'radix-ui';
+import { ContextMenu as C, Dialog as D, DropdownMenu as M, Popover as Po, Select as S } from 'radix-ui';
 import { type ReactNode, useState } from 'react';
 import { cn } from '../cn';
 import { Button, Icon, type IconName, Kbd } from './basics';
@@ -260,85 +260,98 @@ export function Menu({
       <M.Portal>
         <M.Content className="pop h0-menu" align={align} side={side} sideOffset={6} collisionPadding={8}>
           {header}
-          {items.map((it, i) => {
-            const key = `${i}-${'label' in it ? it.label : 'sep'}`;
-            if (it.kind === 'separator')
-              return (
-                <M.Separator key={key} asChild>
-                  <hr />
-                </M.Separator>
-              );
-            if (it.kind === 'label')
-              return (
-                <M.Label key={key} className="ml">
-                  {it.label}
-                </M.Label>
-              );
-            if (it.kind === 'check')
-              return (
-                <M.CheckboxItem
-                  key={key}
-                  className="r"
-                  checked={it.checked}
-                  onSelect={(e) => e.preventDefault()}
-                  onCheckedChange={(v) => it.onCheckedChange(v === true)}
-                >
-                  <span className={cn('cb', it.checked && 'on')} aria-hidden="true" />
-                  {it.icon ? <Icon name={it.icon} size={16} /> : null}
-                  {it.label}
-                </M.CheckboxItem>
-              );
-            if (it.kind === 'radio')
-              return (
-                <M.Item
-                  key={key}
-                  className="r"
-                  role="menuitemradio"
-                  aria-checked={it.checked}
-                  onSelect={it.onSelect}
-                >
-                  <span className="ck">{it.checked ? <Icon name="check" size={14} /> : null}</span>
-                  {it.label}
-                </M.Item>
-              );
-            if (it.kind === 'me')
-              return (
-                <M.Item key={key} className="r me" onSelect={it.onSelect}>
-                  <span className="av" aria-hidden="true">
-                    {it.initials}
-                  </span>
-                  <span style={{ minWidth: 0 }}>
-                    <b>{it.name}</b>
-                    {it.sub ? <small>{it.sub}</small> : null}
-                  </span>
-                  {it.chip ? <span className="chip">{it.chip}</span> : null}
-                </M.Item>
-              );
-            return (
-              <M.Item
-                key={key}
-                className={cn('r', it.danger && 'dgr')}
-                disabled={it.disabled}
-                onSelect={it.onSelect}
-              >
-                {it.icon ? <Icon name={it.icon} size={16} /> : null}
-                {it.label}
-                {it.value ? <small className="d">{it.value}</small> : null}
-                {it.shortcut ? (
-                  <span className="k">
-                    <Kbd keys={it.shortcut} />
-                  </span>
-                ) : it.end ? (
-                  <span className="k" style={it.value ? { marginInlineStart: 6 } : undefined}>
-                    <Icon name={it.end} size={14} />
-                  </span>
-                ) : null}
-              </M.Item>
-            );
-          })}
+          {menuRows(M, items)}
         </M.Content>
       </M.Portal>
     </M.Root>
+  );
+}
+
+/** Menu rows, shared by the dropdown Menu and the right-click ContextMenu (same Radix part names). */
+type Parts = typeof M | typeof C;
+function menuRows(P: Parts, items: MenuEntry[]) {
+  const X = P as typeof M;
+  return items.map((it, i) => {
+    const key = `${i}-${'label' in it ? it.label : 'sep'}`;
+    if (it.kind === 'separator')
+      return (
+        <X.Separator key={key} asChild>
+          <hr />
+        </X.Separator>
+      );
+    if (it.kind === 'label')
+      return (
+        <X.Label key={key} className="ml">
+          {it.label}
+        </X.Label>
+      );
+    if (it.kind === 'check')
+      return (
+        <X.CheckboxItem
+          key={key}
+          className="r"
+          checked={it.checked}
+          onSelect={(e) => e.preventDefault()}
+          onCheckedChange={(v) => it.onCheckedChange(v === true)}
+        >
+          <span className={cn('cb', it.checked && 'on')} aria-hidden="true" />
+          {it.icon ? <Icon name={it.icon} size={16} /> : null}
+          {it.label}
+        </X.CheckboxItem>
+      );
+    if (it.kind === 'radio')
+      return (
+        <X.Item key={key} className="r" role="menuitemradio" aria-checked={it.checked} onSelect={it.onSelect}>
+          <span className="ck">{it.checked ? <Icon name="check" size={14} /> : null}</span>
+          {it.label}
+        </X.Item>
+      );
+    if (it.kind === 'me')
+      return (
+        <X.Item key={key} className="r me" onSelect={it.onSelect}>
+          <span className="av" aria-hidden="true">
+            {it.initials}
+          </span>
+          <span style={{ minWidth: 0 }}>
+            <b>{it.name}</b>
+            {it.sub ? <small>{it.sub}</small> : null}
+          </span>
+          {it.chip ? <span className="chip">{it.chip}</span> : null}
+        </X.Item>
+      );
+    return (
+      <X.Item key={key} className={cn('r', it.danger && 'dgr')} disabled={it.disabled} onSelect={it.onSelect}>
+        {it.icon ? <Icon name={it.icon} size={16} /> : null}
+        {it.label}
+        {it.value ? <small className="d">{it.value}</small> : null}
+        {it.shortcut ? (
+          <span className="k">
+            <Kbd keys={it.shortcut} />
+          </span>
+        ) : it.end ? (
+          <span className="k" style={it.value ? { marginInlineStart: 6 } : undefined}>
+            <Icon name={it.end} size={14} />
+          </span>
+        ) : null}
+      </X.Item>
+    );
+  });
+}
+
+/**
+ * Right-click menu (design system Menu: "the one menu used everywhere (… context menus …)"). Wraps the element that
+ * reacts to a right-click or the context-menu key; the same rows as the ⋯ Menu.
+ */
+export function ContextMenu({ children, items }: { children: ReactNode; items: MenuEntry[] }) {
+  return (
+    <C.Root modal={false}>
+      <C.Trigger asChild>{children}</C.Trigger>
+      <C.Portal>
+        <C.Content className="pop h0-menu" collisionPadding={8}>
+          {menuRows(C, items)}
+        </C.Content>
+      </C.Portal>
+    </C.Root>
   );
 }
 

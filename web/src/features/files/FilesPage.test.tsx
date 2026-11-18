@@ -184,6 +184,17 @@ describe('Files', () => {
     );
   });
 
+  it('opens the row actions on right-click (round 4)', async () => {
+    setup();
+    renderApp('/servers/a4ed0a21/files');
+    const box = await screen.findByRole('checkbox', { name: 'Select paper.jar' }, { timeout: 5000 });
+    const row = box.closest('.tr') as HTMLElement;
+    await userEvent.pointer({ keys: '[MouseRight]', target: row });
+    const menu = await screen.findByRole('menu');
+    expect(within(menu).getByRole('menuitem', { name: 'Rename' })).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
+  });
+
   it('selects files, shows the selection bar, and deletes to the trash after a confirm', async () => {
     const calls = setup();
     renderApp('/servers/a4ed0a21/files?path=%2Fplugins');
