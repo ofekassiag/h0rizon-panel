@@ -432,10 +432,13 @@ export async function capturePreset(
   server: string,
   body: { target: string | null; name: string; include_files: string[]; include_properties: boolean },
 ) {
-  const { status, body: b } = await call(`/api/client/servers/${enc(server)}/h0rizon/market/presets/capture`, {
-    method: 'POST',
-    body: JSON.stringify(body),
-  });
+  const { status, body: b } = await call(
+    `/api/client/servers/${enc(server)}/h0rizon/market/presets/capture`,
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+  );
   if (status !== 200) throw new MarketError(errText(b, `Couldn’t read the server (${status})`), status);
   return b as Capture;
 }
@@ -460,6 +463,7 @@ export async function publishPreset(p: NewPreset): Promise<PresetCard & { status
   if (p.visibility !== 'public') return preset;
   const s = await call(`${BASE}/presets/${enc(preset.id)}/submit`, { method: 'POST' });
   const sub = (s.body as { preset?: PresetCard } | null)?.preset;
-  if (s.status !== 200) throw new MarketError(errText(s.body, `Submitting for review failed (${s.status})`), s.status);
+  if (s.status !== 200)
+    throw new MarketError(errText(s.body, `Submitting for review failed (${s.status})`), s.status);
   return sub ?? preset;
 }
