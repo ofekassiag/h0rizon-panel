@@ -183,6 +183,13 @@ The full target list, mapped to the design system, is the parity inventory in
   category, reorder, remove, add), Flags (malicious / vulnerable / deprecated per project or version, with a note),
   Sources (Modrinth and Hangar on; the CurseForge key write-only: Set / Replace / Remove). Extension
   `/api/admin/h0rizon/market/{featured,flags,curseforge}` [Verified: extension src/routes/admin.rs].
+  **Official presets** (`/manage/market/presets`, round 4, owner answer 3): two big cards pick how to make one.
+  *Start from scratch* opens a builder on the page (name, version, one line; Paper, Purpur, Fabric or Vanilla and a
+  Minecraft version from MCJars; plugins, mods or data packs found in the catalog, each pinned to its newest release
+  for that version; game mode, difficulty, PvP, most players and the server-list message) with the card it will
+  become beside it. *Copy a server* picks any server and the whole server or one instance, then opens the Publish
+  wizard. Either way the preset is published, approved and marked Official at once. Below, every public preset with
+  an Official switch. Manifest built by `@h0/core/presetMaker` [Verified: extension manifest.rs rules].
   **Badges** (`/manage/market/badges`, round 4, owner answer 4; needs the next extension install): a workbench with
   the badge list on the left (reorder; Staff pick, Verified, New and Popular are built in and can be renamed and
   recoloured, not removed) and the picked badge on the right: name, colour swatches, icon grid, a live card preview

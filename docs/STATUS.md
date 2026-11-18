@@ -9,7 +9,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   Extensions, Database agents, Backup policies) and F's plugin commands, marketplace badges and home layout are built
   and committed, **not deployed** (the deploy needs your OK). Extension code waiting for your OK to install: the
   Poor-health bell notice, badges, home layout and Official presets (one migration, `20261120000000_h0_round4`).
-  Still to do: the admin preset maker (from scratch, from a server) and the leftover admin rows.
+  The admin preset maker (Official presets) is built too. Still to do: the leftover admin rows.
 - **The new H0rizon app is live on https://panel.ofekassiag.com** (2026-11-15, milestone M1, your approval): sign-in
   (passkey, password, two-step check, create account, forgot password, Turnstile), and Home (your servers with live
   CPU, memory and disk, Start and Stop). Pages it doesn't have yet live (server Files, Schedules, Settings and the

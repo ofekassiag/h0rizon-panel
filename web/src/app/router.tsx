@@ -46,6 +46,10 @@ const MarketFlags = lazyRouteComponent(() => import('@/features/admin/MarketCura
 const MarketSources = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketSources');
 const MarketBadges = lazyRouteComponent(() => import('@/features/admin/MarketShowcase'), 'MarketBadges');
 const MarketLayout = lazyRouteComponent(() => import('@/features/admin/MarketShowcase'), 'MarketLayout');
+const OfficialPresets = lazyRouteComponent(
+  () => import('@/features/admin/OfficialPresets'),
+  'OfficialPresets',
+);
 const AdminModeration = lazyRouteComponent(() => import('@/features/admin/Moderation'), 'AdminModeration');
 const DatabaseHosts = lazyRouteComponent(() => import('@/features/admin/Mounts'), 'DatabaseHosts');
 const MountList = lazyRouteComponent(() => import('@/features/admin/Mounts'), 'MountList');
@@ -319,6 +323,11 @@ const manageBadges = createRoute({
   path: '/market/badges',
   component: MarketBadges,
 });
+const manageOfficial = createRoute({
+  getParentRoute: () => manage,
+  path: '/market/presets',
+  component: OfficialPresets,
+});
 const manageLayout = createRoute({
   getParentRoute: () => manage,
   path: '/market/layout',
@@ -474,6 +483,7 @@ export const routeTree = root.addChildren([
       manageSources,
       manageBadges,
       manageLayout,
+      manageOfficial,
       manageSelfServe,
       manageLocations,
       manageLocation,

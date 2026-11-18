@@ -25,10 +25,13 @@ export function PublishWizard({
   source,
   open,
   onClose,
+  onPublished,
 }: {
   source: PublishSource | null;
   open: boolean;
   onClose: () => void;
+  /** After it's saved (admin preset maker: approves it and marks it Official); may return the status it ends in. */
+  onPublished?: (p: { id: string; slug: string; status?: string }) => Promise<string | undefined>;
 }) {
   const me = useAccount().data;
   const [step, setStep] = useState<Step>(1);
@@ -93,7 +96,8 @@ export function PublishWizard({
           changelog: 'First version',
           manifest: cap.manifest,
         });
-        setDone({ status: p.status, slug: p.slug });
+        const status = (await onPublished?.(p)) ?? p.status;
+        setDone({ status, slug: p.slug });
         setStep(4);
       } catch (e) {
         setErr((e as Error).message);

@@ -1173,6 +1173,22 @@ for (const size of SIZES3) {
     [/^\/api\/client\/h0rizon\/market\/presets$/, { presets: [{ ...mPreset('skyblock-classic', 'Skyblock Classic', 'H0rizon team', '9 plugins · 1 world', 'paper', '1.21.4', 2100), official: true }, mPreset('cozy-survival', 'Cozy Survival', 'Alex', '14 plugins · land claims, economy', 'paper', '1.21.4', 1600), mPreset('minigame-lobby', 'Minigame Lobby', 'NovaDev', '11 plugins · 3 worlds · parkour', 'purpur', '1.21.4', 880)], total: 3 }],
     ...marketRoutes,
   ];
+  const pmRoutes = [
+    [/^\/api\/client\/h0rizon\/market\/modrinth\/search/, { hits: mHits, total_hits: mHits.length, offset: 0 }],
+    [/^\/api\/client\/h0rizon\/market\/modrinth\/projects\/[^/]+\/versions/, { versions: [{ id: 'v1', name: '1', version_number: '1.0', version_type: 'release', game_versions: ['1.21.10', '1.21.4', '1.21.3', '1.21.1', '1.20.6'], loaders: ['paper'], date_published: '2026-11-01T00:00:00Z', files: [] }] }],
+    ...mkRoutes,
+    ...adminRoutes,
+  ];
+  await check('r4-officialpresets', pmRoutes, '/manage/market/presets', 'dark', size, async (p) => {
+    await p.getByRole('radio', { name: /Start from scratch/ }).click();
+    await p.getByLabel('Name').fill('Cozy Survival');
+    await p.getByLabel('One line about it').fill('Land claims, an economy and a friendly spawn');
+    await p.getByRole('button', { name: 'Add Warp Master' }).click();
+    await p.getByRole('button', { name: 'Remove Warp Master' }).waitFor();
+    await p.getByRole('button', { name: 'Add LuckPerms' }).click();
+    await p.getByRole('button', { name: 'Remove LuckPerms' }).waitFor();
+    await p.waitForTimeout(500);
+  });
   await check('r4-marketbadges', mkRoutes, '/market', 'dark', size, async (p) => {
     await p.getByText('New this week').waitFor();
     await p.getByText('Staff pick').first().waitFor();

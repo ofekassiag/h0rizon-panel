@@ -58,7 +58,8 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 
 ## Phase F: extension update (needs owner approval to install)
 - [x] Plugin commands for quick type (each jar's plugin.yml, read in the browser; no extension change needed)
-- [ ] 14 Admin preset maker (from scratch, from a server; Official)
+- [x] 14 Admin preset maker (from scratch, from a server; Official) (`/manage/market/presets`; Official needs the
+  round 4 extension install)
 - [x] Marketplace bar: My library and Publish preset working (built by the panel-redesign session, deployed 2026-11-18) (extension has library/history, presets/mine, POST/submit/versions, capture); Instances "Export as preset" (PresetPublishWizard)
 - [x] 15 Marketplace customisation: badges (admin-made + 4 defaults), home layout (shelves order/hide/rename, hero on/off)
   (`/manage/market/badges`, `/manage/market/layout`; extension `market::showcase`, not installed yet. No "badge shelf":

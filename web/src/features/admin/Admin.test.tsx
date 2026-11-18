@@ -3139,4 +3139,99 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(sent.shelves[0]?.title).toBe('Just out');
     expect(sent.shelves.find((x) => x.kind === 'popular')?.hidden).toBe(true);
   });
+
+  it('makes an official preset from scratch: software, a plugin at a fitting version, settings', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('https://mcjars.app/api/v2/builds/PAPER', () =>
+        HttpResponse.json({
+          success: true,
+          builds: {
+            '1.21.4': {
+              type: 'RELEASE',
+              supported: true,
+              java: 21,
+              builds: 2,
+              created: '2024-12-03T00:00:00',
+              latest: { id: 1 },
+            },
+          },
+        }),
+      ),
+      http.get('*/api/client/h0rizon/market/presets', () => HttpResponse.json({ presets: [], total: 0 })),
+      http.get('*/api/client/h0rizon/market/modrinth/search', () =>
+        HttpResponse.json({
+          hits: [
+            {
+              project_id: 'ess',
+              slug: 'essentialsx',
+              title: 'EssentialsX',
+              author: 'ess',
+              description: '',
+              downloads: 9,
+              provider: 'modrinth',
+            },
+          ],
+          total_hits: 1,
+          offset: 0,
+        }),
+      ),
+      http.get('*/api/client/h0rizon/market/modrinth/projects/ess/versions', () =>
+        HttpResponse.json({
+          versions: [
+            {
+              id: 'v-old',
+              name: '',
+              version_number: '2.20',
+              version_type: 'release',
+              game_versions: ['1.21.4'],
+              loaders: ['paper'],
+              date_published: '2025-01-01',
+              files: [],
+            },
+            {
+              id: 'v-new',
+              name: '',
+              version_number: '2.21',
+              version_type: 'release',
+              game_versions: ['1.21.4'],
+              loaders: ['paper'],
+              date_published: '2026-01-01',
+              files: [],
+            },
+          ],
+        }),
+      ),
+      http.post('*/api/client/h0rizon/market/presets', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/presets', body: await request.json() });
+        return HttpResponse.json({ preset: { id: 'np', slug: 'cozy', status: 'draft' } }, { status: 201 });
+      }),
+      http.post('*/api/client/h0rizon/market/presets/np/submit', () =>
+        HttpResponse.json({ preset: { id: 'np', slug: 'cozy', status: 'pending' } }),
+      ),
+      http.post('*/api/admin/h0rizon/market/presets/np/:action', ({ params }) => {
+        calls.push({ method: 'POST', path: `/moderate/${params.action}`, body: null });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/manage/market/presets');
+    await userEvent.click(await screen.findByRole('radio', { name: /Start from scratch/ }, T));
+    await userEvent.type(screen.getByLabelText('Name'), 'Cozy');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add EssentialsX' }, T));
+    expect(await screen.findByRole('button', { name: 'Remove EssentialsX' }, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Publish as Official' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/moderate/official')).toBe(true), T);
+    const sent = calls.find((c) => c.path === '/presets')?.body as {
+      visibility: string;
+      manifest: { software: unknown; components: { project: string; version: string }[]; java: unknown };
+    };
+    expect(sent.visibility).toBe('public');
+    expect(sent.manifest.software).toEqual({ id: 'paper', version: '1.21.4' });
+    expect(sent.manifest.java).toEqual({ min: 21 });
+    expect(sent.manifest.components).toMatchObject([{ project: 'ess', version: 'v-new' }]);
+    expect(calls.filter((c) => c.path.startsWith('/moderate/')).map((c) => c.path)).toEqual([
+      '/moderate/approve',
+      '/moderate/official',
+    ]);
+  });
 });
