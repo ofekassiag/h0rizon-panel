@@ -184,6 +184,60 @@ describe('Files', () => {
     );
   });
 
+  it('shows plugin counts, the newest log and links server.properties to Game settings', async () => {
+    setup();
+    const list = (data: unknown[]) =>
+      HttpResponse.json({
+        is_filesystem_primary: true,
+        is_filesystem_writable: true,
+        is_filesystem_fast: true,
+        entries: { total: data.length, per_page: 500, page: 1, data },
+        uploads: [],
+      });
+    msw.use(
+      http.get('*/api/client/servers/:id/files/list', ({ request }) => {
+        const d = new URL(request.url).searchParams.get('directory') ?? '/';
+        if (d === '/') return list([...(TREE['/'] ?? []), dir('logs')]);
+        if (d === '/plugins')
+          return list([entry('Essentials.jar'), entry('LuckPerms.jar'), entry('old.jar.disabled'), dir('x')]);
+        if (d === '/logs') return list([entry('latest.log'), entry('2026-11-01-1.log.gz')]);
+        return list([]);
+      }),
+    );
+    renderApp('/servers/a4ed0a21/files');
+    expect(await screen.findByText(/^2 plugins · /, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText(/^latest\.log · 3 minutes ago$/)).toBeInTheDocument();
+    const props = screen.getByRole('link', { name: /server\.properties.*Opens in Game settings/ });
+    expect(props.getAttribute('href')).toMatch(/\/servers\/a4ed0a21\/settings#configuration$/);
+  });
+
+  it('looks further back than one page of activity for the "By" column', async () => {
+    setup();
+    const pages: string[] = [];
+    const ev = (file: string, username: string) => ({
+      event: 'server:file.write',
+      data: { file },
+      user: { ...user, username },
+      is_api: false,
+      is_schedule: false,
+      created: new Date().toISOString(),
+    });
+    msw.use(
+      http.get('*/api/client/servers/:id/activity', ({ request }) => {
+        const q = new URL(request.url).searchParams;
+        pages.push(`${q.get('page')}:${q.get('search')}`);
+        const data =
+          q.get('page') === '1'
+            ? Array.from({ length: 100 }, (_, i) => ev(`/other-${i}.txt`, 'steve'))
+            : [ev('/plugins/worth.yml', 'alexandra')];
+        return HttpResponse.json({ activities: { total: 101, per_page: 100, page: 1, data } });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins');
+    expect(await screen.findByText('alexandra', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(pages).toEqual(['1:server:file.', '2:server:file.']);
+  });
+
   it('opens the row actions on right-click (round 4)', async () => {
     setup();
     renderApp('/servers/a4ed0a21/files');

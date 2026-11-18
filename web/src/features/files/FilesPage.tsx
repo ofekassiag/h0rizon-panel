@@ -9,10 +9,12 @@ import {
   badge,
   baseName,
   canEdit,
+  countLine,
   crumbs,
   type Entry,
   fileEvent,
   filterEntries,
+  jarCount,
   join,
   nameError,
   norm,
@@ -331,16 +333,34 @@ const tabLabel = (icon: IconName, text: string) => (
   </>
 );
 
-/** File events from the server's activity log (activity.read), newest first. */
+/** Pages of file events read for the "By" column and Recent changes (100 per page, the API's maximum). */
+const FILE_EVENT_PAGES = 3;
+
+/**
+ * File events from the server's activity log (activity.read), newest first. `search` narrows the log to file events
+ * (it matches the event name, ILIKE [Verified: calagopus-panel 1.2.9 server_activity.rs]), and up to
+ * FILE_EVENT_PAGES pages of 100 are read, so the "By" column looks back up to 300 file changes.
+ */
 function useFileEvents(s: ApiServer) {
   return useQuery({
     queryKey: ['server', s.uuid_short, 'activity', 'files'],
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/client/servers/{server}/activity', {
-          params: { path: { server: s.uuid_short }, query: { page: 1, per_page: 50 } },
-        }),
-      ).then((r) => r.activities.data.filter((a) => /^server:file\./.test(a.event))),
+    queryFn: async () => {
+      const out = [];
+      for (let page = 1; page <= FILE_EVENT_PAGES; page++) {
+        const r = await unwrap(
+          api.GET('/api/client/servers/{server}/activity', {
+            params: {
+              path: { server: s.uuid_short },
+              query: { page, per_page: 100, search: 'server:file.' },
+            },
+          }),
+        );
+        const rows = r.activities.data;
+        out.push(...rows.filter((a) => /^server:file\./.test(a.event)));
+        if (rows.length < 100) break;
+      }
+      return out;
+    },
     enabled: can(s, 'activity.read'),
     staleTime: 30_000,
     retry: false,
@@ -1393,14 +1413,25 @@ function Side({ s, go, home }: { s: ApiServer; go: (p: string) => void; home: st
     const c = d?.children?.find((x) => x.name === n);
     return c ? bytes(c.size) : null;
   };
+  // plugin and mod counts and the newest log come from those folders' listings (cached, shared with the browser)
+  const plugins = useListing(id, join(home, 'plugins'), names.has('plugins'));
+  const mods = useListing(id, join(home, 'mods'), names.has('mods'));
+  const logs = useListing(id, join(home, 'logs'), names.has('logs'));
+  const latest = logs.data?.entries.find((e) => e.name === 'latest.log');
+  const count = (l: typeof plugins) => (l.data ? jarCount(l.data.entries) : null);
   const quick = [
     names.has('plugins') && {
       name: 'plugins',
       path: join(home, 'plugins'),
-      sub: sizeOf('plugins') ? `Plugins · ${sizeOf('plugins')}` : 'Plugins and their settings',
+      sub: countLine(count(plugins), 'plugin', 'plugins', sizeOf('plugins')) ?? 'Plugins and their settings',
       icon: 'plug' as const,
     },
-    names.has('mods') && { name: 'mods', path: join(home, 'mods'), sub: 'Mods', icon: 'plug' as const },
+    names.has('mods') && {
+      name: 'mods',
+      path: join(home, 'mods'),
+      sub: countLine(count(mods), 'mod', 'mods', sizeOf('mods')) ?? 'Mods',
+      icon: 'plug' as const,
+    },
     names.has('world') && {
       name: 'world',
       path: join(home, 'world'),
@@ -1410,21 +1441,21 @@ function Side({ s, go, home }: { s: ApiServer; go: (p: string) => void; home: st
     names.has('logs') && {
       name: 'logs',
       path: join(home, 'logs'),
-      sub: sizeOf('logs') ? `latest.log and older · ${sizeOf('logs')}` : 'latest.log and older logs',
+      sub: latest
+        ? `latest.log · ${ago(latest.modified)}`
+        : sizeOf('logs')
+          ? `Older logs · ${sizeOf('logs')}`
+          : 'latest.log and older logs',
       icon: 'list' as const,
-    },
-    names.has('server.properties') && {
-      name: 'server.properties',
-      path: home,
-      sub: 'Server settings file',
-      icon: 'gear' as const,
     },
   ].filter(Boolean) as {
     name: string;
     path: string;
     sub: string;
-    icon: 'plug' | 'globe' | 'list' | 'gear';
+    icon: 'plug' | 'globe' | 'list';
   }[];
+  // server.properties opens in Settings › Game settings, where its fields are edited (not as a raw file)
+  const props = names.has('server.properties');
   const events = useFileEvents(s);
   const user = account.data?.username;
   const host = s.sftp_host ? `sftp://${s.sftp_host}:${s.sftp_port}` : null;
@@ -1466,7 +1497,7 @@ function Side({ s, go, home }: { s: ApiServer; go: (p: string) => void; home: st
         <Skeleton w="100%" h={84} r={12} />
       )}
 
-      {quick.length ? (
+      {quick.length || props ? (
         <>
           <div className="side-h">
             <h3>Quick access</h3>
@@ -1494,6 +1525,20 @@ function Side({ s, go, home }: { s: ApiServer; go: (p: string) => void; home: st
                 </span>
               </a>
             ))}
+            {props ? (
+              <Link className="irow sm" to="/servers/$id/settings" params={{ id }} hash="configuration">
+                <span className="irow-m">
+                  <Icon name="gear" size={16} />
+                </span>
+                <span className="irow-c">
+                  <b>server.properties</b>
+                  <small>Opens in Game settings</small>
+                </span>
+                <span className="irow-a">
+                  <Icon name="chevr" size={14} />
+                </span>
+              </Link>
+            ) : null}
           </div>
         </>
       ) : null}

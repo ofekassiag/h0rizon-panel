@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   badge,
+  countLine,
+  jarCount,
   crumbs,
   type Entry,
   filterEntries,
@@ -245,5 +247,22 @@ describe('file activity events', () => {
     );
     expect(fileEvent('server:file.delete', { directory: '/', files: ['a', 'b', 'c'] })?.what).toBe('3 files');
     expect(fileEvent('server:power.start', {})).toBeNull();
+  });
+});
+
+describe('quick access counts', () => {
+  it('counts top-level jars only', () => {
+    const l = [
+      { name: 'Essentials.jar', file: true },
+      { name: 'old.jar.disabled', file: true },
+      { name: 'Essentials', file: false },
+      { name: 'LuckPerms.JAR', file: true },
+    ];
+    expect(jarCount(l)).toBe(2);
+  });
+  it('joins count and size', () => {
+    expect(countLine(14, 'plugin', 'plugins', '412 MB')).toBe('14 plugins · 412 MB');
+    expect(countLine(1, 'mod', 'mods', null)).toBe('1 mod');
+    expect(countLine(null, 'mod', 'mods', null)).toBeNull();
   });
 });
