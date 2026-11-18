@@ -120,8 +120,12 @@ export function HistoryDialog({
               </button>
             ))}
           </div>
-          <div className={body.isError ? 'cbk sm bad' : 'cbk sm'} aria-busy={body.isFetching}>
-            <pre aria-label="Preview">
+          <section
+            className={body.isError ? 'cbk sm bad' : 'cbk sm'}
+            aria-label="Preview"
+            aria-busy={body.isFetching}
+          >
+            <pre>
               <code>
                 {pick === null
                   ? 'Pick a version to see it.'
@@ -130,7 +134,7 @@ export function HistoryDialog({
                     : (body.data ?? 'Loading…')}
               </code>
             </pre>
-          </div>
+          </section>
         </div>
       )}
     </RichDialog>

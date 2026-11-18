@@ -713,7 +713,7 @@ export function HomePage() {
               title={filter === 'running' ? 'No servers running' : 'Every server is running'}
             />
           ) : (
-            sections(groups.data ?? [], shown).map(({ group, servers: inIt }, k, all) => (
+            sections(groups.data ?? [], shown).map(({ group, servers: inIt }, _k, all) => (
               <section
                 key={group?.uuid ?? 'rest'}
                 aria-label={group?.name ?? (all.length > 1 ? 'Other servers' : undefined)}
@@ -737,7 +737,7 @@ export function HomePage() {
                     {group?.server_order.length ? 'None of them match this filter.' : 'No servers in it yet.'}
                   </p>
                 ) : layout === 'cards' ? (
-                  <div key={`cards-${filter}-${k}`} className="hm-srv h0-in-up">
+                  <div key={`cards-${filter}-${group?.uuid ?? 'rest'}`} className="hm-srv h0-in-up">
                     {inIt.map((s) => (
                       <ServerCard
                         key={s.uuid}
@@ -749,7 +749,7 @@ export function HomePage() {
                     ))}
                   </div>
                 ) : (
-                  <div key={`list-${filter}-${k}`} className="igrp h0-in-up">
+                  <div key={`list-${filter}-${group?.uuid ?? 'rest'}`} className="igrp h0-in-up">
                     {inIt.map((s) => (
                       <ServerRow key={s.uuid} s={s} r={byId.get(s.uuid)} lastRan={lastRan.get(s.uuid)} />
                     ))}
