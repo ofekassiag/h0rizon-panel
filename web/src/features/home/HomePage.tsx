@@ -37,6 +37,7 @@ import { useState } from 'react';
 import type { MinecraftStatus } from '@/api/h0rizon';
 import { qk, useAccount, usePower, useServers } from '@/api/queries';
 import { Announcements } from '@/shell/Announcements';
+import { GroupDialogs, GroupMenu, sections, useGroupActions, useGroups } from './groups';
 import {
   ComingUp,
   PlayersMemoryCard,
@@ -428,6 +429,8 @@ export function HomePage() {
   const servers = useServers('', false);
   const [filter, setFilter] = useState<Filter>('all');
   const [layout, setLayout] = useState<Layout>('cards');
+  const groups = useGroups();
+  const ga = useGroupActions();
   const filterSlide = useSlider<HTMLDivElement>(filter);
   const list = servers.data ?? [];
   const res = useQueries({
@@ -649,6 +652,11 @@ export function HomePage() {
               ))}
             </div>
             <span className="grow" />
+            {list.length > 1 ? (
+              <Button variant="ghost" size="sm" icon="folderplus" onClick={() => ga.setEdit('new')}>
+                <span className="lbx">New group</span>
+              </Button>
+            ) : null}
             <Segmented
               label="Layout"
               value={layout}
@@ -693,25 +701,53 @@ export function HomePage() {
               small
               title={filter === 'running' ? 'No servers running' : 'Every server is running'}
             />
-          ) : layout === 'cards' ? (
-            <div key={`cards-${filter}`} className="hm-srv h0-in-up">
-              {shown.map((s) => (
-                <ServerCard
-                  key={s.uuid}
-                  s={s}
-                  r={byId.get(s.uuid)}
-                  mc={players.byId.get(s.uuid)}
-                  lastRan={lastRan.get(s.uuid)}
-                />
-              ))}
-            </div>
           ) : (
-            <div key={`list-${filter}`} className="igrp h0-in-up">
-              {shown.map((s) => (
-                <ServerRow key={s.uuid} s={s} r={byId.get(s.uuid)} lastRan={lastRan.get(s.uuid)} />
-              ))}
-            </div>
+            sections(groups.data ?? [], shown).map(({ group, servers: inIt }, k, all) => (
+              <section
+                key={group?.uuid ?? 'rest'}
+                aria-label={group?.name ?? (all.length > 1 ? 'Other servers' : undefined)}
+              >
+                {all.length > 1 ? (
+                  <div className="hm-sec">
+                    <h3 className="h0-h3">{group?.name ?? 'Other servers'}</h3>
+                    <span className="hint">{inIt.length}</span>
+                    <span className="grow" />
+                    {group ? (
+                      <GroupMenu
+                        g={group}
+                        onEdit={() => ga.setEdit(group)}
+                        onDelete={() => ga.setDel(group)}
+                      />
+                    ) : null}
+                  </div>
+                ) : null}
+                {!inIt.length ? (
+                  <p className="mute" style={{ margin: '0 0 16px' }}>
+                    {group?.server_order.length ? 'None of them match this filter.' : 'No servers in it yet.'}
+                  </p>
+                ) : layout === 'cards' ? (
+                  <div key={`cards-${filter}-${k}`} className="hm-srv h0-in-up">
+                    {inIt.map((s) => (
+                      <ServerCard
+                        key={s.uuid}
+                        s={s}
+                        r={byId.get(s.uuid)}
+                        mc={players.byId.get(s.uuid)}
+                        lastRan={lastRan.get(s.uuid)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div key={`list-${filter}-${k}`} className="igrp h0-in-up">
+                    {inIt.map((s) => (
+                      <ServerRow key={s.uuid} s={s} r={byId.get(s.uuid)} lastRan={lastRan.get(s.uuid)} />
+                    ))}
+                  </div>
+                )}
+              </section>
+            ))
           )}
+          <GroupDialogs list={list} a={ga} />
           {list.length ? <PlayersMemoryCard list={list} /> : null}
         </div>
         <SideColumn list={list} byId={byId} />

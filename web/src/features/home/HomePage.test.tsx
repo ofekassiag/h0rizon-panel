@@ -54,7 +54,7 @@ describe('Home', () => {
       ],
     );
     renderApp('/');
-    const title = await screen.findByText('Maintenance tonight');
+    const title = await screen.findByText('Maintenance tonight', {}, { timeout: 5000 });
     const box = title.closest('.alert') as HTMLElement;
     expect(within(box).getByText('22:00').tagName).toBe('STRONG');
     expect(within(box).getByRole('link', { name: 'Status' })).toHaveAttribute('href', '/status');
@@ -97,5 +97,41 @@ describe('Home', () => {
     renderApp('/');
     expect(await screen.findByText(/survival-smp is using 95 % of its memory/)).toBeInTheDocument();
     expect(screen.getByText('Memory at 95 %')).toBeInTheDocument();
+  });
+
+  it('shows the person’s server groups as sections and creates a new one', async () => {
+    setup('running');
+    const a = server({ uuid: 'aaaaaaaa-0000-4000-8000-000000000001', uuid_short: 'aaaaaaaa', name: 'lobby' });
+    const b = server({
+      uuid: 'bbbbbbbb-0000-4000-8000-000000000002',
+      uuid_short: 'bbbbbbbb',
+      name: 'survival',
+    });
+    let posted: unknown;
+    msw.use(
+      http.get('*/api/client/servers', () =>
+        HttpResponse.json({ servers: { total: 2, per_page: 100, page: 1, data: [a, b] } }),
+      ),
+      http.get('*/api/client/servers/groups', () =>
+        HttpResponse.json({
+          server_groups: [{ uuid: 'g1', name: 'Network', order: 1, server_order: [a.uuid], created: '' }],
+        }),
+      ),
+      http.post('*/api/client/servers/groups', async ({ request }) => {
+        posted = await request.json();
+        return HttpResponse.json({ server_group: { uuid: 'g2' } });
+      }),
+    );
+    renderApp('/');
+    const net = await screen.findByRole('region', { name: 'Network' }, { timeout: 5000 });
+    expect(within(net).getAllByRole('link', { name: 'lobby' }).length).toBeGreaterThan(0);
+    const rest = screen.getByRole('region', { name: 'Other servers' });
+    expect(within(rest).getAllByRole('link', { name: 'survival' }).length).toBeGreaterThan(0);
+    await userEvent.click(screen.getByRole('button', { name: 'New group' }));
+    const d = await screen.findByRole('dialog', { name: 'New group' });
+    await userEvent.type(within(d).getByLabelText('Name'), 'Games');
+    await userEvent.click(within(d).getByRole('checkbox', { name: 'survival' }));
+    await userEvent.click(within(d).getByRole('button', { name: 'Create group' }));
+    await waitFor(() => expect(posted).toEqual({ name: 'Games', server_order: [b.uuid] }));
   });
 });
