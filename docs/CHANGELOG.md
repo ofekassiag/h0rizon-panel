@@ -7,6 +7,14 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 - Deployed main (release 20261118-065635), then, owner approved, removed Caddy's `@stock` redirect of `/auth/* /account/* /admin/* /server/*` to old. (backup `/etc/caddy/Caddyfile.bak-20261118-065922`). `/oobe` still goes to old. Calagopus' app URL is still old.; the owner sets it in classic admin.
 
 ## 2026-11-18
+- **Round 4, Phase G (part 1)**: Admin › System › **Health and updates** (`/manage/system`): a check-up strip
+  (version, clock offset, database migrations, node clocks), updates for the panel, Wings, the database agent,
+  extensions (with change notes) and nodes behind, Check for updates, the version history as a timeline, the debug
+  logging switch and the full telemetry report. **Extensions** management for the owner (root admin, when the panel
+  allows it): Add extension (archive upload, licence accepted in a dialog), Turn on/off, Remove (typed package name,
+  optional table removal), a build pipeline (staged → build → ready to restart) with Build, Stop build and the
+  tailing build log, and Restart panel behind a typed "restart". H0rizon's own extension can't be turned off or
+  removed there.
 - **Round 4, Phase E: one create-server wizard** (owner answer 2): the software step is one component
   (`instances/SoftwareStep.tsx`) used by New instance, the new self-serve **New server** dialog (design system
   NewServerDialog: software → name and place → review, on the extension's quota route, software installed as the

@@ -63,8 +63,8 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 - [ ] 15 Marketplace customisation: badges (admin-made + 4 defaults), home layout (shelves order/hide/add, hero)
 
 ## Phase G: rest of the admin panel (docs/CLASSIC_PARITY.md)
-- [ ] System: health, debug report, telemetry preview, updates
+- [x] System: health, debug report, telemetry preview, updates (`/manage/system`)
 - [ ] Database agents (hosts, templates)
 - [ ] System backup policies
-- [ ] Extensions: add, rebuild, restart, remove (owner-only, typed confirm)
+- [x] Extensions: add, rebuild, restart, remove (owner-only, typed confirm)
 - [ ] Leftover admin rows in docs/DESIGN_GAPS.md

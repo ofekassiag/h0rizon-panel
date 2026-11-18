@@ -203,6 +203,7 @@ export function AdminSidebar() {
           label: 'System',
           icon: 'bulb',
           sub: [
+            { label: 'Health and updates', to: '/manage/system' },
             { label: 'Extensions', to: '/manage/extensions' },
             { label: 'Assets', to: '/manage/assets' },
           ],

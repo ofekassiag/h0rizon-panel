@@ -1050,6 +1050,143 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(screen.queryByRole('button', { name: /Rebuild|Restart/ })).not.toBeInTheDocument();
   });
 
+  it('shows the system check-up, updates and history, and switches debug logging', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/system/health/general', () =>
+        HttpResponse.json({
+          local_time: '2026-11-18T08:00:00Z',
+          ntp_offsets: { 'pool.ntp.org': { offset_micros: 1200 } },
+          migrations: { total: 40, applied: 40, extensions: { h0: { total: 5, applied: 5 } } },
+        }),
+      ),
+      http.get('*/api/admin/system/health/nodes', () =>
+        HttpResponse.json({ desync_nodes: { total: 0, per_page: 50, page: 1, data: [] }, failed_nodes: 0 }),
+      ),
+      http.get('*/api/admin/system/updates', () =>
+        HttpResponse.json({
+          update_information: {
+            panel_version: '1.2.9',
+            latest_panel_version: '1.3.0',
+            latest_wings_version: '1.3.0',
+            latest_db_agent_version: '0.4.0',
+            extensions: {
+              'com.ofekassiag.h0rizon': {
+                type: 'update_available',
+                version: '1.0.0',
+                latest_version: '1.1.0',
+                changes: ['Faster health'],
+              },
+            },
+          },
+        }),
+      ),
+      http.get('*/api/admin/system/updates/nodes', () =>
+        HttpResponse.json({
+          outdated_nodes: {
+            total: 1,
+            per_page: 50,
+            page: 1,
+            data: [
+              {
+                current_version: '1.2.9',
+                latest_version: '1.3.0',
+                update_available: true,
+                upgradable: true,
+                source: 'daemon',
+                node: { uuid: 'n1', name: 'node1' },
+              },
+            ],
+          },
+          failed_nodes: 0,
+        }),
+      ),
+      http.get('*/api/admin/system/updates/history', () =>
+        HttpResponse.json({
+          version_history: {
+            panel: [{ version: '1.2.9', timestamp: '2026-11-01T00:00:00Z' }],
+            extensions: {},
+          },
+        }),
+      ),
+      http.get('*/api/admin/system/debug', () => HttpResponse.json({ enabled: false, default: false })),
+      http.post('*/api/admin/system/debug', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/api/admin/system/debug', body: await request.json() });
+        return HttpResponse.json({});
+      }),
+      http.get('*/api/admin/system/telemetry', () =>
+        HttpResponse.json({ telemetry: { uuid: 'x', panel: { version: '1.2.9' } } }),
+      ),
+    );
+    renderApp('/manage/system');
+    expect(await screen.findByText('1.2.9 → 1.3.0 is out', {}, T)).toBeInTheDocument();
+    expect(await screen.findByText('In sync (within 1 ms)', {}, T)).toBeInTheDocument();
+    expect(screen.getByText('All 40 migrations applied')).toBeInTheDocument();
+    expect(await screen.findByText('node1', {}, T)).toBeInTheDocument();
+    expect(screen.getByText('com.ofekassiag.h0rizon')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: /Debug logging/ }));
+    await waitFor(
+      () => expect(calls.find((c) => c.path === '/api/admin/system/debug')?.body).toEqual({ enabled: true }),
+      T,
+    );
+  });
+
+  it('lets the owner build and restart extensions behind a typed confirm', async () => {
+    const calls = setup();
+    const ext = (name: string, pkg: string) => ({
+      package_name: pkg,
+      description: name,
+      authors: [],
+      version: '1.0.0',
+      metadata_toml: { package_name: pkg, name, panel_version: '1.2.9' },
+    });
+    msw.use(
+      http.get('*/api/admin/extensions', () =>
+        HttpResponse.json({
+          extensions: [ext('H0rizon', 'com.ofekassiag.h0rizon'), ext('Tickets', 'com.example.tickets')],
+          disabled: [],
+          pending_disabled: [],
+          failed: {},
+          management_disabled: false,
+        }),
+      ),
+      http.get('*/api/admin/extensions/manage/status', () =>
+        HttpResponse.json({
+          is_building: false,
+          running_panel_version: '1.2.9',
+          supervisor: { state: { type: 'succeeded' }, build_id: 3, log_len: 0 },
+          pending_extensions: [],
+          removed_extensions: [],
+        }),
+      ),
+      http.get('*/api/admin/extensions/manage/logs', () => HttpResponse.json({ offset: 0, data: '', eof: true })),
+      http.patch('*/api/admin/extensions/:pkg', async ({ request, params }) => {
+        calls.push({ method: 'PATCH', path: `/ext/${params.pkg}`, body: await request.json() });
+        return HttpResponse.json({ pending_restart: true });
+      }),
+      http.post('*/api/admin/extensions/manage/restart', () => {
+        calls.push({ method: 'POST', path: '/restart', body: null });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/manage/extensions');
+    expect(await screen.findByText(/Built\. Restart to load it/, {}, T)).toBeInTheDocument();
+    // H0rizon itself can't be turned off; another extension can
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Tickets' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Turn off' }));
+    await waitFor(
+      () => expect(calls.find((c) => c.path === '/ext/com.example.tickets')?.body).toEqual({ enabled: false }),
+      T,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Restart panel' }));
+    const d = await screen.findByRole('dialog', { name: 'Restart the panel' });
+    const go = within(d).getByRole('button', { name: 'Restart panel' });
+    expect(go).toBeDisabled();
+    await userEvent.type(within(d).getByRole('textbox'), 'restart');
+    await userEvent.click(go);
+    await waitFor(() => expect(calls.some((c) => c.path === '/restart')).toBe(true), T);
+  });
+
   it('sends a whole rate limit when one number changes', async () => {
     const calls = setup();
     renderApp('/manage/settings/ratelimits');

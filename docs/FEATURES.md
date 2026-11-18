@@ -153,9 +153,17 @@ The full target list, mapped to the design system, is the parity inventory in
   (name, email), Nodes, Eggs and Pages (every admin page and Settings section), each row with its type tag; groups
   the admin may not read are left out. The bell opens the alerts popover (unread dots, Mark all read, each row opens
   its page; the same alerts as Overview › Needs attention).
-  Extensions (`/manage/extensions`, read-only): each extension's status (on, off, off after restart, failed with
-  the reason), version and the panel version it was built for; add/rebuild/restart stay in the classic admin (they
-  restart the panel, CLAUDE.md rule 2). The sidebar header shows the H0rizon extension's version.
+  Extensions (`/manage/extensions`): each extension's status (on, off, off after restart, removed after restart,
+  waiting for a build, failed with the reason), version and the panel version it was built for. The owner (root
+  admin, management not switched off) can add an archive (licence shown first), turn one on or off, remove one
+  (typed package name, optional table removal), build (pipeline staged → build → ready to restart, Stop build, the
+  tailing build log) and restart the panel (typed "restart"). H0rizon's own extension can't be turned off or
+  removed there. Agents still never press these without the owner (CLAUDE.md rule 2). The sidebar header shows the
+  H0rizon extension's version.
+  Health and updates (`/manage/system`, round 4): the check-up strip (panel version vs the newest, the worst NTP
+  offset against 500 ms, migrations applied incl. extensions', node clocks and unreachable nodes), Updates (panel,
+  Wings, database agent, extensions with change notes, nodes behind with links), Check for updates, Version
+  history (timeline), Debug logging switch, Telemetry (the full report, folded).
   Backups (`/manage/backups`): backup targets with storage kind, last 30 days (successful of all, a dot for
   failures), data stored, paused; New target, Edit (disk, S3, restic and the rest; secrets write-only), Duplicate,
   Delete, and a target page (`/manage/backups/<id>`). Storage credentials are never shown.

@@ -2020,3 +2020,250 @@ html[data-pointer] .tline [role="tab"]:focus-visible {
   overflow: hidden;
   min-height: 0;
 }
+/* Admin › System › Health and updates: the check-up strip (four tiles, a tone stripe on the left), the two-column
+   cards, node and extension update rows, the version timeline and the telemetry report */
+.h0-sys-cks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.h0-sys-ck {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 1px var(--w1),
+    inset 3px 0 var(--w3);
+}
+.h0-sys-ck.ok {
+  box-shadow:
+    inset 0 0 0 1px var(--w1),
+    inset 3px 0 var(--ok);
+}
+.h0-sys-ck.warn {
+  box-shadow:
+    inset 0 0 0 1px var(--w1),
+    inset 3px 0 var(--warn);
+}
+.h0-sys-ck.bad {
+  box-shadow:
+    inset 0 0 0 1px var(--w1),
+    inset 3px 0 var(--bad);
+}
+.h0-sys-ck .ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--w2);
+  flex: none;
+}
+.h0-sys-ck b {
+  display: block;
+  font-size: 14px;
+}
+.h0-sys-ck small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mute);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.h0-sys-g {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .h0-sys-g {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.sum.h0-sys-up {
+  margin: 12px 16px;
+}
+.h0-sys-nodes,
+.h0-sys-ext {
+  padding: 0 8px 10px;
+}
+.h0-sys-row,
+.h0-sys-ext summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 13.5px;
+  cursor: pointer;
+  list-style: none;
+}
+.h0-sys-row:hover,
+.h0-sys-ext summary:hover {
+  background: var(--w1);
+}
+.h0-sys-ext ul {
+  margin: 0 0 8px 34px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--mute);
+  line-height: 20px;
+}
+.h0-sys-tl {
+  list-style: none;
+  margin: 0;
+  padding: 12px 16px 14px 30px;
+  position: relative;
+}
+.h0-sys-tl::before {
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: 18px;
+  bottom: 20px;
+  width: 2px;
+  background: var(--w2);
+}
+.h0-sys-tl li {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 13.5px;
+}
+.h0-sys-tl .pt {
+  position: absolute;
+  left: -15px;
+  top: 11px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.h0-sys-tl li:first-child .pt {
+  background: var(--accent);
+}
+.h0-sys-tl b {
+  flex: 1;
+  font-weight: 500;
+}
+.h0-sys-tl time {
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.h0-sys-tele {
+  padding: 10px 16px 14px;
+}
+.h0-sys-tele summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  color: var(--accent-text);
+}
+.h0-sys-tele pre {
+  margin: 10px 0 0;
+  max-height: 360px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--w1);
+  font-size: 12px;
+  line-height: 18px;
+}
+/* Admin › Extensions: the build pipeline (staged → build → ready to restart), its actions and the tailing build log */
+.h0-ext-pipe {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.h0-ext-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  color: var(--mute);
+}
+.h0-ext-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.h0-ext-steps li + li::before {
+  content: "";
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--w2);
+}
+.h0-ext-steps .n {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--w2);
+}
+.h0-ext-steps .on {
+  color: var(--text);
+}
+.h0-ext-steps .on .n {
+  background: var(--accent);
+  color: #fff;
+  animation: h0-ext-pulse 1.6s ease-in-out infinite;
+}
+.h0-ext-steps .done .n {
+  background: color-mix(in oklab, var(--ok) 30%, transparent);
+  color: var(--ok);
+}
+.h0-ext-steps .bad .n {
+  background: color-mix(in oklab, var(--bad) 30%, transparent);
+  color: var(--bad);
+}
+@keyframes h0-ext-pulse {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--accent) 25%, transparent);
+  }
+}
+.h0-ext-act {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.h0-ext-act .grow {
+  flex: 1;
+  min-width: 200px;
+}
+.h0-ext-log,
+.h0-ext-lic {
+  margin: 0;
+  max-height: 280px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--w1);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-ext-steps .on .n {
+    animation: none;
+  }
+}
