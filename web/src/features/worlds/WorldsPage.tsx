@@ -10,7 +10,7 @@ import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
 import { at } from '@h0/core/minecraft/gameRoot';
-import { gunzip, type Nbt, parseNbt } from '@h0/core/minecraft/nbt';
+import { gunzip, gzip, type Nbt, parseNbt, parseNbtDoc, writeNbt } from '@h0/core/minecraft/nbt';
 import { parseProperties, serializeProperties, toRecord } from '@h0/core/minecraft/properties';
 import {
   dimensionDirs,
@@ -18,6 +18,7 @@ import {
   mapFrame,
   RULES,
   regionsOf,
+  withGameRules,
   type WorldInfo,
   worldInfo,
 } from '@h0/core/minecraft/world';
@@ -79,6 +80,29 @@ async function readBinary(id: string, file: string): Promise<Uint8Array | null> 
 async function readNbt(id: string, file: string) {
   const b = await readBinary(id, file);
   return b ? parseNbt(await gunzip(b)) : null;
+}
+/** files/write streams the raw body to Wings, so binary files can be written too [Verified: panel 1.2.9 write.rs]. */
+async function writeBinary(id: string, file: string, bytes: Uint8Array): Promise<void> {
+  await unwrap(
+    api.POST('/api/client/servers/{server}/files/write', {
+      params: { path: { server: id }, query: { file } },
+      body: bytes as never,
+      bodySerializer: (b: unknown) => b as BodyInit,
+      headers: { 'Content-Type': 'application/octet-stream' },
+    }),
+  );
+}
+/**
+ * Game rules into level.dat while the server is stopped (@h0/core/minecraft/world `withGameRules`). The file as it was
+ * is kept as level.dat_old first, the backup Minecraft itself keeps and falls back to.
+ */
+async function writeRulesOffline(id: string, file: string, changes: Record<string, string>) {
+  const raw = await readBinary(id, file);
+  if (!raw) throw new Error('Couldn’t read level.dat.');
+  const doc = withGameRules(parseNbtDoc(await gunzip(raw)), changes);
+  const out = await gzip(writeNbt(doc));
+  await writeBinary(id, `${file}_old`, raw);
+  await writeBinary(id, file, out);
 }
 
 export function WorldsPage() {
