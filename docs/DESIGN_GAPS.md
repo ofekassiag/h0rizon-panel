@@ -25,7 +25,7 @@ need the same extension route as the node count.
 |---|---|---|
 | Bell with unread count (title strip) | built (M7, 2026-11-17) | NotificationCenter on the extension v1.0 store; without v1.0 the panel shows its empty state and says what fills it. |
 | Title strip menus Edit, Profiles; search "servers, players, files, commands" | later (M2–M5) | Profiles and command search come with the pages they open. |
-| NavBar tabs "Servers", "Shared with me" | later (round 4) | M5 is done but their pages (all servers, servers shared with you) still aren't built; the NavBar lives in AppShell (round-4 shell work). |
+| NavBar tabs "Servers", "Shared with me" | built (2026-11-18) | `/servers` (the Table) and `/shared` (access passes), `features/home/ServersPage.tsx`. Shared can't name who shared a server: core `GET /api/client/servers` has no owner field for subusers [Verified: openapi.json]. On phones the table has no sort control (its header row hides, as the DS phone table does). |
 | Server card "20.0 TPS" | blocked | No TPS source: Wings stats have none; needs the extension to ask the server (M7). |
 | Server card "Loading 112 mods…" while starting | later (M2) | Needs each starting server's console on Home; the server page shows boot progress. |
 | Stopped card shows "Players 0 / 20" | blocked | The slot count comes from the live ping, which a stopped server doesn't answer. Stopped cards show Disk instead. |

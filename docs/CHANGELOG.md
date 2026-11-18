@@ -3,6 +3,11 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-18 (evening): Home › Servers and Shared
+- Deployed (release 20261118-134923). The Home NavBar gains **Servers** (`/servers`, a sortable, filterable table of every server you can open) and
+  **Shared** (`/shared`, servers shared with you and what each one lets you do). Closes the last HomeOverview NavBar
+  gap. Tests 6, visual checks at three sizes.
+
 ## 2026-11-18 (evening): round 4 live
 - Owner approved: deployed main (release 20261118-133303) and installed extension **v1.1.0** (badges, home layout,
   Official presets, Poor-health bell notice). Backups first: `h0-backup` 20261118-133327 and the v1.0 zip. The panel

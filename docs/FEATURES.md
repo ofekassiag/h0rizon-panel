@@ -413,6 +413,17 @@ The full target list, mapped to the design system, is the parity inventory in
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
 
+### Added 2026-11-18 (evening): Home › Servers and Shared
+- The Home NavBar reads Overview, **Servers**, **Shared**, Activity (the rail's Home stays lit on all of them).
+- **Servers** (`/servers`): every server you can open as the design system's Table: search (name, node, place,
+  address), All / Mine / Shared, Status and Place filter chips, sortable Status, Name, CPU, Memory and Disk headers,
+  live meters, a row menu (Open, Files, Copy address); the whole row opens the server. Phones: name, status, ⋯.
+- **Shared** (`/shared`): servers other people added you to, as "access passes" grouped Full access / Some access:
+  the nine permission areas (Console, Files, Backups, Schedules, Startup, Databases, Network, Users, Settings) ticked
+  or muted, "N of 9 areas", copy address and Start/Stop when allowed. Empty state explains how sharing works.
+- Checks: `web/src/features/home/ServersPage.test.tsx` (6), visual `r4-servers`, `r4-shared` at phone, desktop, 4K
+  (axe clean).
+
 ### Added 2026-11-18 (classic parity, not deployed yet)
 - Sign-in: "Continue with <provider>" for each OAuth provider; `/auth/reset-password` (new password from the email
   link), `/auth/verify-email`, `/auth/login/checkpoint` (two-step after OAuth) and OAuth error messages.

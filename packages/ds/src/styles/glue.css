@@ -447,3 +447,27 @@ a.pbtn {
     transition: opacity 0.16s ease;
   }
 }
+
+/* Home › Servers on phones: no checkbox column, so the DS's phone grid (28px first column, !important) would squeeze
+   the status chip and wrap it under the name. A flex row instead: name, status chip, ⋯ (layered !important, as above). */
+@media (max-width: 860px) {
+  .atb.h0-srvs-t .r[class] {
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+  }
+  .atb.h0-srvs-t .r.h[class] {
+    display: none !important;
+  }
+  .h0-srvs-t .r > .nm {
+    order: 1;
+    flex: 1;
+    min-width: 0;
+  }
+  .h0-srvs-t .r > .chip {
+    order: 2;
+  }
+  .h0-srvs-t .r > .acts {
+    order: 3;
+  }
+}

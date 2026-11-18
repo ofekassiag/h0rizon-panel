@@ -7,8 +7,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 ## Right now
 - **Round 4 (your list of 25, [PLAN_ROUND4.md](PLAN_ROUND4.md)) is live** (2026-11-18, your approval): web
   release 20261118-133303 and extension **v1.1** installed (migration `20261120000000_h0_round4` applied; new
-  badges/layout routes answer 401 when signed out). Every checklist item is done; the NavBar Servers and Shared tabs
-  still wait on the other session's `/servers` and `/shared` pages.
+  badges/layout routes answer 401 when signed out). Every checklist item is done. The Home NavBar's Servers and Shared
+  pages followed the same evening (see CHANGELOG).
 - **The new H0rizon app is live on https://panel.ofekassiag.com** (2026-11-15, milestone M1, your approval): sign-in
   (passkey, password, two-step check, create account, forgot password, Turnstile), and Home (your servers with live
   CPU, memory and disk, Start and Stop). Pages it doesn't have yet live (server Files, Schedules, Settings and the

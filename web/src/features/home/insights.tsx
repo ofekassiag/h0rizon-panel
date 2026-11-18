@@ -526,7 +526,7 @@ export function useServersActivity(list: ApiServer[]) {
   };
 }
 
-const PERM_WORDS: [string, string][] = [
+export const PERM_WORDS: [string, string][] = [
   ['control', 'Console'],
   ['files', 'Files'],
   ['backups', 'Backups'],

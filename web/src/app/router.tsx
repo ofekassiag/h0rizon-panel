@@ -212,6 +212,10 @@ const marketItem = createRoute({
 });
 const me = createRoute({ getParentRoute: () => app, path: '/me', component: AccountPage });
 const activity = createRoute({ getParentRoute: () => app, path: '/activity', component: AccountActivity });
+const ServersPage = lazyRouteComponent(() => import('@/features/home/ServersPage'), 'ServersPage');
+const SharedPage = lazyRouteComponent(() => import('@/features/home/ServersPage'), 'SharedPage');
+const serversList = createRoute({ getParentRoute: () => app, path: '/servers', component: ServersPage });
+const sharedList = createRoute({ getParentRoute: () => app, path: '/shared', component: SharedPage });
 /** The admin area (`/manage`; `/admin` is the classic admin's, Caddy). AppShell swaps in the admin shell here. */
 const manage = createRoute({ getParentRoute: () => app, path: '/manage' });
 const manageIndex = createRoute({ getParentRoute: () => manage, path: '/', component: AdminOverview });
@@ -458,6 +462,8 @@ export const routeTree = root.addChildren([
     home,
     me,
     activity,
+    serversList,
+    sharedList,
     manage.addChildren([
       manageIndex,
       manageAlerts,

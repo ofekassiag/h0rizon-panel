@@ -3493,3 +3493,70 @@ html[data-pointer] .tline [role="tab"]:focus-visible {
 .h0-bp-tg li.mute {
   display: block;
 }
+
+/* Home › Servers: sortable headers are plain buttons in the header's own type; the sorted one is `text` (Table). */
+.h0-sort {
+  all: unset;
+  cursor: pointer;
+  border-radius: 6px;
+  font: inherit;
+  color: inherit;
+}
+.h0-sort.on {
+  color: var(--text);
+}
+.h0-sort:hover {
+  color: var(--text);
+}
+.h0-sort:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.h0-srvs .atool {
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.h0-srvs .atool .spill {
+  width: 260px;
+  max-width: 100%;
+}
+.h0-srvs-t .r:not(.h) {
+  cursor: pointer;
+}
+
+/* Home › Shared: each server is an "access pass": the permission areas you have, ticked; the rest muted. */
+.h0-shared section + section {
+  margin-top: 20px;
+}
+.h0-pass-c {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.h0-pass-c ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+.h0-pass-c li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--mute);
+  min-width: 0;
+}
+.h0-pass-c li.on {
+  color: var(--text);
+}
+.h0-pass-c li.on svg {
+  color: var(--ok);
+}
+@media (max-width: 420px) {
+  .h0-pass-c ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

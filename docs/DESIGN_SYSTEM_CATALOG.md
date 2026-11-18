@@ -86,7 +86,7 @@ motion; pages stop at 1440px and centre on wide screens.
 ## Data
 | Component | Use it for | Key classes | Code |
 |---|---|---|---|
-| Table | Data table: toolbar, facets, sortable header, rows, row menu, footer, bulk bar | `.dtx .dtx-tb .dtx-f .acard.atb .r.h .pgft .selpop` | markup; shared `features/activity/ActivityLog.tsx`; `content/ContentPage.tsx` |
+| Table | Data table: toolbar, facets, sortable header, rows, row menu, footer, bulk bar | `.dtx .dtx-tb .dtx-f .acard.atb .r.h .pgft .selpop` | markup; shared `features/activity/ActivityLog.tsx`; `content/ContentPage.tsx`; `home/ServersPage.tsx` (Home › Servers) |
 | List | Grouped list with hairlines | `.lst .lr` | markup (`market/InstallDialog.tsx`, `server/ServerLayout.tsx`) |
 | Item | The one row shape (media, title, line, end) | `.irow .irow-m .irow-c` | markup (`players`, `files`, `home`) |
 | CodeBlock | Read-only code with header, line numbers, diff | `.cbk .cbk-h .nums` | markup (`.cbk-h` header in `server/console/Console.tsx`, `PopoutConsole.tsx`; editable with a textarea in `admin/NodeConfig.tsx`) |

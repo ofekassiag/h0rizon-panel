@@ -48,9 +48,11 @@ export interface NavLink {
   count?: number;
 }
 
-/** Pages of the current place (the NavBar). Home for now; servers get theirs in M2. */
+/** Home's pages in the NavBar: Overview (cards), Servers (the table), Shared (with me), Activity. */
 const HOME_LINKS: NavLink[] = [
   { to: '/', label: 'Overview', icon: 'gauge' },
+  { to: '/servers', label: 'Servers', icon: 'box' },
+  { to: '/shared', label: 'Shared', icon: 'users' },
   { to: '/activity', label: 'Activity', icon: 'clock' },
 ];
 
@@ -337,7 +339,12 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
   return (
     <nav ref={glide} className="railv dk-rail" aria-label="Main">
       {b('Home', (c) => (
-        <Link className={c} to="/" aria-label="Home" aria-current={loc.pathname === '/' ? 'page' : undefined}>
+        <Link
+          className={c}
+          to="/"
+          aria-label="Home"
+          aria-current={/^\/(servers|shared)?$/.test(loc.pathname) ? 'page' : undefined}
+        >
           <Icon name="home" size={20} />
         </Link>
       ))}
@@ -457,7 +464,7 @@ function PhoneNav({ name, admin }: { name: string; admin: boolean }) {
   const loc = useLocation();
   return (
     <nav className="phn-nav h0-phnav" aria-label="Main">
-      <Link to="/" aria-current={loc.pathname === '/' ? 'page' : undefined}>
+      <Link to="/" aria-current={/^\/(servers|shared)?$/.test(loc.pathname) ? 'page' : undefined}>
         <span className="pi2">
           <Icon name="home" size={20} />
         </span>

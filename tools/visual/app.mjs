@@ -1304,5 +1304,19 @@ for (const size of SIZES3) {
   });
 }
 
+// Home › Servers (table) and Shared (access passes): two own servers and two shared ones.
+{
+  const fleet = [
+    ...servers.map((x) => ({ ...x, location_name: 'Frankfurt' })),
+    srv(4, 'friends-survival', { is_owner: false, location_name: 'Amsterdam', permissions: ['control.console', 'control.start', 'files.read', 'backups.read'] }),
+    srv(5, 'build-team', { is_owner: false, location_name: 'Frankfurt', permissions: ['*'] }),
+  ];
+  const fleetRoutes = [[/^\/api\/client\/servers$/, { servers: { total: fleet.length, per_page: 100, page: 1, data: fleet } }], ...serverRoutes];
+  for (const size of SIZES3) {
+    await check('r4-servers', fleetRoutes, '/servers', 'dark', size, (p) => p.getByRole('main').getByText('friends-survival').waitFor());
+    await check('r4-shared', fleetRoutes, '/shared', 'dark', size, (p) => p.getByText('Some access').waitFor());
+  }
+}
+
 await b.close();
 process.exit(bad ? 1 : 0);

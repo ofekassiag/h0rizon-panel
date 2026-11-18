@@ -56,7 +56,7 @@ import { PickedSection, UpdatesSection } from './sections';
 
 type Filter = 'all' | 'running' | 'stopped';
 type Layout = 'cards' | 'list';
-type Res = ResourceUsage | undefined;
+export type Res = ResourceUsage | undefined;
 
 function greeting(d = new Date()) {
   const h = d.getHours();
@@ -70,14 +70,14 @@ export function address(s: ApiServer): string | null {
 }
 
 const MiB = 1024 * 1024;
-const memLimitOf = (s: ApiServer, r: Res) => s.limits.memory * MiB || r?.memory_limit_bytes || 0;
-const memPct = (s: ApiServer, r: Res) => {
+export const memLimitOf = (s: ApiServer, r: Res) => s.limits.memory * MiB || r?.memory_limit_bytes || 0;
+export const memPct = (s: ApiServer, r: Res) => {
   const lim = memLimitOf(s, r);
   return r && lim ? (r.memory_bytes / lim) * 100 : 0;
 };
-const isOn = (r: Res) => r?.state === 'running' || r?.state === 'starting';
+export const isOn = (r: Res) => r?.state === 'running' || r?.state === 'starting';
 
-function copyAddress(addr: string) {
+export function copyAddress(addr: string) {
   platform()
     .copy(addr)
     .then(() => toast({ title: 'Address copied', tone: 'ok' }))
@@ -113,7 +113,7 @@ function caption(s: ApiServer, r: Res, lastRan?: number): string {
 }
 
 /** Start or Stop, as the preview: plain Stop (confirmed), accent Start; nothing while locked or without permission. */
-function PowerButton({ s, r }: { s: ApiServer; r: Res }) {
+export function PowerButton({ s, r }: { s: ApiServer; r: Res }) {
   const power = usePower(s.uuid_short);
   const [confirmStop, setConfirmStop] = useState(false);
   const locked = s.is_suspended || lockReason(s) !== null;
