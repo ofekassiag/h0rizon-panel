@@ -1002,6 +1002,21 @@ main:focus {
   position: absolute;
   box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
 }
+/* the pre-generated area: Chunky fills a square by default, so the DS's lit circle is a square here (DESIGN_GAPS) */
+.wd-map .gen.h0-gen {
+  border-radius: 3px;
+  pointer-events: none;
+  transition:
+    width 600ms ease-out,
+    height 600ms ease-out,
+    left 600ms ease-out,
+    top 600ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wd-map .gen.h0-gen {
+    transition: none;
+  }
+}
 .h0-map-msg {
   position: absolute;
   inset: 0;

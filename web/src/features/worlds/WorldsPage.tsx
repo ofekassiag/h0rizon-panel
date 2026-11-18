@@ -8,6 +8,7 @@
 import { parseAnsi } from '@h0/core/ansi';
 import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
+import { chunkyState, pregenArea } from '@h0/core/extras';
 import { bytes } from '@h0/core/format';
 import { at } from '@h0/core/minecraft/gameRoot';
 import type { Nbt } from '@h0/core/minecraft/nbt';
@@ -286,6 +287,7 @@ function Worlds({ s }: { s: ApiServer }) {
             loading={infos.some((q) => q.isPending) && readable}
             top={top}
             running={running}
+            lines={plain}
           />
           <Pregen
             s={s}
@@ -430,6 +432,7 @@ function MainWorld({
   loading,
   top,
   running,
+  lines,
 }: {
   s: ApiServer;
   home: string;
@@ -438,8 +441,17 @@ function MainWorld({
   loading: boolean;
   top: { name: string; size: number; children?: { name: string; size: number }[] }[];
   running: boolean;
+  /** console lines, plain text (Chunky's progress for the lit area) */
+  lines: readonly string[];
 }) {
   const id = s.uuid_short;
+  // the area Chunky has done, centred where Pregen starts it (the border's centre, else the spawn)
+  const pg = useMemo(() => chunkyState(lines), [lines]);
+  const pgBorder = info?.border && hasBorder(info.border) ? info.border : null;
+  const lit =
+    pg && (!pg.world || pg.world === level || pg.world === 'minecraft:overworld')
+      ? pregenArea(pg, { x: pgBorder?.x ?? info?.spawn?.x ?? 0, z: pgBorder?.z ?? info?.spawn?.z ?? 0 })
+      : null;
   const qc = useQueryClient();
   const [dim, setDim] = useState<Dim>('overworld');
   const [reset, setReset] = useState(false);
@@ -553,6 +565,7 @@ function MainWorld({
       spawn={dim === 'overworld' ? (info?.spawn ?? null) : null}
       players={here}
       tiles={terrain.tiles}
+      lit={dim === 'overworld' ? lit : null}
       loading={regions.isPending}
       big={big}
       onFull={() => setFull(true)}
@@ -740,6 +753,7 @@ function WorldMap({
   spawn,
   players,
   tiles,
+  lit,
   loading,
   big,
   onFull,
@@ -749,6 +763,8 @@ function WorldMap({
   regions: { x: number; z: number }[];
   /** terrain tiles (PNG data URLs) by "x,z" */
   tiles: Map<string, string>;
+  /** the pre-generated area (Chunky), lit while the rest is dimmed */
+  lit: { x: number; z: number; size: number } | null;
   border: WorldInfo['border'];
   spawn: WorldInfo['spawn'];
   players: { name: string; x: number; z: number }[];
@@ -832,6 +848,18 @@ function WorldMap({
           <span className="h0-map-msg">Reading the map…</span>
         ) : gen === 0 ? (
           <span className="h0-map-msg">Nothing generated yet</span>
+        ) : null}
+        {lit ? (
+          <div
+            className="gen h0-gen"
+            aria-hidden="true"
+            style={{
+              left: pct(lit.x - lit.size / 2, f.minX),
+              top: vz(lit.z - lit.size / 2),
+              width: vh(lit.size),
+              height: vh(lit.size),
+            }}
+          />
         ) : null}
         {border && hasBorder(border) ? (
           <div
