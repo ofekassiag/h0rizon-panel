@@ -3,6 +3,19 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-18 (night, not deployed): Home, shell and Server overview gaps (brief C)
+- Title strip **Edit** (Copy address, Find in console, Rename server; Undo/Redo disabled) and **Profiles** (signed-in
+  account, Shared with me, Add account, Sign out) menus; Ctrl K finds console commands by name.
+- Home: a starting server's card says what it loads ("Loading 112 mods…", from its console); stopped cards show
+  "Players 0 / 20" from server.properties; Coming up says "keeps 3" on backup schedules; Recent activity words
+  marketplace events ("Alex installed Warp Master 2.4.1", once the extension writes them, D-033); Picked for your
+  servers shows an add-on with its compatibility line and Install right on Home, a preset and a modpack.
+- Server overview: the Instance card on multi-instance servers shows the instance, its folder, All instances and
+  "N more · Switch"; the subline says "build 232". Health "See when" points the usage chart at the dip; View crash and
+  Open in console filter the console to the line.
+- Checks: new Vitest/MSW tests (palette, title strip menus, Home x5, health dialog, logFacts, keeps, marketActivity,
+  jump); visual `c-home`, `c-edit`, `c-profiles`, `c-palette`, `c-seewhen` at phone, desktop and 4K (axe clean).
+
 ## 2026-11-18 (evening): Home › Servers and Shared
 - Deployed (release 20261118-134923). The Home NavBar gains **Servers** (`/servers`, a sortable, filterable table of every server you can open) and
   **Shared** (`/shared`, servers shared with you and what each one lets you do). Closes the last HomeOverview NavBar

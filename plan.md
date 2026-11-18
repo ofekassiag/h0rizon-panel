@@ -72,19 +72,19 @@ Stock eggs stay only for non-Minecraft games.
 ## 3. Buildable now (later / partial in the gaps)
 
 ### Home and shell
-- [ ] [build] Title strip **Edit** and **Profiles** menus; palette search for commands.
-- [ ] [build] Server card "Loading 112 mods…" while starting (read the boot line from each starting server's console).
+- [x] [build] Title strip **Edit** and **Profiles** menus; palette search for commands.
+- [x] [build] Server card "Loading 112 mods…" while starting (read the boot line from each starting server's console).
 - [ ] [ext] Needs attention "Plugin error in Shops": the v1.0 health check already reads plugin errors from the log; send them to Home.
-- [ ] [build] Coming up "· keeps 3" (backup retention from the schedule's steps).
-- [ ] [build] Recent activity in marketplace wording ("Alex installed Warp Master 2.4.1"), once installs write activity.
+- [x] [build] Coming up "· keeps 3" (backup retention from the schedule's steps).
+- [x] [build] Recent activity in marketplace wording ("Alex installed Warp Master 2.4.1"), once installs write activity.
 - [ ] [ext] Activity events for marketplace installs (so the line above has data).
-- [ ] [build] Picked for your servers: compatibility line, Preset and Modpack cards, Install in place.
+- [x] [build] Picked for your servers: compatibility line, Preset and Modpack cards, Install in place.
 - [ ] [ext] Login page "· 3 nodes online": a public, count-only extension route.
 
 ### Server overview
-- [ ] [build] Stopped server card "Players 0 / 20": read `max-players` from server.properties (was listed as blocked).
-- [ ] [build] Instance card: folder `/instances/…`, "All instances", "2 more · Switch", build.
-- [ ] [build] HealthScoreDialog "See when": jump to the usage chart at a dip and to the crash line in the log.
+- [x] [build] Stopped server card "Players 0 / 20": read `max-players` from server.properties (was listed as blocked).
+- [x] [build] Instance card: folder `/instances/…`, "All instances", "2 more · Switch", build.
+- [x] [build] HealthScoreDialog "See when": jump to the usage chart at a dip and to the crash line in the log.
 
 ### Files
 - [ ] [build] Advanced editor **Format** (JSON, YAML, properties, TOML).

@@ -24,18 +24,18 @@ need the same extension route as the node count.
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Bell with unread count (title strip) | built (M7, 2026-11-17) | NotificationCenter on the extension v1.0 store; without v1.0 the panel shows its empty state and says what fills it. |
-| Title strip menus Edit, Profiles; search "servers, players, files, commands" | later (M2–M5) | Profiles and command search come with the pages they open. |
+| Title strip menus Edit, Profiles; search "servers, players, files, commands" | built (2026-11-18, brief C) | Edit: Copy address, Find in console, Rename server; Undo / Redo stay disabled (the file editor has its own keys). Profiles: the signed-in account (checked), Shared with me, Add account, Sign out. Calagopus keeps one session per browser, so Add account signs out and opens the sign-in page (no account switcher). The palette finds console commands by name ("Commands" group; Enter opens console mode with it). |
 | NavBar tabs "Servers", "Shared with me" | built (2026-11-18) | `/servers` (the Table) and `/shared` (access passes), `features/home/ServersPage.tsx`. Shared can't name who shared a server: core `GET /api/client/servers` has no owner field for subusers [Verified: openapi.json]. On phones the table has no sort control (its header row hides, as the DS phone table does). |
 | Server card "20.0 TPS" | blocked | No TPS source: Wings stats have none; needs the extension to ask the server (M7). |
-| Server card "Loading 112 mods…" while starting | later (M2) | Needs each starting server's console on Home; the server page shows boot progress. |
-| Stopped card shows "Players 0 / 20" | blocked | The slot count comes from the live ping, which a stopped server doesn't answer. Stopped cards show Disk instead. |
+| Server card "Loading 112 mods…" while starting | built (2026-11-18, brief C) | Each starting server's card opens its own console socket (`send logs`) and shows the latest boot step (mods, plugins, preparing the world, spawn %); it closes when the server stops starting. |
+| Stopped card shows "Players 0 / 20" | built (2026-11-18, brief C) | Stopped and starting Minecraft servers read `max-players` from server.properties (the active instance's on multi-instance servers); without `files.read-content` the card shows Disk as before. |
 | Players and memory: "Unique players" | blocked | The extension stores counts, not names (needs a player-names history, M7). |
 | Needs attention "Plugin error in Shops" | later (M7) | Needs log scanning per server (extension); the server page shows errors from its console. |
 | Updates: software builds ("Paper 1.21.4 build 233") | later | Add-on updates are shown (built 2026-11-18); software builds come from MCJars per server (Settings › Software shows them). "Update" opens the server's Content page, where the update runs with its restart prompt; "Update all" only shows when every update is on one server. |
-| Picked for your servers: compatibility line, Preset and Modpack cards, Install in place | partial | Built 2026-11-18 from the first marketplace shelf (plugins) with View; installing happens on the item page, which knows the target server. |
-| Coming up "· keeps 3" | later (M5) | Needs each schedule's steps (backup retention); comes with Schedules. |
+| Picked for your servers: compatibility line, Preset and Modpack cards, Install in place | built (2026-11-18, brief C) | An add-on for the marketplace target's software (its compatibility line; Install opens InstallDialog on Home), the most popular server preset ("Works on 1.21.4" or "New Paper 1.21.4 instance"; View opens New instance with it) and a modpack ("New Fabric instance", Set up opens its page). A missing kind is filled with another add-on. |
+| Coming up "· keeps 3" | built (2026-11-18, brief C) | Calagopus has no retention field: a schedule with a Back up step keeps the server's backup limit (core evicts the oldest unlocked one), minus one per "delete oldest backup" step. Shown when every server in the row agrees. |
 | Shared with me "by Alex" | blocked | The client server object has no owner name [Verified: openapi 1.2.9 ApiServer]; needs an extension route. The permission summary ("Console, Files") is shown. |
-| Recent activity "Alex installed Warp Master 2.4.1" (marketplace wording) | later (M4) | Marketplace installs don't write activity yet; other server activity is shown with who did it. |
+| Recent activity "Alex installed Warp Master 2.4.1" (marketplace wording) | built (2026-11-18, brief C; data with extension brief F) | The wording reads `h0rizon:market.install/update/remove` events (`title`, `version`, D-033). Until the extension writes them, the engine's `market.job.*` rows carry no item name and keep the generic label. |
 
 Done 2026-11-18: header Marketplace button; Updates; Picked for your servers.
 
@@ -55,10 +55,10 @@ server" (admins).
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Instance: Folder `/instances/…`, "All instances", Others "2 more · Switch", build | later (M4) | Multi-instance servers (InstanceWizard, extension markers). Single servers show `/home/container`. |
+| Instance: Folder `/instances/…`, "All instances", Others "2 more · Switch", build | built (2026-11-18, brief C) | On multi-instance servers: the active instance's name, Folder, "All instances" in the header and Others "N more · Switch" (both open Instances). Single servers keep "Startup" and no Folder row (owner 2026-11-17: Server type instead of Folder, Jar, Egg). The subline says "build 232". Jar stays left out (owner). |
 | Health: crashes factor | built with v1.0 | Corrected 2026-11-17: Wings does log `server:crash.detected` in the activity log; the extension v1.0 counts it. The browser-only score (no v1.0) still leaves it out and says so. |
 | Health card: TPS factor | blocked | No TPS source (Wings stats have none; asking the game with `tps` floods the console). The extension v1.0 scores updates and Java; TPS is listed under "Not counted". |
-| HealthScoreDialog "See when" / usage chart at the dips, crash log | partial | Fix buttons go to the page that fixes it (console is on the Overview, crash → Activity, updates → Content, backups → Files › Backups, Java → Settings); no deep link to a chart point or a crash log line exists. |
+| HealthScoreDialog "See when" / usage chart at the dips, crash log | built (2026-11-18, brief C) | "See when" and "See usage" close the dialog, open the usage chart's last 24 hours and put its hover line on the lowest health score (extension history) or the measure's highest point. "View crash" and "Open in console" filter the console to `crash` / `error`; without console access the crash goes to Activity. The console only holds lines since the last start, so a crash before a restart may not be there. |
 | Players "first join" | blocked | Needs player history by name (M7). Online time (from the console's join lines) and "op" (ops.json) are shown. |
 
 | Server NavBar Content, Instances; More: Properties, Worlds | later (M4) | Players is built (2026-11-16, with the online count). Their pages don't exist yet and have no classic page. The bar shows Overview, Files, Schedules, Settings; More holds the classic Backups, Startup, Databases, Network, Users and Activity until Files (M3) and Settings (M5) hold them as tabs, as the design does. |

@@ -413,6 +413,18 @@ The full target list, mapped to the design system, is the parity inventory in
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
 
+### Added 2026-11-18 (night, not deployed): Home, shell and Server overview (brief C)
+- Title strip: **Edit** (Undo/Redo disabled, Copy address, Find in console, Rename server; items that don't apply
+  are disabled) and **Profiles** (you, checked; Shared with me; Add account; Sign out). Ctrl K's search also lists
+  console commands ("Commands"); picking one opens console mode with it.
+- Home: starting servers' cards read their console for the boot step ("Loading 112 mods…"); stopped and starting
+  cards show the slot count from server.properties; Coming up adds "· keeps N" to backup schedules; Recent activity
+  words marketplace installs; Picked for your servers: an add-on that fits the marketplace target (compatibility
+  line, Install in a dialog right on Home), a server preset and a modpack.
+- Server overview: Instance card with the active instance, Folder, All instances and "N more · Switch" on
+  multi-instance servers, and "build N". HealthScoreDialog: "See when"/"See usage" open the usage chart's last 24 h
+  at the dip; "View crash"/"Open in console" filter the console.
+
 ### Added 2026-11-18 (evening): Home › Servers and Shared
 - The Home NavBar reads Overview, **Servers**, **Shared**, Activity (the rail's Home stays lit on all of them).
 - **Servers** (`/servers`): every server you can open as the design system's Table: search (name, node, place,
