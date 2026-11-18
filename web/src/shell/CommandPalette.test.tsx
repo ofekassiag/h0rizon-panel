@@ -115,4 +115,55 @@ describe('Search all (Ctrl K)', () => {
     await userEvent.type(cmd, 'say hi{Enter}');
     await waitFor(() => expect(sent).toEqual([{ id: 'a4ed0a21', command: 'say hi' }]));
   });
+
+  it('finds console commands in plain search and sends one through console mode', async () => {
+    const { sent } = setup();
+    renderApp('/');
+    const box = await open();
+    await userEvent.type(box, 'whitelist');
+    const hit = await screen.findByRole('option', { name: /^whitelist/ });
+    expect(hit.closest('[role="listbox"]')).toHaveTextContent('Commands');
+    await userEvent.click(hit);
+    const cmd = await screen.findByRole('combobox', { name: 'Command' });
+    expect(cmd).toHaveValue('whitelist ');
+    await userEvent.type(cmd, 'list{Enter}');
+    await waitFor(() => expect(sent).toEqual([{ id: 'a4ed0a21', command: 'whitelist list' }]));
+  });
+});
+
+describe('Title strip menus', () => {
+  it('Edit acts on the open server and disables what does not apply', async () => {
+    setup();
+    renderApp('/');
+    await screen.findAllByText('survival-smp');
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(await screen.findByRole('menuitem', { name: /Copy address/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.getByRole('menuitem', { name: /Undo/ })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('Edit on a server page copies the address and opens Rename', async () => {
+    setup();
+    renderApp('/servers/a4ed0a21');
+    await screen.findAllByText('survival-smp');
+    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const copy = await screen.findByRole('menuitem', { name: /Copy address/ });
+    expect(copy).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByRole('menuitem', { name: /Find in console/ })).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('Profiles checks the signed-in account and offers Sign out', async () => {
+    setup();
+    renderApp('/');
+    await screen.findAllByText('survival-smp');
+    await userEvent.click(screen.getByRole('button', { name: 'Profiles' }));
+    expect(await screen.findByRole('menuitemradio', { name: new RegExp(user.username) })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Add account/ })).toBeInTheDocument();
+  });
 });

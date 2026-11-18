@@ -14,6 +14,7 @@ import { storage } from '@h0/core/storage';
 import { Button, Icon, IconButton, type IconName, Menu, Popover, toast, useSlider } from '@h0/ds';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { StoreApi } from 'zustand';
+import { CONSOLE_FIND } from '@/shell/accountMenu';
 import { type ConsoleLine, type ConsoleState, pushLine, useConsole } from '../socket';
 import { usePluginCommands } from './pluginCommands';
 import { openConsolePopout } from './popout';
@@ -109,6 +110,24 @@ export function Console({
   const [level, setLevel] = useState<LogLevel | 'all'>('all');
   const levelSlide = useSlider<HTMLDivElement>(level);
   const [filter, setFilter] = useState('');
+  const filterBox = useRef<HTMLInputElement>(null);
+  // Edit › Find in console and the health dialog's "See when" focus the filter, optionally with a search
+  useEffect(() => {
+    if (popout) return;
+    const on = (e: Event) => {
+      const q = (e as CustomEvent<{ q?: string }>).detail?.q;
+      if (q !== undefined) setFilter(q);
+      const el = filterBox.current;
+      if (!el) return;
+      el.scrollIntoView({
+        block: 'center',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      });
+      el.focus({ preventScroll: true });
+    };
+    window.addEventListener(CONSOLE_FIND, on);
+    return () => window.removeEventListener(CONSOLE_FIND, on);
+  }, [popout]);
   const [size, setSize] = useState<Size>(() => stored('h0:console-font', ['s', 'm', 'l'] as const, 'm'));
   const [times, setTimes] = useState(
     () => stored('h0:console-times', ['on', 'off'] as const, 'off') === 'on',
@@ -263,6 +282,7 @@ export function Console({
         <div className="spill">
           <Icon name="search" size={16} />
           <input
+            ref={filterBox}
             placeholder="Filter output"
             aria-label="Filter output"
             value={filter}

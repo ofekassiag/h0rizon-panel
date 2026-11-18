@@ -8,7 +8,7 @@ import type { ApiServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
 import { type Listing, searchCatalog } from '@h0/core/marketCatalog';
-import { isMinecraftEgg, suggest } from '@h0/core/minecraft/commands';
+import { commandList, isMinecraftEgg, suggest } from '@h0/core/minecraft/commands';
 import { can } from '@h0/core/permissions';
 import { ago } from '@h0/core/time';
 import { Head, Icon, type IconName, toast } from '@h0/ds';
@@ -49,6 +49,7 @@ const GROUP_SCOPE: Record<string, Scope> = {
   Players: 'players',
   Files: 'files',
   Marketplace: 'market',
+  Commands: 'actions',
 };
 
 type FileHit = { server: ApiServer; path: string; size: number; modified: string; directory: boolean };
@@ -372,6 +373,31 @@ export function CommandPalette({
             run,
           });
     }
+    // console commands that match what was typed (DS: "Search … players, files, commands"): Enter puts the command
+    // in console mode on the current server, where Enter again sends it
+    if (t.length >= 2 && conServer && can(conServer, 'control.console')) {
+      const sw = conServer.egg?.name;
+      const word = t.replace(/^\//, '').toLowerCase();
+      const cmds = word.includes(' ')
+        ? []
+        : commandList(isMinecraftEgg(sw) ? sw || 'vanilla' : sw).filter((c) => c.name.startsWith(word));
+      for (const c of cmds.slice(0, 4).map((x) => ({ value: x.name, hint: x.hint }))) {
+        out.push({
+          id: `c-${c.value}`,
+          kind: 'command',
+          icon: 'bolt',
+          group: 'Commands',
+          label: c.value,
+          server: conServer,
+          about: `${c.hint ? `${c.hint}. ` : ''}Opens console mode on ${conServer.name}; Enter sends it.`,
+          right: <span className="rt">Console · {conServer.name}</span>,
+          run: () => {
+            setConSrv(conServer.uuid_short);
+            setQ(`> ${c.value}${c.value.includes(' ') ? '' : ' '}`);
+          },
+        });
+      }
+    }
     // players online
     const byName = new Map<string, ApiServer[]>();
     pings.forEach((p, i) => {
@@ -595,7 +621,7 @@ export function CommandPalette({
                     ? 'Search everything: servers, users, nodes, settings…'
                     : mode === 'console'
                       ? 'Type a command…'
-                      : 'Search servers, players, files, the marketplace…'
+                      : 'Search servers, players, files, commands, the marketplace…'
                 }
                 spellCheck={false}
                 autoComplete="off"

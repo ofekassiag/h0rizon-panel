@@ -34,7 +34,7 @@ import { clearRemember, sessionShouldEnd } from '@/features/auth/remember';
 import { useLogout } from '@/features/auth/session';
 import { NewServerDialog, openNewServer, useNewServerOpener } from '@/features/home/NewServerDialog';
 import { useT } from '@/i18n';
-import { accountMenuItems } from './accountMenu';
+import { accountMenuItems, editMenuItems, profilesMenuItems } from './accountMenu';
 import { CommandPalette, usePaletteHotkey } from './CommandPalette';
 import { NotificationCenter } from './NotificationCenter';
 import { useHideOnScroll } from './useHideOnScroll';
@@ -153,14 +153,20 @@ function TitleStrip({
   onSearch,
   onHelp,
   bell,
+  current,
+  servers = [],
 }: {
   onSearch: () => void;
   onHelp: () => void;
   /** the admin area's alerts popover in place of the notifications menu */
   bell?: ReactNode;
+  /** the server whose pages are open: Edit acts on it */
+  current?: ApiServer;
+  servers?: ApiServer[];
 }) {
   const router = useRouter();
   const me = useAccount();
+  const logout = useLogout();
   const { choice, setChoice } = useTheme();
   const themeItems: MenuEntry[] = (
     [
@@ -211,7 +217,26 @@ function TitleStrip({
             },
           ]}
         />
+        <Menu
+          align="start"
+          trigger={mt('Edit')}
+          items={editMenuItems({
+            current,
+            go: (to, search) => void router.navigate({ to: to as never, search: search as never }),
+          })}
+        />
         <Menu align="start" trigger={mt('View')} items={[{ kind: 'label', label: 'Theme' }, ...themeItems]} />
+        <Menu
+          align="start"
+          trigger={mt('Profiles')}
+          items={profilesMenuItems({
+            name: me.data?.username ?? '',
+            email: me.data?.email,
+            shared: servers.filter((x) => !x.is_owner).length,
+            go: (to) => void router.navigate({ to: to as never }),
+            logout: () => void logout(),
+          })}
+        />
         <Menu
           align="start"
           trigger={mt('Help')}
@@ -226,7 +251,7 @@ function TitleStrip({
         <span>
           {bell
             ? 'Search everything: servers, users, nodes, settings…'
-            : 'Search all: servers, players, files…'}
+            : 'Search all: servers, players, files, commands…'}
         </span>
         <kbd>Ctrl K</kbd>
       </button>
@@ -544,7 +569,12 @@ export function AppShell() {
   const current = sid ? list.find((x) => x.uuid_short === sid || x.uuid === sid) : undefined;
   return (
     <div className="dk h0-dk" ref={shell}>
-      <TitleStrip onSearch={() => setPalette(true)} onHelp={() => setHelp(true)} />
+      <TitleStrip
+        onSearch={() => setPalette(true)}
+        onHelp={() => setHelp(true)}
+        current={current}
+        servers={list}
+      />
       {current ? (
         <NavBar
           {...serverLinks(
