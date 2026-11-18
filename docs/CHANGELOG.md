@@ -20,6 +20,18 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 ## 2026-11-18 (gaps cleanup, docs only, not deployed)
 - `DESIGN_GAPS.md` checked against the code. Now **built**: Stop when empty, Export as preset, Browse marketplace, Players "first join" (side card), the Folia/Spigot/NeoForge/Forge/Quilt/Velocity/BungeeCord/Waterfall row (MCJars), version dates and the build picker. **Partly built, reason corrected**: server NavBar (Properties page missing), Marketplace Worlds pill (no catalog), Long support chip (no data), Home software-build row (no Home lookup), "· first join" on the session line. **Still blocked**: the Browse genre facet (v0.6 `category` is the content type, which the pills already use).
 
+## 2026-11-18 (night): extension v1.2 built (brief F, not installed)
+- Extension **v1.2.0** (migration `20261121000000_h0_v12`, additive) adds the data for every plan.md §3/§4 [ext] item
+  except plugins: Home "Needs attention" plugin errors, marketplace install activity (`h0rizon:market.install` /
+  `.update` / `.remove`), a public nodes-online count, Content version mismatch + last checked, schedule Tell me /
+  players at the run / step errors / Repeats once / only if fewer than N players, setup "Notify me", subuser last
+  active and invite state, owner names for shared servers, backup storage quota and failure reason, lines changed
+  per save, timed bans, firewall rule notes, maintenance notices, and more creator profile fields with "On your
+  servers". Built and unit-tested in a scratch copy of the 1.2.9 workspace; **not installed** (needs the owner's OK)
+  and its SQL has not run against a database. No UI yet: see DESIGN_GAPS "Extension v1.2 data waiting for UI".
+- Not built: player names / unique players / first join (privacy, owner question) and backup archive upload (Wings
+  1.2.9 has no import route).
+
 ## 2026-11-18 (evening): Home › Servers and Shared
 - Deployed (release 20261118-134923). The Home NavBar gains **Servers** (`/servers`, a sortable, filterable table of every server you can open) and
   **Shared** (`/shared`, servers shared with you and what each one lets you do). Closes the last HomeOverview NavBar

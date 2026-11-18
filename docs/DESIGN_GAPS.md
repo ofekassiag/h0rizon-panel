@@ -370,3 +370,32 @@ No design-system screen exists for these three; they follow the admin T1 list / 
   database agents (database policies). A run opens in place to list its first 100 targets, failures first, each with
   the reason in words.
 
+
+## Extension v1.2 data waiting for UI (brief F, 2026-11-18; extension built, **not installed**)
+Each row's data now exists in extension v1.2 (routes in `extension/README.md` "What v1.2 adds"). The screens are
+still **blocked** until v1.2 is installed (owner approval) and then **later** for the brief named. When v1.2 is not
+installed the routes answer 404, so every screen must keep working without them.
+- **C: Home/overview** — "Needs attention: Plugin error in Shops": `GET /api/client/h0rizon/attention` (`plugin_errors`
+  per server). Recent activity "Alex installed Warp Master 2.4.1": server activity `h0rizon:market.install` /
+  `.update` / `.remove`, data `{title, version, kind, action}`. Shared "by Alex": `GET /api/client/h0rizon/shared/owners`
+  (username only). Login "· 3 nodes online": `GET /api/auth/h0rizon/nodes/online` (`{online}`). "Planned maintenance
+  on node1": `GET /api/client/h0rizon/maintenance` (notices + nodes in maintenance mode; admins write them at
+  `/api/admin/h0rizon/maintenance`, no admin screen yet).
+- **D: Files/Backups/Worlds** — Backup storage "of 20 GiB": `GET …/h0rizon/backups/storage` (quota set by admins at
+  `/api/admin/h0rizon/servers/{server}/backup-quota` or the default `/backup-quota`; shown, not enforced). Failed
+  backup reason: `GET …/h0rizon/backups/{backup}/failure`. Recent changes "· 2 lines": `GET …/h0rizon/files/changes`
+  (join on `revision_id` with the `server:file.write` activity). Upload a backup archive stays **blocked**: Wings
+  1.2.9 has no route to import a backup archive (create, restore, delete, export only), so it needs a Calagopus release.
+- **E: Content/Market/Schedules/Notifications** — Content "Version mismatch" / "Checked 4 min ago": `compat`,
+  `compat_reason`, `checked_at` on installed items (filled by `updates/check` and the daily check). Schedules
+  **Tell me**, players at the run, View log, **Repeats: Once**, **only if fewer than N players**:
+  `GET …/h0rizon/schedules/extras`, `PUT …/schedules/{id}/tell`, `PUT|DELETE …/once`, `PUT|DELETE
+  …/players-condition` (the SPA must also add the returned `{"type": "file_exists", …}` condition to the schedule via
+  core), runs carry `players` and `errors`. SetupProgress "Notify me when it's ready": `PUT|DELETE …/h0rizon/setup/notify`.
+  Creator profile links, location, languages, team, releases and "On your servers": publisher fields on `PUT
+  market/publishers/me`, `releases` + `on_your_servers` on the publisher route, `on_your_servers` on author pages.
+  New bell kinds `setup_ready`, `setup_failed`, `schedule_ran`, `maintenance` need icons in NotificationCenter.
+- **Server settings / Players (no brief yet: G or H)** — Users "Last active" / "Invite sent · not joined":
+  `GET …/h0rizon/subusers/activity`. Ban duration: `GET|POST …/h0rizon/bans/timed`, `DELETE …/bans/timed/{id}`.
+  Firewall rule notes: `GET|PUT …/h0rizon/firewall/notes`.
+- Not built (privacy, owner decision pending): unique players, first join, player history by name.

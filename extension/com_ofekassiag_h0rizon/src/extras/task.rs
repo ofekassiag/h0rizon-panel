@@ -15,7 +15,7 @@ use std::{
 };
 use tokio::{sync::Semaphore, task::JoinSet};
 
-use super::{automation, builds, follow, health, notify, schedruns};
+use super::{automation, bans, builds, filechanges, follow, health, notify, schedruns, schedx, setupwatch};
 
 const INTERVAL: Duration = Duration::from_secs(60);
 const HEALTH_EVERY_SECS: i64 = 300;
@@ -87,8 +87,12 @@ async fn tick(state: &State) {
     log("stop when empty", automation::tick(state).await);
     log("crash notifications", notify::produce_crashes(db).await);
     log("backup notifications", notify::produce_backups(db).await);
-    log("schedule runs", schedruns::produce(db).await);
+    log("schedule runs", schedruns::produce(state).await);
     log("follow notifications", follow::produce(db).await);
+    log("setup notifications", setupwatch::produce(db).await);
+    log("schedule player conditions", schedx::tick(state).await);
+    log("timed bans", bans::tick(state).await);
+    log("file change counts", filechanges::produce(state).await);
     if due(&LAST_UPDATES, UPDATES_EVERY_SECS, now) {
         log("update notifications", notify::produce_updates(db).await);
     }
@@ -102,6 +106,8 @@ async fn tick(state: &State) {
         log("pruning notifications", notify::prune(db).await.map_err(Into::into));
         log("pruning schedule runs", schedruns::prune(db).await.map_err(Into::into));
         log("pruning health samples", health::prune(db).await.map(|_| ()).map_err(Into::into));
+        log("pruning timed bans", bans::prune(db).await.map_err(Into::into));
+        log("pruning file changes", filechanges::prune(db).await.map_err(Into::into));
     }
 }
 

@@ -6,6 +6,7 @@
 //! Panel parts: `wings` (Ops on Wings + core backups), `store` (tables), `catalog` (provider calls), `target`
 //! (instances), `service` (route-level work), `task` (the background runner).
 
+pub mod activity;
 pub mod archive;
 pub mod catalog;
 pub mod compat;

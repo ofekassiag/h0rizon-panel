@@ -152,5 +152,6 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .merge(super::presets::server_router(state))
         // v1.0 extras
         .merge(super::extras::server_router(state))
+        .merge(super::v12::server_router(state))
         .with_state(state.clone())
 }

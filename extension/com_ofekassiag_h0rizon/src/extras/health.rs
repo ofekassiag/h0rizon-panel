@@ -438,6 +438,9 @@ pub async fn current(state: &State, server: &Server) -> anyhow::Result<Health> {
             if let Err(e) = record(&st.database, srv.uuid, Utc::now().timestamp(), h.score).await {
                 tracing::warn!(server = %srv.uuid, "h0rizon: recording health failed: {e:#}");
             }
+            if let Err(e) = super::attention::store(&st.database, srv.uuid, &h, &facts).await {
+                tracing::warn!(server = %srv.uuid, "h0rizon: storing the latest health failed: {e:#}");
+            }
             Ok::<_, anyhow::Error>(h)
         })
         .await?;
