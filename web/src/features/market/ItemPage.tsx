@@ -157,7 +157,7 @@ function ProviderItemPage() {
     const row = fuse([[self], ...others.map((o) => o.data ?? [])])[0];
     return row?.sources ?? [];
   }, [d, provider, others]);
-  const body = useMemo(() => (d ? cleanDescription(d.body || '', d.title) : ''), [d]);
+  const body = useMemo(() => (d ? cleanDescription(d.body || '', d.title, 20_000, { rich: true }) : ''), [d]);
   const [tab, setTab] = useState<Tab>('overview');
   const [install, setInstall] = useState<InstallItem | null>(null);
   if (detail.isPending)
@@ -323,7 +323,7 @@ function ProviderItemPage() {
                     </div>
                   ) : null}
                   <div className="card prose" style={{ padding: '16px 20px' }}>
-                    {body ? <Markdown text={body} /> : <p>{d.description}</p>}
+                    {body ? <Markdown text={body} rich /> : <p>{d.description}</p>}
                   </div>
                 </>
               ) : tab === 'gallery' ? (

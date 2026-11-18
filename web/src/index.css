@@ -1538,6 +1538,22 @@ button.h0-plainbtn {
   margin: 0 0 10px;
   padding-inline-start: 22px;
 }
+/* Rich provider descriptions: screenshots fit the card, wide tables scroll inside it (never the page). */
+.prose .h0-mdimg img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.prose .h0-mdtbl {
+  overflow-x: auto;
+  margin: 6px 0 12px;
+}
+.prose .h0-mdtbl td {
+  padding: 6px 8px;
+  box-shadow: inset 0 -1px var(--w1);
+  vertical-align: top;
+}
 
 /* Browse filter rows are buttons with role=checkbox; the box is a span, so give it the DS box shape. */
 .flt button.fr {
