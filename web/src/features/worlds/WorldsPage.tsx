@@ -16,8 +16,11 @@ import {
   dimensionDirs,
   hasBorder,
   mapFrame,
+  parseWorldMarker,
   RULES,
   regionsOf,
+  WORLD_MARKER,
+  WORLD_MARKER_DIR,
   type WorldInfo,
   worldInfo,
 } from '@h0/core/minecraft/world';
@@ -46,12 +49,12 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useMinecraftStatus } from '@/api/h0rizon';
-import { fileListQuery, files, uploadTransport } from '@/features/files/queries';
+import { fileListQuery, files, listAll, uploadTransport } from '@/features/files/queries';
 import { readText, useGameRoot, useServer, writeText } from '@/features/server/queries';
 import { LockBanner, useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
 import { Announcements } from '@/shell/Announcements';
-import { readNbt, writeRulesOffline } from './levelDat';
+import { markImported, readNbt, writeRulesOffline } from './levelDat';
 import { Pregen } from './Pregen';
 import { BATCH, MAX_REGIONS, pickRegions, type RegionFile, useTerrain } from './terrain';
 
@@ -136,9 +139,25 @@ function Worlds({ s }: { s: ApiServer }) {
       const extra = top
         .filter((x) => x.name === `${c.name}_nether` || x.name === `${c.name}_the_end`)
         .reduce((a, x) => a + x.size, 0);
-      return { name: c.name, size: c.size + extra };
+      return {
+        name: c.name,
+        size: c.size + extra,
+        marked: !!c.children?.some((x) => x.name === WORLD_MARKER_DIR),
+      };
     });
-  if (!worlds.some((w) => w.name === level) && propsQ.isSuccess) worlds.unshift({ name: level, size: 0 });
+  if (!worlds.some((w) => w.name === level) && propsQ.isSuccess)
+    worlds.unshift({ name: level, size: 0, marked: false });
+  // where an uploaded world came from: `<world>/.h0/world.json`, read only for folders that have a .h0 folder
+  const sources = useQueries({
+    queries: worlds.map((w) => ({
+      queryKey: ['server', id, 'files', 'mc', 'marker', home, w.name],
+      queryFn: async () => parseWorldMarker(await readText(id, at(home, `${w.name}/${WORLD_MARKER}`))),
+      enabled: readable && w.marked,
+      staleTime: 5 * 60_000,
+      retry: false,
+    })),
+  });
+  const source = (name: string) => sources[worlds.findIndex((w) => w.name === name)]?.data?.source ?? null;
   const others = worlds.filter((w) => w.name !== level);
   const total = worlds.reduce((a, w) => a + w.size, 0);
   const infos = useQueries({
@@ -181,7 +200,16 @@ function Worlds({ s }: { s: ApiServer }) {
       toast({ title: `Uploading ${f.name}…`, tone: 'working' });
       await uploadFile(uploadTransport(id), { file: f, directory: home, path: f.name });
       if (/\.(zip|tar\.gz|tgz|tar)$/i.test(f.name)) {
+        const before = new Set((await listAll(id, home)).entries.map((e) => e.name));
         await files.decompress(id, home, f.name);
+        // record where the world came from once its folder shows up ("Imported from event_2025.zip")
+        void markImported(id, home, before, f.name)
+          .then((names) => {
+            if (names.length) void qc.invalidateQueries({ queryKey: ['server', id, 'files'] });
+          })
+          .catch(() => {
+            /* the world still works; it just shows its type instead of where it came from */
+          });
         toast({
           title: `Unpacking ${f.name}`,
           description: 'The world shows under Other worlds when it’s done.',
@@ -284,6 +312,7 @@ function Worlds({ s }: { s: ApiServer }) {
             <div className="wd-o">
               {others.map((w) => {
                 const i = info(w.name);
+                const from = source(w.name);
                 return (
                   <div key={w.name}>
                     <span className="th">
@@ -292,11 +321,14 @@ function Worlds({ s }: { s: ApiServer }) {
                     <span style={{ minWidth: 0 }}>
                       <b>{w.name}</b>
                       <small>
-                        {[
-                          i?.type ?? 'World',
-                          bytes(w.size),
-                          i?.lastPlayed ? ago(new Date(i.lastPlayed).toISOString()) : null,
-                        ]
+                        {(from
+                          ? [`Imported from ${from}`, bytes(w.size)]
+                          : [
+                              i?.type ?? 'World',
+                              bytes(w.size),
+                              i?.lastPlayed ? ago(new Date(i.lastPlayed).toISOString()) : null,
+                            ]
+                        )
                           .filter(Boolean)
                           .join(' · ')}
                       </small>

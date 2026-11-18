@@ -140,6 +140,45 @@ export function dimensionDirs(
   };
 }
 
+/* ---------------- where a world came from (`<world>/.h0/world.json`) ---------------- */
+
+/** The marker H0rizon writes into a world folder it unpacked from an upload. Minecraft ignores unknown files. */
+export const WORLD_MARKER_DIR = '.h0';
+export const WORLD_MARKER = `${WORLD_MARKER_DIR}/world.json`;
+
+export interface WorldMarker {
+  /** the uploaded archive's file name, e.g. event_2025.zip */
+  source: string;
+  /** ISO time of the import */
+  imported: string;
+}
+
+export function worldMarker(source: string, at: Date = new Date()): string {
+  return `${JSON.stringify({ source: source.slice(0, 200), imported: at.toISOString() } satisfies WorldMarker, null, 2)}\n`;
+}
+
+/** The marker's contents, or null when missing or not ours. */
+export function parseWorldMarker(text: string | null | undefined): WorldMarker | null {
+  if (!text) return null;
+  try {
+    const v = JSON.parse(text) as Partial<WorldMarker>;
+    if (typeof v.source !== 'string' || !v.source) return null;
+    return { source: v.source.slice(0, 200), imported: typeof v.imported === 'string' ? v.imported : '' };
+  } catch {
+    return null;
+  }
+}
+
+/** Folders that appeared after an unpack: names in `after` that weren't in `before`. */
+export function newFolders(
+  before: ReadonlySet<string>,
+  after: readonly { name: string; directory: boolean }[],
+) {
+  return after
+    .filter((e) => e.directory && !before.has(e.name) && !e.name.startsWith('.'))
+    .map((e) => e.name);
+}
+
 /* ---------------- game rules while the server is stopped ---------------- */
 
 export const RULE_ID = /^[A-Za-z_][A-Za-z0-9_:]{0,63}$/;
