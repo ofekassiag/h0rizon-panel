@@ -763,6 +763,91 @@ main:focus {
   cursor: pointer;
   text-align: start;
 }
+/* Advanced editor › Backups and Server side panels (AdvancedPanels.tsx) */
+.h0-axp {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 10px 12px;
+  overflow: auto;
+  min-height: 0;
+}
+.h0-axp ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.h0-axp > ul > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.h0-axp li b,
+.h0-axp-pend b {
+  display: block;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h0-axp li small,
+.h0-axp-pend small {
+  display: block;
+  color: var(--mute);
+  font-size: 12px;
+}
+.h0-axp li .grow {
+  min-width: 0;
+}
+.h0-axp-st {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+.h0-axp-st b {
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h0-axp-pend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--w1);
+}
+.h0-axp-pend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-family: var(--font-mono);
+}
+.h0-axp .pgrp {
+  display: flex;
+  width: 100%;
+}
+.h0-axp .pgrp button {
+  flex: 1;
+  padding: 0 6px;
+  font-size: 12.5px;
+  justify-content: center;
+}
+.h0-axp .pgrp button svg {
+  display: none;
+}
 .h0-ide-empty {
   padding: 6px 10px;
   font-size: 12.5px;

@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   badge,
   countLine,
-  jarCount,
   crumbs,
   type Entry,
   filterEntries,
+  jarCount,
   join,
   nameError,
   norm,

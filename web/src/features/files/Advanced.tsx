@@ -6,6 +6,7 @@ import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
 import { badge, baseName, canEdit, type Entry, join, parent, sortEntries } from '@h0/core/files';
 import { bytes } from '@h0/core/format';
+import { canFormat, formatConfig, formatKind } from '@h0/core/formatConfig';
 import {
   findAll,
   indentOf,
@@ -33,10 +34,12 @@ import {
   toast,
 } from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
+import { load as loadYaml } from 'js-yaml';
 import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { readText, writeText } from '@/features/server/queries';
 import { useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
+import { BackupsPanel, ServerPanel } from './AdvancedPanels';
 import { HistoryDialog } from './History';
 import { files, fk, useListing, useRefreshFiles } from './queries';
 
@@ -56,7 +59,14 @@ interface Doc {
   error?: string;
 }
 
-type Panel = 'explorer' | 'search' | 'unsaved';
+type Panel = 'explorer' | 'search' | 'unsaved' | 'backups' | 'server';
+const PANEL_LABEL: Record<Panel, string> = {
+  explorer: 'Explorer',
+  search: 'Search in files',
+  unsaved: 'Unsaved files',
+  backups: 'Backups',
+  server: 'Server',
+};
 
 const tokCache = new Map<string, Tok[]>();
 function toks(line: string, lang: ReturnType<typeof langOf>): Tok[] {
@@ -100,7 +110,12 @@ export function Advanced({
   const [closing, setClosing] = useState<string | null>(null);
   const [quick, setQuick] = useState(false);
   const [restart, setRestart] = useState(false);
-  const [needsRestart, setNeedsRestart] = useState(false);
+  // files saved while the server ran: they apply after a restart (status bar and the Server panel)
+  const [pending, setPending] = useState<string[]>([]);
+  const needsRestart = pending.length > 0;
+  useEffect(() => {
+    if (power === 'offline') setPending([]);
+  }, [power]);
   const [minimap, setMinimap] = useState(() => storage.get('h0:fm:minimap') !== '0');
   const [exOpen, setExOpen] = useState(false);
   const [history, setHistory] = useState(false);
@@ -197,7 +212,8 @@ export function Advanced({
       setDocs((all) => all.map((x) => (x.path === d.path ? { ...x, saved: text } : x)));
       storage.remove(draftKey(id, d.path));
       toast({ title: `Saved ${baseName(d.path)}`, tone: 'ok' });
-      if (power === 'running' || power === 'starting') setNeedsRestart(true);
+      if (power === 'running' || power === 'starting')
+        setPending((p) => (p.includes(d.path) ? p : [...p, d.path]));
       void qc.invalidateQueries({ queryKey: fk.list(id, parent(d.path)) });
       return true;
     } catch (e) {
@@ -216,9 +232,42 @@ export function Advanced({
     });
   };
 
-  // Ctrl+P quick open and Ctrl+S anywhere in the Advanced view
+  // Format (@h0/core/formatConfig): conservative, keeps comments; YAML is checked with js-yaml afterwards
+  const formattable = !!doc && typeof doc.text === 'string' && canFormat(doc.path) && writable;
+  const format = () => {
+    if (!doc || typeof doc.text !== 'string' || !formattable) return;
+    const before = doc.text;
+    const path = doc.path;
+    const r = formatConfig(path, before);
+    if (!r.ok) return toast({ title: 'Couldn’t format', description: r.error, tone: 'error' });
+    let warn: string | undefined;
+    if (formatKind(path) === 'yaml') {
+      try {
+        loadYaml(r.text);
+      } catch (e) {
+        const line = (e as { mark?: { line?: number } }).mark?.line;
+        warn = `The YAML has a mistake${typeof line === 'number' ? ` on line ${line + 1}` : ''}; only spaces were changed.`;
+      }
+    }
+    if (!r.changed)
+      return toast({ title: `${baseName(path)} is already tidy`, description: warn, tone: 'info' });
+    setText(path, r.text);
+    toast({
+      title: `Formatted ${baseName(path)}`,
+      description: warn ?? 'Not saved yet: check it, then press Ctrl S.',
+      tone: warn ? 'info' : 'ok',
+      action: { label: 'Undo', onClick: () => setText(path, before) },
+    });
+  };
+
+  // Ctrl+P quick open, Ctrl+S anywhere in the Advanced view, Shift+Alt+F formats (as in VS Code)
   useEffect(() => {
     const k = (e: globalThis.KeyboardEvent) => {
+      if (e.shiftKey && e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyF') {
+        e.preventDefault();
+        format();
+        return;
+      }
       if (!(e.ctrlKey || e.metaKey)) return;
       const key = e.key.toLowerCase();
       if (key === 'p') {
@@ -259,7 +308,27 @@ export function Advanced({
             }}
           />
         ) : null}
-        {can(s, 'backups.read') ? <AbButton label="Backups" icon="shield" onClick={onBackups} /> : null}
+        {can(s, 'backups.read') ? (
+          <AbButton
+            on={panel === 'backups'}
+            label="Backups"
+            icon="shield"
+            onClick={() => {
+              setPanel('backups');
+              setExOpen(true);
+            }}
+          />
+        ) : null}
+        <AbButton
+          on={panel === 'server'}
+          label="Server"
+          icon="gauge"
+          badge={pending.length || undefined}
+          onClick={() => {
+            setPanel('server');
+            setExOpen(true);
+          }}
+        />
         <AbButton
           on={panel === 'unsaved'}
           label="Unsaved files"
@@ -290,17 +359,23 @@ export function Advanced({
               },
             },
             { label: 'Quick open…', icon: 'search', shortcut: ['Ctrl', 'P'], onSelect: () => setQuick(true) },
+            {
+              label: 'Format document',
+              icon: 'edit',
+              shortcut: ['Shift', 'Alt', 'F'],
+              disabled: !formattable,
+              onSelect: format,
+            },
           ]}
         />
       </nav>
 
-      <aside
-        className="ide-ex"
-        aria-label={
-          panel === 'explorer' ? 'Explorer' : panel === 'search' ? 'Search in files' : 'Unsaved files'
-        }
-      >
-        {panel === 'explorer' ? (
+      <aside className="ide-ex" aria-label={PANEL_LABEL[panel]}>
+        {panel === 'backups' ? (
+          <BackupsPanel s={s} onOpenTab={onBackups} />
+        ) : panel === 'server' ? (
+          <ServerPanel s={s} pending={pending.map(rel)} onRestart={() => setRestart(true)} />
+        ) : panel === 'explorer' ? (
           <Explorer
             s={s}
             home={home}
@@ -416,6 +491,11 @@ export function Advanced({
         <span>{dirty.length ? `${dirty.length} unsaved` : 'All saved'}</span>
         <span className="grow" />
         <StatusInfo doc={doc} />
+        {formattable ? (
+          <button type="button" className="h0-sbbtn" onClick={format} title="Format (Shift Alt F)">
+            Format
+          </button>
+        ) : null}
         {doc && typeof doc.text === 'string' && can(s, 'files.read-content') ? (
           <button type="button" className="h0-sbbtn" onClick={() => setHistory(true)}>
             History
@@ -489,7 +569,7 @@ export function Advanced({
                 body: { action: 'restart' } as never,
               }),
             );
-            setNeedsRestart(false);
+            setPending([]);
             toast({ title: 'Restarting', tone: 'working' });
           } catch (e) {
             toast({ title: 'Couldn’t restart', description: (e as Error).message, tone: 'error' });
@@ -516,7 +596,7 @@ function AbButton({
 }: {
   on?: boolean;
   label: string;
-  icon: 'folder' | 'search' | 'shield' | 'edit';
+  icon: 'folder' | 'search' | 'shield' | 'edit' | 'gauge';
   badge?: number;
   onClick: () => void;
 }) {

@@ -523,4 +523,76 @@ describe('Files', () => {
     await userEvent.click(within(d).getByRole('button', { name: 'Use this version' }));
     await waitFor(() => expect(ed).toHaveValue('debug: true\n'));
   });
+
+  it('formats a YAML file in the Advanced editor and can undo it', async () => {
+    localStorage.clear();
+    setup();
+    msw.use(
+      http.get('*/api/client/servers/:id/files/contents', () =>
+        HttpResponse.text('a:\n\tb: 1   \n\n\n\nc: 2\n'),
+      ),
+    );
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins&view=advanced');
+    await userEvent.click(await screen.findByRole('button', { name: 'config.yml' }, { timeout: 5000 }));
+    const ed = await screen.findByRole('textbox', { name: 'config.yml' });
+    await waitFor(() => expect(ed).toHaveValue('a:\n\tb: 1   \n\n\n\nc: 2\n'));
+    await userEvent.click(screen.getByRole('button', { name: 'Format' }));
+    await waitFor(() => expect(ed).toHaveValue('a:\n  b: 1\n\nc: 2\n'));
+    expect(await screen.findByText('Formatted config.yml')).toBeInTheDocument();
+    expect(screen.getByText('1 unsaved')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(ed).toHaveValue('a:\n\tb: 1   \n\n\n\nc: 2\n'));
+  });
+
+  it('shows the Backups and Server side panels in the Advanced editor', async () => {
+    const calls = setup();
+    const done = new Date(Date.now() - 3_600_000).toISOString();
+    msw.use(
+      http.get('*/api/client/servers/:id/backups', () =>
+        HttpResponse.json({
+          backups: {
+            total: 1,
+            per_page: 100,
+            page: 1,
+            data: [
+              {
+                uuid: '11111111-0000-4000-8000-000000000001',
+                name: 'Nightly',
+                kind: 'server',
+                ignored_files: [],
+                is_successful: true,
+                is_locked: false,
+                is_browsable: true,
+                is_streaming: false,
+                checksum: null,
+                bytes: 812 * 1024 ** 2,
+                files: 10,
+                metadata: {},
+                created: done,
+                completed: done,
+              },
+            ],
+          },
+        }),
+      ),
+      http.get('*/api/client/servers/:id/schedules', () =>
+        HttpResponse.json({ schedules: { total: 0, per_page: 100, page: 1, data: [] } }),
+      ),
+      http.post('*/api/client/servers/:id/backups', async ({ request }) => {
+        calls.push({ method: 'backup', path: '', body: await request.json() });
+        return HttpResponse.json({ backup: { uuid: '11111111-0000-4000-8000-000000000009' } });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins&view=advanced');
+    await userEvent.click(await screen.findByRole('button', { name: 'Backups' }, { timeout: 5000 }));
+    const side = await screen.findByRole('complementary', { name: 'Backups' });
+    expect(await within(side).findByText('Nightly')).toBeInTheDocument();
+    expect(within(side).getByText(/^1 hour ago · 812(\.0)? MiB$/)).toBeInTheDocument();
+    await userEvent.click(within(side).getByRole('button', { name: 'Back up now' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'backup')).toBeTruthy());
+    await userEvent.click(screen.getByRole('button', { name: 'Server' }));
+    const srv = await screen.findByRole('complementary', { name: 'Server' });
+    expect(within(srv).getByRole('group', { name: 'Power' })).toBeInTheDocument();
+    expect(within(srv).getByText('Saved files apply when the server starts.')).toBeInTheDocument();
+  });
 });
