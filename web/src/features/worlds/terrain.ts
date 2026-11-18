@@ -2,14 +2,18 @@
 // through core `files/contents` [Verified: openapi 1.2.9], decoded in a Web Worker (terrain.worker.ts →
 // @h0/core/minecraft/region) and cached in IndexedDB by path and modified time, so a region is only read again when
 // the server saved it. Large worlds are slow, so only the regions nearest the spawn are drawn at first (BATCH) and
-// "Draw more" adds the next batch, up to MAX_REGIONS; region files above MAX_BYTES are skipped.
+// "Draw more" adds the next batch, up to MAX_REGIONS; files over the view limit are downloaded, above MAX_BYTES skipped.
 import { api } from '@h0/core/api/client';
 import { coverage, regionTile, TILE } from '@h0/core/minecraft/region';
 import { useQueries } from '@tanstack/react-query';
+import { files } from '@/features/files/queries';
 
 export const BATCH = 9;
 export const MAX_REGIONS = 64;
-export const MAX_BYTES = 24 * 1024 * 1024;
+/** files/contents serves files up to this size; bigger ones are downloaded (regionBytes). */
+export const VIEW_MAX = 10 * 1024 * 1024;
+/** Region files above this are skipped (a full region is rarely over 40 MiB). */
+export const MAX_BYTES = 96 * 1024 * 1024;
 
 export interface RegionFile {
   x: number;
@@ -125,16 +129,41 @@ export function tileUrl(px: Uint8ClampedArray): string | null {
   }
 }
 
+/**
+ * A region file's bytes. files/contents is capped by the panel's `max_file_manager_view_size` (10 MiB here
+ * [Verified: live /api/settings]; panel 1.2.9 contents.rs passes it to Wings as max_size), so larger files, or any
+ * file contents refuses, come through a signed files/download URL straight from Wings, which has no cap.
+ */
+export async function regionBytes(server: string, r: RegionFile): Promise<ArrayBuffer | null> {
+  if (r.size <= VIEW_MAX) {
+    const res = await api.GET('/api/client/servers/{server}/files/contents', {
+      params: { path: { server }, query: { file: r.path } },
+      parseAs: 'arrayBuffer',
+    });
+    if (res.response.ok && res.data) return res.data as ArrayBuffer;
+  }
+  try {
+    const slash = r.path.lastIndexOf('/');
+    const url = await files.downloadUrl(
+      server,
+      r.path.slice(0, slash) || '/',
+      [r.path.slice(slash + 1)],
+      false,
+    );
+    const res = await fetch(url);
+    return res.ok ? await res.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
+
 async function loadTile(server: string, r: RegionFile): Promise<string | null> {
   const key = `${server}|${r.path}|${r.modified}|${r.size}`;
   const hit = await cacheGet(key);
   if (hit) return tileUrl(hit);
-  const res = await api.GET('/api/client/servers/{server}/files/contents', {
-    params: { path: { server }, query: { file: r.path } },
-    parseAs: 'arrayBuffer',
-  });
-  if (!res.response.ok || !res.data) return null;
-  const px = await decode(res.data as ArrayBuffer);
+  const buf = await regionBytes(server, r);
+  if (!buf) return null;
+  const px = await decode(buf);
   void cacheSet(key, px);
   return tileUrl(px);
 }
