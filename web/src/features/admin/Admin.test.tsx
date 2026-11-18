@@ -705,6 +705,18 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(screen.queryByRole('status', { name: 'Starting 2 servers' })).not.toBeInTheDocument();
   });
 
+  it('offers Move to H0rizon in bulk and waits for the H0rizon egg to be imported', async () => {
+    setup();
+    renderApp('/manage/servers');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select survival' }, T));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select lobby' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Move to H0rizon' }));
+    const d = await screen.findByRole('dialog', { name: 'Move 2 servers to H0rizon' });
+    expect(await within(d).findByText('The H0rizon egg isn’t imported yet', {}, T)).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: 'Move 2 servers' })).toBeDisabled();
+    expect(within(d).getByText(/Stops it and makes a full backup/)).toBeInTheDocument();
+  });
+
   it('changes a server’s owner with the picker', async () => {
     const calls = setup();
     renderApp('/manage/servers/s1');
