@@ -218,4 +218,46 @@ describe('Schedules', { timeout: 20_000 }, () => {
     });
     expect(calls.some((c) => c.path.endsWith('/steps/b') || c.path.endsWith('/steps/c'))).toBe(false);
   });
+
+  it('shows a running schedule with its step and stops it', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/client/servers/:id/schedules/:s/status', ({ params }) =>
+        HttpResponse.json({
+          status:
+            params.s === 's1' ? { running: true, step: 'b', errors: {} } : { running: false, errors: {} },
+        }),
+      ),
+      http.post('*/api/client/servers/:id/schedules/:s/abort', async ({ request }) => {
+        calls.push({ method: 'POST', path: new URL(request.url).pathname, body: null });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/servers/a4ed0a21/schedules');
+    expect(await screen.findByText('Running · step 2 of 3', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Daily restart' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Stop this run' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/schedules/s1/abort'))).toBe(true), T);
+  });
+
+  it('imports a schedule file', async () => {
+    const calls = setup();
+    msw.use(
+      http.post('*/api/client/servers/:id/schedules/import', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/import', body: await request.json() });
+        return HttpResponse.json({ schedule: { uuid: 's9' } });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/schedules');
+    const input = await screen.findByLabelText('Import a schedule file', {}, T);
+    const file = new File([JSON.stringify({ name: 'Night backup', steps: [] })], 'night.json', {
+      type: 'application/json',
+    });
+    await userEvent.upload(input, file);
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path === '/import')?.body).toEqual({ name: 'Night backup', steps: [] }),
+      T,
+    );
+  });
 });

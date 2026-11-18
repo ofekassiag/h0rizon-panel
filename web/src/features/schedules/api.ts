@@ -129,3 +129,46 @@ export const duplicateSchedule = (id: string, uuid: string, name: string) =>
       body: { name },
     }),
   );
+
+// ---- running state, stop, export and import (core routes [Verified: openapi 1.2.9]:
+// GET …/schedules/{s}/status → {status: {running, step, errors}}, POST …/{s}/abort, GET …/{s}/export → the schedule
+// as JSON (ExportedServerSchedule), POST /schedules/import with that JSON → {schedule}) ----
+export interface RunState {
+  running: boolean;
+  step?: string | null;
+}
+
+/** Polls each schedule's state: every 2 s while one runs, every 20 s otherwise (and right after Run now). */
+export function useRunStates(id: string, uuids: string[], enabled: boolean) {
+  return useQuery({
+    queryKey: ['server', id, 'schedules', 'status', uuids.join(',')],
+    queryFn: async () => {
+      const out: Record<string, RunState> = {};
+      await Promise.all(
+        uuids.map(async (u) => {
+          try {
+            const r = await unwrap(
+              api.GET('/api/client/servers/{server}/schedules/{schedule}/status', { params: PS(id, u) }),
+            );
+            out[u] = r.status as RunState;
+          } catch {
+            out[u] = { running: false };
+          }
+        }),
+      );
+      return out;
+    },
+    enabled: enabled && uuids.length > 0,
+    refetchInterval: (q) => (Object.values(q.state.data ?? {}).some((x) => x.running) ? 2_000 : 20_000),
+    retry: false,
+  });
+}
+
+export const abortSchedule = (id: string, uuid: string) =>
+  unwrap(api.POST('/api/client/servers/{server}/schedules/{schedule}/abort', { params: PS(id, uuid) }));
+
+export const exportSchedule = (id: string, uuid: string) =>
+  unwrap(api.GET('/api/client/servers/{server}/schedules/{schedule}/export', { params: PS(id, uuid) }));
+
+export const importSchedule = (id: string, data: unknown) =>
+  unwrap(api.POST('/api/client/servers/{server}/schedules/import', { params: P(id), body: data as never }));

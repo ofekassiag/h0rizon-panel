@@ -3,6 +3,7 @@
 // happen in dialogs (./Editor.tsx), so the timeline stays put.
 import type { ApiServer } from '@h0/core/api/types';
 import { can } from '@h0/core/permissions';
+import { platform } from '@h0/core/platform';
 import { type Action, describeStep, describeTrigger } from '@h0/core/schedules/model';
 import {
   colourSlot,
@@ -28,20 +29,24 @@ import {
 } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useScheduleRuns } from '@/api/extras';
 import { getPlayerHistory } from '@/api/h0rizon';
 import { useServer } from '@/features/server/queries';
 import { LockBanner } from '@/features/server/ServerLayout';
 import { Announcements } from '@/shell/Announcements';
 import {
+  abortSchedule,
   duplicateSchedule,
+  exportSchedule,
   type Full,
+  importSchedule,
   removeSchedule,
   runNow,
   savedColours,
   schedKey,
   setEnabled,
+  useRunStates,
   useSchedules,
 } from './api';
 import { Editor, NewScheduleDialog, TEMPLATES } from './Editor';
@@ -205,6 +210,27 @@ function Schedules({ s }: { s: ApiServer }) {
     : undefined;
   const canEdit = can(s, 'schedules.update');
   const canCreate = can(s, 'schedules.create');
+  const states = useRunStates(
+    id,
+    all.map((f) => f.s.uuid),
+    can(s, 'schedules.read'),
+  );
+  const fileIn = useRef<HTMLInputElement>(null);
+  const fail = (title: string) => (e: unknown) =>
+    toast({ title, description: (e as Error).message, tone: 'error' });
+  const onImport = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      await importSchedule(id, data);
+      toast({ title: `${data?.name ?? 'Schedule'} imported`, tone: 'ok' });
+      void refresh();
+    } catch (e) {
+      fail('Couldn’t import that file')(
+        e instanceof SyntaxError ? new Error('It isn’t a schedule file.') : e,
+      );
+    }
+  };
   const toggle = async (f: Full, on: boolean) => {
     try {
       await setEnabled(id, f.s.uuid, on);
@@ -250,9 +276,30 @@ function Schedules({ s }: { s: ApiServer }) {
           <span className="lbx">Run history</span>
         </Link>
         {canCreate ? (
-          <Button variant="primary" icon="plus" onClick={() => setPicking(true)}>
-            New schedule
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              icon="upload"
+              aria-label="Import a schedule"
+              onClick={() => fileIn.current?.click()}
+            >
+              <span className="lbx">Import</span>
+            </Button>
+            <input
+              ref={fileIn}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              aria-label="Import a schedule file"
+              onChange={(e) => {
+                void onImport(e.target.files?.[0]);
+                e.target.value = '';
+              }}
+            />
+            <Button variant="primary" icon="plus" onClick={() => setPicking(true)}>
+              New schedule
+            </Button>
+          </>
         ) : null}
       </div>
       <Announcements server={s.uuid} />
@@ -424,6 +471,7 @@ function Schedules({ s }: { s: ApiServer }) {
                     now={now}
                     canEdit={canEdit}
                     history={runs?.schedules[f.s.uuid] ?? null}
+                    run={states.data?.[f.s.uuid]}
                     onOpen={() => setEditing(f)}
                     onToggle={(on) => void toggle(f, on)}
                     menu={[
@@ -435,13 +483,43 @@ function Schedules({ s }: { s: ApiServer }) {
                         icon: 'play' as const,
                         onSelect: () =>
                           void runNow(id, f.s.uuid).then(
-                            () => toast({ title: `${f.s.name} started`, tone: 'working' }),
+                            () => {
+                              toast({ title: `${f.s.name} started`, tone: 'working' });
+                              void states.refetch();
+                            },
                             (e) =>
                               toast({
                                 title: 'Couldn’t run it',
                                 description: (e as Error).message,
                                 tone: 'error',
                               }),
+                          ),
+                      },
+                      ...(states.data?.[f.s.uuid]?.running && canEdit
+                        ? [
+                            {
+                              label: 'Stop this run',
+                              icon: 'stop' as const,
+                              onSelect: () =>
+                                void abortSchedule(id, f.s.uuid).then(() => {
+                                  toast({ title: `${f.s.name} stopped`, tone: 'ok' });
+                                  void states.refetch();
+                                  void refresh();
+                                }, fail('Couldn’t stop it')),
+                            },
+                          ]
+                        : []),
+                      {
+                        label: 'Export',
+                        icon: 'download' as const,
+                        onSelect: () =>
+                          void exportSchedule(id, f.s.uuid).then(
+                            (data) =>
+                              platform().saveFile(
+                                `${f.s.name.replace(/[^\w.-]+/g, '-') || 'schedule'}.json`,
+                                new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+                              ),
+                            fail('Couldn’t export it'),
                           ),
                       },
                       ...(canCreate
@@ -647,6 +725,7 @@ function Row({
   now,
   canEdit,
   history,
+  run,
   onOpen,
   onToggle,
   menu,
@@ -658,6 +737,8 @@ function Row({
   canEdit: boolean;
   /** extension v1.0 run history, newest first (null = only core's last result) */
   history: { runs: { at: string; ok: boolean }[]; total: number; failed: number } | null;
+  /** live state from …/status (undefined until it loads) */
+  run?: { running: boolean; step?: string | null };
   onOpen: () => void;
   onToggle: (on: boolean) => void;
   menu: Parameters<typeof Menu>[0]['items'];
@@ -701,7 +782,18 @@ function Row({
           {f.steps.length > 4 ? <span className="mute">+{f.steps.length - 4}</span> : null}
         </div>
       </div>
-      {!f.s.enabled ? (
+      {run?.running ? (
+        <div className="s2-runs" role="status">
+          <Dot tone="starting" />
+          <span>
+            Running
+            {(() => {
+              const k = f.steps.findIndex((x) => x.uuid === run.step);
+              return k >= 0 ? ` · step ${k + 1} of ${f.steps.length}` : '';
+            })()}
+          </span>
+        </div>
+      ) : !f.s.enabled ? (
         <div className="s2-runs">
           <span>Paused</span>
         </div>
