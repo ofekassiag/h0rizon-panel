@@ -302,6 +302,27 @@ describe('Server settings', { timeout: 20_000 }, () => {
     expect(q?.body).toBe('survival\n');
   });
 
+  it('on a server not yet moved to H0rizon, says how to unlock other software, never “egg” (plan 1.5)', async () => {
+    setup();
+    renderApp('/servers/a4ed0a21/settings');
+    await open('Software');
+    expect(await screen.findByText('Ask an admin to unlock other software.', {}, T)).toBeInTheDocument();
+    expect(screen.queryByText(/Move to H0rizon/)).not.toBeInTheDocument();
+    expect(document.body.textContent ?? '').not.toMatch(/\beggs?\b/i);
+  });
+
+  it('shows admins “Move to H0rizon to use any software” with a way to the admin page', async () => {
+    setup();
+    msw.use(http.get('*/api/client/account', () => HttpResponse.json({ user: { ...user, admin: true } })));
+    renderApp('/servers/a4ed0a21/settings');
+    await open('Software');
+    expect(await screen.findByText('Move to H0rizon to use any software', {}, T)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open in Admin' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/manage/servers/'),
+    );
+  });
+
   it('installs another version from MCJars into the instance, without a reinstall', async () => {
     const calls = setup({ startup: 'sh .h0/boot.sh', image: 'ghcr.io/ptero-eggs/yolks:java_21' });
     const rec = async (request: Request) => {

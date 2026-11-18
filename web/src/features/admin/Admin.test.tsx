@@ -618,7 +618,11 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Create server' }, T));
     const d = await screen.findByRole('dialog', { name: 'Create server' });
     await userEvent.type(within(d).getByLabelText('Name'), 'newbie');
-    await userEvent.click(await within(d).findByRole('radio', { name: /H0rizon multi-instance/ }, T));
+    // every Minecraft server uses the H0rizon egg: it is picked already, listed first (plan 1.2)
+    const h0 = await within(d).findByRole('radio', { name: /H0rizon multi-instance/ }, T);
+    await waitFor(() => expect(h0).toHaveAttribute('aria-checked', 'true'), T);
+    expect(within(d).getAllByRole('radio')[0]).toBe(h0);
+    expect(within(d).getByRole('radio', { name: /Paper/ })).toHaveTextContent(/use the H0rizon egg instead/);
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
     await userEvent.click(await within(d).findByRole('radio', { name: /steve/ }, T));
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
