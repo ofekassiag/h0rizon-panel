@@ -172,7 +172,7 @@ async fn set_error(db: &Database, server: uuid::Uuid, error: Option<&str>) -> Re
 }
 
 /// Online players by the status cache (≤ 10 s old) or a fresh ping.
-async fn look(state: &State, server: &shared::models::server::Server, client: &wings_api::client::WingsClient) -> anyhow::Result<Seen> {
+pub async fn look(state: &State, server: &shared::models::server::Server, client: &wings_api::client::WingsClient) -> anyhow::Result<Seen> {
     let s = client.get_servers_server(server.uuid).await?;
     if matches!(s.state, wings_api::ServerState::Offline | wings_api::ServerState::Stopping) {
         return Ok(Seen::Offline);

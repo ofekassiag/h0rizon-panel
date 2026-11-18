@@ -628,6 +628,14 @@ mod market {
     pub struct AuthorResponse {
         author: AuthorProfile,
         projects: Vec<Hit>,
+        /// v1.2 "On your servers": the caller's servers with one of these projects installed (install engine index).
+        on_your_servers: OnYourServers,
+    }
+
+    #[derive(ToSchema, Serialize, Deserialize, Clone, Default)]
+    pub struct OnYourServers {
+        servers: i64,
+        installs: i64,
     }
 
     #[utoipa::path(get, path = "/", responses(
@@ -682,7 +690,9 @@ mod market {
                 (a, projects)
             }
         };
-        ApiResponse::new_serialized(AuthorResponse { author: profile, projects }).ok()
+        let ids: Vec<String> = projects.iter().map(|h| h.project_id.clone()).collect();
+        let (servers, installs) = crate::market::community::store::installs_on_my_servers(&state.database, user.uuid, p.id(), &ids).await?;
+        ApiResponse::new_serialized(AuthorResponse { author: profile, projects, on_your_servers: OnYourServers { servers, installs } }).ok()
     }
 
     #[derive(ToSchema, Serialize, Deserialize, Clone)]

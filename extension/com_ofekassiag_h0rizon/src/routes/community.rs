@@ -148,7 +148,10 @@ mod client {
         if v.moderator {
             pj["suspended"] = json!(p.suspended);
         }
-        ApiResponse::new_serialized(json!({ "publisher": pj, "presets": cards })).ok()
+        // v1.2: releases and "On your servers"
+        let releases = store::releases(&state.database, id).await?;
+        let on_your_servers = store::presets_on_my_servers(&state.database, user.uuid, id).await?;
+        ApiResponse::new_serialized(json!({ "publisher": pj, "presets": cards, "releases": releases, "on_your_servers": on_your_servers })).ok()
     }
 
     #[derive(ToSchema, Deserialize)]
@@ -156,13 +159,33 @@ mod client {
         display_name: String,
         #[serde(default)]
         bio: String,
+        /// v1.2: when none of these four is sent all are kept; when any is sent, the ones left out are cleared.
+        /// Links: ≤5 `{label, url}` (https).
+        links: Option<Vec<validate::LinkIn>>,
+        location: Option<String>,
+        languages: Option<Vec<String>>,
+        /// Display names (not accounts), ≤10.
+        team: Option<Vec<String>>,
     }
 
     #[utoipa::path(put, path = "/", responses((status = OK, body = Value), (status = BAD_REQUEST, body = ApiError)), request_body = inline(PublisherPayload))]
     pub async fn put_me(state: GetState, user: GetUser, shared::Payload(d): shared::Payload<PublisherPayload>) -> ApiResponseResult {
         let (name, bio) = validate::publisher(&d.display_name, &d.bio).map_err(bad)?;
+        let extra = if d.links.is_some() || d.location.is_some() || d.languages.is_some() || d.team.is_some() {
+            Some(
+                validate::publisher_extra(
+                    d.links.as_deref().unwrap_or_default(),
+                    d.location.as_deref().unwrap_or_default(),
+                    d.languages.as_deref().unwrap_or_default(),
+                    d.team.as_deref().unwrap_or_default(),
+                )
+                .map_err(bad)?,
+            )
+        } else {
+            None
+        };
         state.cache.ratelimit("h0rizon/publisher", 10, 3600, user.uuid.to_string()).await?;
-        store::upsert_publisher(&state.database, user.uuid, &name, &bio).await?;
+        store::upsert_publisher(&state.database, user.uuid, &name, &bio, extra.as_ref()).await?;
         let p = store::publisher(&state.database, user.uuid).await?.ok_or_else(|| err(StatusCode::NOT_FOUND, "publisher not found"))?;
         ApiResponse::new_serialized(json!({ "publisher": p.to_json() })).ok()
     }
