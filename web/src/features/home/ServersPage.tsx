@@ -10,6 +10,7 @@ import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer, PowerState, ResourceUsage } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
+import { serverTypeLabel } from '@h0/core/minecraft/software';
 import { describeStatus } from '@h0/core/status';
 import { Chip, EmptyState, Icon, IconButton, Menu, type MenuEntry, Segmented, Skeleton, Tile } from '@h0/ds';
 import { useQueries } from '@tanstack/react-query';
@@ -276,7 +277,7 @@ export function ServersPage() {
                       <b>{s.name}</b>
                     </Link>
                     <small>
-                      {s.egg?.name ?? 'Server'}
+                      {serverTypeLabel(s.egg?.name)}
                       {s.is_owner ? '' : ' · shared with you'}
                     </small>
                   </span>
@@ -373,7 +374,7 @@ export function SharedPage() {
               <b>{s.name}</b>
             </Link>
             <small>
-              {s.egg?.name ?? 'Server'} · {s.location_name}
+              {serverTypeLabel(s.egg?.name)} · {s.location_name}
             </small>
           </div>
           <Chip tone={st.tone}>{st.label}</Chip>

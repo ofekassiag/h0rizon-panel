@@ -10,6 +10,7 @@ import type { ApiServer, PowerState, ResourceUsage } from '@h0/core/api/types';
 import { serverStatus } from '@h0/core/api/types';
 import { bytes, uptime } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
+import { serverTypeLabel } from '@h0/core/minecraft/software';
 import { can } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
 import { describeStatus, lockReason } from '@h0/core/status';
@@ -186,7 +187,7 @@ function ServerCard({
             <b>{s.name}</b>
           </Link>
           <small>
-            {s.egg?.name ?? 'Server'} · {s.node_name}
+            {serverTypeLabel(s.egg?.name)} · {s.node_name}
           </small>
         </div>
         <Chip tone={status.tone}>{status.label}</Chip>
@@ -247,7 +248,7 @@ function ServerRow({ s, r, lastRan }: { s: ApiServer; r: Res; lastRan?: number }
           <b>{s.name}</b>
         </Link>
         <small>
-          {s.egg?.name ?? 'Server'} · {s.node_name} · {caption(s, r, lastRan)}
+          {serverTypeLabel(s.egg?.name)} · {s.node_name} · {caption(s, r, lastRan)}
         </small>
       </span>
       <span className="irow-a">
