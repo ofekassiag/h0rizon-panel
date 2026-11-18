@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use shared::database::Database;
 use sqlx::Row;
 
-pub const KINDS: &[&str] = &["crash", "backup", "backup_failed", "update", "build", "automation", "schedule_failed", "follow"];
+pub const KINDS: &[&str] = &["crash", "backup", "backup_failed", "update", "build", "automation", "schedule_failed", "follow", "health_poor"];
 pub const RETENTION_DAYS: i32 = 30;
 pub const PER_USER: i64 = 200;
 pub const PAGE: i64 = 50;
@@ -273,6 +273,24 @@ pub async fn produce_crashes(db: &Database) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// The health score fell into Poor (below 40): once a day per server while it stays there (dedupe by day).
+pub fn health_poor_message(server: uuid::Uuid, name: &str, score: i64, top: Option<&str>, day: &str) -> Option<New> {
+    if score >= 40 {
+        return None;
+    }
+    Some(New {
+        server: Some(server),
+        kind: "health_poor",
+        title: format!("{name} needs attention · health {score}"),
+        body: match top {
+            Some(t) => format!("Biggest problem: {t}. Open the health score to see what to fix."),
+            None => "Open the health score to see what to fix.".to_string(),
+        },
+        link: Some(server_link(server, "")),
+        dedupe: format!("health_poor:{server}:{day}"),
+    })
+}
+
 pub async fn produce_backups(db: &Database) -> anyhow::Result<()> {
     let since = cursor(db, "backup").await?;
     let rows = sqlx::query(
@@ -384,8 +402,19 @@ mod tests {
     }
 
     #[test]
+    fn poor_health_notifies_once_a_day_and_only_below_40() {
+        let id = uuid::Uuid::nil();
+        assert!(health_poor_message(id, "smp", 40, None, "2026-11-18").is_none());
+        let n = health_poor_message(id, "smp", 31, Some("Memory is near the limit"), "2026-11-18").unwrap();
+        assert_eq!(n.kind, "health_poor");
+        assert_eq!(n.title, "smp needs attention · health 31");
+        assert!(n.body.contains("Memory is near the limit"));
+        assert_eq!(n.dedupe, format!("health_poor:{id}:2026-11-18"));
+    }
+
+    #[test]
     fn every_kind_is_allowed_by_the_table() {
-        let sql = include_str!("../../migrations/20261119000000_h0_extras/up.sql");
+        let sql = include_str!("../../migrations/20261120000000_h0_round4/up.sql");
         for k in KINDS {
             assert!(sql.contains(&format!("'{k}'")), "{k}");
         }

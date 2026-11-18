@@ -63,8 +63,17 @@ async fn refresh_health(state: &State) -> anyhow::Result<()> {
         set.spawn(async move {
             let Ok(_p) = permits.acquire_owned().await else { return };
             let Ok(Some(server)) = <shared::models::server::Server as shared::models::ByUuid>::by_uuid_optional(&state.database, id).await else { return };
-            if let Err(e) = health::current(&state, &server).await {
-                tracing::debug!(server = %id, "h0rizon: health failed: {e:#}");
+            match health::current(&state, &server).await {
+                Err(e) => tracing::debug!(server = %id, "h0rizon: health failed: {e:#}"),
+                Ok(h) => {
+                    let day = chrono::Utc::now().format("%Y-%m-%d").to_string();
+                    let top = h.factors.first().map(|f| f.title.as_str());
+                    if let Some(n) = notify::health_poor_message(id, &server.name, h.score, top, &day) {
+                        if let Err(e) = notify::to_server(&state.database, id, "control.read-console", n).await {
+                            tracing::debug!(server = %id, "h0rizon: health notification failed: {e:#}");
+                        }
+                    }
+                }
             }
         });
     }

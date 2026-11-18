@@ -44,7 +44,7 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 - [x] 11 Console Share as a Popover; Markers in the console, the Activity page and schedule run history
 - [x] 12 Right-click menu in Files
 - [x] 9 Health dialog one-to-one with HealthScoreDialog
-- [ ] Health score falling into Poor shows in the bell
+- [x] Health score falling into Poor shows in the bell (extension code; ships with the next extension install)
 - [x] Schedules empty state redesigned (start card with one-click recipes)
 
 ## Phase D: Search all (6)
