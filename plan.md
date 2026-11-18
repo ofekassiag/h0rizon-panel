@@ -25,23 +25,31 @@ need to know what an egg is. Jars come from MCJars, so the egg shouldn't matter.
   That's the part that breaks your rule.
 - The egg still matters in two hidden ways: which Java Docker images the server may use, and the start command.
 
+**Decision (owner, 2026-11-18): every Minecraft server uses the H0rizon egg.** Its start command runs our launcher,
+which starts whatever MCJars installed, and it offers every Java image. So any software works and the egg never shows.
+Stock eggs stay only for non-Minecraft games.
+
 **Plan** [Proposed; check each step against the 1.2.9 source before building]:
-- [ ] 1.1 [build] **MCJars install for stock eggs too.** Use the same `installFromMcjars` steps (core `files/pull`,
-  `files/decompress`, `files/delete`) to install into the server root instead of an instance folder. Then set the
-  egg's jar variable (`SERVER_JARFILE`) to the installed jar and pick the Java image the version needs
-  (`startup.docker-image`). Back up first when a switch changes software type. No reinstall, so nothing is wiped.
-- [ ] 1.2 [build] Check each software type's start command against a stock egg's `java -jar {{SERVER_JARFILE}}`.
-  This works for single-jar software (Paper, Purpur, Folia, Spigot, Fabric, Quilt, Vanilla, Velocity, and Forge or
-  NeoForge through MCJars' prebuilt `server.jar`). Anything that needs a different launch only gets greyed out if a
-  real test shows it can't start, and then the reason is given in plain words, never "egg".
-- [ ] 1.3 [build] Remove the word "egg" from everything users see. Admin pages keep it, since admins need it.
-- [ ] 1.4 [build] Mark the Instances gap row "Folia, Spigot, NeoForge, Forge, Quilt, Velocity, BungeeCord,
-  Waterfall: blocked (egg installer)" as built. MCJars installs replaced the egg installer on 2026-11-17 (D-028), so
-  the row is stale.
-- [ ] 1.5 [owner] Option B, if 1.1 turns out fragile: an admin action "Move to the H0rizon egg" that switches a
-  server's egg and keeps its files (reinstall with `truncate_directory: false`, rule 7). Needs your OK per server, and
-  Halevi gets a backup first (rule 1).
-- [ ] 1.6 [build] Tests for every software type on both egg kinds, plus a real switch on a test server (never Halevi).
+- [ ] 1.1 [owner] **Import the H0rizon egg** (`deploy/eggs/h0rizon-minecraft/egg-h0rizon-minecraft.json`). Use
+  H0rizon admin › Nests & eggs › Import, or the classic admin. Then make a throwaway test server on it and run
+  the first real Wings check (the egg was only tested in throwaway containers).
+- [ ] 1.2 [build] **New servers default to the H0rizon egg**: the admin Create server wizard and self-serve preselect
+  it, and its software step is the MCJars picker. Users never pick an egg.
+- [ ] 1.3 [build] **"Move to H0rizon" for existing servers** (admin server page, and in bulk). It backs the server up,
+  switches its egg (core admin server update) and moves the root files into `instances/main/` (core `files/rename`;
+  the world, plugins, configs and jar go along). It then writes `.h0/active` and runs one reinstall with
+  `truncate_directory: false` (rule 7) so the egg writes its launcher; with nothing queued, the installer only
+  writes the launcher. Rollback: switch the egg back and move the files out again; nothing is deleted.
+- [ ] 1.4 [owner] **Halevi**: moved only with your OK on the day, after a fresh backup (rule 1), and after 1.3 has
+  worked on a test server.
+- [ ] 1.5 [build] Until a server is moved, Settings › Software on a stock-egg server offers "Move to H0rizon to use
+  any software" to admins, and a plain sentence to everyone else ("Ask an admin to unlock other software"). Never
+  the word "egg".
+- [ ] 1.6 [build] Remove "egg" from everything users see; admin pages keep it.
+- [ ] 1.7 [build] Mark the Instances gap row "Folia, Spigot, NeoForge, Forge, Quilt, Velocity, BungeeCord, Waterfall:
+  blocked (egg installer)" as built. MCJars installs replaced the egg installer on 2026-11-17 (D-028).
+- [ ] 1.8 [build] Tests for the move (files, rule 7, rollback) and each software type on the H0rizon egg; a real move
+  of a test server, never Halevi first.
 
 ---
 
