@@ -367,4 +367,106 @@ describe('Files', () => {
     expect(screen.queryByRole('button', { name: 'New folder' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: /Trash/ })).not.toBeInTheDocument();
   });
+
+  it('copies the selection to another server', async () => {
+    const calls = setup();
+    const other = server({
+      uuid: 'bbbbbbbb-0000-4000-8000-000000000002',
+      uuid_short: 'bbbbbbbb',
+      name: 'lobby',
+    });
+    msw.use(
+      http.get('*/api/client/servers', () =>
+        HttpResponse.json({ servers: { total: 2, per_page: 100, page: 1, data: [server(), other] } }),
+      ),
+      http.post('*/api/client/servers/:id/files/copy-remote-many', async ({ request }) => {
+        calls.push({ method: 'copy-remote', path: '', body: await request.json() });
+        return HttpResponse.json({ results: [] });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select all' }, { timeout: 5000 }));
+    await userEvent.click(
+      within(screen.getByRole('toolbar', { name: '2 selected' })).getByRole('button', {
+        name: 'Copy to other servers',
+      }),
+    );
+    const d = await screen.findByRole('dialog', { name: /to other servers/ });
+    await userEvent.click(await within(d).findByRole('checkbox', { name: 'lobby' }));
+    await userEvent.click(within(d).getByRole('button', { name: 'Copy' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'copy-remote')?.body).toEqual({
+        root: '/plugins',
+        files: [
+          { from: 'config.yml', to: 'config.yml' },
+          { from: 'worth.yml', to: 'worth.yml' },
+        ],
+        destination: '/plugins',
+        destination_servers: [other.uuid],
+        overwrite: false,
+      }),
+    );
+  });
+
+  it('downloads a file from a link into the folder', async () => {
+    const calls = setup();
+    msw.use(
+      http.post('*/api/client/servers/:id/files/pull/query', () =>
+        HttpResponse.json({
+          query_result: { file_name: 'Chunky.jar', file_size: 2048, final_url: 'x', headers: {} },
+        }),
+      ),
+      http.post('*/api/client/servers/:id/files/pull', async ({ request }) => {
+        calls.push({ method: 'pull', path: '', body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Download from a link' }, { timeout: 5000 }),
+    );
+    const d = await screen.findByRole('dialog', { name: 'Download from a link' });
+    await userEvent.type(within(d).getByLabelText('Link'), 'https://example.com/c.jar');
+    await userEvent.tab();
+    await waitFor(() => expect(within(d).getByLabelText('Save as')).toHaveValue('Chunky.jar'));
+    await userEvent.click(within(d).getByRole('button', { name: 'Download' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'pull')?.body).toEqual({
+        root: '/plugins',
+        url: 'https://example.com/c.jar',
+        name: 'Chunky.jar',
+        foreground: false,
+      }),
+    );
+  });
+
+  it('shows a file’s history in the Advanced editor and uses an old version', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/client/servers/:id/files/revisions', () =>
+        HttpResponse.json({
+          revisions: [
+            {
+              id: 7,
+              user: { username: 'steve' },
+              size: 12,
+              is_snapshot: false,
+              created: '2026-11-17T10:00:00Z',
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/client/servers/:id/files/revisions/7', () => HttpResponse.text('debug: true\n')),
+    );
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins&view=advanced');
+    await userEvent.click(await screen.findByRole('button', { name: 'config.yml' }, { timeout: 5000 }));
+    const ed = await screen.findByRole('textbox', { name: 'config.yml' });
+    await waitFor(() => expect(ed).toHaveValue('debug: false\n'));
+    await userEvent.click(screen.getByRole('button', { name: 'History' }));
+    const d = await screen.findByRole('dialog', { name: 'History of config.yml' });
+    await userEvent.click(await within(d).findByRole('option', { name: /steve/ }));
+    await waitFor(() => expect(within(d).getByLabelText('Preview')).toHaveTextContent('debug: true'));
+    await userEvent.click(within(d).getByRole('button', { name: 'Use this version' }));
+    await waitFor(() => expect(ed).toHaveValue('debug: true\n'));
+  });
 });

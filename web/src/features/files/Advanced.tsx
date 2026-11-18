@@ -37,6 +37,7 @@ import { type KeyboardEvent, type ReactNode, useCallback, useEffect, useMemo, us
 import { readText, writeText } from '@/features/server/queries';
 import { useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
+import { HistoryDialog } from './History';
 import { files, fk, useListing, useRefreshFiles } from './queries';
 
 const LH = 20; // .etext .l height
@@ -102,6 +103,7 @@ export function Advanced({
   const [needsRestart, setNeedsRestart] = useState(false);
   const [minimap, setMinimap] = useState(() => storage.get('h0:fm:minimap') !== '0');
   const [exOpen, setExOpen] = useState(false);
+  const [history, setHistory] = useState(false);
   const writable = can(s, 'files.create');
   const doc = docs.find((d) => d.path === active) ?? null;
   const dirty = docs.filter((d) => typeof d.text === 'string' && d.text !== d.saved);
@@ -414,6 +416,11 @@ export function Advanced({
         <span>{dirty.length ? `${dirty.length} unsaved` : 'All saved'}</span>
         <span className="grow" />
         <StatusInfo doc={doc} />
+        {doc && typeof doc.text === 'string' && can(s, 'files.read-content') ? (
+          <button type="button" className="h0-sbbtn" onClick={() => setHistory(true)}>
+            History
+          </button>
+        ) : null}
         {needsRestart && can(s, 'control.restart') ? (
           <button type="button" className="h0-sbbtn" onClick={() => setRestart(true)}>
             Restart to apply
@@ -421,6 +428,15 @@ export function Advanced({
         ) : null}
       </footer>
 
+      {doc ? (
+        <HistoryDialog
+          id={id}
+          file={doc.path}
+          open={history}
+          onClose={() => setHistory(false)}
+          onUse={(t) => setText(doc.path, t)}
+        />
+      ) : null}
       <RichDialog
         open={closing !== null}
         onOpenChange={(o) => !o && setClosing(null)}

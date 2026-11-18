@@ -1,0 +1,25 @@
+/* File history dialog: versions list beside the preview (stacks on phones). */
+.h0-hist {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) 1fr;
+  gap: 12px;
+  min-height: 0;
+}
+.h0-hist .lst {
+  max-height: 52vh;
+  overflow-y: auto;
+}
+.h0-hist .lr {
+  width: 100%;
+  text-align: start;
+}
+.h0-hist .cbk pre {
+  max-height: 52vh;
+  overflow: auto;
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .h0-hist {
+    grid-template-columns: 1fr;
+  }
+}

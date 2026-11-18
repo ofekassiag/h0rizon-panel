@@ -69,6 +69,7 @@ import {
   useRefreshFiles,
   useTrash,
 } from './queries';
+import { CopyToServersDialog, PullDialog } from './Transfer';
 
 const MiB = 1024 * 1024;
 type Tab = 'browse' | 'backups' | 'trash';
@@ -131,6 +132,8 @@ function Files({
   const [upload, setUpload] = useState<FileList | File[] | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const [ask, setAsk] = useState<null | 'folder' | 'file'>(null);
+  const [pull, setPull] = useState(false);
+  const refreshAll = useRefreshFiles(s.uuid_short);
   const canCreate = can(s, 'files.create');
 
   return (
@@ -213,9 +216,24 @@ function Files({
                 >
                   <span className="lbx">New file</span>
                 </Button>
+                <Button
+                  variant="outline"
+                  icon="download"
+                  aria-label="Download from a link"
+                  onClick={() => setPull(true)}
+                >
+                  <span className="lbx">From link</span>
+                </Button>
                 <Button variant="primary" icon="upload" onClick={() => picker.current?.click()}>
                   Upload
                 </Button>
+                <PullDialog
+                  s={s}
+                  dir={dir}
+                  open={pull}
+                  onClose={() => setPull(false)}
+                  onDone={() => void refreshAll()}
+                />
                 <input
                   ref={picker}
                   type="file"
@@ -381,6 +399,7 @@ function Browse({
     | { kind: 'move'; names: string[] }
     | { kind: 'delete'; names: string[] }
     | { kind: 'edit'; name: string }
+    | { kind: 'copy-to'; names: string[] }
   >(null);
   const [drag, setDrag] = useState(false);
 
@@ -753,6 +772,16 @@ function Browse({
                 <span className="lbl">Move</span>
               </Button>
             ) : null}
+            {can(s, 'files.read-content') ? (
+              <Button
+                variant="ghost"
+                icon="copy"
+                aria-label="Copy to other servers"
+                onClick={() => setDialog({ kind: 'copy-to', names: picked.map((e) => e.name) })}
+              >
+                <span className="lbl">Copy to…</span>
+              </Button>
+            ) : null}
             {can(s, 'files.archive') ? (
               <Button
                 variant="ghost"
@@ -782,6 +811,13 @@ function Browse({
         ) : null}
       </div>
       <Side s={s} go={go} home={home} />
+      <CopyToServersDialog
+        s={s}
+        dir={dir}
+        names={dialog?.kind === 'copy-to' ? dialog.names : []}
+        open={dialog?.kind === 'copy-to'}
+        onClose={() => setDialog(null)}
+      />
       <NameDialog
         open={ask !== null || dialog?.kind === 'rename' || dialog?.kind === 'move'}
         mode={ask ?? (dialog?.kind === 'rename' ? 'rename' : 'move')}
