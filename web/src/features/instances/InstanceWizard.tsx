@@ -746,7 +746,7 @@ export function InstanceWizard({
                     <span key={c.t} className={`cmp ${c.s}`}>
                       <Icon name={CAP_ICON[c.s]} size={13} />
                       {c.t}
-                      <span className="sr-only">
+                      <span className="sr">
                         {c.s === 'ok' ? ' (yes)' : c.s === 'no' ? ' (no)' : ' (with an add-on)'}
                       </span>
                     </span>

@@ -263,11 +263,18 @@ function Players({ servers }: { servers: AdminServer[] }) {
 
 function BackupRuns() {
   const b = useBackupStats().data;
+  // Calagopus keeps running totals (today ⊂ week ⊂ month); the bars show disjoint periods so heights compare
+  type Tot = { total: number; successful: number; failed: number };
+  const minus = (x: Tot, y: Tot): Tot => ({
+    total: Math.max(0, x.total - y.total),
+    successful: Math.max(0, x.successful - y.successful),
+    failed: Math.max(0, x.failed - y.failed),
+  });
   const rows = b
     ? ([
+        ['8–30 days ago', minus(b.month, b.week)],
+        ['2–7 days ago', minus(b.week, b.today)],
         ['Today', b.today],
-        ['7 days', b.week],
-        ['30 days', b.month],
       ] as const)
     : [];
   const max = Math.max(1, ...rows.map(([, v]) => v.total));

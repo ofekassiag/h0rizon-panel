@@ -42,6 +42,10 @@ async function ext<T>(
   return data as T;
 }
 
+/** The extension's installed view for one server (Home's Updates reads every server). */
+export const fetchInstalled = (id: string, target: string | null) =>
+  ext<InstalledView>(id, 'GET', 'installed', target);
+
 export function useInstalled(id: string, target: string | null, enabled: boolean) {
   return useQuery({
     queryKey: contentKey(id, target),

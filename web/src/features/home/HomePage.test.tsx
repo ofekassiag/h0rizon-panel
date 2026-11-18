@@ -134,4 +134,42 @@ describe('Home', () => {
     await userEvent.click(within(d).getByRole('button', { name: 'Create group' }));
     await waitFor(() => expect(posted).toEqual({ name: 'Games', server_order: [b.uuid] }));
   });
+
+  it('lists waiting updates across servers and links to Content', async () => {
+    setup('running');
+    msw.use(
+      http.get('*/api/client/servers/:id/h0rizon/market/installed', () =>
+        HttpResponse.json({
+          channel: 'release',
+          items: [
+            {
+              project_id: 'lp',
+              title: 'LuckPerms',
+              category: 'plugin',
+              provider: 'modrinth',
+              version_id: 'v1',
+              version_number: '5.4.141',
+              path: 'plugins/LuckPerms.jar',
+              size: 1,
+              origin: 'marketplace',
+              installed_at: '2026-11-16T10:00:00Z',
+              required_by: [],
+              update: true,
+              latest_version_number: '5.4.145',
+              flag: null,
+            },
+          ],
+          unknown: [],
+        }),
+      ),
+    );
+    renderApp('/');
+    const ups = await screen.findByRole('region', { name: 'Updates' }, { timeout: 5000 });
+    expect(within(ups).getByText('LuckPerms 5.4.141 → 5.4.145')).toBeInTheDocument();
+    expect(within(ups).getByRole('link', { name: 'Update LuckPerms' })).toHaveAttribute(
+      'href',
+      '/servers/a4ed0a21/content',
+    );
+    expect(screen.getAllByRole('link', { name: 'Marketplace' }).length).toBeGreaterThan(1);
+  });
 });

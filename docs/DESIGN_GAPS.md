@@ -262,7 +262,7 @@ Places where the app intentionally differs from a preview because the preview ha
   own phone columns and squeezed the item into 28px; `.mq-t` now wins (item + Review, as its README says; glue.css).
 
 ## Admin area (M6, partial)
-- AdminOverview: Backup runs shows three bars (today, 7 days, 30 days): Calagopus keeps backup totals per period,
+- AdminOverview: Backup runs shows three bars (8–30 days ago, 2–7 days ago, today; disjoint, so heights compare): Calagopus keeps backup totals per period,
   not per night. Players online sums at most 40 servers' extension history. The toolbar keeps the panel's File /
   View / Help menus (no Edit or Profiles menus exist yet). The sidebar version label reads "H0rizon <version>" from the
   extensions list (just "H0rizon" without extensions.read). Marketplace's Featured, Flags and Sources are T1 lists (no DS screen of their own).

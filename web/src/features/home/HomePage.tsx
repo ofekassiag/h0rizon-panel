@@ -51,6 +51,7 @@ import {
   useServersActivity,
   WhenOnlineAll,
 } from './insights';
+import { PickedSection, UpdatesSection } from './sections';
 
 type Filter = 'all' | 'running' | 'stopped';
 type Layout = 'cards' | 'list';
@@ -493,6 +494,10 @@ export function HomePage() {
             ) : null}
           </div>
         </div>
+        <Link className="pbtn ol" to="/market">
+          <Icon name="store" size={14} />
+          Marketplace
+        </Link>
         {admin ? (
           <Link className="pbtn wh" to="/manage/servers" search={{ create: '1' }}>
             <Icon name="plus" size={14} />
@@ -653,7 +658,13 @@ export function HomePage() {
             </div>
             <span className="grow" />
             {list.length > 1 ? (
-              <Button variant="ghost" size="sm" icon="folderplus" onClick={() => ga.setEdit('new')}>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon="folderplus"
+                aria-label="New group"
+                onClick={() => ga.setEdit('new')}
+              >
                 <span className="lbx">New group</span>
               </Button>
             ) : null}
@@ -749,6 +760,8 @@ export function HomePage() {
           )}
           <GroupDialogs list={list} a={ga} />
           {list.length ? <PlayersMemoryCard list={list} /> : null}
+          <UpdatesSection list={list} />
+          <PickedSection list={list} />
         </div>
         <SideColumn list={list} byId={byId} />
       </div>
