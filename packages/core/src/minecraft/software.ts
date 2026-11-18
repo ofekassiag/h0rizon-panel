@@ -67,13 +67,23 @@ export const SOFTWARE_KIND: Record<SoftwareId, 'plugins' | 'mods' | 'proxy' | 'v
   arclight: 'hybrid',
 };
 
+/**
+ * What users see instead of an egg's name (plan §1.6: never the word "egg" outside admin pages). The H0rizon egg runs
+ * any Minecraft software, so it reads "Minecraft"; other eggs keep their name without an "egg" word.
+ */
+export function serverTypeLabel(eggName: string | null | undefined): string {
+  if (!eggName) return 'Server';
+  if (/h0rizon/i.test(eggName)) return 'Minecraft';
+  return eggName.replace(/\s*\begg\b\s*/gi, ' ').trim() || 'Server';
+}
+
 export type Evidence = 'instance' | 'console' | 'ping' | 'jar' | 'egg';
 export const EVIDENCE_LABEL: Record<Evidence, string> = {
   instance: 'from the instance',
   console: 'from the server log',
   ping: 'from the server status',
   jar: 'from the jar name',
-  egg: 'from the egg',
+  egg: 'from the server type',
 };
 
 export interface Detected {
@@ -227,7 +237,7 @@ export function detectSoftware(input: {
   return merge(
     {
       id: egg,
-      name: egg ? SOFTWARE_NAME[egg] : (input.eggName ?? 'Unknown'),
+      name: egg ? SOFTWARE_NAME[egg] : input.eggName ? serverTypeLabel(input.eggName) : 'Unknown',
       mc: con?.mc ?? ping?.mc ?? null,
       build: null,
     },
