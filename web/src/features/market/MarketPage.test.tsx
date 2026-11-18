@@ -377,6 +377,62 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     expect(await screen.findByText('Presets need a server with instances', {}, T)).toBeInTheDocument();
   });
 
+  it('wears admin badges, marks official presets and follows the home layout', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/client/h0rizon/market/badges', () =>
+        HttpResponse.json({
+          badges: [{ slug: 'staff-pick', name: 'Staff pick', color: 'accent', icon: 'star' }],
+          on: { 'modrinth:ess': ['staff-pick'] },
+        }),
+      ),
+      http.get('*/api/client/h0rizon/market/layout', () =>
+        HttpResponse.json({
+          layout: {
+            hero: { off: true },
+            shelves: [
+              { kind: 'presets', title: 'Whole servers' },
+              { kind: 'featured', title: 'Our picks' },
+            ],
+          },
+        }),
+      ),
+      http.get('*/api/client/h0rizon/market/presets', () =>
+        HttpResponse.json({
+          presets: [
+            {
+              id: 'p1',
+              slug: 'skyblock-classic',
+              name: 'Skyblock Classic',
+              summary: '',
+              tags: [],
+              kind: 'preset',
+              software: 'paper',
+              version: '1.21.4',
+              publisher: { uuid: 'u', name: 'admin', verified: true },
+              downloads: 1,
+              rating: { avg: null, count: 0 },
+              health: null,
+              verified_build: true,
+              official: true,
+              cover_url: null,
+              updated_at: '',
+            },
+          ],
+          total: 1,
+        }),
+      ),
+    );
+    renderApp('/market');
+    const picks = await screen.findByRole('region', { name: 'Our picks' }, T);
+    expect(within(picks).getByText('Staff pick')).toBeInTheDocument();
+    const presets = await screen.findByRole('region', { name: 'Whole servers' }, T);
+    expect(within(presets).getByText('Official')).toBeInTheDocument();
+    // presets come first, and the slideshow is off
+    expect(presets.compareDocumentPosition(picks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'Featured' })).toBeNull();
+  });
+
   it('shows your creator profile from the account menu and edits it in place', async () => {
     const calls = setup();
     msw.use(

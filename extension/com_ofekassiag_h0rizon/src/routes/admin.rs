@@ -395,6 +395,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         )
         // v0.8 moderation queue
         .merge(super::presets::admin_router(state))
+        .merge(super::showcase::admin_router(state))
         .merge(super::community::admin_router(state))
         .nest("/quotas", OpenApiRouter::new().routes(routes!(quotas::route)).with_state(state.clone()))
         .nest("/quotas/{user}", OpenApiRouter::new().routes(routes!(quota::route)).with_state(state.clone()))

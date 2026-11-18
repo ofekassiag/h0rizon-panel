@@ -47,6 +47,13 @@ follows, dates, server side, gallery thumbnail, license; versions: changelog, do
 `GET|PUT /api/admin/h0rizon/market/featured` and `…/market/flags` (`settings.read`/`settings.update`). Migration
 `20261115000000_h0_market_featured` adds `h0_market_featured` and `h0_market_flags`. v0.5 shapes unchanged.
 
+Round 4 (built 2026-11-18, not installed): `GET|PUT /api/admin/h0rizon/market/badges` ({badges: [{slug?, name, color,
+icon, items: [{provider, project_id}]}]}; PUT replaces all, ≤30 badges, ≤500 placements, built-ins stay) and
+`…/market/layout` ({shelves: [{kind, title?, hidden}], hero: {off}}), `settings.read`/`settings.update`; client
+`GET /api/client/h0rizon/market/badges` ({badges, on: {"provider:id": [slug]}}) and `…/market/layout`. Presets get
+`official` (card field; admin moderate actions `official` / `unofficial`). Migration `20261120000000_h0_round4` adds
+`h0_market_badges` (seeded with staff-pick, verified, new, popular), `h0_market_badge_items` and `h0_market_layout`.
+
 ## What v0.7 adds (built 2026-11-13, not installed)
 Marketplace install engine (`docs/runbooks/extension-v0.7-engine.md`, zip `dist/com_ofekassiag_h0rizon-v0.7.c7s.zip`).
 `src/market/engine/`: pure `paths` (path guard), `compat` (port of the SPA's compat.ts), `resolve` (dependencies:

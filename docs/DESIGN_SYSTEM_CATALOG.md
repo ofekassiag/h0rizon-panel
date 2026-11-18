@@ -155,6 +155,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | AdminCreateServer | Create-server stepper (D2) | `features/admin/CreateServer.tsx` (`.wzst` steps, `.pick-r` rows with `.mtr` meters, Software = the shared `SoftwareStep` in `.iw.h0-iw-adm`, install progress) |
 | AdminDialogs | Picker (D3), reveal-once secret (D6), import (D7), progress tray (D8) | Picker: `admin/Picker.tsx` (Change owner); tray: `admin/Tray.tsx` (`runInTray`, mounted in AdminShell); D6: `admin/NodeConnect.tsx` (enrollment command), `admin/NodeConfig.tsx` (node token); D7: `admin/EggImport.tsx` |
 | AdminModeration | Marketplace queue + review dialog | `features/admin/Moderation.tsx` (queue table, reports, review dialog `.mrv`) |
+| (no DS component) | Marketplace badges and home layout | `features/admin/MarketShowcase.tsx` (Badges workbench `.h0-bw` with `.h0-sw` swatches and `.h0-ig` icon grid; Home layout `.h0-hl` ghost shelves; `.h0-savebar`); tags `features/market/Badges.tsx` (`.h0-bdg`, an `.atag` in a colour) |
 | PermissionMatrix | Groups of permissions with select-all and filter | `@h0/ds PermissionMatrix` (used in Settings › Users › Custom and admin Roles, `admin/Roles.tsx`) |
 
 Keep this file current: when a component gets a React version or a first screen, update its row in the same change.

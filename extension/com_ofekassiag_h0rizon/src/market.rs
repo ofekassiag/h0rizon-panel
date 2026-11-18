@@ -24,6 +24,7 @@ pub mod detail;
 pub mod engine;
 pub mod community;
 pub mod presets;
+pub mod showcase;
 
 pub use categories::{Category, InstallState, Sort};
 

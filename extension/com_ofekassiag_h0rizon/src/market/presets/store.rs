@@ -35,6 +35,8 @@ pub struct PresetRow {
     pub deleted: bool,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
+    /// Made or marked by an admin (round 4): shown as "Official".
+    pub official: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -61,7 +63,8 @@ macro_rules! preset_select {
         "SELECT p.id, p.slug, p.publisher_uuid, coalesce(pub.display_name, u.username, '') AS publisher_name, \
          coalesce(pub.verified, false) AS publisher_verified, (pub.suspended_at IS NOT NULL) AS publisher_suspended, \
          p.name, p.summary, p.body, p.kind, p.tags, p.visibility, p.status, p.current_version, p.downloads, p.cover_url, \
-         p.gallery, p.based_on, p.reject_reason, p.submitted_at, (p.deleted_at IS NOT NULL) AS deleted, p.created_at, p.updated_at \
+         p.gallery, p.based_on, p.reject_reason, p.submitted_at, (p.deleted_at IS NOT NULL) AS deleted, p.created_at, p.updated_at, \
+         p.official \
          FROM h0_market_presets p LEFT JOIN users u ON u.uuid = p.publisher_uuid \
          LEFT JOIN h0_market_publishers pub ON pub.user_uuid = p.publisher_uuid"
     };
@@ -92,6 +95,7 @@ fn map_preset(r: &sqlx::postgres::PgRow) -> Result<PresetRow, sqlx::Error> {
         deleted: r.try_get("deleted")?,
         created_at: r.try_get("created_at")?,
         updated_at: r.try_get("updated_at")?,
+        official: r.try_get("official")?,
     })
 }
 
@@ -340,6 +344,11 @@ pub async fn moderate(db: &Database, id: uuid::Uuid, status: &str, from: &str, t
     .execute(&mut *tx)
     .await?;
     tx.commit().await?;
+    Ok(())
+}
+
+pub async fn set_official(db: &Database, id: uuid::Uuid, on: bool) -> Result<(), sqlx::Error> {
+    sqlx::query("UPDATE h0_market_presets SET official = $2 WHERE id = $1").bind(id).bind(on).execute(db.write()).await?;
     Ok(())
 }
 

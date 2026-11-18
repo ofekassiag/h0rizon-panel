@@ -3042,4 +3042,101 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Logs' }));
     expect(await screen.findByText('WARN disk 91%', {}, T)).toBeInTheDocument();
   });
+
+  it('edits badges in the workbench and saves the whole list', async () => {
+    const calls = setup();
+    const badges = [
+      {
+        slug: 'staff-pick',
+        name: 'Staff pick',
+        color: 'accent',
+        icon: 'star',
+        builtin: true,
+        position: 0,
+        items: [],
+      },
+      {
+        slug: 'verified',
+        name: 'Verified',
+        color: 'ok',
+        icon: 'check',
+        builtin: true,
+        position: 1,
+        items: [],
+      },
+    ];
+    msw.use(
+      http.get('*/api/admin/h0rizon/market/badges', () => HttpResponse.json({ badges })),
+      http.put('*/api/admin/h0rizon/market/badges', async ({ request }) => {
+        const body = (await request.json()) as { badges: unknown[] };
+        calls.push({ method: 'PUT', path: '/badges', body });
+        return HttpResponse.json({ badges });
+      }),
+      http.get('*/api/client/h0rizon/market/modrinth/projects/essentialsx', () =>
+        HttpResponse.json({ project_id: 'essx', title: 'EssentialsX' }),
+      ),
+    );
+    renderApp('/manage/market/badges');
+    const name = await screen.findByLabelText('Name', {}, T);
+    expect(name).toHaveValue('Staff pick');
+    // built-ins can't be removed, and nothing is dirty yet
+    expect(screen.queryByRole('button', { name: 'Remove this badge' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: 'Pink' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Bolt' }));
+    await userEvent.type(screen.getByLabelText('Project id or slug'), 'essentialsx{Enter}');
+    // the catalog title replaces the typed id in the list (the preview card says EssentialsX too)
+    await waitFor(() => expect(screen.getAllByText('EssentialsX')).toHaveLength(2), T);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/badges')).toBeTruthy(), T);
+    const sent = calls.find((c) => c.path === '/badges')?.body as { badges: Record<string, unknown>[] };
+    expect(sent.badges[0]).toEqual({
+      slug: 'staff-pick',
+      name: 'Staff pick',
+      color: 'pink',
+      icon: 'bolt',
+      items: [{ provider: 'modrinth', project_id: 'essentialsx' }],
+    });
+    expect(sent.badges).toHaveLength(2);
+  });
+
+  it('reorders, renames and hides home shelves', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/h0rizon/market/layout', () =>
+        HttpResponse.json({
+          layout: { shelves: [{ kind: 'featured' }, { kind: 'new' }], hero: { off: false } },
+        }),
+      ),
+      http.put('*/api/admin/h0rizon/market/layout', async ({ request }) => {
+        const body = await request.json();
+        calls.push({ method: 'PUT', path: '/layout', body });
+        return HttpResponse.json({ layout: body });
+      }),
+    );
+    renderApp('/manage/market/layout');
+    // shelves an older layout leaves out are listed too, after the saved ones
+    expect(await screen.findByLabelText('Title for Recently updated', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Move New up' }));
+    await userEvent.type(screen.getByLabelText('Title for New'), 'Just out');
+    await userEvent.click(screen.getByRole('switch', { name: 'Show Popular' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Show the featured slideshow' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/layout')).toBeTruthy(), T);
+    const sent = calls.find((c) => c.path === '/layout')?.body as {
+      shelves: { kind: string; title: string | null; hidden: boolean }[];
+      hero: { off: boolean };
+    };
+    expect(sent.hero.off).toBe(true);
+    expect(sent.shelves.map((x) => x.kind)).toEqual([
+      'new',
+      'featured',
+      'trending',
+      'popular',
+      'presets',
+      'updated',
+    ]);
+    expect(sent.shelves[0]?.title).toBe('Just out');
+    expect(sent.shelves.find((x) => x.kind === 'popular')?.hidden).toBe(true);
+  });
 });

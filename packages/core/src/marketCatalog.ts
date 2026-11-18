@@ -467,3 +467,116 @@ export async function publishPreset(p: NewPreset): Promise<PresetCard & { status
     throw new MarketError(errText(s.body, `Submitting for review failed (${s.status})`), s.status);
   return sub ?? preset;
 }
+
+/* ---------------- showcase: badges and the home layout (round 4, extension `market::showcase`) ---------------- */
+
+export type BadgeColor = 'accent' | 'ok' | 'warn' | 'bad' | 'teal' | 'violet' | 'pink' | 'gray';
+export const BADGE_COLORS: BadgeColor[] = ['accent', 'ok', 'warn', 'bad', 'teal', 'violet', 'pink', 'gray'];
+/** Icons a badge may use (the extension's whitelist; all in the design system's set). */
+export const BADGE_ICONS = [
+  'star',
+  'check',
+  'spark',
+  'bolt',
+  'shield',
+  'bulb',
+  'eye',
+  'lock',
+  'plug',
+  'box',
+  'layers',
+  'globe',
+  'users',
+  'store',
+] as const;
+export type BadgeIcon = (typeof BADGE_ICONS)[number];
+export interface BadgeTag {
+  slug: string;
+  name: string;
+  color: BadgeColor;
+  icon: BadgeIcon;
+}
+/** `on` maps `provider:project_id` (or `preset:<id>`) to the badge slugs it carries. */
+export interface BadgeView {
+  badges: BadgeTag[];
+  on: Record<string, string[]>;
+}
+export type ShelfKind = 'featured' | 'trending' | 'popular' | 'presets' | 'new' | 'updated';
+export interface ShelfConf {
+  kind: ShelfKind;
+  title?: string | null;
+  hidden?: boolean;
+}
+export interface HomeLayout {
+  shelves: ShelfConf[];
+  hero: { off: boolean };
+}
+export const SHELF_KINDS: { kind: ShelfKind; title: string; sub: string }[] = [
+  { kind: 'featured', title: 'Featured', sub: 'Your hand-picked projects' },
+  { kind: 'trending', title: 'Trending', sub: 'Most followed lately' },
+  { kind: 'popular', title: 'Popular', sub: 'Most downloaded' },
+  { kind: 'presets', title: 'Server presets', sub: 'Whole servers in one install' },
+  { kind: 'new', title: 'New', sub: 'Fresh releases' },
+  { kind: 'updated', title: 'Recently updated', sub: 'Just got a new version' },
+];
+/** The home as it was before layouts existed. */
+export const DEFAULT_LAYOUT: HomeLayout = {
+  shelves: SHELF_KINDS.map((s) => ({ kind: s.kind })),
+  hero: { off: false },
+};
+
+/** Badges for every card; null when the extension is older than round 4. */
+export const getBadges = (signal?: AbortSignal) =>
+  get(
+    `${BASE}/badges`,
+    (b) => {
+      const v = b as BadgeView | null;
+      return v && Array.isArray(v.badges) && v.on && typeof v.on === 'object' ? v : undefined;
+    },
+    'badges',
+    signal,
+  );
+
+/** The admin's home layout; null when the extension is older than round 4. */
+export const getLayout = (signal?: AbortSignal) =>
+  get(
+    `${BASE}/layout`,
+    (b) => {
+      const l = (b as { layout?: HomeLayout } | null)?.layout;
+      return l && Array.isArray(l.shelves) ? l : undefined;
+    },
+    'the marketplace layout',
+    signal,
+  );
+
+/** The badges an item wears, in the admin's order. */
+export function badgesFor(view: BadgeView | null | undefined, key: string): BadgeTag[] {
+  const slugs = view?.on[key];
+  if (!view || !slugs?.length) return [];
+  return view.badges.filter((b) => slugs.includes(b.slug));
+}
+
+/**
+ * Orders the home's sections by the layout: hidden shelves go, titles are replaced, and the `presets` slot says
+ * where the presets shelf sits. Sections the layout doesn't name (a newer extension's) keep their place at the end.
+ */
+export function arrangeHome<S extends { id: string; title: string }>(
+  sections: S[],
+  layout: HomeLayout | null | undefined,
+): (S | { id: 'presets'; title: string })[] {
+  const l = layout ?? DEFAULT_LAYOUT;
+  const out: (S | { id: 'presets'; title: string })[] = [];
+  const named = new Set(l.shelves.map((s) => s.kind as string));
+  for (const c of l.shelves) {
+    if (c.hidden) continue;
+    const t = c.title?.trim();
+    if (c.kind === 'presets') {
+      out.push({ id: 'presets', title: t || 'Server presets' });
+      continue;
+    }
+    const s = sections.find((x) => x.id === c.kind);
+    if (s) out.push(t ? { ...s, title: t } : s);
+  }
+  for (const s of sections) if (!named.has(s.id)) out.push(s);
+  return out;
+}

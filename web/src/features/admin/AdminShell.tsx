@@ -39,6 +39,8 @@ const NAMES: [RegExp, string][] = [
   [/^\/manage\/market\/featured/, 'Marketplace › Featured'],
   [/^\/manage\/market\/flags/, 'Marketplace › Flags'],
   [/^\/manage\/market\/sources/, 'Marketplace › Sources'],
+  [/^\/manage\/market\/badges/, 'Marketplace › Badges'],
+  [/^\/manage\/market\/layout/, 'Marketplace › Home layout'],
   [/^\/manage\/market/, 'Marketplace › Moderation'],
   [/^\/manage\/selfserve/, 'Self-serve'],
   [/^\/manage\/settings/, 'Settings'],

@@ -7,6 +7,7 @@
 import { platformLogo, softwareLogo } from '@h0/core/logos';
 import type { ProviderId } from '@h0/core/market';
 import {
+  arrangeHome,
   type CategoryId,
   compactNumber,
   getHome,
@@ -36,8 +37,9 @@ import {
 } from '@h0/ds';
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMcVersions } from '@/features/instances/mcjarsQueries';
+import { BadgeTags, useHomeLayout } from './Badges';
 import { compat, useChecks } from './checked';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { CATS, TYPE } from './MarketShell';
@@ -267,8 +269,13 @@ function Discover({
     staleTime: 5 * 60_000,
     retry: false,
   });
-  const sections = (home.data ?? []).filter((s) => s.items.length);
-  const feat = sections[0]?.items.slice(0, 4) ?? [];
+  const layout = useHomeLayout();
+  const all = (home.data ?? []).filter((s) => s.items.length);
+  // The hero always shows the first non-empty shelf's top 4, as before; the admin's layout (Admin › Marketplace ›
+  // Home layout) only orders, renames and hides the shelves below it, and can hide the hero.
+  const feat = layout.data?.hero.off ? [] : (all[0]?.items.slice(0, 4) ?? []);
+  const sections = arrangeHome(all, layout.data);
+  const firstShelf = sections.findIndex((s) => s.id !== 'presets');
   const [i, setI] = useState(0);
   const [hold, setHold] = useState(false);
   // The active dot fills up over 7 s and its animation's end moves to the next slide (owner 2026-11-17), so hovering
@@ -361,11 +368,20 @@ function Discover({
           </div>
         </section>
       ) : null}
-      {sections.map((s, k) => (
-        <Fragment key={s.id}>
-          <Shelf
+      {sections.map((s, k) =>
+        !('items' in s) ? (
+          <PresetShelf
+            key="presets"
             title={s.title}
-            hint={s.id === 'new' ? 'Fresh releases' : k === 0 ? 'Most downloaded' : undefined}
+            target={target}
+            onPreset={onPreset}
+            onSeeAll={() => onSeeAll('preset')}
+          />
+        ) : (
+          <Shelf
+            key={s.id}
+            title={s.title}
+            hint={s.id === 'new' ? 'Fresh releases' : k === firstShelf ? 'Most downloaded' : undefined}
             items={s.items}
             cat={cat}
             target={target}
@@ -374,11 +390,8 @@ function Discover({
             onAct={onAct}
             onSeeAll={() => onSeeAll(cat)}
           />
-          {k === 0 ? (
-            <PresetShelf target={target} onPreset={onPreset} onSeeAll={() => onSeeAll('preset')} />
-          ) : null}
-        </Fragment>
-      ))}
+        ),
+      )}
     </>
   );
 }
@@ -455,6 +468,7 @@ function Shelf({
               <div className="gc-b">
                 <b>{l.title}</b>
                 <span className="by">by {l.author}</span>
+                <BadgeTags item={`${l.provider ?? 'modrinth'}:${l.project_id}`} small />
                 <p>{l.description}</p>
                 <Cmp v={v} />
                 <div className="gc-f">
@@ -730,6 +744,7 @@ function Browse({
                       <b>{l.title}</b>
                     </Link>
                     <small>by {authorOf(l)}</small>
+                    <BadgeTags item={`${l.provider ?? 'modrinth'}:${l.project_id}`} small />
                   </div>
                   <p>{l.description}</p>
                   <div className="ln">
@@ -894,6 +909,7 @@ function PresetCardView({
       <div className="pc-b">
         <b>{p.name}</b>
         <small>by {p.publisher.name}</small>
+        <BadgeTags item={`preset:${p.id}`} official={p.official} small />
         <small>{p.summary || p.tags.slice(0, 3).join(' · ')}</small>
         <span className={`cmp ${v.tone}`} style={{ marginTop: 6 }}>
           <Icon name={v.tone === 'ok' ? 'check' : 'help'} size={13} />
@@ -924,10 +940,12 @@ const usePresets = (q: string, enabled = true) =>
   });
 
 function PresetShelf({
+  title = 'Server presets',
   target,
   onPreset,
   onSeeAll,
 }: {
+  title?: string;
   target: T;
   onPreset: (p: PresetCard) => void;
   onSeeAll: () => void;
@@ -936,9 +954,9 @@ function PresetShelf({
   const list = (q.data?.presets ?? []).filter((p) => p.kind === 'preset').slice(0, 3);
   if (!list.length) return null;
   return (
-    <section className="shelf" aria-label="Server presets">
+    <section className="shelf" aria-label={title}>
       <div className="shelf-h">
-        <h3>Server presets</h3>
+        <h3>{title}</h3>
         <span className="hint">Plugins, configs and a world, installed together</span>
         <span className="grow" />
         <Button variant="outline" onClick={onSeeAll}>

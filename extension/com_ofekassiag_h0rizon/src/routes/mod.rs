@@ -7,3 +7,4 @@ pub mod library;
 pub mod presets;
 pub mod server;
 pub mod servers;
+pub mod showcase;

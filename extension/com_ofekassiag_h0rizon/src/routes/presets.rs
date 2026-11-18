@@ -575,6 +575,7 @@ mod admin {
                 }
                 store::moderate(&state.database, p.id, status, from, to, reason.as_deref()).await?;
             }
+            "official" | "unofficial" => store::set_official(&state.database, p.id, action == "official").await?,
             "verify-build" => {
                 let Some(cur) = p.current_version else { return Err(err(StatusCode::CONFLICT, "the preset has no published version to verify")) };
                 store::set_verified_build(&state.database, cur, user.uuid, true).await?;

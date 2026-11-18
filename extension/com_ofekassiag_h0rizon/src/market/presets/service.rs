@@ -172,6 +172,7 @@ pub fn card(p: &PresetRow, v: Option<&VersionRow>, stats: Option<&health::Stats>
         "software": software,
         "version": version,
         "publisher": { "uuid": p.publisher_uuid, "name": p.publisher_name, "verified": p.publisher_verified },
+        "official": p.official,
         "downloads": p.downloads,
         "rating": { "avg": rating.map(|r| (r.0 * 100.0).round() / 100.0), "count": rating.map_or(0, |r| r.1) },
         "health": stats.and_then(health::score),

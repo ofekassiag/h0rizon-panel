@@ -176,6 +176,8 @@ export function AdminSidebar() {
               count: queue ? queue.presets + queue.reports : undefined,
             },
             { label: 'Featured', to: '/manage/market/featured' },
+            { label: 'Badges', to: '/manage/market/badges' },
+            { label: 'Home layout', to: '/manage/market/layout' },
             { label: 'Flags', to: '/manage/market/flags' },
             { label: 'Sources', to: '/manage/market/sources' },
           ],

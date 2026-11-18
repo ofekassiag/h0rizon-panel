@@ -7,6 +7,14 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 - Deployed main (release 20261118-065635), then, owner approved, removed Caddy's `@stock` redirect of `/auth/* /account/* /admin/* /server/*` to old. (backup `/etc/caddy/Caddyfile.bak-20261118-065922`). `/oobe` still goes to old. Calagopus' app URL is still old.; the owner sets it in classic admin.
 
 ## 2026-11-18
+- **Round 4, Phase F (part 2): marketplace badges and home layout** (owner answer 4; extension part built and tested,
+  **not installed**, it needs the owner's OK). Admin › Marketplace › **Badges**: a workbench (list on the left,
+  editor and live card preview on the right; colour swatches, icon grid, "Wears it" with projects by id and presets
+  by name; Staff pick, Verified, New and Popular built in). **Home layout**: the home drawn as ghost shelves to move,
+  rename and hide, plus the featured slideshow switch. The marketplace wears the badges on cards, browse rows and
+  item pages, shows Official on admin presets and follows the layout; until the extension is installed the routes
+  404 and everything looks as before. Extension `market::showcase` + `routes/showcase.rs` (4 unit tests, 131 pass).
+  Visual checks `r4-badges`, `r4-homelayout`, `r4-marketbadges` at three sizes.
 - **Round 4, Phase F (part 1): plugin commands in quick type** (owner answer 1): the first time quick type opens,
   each `plugins/*.jar` of the running instance is read through core's files/contents and its `plugin.yml`
   `commands:` (descriptions, usage, aliases) are added, labelled with the plugin's name. A small zip reader in

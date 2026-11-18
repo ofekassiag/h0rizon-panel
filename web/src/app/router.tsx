@@ -44,6 +44,8 @@ const LocationList = lazyRouteComponent(() => import('@/features/admin/Locations
 const MarketFeatured = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketFeatured');
 const MarketFlags = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketFlags');
 const MarketSources = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketSources');
+const MarketBadges = lazyRouteComponent(() => import('@/features/admin/MarketShowcase'), 'MarketBadges');
+const MarketLayout = lazyRouteComponent(() => import('@/features/admin/MarketShowcase'), 'MarketLayout');
 const AdminModeration = lazyRouteComponent(() => import('@/features/admin/Moderation'), 'AdminModeration');
 const DatabaseHosts = lazyRouteComponent(() => import('@/features/admin/Mounts'), 'DatabaseHosts');
 const MountList = lazyRouteComponent(() => import('@/features/admin/Mounts'), 'MountList');
@@ -312,6 +314,16 @@ const manageSources = createRoute({
   path: '/market/sources',
   component: MarketSources,
 });
+const manageBadges = createRoute({
+  getParentRoute: () => manage,
+  path: '/market/badges',
+  component: MarketBadges,
+});
+const manageLayout = createRoute({
+  getParentRoute: () => manage,
+  path: '/market/layout',
+  component: MarketLayout,
+});
 const manageEggs = createRoute({ getParentRoute: () => manage, path: '/eggs', component: EggList });
 const manageEgg = createRoute({
   getParentRoute: () => manage,
@@ -460,6 +472,8 @@ export const routeTree = root.addChildren([
       manageFeatured,
       manageFlags,
       manageSources,
+      manageBadges,
+      manageLayout,
       manageSelfServe,
       manageLocations,
       manageLocation,

@@ -50,7 +50,7 @@ interface Flag {
   note: string;
 }
 
-function Shell({
+export function Shell({
   crumb,
   title,
   sub,

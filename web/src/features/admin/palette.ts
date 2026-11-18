@@ -34,6 +34,8 @@ const PAGES: { label: string; to: string; adminPerm?: string }[] = [
   { label: 'Self-serve', to: '/manage/selfserve', adminPerm: 'servers.read' },
   { label: 'Marketplace › Featured', to: '/manage/market/featured', adminPerm: 'settings.read' },
   { label: 'Marketplace › Flags', to: '/manage/market/flags', adminPerm: 'settings.read' },
+  { label: 'Marketplace › Badges', to: '/manage/market/badges', adminPerm: 'settings.read' },
+  { label: 'Marketplace › Home layout', to: '/manage/market/layout', adminPerm: 'settings.read' },
   {
     label: 'Marketplace › Sources (CurseForge key)',
     to: '/manage/market/sources',

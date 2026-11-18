@@ -61,6 +61,8 @@ export interface PresetCard {
     };
   } | null;
   verified_build: boolean;
+  /** Made or marked by the panel's admins (round 4); missing on older extensions. */
+  official?: boolean;
   cover_url: string | null;
   updated_at: string;
   status?: PresetStatus;

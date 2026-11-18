@@ -1143,6 +1143,41 @@ for (const size of SIZES3) {
   await check('r4-policies', gRoutes, '/manage/backup-policies', 'dark', size, async (p) => {
     await p.getByText('Databases every 6 h').waitFor();
   });
+  // Phase F: marketplace badges and home layout (admin), and badges / Official on the marketplace itself
+  const sBadges = [
+    { slug: 'staff-pick', name: 'Staff pick', color: 'accent', icon: 'star', builtin: true, position: 0, items: [{ provider: 'modrinth', project_id: 'warpmaster' }, { provider: 'modrinth', project_id: 'coreprotect' }, { provider: 'preset', project_id: 'cozy-survival' }] },
+    { slug: 'verified', name: 'Verified', color: 'ok', icon: 'check', builtin: true, position: 1, items: [{ provider: 'modrinth', project_id: 'luckperms' }] },
+    { slug: 'new', name: 'New', color: 'teal', icon: 'spark', builtin: true, position: 2, items: [] },
+    { slug: 'popular', name: 'Popular', color: 'warn', icon: 'bolt', builtin: true, position: 3, items: [{ provider: 'modrinth', project_id: 'chunky' }] },
+    { slug: 'server-of-the-week', name: 'Server of the week', color: 'violet', icon: 'globe', builtin: false, position: 4, items: [] },
+  ];
+  const showRoutes = [
+    [/^\/api\/admin\/h0rizon\/market\/badges$/, { badges: sBadges }],
+    [/^\/api\/admin\/h0rizon\/market\/layout$/, { layout: { hero: { off: false }, shelves: [{ kind: 'featured', title: 'Our picks' }, { kind: 'presets' }, { kind: 'trending' }, { kind: 'popular', hidden: true }, { kind: 'new' }, { kind: 'updated', hidden: true }] } }],
+    [/^\/api\/client\/h0rizon\/market\/modrinth\/projects\/(warpmaster|coreprotect)$/, { project_id: 'x', title: 'Warp Master' }],
+    ...marketRoutes,
+    ...adminRoutes,
+  ];
+  await check('r4-badges', showRoutes, '/manage/market/badges', 'dark', size, async (p) => {
+    await p.getByLabel('Name').waitFor();
+    await p.getByRole('radio', { name: 'Pink' }).click();
+    await p.waitForTimeout(600);
+  });
+  await check('r4-homelayout', showRoutes, '/manage/market/layout', 'dark', size, async (p) => {
+    await p.getByLabel('Title for Featured').waitFor();
+    await p.getByRole('button', { name: 'Move Trending up' }).click();
+    await p.waitForTimeout(700);
+  });
+  const mkRoutes = [
+    [/^\/api\/client\/h0rizon\/market\/badges$/, { badges: sBadges.map(({ slug, name, color, icon }) => ({ slug, name, color, icon })), on: { 'modrinth:warpmaster': ['staff-pick'], 'modrinth:coreprotect': ['staff-pick', 'popular'], 'modrinth:luckperms': ['verified'], 'modrinth:chunky': ['popular'], 'preset:cozy-survival': ['staff-pick'] } }],
+    [/^\/api\/client\/h0rizon\/market\/presets$/, { presets: [{ ...mPreset('skyblock-classic', 'Skyblock Classic', 'H0rizon team', '9 plugins · 1 world', 'paper', '1.21.4', 2100), official: true }, mPreset('cozy-survival', 'Cozy Survival', 'Alex', '14 plugins · land claims, economy', 'paper', '1.21.4', 1600), mPreset('minigame-lobby', 'Minigame Lobby', 'NovaDev', '11 plugins · 3 worlds · parkour', 'purpur', '1.21.4', 880)], total: 3 }],
+    ...marketRoutes,
+  ];
+  await check('r4-marketbadges', mkRoutes, '/market', 'dark', size, async (p) => {
+    await p.getByText('New this week').waitFor();
+    await p.getByText('Staff pick').first().waitFor();
+    await p.waitForTimeout(600);
+  });
   // Phase E: one create-server wizard. Self-serve New server (a non-admin with a plan), Import in New instance,
   // and the admin stepper's Software step (the same shared step)
   const selfRoutes = [

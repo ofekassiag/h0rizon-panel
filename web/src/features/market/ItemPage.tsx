@@ -24,6 +24,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link, useParams, useSearch } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { Markdown } from '@/shell/Markdown';
+import { BadgeTags } from './Badges';
 import { compat, useChecks } from './checked';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { SpigotItemPage } from './Spigot';
@@ -231,6 +232,7 @@ function ProviderItemPage() {
         </span>
         <div className="grow">
           <h2>{d.title}</h2>
+          <BadgeTags item={`${provider}:${d.project_id}`} max={6} />
           <div className="mute">{d.description}</div>
           <div className="ex" style={{ marginTop: 6, gap: 14, fontSize: 13 }}>
             {d.authors[0] ? (

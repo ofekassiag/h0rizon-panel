@@ -183,6 +183,14 @@ The full target list, mapped to the design system, is the parity inventory in
   category, reorder, remove, add), Flags (malicious / vulnerable / deprecated per project or version, with a note),
   Sources (Modrinth and Hangar on; the CurseForge key write-only: Set / Replace / Remove). Extension
   `/api/admin/h0rizon/market/{featured,flags,curseforge}` [Verified: extension src/routes/admin.rs].
+  **Badges** (`/manage/market/badges`, round 4, owner answer 4; needs the next extension install): a workbench with
+  the badge list on the left (reorder; Staff pick, Verified, New and Popular are built in and can be renamed and
+  recoloured, not removed) and the picked badge on the right: name, colour swatches, icon grid, a live card preview
+  and "Wears it" (Modrinth, Hangar or CurseForge projects by id, shown by title, or server presets picked by name).
+  **Home layout** (`/manage/market/layout`): the marketplace home drawn as ghost shelves: move, rename, hide, and
+  turn the featured slideshow off. Both keep a draft with a save bar. Cards, browse rows and item pages wear the
+  badges; presets marked Official show an Official tag. Extension `GET|PUT /api/admin/h0rizon/market/{badges,layout}`,
+  `GET /api/client/h0rizon/market/{badges,layout}` [Verified: extension src/routes/showcase.rs].
   Self-serve (`/manage/selfserve`, sidebar H0rizon › Self-serve): on/off, node, egg, memory, disk, CPU, port range,
   backups and schedules for self-served servers (checked like the extension before saving), and quotas per person
   (change, remove, give someone one). Settings › Player history switches the extension's player-count recorder.

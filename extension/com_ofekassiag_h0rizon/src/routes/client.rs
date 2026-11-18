@@ -861,6 +861,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .merge(super::library::router(state))
         // v0.8 presets
         .merge(super::presets::client_router(state))
+        .merge(super::showcase::client_router(state))
         // v0.9 community
         .merge(super::community::client_router(state))
         .merge(super::extras::client_router(state))
