@@ -3,7 +3,8 @@
 //   POST /api/auth/login → completed | two_factor_required(token, methods) → POST /api/auth/login/checkpoint
 //   passkeys: GET/POST /api/auth/login/security-key[/discoverable]; email code: POST …/checkpoint/email
 //   register: POST /api/auth/register (sets the session cookie); forgot: POST /api/auth/password/forgot
-// The reset link in the email opens /auth/reset-password, which Caddy sends to old. with the token.
+// The reset link in the email opens /auth/reset-password?token=… (Calagopus `{app.url}/auth/reset-password`,
+// forgot.rs [Verified: panel release-1.2.9]); this page answers it: POST /api/auth/password/reset {token, new_password}.
 import { ApiError, api, unwrap } from '@h0/core/api/client';
 import { branding } from '@h0/core/branding';
 import {
@@ -15,7 +16,7 @@ import {
   webauthnError,
 } from '@h0/core/webauthn';
 import { Button, CheckField, Field, Head, Icon, Input, rng, Segmented, Spark } from '@h0/ds';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { type FormEvent, useEffect, useState } from 'react';
 import { BrandMark, useBranding } from '@/api/branding';
@@ -28,6 +29,25 @@ import { useCaptchaField } from './Turnstile';
 
 type Mode = 'signin' | 'register' | 'forgot';
 type Checkpoint = { token: string; methods: string[]; username: string };
+
+/** Where Calagopus' OAuth callback sends people (`/auth/login?error=…`, _oauth_provider_.rs [Verified: panel 1.2.9]). */
+const OAUTH_ERRORS: Record<string, string> = {
+  security_key_required: 'This account signs in with a passkey. Use your passkey instead.',
+  registration_disabled: 'No account is linked to that sign-in yet, and new accounts are switched off.',
+  user_already_exists: 'An account with that email already exists. Sign in with your password, then link it.',
+};
+
+/** `/auth/login/checkpoint?data=` after an OAuth sign-in that needs the second step: base64 JSON {user, token, methods}. */
+export function parseCheckpoint(data: string | undefined): Checkpoint | null {
+  if (!data) return null;
+  try {
+    const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(data), (c) => c.charCodeAt(0))));
+    if (typeof j?.token !== 'string' || !Array.isArray(j?.methods)) return null;
+    return { token: j.token, methods: j.methods.map(String), username: String(j.user?.username ?? '') };
+  } catch {
+    return null;
+  }
+}
 
 const errText = (e: unknown, fallback: string) =>
   e instanceof ApiError ? e.messages.join(' ') || fallback : e instanceof Error ? e.message : fallback;
@@ -156,22 +176,146 @@ function BrandPanel({ appName, online }: { appName: string; online: boolean }) {
   );
 }
 
-export function LoginPage() {
+/** Choose a new password from the emailed link (same frame as the sign-in box). */
+function ResetBox({ token, footer }: { token: string; footer: React.ReactNode }) {
+  const nav = useNavigate();
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [ok, setOk] = useState(false);
+  const valid = /^[A-Za-z0-9]{96}$/.test(token);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    if (password.length < 8) return setErr('Use at least 8 characters.');
+    if (password !== again) return setErr('The two passwords don’t match.');
+    setBusy(true);
+    try {
+      await unwrap(api.POST('/api/auth/password/reset', { body: { token, new_password: password } }));
+      setOk(true);
+    } catch (e2) {
+      setErr(errText(e2, 'That link has expired or was already used. Ask for a new one.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const toLogin = (mode?: 'forgot') => nav({ to: '/login', search: mode ? { mode } : {}, replace: true });
+  if (!valid || ok)
+    return (
+      <div className="lg2-box">
+        <div className="hd">
+          <h2>{ok ? 'Password changed' : 'This link doesn’t work'}</h2>
+          <p>
+            {ok
+              ? 'You can sign in with your new password now.'
+              : 'It may be cut off or already used. Ask for a new reset link.'}
+          </p>
+        </div>
+        <Button variant="primary" className="wfull" onClick={() => toLogin(ok ? undefined : 'forgot')}>
+          {ok ? 'Sign in' : 'Send a new link'}
+        </Button>
+        {footer}
+      </div>
+    );
+  return (
+    <form className="lg2-box" onSubmit={submit} noValidate>
+      <div className="hd">
+        <h2>Choose a new password</h2>
+        <p>Pick something you don’t use anywhere else.</p>
+      </div>
+      <Field label="New password" hint="At least 8 characters">
+        {({ id, describedBy }) => (
+          <PasswordInput
+            id={id}
+            describedBy={describedBy}
+            value={password}
+            onChange={setPassword}
+            autoComplete="new-password"
+          />
+        )}
+      </Field>
+      <Field label="Type it again">
+        {({ id }) => <PasswordInput id={id} value={again} onChange={setAgain} autoComplete="new-password" />}
+      </Field>
+      <ErrLine text={err} />
+      <Button type="submit" variant="primary" className="wfull" busy={busy}>
+        {busy ? 'Saving…' : 'Save new password'}
+      </Button>
+      <div className="fine">
+        <button type="button" className="lnk" onClick={() => toLogin()}>
+          Back to sign in
+        </button>
+      </div>
+      {footer}
+    </form>
+  );
+}
+
+/** `/auth/verify-email?token=` from the verification email (POST /api/auth/email/verify). */
+function VerifyBox({ token, footer }: { token: string; footer: React.ReactNode }) {
+  const nav = useNavigate();
+  const q = useQuery({
+    queryKey: ['auth', 'verify-email', token],
+    queryFn: () => unwrap(api.POST('/api/auth/email/verify', { body: { token } })),
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+    enabled: token.length === 96,
+  });
+  const ok = q.isSuccess;
+  return (
+    <div className="lg2-box" aria-busy={q.isFetching}>
+      <div className="hd">
+        <h2>{q.isFetching ? 'Checking your link…' : ok ? 'Email confirmed' : 'This link doesn’t work'}</h2>
+        <p>
+          {q.isFetching
+            ? 'One moment.'
+            : ok
+              ? `${q.data.email} is confirmed. Thanks!`
+              : 'It may have expired or been used already. Sign in to send a new one.'}
+        </p>
+      </div>
+      {q.isFetching ? null : (
+        <Button variant="primary" className="wfull" onClick={() => nav({ to: '/', replace: true })}>
+          Continue
+        </Button>
+      )}
+      {footer}
+    </div>
+  );
+}
+
+export function LoginPage({
+  resetToken,
+  verifyToken,
+  checkpoint,
+}: {
+  resetToken?: string;
+  verifyToken?: string;
+  checkpoint?: string;
+} = {}) {
   const nav = useNavigate();
   const qc = useQueryClient();
-  const search = useSearch({ strict: false }) as { next?: string; mode?: string };
+  const search = useSearch({ strict: false }) as { next?: string; mode?: string; error?: string };
   const settings = usePublicSettings();
   const [mode, setMode] = useState<Mode>(
     search.mode === 'register' ? 'register' : search.mode === 'forgot' ? 'forgot' : 'signin',
   );
-  const [cp, setCp] = useState<Checkpoint | null>(null);
+  const [cp, setCp] = useState<Checkpoint | null>(() => parseCheckpoint(checkpoint));
   const [user, setUser] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(() =>
+    search.error ? (OAUTH_ERRORS[search.error] ?? 'That sign-in didn’t work. Try again.') : null,
+  );
   const [sentReset, setSentReset] = useState(false);
+  const providers = useQuery({
+    queryKey: ['auth', 'oauth-providers'],
+    queryFn: () => unwrap(api.GET('/api/auth/oauth')).then((d) => d.oauth_providers),
+    staleTime: 5 * 60_000,
+  });
   const target = safeNext(search.next ?? null);
   const s = settings.data;
   const appName = branding(s?.app).name;
@@ -318,7 +462,11 @@ export function LoginPage() {
   );
 
   let body: React.ReactNode;
-  if (cp) {
+  if (resetToken !== undefined) {
+    body = <ResetBox token={resetToken} footer={footer} />;
+  } else if (verifyToken !== undefined) {
+    body = <VerifyBox token={verifyToken} footer={footer} />;
+  } else if (cp) {
     body = <TwoFactorStep cp={cp} onBack={() => setCp(null)} onDone={done} />;
   } else if (settings.isPending) {
     body = <div className="lg2-box" aria-busy="true" />;
@@ -367,19 +515,44 @@ export function LoginPage() {
             </p>
           </div>
           {mode === 'signin' && passkeyOn ? (
-            <>
-              <button className="lg2-pk" type="button" onClick={signInWithPasskey} disabled={busy}>
-                <span className="ti">
-                  <Icon name="key" size={18} />
-                </span>
-                <span>
-                  <b>Sign in with a passkey</b>
-                  <small>Face, fingerprint or security key</small>
-                </span>
-                <Icon name="chevr" size={16} />
-              </button>
-              <div className="or">or use your password</div>
-            </>
+            <button className="lg2-pk" type="button" onClick={signInWithPasskey} disabled={busy}>
+              <span className="ti">
+                <Icon name="key" size={18} />
+              </span>
+              <span>
+                <b>Sign in with a passkey</b>
+                <small>Face, fingerprint or security key</small>
+              </span>
+              <Icon name="chevr" size={16} />
+            </button>
+          ) : null}
+          {/* OAuth providers reuse the passkey method row (the preview lists OAuth as a method but draws no button) */}
+          {mode === 'signin'
+            ? (providers.data ?? []).map((p) => (
+                <button
+                  key={p.uuid}
+                  className="lg2-pk"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => location.assign(`/api/auth/oauth/redirect/${p.uuid}`)}
+                >
+                  <span className="ti">
+                    {p.icon ? (
+                      <img src={p.icon} alt="" width={18} height={18} />
+                    ) : (
+                      <Icon name="globe" size={18} />
+                    )}
+                  </span>
+                  <span>
+                    <b>Continue with {p.name}</b>
+                    <small>Use your {p.name} account</small>
+                  </span>
+                  <Icon name="chevr" size={16} />
+                </button>
+              ))
+            : null}
+          {mode === 'signin' && (passkeyOn || providers.data?.length) ? (
+            <div className="or">or use your password</div>
           ) : null}
           {mode === 'forgot' && sentReset ? (
             <p className="mute" role="status">

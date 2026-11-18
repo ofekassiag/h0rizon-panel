@@ -291,7 +291,6 @@ export function AdminSidebar() {
           </span>
         </div>
       </Link>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between the links and buttons inside */}
       <nav className="asb-nav" aria-label="Admin" onKeyDown={keys}>
         {visible.map((g) => (
           <div key={g.label ?? 'top'} className="h0-contents">

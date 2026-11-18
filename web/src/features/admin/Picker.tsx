@@ -107,7 +107,6 @@ export function ChangeOwnerDialog({
         {rows.map((u, i) => {
           const n = count(u);
           return (
-            // biome-ignore lint/a11y/useSemanticElements: the design system's pick row is a div radio (`.pick-r[role=radio]`)
             <div
               key={u.uuid}
               className="pick-r"

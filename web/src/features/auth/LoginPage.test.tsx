@@ -117,3 +117,76 @@ describe('signed-out visitors', () => {
     expect(router.state.location.search).toEqual(expect.objectContaining({ next: '/servers/a4ed0a21' }));
   });
 });
+
+describe('links from Calagopus emails and OAuth', () => {
+  const noAccount = () =>
+    http.get('*/api/client/account', () => HttpResponse.json({ errors: ['unauthorized'] }, { status: 401 }));
+  const tok = 'A1'.repeat(48);
+
+  it('sets a new password from the reset link', async () => {
+    let body: unknown;
+    msw.use(
+      ...base(),
+      noAccount(),
+      http.post('*/api/auth/password/reset', async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp(`/auth/reset-password?token=${tok}`);
+    await userEvent.type(await screen.findByLabelText('New password'), 'brand-new-pass');
+    await userEvent.type(screen.getByLabelText('Type it again'), 'brand-new-pass');
+    await userEvent.click(screen.getByRole('button', { name: 'Save new password' }));
+    expect(await screen.findByText('Password changed')).toBeInTheDocument();
+    expect(body).toEqual({ token: tok, new_password: 'brand-new-pass' });
+  });
+
+  it('says a cut-off reset link does not work', async () => {
+    msw.use(...base(), noAccount());
+    renderApp('/auth/reset-password?token=short');
+    expect(await screen.findByText('This link doesn’t work')).toBeInTheDocument();
+  });
+
+  it('confirms an email address', async () => {
+    msw.use(
+      ...base(),
+      noAccount(),
+      http.post('*/api/auth/email/verify', () =>
+        HttpResponse.json({ user_uuid: 'u', email: 'steve@example.com' }),
+      ),
+    );
+    renderApp(`/auth/verify-email?token=${tok}`);
+    expect(await screen.findByText('Email confirmed')).toBeInTheDocument();
+  });
+
+  it('offers OAuth providers and explains callback errors', async () => {
+    msw.use(
+      ...base(),
+      noAccount(),
+      http.get('*/api/auth/oauth', () =>
+        HttpResponse.json({
+          oauth_providers: [
+            { uuid: 'p1', name: 'Discord', icon: null, link_viewable: true, user_manageable: true },
+          ],
+        }),
+      ),
+    );
+    renderApp('/auth/login?error=registration_disabled');
+    expect(await screen.findByRole('button', { name: /Continue with Discord/ })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('new accounts are switched off');
+  });
+
+  it('opens the second step from the OAuth checkpoint link', async () => {
+    msw.use(...base(), noAccount());
+    const data = btoa(JSON.stringify({ user: { username: 'steve' }, token: 't', methods: ['totp'] }));
+    renderApp(`/auth/login/checkpoint?data=${encodeURIComponent(data)}`);
+    expect(await screen.findByText(/steve/)).toBeInTheDocument();
+  });
+
+  it('sends a classic server link to the H0rizon server page', async () => {
+    msw.use(...base(), noAccount());
+    const { router } = renderApp('/server/a4ed0a21/subusers');
+    await waitFor(() => expect(router.state.location.pathname).not.toBe('/server/a4ed0a21/subusers'));
+    expect(['/servers/a4ed0a21/settings', '/login']).toContain(router.state.location.pathname);
+  });
+});

@@ -684,7 +684,6 @@ function PickRow({
   onPick: () => void;
 }) {
   return (
-    // biome-ignore lint/a11y/useSemanticElements: the design system's pick row is a div radio (`.pick-r[role=radio]`)
     <div
       className={disabled ? 'pick-r dis' : 'pick-r'}
       role="radio"

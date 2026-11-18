@@ -1,15 +1,18 @@
 // Route tree (TanStack Router, code-based). Every page is declared here; routes.test.ts checks nothing collides
 // with paths Caddy sends to Calagopus or to the classic panel (REBUILD_PLAN §3.5).
 
+import { classicToH0 } from '@h0/core/classicRoutes';
 import {
   createRootRoute,
   createRoute,
   createRouter,
   lazyRouteComponent,
   Outlet,
+  redirect,
 } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 import { useBrandHead } from '@/api/branding';
+import { CLASSIC } from '@/app/handoff';
 import { useT } from '@/i18n';
 import { NotFound, RouteError } from '@/pages/system';
 
@@ -127,6 +130,45 @@ const login = createRoute({
   component: LoginPage,
 });
 const ds = createRoute({ getParentRoute: () => root, path: '/ds', component: DsPage });
+
+/** Links Calagopus emails and OAuth callbacks produce (CLAUDE.md: H0rizon replaces the classic UI). */
+const tokenSearch = (s: Record<string, unknown>): { token?: string; data?: string; next?: string } => ({
+  token: typeof s.token === 'string' ? s.token : undefined,
+  data: typeof s.data === 'string' ? s.data : undefined,
+  next: typeof s.next === 'string' ? s.next : undefined,
+});
+const resetPassword = createRoute({
+  getParentRoute: () => root,
+  path: '/auth/reset-password',
+  validateSearch: tokenSearch,
+  component: lazyRouteComponent(() => import('@/features/auth/AuthLinks'), 'ResetPasswordPage'),
+});
+const verifyEmail = createRoute({
+  getParentRoute: () => root,
+  path: '/auth/verify-email',
+  validateSearch: tokenSearch,
+  component: lazyRouteComponent(() => import('@/features/auth/AuthLinks'), 'VerifyEmailPage'),
+});
+const checkpoint = createRoute({
+  getParentRoute: () => root,
+  path: '/auth/login/checkpoint',
+  validateSearch: tokenSearch,
+  component: lazyRouteComponent(() => import('@/features/auth/AuthLinks'), 'CheckpointPage'),
+});
+/** Every other classic URL (`/auth/*`, `/server/*`, `/account/*`, `/admin/*`) goes to its H0rizon page, or to the
+ *  classic panel when we don't have that page yet (classicToH0 returns null). */
+const classicRedirect = ({
+  location: l,
+}: {
+  location: { pathname: string; searchStr: string; hash: string };
+}) => {
+  const to = classicToH0(l.pathname, l.searchStr);
+  if (to) throw redirect({ href: to, replace: true });
+  window.location.replace(`${CLASSIC}${l.pathname}${l.searchStr}${l.hash ? `#${l.hash}` : ''}`);
+};
+const classicRoutes = ['/auth/$', '/server/$', '/account/$', '/admin/$'].map((path) =>
+  createRoute({ getParentRoute: () => root, path, beforeLoad: classicRedirect, component: () => null }),
+);
 /** Public pages from the sign-in footer (no sign-in needed). */
 const status = createRoute({ getParentRoute: () => root, path: '/status', component: StatusPage });
 const terms = createRoute({ getParentRoute: () => root, path: '/terms', component: TermsPage });
@@ -364,6 +406,10 @@ const popout = createRoute({ getParentRoute: () => bare, path: '/popout/$id', co
 export const routeTree = root.addChildren([
   login,
   ds,
+  resetPassword,
+  verifyEmail,
+  checkpoint,
+  ...classicRoutes,
   status,
   terms,
   privacy,

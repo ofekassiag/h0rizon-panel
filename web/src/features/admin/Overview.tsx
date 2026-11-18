@@ -598,7 +598,7 @@ function UpdatesCard() {
               : '…'}
           </small>
         </div>
-        {p && p.latest && p.latest !== p.current ? (
+        {p?.latest && p.latest !== p.current ? (
           <span className="atag">Update</span>
         ) : (
           <span className="cmp ok">
