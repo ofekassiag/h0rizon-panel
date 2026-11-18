@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { HttpResponse, http } from 'msw';
+import { HttpResponse, http, ws } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { resources, server, settings, user } from '@/test/fixtures';
 import { server as msw } from '@/test/msw';
@@ -171,5 +171,43 @@ describe('Home', () => {
       '/servers/a4ed0a21/content',
     );
     expect(screen.getAllByRole('link', { name: 'Marketplace' }).length).toBeGreaterThan(1);
+  });
+
+  it('says what a starting server is loading, read from its console', async () => {
+    setup('starting');
+    const wings = ws.link('wss://wings.test/api/servers/*/ws');
+    msw.use(
+      http.get('*/api/client/servers/:id/websocket', () =>
+        HttpResponse.json({ token: 't', url: 'wss://wings.test/api/servers/a4ed0a21/ws' }),
+      ),
+      http.get('*/api/client/servers/:id/files/contents', () => HttpResponse.text('max-players=20\n')),
+      wings.addEventListener('connection', ({ client }) => {
+        client.addEventListener('message', (e) => {
+          const f = JSON.parse(String(e.data)) as { event: string };
+          if (f.event === 'auth') client.send(JSON.stringify({ event: 'auth success', args: [] }));
+          if (f.event === 'send logs')
+            for (const l of [
+              '[12:00:00] [main/INFO]: Loading Minecraft 1.21.4',
+              '[12:00:01] [main/INFO]: Loading 112 mods:',
+            ])
+              client.send(JSON.stringify({ event: 'console output', args: [l] }));
+        });
+      }),
+    );
+    renderApp('/');
+    expect(await screen.findByText('Loading 112 mods…', {}, { timeout: 5000 })).toBeInTheDocument();
+  });
+
+  it('shows the slots of a stopped server from server.properties', async () => {
+    setup('offline');
+    msw.use(
+      http.get('*/api/client/servers/:id/files/contents', ({ request }) =>
+        new URL(request.url).searchParams.get('file')?.endsWith('server.properties')
+          ? HttpResponse.text('motd=hi\nmax-players=20\n')
+          : new HttpResponse(null, { status: 404 }),
+      ),
+    );
+    renderApp('/');
+    expect(await screen.findByRole('img', { name: 'Players 0 / 20' }, { timeout: 5000 })).toBeInTheDocument();
   });
 });

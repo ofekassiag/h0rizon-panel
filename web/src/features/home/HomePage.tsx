@@ -37,6 +37,7 @@ import { useState } from 'react';
 import { type MinecraftStatus, useSelfServeQuota } from '@/api/h0rizon';
 import { qk, useAccount, usePower, useServers } from '@/api/queries';
 import { Announcements } from '@/shell/Announcements';
+import { useBootLine, useMaxPlayers } from './cardFacts';
 import { GroupDialogs, GroupMenu, sections, useGroupActions, useGroups } from './groups';
 import {
   ComingUp,
@@ -173,6 +174,15 @@ function ServerCard({
   lastRan?: number;
 }) {
   const status = describeStatus(s, (r?.state ?? null) as PowerState | null);
+  const boot = useBootLine(s, r?.state === 'starting');
+  const pinged = !!mc?.reachable && isOn(r);
+  // a stopped or starting server doesn't answer the ping: its slots come from server.properties (0 / 20)
+  const slots = useMaxPlayers(s, !!r && !pinged);
+  const players = pinged
+    ? { n: mc?.players_online ?? 0, max: mc?.players_max ?? 0 }
+    : slots
+      ? { n: 0, max: slots }
+      : null;
   const addr = address(s);
   const memLimit = memLimitOf(s, r);
   const diskLimit = s.limits.disk * MiB;
@@ -192,11 +202,11 @@ function ServerCard({
         <Chip tone={status.tone}>{status.label}</Chip>
       </div>
       <div className="hsc-m">
-        {mc?.reachable && isOn(r) ? (
+        {players ? (
           <Meter
             label="Players"
-            pct={mc.players_max ? ((mc.players_online ?? 0) / mc.players_max) * 100 : 0}
-            text={`${mc.players_online ?? 0} / ${mc.players_max ?? 0}`}
+            pct={players.max ? (players.n / players.max) * 100 : 0}
+            text={`${players.n} / ${players.max}`}
           />
         ) : null}
         <Meter
@@ -209,7 +219,7 @@ function ServerCard({
           pct={memPct(s, r)}
           text={r ? `${bytes(r.memory_bytes)}${memLimit ? ` / ${bytes(memLimit)}` : ''}` : '–'}
         />
-        {mc?.reachable && isOn(r) ? null : (
+        {players ? null : (
           <Meter
             label="Disk"
             pct={r && diskLimit ? (r.disk_bytes / diskLimit) * 100 : 0}
@@ -218,7 +228,9 @@ function ServerCard({
         )}
       </div>
       <div className="hsc-f">
-        <span className="cap">{caption(s, r, lastRan)}</span>
+        <span className="cap" aria-live="polite">
+          {boot ?? caption(s, r, lastRan)}
+        </span>
         <span className="grow" />
         <Link
           to="/servers/$id"
