@@ -56,16 +56,16 @@ Stock eggs stay only for non-Minecraft games.
 ## 2. Clean up the gaps file (rows that look stale)
 
 [verify] each of these, then update `docs/DESIGN_GAPS.md`:
-- [ ] Server NavBar "Content, Instances; More: Properties, Worlds" (later M4): the bar now has Content, Instances and Worlds.
-- [ ] Settings "Stop when empty" (later): built with extension v1.0 (`sectionsBehaviour.tsx`).
-- [ ] Instances "Export as preset" (later): the button opens the Publish wizard now.
-- [ ] Marketplace "Worlds pill, Publish preset, My library" (later): Publish preset and My library exist (`market/Library.tsx`); only the Worlds pill may be left.
-- [ ] Content "Browse marketplace" (later): now a working link.
-- [ ] Instances "Version dates, Long support chip, build picker" (partial): MCJars gives dates and builds now.
-- [ ] Marketplace "Browse CATEGORY facet with counts" (blocked): extension v0.6 added `category`, and the market has category pills.
-- [ ] Players "· first join" (later): PlayersPage reads first join from the stats file.
-- [ ] HomeOverview "Updates: software builds" (later): Settings › Software and the v1.0 `builds` notification show them; Home may still lack the row.
-- [ ] Item 1.4 above (software types on the egg).
+- [x] Server NavBar "Content, Instances; More: Properties, Worlds" (later M4): the bar now has Content, Instances and Worlds.
+- [x] Settings "Stop when empty" (later): built with extension v1.0 (`sectionsBehaviour.tsx`).
+- [x] Instances "Export as preset" (later): the button opens the Publish wizard now.
+- [x] Marketplace "Worlds pill, Publish preset, My library" (later): Publish preset and My library exist (`market/Library.tsx`); only the Worlds pill may be left.
+- [x] Content "Browse marketplace" (later): now a working link.
+- [x] Instances "Version dates, Long support chip, build picker" (partial): MCJars gives dates and builds now.
+- [x] Marketplace "Browse CATEGORY facet with counts" (blocked): extension v0.6 added `category`, and the market has category pills.
+- [x] Players "· first join" (later): PlayersPage reads first join from the stats file.
+- [x] HomeOverview "Updates: software builds" (later): Settings › Software and the v1.0 `builds` notification show them; Home may still lack the row.
+- [x] Item 1.4 above (software types on the egg).
 
 ---
 

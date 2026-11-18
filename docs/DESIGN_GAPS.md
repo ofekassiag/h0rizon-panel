@@ -31,7 +31,7 @@ need the same extension route as the node count.
 | Stopped card shows "Players 0 / 20" | blocked | The slot count comes from the live ping, which a stopped server doesn't answer. Stopped cards show Disk instead. |
 | Players and memory: "Unique players" | blocked | The extension stores counts, not names (needs a player-names history, M7). |
 | Needs attention "Plugin error in Shops" | later (M7) | Needs log scanning per server (extension); the server page shows errors from its console. |
-| Updates: software builds ("Paper 1.21.4 build 233") | later | Add-on updates are shown (built 2026-11-18); software builds come from MCJars per server (Settings › Software shows them). "Update" opens the server's Content page, where the update runs with its restart prompt; "Update all" only shows when every update is on one server. |
+| Updates: software builds ("Paper 1.21.4 build 233") | partial | Add-on updates are shown on Home (built 2026-11-18, `features/home/sections.tsx`). The software-build row is not on Home: builds come from MCJars per server (Settings › Software shows "Build N is out", plus the extension v1.0 `builds` notification), so Home would need one MCJars lookup per server. "Update" opens the server's Content page, where the update runs with its restart prompt; "Update all" only shows when every update is on one server. |
 | Picked for your servers: compatibility line, Preset and Modpack cards, Install in place | partial | Built 2026-11-18 from the first marketplace shelf (plugins) with View; installing happens on the item page, which knows the target server. |
 | Coming up "· keeps 3" | later (M5) | Needs each schedule's steps (backup retention); comes with Schedules. |
 | Shared with me "by Alex" | blocked | The client server object has no owner name [Verified: openapi 1.2.9 ApiServer]; needs an extension route. The permission summary ("Console, Files") is shown. |
@@ -59,9 +59,9 @@ server" (admins).
 | Health: crashes factor | built with v1.0 | Corrected 2026-11-17: Wings does log `server:crash.detected` in the activity log; the extension v1.0 counts it. The browser-only score (no v1.0) still leaves it out and says so. |
 | Health card: TPS factor | blocked | No TPS source (Wings stats have none; asking the game with `tps` floods the console). The extension v1.0 scores updates and Java; TPS is listed under "Not counted". |
 | HealthScoreDialog "See when" / usage chart at the dips, crash log | partial | Fix buttons go to the page that fixes it (console is on the Overview, crash → Activity, updates → Content, backups → Files › Backups, Java → Settings); no deep link to a chart point or a crash log line exists. |
-| Players "first join" | blocked | Needs player history by name (M7). Online time (from the console's join lines) and "op" (ops.json) are shown. |
+| Players "first join" | built (2026-11-18) | "First joined" is in the player side card, from the stats file creation date (`features/players/PlayersPage.tsx`). Not a table column. Online time (console join lines) and "op" (ops.json) are shown too. |
 
-| Server NavBar Content, Instances; More: Properties, Worlds | later (M4) | Players is built (2026-11-16, with the online count). Their pages don't exist yet and have no classic page. The bar shows Overview, Files, Schedules, Settings; More holds the classic Backups, Startup, Databases, Network, Users and Activity until Files (M3) and Settings (M5) hold them as tabs, as the design does. |
+| Server NavBar Content, Instances; More: Properties, Worlds | partial | Built (2026-11-18): Content, Instances and Worlds pages (`shell/AppShell.tsx` `serverLinks`: Overview, Files, Players, Content, Instances, Schedules, Settings; More holds Worlds and Activity). Left: a Properties page (no route; `server.properties` is edited under Settings and Files). Backups, Startup, Databases, Network and Users stay in the classic More list until Files and Settings hold them as tabs. |
 | UsageChart range control "Last hour" | deliberate | The card's ranges are Last 24 hours / 7 days / 30 days / 3 months (the design allows 2–4; its RangeControl example is "Last 3 months · Last 30 days · Last 7 days"). Longer history lives in the card instead of a separate view (owner, 2026-11-16); the live tiles cover the last minutes. |
 
 Done 2026-11-16 (later): Network and Disk strips on the usage chart's time axis with one hover line and one tooltip;
@@ -100,7 +100,7 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Ping column and ping in the card, World column, Position, Client version, Inventory | blocked | Vanilla exposes none of these to the panel (no query, RCON or file holds per-player ping, world, live position or client version). They need a server-side plugin or extension work (M7); the columns show "—" and the card leaves the rows out. |
-| "· first join" on the session | later | Needs the first-join record (M7 player history); first joined (stats file creation) is in the card. |
+| "· first join" on the session | partial | First joined is in the card (built, 2026-11-18, `features/players/PlayersPage.tsx`); the session line has no first-join suffix. A true first-join record (before the stats file existed) needs M7 player history. |
 | Ban duration | blocked | Vanilla bans are permanent (no temp-ban command); the dialog asks for a reason only. |
 | Teleport target | built differently | The preview's button has no target; the dialog asks for a player or x y z (`minecraft:tp`). |
 
@@ -129,7 +129,7 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | Every section on one long page | changed (owner 2026-11-17) | Thirteen stacked sections overwhelmed people. The `.tvert` index now shows one section at a time (unsaved changes in other sections stay in the save bar), Configuration is called "Game settings", Startup and Java & image sit in a "For experts" group, and Mounts only appears when an admin added one. The server jar choice moved out of Software (it is a Startup variable for experts). |
 | Memory "Upgrade" link | blocked | No billing or plans in Calagopus. |
 | Restart after a crash switch | read only | Wings' node-wide crash detection restarts crashed servers; a client can't change it. The row says what the node does. |
-| Stop when empty | later | Needs player counts over time and a stop action (extension or schedule); hidden. |
+| Stop when empty | built (2026-11-18) | Settings › Behaviour, `features/settings/sectionsBehaviour.tsx` (5 to 1440 minutes), through the extension v1.0 `automation` route (`api/extras.ts`); needs `control.stop`. |
 | Users "Last active …" / "Invite sent · not joined yet" | blocked | The subuser API has no last-seen or invite state; the row shows the email and "Since …". |
 | Databases "Browse tables", "Connections from %" | later | The Calagopus explorer API exists; the browser comes later. Remote host rules aren't exposed to clients. |
 | Mounts "source → target" | partial | The client API gives the target folder and name only. |
@@ -141,12 +141,12 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Import over SFTP ("A zip, or a folder over SFTP") | partial | Import takes a zip (uploaded, unpacked into the new folder, a single top folder lifted out, then the chosen software's jar downloaded over it; round 4). A folder over SFTP isn't offered: the person can upload one in Files. |
-| Export as preset | later (Marketplace v2, PresetPublishWizard) | Disabled with the reason. |
+| Export as preset | built (2026-11-18) | The Instances card button opens the Publish wizard for that instance (`features/instances/InstancesPage.tsx` → `features/market/PublishWizard.tsx`). Worlds are not captured by the wizard (see the Marketplace Worlds row). |
 | "Needs 6 GiB, plan has 4" | partial | Calagopus has no per-instance memory need. The card says why it can't run when it isn't installed, is queued, or needs a Java image the egg doesn't offer. |
 | "Players get a 30 s warning" | changed | Switching stops the server right away (no countdown command); step 1 says players are disconnected. |
 | Switch history "Steve switched…", Activity link | partial | Built from instance.json times (`activated`, `created`, `origin`), so no names; the link goes to the Overview. The Activity page comes in M5. |
-| Folia, Spigot, NeoForge, Forge, Quilt, Velocity, BungeeCord, Waterfall | blocked | The egg's installer sets up Paper, Purpur, Fabric and Vanilla only; the others are greyed with "Not on this server's installer yet". Proxy's Connect servers panel needs a proxy install. |
-| Version dates, Long support chip, build picker | partial | No version API in the app yet: a fixed release list with the Java each needs, any typed version or snapshot id, and "Latest stable" (the installer picks the build). |
+| Folia, Spigot, NeoForge, Forge, Quilt, Velocity, BungeeCord, Waterfall | built (2026-11-17) | MCJars installs replaced the egg installer (D-028): every software type is offered in the wizard (`instances/SoftwareStep.tsx`). Only on the H0rizon egg; Proxy's Connect servers panel needs a proxy install. |
+| Version dates, Long support chip, build picker | partial | Version dates and the build picker are built (2026-11-17, MCJars: `instances/SoftwareStep.tsx`, `mcjarsQueries.ts`). The Long support chip is not built: MCJars gives no long-term-support flag, and nothing in the app shows one. |
 | Modpack start, Vanilla "start with a copy of the world" | later | Modpacks come with Marketplace v2; Copy from → Worlds covers the copy. |
 | "Keep Survival running" | changed | Installing needs a reinstall, which stops the server for a minute or two; the active instance starts again afterwards and the text says so. |
 
@@ -154,7 +154,7 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Browse marketplace | later (Marketplace v2) | Shown disabled with the reason until the marketplace pages exist. |
+| Browse marketplace | built (2026-11-18) | A working link on the Content page to `/market` with the category matching the server (`features/content/ContentPage.tsx`). |
 | One-line plugin descriptions | partial | The installed view has no description; the row shows the jar file name (or a flag note). |
 | "Version mismatch" status, Health "Checked 4 min ago" | partial | Needs a compatibility check per installed version (extension `diagnose`); the status comes from the boot log: Loaded, Not loaded, Errors since HH:MM, Restart to load, Disabled, Running (when the log doesn't reach back to the boot). |
 | Menu: Versions | later | Picking an older version needs the item page from Marketplace v2. |
@@ -182,12 +182,12 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 |---|---|---|
 | Category pill counts (31K plugins …) | built (2026-11-17) | One empty Modrinth search per category (its total, cached an hour) and the preset total. Plugins count Modrinth only; Hangar and SpigotMC add to it in browse ("about …"). |
 | Presets shelf and Presets pill | built (2026-11-17) | Three `.pc` cards (mini tiles, publisher, compatibility, downloads, View) and a Presets page of the same cards. View opens New instance on the Install-into server with the preset chosen (presets install as a new instance); a server without instances gets a message instead. |
-| Worlds pill, Publish preset, My library | later | No world catalog yet; PresetPublishWizard and the library page aren't built. Shown disabled. |
+| Worlds pill, Publish preset, My library | partial | Publish preset (`market/PublishWizard.tsx`) and My library (`market/Library.tsx`) are built (2026-11-18). Left: the Worlds pill, shown as "soon" (`market/MarketShell.tsx`) because there is no world catalog or provider yet, and the Publish wizard does not capture worlds. |
 | Hero "FEATURED PRESET" with installs | partial | The hero shows the first four items of the first home shelf for the target's kind; admin-featured items come with the admin pages. |
 | Installed badge on cards | built (2026-11-17) | From the engine's installed list for the target: the card shows Installed and Open; a result row shows an Installed chip. |
 | Shelf hint and See all | built (2026-11-17) | Hints are fixed words per shelf (Most downloaded, Fresh releases); See all opens that category's browse. |
 | Results from SpigotMC and Hangar, one row per project | added (2026-11-17, owner) | Not in the preview: plugins come from Modrinth, Hangar and SpigotMC at once and the same project is merged (`marketFuse`), with a "Modrinth · Hangar · SpigotMC" line. SpigotMC-only plugins install by a direct download into `plugins/` (no dependencies or restore point, the dialog says so); external or paid ones show View and link out. |
-| Browse CATEGORY facet with counts | blocked | The extension search only takes loader names (they share Modrinth's `categories` facet), so a category filter needs an extension change (a `categories` search param passed to the Modrinth facet and Hangar's `category`) and an extension rebuild, which restarts the panel. Owner deferred it on 2026-11-17 ("not now"). The filter column has Loader and Platform checkboxes, Minecraft version (MCJars) and Only compatible. No per-row counts. |
+| Browse CATEGORY facet with counts | blocked | Extension v0.6 `category` is the content type (plugin, mod, modpack...), and the type pills already filter by it, with counts (`market/MarketShell.tsx` `useCatCounts`). The genre facet the preview shows (Adventure, Economy...) is still missing: the extension search has no such param (it takes loader names only) and adding one needs an extension rebuild, which restarts the panel. Owner deferred it on 2026-11-17 ("not now"). The filter column has Loader and Platform checkboxes, Minecraft version (MCJars) and Only compatible. No per-row counts. |
 | Item page tabs Alternatives, Reviews; Add to collection, Report | later | Community features (extension v0.9 routes) come with M5. |
 | Badges on cards, rows and the item page; Official on presets | added (2026-11-18, owner answer 4) | Not in the preview: small `.h0-bdg` tags (an `.atag` in the badge's colour, icon plus word) under the author. The admin makes them in Marketplace › Badges. Old extensions return 404 and nothing shows. |
 | Home shelf order, titles and the hero | added (2026-11-18) | The admin's Home layout reorders, renames and hides shelves and can turn the hero off; with no layout saved the home is as in the preview. |

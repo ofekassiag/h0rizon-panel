@@ -9,6 +9,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   release 20261118-133303 and extension **v1.1** installed (migration `20261120000000_h0_round4` applied; new
   badges/layout routes answer 401 when signed out). Every checklist item is done. The Home NavBar's Servers and Shared
   pages followed the same evening (see CHANGELOG).
+- Gaps file cleaned up (2026-11-18, docs only): ten stale rows checked against the code; see CHANGELOG.
 - **The new H0rizon app is live on https://panel.ofekassiag.com** (2026-11-15, milestone M1, your approval): sign-in
   (passkey, password, two-step check, create account, forgot password, Turnstile), and Home (your servers with live
   CPU, memory and disk, Start and Stop). Pages it doesn't have yet live (server Files, Schedules, Settings and the

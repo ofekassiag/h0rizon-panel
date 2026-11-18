@@ -3,6 +3,9 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-18 (gaps cleanup, docs only, not deployed)
+- `DESIGN_GAPS.md` checked against the code. Now **built**: Stop when empty, Export as preset, Browse marketplace, Players "first join" (side card), the Folia/Spigot/NeoForge/Forge/Quilt/Velocity/BungeeCord/Waterfall row (MCJars), version dates and the build picker. **Partly built, reason corrected**: server NavBar (Properties page missing), Marketplace Worlds pill (no catalog), Long support chip (no data), Home software-build row (no Home lookup), "· first join" on the session line. **Still blocked**: the Browse genre facet (v0.6 `category` is the content type, which the pills already use).
+
 ## 2026-11-18 (evening): Home › Servers and Shared
 - Deployed (release 20261118-134923). The Home NavBar gains **Servers** (`/servers`, a sortable, filterable table of every server you can open) and
   **Shared** (`/shared`, servers shared with you and what each one lets you do). Closes the last HomeOverview NavBar
