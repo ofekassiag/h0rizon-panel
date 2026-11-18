@@ -82,6 +82,7 @@ Stock eggs stay only for non-Minecraft games.
 - [ ] [ext] Login page "· 3 nodes online": a public, count-only extension route.
 
 ### Server overview
+- [ ] [build] Stopped server card "Players 0 / 20": read `max-players` from server.properties (was listed as blocked).
 - [ ] [build] Instance card: folder `/instances/…`, "All instances", "2 more · Switch", build.
 - [ ] [build] HealthScoreDialog "See when": jump to the usage chart at a dip and to the crash line in the log.
 
@@ -95,6 +96,7 @@ Stock eggs stay only for non-Minecraft games.
 - [ ] [build] Progress text: name the folder being compressed, if the progress frames ever carry it (otherwise blocked).
 
 ### Worlds
+- [ ] [build] World "Imported from event_2025.zip": write the source into a `.h0/` marker on import (was listed as blocked).
 - [ ] [build] Pre-generation: light up the chunks Chunky has done on the map.
 - [ ] [build] Game rules while stopped (an NBT writer for `level.dat`).
 - [ ] [build] Terrain map: LZ4 chunks, files over 24 MiB, pre-1.18 chunks.
@@ -139,10 +141,7 @@ Stock eggs stay only for non-Minecraft games.
 
 | Item | Why blocked | What would unblock it |
 |---|---|---|
-| TPS on server cards and the health score | Wings has no TPS; `/tps` floods the console | [owner] §9 Q3: a tiny companion plugin, or Paper's `tps` read quietly by the extension |
-| Players: ping, world, position, client version, inventory | Vanilla exposes none of these | a companion plugin (same one as TPS) |
 | "Unique players", "first join" on the session, player history by name | the extension stores counts, not names | [ext] store names from the join lines (privacy: say so in /privacy) |
-| Stopped card "Players 0 / 20" | the slot count comes from the live ping | [build] read `max-players` from server.properties |
 | Shared "by Alex" (who shared it) | client server object has no owner | [ext] a route that returns the owner's name to subusers |
 | Users "Last active", "Invite sent · not joined" | subuser API has no last-seen or invite state | [ext] record last activity per subuser |
 | Storage / Memory "Upgrade" links | no plans or billing | [owner] only if you ever sell plans |
@@ -151,7 +150,6 @@ Stock eggs stay only for non-Minecraft games.
 | Failed backup reason | API keeps no reason | [ext] read Wings' log for the failure |
 | Recent changes "· 2 lines" | activity has no line counts | [ext] record diffs on save |
 | Ban duration | vanilla bans are permanent | [ext] timed unban via a schedule |
-| World "Imported from event_2025.zip" | nothing records a world's origin | [build] write it into a `.h0/` marker on import |
 | SoftwarePicker "content support counts" | no source counts mods per loader version | a Modrinth facet count query |
 | Firewall rule notes | rules have no note field | [ext] notes stored beside the rule |
 | Schedules "Repeats: Once" | cron has no year | [ext] one-shot schedules that delete themselves |
@@ -162,6 +160,14 @@ Stock eggs stay only for non-Minecraft games.
 | "Planned maintenance on node1" | no maintenance source | [ext] admin maintenance notices, or node `maintenance` flag |
 | Creator profile links, location, languages, team, releases | publisher profile has name and bio only | [ext] more publisher fields |
 | Creator "On your servers" stat, ⋯ menu | no per-creator install count | [ext] count installs by author |
+
+---
+
+## 4b. Later: needs a companion plugin (owner will plan this separately)
+Not part of this plan's work. Nothing here gets built until the owner plans the plugin.
+- TPS on server cards and in the health score (REBUILD_PLAN §9 Q3).
+- Players: ping, world, position, client version, inventory (§9 Q4).
+- Anything else that needs data from inside the game that vanilla, Wings and the console don't give.
 
 ---
 
@@ -194,9 +200,27 @@ Stock eggs stay only for non-Minecraft games.
 - [ ] Answer `REBUILD_PLAN.md` §9:
   1. Go-live timing (answered in practice: live since M1, so close it).
   2. Who writes the Hebrew copy, and which pages first?
-  3. TPS: companion plugin, quiet `tps` command, or leave it out?
-  4. Player ping and world per player: drop, or a plugin?
+  3. TPS: deferred to the companion-plugin plan (§4b).
+  4. Player ping and world: deferred to the companion-plugin plan (§4b).
   5. Which notifications matter most?
   6. Stop when empty: owner's permissions, or only the setter's `control.stop`? (built with the setter's; confirm)
   7. Admin "Impersonate" (no core route): drop, or link to classic admin?
   8. OOBE: build it, or leave first-time setup to the stock UI?
+
+---
+
+## 8. Who should do this work (for handing it to other agents)
+Each section can go to its own Claude Code session in this repo, briefed with "do section N of plan.md; read
+CLAUDE.md first". Suggested split:
+
+| Section | Kind of work | Suggested agent |
+|---|---|---|
+| 1. Software on the H0rizon egg | live data moves, rule 1 and rule 7 risks, Wings checks | **Opus, high effort**, one session, nothing else running on servers at the same time; needs your OK for the egg import and every real move |
+| 2. Gaps file cleanup | reading code and docs, editing DESIGN_GAPS | **Sonnet** (cheap, mechanical); fine in parallel with anything |
+| 3. Buildable UI items | React pages to the design system, tests, screenshots | **Opus**, one session per page group (Home+shell, Files, Worlds, Settings+Instances, Content+Marketplace, Schedules+Notifications) so they don't touch the same files |
+| 4. Extension items ([ext]) | Rust extension routes and migrations | **Opus, high effort**, one session for all of them (one crate, one install); the install needs your OK |
+| 5. Classic parity | mixed UI + API | **Opus** |
+| 6. Milestones (Hebrew, desktop, nodes) | big, need your decisions first | plan with you first (Plan agent), then Opus sessions |
+
+Rules for every agent: never touch Halevi without a backup and your OK; deploy only through
+`deploy/deploy-frontend.sh` with your OK; commit per task; tick items here as they land.
