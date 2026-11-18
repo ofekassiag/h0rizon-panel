@@ -198,6 +198,58 @@ describe('Home', () => {
     expect(await screen.findByText('Loading 112 mods…', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
+  it('says how many backups a backup schedule keeps in Coming up', async () => {
+    setup('running');
+    msw.use(
+      http.get('*/api/client/servers', () =>
+        HttpResponse.json({
+          servers: {
+            total: 1,
+            per_page: 100,
+            page: 1,
+            data: [server({ feature_limits: { allocations: 1, databases: 0, backups: 3, schedules: 5 } })],
+          },
+        }),
+      ),
+      http.get('*/api/client/servers/:id/schedules', () =>
+        HttpResponse.json({
+          schedules: {
+            total: 1,
+            per_page: 50,
+            page: 1,
+            data: [
+              {
+                uuid: 'nb',
+                name: 'Nightly backup',
+                enabled: true,
+                triggers: [{ type: 'cron', schedule: '0 0 3 * * *' }],
+                condition: { type: 'none' },
+                last_run: null,
+                last_failure: null,
+                created: '2026-11-01T00:00:00Z',
+              },
+            ],
+          },
+        }),
+      ),
+      http.get('*/api/client/servers/:id/schedules/:s/steps', () =>
+        HttpResponse.json({
+          schedule_steps: [
+            {
+              uuid: 'st1',
+              order: 1,
+              error: null,
+              created: '2026-11-01T00:00:00Z',
+              action: { type: 'create_backup', name: 'nightly', foreground: false, ignore_failure: false },
+            },
+          ],
+        }),
+      ),
+    );
+    renderApp('/');
+    expect(await screen.findByText(/survival-smp · keeps 3/, {}, { timeout: 5000 })).toBeInTheDocument();
+  });
+
   it('shows the slots of a stopped server from server.properties', async () => {
     setup('offline');
     msw.use(
