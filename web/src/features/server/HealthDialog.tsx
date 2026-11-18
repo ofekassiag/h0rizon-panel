@@ -13,7 +13,9 @@ import { useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { ExtHealth } from '@/api/extras';
 import { useAccount } from '@/api/queries';
+import { findInConsole } from '@/shell/accountMenu';
 import type { HealthRow, HealthView } from './health';
+import { jumpToUsage, type UsageJump } from './jump';
 
 const ICON: Record<string, IconName> = {
   errors: 'x',
@@ -68,20 +70,35 @@ export function HealthDialog({
     onOpenChange(false);
     void router.navigate({ to: to as never, params: { id } as never, search: (search ?? {}) as never });
   };
+  // "See when": the Overview's usage chart at the dip; the crash and errors: the console filtered to that line
+  const seeWhen = (j: UsageJump) => () => {
+    onOpenChange(false);
+    setTimeout(() => jumpToUsage(j), 50);
+  };
+  const consoleAt = (q: string) => () => {
+    onOpenChange(false);
+    setTimeout(() => findInConsole(q), 50);
+  };
+  const lowest = ext?.history.length ? ext.history.reduce((a, b) => (b.score < a.score ? b : a)) : null;
+  const readsConsole = can(s, 'control.read-console');
   const fixFor = (f: HealthRow): Fix => {
     switch (f.key) {
       case 'errors':
-        return { label: 'Open in console', run: () => onOpenChange(false) };
+        return readsConsole
+          ? { label: 'Open in console', run: consoleAt('error') }
+          : { label: 'Open in console', blocked: 'You can’t read this server’s console.' };
       case 'memory':
         return admin
           ? { label: 'Add memory', run: go('/manage/servers/$id') }
           : { label: 'Add memory', blocked: 'Your admin sets the memory limit.' };
       case 'cpu':
-        return { label: 'See usage', run: () => onOpenChange(false) };
+        return { label: 'See usage', run: seeWhen({ key: 'cpu' }) };
       case 'crash':
-        return can(s, 'activity.read')
-          ? { label: 'View crash', run: go('/servers/$id/activity', { q: 'crash' }) }
-          : { label: 'View crash', blocked: 'You can’t read this server’s activity.' };
+        return readsConsole
+          ? { label: 'View crash', run: consoleAt('crash') }
+          : can(s, 'activity.read')
+            ? { label: 'View crash', run: go('/servers/$id/activity', { q: 'crash' }) }
+            : { label: 'View crash', blocked: 'You can’t read this server’s console or activity.' };
       case 'updates':
         return { label: 'Update all', run: go('/servers/$id/content') };
       case 'backup':
@@ -95,7 +112,10 @@ export function HealthDialog({
       case 'disk':
         return { label: 'Open files', run: go('/servers/$id/files') };
       default:
-        return { label: 'See when', run: () => onOpenChange(false) };
+        return {
+          label: 'See when',
+          run: seeWhen(lowest ? { at: Date.parse(lowest.at) } : { key: 'mem' }),
+        };
     }
   };
   const band = bandOf(view.score);
