@@ -3743,3 +3743,22 @@ button.h0-bare {
   outline: 2px solid var(--acc);
   outline-offset: 2px;
 }
+
+/* Schedules editor: drag a step to reorder (the grip menu stays the keyboard way). */
+.s2-step[draggable="true"] {
+  cursor: grab;
+  transition:
+    opacity 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.s2-step.h0-dragging {
+  opacity: 0.5;
+}
+.s2-step.h0-dropin {
+  box-shadow: inset 0 2px 0 var(--acc);
+}
+@media (prefers-reduced-motion: reduce) {
+  .s2-step[draggable="true"] {
+    transition: none;
+  }
+}
