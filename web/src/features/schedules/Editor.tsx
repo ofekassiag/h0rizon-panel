@@ -25,7 +25,7 @@ const power = (action: 'start' | 'stop' | 'restart'): Action =>
   ({ ...defaultAction('send_power'), action }) as Action;
 const cron = (schedule: string): Trigger => ({ type: 'cron', schedule }) as Trigger;
 
-interface Tpl {
+export interface Tpl {
   id: string;
   c: number;
   icon: IconName;
@@ -35,7 +35,7 @@ interface Tpl {
   popular?: boolean;
   make: (quiet: number | null) => Omit<Draft, 'enabled'>;
 }
-const TEMPLATES: Tpl[] = [
+export const TEMPLATES: Tpl[] = [
   {
     id: 'restart',
     c: 1,

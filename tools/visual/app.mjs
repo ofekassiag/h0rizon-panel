@@ -1099,6 +1099,7 @@ for (const size of SIZES3) {
     await p.getByRole('menu').waitFor();
     await p.waitForTimeout(300);
   });
+  await check('r4-schedempty', [[/^\/api\/client\/servers\/10000000\/schedules(\?.*)?$/, { schedules: { total: 0, per_page: 100, page: 1, data: [] } }], ...serverRoutes], '/servers/10000000/schedules', 'dark', size, (p) => p.getByText('Put your server on autopilot').waitFor());
   await check('r4-marketbrowse', marketRoutes, '/market?category=plugin', 'dark', size, (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
   await check('r4-marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', size, (p) => p.getByText('Restart the server after installing.').waitFor());
   await check('r4-adminrole', roleRoutes, '/manage/roles/r1', 'dark', size, (p) => p.getByText('Admin permissions').first().waitFor());

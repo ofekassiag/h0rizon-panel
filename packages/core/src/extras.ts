@@ -59,6 +59,9 @@ export function notificationLook(kind: string): { tone: '' | 'bad' | 'ok' | 'inf
       return { tone: '', icon: 'stop' };
     case 'follow':
       return { tone: '', icon: 'users' };
+    // round 4: the health score fell into Poor (extension v1.1)
+    case 'health_poor':
+      return { tone: 'bad', icon: 'gauge' };
     default:
       return { tone: '', icon: 'bell' };
   }

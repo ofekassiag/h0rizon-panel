@@ -45,7 +45,7 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 - [x] 12 Right-click menu in Files
 - [x] 9 Health dialog one-to-one with HealthScoreDialog
 - [ ] Health score falling into Poor shows in the bell
-- [ ] Schedules empty state redesigned
+- [x] Schedules empty state redesigned (start card with one-click recipes)
 
 ## Phase D: Search all (6)
 - [ ] CommandPalette scopes (All, Servers, Actions, Players, Files, Marketplace) with counts
@@ -53,11 +53,13 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 - [ ] Quick-look preview pane; `>` `@` `/` prefixes
 
 ## Phase E: create-server wizard (8)
+- [ ] Instance wizard Import (now disabled "Not yet: upload in Files")
 - [ ] One wizard (NewServerDialog = InstanceWizard's software step) for self-serve and admin; admin extras
 
 ## Phase F: extension update (needs owner approval to install)
 - [ ] Plugin commands for quick type (read plugin.yml / mods' command lists)
 - [ ] 14 Admin preset maker (from scratch, from a server; Official)
+- [ ] Marketplace bar: My library and Publish preset working (extension has library/history, presets/mine, POST/submit/versions, capture); Instances "Export as preset" (PresetPublishWizard)
 - [ ] 15 Marketplace customisation: badges (admin-made + 4 defaults), home layout (shelves order/hide/add, hero)
 
 ## Phase G: rest of the admin panel (docs/CLASSIC_PARITY.md)

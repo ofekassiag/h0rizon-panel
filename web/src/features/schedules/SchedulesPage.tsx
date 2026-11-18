@@ -44,7 +44,7 @@ import {
   setEnabled,
   useSchedules,
 } from './api';
-import { Editor, NewScheduleDialog } from './Editor';
+import { Editor, NewScheduleDialog, TEMPLATES } from './Editor';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -257,220 +257,236 @@ function Schedules({ s }: { s: ApiServer }) {
       </div>
       <Announcements server={s.uuid} />
       <LockBanner s={s} />
-      <section className="card s2-tl">
-        <div className="hd" style={{ marginBottom: 8 }}>
-          <h3>{range === '24h' ? 'Next 24 hours' : 'This week'}</h3>
-          <small>{tz}</small>
-          <span className="grow" />
-          <ToggleGroup
-            label="Range"
-            outline
-            value={range}
-            onChange={(v) => setRange(v as '24h' | '7d')}
-            options={[
-              { value: '24h', label: '24 hours' },
-              { value: '7d', label: '7 days' },
-            ]}
-          />
-        </div>
-        <div className="s2-lanes" dir="ltr">
-          {all.map((f) => {
-            const runs = runsBetween(f.s.triggers, from, to, tz, 400);
-            const c = `c${slot(f)}`;
-            const many = runs.length > 8;
-            return (
-              <Lane key={f.s.uuid} c={c} off={!f.s.enabled} name={f.s.name}>
-                {f.s.enabled
-                  ? runs.map((d) =>
-                      many ? (
-                        <span
-                          key={d.getTime()}
-                          className={d < now ? 't past' : 't'}
-                          style={{ insetInlineStart: `${pct(d).toFixed(2)}%` }}
-                        />
-                      ) : (
-                        <span
-                          key={d.getTime()}
-                          className={d < now ? 'm past' : 'm'}
-                          style={{ insetInlineStart: `${pct(d).toFixed(2)}%` }}
-                        >
-                          <span>
-                            {hhmm(d, tz)}{' '}
-                            {d < now &&
-                            lastResult(f.s) === 'failed' &&
-                            f.s.last_failure &&
-                            Math.abs(new Date(f.s.last_failure).getTime() - d.getTime()) < HOUR
-                              ? 'Failed'
-                              : markLabel(f)}
+      {!list.isPending && !all.length ? (
+        <StartHere
+          canCreate={canCreate}
+          quietStart={quiet?.start ?? null}
+          onPick={(tpl) => {
+            setDraftTpl(tpl);
+            setEditing('new');
+          }}
+        />
+      ) : null}
+      {!list.isPending && !all.length ? null : (
+        <section className="card s2-tl">
+          <div className="hd" style={{ marginBottom: 8 }}>
+            <h3>{range === '24h' ? 'Next 24 hours' : 'This week'}</h3>
+            <small>{tz}</small>
+            <span className="grow" />
+            <ToggleGroup
+              label="Range"
+              outline
+              value={range}
+              onChange={(v) => setRange(v as '24h' | '7d')}
+              options={[
+                { value: '24h', label: '24 hours' },
+                { value: '7d', label: '7 days' },
+              ]}
+            />
+          </div>
+          <div className="s2-lanes" dir="ltr">
+            {all.map((f) => {
+              const runs = runsBetween(f.s.triggers, from, to, tz, 400);
+              const c = `c${slot(f)}`;
+              const many = runs.length > 8;
+              return (
+                <Lane key={f.s.uuid} c={c} off={!f.s.enabled} name={f.s.name}>
+                  {f.s.enabled
+                    ? runs.map((d) =>
+                        many ? (
+                          <span
+                            key={d.getTime()}
+                            className={d < now ? 't past' : 't'}
+                            style={{ insetInlineStart: `${pct(d).toFixed(2)}%` }}
+                          />
+                        ) : (
+                          <span
+                            key={d.getTime()}
+                            className={d < now ? 'm past' : 'm'}
+                            style={{ insetInlineStart: `${pct(d).toFixed(2)}%` }}
+                          >
+                            <span>
+                              {hhmm(d, tz)}{' '}
+                              {d < now &&
+                              lastResult(f.s) === 'failed' &&
+                              f.s.last_failure &&
+                              Math.abs(new Date(f.s.last_failure).getTime() - d.getTime()) < HOUR
+                                ? 'Failed'
+                                : markLabel(f)}
+                            </span>
                           </span>
-                        </span>
-                      ),
-                    )
-                  : null}
-              </Lane>
-            );
-          })}
-          <div className="s2-ov">
-            {quiet && range === '24h' ? (
-              <div
-                className="s2-quiet"
-                style={{ insetInlineStart: `${(quiet.start / 24) * 100}%`, width: `${(4 / 24) * 100}%` }}
-              >
-                <span>Quiet · fewest players</span>
+                        ),
+                      )
+                    : null}
+                </Lane>
+              );
+            })}
+            <div className="s2-ov">
+              {quiet && range === '24h' ? (
+                <div
+                  className="s2-quiet"
+                  style={{ insetInlineStart: `${(quiet.start / 24) * 100}%`, width: `${(4 / 24) * 100}%` }}
+                >
+                  <span>Quiet · fewest players</span>
+                </div>
+              ) : null}
+              <div className="s2-now" style={{ insetInlineStart: `${pct(now).toFixed(2)}%` }}>
+                <b>Now {hhmm(now, tz)}</b>
               </div>
-            ) : null}
-            <div className="s2-now" style={{ insetInlineStart: `${pct(now).toFixed(2)}%` }}>
-              <b>Now {hhmm(now, tz)}</b>
+            </div>
+            <span />
+            <div className="s2-hrs">
+              {range === '24h'
+                ? ['00', '04', '08', '12', '16', '20', '24'].map((h) => <span key={h}>{h}</span>)
+                : Array.from({ length: 8 }, (_, k) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: one label per day of the week shown
+                    <span key={k}>
+                      {k === 7
+                        ? ''
+                        : new Date(from.getTime() + k * DAY).toLocaleDateString('en-GB', {
+                            weekday: 'short',
+                            timeZone: tz,
+                          })}
+                    </span>
+                  ))}
             </div>
           </div>
-          <span />
-          <div className="s2-hrs">
-            {range === '24h'
-              ? ['00', '04', '08', '12', '16', '20', '24'].map((h) => <span key={h}>{h}</span>)
-              : Array.from({ length: 8 }, (_, k) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: one label per day of the week shown
-                  <span key={k}>
-                    {k === 7
-                      ? ''
-                      : new Date(from.getTime() + k * DAY).toLocaleDateString('en-GB', {
-                          weekday: 'short',
-                          timeZone: tz,
-                        })}
-                  </span>
-                ))}
-          </div>
-        </div>
-        {nexts.length ? (
-          <div className="s2-up">
-            <span className="lb">Coming up</span>
-            {nexts.slice(0, 3).map((n) => (
-              <span key={n.f.s.uuid} className={`u c${slot(n.f)}`}>
-                <i />
-                {n.f.s.name}
-                <small>{inText(n.at, now)}</small>
-              </span>
-            ))}
-          </div>
-        ) : null}
-      </section>
-      <div className="s2-g">
-        <div>
-          <div className="s2-tb">
-            <div
-              className="tline"
-              role="tablist"
-              aria-label="Filter schedules"
-              style={{ boxShadow: 'none', flex: 1 }}
-            >
-              {(
-                [
-                  ['all', 'All'],
-                  ['restart', 'Restarts'],
-                  ['backup', 'Backups'],
-                  ['command', 'Commands'],
-                  ['paused', 'Paused'],
-                ] as [Tab, string][]
-              ).map(([k, l]) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === k}
-                  className={tab === k ? 'on' : undefined}
-                  onClick={() => setTab(k)}
-                >
-                  {l}
-                  <small>{counts[k]}</small>
-                </button>
+          {nexts.length ? (
+            <div className="s2-up">
+              <span className="lb">Coming up</span>
+              {nexts.slice(0, 3).map((n) => (
+                <span key={n.f.s.uuid} className={`u c${slot(n.f)}`}>
+                  <i />
+                  {n.f.s.name}
+                  <small>{inText(n.at, now)}</small>
+                </span>
               ))}
             </div>
-            <div className="spill">
-              <Icon name="search" size={14} />
-              <input
-                placeholder="Find a schedule"
-                aria-label="Find a schedule"
-                value={find}
-                onChange={(e) => setFind(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="s2-list">
-            {list.isPending ? (
-              <Skeleton w="100%" h={90} />
-            ) : !all.length ? (
-              <EmptyState icon="calendar" title="No schedules yet">
-                Restart every night, back up every few hours, or post a message in chat on a timer.
-              </EmptyState>
-            ) : (
-              shown.map((f) => (
-                <Row
-                  key={f.s.uuid}
-                  f={f}
-                  c={`c${slot(f)}`}
-                  tz={tz}
-                  now={now}
-                  canEdit={canEdit}
-                  history={runs?.schedules[f.s.uuid] ?? null}
-                  onOpen={() => setEditing(f)}
-                  onToggle={(on) => void toggle(f, on)}
-                  menu={[
-                    ...(canEdit
-                      ? [{ label: 'Edit…', icon: 'edit' as const, onSelect: () => setEditing(f) }]
-                      : []),
-                    {
-                      label: 'Run now',
-                      icon: 'play' as const,
-                      onSelect: () =>
-                        void runNow(id, f.s.uuid).then(
-                          () => toast({ title: `${f.s.name} started`, tone: 'working' }),
-                          (e) =>
-                            toast({
-                              title: 'Couldn’t run it',
-                              description: (e as Error).message,
-                              tone: 'error',
-                            }),
-                        ),
-                    },
-                    ...(canCreate
-                      ? [
-                          {
-                            label: 'Duplicate',
-                            icon: 'copy' as const,
-                            onSelect: () =>
-                              void duplicateSchedule(id, f.s.uuid, `${f.s.name} copy`).then(refresh),
-                          },
-                        ]
-                      : []),
-                    ...(can(s, 'schedules.delete')
-                      ? [
-                          { kind: 'separator' as const },
-                          {
-                            label: 'Delete',
-                            icon: 'trash' as const,
-                            danger: true,
-                            onSelect: () =>
-                              void removeSchedule(id, f.s.uuid).then(
-                                () => {
-                                  toast({ title: `${f.s.name} deleted`, tone: 'ok' });
-                                  void refresh();
-                                },
-                                (e) =>
-                                  toast({
-                                    title: 'Couldn’t delete it',
-                                    description: (e as Error).message,
-                                    tone: 'error',
-                                  }),
-                              ),
-                          },
-                        ]
-                      : []),
-                  ]}
+          ) : null}
+        </section>
+      )}
+      <div className={!list.isPending && !all.length ? 's2-g h0-s2-empty' : 's2-g'}>
+        {!list.isPending && !all.length ? null : (
+          <div>
+            <div className="s2-tb">
+              <div
+                className="tline"
+                role="tablist"
+                aria-label="Filter schedules"
+                style={{ boxShadow: 'none', flex: 1 }}
+              >
+                {(
+                  [
+                    ['all', 'All'],
+                    ['restart', 'Restarts'],
+                    ['backup', 'Backups'],
+                    ['command', 'Commands'],
+                    ['paused', 'Paused'],
+                  ] as [Tab, string][]
+                ).map(([k, l]) => (
+                  <button
+                    key={k}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === k}
+                    className={tab === k ? 'on' : undefined}
+                    onClick={() => setTab(k)}
+                  >
+                    {l}
+                    <small>{counts[k]}</small>
+                  </button>
+                ))}
+              </div>
+              <div className="spill">
+                <Icon name="search" size={14} />
+                <input
+                  placeholder="Find a schedule"
+                  aria-label="Find a schedule"
+                  value={find}
+                  onChange={(e) => setFind(e.target.value)}
                 />
-              ))
-            )}
+              </div>
+            </div>
+            <div className="s2-list">
+              {list.isPending ? (
+                <Skeleton w="100%" h={90} />
+              ) : !all.length ? (
+                <EmptyState icon="calendar" title="No schedules yet">
+                  Restart every night, back up every few hours, or post a message in chat on a timer.
+                </EmptyState>
+              ) : (
+                shown.map((f) => (
+                  <Row
+                    key={f.s.uuid}
+                    f={f}
+                    c={`c${slot(f)}`}
+                    tz={tz}
+                    now={now}
+                    canEdit={canEdit}
+                    history={runs?.schedules[f.s.uuid] ?? null}
+                    onOpen={() => setEditing(f)}
+                    onToggle={(on) => void toggle(f, on)}
+                    menu={[
+                      ...(canEdit
+                        ? [{ label: 'Edit…', icon: 'edit' as const, onSelect: () => setEditing(f) }]
+                        : []),
+                      {
+                        label: 'Run now',
+                        icon: 'play' as const,
+                        onSelect: () =>
+                          void runNow(id, f.s.uuid).then(
+                            () => toast({ title: `${f.s.name} started`, tone: 'working' }),
+                            (e) =>
+                              toast({
+                                title: 'Couldn’t run it',
+                                description: (e as Error).message,
+                                tone: 'error',
+                              }),
+                          ),
+                      },
+                      ...(canCreate
+                        ? [
+                            {
+                              label: 'Duplicate',
+                              icon: 'copy' as const,
+                              onSelect: () =>
+                                void duplicateSchedule(id, f.s.uuid, `${f.s.name} copy`).then(refresh),
+                            },
+                          ]
+                        : []),
+                      ...(can(s, 'schedules.delete')
+                        ? [
+                            { kind: 'separator' as const },
+                            {
+                              label: 'Delete',
+                              icon: 'trash' as const,
+                              danger: true,
+                              onSelect: () =>
+                                void removeSchedule(id, f.s.uuid).then(
+                                  () => {
+                                    toast({ title: `${f.s.name} deleted`, tone: 'ok' });
+                                    void refresh();
+                                  },
+                                  (e) =>
+                                    toast({
+                                      title: 'Couldn’t delete it',
+                                      description: (e as Error).message,
+                                      tone: 'error',
+                                    }),
+                                ),
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
+                ))
+              )}
+            </div>
+            <span className="hint">
+              Click a schedule to edit it. Each one has its colour on the timeline.
+            </span>
           </div>
-          <span className="hint">Click a schedule to edit it. Each one has its colour on the timeline.</span>
-        </div>
+        )}
         <div>
           <section className="s2-side s2-best">
             <h3>Best time to restart</h3>
@@ -531,17 +547,29 @@ function Schedules({ s }: { s: ApiServer }) {
             </div>
             <div className="s2-log">
               {recent.length ? (
-                recent.map((r) => (
-                  <div key={`${r.f.s.uuid}${r.at}`} className={`c${slot(r.f)}`}>
-                    <time dateTime={r.at}>{hhmm(new Date(r.at), tz)}</time>
-                    <i />
-                    <span className="n">{r.f.s.name}</span>
-                    <span className={r.ok ? 'r ok' : 'r f'}>
-                      <Icon name={r.ok ? 'check' : 'x'} size={12} />
-                      {r.ok ? 'Ran' : 'Failed'}
-                    </span>
-                  </div>
-                ))
+                recent.map((r, k) => {
+                  // Marker separators where the day changes (owner 2026-11-17: Markers on run history too)
+                  const day = new Date(r.at).toLocaleDateString('en-CA', { timeZone: tz });
+                  const prev = recent[k - 1];
+                  const sep =
+                    !prev || new Date(prev.at).toLocaleDateString('en-CA', { timeZone: tz }) !== day;
+                  return [
+                    sep ? (
+                      <div key={`d${r.at}`} className="mkr sep h0-runsep" role="separator">
+                        {runDay(r.at, tz)}
+                      </div>
+                    ) : null,
+                    <div key={`${r.f.s.uuid}${r.at}`} className={`c${slot(r.f)}`}>
+                      <time dateTime={r.at}>{hhmm(new Date(r.at), tz)}</time>
+                      <i />
+                      <span className="n">{r.f.s.name}</span>
+                      <span className={r.ok ? 'r ok' : 'r f'}>
+                        <Icon name={r.ok ? 'check' : 'x'} size={12} />
+                        {r.ok ? 'Ran' : 'Failed'}
+                      </span>
+                    </div>,
+                  ];
+                })
               ) : (
                 <span className="hint">Nothing has run yet.</span>
               )}
@@ -724,4 +752,80 @@ function Row({
       />
     </div>
   );
+}
+
+/**
+ * No schedules yet (owner 2026-11-17: the empty page "looks ugly"): instead of an empty timeline, zero counts and a
+ * search with nothing to find, one friendly card with the three recipes most servers want. A recipe opens the editor
+ * already filled in (the restart at this server's quietest hour); "Start from scratch" opens it blank.
+ */
+function StartHere({
+  canCreate,
+  quietStart,
+  onPick,
+}: {
+  canCreate: boolean;
+  quietStart: number | null;
+  onPick: (template: string | null) => void;
+}) {
+  return (
+    <section className="card h0-sched-start" aria-labelledby="h0-sched-start-t">
+      <div className="h0-sched-hero">
+        <span className="h0-sched-ic" aria-hidden="true">
+          <Icon name="calendar" size={24} />
+        </span>
+        <div>
+          <h3 id="h0-sched-start-t">Put your server on autopilot</h3>
+          <p>
+            Schedules do the chores for you: restart while nobody plays, keep backups fresh, remind players of
+            things.
+            {canCreate
+              ? ' Pick one to start; you can change everything before saving.'
+              : ' Ask the owner to add one.'}
+          </p>
+        </div>
+      </div>
+      {canCreate ? (
+        <div className="s2-tpls h0-sched-recipes">
+          {TEMPLATES.map((t) => (
+            <button key={t.id} type="button" className={`s2-tpl c${t.c}`} onClick={() => onPick(t.id)}>
+              {t.popular ? <span className="chip">Popular</span> : null}
+              <span className="ti">
+                <Icon name={t.icon} size={18} />
+              </span>
+              <b>{t.name}</b>
+              <small>{t.what}</small>
+              <span className="when">
+                <Icon name="clock" size={12} />
+                {t.id === 'restart'
+                  ? `Daily at ${String(quietStart ?? 4).padStart(2, '0')}:00${quietStart !== null ? ' (your quietest hour)' : ''}`
+                  : t.when}
+              </span>
+            </button>
+          ))}
+          <button type="button" className="s2-tpl blank" onClick={() => onPick(null)}>
+            <span className="ti">
+              <Icon name="plus" size={18} />
+            </span>
+            <b>Start from scratch</b>
+            <small>Pick when it runs and what it does, step by step.</small>
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** "Today", "Yesterday" or "Mon 16 Nov" in the server's time zone. */
+function runDay(iso: string, tz: string) {
+  const key = (t: number) => new Date(t).toLocaleDateString('en-CA', { timeZone: tz });
+  const d = key(Date.parse(iso));
+  if (d === key(Date.now())) return 'Today';
+  if (d === key(Date.now() - 86_400_000)) return 'Yesterday';
+  return new Date(iso).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: tz,
+  });
 }

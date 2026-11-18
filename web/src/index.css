@@ -1828,3 +1828,64 @@ html[data-pointer] .tline [role="tab"]:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Schedules with nothing yet (round 4): a start card with recipes instead of empty scaffolding. */
+.h0-sched-start {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+}
+.h0-sched-hero {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.h0-sched-hero h3 {
+  margin: 2px 0 4px;
+  font-size: 18px;
+  line-height: 24px;
+}
+.h0-sched-hero p {
+  margin: 0;
+  color: var(--mute);
+  max-width: 640px;
+}
+.h0-sched-ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--chart-1, var(--accent));
+  background: color-mix(in srgb, var(--chart-1, var(--accent)) 16%, transparent);
+}
+.h0-sched-recipes {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.h0-sched-recipes .s2-tpl {
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.18s;
+}
+.h0-sched-recipes .s2-tpl:hover {
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-sched-recipes .s2-tpl:hover {
+    transform: none;
+  }
+}
+/* with no schedules the side cards (best time to restart) sit full width under the start card */
+.s2-g.h0-s2-empty {
+  grid-template-columns: minmax(0, 1fr);
+}
+.s2-g.h0-s2-empty .s2-side:not(.s2-best) {
+  display: none;
+}
+.s2-log > .mkr.h0-runsep {
+  display: flex;
+  min-height: 0;
+  padding: 6px 0 2px;
+  font-size: 12px;
+}

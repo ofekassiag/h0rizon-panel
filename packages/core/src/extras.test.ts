@@ -33,6 +33,7 @@ describe('notification times', () => {
   it('colours tiles only for meaning', () => {
     expect(notificationLook('crash')).toEqual({ tone: 'bad', icon: 'x' });
     expect(notificationLook('backup')).toEqual({ tone: 'ok', icon: 'check' });
+    expect(notificationLook('health_poor')).toEqual({ tone: 'bad', icon: 'gauge' });
     expect(notificationLook('update').tone).toBe('info');
     expect(notificationLook('automation').tone).toBe('');
     expect(notificationLook('something-new')).toEqual({ tone: '', icon: 'bell' });
