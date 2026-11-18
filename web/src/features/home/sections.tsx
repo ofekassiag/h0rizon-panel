@@ -167,11 +167,17 @@ export function PickedSection({ list }: { list: ApiServer[] }) {
   for (const l of addons.slice(1)) if (picks.length < 3) picks.push({ kind: 'addon', l, category });
   if (!picks.length) return null;
 
-  const sw = target?.software ? `${softwareName(target.software)}${target.version ? ` ${target.version}` : ''}` : '';
+  const sw = target?.software
+    ? `${softwareName(target.software)}${target.version ? ` ${target.version}` : ''}`
+    : '';
   const instanced = !!target && t.targets.some((x) => x.instance);
   const openPreset = (p: PresetCard) =>
     instanced && target
-      ? void nav({ to: '/servers/$id/instances', params: { id: target.server }, search: { preset: p.slug } as never })
+      ? void nav({
+          to: '/servers/$id/instances',
+          params: { id: target.server },
+          search: { preset: p.slug } as never,
+        })
       : void nav({ to: '/market', search: { category: 'preset' } as never });
   const item = (l: Listing, c: string) => ({
     to: '/market/$provider/$id' as const,
@@ -247,7 +253,10 @@ export function PickedSection({ list }: { list: ApiServer[] }) {
       icon: httpsOnly(x.l.icon_url),
       typ: 'Modpack',
       glyph: 'box' as IconName,
-      cmp: { tone: 'ok', text: loader ? `New ${softwareName(loader)} instance` : 'Installs as a new instance' },
+      cmp: {
+        tone: 'ok',
+        text: loader ? `New ${softwareName(loader)} instance` : 'Installs as a new instance',
+      },
       downloads: x.l.downloads,
       button: (
         <Link className="pbtn ol" {...item(x.l, 'modpack')} aria-label={`Set up ${x.l.title}`}>
@@ -266,35 +275,45 @@ export function PickedSection({ list }: { list: ApiServer[] }) {
         <Link to="/market">Marketplace</Link>
       </div>
       <div className="hm-pick">
-        {picks.slice(0, 3).map(card).map((c) => (
-          <article className="gc" key={c.key}>
-            <span className="cov" style={{ ['--h' as string]: hueOf(c.name) }}>
-              {c.icon ? (
-                <img src={c.icon} alt="" loading="lazy" width={56} height={56} style={{ borderRadius: 12 }} />
-              ) : (
-                <Icon name={c.glyph} size={26} />
-              )}
-              <span className="typ">{c.typ}</span>
-            </span>
-            <div className="gc-b">
-              <b>{c.name}</b>
-              <span className="by">by {c.by}</span>
-              <p>{c.about}</p>
-              <span className={`cmp ${c.cmp.tone}`}>
-                <Icon name={c.cmp.tone === 'ok' ? 'check' : 'help'} size={13} />
-                {c.cmp.text}
+        {picks
+          .slice(0, 3)
+          .map(card)
+          .map((c) => (
+            <article className="gc" key={c.key}>
+              <span className="cov" style={{ ['--h' as string]: hueOf(c.name) }}>
+                {c.icon ? (
+                  <img
+                    src={c.icon}
+                    alt=""
+                    loading="lazy"
+                    width={56}
+                    height={56}
+                    style={{ borderRadius: 12 }}
+                  />
+                ) : (
+                  <Icon name={c.glyph} size={26} />
+                )}
+                <span className="typ">{c.typ}</span>
               </span>
-              <div className="gc-f">
-                <span className="dl">
-                  <Icon name="download" size={12} />
-                  {compactNumber(c.downloads)}
+              <div className="gc-b">
+                <b>{c.name}</b>
+                <span className="by">by {c.by}</span>
+                <p>{c.about}</p>
+                <span className={`cmp ${c.cmp.tone}`}>
+                  <Icon name={c.cmp.tone === 'ok' ? 'check' : 'help'} size={13} />
+                  {c.cmp.text}
                 </span>
-                <span className="grow" />
-                {c.button}
+                <div className="gc-f">
+                  <span className="dl">
+                    <Icon name="download" size={12} />
+                    {compactNumber(c.downloads)}
+                  </span>
+                  <span className="grow" />
+                  {c.button}
+                </div>
               </div>
-            </div>
-          </article>
-        ))}
+            </article>
+          ))}
       </div>
       <InstallDialog item={install} onClose={() => setInstall(null)} />
     </section>
