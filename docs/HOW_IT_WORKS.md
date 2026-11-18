@@ -313,6 +313,7 @@ by their startup command `sh .h0/boot.sh`. No server uses it yet: the owner impo
       │                      + activated (set by the panel on each switch)
       ├─ .h0/start.sh        written by the installer: checks Java, then runs the server jar
       ├─ server.jar, server.properties, world/, plugins/ or mods/, …
+      └─ <world>/.h0/world.json  {source, imported}: written by Worlds › Upload world into each world it unpacked
 ```
 
 Why files and not egg variables: Calagopus saves startup changes at once but pushes them to Wings in a batch every
