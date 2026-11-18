@@ -6,7 +6,7 @@ import { compactNumber, searchCatalog } from '@h0/core/marketCatalog';
 import { listPresets } from '@h0/core/marketPresets';
 import { Button, Icon, type IconName, Menu } from '@h0/ds';
 import { useQueries } from '@tanstack/react-query';
-import { Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { targetLabel, useMarketTarget } from './target';
 
@@ -156,9 +156,10 @@ export function MarketShell() {
               })),
           ]}
         />
-        <Button variant="outline" icon="list" disabled title="Your library comes in a later update">
+        <Link className="pbtn ol" to="/market/library">
+          <Icon name="list" size={14} />
           My library
-        </Button>
+        </Link>
         <Button variant="outline" icon="upload" disabled title="Publishing presets comes in a later update">
           Publish preset
         </Button>

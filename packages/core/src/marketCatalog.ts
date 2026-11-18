@@ -371,3 +371,95 @@ export function compactNumber(n: number | null | undefined): string {
   if (n == null || !Number.isFinite(n)) return '–';
   return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
 }
+
+/* ---------- My library and publishing presets (extension routes/library.rs, routes/presets.rs) ---------- */
+
+/** One installed item on one of the person's servers (GET …/market/library [Verified: routes/library.rs]). */
+export interface LibraryItem {
+  category: string;
+  provider: string;
+  project_id: string;
+  version_id: string;
+  version_number: string;
+  path: string;
+  title?: string | null;
+  icon_url?: string | null;
+  latest_version_number?: string | null;
+  update?: boolean;
+  flag?: { level: string; note?: string | null } | null;
+  server: string;
+  server_name?: string | null;
+  instance?: string | null;
+}
+export const getLibrary = (signal?: AbortSignal) =>
+  get(`${BASE}/library`, (b) => arr<LibraryItem>(b, 'items'), 'your library', signal);
+
+/** A marketplace event of the person's (install, update, remove, preset…), newest first. */
+export interface LibraryEvent {
+  id: number;
+  at: string;
+  server_uuid?: string | null;
+  instance_slug?: string | null;
+  action: string;
+  subject: { kind?: string; items?: { title?: string; project?: string; id?: string }[] } | null;
+  outcome: string;
+}
+export const getLibraryHistory = (before?: number, signal?: AbortSignal) =>
+  get(
+    `${BASE}/library/history?limit=50${before ? `&before=${before}` : ''}`,
+    (b) => arr<LibraryEvent>(b, 'events'),
+    'your history',
+    signal,
+  );
+
+export const getMyPresets = (signal?: AbortSignal) =>
+  get(`${BASE}/presets/mine`, (b) => arr<PresetCard>(b, 'presets'), 'your presets', signal);
+
+/** What `presets/capture` found on a server: the manifest, stripped secrets and files it couldn't match. */
+export interface Capture {
+  manifest: {
+    software?: { id: string; version?: string | null } | null;
+    components?: { id: string; title?: string; category?: string; required?: boolean; version?: string }[];
+    files?: { path: string }[];
+    world?: unknown;
+    [k: string]: unknown;
+  };
+  secrets: { path: string; line?: number; hint?: string }[];
+  unmatched: { path: string; size: number }[];
+}
+/** POST /api/client/servers/{s}/h0rizon/market/presets/capture [Verified: docs/marketplace-api-presets-community.md]. */
+export async function capturePreset(
+  server: string,
+  body: { target: string | null; name: string; include_files: string[]; include_properties: boolean },
+) {
+  const { status, body: b } = await call(`/api/client/servers/${enc(server)}/h0rizon/market/presets/capture`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+  if (status !== 200) throw new MarketError(errText(b, `Couldn’t read the server (${status})`), status);
+  return b as Capture;
+}
+
+export interface NewPreset {
+  name: string;
+  summary: string;
+  body: string;
+  tags: string[];
+  kind: string;
+  visibility: 'public' | 'unlisted' | 'private';
+  version: string;
+  changelog: string;
+  manifest: unknown;
+}
+/** POST …/market/presets (a draft), then POST …/presets/{id}/submit for public ones. */
+export async function publishPreset(p: NewPreset): Promise<PresetCard & { status?: string }> {
+  const { status, body } = await call(`${BASE}/presets`, { method: 'POST', body: JSON.stringify(p) });
+  const preset = (body as { preset?: PresetCard } | null)?.preset;
+  if ((status !== 200 && status !== 201) || !preset)
+    throw new MarketError(errText(body, `Publishing failed (${status})`), status);
+  if (p.visibility !== 'public') return preset;
+  const s = await call(`${BASE}/presets/${enc(preset.id)}/submit`, { method: 'POST' });
+  const sub = (s.body as { preset?: PresetCard } | null)?.preset;
+  if (s.status !== 200) throw new MarketError(errText(s.body, `Submitting for review failed (${s.status})`), s.status);
+  return sub ?? preset;
+}

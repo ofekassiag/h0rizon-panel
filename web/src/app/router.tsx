@@ -76,6 +76,7 @@ const MarketPage = lazyRouteComponent(() => import('@/features/market/MarketPage
 const ItemPage = lazyRouteComponent(() => import('@/features/market/ItemPage'), 'ItemPage');
 const MarketShell = lazyRouteComponent(() => import('@/features/market/MarketShell'), 'MarketShell');
 const CreatorPage = lazyRouteComponent(() => import('@/features/market/CreatorPage'), 'CreatorPage');
+const LibraryPage = lazyRouteComponent(() => import('@/features/market/Library'), 'LibraryPage');
 const SchedulesPage = lazyRouteComponent(() => import('@/features/schedules/SchedulesPage'), 'SchedulesPage');
 const ContentPage = lazyRouteComponent(() => import('@/features/content/ContentPage'), 'ContentPage');
 const InstancesPage = lazyRouteComponent(() => import('@/features/instances/InstancesPage'), 'InstancesPage');
@@ -185,6 +186,11 @@ const home = createRoute({ getParentRoute: () => app, path: '/', component: Home
 /** The marketplace frame (MarketShell): its bar stays while you move between Discover, item and creator pages. */
 const marketShell = createRoute({ getParentRoute: () => app, id: 'market-shell', component: MarketShell });
 const market = createRoute({ getParentRoute: () => marketShell, path: '/market', component: MarketPage });
+const marketLibrary = createRoute({
+  getParentRoute: () => marketShell,
+  path: '/market/library',
+  component: LibraryPage,
+});
 const marketCreator = createRoute({
   getParentRoute: () => marketShell,
   path: '/market/creators/$provider/$id',
@@ -455,7 +461,7 @@ export const routeTree = root.addChildren([
       manageNode,
       manageSettingsSection,
     ]),
-    marketShell.addChildren([market, marketCreator, marketItem]),
+    marketShell.addChildren([market, marketLibrary, marketCreator, marketItem]),
     server.addChildren([
       serverIndex,
       serverFiles,
