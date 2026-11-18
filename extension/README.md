@@ -1,6 +1,6 @@
 # com.ofekassiag.h0rizon (Calagopus backend extension)
 
-Status (2026-11-17): **v0.9 installed** (per docs/STATUS.md and SOURCE_OF_TRUTH; the line below is older),
+Status (2026-11-18): **v1.2 built, not installed** (see "What v1.2 adds"). Older: (2026-11-17) **v0.9 installed** (per docs/STATUS.md and SOURCE_OF_TRUTH; the line below is older),
 **v1.1 installed 2026-11-18** (round 4), v1.0 installed 2026-11-17 (see "What v1.0 adds"; the v0.9 zip is backed up in /home/ubuntu/h0rizon-backups/). Older status: **v0.5 installed (2026-11-13 06:19, includes v0.2-v0.4)** (marketplace: Modrinth, Hangar, CurseForge; `docs/runbooks/extension-v0.5-marketplace.md`; zip `dist/com_ofekassiag_h0rizon-v0.5.c7s.zip`). v0.4 (setup gate, ADR 0006,
 `docs/runbooks/extension-v0.4-setup-gate.md`: two client routes `…/servers/{server}/setup` and `…/setup/retry`, no
 migration) includes v0.3 (player history, ADR 0008) and v0.2 (self-serve, `docs/runbooks/extension-v0.2-selfserve.md`).
@@ -177,6 +177,11 @@ filechanges,backups,firewall,maintenance,people,nodes}.rs`, `src/market/engine/a
 - Task `h0_extras` gains: setup watch, player markers, timed unbans, file line counts (each minute).
 - Not built: unique players / first join / player history by name (privacy, owner question); uploading a backup
   archive (Wings 1.2.9 has no import route).
+- Built and tested 2026-11-18 in the scratch copy of the release-1.2.9 workspace: `SQLX_OFFLINE=true cargo test -j 3
+  -p com_ofekassiag_h0rizon` → 147 passed, 1 ignored, 0 warnings. Clippy not installed; `cargo fmt` not run. The SQL
+  has not run against a database [Unverified]; nothing was tried against a live server.
+- Packaged: `python3 extension/package.py`, renamed to `dist/com_ofekassiag_h0rizon-v1.2.c7s.zip` (rebuild it from the
+  merged commit before installing).
 - Install is the same as v1.0's steps below with the v1.2 zip; rollback restores the v1.1 zip (the new tables can stay).
 
 ## Verify (owner, on this host)

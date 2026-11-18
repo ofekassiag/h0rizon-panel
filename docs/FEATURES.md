@@ -505,3 +505,8 @@ SQL ran against the real database when the migrations applied on install [Verifi
   `chunky world/center/radius/start`; Pause / Resume / Stop send `chunky pause/continue/cancel` + `confirm`;
   progress, chunks and time left are read from Chunky's console lines [Unverified: message format from Chunky
   1.3/1.4, not checked against a live server].
+
+## Extension v1.2 backend (built 2026-11-18, not installed, no UI yet)
+Backend only: the data behind the plan.md [ext] items. Routes, permissions and shapes are in `extension/README.md`
+"What v1.2 adds"; which screen uses each one is in DESIGN_GAPS "Extension v1.2 data waiting for UI". Nothing here is
+visible in the app until v1.2 is installed (owner approval) and the UI briefs use it.
