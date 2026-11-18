@@ -53,6 +53,7 @@ import { HealthDialog } from './HealthDialog';
 import { type HealthView, healthView } from './health';
 import { axisLabels, blankPoints, type HistPoint, summarise, uptimeStates, weekHeat } from './history';
 import { atToday, joinTimes, lastBoot, type PluginError, pluginErrors } from './logFacts';
+import { OverviewSkeleton } from './OverviewSkeleton';
 import { PowerGroup } from './PowerGroup';
 import { readText, useGameRoot, useServer } from './queries';
 import { EulaPrompt, JavaPrompt, LockBanner, useServerStore } from './ServerLayout';
@@ -1077,13 +1078,23 @@ export function ServerOverview() {
   const head = useMemo(() => plain.slice(0, 400), [plain]);
   const errors = useMemo(() => pluginErrors(plain), [plain]);
   const boot = useMemo(() => lastBoot(plain), [plain]);
+  // the skeleton stays until the console has connected or sent its first stats, at most 4 s (a stopped or
+  // unreachable server still shows its page)
+  const [waiting, setWaiting] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setWaiting(false), 4000);
+    return () => clearTimeout(t);
+  }, []);
+  useEffect(() => {
+    if (conn === 'live' || conn === 'denied') setWaiting(false);
+  }, [conn]);
   if (server.isError)
     return (
       <EmptyState icon="x" title="Couldn’t open this server">
         <span>{server.error.message}</span>
       </EmptyState>
     );
-  if (!s) return <Skeleton w="100%" h={480} style={{ margin: 24 }} />;
+  if (!s || (waiting && !stats && !lines.length)) return <OverviewSkeleton name={s?.name} />;
   const d = detectSoftware({
     consoleLines: head,
     pingVersion: mc.data?.reachable ? mc.data.version : null,

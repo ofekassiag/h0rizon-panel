@@ -300,7 +300,10 @@ async function check(name, routes, path, theme, [width, height, tag], act) {
   await page.goto(`${ORIGIN}${path}`, { waitUntil: 'networkidle' });
   if (act) await act(page).catch(async (e) => { errors.push(`act: ${e.message.split("\n")[0]}`); console.log(await page.evaluate(() => document.body.innerText.slice(0, 600))); });
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${out}/${name}-${theme}-${tag}.png`, fullPage: tag === 'desktop' });
+  // the desktop frame scrolls only its content area (round 4); for a full-page picture let it grow (FRAME=1 keeps it)
+  if (tag === 'desktop' && !name.startsWith('frame'))
+    await page.addStyleTag({ content: '.h0-dk{height:auto!important;overflow:visible!important}.h0-dk>.dk-c{overflow:visible!important}' });
+  await page.screenshot({ path: `${out}/${name}-${theme}-${tag}.png`, fullPage: tag === 'desktop' && !name.startsWith('frame') });
   const v = await axe(page);
   if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) errors.push('horizontal scroll');
   if (v.length || errors.length) bad++;
@@ -518,8 +521,16 @@ for (const size of SIZES)
     await p.waitForTimeout(300);
   });
 await check('navhover', serverRoutes, '/servers/10000000', 'dark', SIZES[0], async (p) => {
+  await p.locator('.tnav .tn a').nth(1).hover();
+  await p.waitForTimeout(200);
   await p.locator('.tnav .tn a').nth(2).hover();
-  await p.waitForTimeout(250);
+  await p.waitForTimeout(400);
+  const w = await p.$eval('.h0-glide', (e) => [getComputedStyle(e).opacity, e.style.width]);
+  if (w[0] !== '1' || !parseFloat(w[1])) throw new Error(`glide not shown: ${w}`);
+});
+await check('railhover', serverRoutes, '/servers/10000000', 'dark', SIZES[0], async (p) => {
+  await p.locator('.dk-rail .b').nth(1).hover();
+  await p.waitForTimeout(400);
 });
 for (const theme of ['dark', 'light'])
   for (const size of SIZES)
@@ -1076,6 +1087,17 @@ for (const size of SIZES3) {
   await check('r4-marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', size, (p) => p.getByText('Restart the server after installing.').waitFor());
   await check('r4-adminrole', roleRoutes, '/manage/roles/r1', 'dark', size, (p) => p.getByText('Admin permissions').first().waitFor());
   await check('r4-admin', adminRoutes, '/manage', 'dark', size, (p) => p.getByText('Setup checklist').first().waitFor());
+  // the frame stays: scroll the content (desktop) or the window (phone) to the bottom, chrome must still show
+  await check('frame-market', marketRoutes, '/market', 'dark', size, async (p) => {
+    await p.getByText('New this week').waitFor();
+    await p.evaluate(() => { document.getElementById('main')?.scrollTo(0, 99999); window.scrollTo(0, 99999); });
+    await p.waitForTimeout(500);
+  });
+  await check('frame-admin', adminRoutes, '/manage', 'dark', size, async (p) => {
+    await p.getByText('Setup checklist').first().waitFor();
+    await p.evaluate(() => { document.getElementById('main')?.scrollTo(0, 99999); window.scrollTo(0, 99999); });
+    await p.waitForTimeout(500);
+  });
 }
 
 await b.close();

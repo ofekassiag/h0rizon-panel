@@ -9,5 +9,5 @@ export * from './components/PermissionMatrix';
 export { ThemePicker } from './components/ThemePicker';
 export { Gallery } from './Gallery';
 export { ICONS } from './icons';
-export { useSlider } from './motion';
+export { useHoverGlide, useSlider } from './motion';
 export { applyTheme, initTheme, resolveTheme, type Theme, type ThemeChoice, useTheme } from './theme';

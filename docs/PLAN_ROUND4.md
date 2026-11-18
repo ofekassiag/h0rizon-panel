@@ -27,17 +27,17 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 - [x] 25 Health meter centred in its card
 - [x] 13 Add role / edit role: narrow centred page
 - [x] 16 Marketplace item Details card not cut off
-- [ ] 19 Profile button bottom-left on the marketplace (it exists but sits at the bottom of the long page: fixed with 21)
+- [x] 19 Profile button bottom-left on the marketplace (it exists but sits at the bottom of the long page: fixed with 21)
 - [x] 20 No false "Should work": neutral "Not checked" unless versions match; a failed install check marks it
 - [x] 22 Admin setup checklist: title, "N of M done" and the bar on one row
 - [x] 24 Real logos for server software and marketplace sources (bundled, no hotlinking)
 
 ## Phase B: shell and motion
-- [ ] 21 Nav, rail, toolbar and profile stay on screen (panel and admin); content scrolls
-- [ ] 5 Nav hover: one soft pill that slides between items
-- [ ] 18 Item pages keep the marketplace bar (Search, Install to, My Library, Publish preset)
-- [ ] 17 Hero dots fill like a timer and move on
-- [ ] 4 Server overview skeleton while console and stats load
+- [x] 21 Nav, rail, toolbar and profile stay on screen (panel and admin); content scrolls
+- [x] 5 Nav hover: one soft pill that slides between items
+- [x] 18 Item pages keep the marketplace bar (Search, Install to, My Library, Publish preset)
+- [x] 17 Hero dots fill like a timer and move on
+- [x] 4 Server overview skeleton while console and stats load
 
 ## Phase C: console, files, health, schedules
 - [ ] 1 Quick type lists every available command; opens inward (inside the console card) with motion

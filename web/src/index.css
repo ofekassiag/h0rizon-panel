@@ -1621,3 +1621,132 @@ html[data-pointer] .tline [role="tab"]:focus-visible {
 .sws-sw .pk b .h0-logo {
   vertical-align: -3px;
 }
+
+/* ---- Round 4 (owner 2026-11-17): the frame stays on screen ----
+   Desktop: the shell is exactly one window tall; the title strip, NavBar, rail with the profile button and the admin
+   sidebar never move, and only the content area scrolls. Phones: the bottom bar is fixed (above) and the top bars
+   are sticky and slide away while scrolling down (useHideOnScroll). */
+@media (min-width: 861px) {
+  .h0-dk {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .h0-dk > .dk-c {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  .h0-dk > .dk-side {
+    min-height: 0;
+  }
+  .h0-adm > .asb {
+    position: static;
+    height: auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 860px) {
+  .h0-dk > .dk-top,
+  .h0-dk > .dk-bar {
+    position: sticky;
+    z-index: 30;
+    transition: transform 0.25s var(--ease, ease);
+  }
+  .h0-dk > .dk-top {
+    top: 0;
+    background: var(--bg);
+  }
+  .h0-dk > .dk-bar {
+    top: 44px;
+  }
+  .h0-dk[data-hide] > .dk-top,
+  .h0-dk[data-hide] > .dk-bar {
+    transform: translateY(-96px);
+  }
+}
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+  .h0-dk > .dk-top,
+  .h0-dk > .dk-bar {
+    transition: none;
+  }
+}
+/* Marketplace hero (owner 2026-11-17): the active dot fills like a timer, then the next slide fades in. Dots are
+   buttons; hovering the hero pauses the fill. */
+.h0-tdots button {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.35);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    width 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.3s;
+}
+.h0-tdots button.on {
+  width: 28px;
+}
+.h0-tdots button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.h0-tdots button > b {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: #fff;
+  border-radius: inherit;
+  transform-origin: left;
+  animation: h0-dotfill 7s linear forwards;
+}
+.h0-tdots.hold button > b {
+  animation-play-state: paused;
+}
+@keyframes h0-dotfill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-tdots button.on {
+    background: #fff;
+  }
+}
+.h0-hero-in > .in,
+.h0-hero-in > .i {
+  animation: h0-herofade 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes h0-herofade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-hero-in > .in,
+  .h0-hero-in > .i {
+    animation: none;
+  }
+}
+/* MarketShell: pages under the shared marketplace bar keep the bar's column gap and drop their own outer padding. */
+.h0-mk-body {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+.h0-mk-body > .scr,
+.h0-mk-body > .cpf {
+  padding-inline: 0;
+  padding-top: 0;
+  background: none;
+}

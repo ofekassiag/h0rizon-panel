@@ -71,6 +71,7 @@ const PlayersPage = lazyRouteComponent(() => import('@/features/players/PlayersP
 const WorldsPage = lazyRouteComponent(() => import('@/features/worlds/WorldsPage'), 'WorldsPage');
 const MarketPage = lazyRouteComponent(() => import('@/features/market/MarketPage'), 'MarketPage');
 const ItemPage = lazyRouteComponent(() => import('@/features/market/ItemPage'), 'ItemPage');
+const MarketShell = lazyRouteComponent(() => import('@/features/market/MarketShell'), 'MarketShell');
 const CreatorPage = lazyRouteComponent(() => import('@/features/market/CreatorPage'), 'CreatorPage');
 const SchedulesPage = lazyRouteComponent(() => import('@/features/schedules/SchedulesPage'), 'SchedulesPage');
 const ContentPage = lazyRouteComponent(() => import('@/features/content/ContentPage'), 'ContentPage');
@@ -139,14 +140,16 @@ const app = createRoute({
 });
 const home = createRoute({ getParentRoute: () => app, path: '/', component: HomePage });
 /** One layout per server: the shared socket, the lock banner and the setup dialog (ServerLayout). */
-const market = createRoute({ getParentRoute: () => app, path: '/market', component: MarketPage });
+/** The marketplace frame (MarketShell): its bar stays while you move between Discover, item and creator pages. */
+const marketShell = createRoute({ getParentRoute: () => app, id: 'market-shell', component: MarketShell });
+const market = createRoute({ getParentRoute: () => marketShell, path: '/market', component: MarketPage });
 const marketCreator = createRoute({
-  getParentRoute: () => app,
+  getParentRoute: () => marketShell,
   path: '/market/creators/$provider/$id',
   component: CreatorPage,
 });
 const marketItem = createRoute({
-  getParentRoute: () => app,
+  getParentRoute: () => marketShell,
   path: '/market/$provider/$id',
   component: ItemPage,
 });
@@ -406,9 +409,7 @@ export const routeTree = root.addChildren([
       manageNode,
       manageSettingsSection,
     ]),
-    market,
-    marketCreator,
-    marketItem,
+    marketShell.addChildren([market, marketCreator, marketItem]),
     server.addChildren([
       serverIndex,
       serverFiles,

@@ -4,7 +4,8 @@
 import { hasAdmin } from '@h0/core/permissions';
 import { EmptyState, Icon, RichDialog } from '@h0/ds';
 import { Outlet, useLocation } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useHideOnScroll } from '@/shell/useHideOnScroll';
 import { AdminSidebar } from './AdminSidebar';
 import { ProgressTray } from './Tray';
 
@@ -48,11 +49,19 @@ export function AdminContent({ toolbar, extras }: { toolbar: ReactNode; extras?:
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs on navigation
   useEffect(() => setSheet(false), [loc.pathname, loc.searchStr]);
   const name = NAMES.find(([re]) => re.test(loc.pathname))?.[1] ?? 'Admin';
+  const shell = useRef<HTMLDivElement>(null);
+  useHideOnScroll(shell);
   return (
-    <div className="dk dks h0-dk h0-adm">
+    <div className="dk dks h0-dk h0-adm" ref={shell}>
       {toolbar}
       <AdminSidebar />
-      <main key={loc.pathname} id="main" className="dk-c h0-in-up" tabIndex={-1}>
+      <main
+        key={loc.pathname}
+        id="main"
+        className="dk-c h0-in-up"
+        tabIndex={-1}
+        data-scroll-restoration-id="main"
+      >
         <button
           type="button"
           className="strig anav-sel h0-anav"

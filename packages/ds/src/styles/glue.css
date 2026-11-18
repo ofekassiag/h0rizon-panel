@@ -404,3 +404,46 @@ a.pbtn {
 .hsd .hsd-l {
   justify-content: center;
 }
+
+/* Hover glide (useHoverGlide, round 4): one pill under the hovered item that glides between items; the items' own
+   hover backgrounds are off inside a glider so nothing doubles up. */
+.h0-glider {
+  position: relative;
+}
+.h0-glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 9px;
+  background: var(--w1);
+  box-shadow: inset 0 0 0 1px var(--w1);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.16s ease,
+    transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.h0-glide.jump {
+  transition: opacity 0.16s ease;
+}
+.h0-glider > a:hover,
+.h0-glider > .tw > .b:hover,
+.h0-glider > .tw > .st:hover {
+  background: transparent;
+}
+.h0-glider > a,
+.h0-glider > .tw {
+  position: relative;
+  z-index: 1;
+}
+.railv .h0-glide {
+  border-radius: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-glide {
+    transition: opacity 0.16s ease;
+  }
+}

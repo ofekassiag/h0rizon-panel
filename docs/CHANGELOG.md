@@ -14,6 +14,13 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   (MCJars icons, Modrinth, CurseForge, Hangar, Spigot) bundled under `web/public/logos`, used in Loader/Platform
   filters, result rows, the SoftwarePicker, the instance wizard and the overview. Visual checks now also run at 4K
   (`SIZES3`, `r4-*` checks).
+- **Round 4, Phase B**: the frame stays on screen (desktop: the shell is one window tall and only the content area
+  scrolls, so the title strip, NavBar, rail, profile button and admin sidebar never move; phones: the bottom bar is
+  fixed and the top bars slide away while scrolling down, `useHideOnScroll`); nav and rail hover is one soft pill that
+  glides between items (`useHoverGlide` in @h0/ds); the marketplace is a layout route (`MarketShell`) so its bar and
+  category pills stay on item and creator pages; the hero dots are buttons and the active one fills like a 7 s timer
+  (paused on hover) before the next slide fades in; the server overview shows the design system's Skeleton layout
+  until the console connects or sends stats (at most 4 s).
 - **M7 extras deployed (web 20261117-220602; extension v1.0 installed)**. Details: FEATURES.md "M7 extras".
   - **Extension v1.0** (`extension/com_ofekassiag_h0rizon`, version 1.0.0): module `src/extras/` (health, notify,
     follow, automation, schedruns, builds, task) and `src/routes/extras.rs`; migration `20261119000000_h0_extras`

@@ -207,7 +207,9 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     );
     renderApp('/market?category=plugin');
     // LuckPerms shows once, with the three places it's on
-    expect(await screen.findByText('Modrinth · Hangar · SpigotMC', {}, T)).toBeInTheDocument();
+    // the platforms row carries each platform's logo, so its text is split across spans
+    const rows = await screen.findAllByTitle('Where it’s published', {}, T);
+    expect(rows.map((r) => r.textContent)).toContain('Modrinth · Hangar · SpigotMC');
     expect(screen.getAllByRole('link', { name: 'LuckPerms' })).toHaveLength(1);
     expect(await screen.findByText('by pop4959', {}, T)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Install Chunky' }));

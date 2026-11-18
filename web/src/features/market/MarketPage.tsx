@@ -29,7 +29,6 @@ import {
   Icon,
   IconButton,
   type IconName,
-  Menu,
   Select,
   Skeleton,
   Switch,
@@ -41,26 +40,10 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { useMcVersions } from '@/features/instances/mcjarsQueries';
 import { compat, useChecks } from './checked';
 import { InstallDialog, type InstallItem } from './InstallDialog';
+import { CATS, TYPE } from './MarketShell';
 import { SpigotInstallDialog, type SpigotItem } from './Spigot';
-import { targetLabel, useMarketTarget } from './target';
+import { useMarketTarget } from './target';
 
-const CATS: { id: CategoryId | 'discover'; label: string; icon: IconName; soon?: boolean }[] = [
-  { id: 'discover', label: 'Discover', icon: 'spark' },
-  { id: 'plugin', label: 'Plugins', icon: 'plug' },
-  { id: 'mod', label: 'Mods', icon: 'box' },
-  { id: 'modpack', label: 'Modpacks', icon: 'archive' },
-  { id: 'datapack', label: 'Datapacks', icon: 'file' },
-  { id: 'resourcepack', label: 'Resource packs', icon: 'star' },
-  { id: 'preset', label: 'Presets', icon: 'layers' },
-  { id: 'world', label: 'Worlds', icon: 'globe', soon: true },
-];
-const TYPE: Record<string, string> = {
-  plugin: 'Plugin',
-  mod: 'Mod',
-  modpack: 'Modpack',
-  datapack: 'Datapack',
-  resourcepack: 'Resource pack',
-};
 const PER = 20;
 type Search = { category?: string; q?: string };
 
@@ -110,37 +93,10 @@ export function MarketPage() {
   const cat = (CATS.find((c) => c.id === search.category && !c.soon)?.id ?? 'discover') as
     | CategoryId
     | 'discover';
-  const [q, setQ] = useState(search.q ?? '');
   const [install, setInstall] = useState<InstallItem | null>(null);
   const [spigot, setSpigot] = useState<SpigotItem | null>(null);
-  const box = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement;
-      if (e.key === '/' && !/INPUT|TEXTAREA/.test(el.tagName) && !el.isContentEditable) {
-        e.preventDefault();
-        box.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, []);
   const go = (category: string | undefined, query?: string) =>
     void navigate({ to: '/market', search: { category, q: query || undefined } as never });
-  // one search box (owner, 2026-11-17: no second bar): inside a category it searches as you type
-  useEffect(() => {
-    if (cat === 'discover' || q.trim() === (search.q ?? '')) return;
-    const h = setTimeout(
-      () =>
-        void navigate({
-          to: '/market',
-          search: { category: cat, q: q.trim() || undefined } as never,
-          replace: true,
-        }),
-      350,
-    );
-    return () => clearTimeout(h);
-  }, [q, cat, search.q, navigate]);
   const defCat: CategoryId = target && loadersFor('mod', target.software)?.length ? 'mod' : 'plugin';
   const browseCat: CategoryId = cat === 'discover' ? defCat : cat;
   const open = (l: Listing, c: CategoryId) =>
@@ -176,24 +132,6 @@ export function MarketPage() {
     else open(l, c);
   };
 
-  // pill counts: one tiny search per category (cached for an hour)
-  const counts = useQueries({
-    queries: CATS.filter((c) => c.id !== 'discover' && c.id !== 'world').map((c) => ({
-      queryKey: ['market', 'count', c.id],
-      queryFn: async () =>
-        c.id === 'preset'
-          ? ((await listPresets({}))?.total ?? null)
-          : ((await searchCatalog('modrinth', { category: c.id as CategoryId, q: '', offset: 0 }))
-              ?.total_hits ?? null),
-      staleTime: 3_600_000,
-      retry: false,
-    })),
-  });
-  const countOf = (id: string) => {
-    const k = CATS.filter((c) => c.id !== 'discover' && c.id !== 'world').findIndex((c) => c.id === id);
-    const n = k >= 0 ? counts[k]?.data : null;
-    return typeof n === 'number' && n > 0 ? compactNumber(n) : null;
-  };
   const installed = useQuery({
     queryKey: ['server', target?.server, 'content', 'market-installed', target?.instance ?? null],
     queryFn: () => getInstalled(target?.server ?? '', target?.instance ?? null),
@@ -221,88 +159,7 @@ export function MarketPage() {
   };
 
   return (
-    <div className="mk3">
-      <div className="mk3-top">
-        <h2>Marketplace</h2>
-        <form
-          className="spill"
-          role="search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            go(cat === 'discover' ? browseCat : cat, q);
-          }}
-        >
-          <Icon name="search" size={14} />
-          <input
-            ref={box}
-            placeholder={
-              cat === 'discover' || cat === 'preset'
-                ? 'Search plugins, mods, datapacks and presets'
-                : `Search ${countOf(cat) ?? ''} ${(TYPE[cat] ?? 'item').toLowerCase()}s`.replace('  ', ' ')
-            }
-            aria-label="Search the marketplace"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          <kbd>/</kbd>
-        </form>
-        <Menu
-          align="end"
-          trigger={
-            <button
-              type="button"
-              className="addr tgt"
-              aria-haspopup="menu"
-              aria-label={`Install into ${targetLabel(target)}. Change`}
-            >
-              <Icon name="box" size={14} />
-              <span className="mute">Install into</span>{' '}
-              {target ? targetLabel(target) : t.loading ? 'Loading…' : 'No server'}
-              <Icon name="chev" size={14} />
-            </button>
-          }
-          items={[
-            ...t.servers.map((s) => ({
-              kind: 'check' as const,
-              label: s.name,
-              checked: s.uuid_short === target?.server && !target?.instance,
-              onCheckedChange: () => t.set({ server: s.uuid_short, instance: null }),
-            })),
-            ...t.targets
-              .filter((x) => x.instance)
-              .map((x) => ({
-                kind: 'check' as const,
-                label: `› ${x.name}`,
-                checked: x.instance === target?.instance,
-                onCheckedChange: () => t.set({ server: x.server, instance: x.instance }),
-              })),
-          ]}
-        />
-        <Button variant="outline" icon="list" disabled title="Your library comes in a later update">
-          My library
-        </Button>
-        <Button variant="outline" icon="upload" disabled title="Publishing presets comes in a later update">
-          Publish preset
-        </Button>
-      </div>
-      <nav className="mk3-cats" aria-label="Categories">
-        {CATS.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            aria-pressed={cat === c.id}
-            disabled={c.soon}
-            onClick={() => {
-              setQ('');
-              go(c.id === 'discover' ? undefined : c.id);
-            }}
-          >
-            <Icon name={c.icon} size={14} />
-            {c.label}
-            {c.soon ? <small>soon</small> : countOf(c.id) ? <small>{countOf(c.id)}</small> : null}
-          </button>
-        ))}
-      </nav>
+    <>
       {cat === 'discover' && !search.q ? (
         <Discover
           cat={defCat}
@@ -329,7 +186,7 @@ export function MarketPage() {
       )}
       <InstallDialog item={install} onClose={() => setInstall(null)} />
       <SpigotInstallDialog item={spigot} target={target} onClose={() => setSpigot(null)} />
-    </div>
+    </>
   );
 }
 
@@ -414,13 +271,12 @@ function Discover({
   const feat = sections[0]?.items.slice(0, 4) ?? [];
   const [i, setI] = useState(0);
   const [hold, setHold] = useState(false);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `i` restarts the 7 s timer after every switch
-  useEffect(() => {
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (hold || reduce || feat.length < 2) return;
-    const id = setTimeout(() => setI((x) => (x + 1) % feat.length), 7000);
-    return () => clearTimeout(id);
-  }, [i, hold, feat.length]);
+  // The active dot fills up over 7 s and its animation's end moves to the next slide (owner 2026-11-17), so hovering
+  // pauses the fill where it is. Under reduced motion nothing plays and the slides change only when picked.
+  const auto =
+    feat.length > 1 &&
+    !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const next = () => setI((x) => (x + 1) % Math.max(feat.length, 1));
   if (home.isPending) return <Skeleton w="100%" h={360} />;
   if (home.data === null)
     return (
@@ -438,7 +294,11 @@ function Discover({
           onMouseEnter={() => setHold(true)}
           onMouseLeave={() => setHold(false)}
         >
-          <div className="hero-main cov" style={{ ['--h' as string]: hueOf(f.title) }}>
+          <div
+            key={f.project_id}
+            className="hero-main cov h0-hero-in"
+            style={{ ['--h' as string]: hueOf(f.title) }}
+          >
             <Icon name="plug" size={30} />
             <div className="in">
               <span className="kick">
@@ -466,9 +326,18 @@ function Discover({
                 ) : null}
               </div>
             </div>
-            <div className="dots" aria-hidden="true">
+            <div className={`dots h0-tdots${hold ? ' hold' : ''}`} role="group" aria-label="Featured items">
               {feat.map((x, k) => (
-                <i key={x.project_id} className={k === i ? 'on' : undefined} />
+                <button
+                  key={x.project_id}
+                  type="button"
+                  className={k === i ? 'on' : k < i ? 'seen' : undefined}
+                  aria-label={`${x.title}${k === i ? ', showing' : ''}`}
+                  aria-current={k === i ? 'true' : undefined}
+                  onClick={() => setI(k)}
+                >
+                  {k === i && auto ? <b onAnimationEnd={next} /> : null}
+                </button>
               ))}
             </div>
           </div>

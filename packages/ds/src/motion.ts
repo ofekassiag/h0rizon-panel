@@ -63,3 +63,58 @@ export function useSlider<T extends HTMLElement>(
   }, [active]);
   return ref;
 }
+
+/**
+ * Hover glide (owner 2026-11-17: nav hover "looks cheap and too cut out"): one soft pill under the hovered item that
+ * glides from item to item instead of each item lighting up on its own. `selector` picks the items inside the box;
+ * `inset` shrinks the pill (px) so it sits inside the item. Under reduced motion it only fades (CSS).
+ */
+export function useHoverGlide<T extends HTMLElement>(
+  ref: RefObject<T | null>,
+  selector: string,
+  inset = 2,
+): void {
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const pill = document.createElement('span');
+    pill.className = 'h0-glide';
+    pill.setAttribute('aria-hidden', 'true');
+    box.appendChild(pill);
+    box.classList.add('h0-glider');
+    let shown = false;
+    const move = (el: HTMLElement) => {
+      const b = box.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const x = r.left - b.left + box.scrollLeft + inset;
+      const y = r.top - b.top + box.scrollTop + inset;
+      // the first hover appears in place (fade only); later ones glide
+      pill.classList.toggle('jump', !shown);
+      pill.style.transform = `translate(${x}px, ${y}px)`;
+      pill.style.width = `${Math.max(0, r.width - inset * 2)}px`;
+      pill.style.height = `${Math.max(0, r.height - inset * 2)}px`;
+      pill.style.opacity = '1';
+      shown = true;
+    };
+    const over = (e: Event) => {
+      const el = (e.target as Element | null)?.closest?.(selector) as HTMLElement | null;
+      if (el && box.contains(el)) move(el);
+    };
+    const leave = () => {
+      pill.style.opacity = '0';
+      shown = false;
+    };
+    box.addEventListener('pointerover', over);
+    box.addEventListener('focusin', over);
+    box.addEventListener('pointerleave', leave);
+    box.addEventListener('focusout', leave);
+    return () => {
+      box.removeEventListener('pointerover', over);
+      box.removeEventListener('focusin', over);
+      box.removeEventListener('pointerleave', leave);
+      box.removeEventListener('focusout', leave);
+      pill.remove();
+      box.classList.remove('h0-glider');
+    };
+  }, [ref, selector, inset]);
+}

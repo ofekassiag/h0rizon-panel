@@ -15,6 +15,7 @@ import {
   Menu,
   type MenuEntry,
   RichDialog,
+  useHoverGlide,
   useSlider,
   useTheme,
 } from '@h0/ds';
@@ -35,6 +36,7 @@ import { useT } from '@/i18n';
 import { accountMenuItems } from './accountMenu';
 import { CommandPalette, usePaletteHotkey } from './CommandPalette';
 import { NotificationCenter } from './NotificationCenter';
+import { useHideOnScroll } from './useHideOnScroll';
 
 export interface NavLink {
   to: string;
@@ -241,6 +243,7 @@ function NavBar({
   const loc = useLocation();
   const router = useRouter();
   const slide = useSlider<HTMLElement>(`${place}|${loc.pathname}`, 'nav');
+  useHoverGlide(slide, 'a');
   return (
     <header className="tnav dk-bar">
       <span className="ctx">
@@ -312,6 +315,8 @@ function dotFor(s: ApiServer) {
 
 function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
   const loc = useLocation();
+  const glide = useRef<HTMLElement>(null);
+  useHoverGlide(glide, '.b, .st', 0);
   const b = (label: string, node: (c: string) => ReactNode) => (
     <span key={label} className="tw hov">
       {node('b')}
@@ -321,7 +326,7 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
     </span>
   );
   return (
-    <nav className="railv dk-rail" aria-label="Main">
+    <nav ref={glide} className="railv dk-rail" aria-label="Main">
       {b('Home', (c) => (
         <Link className={c} to="/" aria-label="Home" aria-current={loc.pathname === '/' ? 'page' : undefined}>
           <Icon name="home" size={20} />
@@ -478,6 +483,8 @@ export function AppShell() {
   const servers = useServers();
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
+  const shell = useRef<HTMLDivElement>(null);
+  useHideOnScroll(shell);
   usePaletteHotkey(
     () => setPalette(true),
     () => setHelp(true),
@@ -512,7 +519,7 @@ export function AppShell() {
     );
   const current = sid ? list.find((x) => x.uuid_short === sid || x.uuid === sid) : undefined;
   return (
-    <div className="dk h0-dk">
+    <div className="dk h0-dk" ref={shell}>
       <TitleStrip onSearch={() => setPalette(true)} onHelp={() => setHelp(true)} />
       {current ? (
         <NavBar
@@ -545,7 +552,13 @@ export function AppShell() {
         <AccountButton name={name} admin={u.admin} placement="rail" />
       </div>
       {/* re-keyed per page so each page fades up as it arrives (motion rule); pages stay direct children (.dk-c > .ov) */}
-      <main key={loc.pathname} id="main" className="dk-c h0-in-up" tabIndex={-1}>
+      <main
+        key={/^\/market(\/|$)/.test(loc.pathname) ? '/market' : loc.pathname}
+        id="main"
+        className="dk-c h0-in-up"
+        tabIndex={-1}
+        data-scroll-restoration-id="main"
+      >
         <Outlet />
       </main>
       <PhoneNav name={name} admin={u.admin} />
