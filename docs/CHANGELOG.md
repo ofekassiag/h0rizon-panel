@@ -7,6 +7,12 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 - Deployed main (release 20261118-065635), then, owner approved, removed Caddy's `@stock` redirect of `/auth/* /account/* /admin/* /server/*` to old. (backup `/etc/caddy/Caddyfile.bak-20261118-065922`). `/oobe` still goes to old. Calagopus' app URL is still old.; the owner sets it in classic admin.
 
 ## 2026-11-18
+- **Round 4, Phase E: one create-server wizard** (owner answer 2): the software step is one component
+  (`instances/SoftwareStep.tsx`) used by New instance, the new self-serve **New server** dialog (design system
+  NewServerDialog: software → name and place → review, on the extension's quota route, software installed as the
+  first instance once setup is ready) and the admin's Create server (its Software step is now the same type rail,
+  tiles, versions and presets). New instance gets **Import** (a zip of a server folder). Tests for both dialogs and
+  the import; visual checks `r4-newserver`, `r4-newserver2`, `r4-instimport` at three sizes.
 - **Audit: bugs, unfinished work, Calagopus parity, design-system sweep** (branch `audit/bugs-gaps`; not deployed).
   - **Classic URLs answered by H0rizon** (so it can replace the stock UI, with Wings unchanged): `/auth/reset-password`
     (choose a new password from the emailed link), `/auth/verify-email`, `/auth/login/checkpoint?data=` (two-step

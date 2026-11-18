@@ -336,7 +336,19 @@ The full target list, mapped to the design system, is the parity inventory in
   Copy from the active instance (worlds, plugins or mods when the kind matches, player lists, server.properties),
   keep or switch; review with what happens next. Create = install the MCJars build into the new folder with core
   file routes (no reinstall, rule 7; stops the server only when switching to it or copying worlds), then the preset
-  if one was chosen (2026-11-17). Reinstall software = the newest MCJars build of the same version.
+  if one was chosen (2026-11-17). Reinstall software = the newest MCJars build of the same version. Import (round
+  4): drop or pick a .zip of a server folder plus the software it runs; it's uploaded into the new folder, unpacked
+  (a single top folder is lifted out), and the chosen jar downloaded over it; nothing is copied from the active
+  instance. The software step is shared (`instances/SoftwareStep.tsx`) with New server and the admin's Create
+  server.
+- **New server (self-serve, round 4)** (`features/home/NewServerDialog.tsx`; Home "New server", the rail's +, File ›
+  New server… for non-admins whose plan has room): the design system NewServerDialog, the same wizard as New
+  instance: 1 the shared software step (types, presets, MCJars versions and builds), 2 Name and place (3–64
+  characters, location picked by the admin, From your plan, Start it when the install finishes), 3 Review with
+  what happens next and a last-server note. Create calls the extension's quota-limited, idempotent
+  `POST /api/client/h0rizon/servers` (one retry with the same key on a network failure) and opens the server; once
+  its setup is ready, ServerLayout installs the chosen software as the first instance (and the preset), then starts
+  it if asked (`instances/firstSetup.ts`, shared with the admin's Create server).
 - **Server settings (M4/M5, 2026-11-16)** (`web/src/features/settings/`, `/servers/:id/settings`, NavBar Settings):
   the ServerSettings preview. The section index shows one section at a time (2026-11-17; `#section` in the address),
   with Startup command and Java & image under "For experts", and one save bar for every unsaved field in any section

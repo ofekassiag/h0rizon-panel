@@ -140,7 +140,7 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Import (header), "Or start from: A preset / Import" | later (Marketplace v2) | No preset install flow yet; shown disabled with the reason. A zip can be uploaded in Files and unpacked into `instances/`. |
+| Import over SFTP ("A zip, or a folder over SFTP") | partial | Import takes a zip (uploaded, unpacked into the new folder, a single top folder lifted out, then the chosen software's jar downloaded over it; round 4). A folder over SFTP isn't offered: the person can upload one in Files. |
 | Export as preset | later (Marketplace v2, PresetPublishWizard) | Disabled with the reason. |
 | "Needs 6 GiB, plan has 4" | partial | Calagopus has no per-instance memory need. The card says why it can't run when it isn't installed, is queued, or needs a Java image the egg doesn't offer. |
 | "Players get a 30 s warning" | changed | Switching stops the server right away (no countdown command); step 1 says players are disconnected. |
@@ -331,6 +331,11 @@ Places where the app intentionally differs from a preview because the preview ha
 - AdminSearch: Nodes and Eggs rows open their pages in the new app. Alert rows show
   what they are about instead of a time (alerts are worked out from live data, not stored with a time). No
   Ctrl Enter "New tab" key in the palette footer.
+- NewServerDialog (self-serve, round 4): Location is one "Picked for you" card (the admin's self-serve config chooses
+  the node; there's no list of locations with ping or capacity for a user). The address isn't shown in Review: it
+  exists only after the extension creates the server. No Upgrade button (plans aren't sold here). The chosen
+  software waits in this browser until the setup finishes (opening the server elsewhere first means adding it from
+  Instances).
 - AdminCreateServer: node rows say how many servers run there but not the Wings version (that needs a call per
   node to the updates route). Step 1 offers eggs but not a preset (applying a preset happens on the server's own
   Instances page after the install). No backup-configuration or self-serve plan prefill; limits start at 4 GB

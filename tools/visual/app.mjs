@@ -1104,6 +1104,35 @@ for (const size of SIZES3) {
   await check('r4-marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', size, (p) => p.getByText('Restart the server after installing.').waitFor());
   await check('r4-adminrole', roleRoutes, '/manage/roles/r1', 'dark', size, (p) => p.getByText('Admin permissions').first().waitFor());
   await check('r4-admin', adminRoutes, '/manage', 'dark', size, (p) => p.getByText('Setup checklist').first().waitFor());
+  // Phase E: one create-server wizard. Self-serve New server (a non-admin with a plan), Import in New instance,
+  // and the admin stepper's Software step (the same shared step)
+  const selfRoutes = [
+    [/^\/api\/client\/account$/, { user: { ...user, admin: false, role: null } }],
+    [/^\/api\/client\/h0rizon\/servers\/quota$/, { enabled: true, max_servers: 2, used: 1, plan: { memory_mb: 4096, disk_mb: 20480, cpu_percent: 200, backups: 3 } }],
+    ...serverRoutes,
+  ];
+  await check('r4-newserver', selfRoutes, '/', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: 'New server' }).first().click();
+    const d = p.getByRole('dialog', { name: 'New server' });
+    await d.getByRole('option').first().waitFor();
+    await p.waitForTimeout(1000);
+  });
+  await check('r4-newserver2', selfRoutes, '/', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: 'New server' }).first().click();
+    const d = p.getByRole('dialog', { name: 'New server' });
+    await d.getByRole('option').first().waitFor();
+    await d.getByRole('button', { name: 'Continue' }).click();
+    await d.getByLabel('Server name').fill('Skyblock with friends');
+    await p.waitForTimeout(1000);
+  });
+  await check('r4-instimport', instRoutes, '/servers/10000000/instances', 'dark', size, async (p) => {
+    await p.getByText('Modded test').first().waitFor();
+    await p.getByRole('button', { name: 'New instance' }).first().click();
+    const d = p.getByRole('dialog', { name: 'New instance' });
+    await d.getByRole('radio', { name: /Import/ }).click();
+    await d.getByLabel('Zip to import').setInputFiles({ name: 'my-old-server.zip', mimeType: 'application/zip', buffer: Buffer.from('PK') });
+    await p.waitForTimeout(1000);
+  });
   // Search all (Ctrl K): servers + quick look, `/` deep file search with the first lines, `>` console mode
   const palRoutes = [
     [/^\/api\/client\/servers\/[^/]+\/files\/search$/, { entries: [

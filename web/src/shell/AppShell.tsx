@@ -23,7 +23,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, Outlet, useLocation, useRouter } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandMark } from '@/api/branding';
-import { mcStatusQuery } from '@/api/h0rizon';
+import { mcStatusQuery, useSelfServeQuota } from '@/api/h0rizon';
 import { useAccount, useServers } from '@/api/queries';
 import { CLASSIC } from '@/app/handoff';
 import { AdminContent } from '@/features/admin/AdminShell';
@@ -32,6 +32,7 @@ import { useAdminPalette } from '@/features/admin/palette';
 import { TwoFactorGate, VerifyEmailGate } from '@/features/auth/AccountGates';
 import { clearRemember, sessionShouldEnd } from '@/features/auth/remember';
 import { useLogout } from '@/features/auth/session';
+import { NewServerDialog, openNewServer, useNewServerOpener } from '@/features/home/NewServerDialog';
 import { useT } from '@/i18n';
 import { accountMenuItems } from './accountMenu';
 import { CommandPalette, usePaletteHotkey } from './CommandPalette';
@@ -157,6 +158,7 @@ function TitleStrip({
   bell?: ReactNode;
 }) {
   const router = useRouter();
+  const me = useAccount();
   const { choice, setChoice } = useTheme();
   const themeItems: MenuEntry[] = (
     [
@@ -193,8 +195,11 @@ function TitleStrip({
             {
               label: 'New server…',
               icon: 'plus',
+              // admins get the admin stepper; everyone else the self-serve New server (same software step)
               onSelect: () =>
-                void router.navigate({ to: '/manage/servers', search: { create: '1' } as never }),
+                me.data?.admin
+                  ? void router.navigate({ to: '/manage/servers', search: { create: '1' } as never })
+                  : openNewServer(),
             },
             { kind: 'separator' },
             {
@@ -316,6 +321,8 @@ function dotFor(s: ApiServer) {
 }
 
 function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
+  const quota = useSelfServeQuota(!admin);
+  const selfServe = !!quota.data?.enabled && quota.data.used < quota.data.max_servers;
   const loc = useLocation();
   const glide = useRef<HTMLElement>(null);
   useHoverGlide(glide, '.b, .st', 0);
@@ -385,7 +392,13 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
               <Icon name="plus" size={20} />
             </Link>
           ))
-        : null}
+        : selfServe
+          ? b('New server', (c) => (
+              <button type="button" className={c} aria-label="New server" onClick={openNewServer}>
+                <Icon name="plus" size={20} />
+              </button>
+            ))
+          : null}
     </nav>
   );
 }
@@ -485,6 +498,8 @@ export function AppShell() {
   const servers = useServers();
   const [palette, setPalette] = useState(false);
   const [help, setHelp] = useState(false);
+  const [newServer, setNewServer] = useState(false);
+  useNewServerOpener(() => setNewServer(true));
   const shell = useRef<HTMLDivElement>(null);
   useHideOnScroll(shell);
   usePaletteHotkey(
@@ -572,6 +587,7 @@ export function AppShell() {
         current={list.find((s) => s.uuid_short === sid || s.uuid === sid)}
       />
       <ShortcutsHelp open={help} onOpenChange={setHelp} />
+      {u.admin ? null : <NewServerDialog open={newServer} onOpenChange={setNewServer} />}
     </div>
   );
 }

@@ -8,16 +8,14 @@
 // /api/admin/nodes/{node}/allocations/available, POST /api/admin/servers.
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminNode, AdminUser } from '@h0/core/api/types';
-import { freeSlug, javaOfImage } from '@h0/core/instances';
-import { listPresets, type PresetCard } from '@h0/core/marketPresets';
-import { fetchBuilds, fetchVersions } from '@h0/core/mcjars';
+import { javaOfImage } from '@h0/core/instances';
+import type { PresetCard } from '@h0/core/marketPresets';
 import { Button, Icon, Input, RichDialog, Select, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { applyPreset, installFromMcjars } from '@/features/instances/api';
-import { useMcTypes } from '@/features/instances/mcjarsQueries';
-import { SoftwarePicker } from '@/features/settings/SoftwarePicker';
+import { type FirstSetup, runFirstInstall } from '@/features/instances/firstSetup';
+import { SoftwareMain, SoftwareRail, useSoftwareChoice } from '@/features/instances/SoftwareStep';
 import { adminKey, all, type NodeLive, useNodesLive } from './api';
 
 const STEPS = ['Start', 'Owner', 'Placement', 'Software', 'Limits', 'Review'] as const;
@@ -101,14 +99,8 @@ export function CreateServerDialog({
   const [first, setFirst] = useState<FirstSetup | null>(null);
   const [preset, setPreset] = useState<PresetCard | null>(null);
   const isH0 = !!egg && H0_EGG.test(egg.name);
-  const mc = useMcTypes(open && isH0);
-  const presets = useQuery({
-    queryKey: ['market', 'presets', 'create-server'],
-    queryFn: () => listPresets({ sort: 'popular' }),
-    enabled: open && isH0 && step === 4,
-    staleTime: 60_000,
-    retry: false,
-  });
+  // the shared software step (SoftwareStep.tsx, as New server and New instance); the pick becomes `first`/`preset`
+  const sw = useSoftwareChoice(open && isH0);
 
   const eggs = useEggs(open);
   const users = useQuery({
@@ -192,6 +184,27 @@ export function CreateServerDialog({
     const img = imageFor(f?.java ?? null);
     if (img) setImage(img);
   };
+  const swKey = `${sw.ready}|${sw.mcType?.id}|${sw.verObj?.id}|${sw.buildObj?.id}|${sw.fromPreset ? sw.preset?.id : ''}`;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: swKey sums up the pick; images follow the egg
+  useEffect(() => {
+    if (!isH0) return;
+    const t = sw.mcType;
+    const v = sw.verObj;
+    pickFirst(
+      sw.ready && t && v
+        ? {
+            type: t.id,
+            slug: t.slug,
+            name: t.name,
+            version: v.id,
+            java: v.java,
+            build: sw.buildObj?.id ?? null,
+            buildName: sw.buildObj?.name ?? null,
+          }
+        : null,
+    );
+    setPreset(sw.fromPreset ? sw.preset : null);
+  }, [swKey, isH0, detail.data]);
   const ok = [
     !!egg && name.trim().length > 0,
     !!owner,
@@ -258,7 +271,7 @@ export function CreateServerDialog({
     <RichDialog
       open={open}
       onOpenChange={close}
-      size="lg"
+      size={step === 4 && isH0 ? 'xl' : 'lg'}
       icon="plus"
       iconTone="acc"
       title="Create server"
@@ -434,73 +447,16 @@ export function CreateServerDialog({
         <>
           {isH0 ? (
             <>
-              <Fl
-                label="Software"
-                hint="Installed as the server’s first instance once the server is set up. The owner can add more later."
-              >
-                <SoftwarePicker
-                  now={{ software: '', version: '' }}
-                  worlds={null}
-                  allowed={() => true}
-                  allowSnapshots={false}
-                  fresh
-                  triggerLabel={
-                    first
-                      ? `${first.name} ${first.version}${first.buildName ? ` · ${first.buildName}` : ''}`
-                      : 'Choose software…'
-                  }
-                  doneHint=""
-                  onApply={(c) => {
-                    setPreset(null);
-                    pickFirst({
-                      type: c.type.id,
-                      slug: c.type.slug,
-                      name: c.type.name,
-                      version: c.version.id,
-                      java: c.version.java,
-                      build: c.build.id,
-                      buildName: c.build.name,
-                    });
-                  }}
-                />
-              </Fl>
-              <Fl label="Or start from a preset">
-                <div className="lst" role="radiogroup" aria-label="Preset">
-                  {(presets.data?.presets ?? [])
-                    .filter((p) => p.kind === 'preset')
-                    .slice(0, 6)
-                    .map((p) => {
-                      const t = mc.data?.find((x) => x.slug === p.software);
-                      return (
-                        <PickRow
-                          key={p.id}
-                          icon="layers"
-                          title={p.name}
-                          sub={`${t?.name ?? p.software} ${p.version} · by ${p.publisher.name}`}
-                          checked={preset?.id === p.id}
-                          disabled={!t}
-                          onPick={() => {
-                            if (!t) return;
-                            setPreset(p);
-                            pickFirst({
-                              type: t.id,
-                              slug: t.slug,
-                              name: t.name,
-                              version: p.version,
-                              java: null,
-                              build: null,
-                              buildName: null,
-                            });
-                          }}
-                        />
-                      );
-                    })}
-                  {presets.isPending ? <span className="hint">Loading presets…</span> : null}
-                  {presets.data && !presets.data.presets.length ? (
-                    <span className="hint">No presets published yet.</span>
-                  ) : null}
+              <span className="hint">
+                Installed as the server’s first instance once the server is set up. The owner can add more
+                later.
+              </span>
+              <div className="iw h0-iw-adm">
+                <SoftwareRail c={sw} />
+                <div className="iw-main">
+                  <SoftwareMain c={sw} />
                 </div>
-              </Fl>
+              </div>
             </>
           ) : null}
           <details className="h0-adv" open={!isH0}>
@@ -826,16 +782,6 @@ function Kv({ k, v, onEdit }: { k: string; v: string; onEdit: () => void }) {
 }
 
 /** After Create: progress rows (install started → done / failed) and a link to the server (README). */
-interface FirstSetup {
-  type: string;
-  slug: string;
-  name: string;
-  version: string;
-  java: number | null;
-  /** a chosen MCJars build, or null for the newest */
-  build: number | null;
-  buildName: string | null;
-}
 interface Created {
   uuid: string;
   name: string;
@@ -859,55 +805,26 @@ function useFirstSetup(server: Created, installed: boolean) {
     const f = server.first;
     if (!installed || !f || started.current) return;
     started.current = true;
-    void (async () => {
-      setSt((x) => ({ ...x, inst: 'run' }));
-      try {
-        let build = f.build;
-        let java = f.java;
-        if (!build) {
-          const vs = await fetchVersions(f.type);
-          const v = vs.find((x) => x.id === f.version);
-          if (!v) throw new Error(`MCJars has no ${f.name} ${f.version}.`);
-          java = v.java;
-          build = (await fetchBuilds(f.type, f.version))[0]?.id ?? null;
-          if (!build) throw new Error(`MCJars has no build of ${f.name} ${f.version}.`);
-        }
-        const slug = freeSlug(server.preset?.name ?? f.name, []) || 'main';
-        const name = server.preset?.name ?? `${f.name} ${f.version}`;
-        await installFromMcjars(server.uuid, {
-          slug,
-          meta: {
-            name,
-            created: new Date().toISOString(),
-            origin: server.preset ? `preset ${server.preset.slug}` : 'create server',
-          },
-          type: f.type,
-          software: f.slug,
-          version: f.version,
-          build,
-          java,
-          active: false,
-          makeActive: true,
-          currentImage: server.image,
-          images: server.images,
-          canImage: true,
-          start: false,
-          onStep: () => undefined,
-        });
-        setSt((x) => ({ ...x, inst: 'ok' }));
-        if (server.preset) {
-          setSt((x) => ({ ...x, preset: 'run' }));
-          await applyPreset(server.uuid, server.preset.slug, slug, name, () => undefined);
-          setSt((x) => ({ ...x, preset: 'ok' }));
-        }
-      } catch (e) {
-        setSt((x) => ({
-          inst: x.inst === 'run' ? 'bad' : x.inst,
-          preset: x.preset === 'run' ? 'bad' : x.preset,
-          err: (e as Error).message,
-        }));
-      }
-    })();
+    const target = { uuid: server.uuid, image: server.image, images: server.images, canImage: true };
+    runFirstInstall(target, f, server.preset, {
+      start: false,
+      onPhase: (p) =>
+        setSt((x) =>
+          p === 'inst'
+            ? { ...x, inst: 'run' }
+            : p === 'inst-ok'
+              ? { ...x, inst: 'ok' }
+              : p === 'preset'
+                ? { ...x, preset: 'run' }
+                : { ...x, preset: 'ok' },
+        ),
+    }).catch((e) =>
+      setSt((x) => ({
+        inst: x.inst === 'run' ? 'bad' : x.inst,
+        preset: x.preset === 'run' ? 'bad' : x.preset,
+        err: (e as Error).message,
+      })),
+    );
   }, [installed, server]);
   return st;
 }

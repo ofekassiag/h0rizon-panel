@@ -20,8 +20,9 @@ import { getJob, isFinal, startJob } from '@h0/core/marketEngine';
 import { planPreset } from '@h0/core/marketPresets';
 import { fetchBuild, fetchBuilds, fetchVersions, type McBuild, typeIdOf } from '@h0/core/mcjars';
 import { trimLine } from '@h0/core/minecraft/gameRoot';
+import { uploadFile } from '@h0/core/upload';
 import { useQuery } from '@tanstack/react-query';
-import { files } from '@/features/files/queries';
+import { files, listAll, uploadTransport } from '@/features/files/queries';
 import { readText, writeText } from '@/features/server/queries';
 
 const P = (id: string) => ({ path: { server: id } });
@@ -341,6 +342,46 @@ export async function copyInto(id: string, fromRoot: string, toSlug: string, nam
     });
     if (!r.response.ok && r.response.status !== 404)
       throw new Error(`Couldn’t copy ${n} (HTTP ${r.response.status}).`);
+  }
+}
+
+/**
+ * Import (InstanceWizard): uploads a zip of a server folder into the new instance's folder, unpacks it in the
+ * foreground and deletes the zip. A zip that holds one folder (the usual "zip the folder" result) is lifted out of it,
+ * so `server.properties` and the worlds sit at the instance's root. Runs as `installFromMcjars`' `prepare`, after the
+ * description is written; the chosen software's jar is then downloaded over whatever jar the zip had.
+ */
+export async function importZip(
+  id: string,
+  slug: string,
+  zip: File,
+  onStep: (s: string) => void,
+  onProgress?: (sent: number, total: number) => void,
+) {
+  if (!SLUG_RE.test(slug)) throw new Error('Invalid instance folder.');
+  const dir = `${ROOT}/${slug}`;
+  const name = `h0-import-${Date.now()}.zip`;
+  onStep(`Uploading ${zip.name}…`);
+  await uploadFile(uploadTransport(id), { file: zip, directory: dir, path: name, onProgress });
+  onStep('Unpacking…');
+  await unwrap(
+    api.POST('/api/client/servers/{server}/files/decompress', {
+      params: P(id),
+      body: { root: dir, file: name, foreground: true } as never,
+    }),
+  );
+  await files.remove(id, dir, [name]);
+  const top = (await listAll(id, dir)).entries.filter((e) => e.name !== '.h0' && e.name !== name);
+  const only = top.length === 1 && !top[0]?.file ? top[0]?.name : null;
+  if (only) {
+    const inner = (await listAll(id, `${dir}/${only}`)).entries.filter((e) => e.name !== '.h0');
+    if (inner.length)
+      await files.rename(
+        id,
+        dir,
+        inner.map((e) => ({ from: `${only}/${e.name}`, to: e.name })),
+      );
+    await files.remove(id, dir, [only]);
   }
 }
 

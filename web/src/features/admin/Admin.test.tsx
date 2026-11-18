@@ -628,9 +628,14 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.click(await screen.findByRole('option', { name: '10.0.0.1:25565' }, T));
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
     expect(await within(d).findByDisplayValue('java -jar server.jar', {}, T)).toBeInTheDocument();
-    // the raw image and startup sit under Advanced; a preset picks the software
+    // the raw image and startup sit under Advanced; the shared software step: "A preset", then the preset
     expect(within(d).getByText(/Advanced: image, startup command/)).toBeInTheDocument();
+    await userEvent.click(within(d).getByRole('radio', { name: /A preset/ }));
     await userEvent.click(await within(d).findByRole('radio', { name: /Skyblock Classic/ }, T));
+    await waitFor(
+      () => expect(within(d).getByRole('combobox', { name: 'Build' })).toHaveTextContent('#232'),
+      T,
+    );
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
     expect(within(d).getByText(/Skyblock Classic \(preset\) · Paper 1\.21\.4/)).toBeInTheDocument();

@@ -17,6 +17,7 @@ import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, 
 import type { StoreApi } from 'zustand';
 import { retrySetup, useSetupState } from '@/api/h0rizon';
 import { useAccount, usePublicSettings } from '@/api/queries';
+import { forgetFirst, pendingFirst, runFirstInstall } from '@/features/instances/firstSetup';
 import { openConsolePopout } from './console/popout';
 import { useGameRoot, useServer, writeText } from './queries';
 import { type ConsoleState, useConsole, useServerSocket } from './socket';
@@ -42,9 +43,55 @@ function ServerScope({ id }: { id: string }) {
   return (
     <Ctx.Provider value={store}>
       {s ? <SetupDialog s={s} store={store} /> : null}
+      {s ? <FirstInstance s={s} /> : null}
       <Outlet />
     </Ctx.Provider>
   );
+}
+
+/**
+ * A server made with New server (self-serve) gets its software once the setup is ready: the choice waits in this
+ * browser (`firstSetup.ts`) and is installed here as the first instance, with toasts for each step.
+ */
+function FirstInstance({ s }: { s: ApiServer }) {
+  const setup = useSetupState(s.uuid_short, s.status as string | null);
+  const qc = useQueryClient();
+  const started = useRef(false);
+  const ready = setup.data?.phase === 'ready' && s.status == null;
+  useEffect(() => {
+    if (!ready || started.current) return;
+    const p = pendingFirst(s.uuid);
+    if (!p) return;
+    started.current = true;
+    forgetFirst(s.uuid);
+    const target = {
+      uuid: s.uuid_short,
+      image: s.image,
+      images: Object.values(s.egg?.docker_images ?? {}),
+      canImage: can(s, 'startup.docker-image'),
+    };
+    toast({ title: `Installing ${p.first.name} ${p.first.version}…`, tone: 'working' });
+    runFirstInstall(target, p.first, p.preset, {
+      start: p.start,
+      onStep: (t) => toast({ title: t, tone: 'working' }),
+    }).then(
+      () => {
+        toast({
+          title: `${s.name} is ready`,
+          description: `${p.preset?.name ?? `${p.first.name} ${p.first.version}`} is installed.`,
+          tone: 'ok',
+        });
+        void qc.invalidateQueries({ queryKey: ['server', s.uuid_short] });
+      },
+      (e) =>
+        toast({
+          title: `Couldn’t install ${p.first.name}`,
+          description: `${(e as Error).message} Add it from Instances › New instance.`,
+          tone: 'error',
+        }),
+    );
+  }, [ready, s, qc]);
+  return null;
 }
 
 const plainText = (t: string) =>

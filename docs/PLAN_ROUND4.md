@@ -53,8 +53,8 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 - [x] Quick-look preview pane; `>` `@` `/` prefixes
 
 ## Phase E: create-server wizard (8)
-- [ ] Instance wizard Import (now disabled "Not yet: upload in Files")
-- [ ] One wizard (NewServerDialog = InstanceWizard's software step) for self-serve and admin; admin extras
+- [x] Instance wizard Import (zip → new instance, the chosen jar downloaded over it)
+- [x] One wizard (NewServerDialog = InstanceWizard's software step) for self-serve and admin; admin extras
 
 ## Phase F: extension update (needs owner approval to install)
 - [ ] Plugin commands for quick type (read plugin.yml / mods' command lists)

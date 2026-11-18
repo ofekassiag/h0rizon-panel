@@ -328,6 +328,66 @@ describe('Instances', { timeout: 20_000 }, () => {
     expect(order).toBe('cps');
   });
 
+  it('imports a zip: Continue waits for the zip, nothing is copied, and Review says what happens', async () => {
+    setup();
+    msw.use(
+      http.get('https://mcjars.app/api/v2/types', () =>
+        HttpResponse.json({
+          success: true,
+          types: { recommended: { PAPER: { name: 'Paper', categories: ['plugins'] } } },
+        }),
+      ),
+      http.get('https://mcjars.app/api/v2/builds/PAPER', () =>
+        HttpResponse.json({
+          success: true,
+          builds: {
+            '1.21.4': {
+              type: 'RELEASE',
+              supported: true,
+              java: 21,
+              builds: 1,
+              created: '2024-12-03',
+              latest: { id: 5 },
+            },
+          },
+        }),
+      ),
+      http.get('https://mcjars.app/api/v2/builds/PAPER/:ver', () =>
+        HttpResponse.json({
+          success: true,
+          builds: [{ id: 5, name: '#5', buildNumber: 5, created: '2024-12-01' }],
+        }),
+      ),
+    );
+    renderApp('/servers/a4ed0a21/instances');
+    await userEvent.click(
+      (await screen.findAllByRole('button', { name: /New instance/ }, T))[0] as HTMLElement,
+    );
+    const dlg = await screen.findByRole('dialog', { name: 'New instance' });
+    await userEvent.click(within(dlg).getByRole('radio', { name: /Import/ }));
+    await waitFor(
+      () => expect(within(dlg).getByRole('combobox', { name: 'Build' })).toHaveTextContent('#5'),
+      T,
+    );
+    const cont = within(dlg).getByRole('button', { name: 'Continue' });
+    expect(cont).toBeDisabled();
+    await userEvent.upload(
+      within(dlg).getByLabelText('Zip to import'),
+      new File(['PK'], 'my-old-server.zip', { type: 'application/zip' }),
+    );
+    expect(within(dlg).getByText('my-old-server.zip')).toBeInTheDocument();
+    await waitFor(() => expect(cont).not.toBeDisabled(), T);
+    await userEvent.click(cont);
+    expect(within(dlg).queryByText(/Copy from/)).toBeNull();
+    await userEvent.type(within(dlg).getByRole('textbox', { name: 'Instance name' }), 'Old world');
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Continue' }));
+    expect(within(dlg).getByText(/my-old-server\.zip ·/)).toBeInTheDocument();
+    expect(
+      within(dlg).getByText('Upload my-old-server.zip and unpack it into the folder'),
+    ).toBeInTheDocument();
+    expect(within(dlg).getByText('Nothing, the zip brings its own')).toBeInTheDocument();
+  });
+
   it('starts an instance from a preset: MCJars software first, then the preset as a job', async () => {
     const calls = setup();
     const rec = async (request: Request) => {

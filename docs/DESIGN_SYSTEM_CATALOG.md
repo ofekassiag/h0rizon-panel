@@ -135,7 +135,7 @@ motion; pages stop at 1440px and centre on wide screens.
 |---|---|---|
 | InstallDialog | Install one marketplace item | `features/market/InstallDialog.tsx` |
 | InstanceWizard | New instance | `features/instances/InstanceWizard.tsx` |
-| NewServerDialog | New server (same wizard, server words) | — (opens the classic admin today) |
+| NewServerDialog | New server (same wizard, server words) | `features/home/NewServerDialog.tsx` (self-serve; software step from `instances/SoftwareStep.tsx`) |
 | SetupProgress | Locked first-run / install progress | `features/server/ServerLayout.tsx` |
 | PresetApplyDialog | Apply a preset (replace or new instance) | — |
 | PresetPublishWizard | Publish a preset | — |
@@ -152,7 +152,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | AdminStates | Empty, filtered empty, error, no permission, stale, loading | `@h0/ds EmptyState`; `.stale` markup in `admin/Overview.tsx` |
 | AdminStatusBadges | State chips and `.atag` tags (`.dot.prog .dot.susp`, `.atag.ol`) | `admin/Overview.tsx` (`adminState`) |
 | AdminSearch | Admin Ctrl K groups and the alerts popover (`.pop.alr`) | `admin/palette.ts` + `shell/CommandPalette.tsx` (`extra` rows with `.tt2`), `admin/AlertsBell.tsx`; Alerts page `admin/Alerts.tsx` |
-| AdminCreateServer | Create-server stepper (D2) | `features/admin/CreateServer.tsx` (`.wzst` steps, `.pick-r` rows with `.mtr` meters, install progress) |
+| AdminCreateServer | Create-server stepper (D2) | `features/admin/CreateServer.tsx` (`.wzst` steps, `.pick-r` rows with `.mtr` meters, Software = the shared `SoftwareStep` in `.iw.h0-iw-adm`, install progress) |
 | AdminDialogs | Picker (D3), reveal-once secret (D6), import (D7), progress tray (D8) | Picker: `admin/Picker.tsx` (Change owner); tray: `admin/Tray.tsx` (`runInTray`, mounted in AdminShell); D6: `admin/NodeConnect.tsx` (enrollment command), `admin/NodeConfig.tsx` (node token); D7: `admin/EggImport.tsx` |
 | AdminModeration | Marketplace queue + review dialog | `features/admin/Moderation.tsx` (queue table, reports, review dialog `.mrv`) |
 | PermissionMatrix | Groups of permissions with select-all and filter | `@h0/ds PermissionMatrix` (used in Settings › Users › Custom and admin Roles, `admin/Roles.tsx`) |
