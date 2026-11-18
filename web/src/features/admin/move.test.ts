@@ -56,7 +56,7 @@ function fake(o: { stuck?: string[]; running?: boolean } = {}) {
   let state = o.running ? 'running' : 'offline';
   const log = (k: string, b?: unknown) => {
     calls.push(k);
-    (bodies[k] ??= []).push(b);
+    bodies[k] = [...(bodies[k] ?? []), b];
   };
   const list = (m: Map<string, boolean>) =>
     HttpResponse.json({

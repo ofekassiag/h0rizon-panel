@@ -562,7 +562,11 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
           onApply={apply}
         />
       </Row>
-      {multi ? null : <UnlockSoftware s={s} />}
+      {multi ? null : (
+        <div style={{ padding: '4px 16px 16px' }}>
+          <UnlockSoftware s={s} />
+        </div>
+      )}
       <ConfirmDialog
         open={!!confirm}
         onOpenChange={(o) => !o && setConfirm(null)}
