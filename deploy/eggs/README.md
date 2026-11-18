@@ -18,9 +18,10 @@ the web app (v1: `h0rizon-v1/frontend/src/features/instances/model.ts`).
 
 ### Owner steps (classic admin, old.ofekassiag.com) — not done yet
 1. **Nests → (pick or create a nest, e.g. "Minecraft") → Eggs → Import**, upload `egg-h0rizon-minecraft.json`.
-2. Create a **new** server with that egg (recommended for a first try), or change an existing server's egg in
-   the admin server page. Don't move `a4ed0a21` (Halevi) without a fresh backup: its files are at the root, and
-   the H0rizon page only sees `instances/`.
+2. Create a **new** server with that egg (recommended for a first try; H0rizon's Create server preselects it). Move
+   an existing server with H0rizon Admin › Servers › **Move to H0rizon** (backup, files into `instances/main/`, egg
+   switch, non-truncating reinstall; **Move back** undoes it), not by changing its egg by hand: a bare egg switch
+   leaves its files at the root, where the launcher doesn't look. The panel never moves `a4ed0a21` (Halevi).
 3. On panel.ofekassiag.com open the server → **Instances** → **New instance**.
 4. Never use **Reinstall with "delete all files"** or a **clean restore** on these servers in the classic UI: it
    wipes every instance. H0rizon (panel.) never offers either on instance servers; its Settings → Reinstall

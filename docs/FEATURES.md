@@ -413,6 +413,21 @@ The full target list, mapped to the design system, is the parity inventory in
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
 
+### Added 2026-11-18 (night, not deployed): every Minecraft server on the H0rizon egg
+- **New servers** (admin Create server, self-serve config) start on the H0rizon egg; its software step is the MCJars
+  picker. People never pick an egg.
+- **Move to H0rizon** (Admin › Servers: the server page's egg card, the row menu and the bulk bar; progress in the
+  tray, one server at a time): stops the server, makes a full backup and waits for it, moves every root file into
+  the instance `main` (the jar becomes `server.jar`), writes the instance's description and launcher and makes it
+  active, switches egg, startup command and Java image, then reinstalls once without deleting files. Skipped with a
+  reason: Halevi, servers already moved, busy ones; refused in words when there's no jar, an `instances` folder
+  already exists, or two jars clash. **Move back** (moved server's page) restores the old egg, startup and image and
+  renames every file back.
+- **Settings › Software** on a server not moved yet keeps its own software's versions and says how to unlock the
+  rest: "Move to H0rizon to use any software" for admins, "Ask an admin to unlock other software" for others.
+- Users never see "egg": the H0rizon egg reads "Minecraft" on Home, Servers, the command palette and the setup lock.
+- Checks: `moveToH0rizon.test.ts`, `admin/move.test.ts`, `instances/softwareTypes.test.ts`, Settings and Admin tests.
+
 ### Added 2026-11-18 (evening): Home › Servers and Shared
 - The Home NavBar reads Overview, **Servers**, **Shared**, Activity (the rail's Home stays lit on all of them).
 - **Servers** (`/servers`): every server you can open as the design system's Table: search (name, node, place,

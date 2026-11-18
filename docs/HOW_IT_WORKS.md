@@ -299,6 +299,17 @@ disk and port. Design: [ADR 0004](decisions/0004-multi-instance-symlink.md) (lay
 by their startup command `sh .h0/boot.sh`. No server uses it yet: the owner imports the egg in the classic admin
 ([deploy/eggs/README.md](../deploy/eggs/README.md)).
 
+**Every Minecraft server is meant to use it** (owner, 2026-11-18, D-033): new servers preselect it, and existing ones
+move with Admin › Servers › **Move to H0rizon** (`web/src/features/admin/move.ts`, pure parts in
+`packages/core/src/moveToH0rizon.ts`): stop → full backup, waited for → undo record `instances/main/.h0/moved.json`
+(old egg, startup, image and every rename) → core `files/rename` of every root entry except `.h0/` into
+`instances/main/` (the jar becomes `server.jar`; refused without a jar, with an existing `instances/`, or when two
+jars clash) → `instance.json` (`origin: "moved"`), `.h0/start.sh`, `.h0/active` → admin PATCH `egg_uuid`, `startup`
+and `image` together (PATCH changes only the fields sent) → one reinstall with `truncate_directory: false`, which
+only writes `.h0/boot.sh` since nothing is queued. If a rename is skipped (Wings skips what fails and only counts),
+nothing is switched. **Move back** sets the old egg, startup and image and reverses each recorded rename; `.h0/` and
+any other instances stay. Halevi is never moved by the panel (`NEVER_MOVE`). [Unverified on Wings: plan 1.1.]
+
 ### The files
 ```
 /home/container/

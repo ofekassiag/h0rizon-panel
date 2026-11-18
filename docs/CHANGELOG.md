@@ -3,6 +3,20 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-18 (night): every Minecraft server on the H0rizon egg (plan §1; not deployed)
+- Admin › Create server and the self-serve config preselect the H0rizon egg; other Minecraft eggs say "Minecraft
+  servers use the H0rizon egg instead", the rest "other games".
+- Admin › Servers › **Move to H0rizon** (server page, row menu, bulk bar): stop, full backup, files into
+  `instances/main/`, egg/startup/image switched, one reinstall with `truncate_directory: false`; **Move back** on a
+  moved server undoes it exactly. Nothing is deleted; Halevi is never moved by the panel (D-033).
+- Settings › Software on a server not moved yet: admins see "Move to H0rizon to use any software" (Open in Admin),
+  everyone else "Ask an admin to unlock other software".
+- No "egg" for users: Home, Servers, the command palette and the setup lock show "Minecraft" for the H0rizon egg
+  (`serverTypeLabel`); Instances, Marketplace and Settings › Startup texts reworded.
+- Tests: `packages/core/src/moveToH0rizon.test.ts`, `web/src/features/admin/move.test.ts` (files, order, rule 7,
+  partial move, Move back), `web/src/features/instances/softwareTypes.test.ts` (12 MCJars types on the egg),
+  Settings and Admin tests. Not tried on Wings: the egg isn't imported yet (plan 1.1).
+
 ## 2026-11-18 (evening): Home › Servers and Shared
 - Deployed (release 20261118-134923). The Home NavBar gains **Servers** (`/servers`, a sortable, filterable table of every server you can open) and
   **Shared** (`/shared`, servers shared with you and what each one lets you do). Closes the last HomeOverview NavBar

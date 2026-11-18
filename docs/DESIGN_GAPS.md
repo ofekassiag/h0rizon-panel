@@ -225,6 +225,7 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | Admin users (`/manage/users`, `/manage/users/:id`) | The T1 list (AdminServerList parts) and T2 detail (AdminServerDetail parts); no user preview exists. |
 | Account (`/me`) | The ServerSettings layout (`.fm2-h`, `.sst` + `.tvert` index, `.acard` sections, `.frow` rows, `.sst-us` lists), every change in a RichDialog or ConfirmDialog, the TwoFactorStep `.otp` boxes for the authenticator code. The QR code is drawn on a white plate so it scans in every theme. Missing for now: command snippets and the account `settings` blob (no design for either), choosing individual API-key permissions (read-only or everything you can do; the classic panel has the full matrix). |
 | `/status`, `/terms`, `/privacy` | No design-system preview exists. Built from its tokens, the sign-in brand header and `.kvl` rows; ask the design system for a "Document" and "Status" preview if they should look different. |
+| Admin › Move to H0rizon (plan §1.3) | No preview. A RichDialog like Transfer (AdminDialogs D2 body, `.mrv-ck` rows saying what happens, hint lines for skipped servers, a warn Alert when the egg isn't imported), then the D8 progress tray one server at a time; the server page's row is an `.arow` inside the egg card (Move to H0rizon / Move back with a ConfirmDialog). Settings › Software's unlock line is an info Alert (admins) or a `.hint` sentence (everyone else). |
 
 ## NotificationCenter and HealthScoreDialog (M7, 2026-11-17)
 
