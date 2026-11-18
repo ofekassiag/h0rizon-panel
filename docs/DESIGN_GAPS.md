@@ -339,8 +339,7 @@ Places where the app intentionally differs from a preview because the preview ha
   software waits in this browser until the setup finishes (opening the server elsewhere first means adding it from
   Instances).
 - AdminCreateServer: node rows say how many servers run there but not the Wings version (that needs a call per
-  node to the updates route). Step 1 offers eggs but not a preset (applying a preset happens on the server's own
-  Instances page after the install). No backup-configuration or self-serve plan prefill; limits start at 4 GB
+  node to the updates route). Software (H0rizon egg) is the shared step, so presets are offered there too. No backup-configuration or self-serve plan prefill; limits start at 4 GB
   memory, 20 GB disk, 200 % CPU.
 - AdminModeration: tabs are Queue and Reports (the extension has no Flagged or Decided lists); no Rules button
   (no auto-approve rules exist). KPIs: "Decided this week" is replaced by "Oldest waiting" (no decision history
@@ -362,8 +361,11 @@ Places where the app intentionally differs from a preview because the preview ha
 
 ## Admin round 4: System, Database agents, Backup policies (2026-11-18)
 No design-system screen exists for these three; they follow the admin T1 list / card patterns.
-- Database agents: the agent's config (YAML) and template instance updates ("update all databases made from it")
-  aren't offered yet; edit the config on the machine. Agent backups are listed in the classic admin.
-- Backup policies: What it covers ticks nodes and locations only; single servers and database agents are added in the
-  classic admin (the card counts them). A run's targets list isn't shown, only its totals bar.
+- Database agents: an opened agent switches between Overview, Backups (recent ones, clear failed, retry failed
+  deletions) and Configuration (the agent's config as YAML, the same editor as a node's Wings config: secrets blank,
+  machine-only settings out). Templates have "Update its databases…" (moves outdated ones to the template's version).
+  Backups show the latest 20 with a count of older ones (no paging).
+- Backup policies: What it covers ticks nodes, locations and single servers (server policies, with a search) or
+  database agents (database policies). A run opens in place to list its first 100 targets, failures first, each with
+  the reason in words.
 

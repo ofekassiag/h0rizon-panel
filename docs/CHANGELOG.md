@@ -7,6 +7,12 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 - Deployed main (release 20261118-065635), then, owner approved, removed Caddy's `@stock` redirect of `/auth/* /account/* /admin/* /server/*` to old. (backup `/etc/caddy/Caddyfile.bak-20261118-065922`). `/oobe` still goes to old. Calagopus' app URL is still old.; the owner sets it in classic admin.
 
 ## 2026-11-18
+- **Round 4, Phase G (part 3): leftover admin gaps.** Backup policies: What it covers adds single servers (with a
+  search) or database agents, and a run opens in place to list each target, failures first, with the reason in
+  words. Database agents: an opened agent switches between Overview, Backups (clear failed, retry deletions) and
+  Configuration (its config as YAML, the node editor made shared: `ConfigCard`, secrets blank, machine-only settings
+  out); templates get "Update its databases…". The badges and layout pages use the design system's `.savebar`.
+  Visual checks `r4-dbagentcfg`, `r4-dbagentcfg2`, `r4-policyrun` at three sizes.
 - **Round 4, Phase F (part 3): admin preset maker** (owner answer 3): Admin › Marketplace › **Official presets**
   (`/manage/market/presets`). Start from scratch (an on-page builder: software, Minecraft version, catalog search
   with each project pinned to its newest fitting release, game settings, a live card) or Copy a server (any server

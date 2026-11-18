@@ -30,7 +30,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { adminKey, all } from './api';
+import { all } from './api';
 
 type Retention = {
   count: number;
@@ -305,53 +305,57 @@ function PolicyDialog({
   );
 }
 
+type CoverKind = 'nodes' | 'locations' | 'servers' | 'database-agent-hosts';
+const COVER: Record<CoverKind, { list: string; key: string; one: string; body: string }> = {
+  nodes: { list: '/api/admin/nodes', key: 'nodes', one: 'node', body: 'node_uuid' },
+  locations: { list: '/api/admin/locations', key: 'locations', one: 'location', body: 'location_uuid' },
+  servers: { list: '/api/admin/servers', key: 'servers', one: 'server', body: 'server_uuid' },
+  'database-agent-hosts': {
+    list: '/api/admin/database-agent-hosts',
+    key: 'database_agent_hosts',
+    one: 'database_agent_host',
+    body: 'database_agent_host_uuid',
+  },
+};
+
+/** Everything of one kind, and the uuids this policy covers directly. */
+function useCover(p: Policy, kind: CoverKind) {
+  const c = COVER[kind];
+  const items = useQuery({
+    queryKey: ['admin', 'cover-list', kind],
+    queryFn: () => all<{ uuid: string; name: string }>(c.list, c.key),
+  });
+  const on = useQuery({
+    queryKey: [...K, p.uuid, kind],
+    queryFn: () =>
+      unwrap(
+        api.GET(
+          `/api/admin/system-backup-policies/{system_backup_policy}/${kind}` as never,
+          {
+            params: { path: { system_backup_policy: p.uuid }, query: { page: 1, per_page: 100 } },
+          } as never,
+        ),
+      ).then(
+        (d) =>
+          (d as Record<string, { data: Record<string, { uuid: string }>[] }>)[c.key]?.data.map(
+            (x) => x[c.one]?.uuid ?? '',
+          ) ?? [],
+      ),
+  });
+  return { items: items.data, on: on.data };
+}
+
 function CoversDialog({ p, onClose }: { p: Policy; onClose: () => void }) {
   const qc = useQueryClient();
-  const P = { params: { path: { system_backup_policy: p.uuid } } };
-  const nodes = useQuery({
-    queryKey: adminKey.nodes,
-    queryFn: () => all<{ uuid: string; name: string }>('/api/admin/nodes', 'nodes'),
-  });
-  const locs = useQuery({
-    queryKey: ['admin', 'locations', 'names'],
-    queryFn: () => all<{ uuid: string; name: string }>('/api/admin/locations', 'locations'),
-  });
-  const onNodes = useQuery({
-    queryKey: [...K, p.uuid, 'nodes'],
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/admin/system-backup-policies/{system_backup_policy}/nodes', {
-          ...P,
-          params: { ...P.params, query: { page: 1, per_page: 100 } },
-        } as never),
-      ).then((d) =>
-        (d as { nodes: { data: { node: { uuid: string } }[] } }).nodes.data.map((x) => x.node.uuid),
-      ),
-  });
-  const onLocs = useQuery({
-    queryKey: [...K, p.uuid, 'locations'],
-    queryFn: () =>
-      unwrap(
-        api.GET('/api/admin/system-backup-policies/{system_backup_policy}/locations', {
-          ...P,
-          params: { ...P.params, query: { page: 1, per_page: 100 } },
-        } as never),
-      ).then((d) =>
-        (d as { locations: { data: { location: { uuid: string } }[] } }).locations.data.map(
-          (x) => x.location.uuid,
-        ),
-      ),
-  });
+  const db = p.kind === 'database_instance';
+  const [find, setFind] = useState('');
+  const nodes = useCover(p, 'nodes');
+  const locs = useCover(p, 'locations');
+  const single = useCover(p, db ? 'database-agent-hosts' : 'servers');
   const flip = useMutation({
-    mutationFn: async ({ kind, id, on }: { kind: 'nodes' | 'locations'; id: string; on: boolean }) => {
+    mutationFn: async ({ kind, id, on }: { kind: CoverKind; id: string; on: boolean }) => {
       const base = `/api/admin/system-backup-policies/${p.uuid}/${kind}`;
-      if (on)
-        await unwrap(
-          api.POST(
-            base as never,
-            { body: kind === 'nodes' ? { node_uuid: id } : { location_uuid: id } } as never,
-          ),
-        );
+      if (on) await unwrap(api.POST(base as never, { body: { [COVER[kind].body]: id } } as never));
       else await unwrap(api.DELETE(`${base}/${id}` as never, {} as never));
     },
     onSuccess: (_d, v) => {
@@ -361,23 +365,32 @@ function CoversDialog({ p, onClose }: { p: Policy; onClose: () => void }) {
     onError: fail('Couldn’t change what it covers'),
   });
   const list = (
-    kind: 'nodes' | 'locations',
-    items: { uuid: string; name: string }[] | undefined,
-    on: string[] | undefined,
-  ) => (
-    <div className="h0-bp-cov">
-      {(items ?? []).map((x) => (
-        <CheckField
-          key={x.uuid}
-          title={x.name}
-          checked={!!on?.includes(x.uuid)}
-          disabled={flip.isPending || !on}
-          onChange={(v) => flip.mutate({ kind, id: x.uuid, on: v })}
-        />
-      ))}
-      {items && !items.length ? <span className="hint">None yet.</span> : null}
-    </div>
-  );
+    kind: CoverKind,
+    c: { items?: { uuid: string; name: string }[]; on?: string[] },
+    filter?: string,
+  ) => {
+    const f = filter?.trim().toLowerCase();
+    const items = (c.items ?? [])
+      .filter((x) => !f || x.name.toLowerCase().includes(f))
+      // ticked first, so a long server list shows what's covered without scrolling
+      .sort((a, b) => Number(!!c.on?.includes(b.uuid)) - Number(!!c.on?.includes(a.uuid)));
+    return (
+      <div className={`h0-bp-cov${kind === 'servers' ? ' long' : ''}`}>
+        {items.map((x) => (
+          <CheckField
+            key={x.uuid}
+            title={x.name}
+            checked={!!c.on?.includes(x.uuid)}
+            disabled={flip.isPending || !c.on}
+            onChange={(v) => flip.mutate({ kind, id: x.uuid, on: v })}
+          />
+        ))}
+        {c.items && !items.length ? (
+          <span className="hint">{f ? 'Nothing matches.' : 'None yet.'}</span>
+        ) : null}
+      </div>
+    );
+  };
   return (
     <RichDialog
       open
@@ -386,7 +399,11 @@ function CoversDialog({ p, onClose }: { p: Policy; onClose: () => void }) {
       icon="map"
       iconTone="acc"
       title={`What ${p.name} covers`}
-      description="Every server on a ticked node or in a ticked location is backed up. Changes save as you tick."
+      description={
+        db
+          ? 'Every database on a ticked node, in a ticked location or on a ticked agent is backed up. Changes save as you tick.'
+          : 'Every server on a ticked node or in a ticked location, and every ticked server, is backed up. Changes save as you tick.'
+      }
       footer={
         <Button variant="primary" onClick={onClose}>
           Done
@@ -394,22 +411,118 @@ function CoversDialog({ p, onClose }: { p: Policy; onClose: () => void }) {
       }
     >
       <span className="h0-lbl">Nodes</span>
-      {list('nodes', nodes.data, onNodes.data)}
+      {list('nodes', nodes)}
       <span className="h0-lbl">Locations</span>
-      {list('locations', locs.data, onLocs.data)}
-      {p.total_servers || p.total_database_agent_hosts ? (
-        <span className="hint">
-          Also {p.total_servers ? `${p.total_servers} single servers` : ''}
-          {p.total_servers && p.total_database_agent_hosts ? ' and ' : ''}
-          {p.total_database_agent_hosts ? `${p.total_database_agent_hosts} database agents` : ''}, set in the
-          classic admin.
-        </span>
-      ) : null}
+      {list('locations', locs)}
+      {db ? (
+        <>
+          <span className="h0-lbl">Database agents</span>
+          {list('database-agent-hosts', single)}
+        </>
+      ) : (
+        <>
+          <span className="h0-lbl">
+            Single servers
+            {single.on?.length ? <span className="mute"> · {single.on.length} ticked</span> : null}
+          </span>
+          <Input
+            aria-label="Find a server"
+            placeholder="Find a server"
+            value={find}
+            onChange={(e) => setFind(e.target.value)}
+          />
+          {list('servers', single, find)}
+        </>
+      )}
     </RichDialog>
   );
 }
 
+type Target = {
+  uuid: string;
+  server: { uuid: string; name: string } | null;
+  database_instance_name: string | null;
+  status: 'pending' | 'dispatched' | 'skipped' | 'failed';
+  server_backup_successful: boolean | null;
+  reason: string | null;
+};
+const REASON: Record<string, string> = {
+  node_maintenance: 'its node is in maintenance',
+  backup_configuration_maintenance: 'the storage target is in maintenance',
+  database_agent_host_maintenance: 'its database agent is in maintenance',
+  database_instance_stopped: 'the database is stopped',
+  server_busy: 'the server was busy',
+  metadata_failed: 'its details couldn’t be read',
+  no_backup_configuration: 'no storage target is set',
+  unsupported_backup_disk: 'its storage type can’t be backed up this way',
+  target_removed: 'it was removed',
+  create_failed: 'the backup couldn’t start',
+  policy_disabled: 'the policy was paused',
+  superseded: 'a newer run took over',
+  cancelled: 'the run was stopped',
+};
+/** One target as words: done, failed, skipped (and why), or still going. */
+function targetState(t: Target): { cls: string; text: string } {
+  const why = t.reason ? (REASON[t.reason] ?? t.reason.replace(/_/g, ' ')) : null;
+  if (t.status === 'failed' || t.server_backup_successful === false)
+    return { cls: 's-bad', text: why ? `Failed: ${why}` : 'Failed' };
+  if (t.status === 'skipped') return { cls: 's-skp', text: why ? `Skipped: ${why}` : 'Skipped' };
+  if (t.status === 'dispatched' && t.server_backup_successful) return { cls: 's-ok', text: 'Backed up' };
+  if (t.status === 'dispatched') return { cls: 's-run', text: 'Backing up' };
+  return { cls: 's-wait', text: 'Waiting' };
+}
+
+function RunTargets({ p, run }: { p: Policy; run: Run }) {
+  const q = useQuery({
+    queryKey: [...K, p.uuid, 'runs', run.uuid, 'targets'],
+    queryFn: () =>
+      unwrap(
+        api.GET(
+          '/api/admin/system-backup-policies/{system_backup_policy}/runs/{run}/targets' as never,
+          {
+            params: {
+              path: { system_backup_policy: p.uuid, run: run.uuid },
+              query: { page: 1, per_page: 100 },
+            },
+          } as never,
+        ),
+      ).then((d) => (d as { targets: { data: Target[]; total: number } }).targets),
+    refetchInterval: runOpen(run) ? 5000 : false,
+  });
+  if (q.isPending) return <Skeleton w="100%" h={40} />;
+  const list = [...(q.data?.data ?? [])].sort(
+    (a, b) =>
+      ['s-bad', 's-skp', 's-run', 's-wait', 's-ok'].indexOf(targetState(a).cls) -
+      ['s-bad', 's-skp', 's-run', 's-wait', 's-ok'].indexOf(targetState(b).cls),
+  );
+  if (!list.length) return <span className="hint">This run had nothing to back up.</span>;
+  return (
+    <ul className="h0-bp-tg" aria-label="What this run backed up">
+      {list.map((t) => {
+        const st = targetState(t);
+        return (
+          <li key={t.uuid}>
+            <i className={st.cls} aria-hidden="true" />
+            {t.server ? (
+              <Link className="lnk" to="/manage/servers/$id" params={{ id: t.server.uuid }}>
+                {t.server.name}
+              </Link>
+            ) : (
+              <span>{t.database_instance_name ?? 'A database'}</span>
+            )}
+            <span className="mute">{st.text}</span>
+          </li>
+        );
+      })}
+      {(q.data?.total ?? 0) > list.length ? (
+        <li className="mute">and {(q.data?.total ?? 0) - list.length} more</li>
+      ) : null}
+    </ul>
+  );
+}
+
 function Runs({ p }: { p: Policy }) {
+  const [open, setOpen] = useState<string | null>(null);
   const q = useQuery({
     queryKey: [...K, p.uuid, 'runs'],
     queryFn: () =>
@@ -424,17 +537,26 @@ function Runs({ p }: { p: Policy }) {
   return (
     <ol className="h0-bp-runs">
       {q.data.map((r) => (
-        <li key={r.uuid}>
-          <time dateTime={r.created}>{ago(r.created)}</time>
-          <RunBar r={r} />
-          <span className="mute">
-            {r.cancelled
-              ? 'Stopped'
-              : r.completed
-                ? `${r.successful_targets}/${r.total_targets} done`
-                : 'Running'}
-            {r.manual ? ' · by hand' : ''}
-          </span>
+        <li key={r.uuid} className={open === r.uuid ? 'open' : undefined}>
+          <button
+            type="button"
+            className="h0-plain h0-bp-run"
+            aria-expanded={open === r.uuid}
+            onClick={() => setOpen(open === r.uuid ? null : r.uuid)}
+          >
+            <time dateTime={r.created}>{ago(r.created)}</time>
+            <RunBar r={r} />
+            <span className="mute">
+              {r.cancelled
+                ? 'Stopped'
+                : r.completed
+                  ? `${r.successful_targets}/${r.total_targets} done`
+                  : 'Running'}
+              {r.manual ? ' · by hand' : ''}
+            </span>
+            <Icon name="chev" size={14} />
+          </button>
+          {open === r.uuid ? <RunTargets p={p} run={r} /> : null}
         </li>
       ))}
     </ol>
@@ -624,7 +746,7 @@ export function BackupPolicies() {
                         'Nothing yet'
                       ) : (
                         <button type="button" className="lnk" onClick={() => setCovers(p)}>
-                          Nothing yet: pick nodes or locations
+                          Nothing yet: pick what it covers
                         </button>
                       )}
                     </dd>

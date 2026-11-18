@@ -12,6 +12,7 @@
 import { api, unwrap } from '@h0/core/api/client';
 import { bytes } from '@h0/core/format';
 import { canAdmin } from '@h0/core/permissions';
+import { ago } from '@h0/core/time';
 import {
   Alert,
   Button,
@@ -25,6 +26,7 @@ import {
   type InputProps,
   Menu,
   RichDialog,
+  Segmented,
   Skeleton,
   Switch,
   TabPanel,
@@ -35,6 +37,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { all } from './api';
+import { ConfigCard } from './NodeConfig';
+import type { Json } from './wingsConfig';
 
 export type DbKind = 'postgres' | 'mariadb' | 'mongodb' | 'redis';
 export const KINDS: { id: DbKind; label: string }[] = [
@@ -310,7 +314,7 @@ function TokenReveal({
 }
 
 /** The opened row: the agent's machine, capacity per instance and its upgrade, loaded only when opened. */
-function HostDetail({ h }: { h: AgentHost }) {
+function HostOverview({ h }: { h: AgentHost }) {
   const qc = useQueryClient();
   const P = { params: { path: { database_agent_host: h.uuid } } } as never;
   const ov = useQuery({
@@ -375,7 +379,7 @@ function HostDetail({ h }: { h: AgentHost }) {
     onError: fail('Couldn’t upgrade the agent'),
   });
   return (
-    <div className="h0-dba-x">
+    <div className="h0-dba-ovw">
       {ov.isPending ? (
         <Skeleton w="100%" h={40} />
       ) : ov.isError ? (
@@ -440,6 +444,181 @@ function HostDetail({ h }: { h: AgentHost }) {
         </div>
       ) : cap.isSuccess ? (
         <span className="hint">No databases on it yet.</span>
+      ) : null}
+    </div>
+  );
+}
+
+const AGENT_SECRETS = [
+  'api.token',
+  'database.url',
+  'docker.registries.*.password',
+  'docker.log_config.config.*',
+];
+
+type AgentBackup = {
+  uuid: string;
+  name: string;
+  is_successful: boolean;
+  bytes: number;
+  created: string;
+  completed?: string | null;
+};
+
+function HostBackups({ h }: { h: AgentHost }) {
+  const qc = useQueryClient();
+  const key = [...HK, h.uuid, 'backups'];
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/admin/database-agent-hosts/{database_agent_host}/backups', {
+          params: { path: { database_agent_host: h.uuid }, query: { page: 1, per_page: 20 } },
+        } as never),
+      ).then(
+        (d) =>
+          d as unknown as {
+            backups: { total: number; data: AgentBackup[] };
+            failed: number;
+            failed_deletions: number;
+          },
+      ),
+    retry: false,
+  });
+  const fix = useMutation({
+    mutationFn: (op: 'delete-failed' | 'retry-failed-deletions') =>
+      unwrap(
+        api.POST(
+          `/api/admin/database-agent-hosts/{database_agent_host}/backups/${op}` as never,
+          {
+            params: { path: { database_agent_host: h.uuid } },
+          } as never,
+        ),
+      ),
+    onSuccess: (_d, op) => {
+      toast({
+        title: op === 'delete-failed' ? 'Failed backups cleared' : 'Trying the deletions again',
+        tone: 'ok',
+      });
+      void qc.invalidateQueries({ queryKey: key });
+    },
+    onError: fail('That didn’t work'),
+  });
+  const can = canAdmin('database-agent-hosts.update');
+  if (q.isPending) return <Skeleton w="100%" h={60} />;
+  if (q.isError)
+    return (
+      <Alert tone="error" icon="x" title="Couldn’t list the backups">
+        {(q.error as Error).message}
+      </Alert>
+    );
+  const { backups, failed, failed_deletions } = q.data;
+  return (
+    <div className="h0-dba-bk">
+      {failed || failed_deletions ? (
+        <div className="h0-dba-up">
+          <Icon name="help" size={14} />
+          <span className="grow">
+            {[
+              failed ? `${failed} backup${failed === 1 ? '' : 's'} failed` : '',
+              failed_deletions ? `${failed_deletions} couldn’t be deleted` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+          {can && failed ? (
+            <Button
+              size="sm"
+              variant="outline"
+              busy={fix.isPending}
+              onClick={() => fix.mutate('delete-failed')}
+            >
+              Clear failed
+            </Button>
+          ) : null}
+          {can && failed_deletions ? (
+            <Button
+              size="sm"
+              variant="outline"
+              busy={fix.isPending}
+              onClick={() => fix.mutate('retry-failed-deletions')}
+            >
+              Try deleting again
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {backups.data.length ? (
+        <div className="lst">
+          {backups.data.map((b) => (
+            <div key={b.uuid} className="h0-dba-i">
+              <span className={`dot ${b.is_successful ? 'running' : b.completed ? 'error' : 'starting'}`} />
+              <b className="grow">{b.name}</b>
+              <span className="mute">
+                {b.is_successful ? bytes(b.bytes) : b.completed ? 'Failed' : 'Running'} · {ago(b.created)}
+              </span>
+            </div>
+          ))}
+          {backups.total > backups.data.length ? (
+            <span className="hint">and {backups.total - backups.data.length} older</span>
+          ) : null}
+        </div>
+      ) : (
+        <span className="hint">
+          No backups yet. A database backup policy (Backups › Policies) makes them on a schedule.
+        </span>
+      )}
+    </div>
+  );
+}
+
+function HostDetail({ h }: { h: AgentHost }) {
+  const [tab, setTab] = useState<'overview' | 'backups' | 'config'>('overview');
+  return (
+    <div className="h0-dba-x">
+      <Segmented
+        label={`${h.name} details`}
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'overview', label: 'Overview' },
+          { value: 'backups', label: 'Backups' },
+          ...(canAdmin('database-agent-hosts.read')
+            ? [{ value: 'config' as const, label: 'Configuration' }]
+            : []),
+        ]}
+      />
+      {tab === 'overview' ? <HostOverview h={h} /> : null}
+      {tab === 'backups' ? <HostBackups h={h} /> : null}
+      {tab === 'config' ? (
+        <ConfigCard
+          title="Agent configuration"
+          sub={`The database agent’s own config on ${h.name}, read live from it.`}
+          file="config.yml"
+          label="Database agent config"
+          queryKey={[...HK, h.uuid, 'config']}
+          enabled
+          offline=""
+          ro={!canAdmin('database-agent-hosts.update')}
+          secretPaths={AGENT_SECRETS}
+          secretsNote="Its token, the database address and registry passwords are blank here: leave them blank to keep them."
+          what="The agent"
+          load={async () =>
+            (await unwrap(
+              api.GET('/api/admin/database-agent-hosts/{database_agent_host}/config', {
+                params: { path: { database_agent_host: h.uuid } },
+              } as never),
+            )) as unknown as { config: Json; locked_paths: string[] }
+          }
+          save={async (patch) =>
+            (await unwrap(
+              api.PATCH('/api/admin/database-agent-hosts/{database_agent_host}/config', {
+                params: { path: { database_agent_host: h.uuid } },
+                body: patch,
+              } as never),
+            )) as { applied: boolean }
+          }
+        />
       ) : null}
     </div>
   );
@@ -853,6 +1032,81 @@ function TemplateDialog({
   );
 }
 
+/** Moves databases made from a template onto its current version (POST …/instances/update {type: outdated}). */
+function UpdateDatabases({ t, onClose }: { t: Template; onClose: () => void }) {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: [...TK, t.uuid, 'instances'],
+    queryFn: () =>
+      unwrap(
+        api.GET('/api/admin/database-agent-templates/{database_agent_template}/instances', {
+          params: { path: { database_agent_template: t.uuid }, query: { page: 1, per_page: 100 } },
+        } as never),
+      ).then(
+        (d) =>
+          (
+            d as unknown as {
+              instances: {
+                total: number;
+                data: { uuid: string; name: string; update_available: boolean; server: { name: string } }[];
+              };
+            }
+          ).instances,
+      ),
+    retry: false,
+  });
+  const out = (q.data?.data ?? []).filter((i) => i.update_available);
+  const go = useMutation({
+    mutationFn: () =>
+      unwrap(
+        api.POST('/api/admin/database-agent-templates/{database_agent_template}/instances/update', {
+          params: { path: { database_agent_template: t.uuid } },
+          body: { instances: { type: 'outdated' } },
+        } as never),
+      ).then((d) => (d as unknown as { updated: number }).updated),
+    onSuccess: (n) => {
+      toast({
+        title: n ? `Updating ${n} database${n === 1 ? '' : 's'}` : 'Nothing needed updating',
+        tone: n ? 'working' : 'ok',
+      });
+      void qc.invalidateQueries({ queryKey: [...TK, t.uuid] });
+      onClose();
+    },
+    onError: fail('Couldn’t update the databases'),
+  });
+  return (
+    <ConfirmDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={`Update databases made from ${t.name}?`}
+      description={`Each one moves to version ${t.version} of the template: its container restarts with the new image and limits. The data stays.`}
+      confirmLabel={out.length ? `Update ${out.length}` : 'Close'}
+      busy={go.isPending || q.isPending}
+      onConfirm={() => (out.length ? go.mutate() : onClose())}
+    >
+      {q.isPending ? (
+        <Skeleton w="100%" h={60} />
+      ) : out.length ? (
+        <ul className="h0-dba-upl">
+          {out.slice(0, 8).map((i) => (
+            <li key={i.uuid}>
+              <b>{i.name}</b>
+              <span className="mute">{i.server.name}</span>
+            </li>
+          ))}
+          {out.length > 8 ? <li className="mute">and {out.length - 8} more</li> : null}
+        </ul>
+      ) : (
+        <p className="hint">
+          {q.data?.total
+            ? `All ${q.data.total} databases made from it are up to date.`
+            : 'No databases are made from it yet.'}
+        </p>
+      )}
+    </ConfirmDialog>
+  );
+}
+
 function Templates() {
   const qc = useQueryClient();
   const q = useQuery({
@@ -863,6 +1117,7 @@ function Templates() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Template | null>(null);
   const [del, setDel] = useState<Template | null>(null);
+  const [upd, setUpd] = useState<Template | null>(null);
   const run = useMutation({
     mutationFn: async ({ t, op }: { t: Template; op: 'dup' | 'del' | 'on' | 'off' }) => {
       const P = { params: { path: { database_agent_template: t.uuid } } };
@@ -958,7 +1213,16 @@ function Templates() {
                 <Menu
                   trigger={<IconButton icon="dots" label={`Actions for ${t.name}`} />}
                   items={[
-                    ...(ro ? [] : [{ label: 'Edit…', icon: 'edit' as const, onSelect: () => setEditing(t) }]),
+                    ...(ro
+                      ? []
+                      : [
+                          { label: 'Edit…', icon: 'edit' as const, onSelect: () => setEditing(t) },
+                          {
+                            label: 'Update its databases…',
+                            icon: 'refresh' as const,
+                            onSelect: () => setUpd(t),
+                          },
+                        ]),
                     ...(canAdmin('database-agent-templates.create')
                       ? [
                           {
@@ -991,6 +1255,7 @@ function Templates() {
         )}
       </div>
       {adding ? <TemplateDialog open onOpenChange={setAdding} /> : null}
+      {upd ? <UpdateDatabases t={upd} onClose={() => setUpd(null)} /> : null}
       {editing ? <TemplateDialog open t={editing} onOpenChange={(o) => !o && setEditing(null)} /> : null}
       <ConfirmDialog
         open={!!del}

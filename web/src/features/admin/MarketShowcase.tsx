@@ -99,10 +99,12 @@ function SaveBar({
 }) {
   if (!dirty) return null;
   return (
-    <div className="h0-savebar" role="region" aria-label="Unsaved changes">
-      <Icon name="edit" size={14} />
-      <span className="grow">{error ?? 'You have changes that aren’t saved yet.'}</span>
-      <Button variant="outline" onClick={onDiscard} disabled={busy}>
+    <div className="savebar" role="region" aria-label="Unsaved changes">
+      <span className="grow">
+        <span className="dot" />
+        {error ?? 'Unsaved changes'}
+      </span>
+      <Button variant="ghost" onClick={onDiscard} disabled={busy}>
         Discard
       </Button>
       <Button variant="primary" busy={busy} disabled={!!error} onClick={onSave}>

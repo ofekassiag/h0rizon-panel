@@ -70,4 +70,5 @@ hover cards, sliding panels, timelines and so on are all fair game when they ser
 - [x] Database agents (hosts, templates) (`/manage/database-agents`)
 - [x] System backup policies (`/manage/backup-policies`)
 - [x] Extensions: add, rebuild, restart, remove (owner-only, typed confirm)
-- [ ] Leftover admin rows in docs/DESIGN_GAPS.md
+- [x] Leftover admin rows in docs/DESIGN_GAPS.md (policy covers servers and agents, run targets, agent backups
+  and config, template updates; what's left there is blocked on Calagopus or a stated choice)

@@ -1275,6 +1275,56 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.click(screen.getByRole('button', { name: 'Open db-box' }));
     expect(await screen.findByText('shop-db', {}, T)).toBeInTheDocument();
     expect(await screen.findByText('8 cores · aarch64', {}, T)).toBeInTheDocument();
+    // its backups and its own config (secrets blank, locked paths out) open inside the same row
+    msw.use(
+      http.get('*/api/admin/database-agent-hosts/ag1/backups', () =>
+        HttpResponse.json({
+          backups: {
+            total: 1,
+            per_page: 20,
+            page: 1,
+            data: [
+              {
+                uuid: 'b1',
+                name: 'shop-db nightly',
+                is_successful: true,
+                bytes: 5_242_880,
+                created: '2026-11-18T03:00:00Z',
+                completed: '2026-11-18T03:01:00Z',
+              },
+            ],
+          },
+          failed: 2,
+          failed_deletions: 0,
+        }),
+      ),
+      http.post('*/api/admin/database-agent-hosts/ag1/backups/delete-failed', () => {
+        calls.push({ method: 'POST', path: '/delete-failed', body: null });
+        return HttpResponse.json({});
+      }),
+      http.get('*/api/admin/database-agent-hosts/ag1/config', () =>
+        HttpResponse.json({
+          config: {
+            api: { token: 'SECRET-T', port: 8090 },
+            database: { url: 'postgres://x' },
+            log_dir: '/var/log',
+            limits: { max: 4 },
+          },
+          locked_paths: ['log_dir', 'api.token'],
+        }),
+      ),
+    );
+    await userEvent.click(screen.getByRole('radio', { name: 'Backups' }));
+    expect(await screen.findByText('shop-db nightly', {}, T)).toBeInTheDocument();
+    expect(screen.getByText('2 backups failed')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear failed' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/delete-failed')).toBe(true), T);
+    await userEvent.click(screen.getByRole('radio', { name: 'Configuration' }));
+    const cfg = (await screen.findByLabelText('Database agent config', {}, T)) as HTMLTextAreaElement;
+    expect(cfg.value).toContain('max: 4');
+    expect(cfg.value).not.toContain('SECRET-T');
+    expect(cfg.value).not.toContain('postgres://');
+    expect(cfg.value).not.toContain('log_dir');
     await userEvent.click(screen.getByRole('tab', { name: 'Templates' }));
     await userEvent.click(await screen.findByRole('button', { name: 'New template' }, T));
     const d = await screen.findByRole('dialog', { name: 'New database template' });
@@ -1311,6 +1361,20 @@ describe('Admin area', { timeout: 20_000 }, () => {
       total_backups: 31,
       created: '2026-11-01T00:00:00Z',
     };
+    const policyRun = {
+      uuid: 'r1',
+      manual: false,
+      occurrence: '',
+      total_targets: 4,
+      pending_targets: 0,
+      running_targets: 0,
+      successful_targets: 3,
+      failed_targets: 1,
+      skipped_targets: 0,
+      cancelled: null,
+      completed: '2026-11-18T03:10:00Z',
+      created: '2026-11-18T03:00:00Z',
+    };
     msw.use(
       http.get('*/api/admin/system-backup-policies', () =>
         HttpResponse.json({ system_backup_policies: { total: 1, per_page: 100, page: 1, data: [policy] } }),
@@ -1318,19 +1382,7 @@ describe('Admin area', { timeout: 20_000 }, () => {
       http.get('*/api/admin/system-backup-policies/latest-runs', () =>
         HttpResponse.json({
           latest_runs: {
-            bp1: {
-              uuid: 'r1',
-              manual: false,
-              occurrence: '',
-              total_targets: 4,
-              pending_targets: 0,
-              running_targets: 0,
-              successful_targets: 3,
-              failed_targets: 1,
-              skipped_targets: 0,
-              completed: '2026-11-18T03:10:00Z',
-              created: '2026-11-18T03:00:00Z',
-            },
+            bp1: policyRun,
           },
         }),
       ),
@@ -1347,6 +1399,66 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(within(card).getByRole('img', { name: '3 done, 1 failed' })).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Run now' }));
     await waitFor(() => expect(calls.some((c) => c.path === '/trigger')).toBe(true), T);
+
+    // a run opens in place: each target, failures first, with the reason in words
+    msw.use(
+      http.get('*/api/admin/system-backup-policies/bp1/runs', () =>
+        HttpResponse.json({ runs: { total: 1, per_page: 10, page: 1, data: [policyRun] } }),
+      ),
+      http.get('*/api/admin/system-backup-policies/bp1/runs/r1/targets', () =>
+        HttpResponse.json({
+          targets: {
+            total: 2,
+            per_page: 100,
+            page: 1,
+            data: [
+              {
+                uuid: 't1',
+                server: { uuid: 's1', name: 'Lobby' },
+                status: 'dispatched',
+                server_backup_successful: true,
+                reason: null,
+                updated: '',
+              },
+              {
+                uuid: 't2',
+                server: { uuid: 's2', name: 'Survival' },
+                status: 'failed',
+                server_backup_successful: null,
+                reason: 'server_busy',
+                updated: '',
+              },
+            ],
+          },
+        }),
+      ),
+      http.get('*/api/admin/servers', () =>
+        HttpResponse.json(page('servers', [{ uuid: 's9', name: 'Creative' }])),
+      ),
+      http.get('*/api/admin/system-backup-policies/bp1/servers', () =>
+        HttpResponse.json({ servers: { total: 0, per_page: 100, page: 1, data: [] } }),
+      ),
+      http.post('*/api/admin/system-backup-policies/bp1/servers', async ({ request }) => {
+        calls.push({ method: 'POST', path: '/cover-server', body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    await userEvent.click(within(card).getByRole('button', { name: 'Runs' }));
+    await userEvent.click(await within(card).findByRole('button', { name: /3\/4 done/ }, T));
+    const tg = await within(card).findByRole('list', { name: 'What this run backed up' }, T);
+    const rows = within(tg).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('SurvivalFailed: the server was busy');
+    expect(rows[1]).toHaveTextContent('LobbyBacked up');
+
+    // single servers can be ticked in What it covers
+    await userEvent.click(within(card).getByRole('button', { name: 'Actions for Nightly nodes' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /What it covers/ }, T));
+    const dlg = await screen.findByRole('dialog', { name: 'What Nightly nodes covers' }, T);
+    await userEvent.click(await within(dlg).findByRole('checkbox', { name: /Creative/ }, T));
+    await waitFor(
+      () => expect(calls.find((c) => c.path === '/cover-server')?.body).toEqual({ server_uuid: 's9' }),
+      T,
+    );
   });
 
   it('sends a whole rate limit when one number changes', async () => {

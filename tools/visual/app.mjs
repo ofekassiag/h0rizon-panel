@@ -1143,6 +1143,43 @@ for (const size of SIZES3) {
   await check('r4-policies', gRoutes, '/manage/backup-policies', 'dark', size, async (p) => {
     await p.getByText('Databases every 6 h').waitFor();
   });
+  // Phase G leftovers: an agent's Backups and Configuration, a policy run opened to its targets
+  const g2Routes = [
+    [/^\/api\/admin\/database-agent-hosts\/ag1\/backups/, { backups: { total: 14, per_page: 20, page: 1, data: [
+      { uuid: 'b1', name: 'shop-db · nightly', is_successful: true, bytes: 48_234_496, created: '2026-11-18T03:00:00Z', completed: '2026-11-18T03:01:00Z' },
+      { uuid: 'b2', name: 'cache · nightly', is_successful: false, bytes: 0, created: '2026-11-18T03:00:00Z', completed: '2026-11-18T03:00:20Z' },
+      { uuid: 'b3', name: 'shop-db · nightly', is_successful: true, bytes: 47_900_000, created: '2026-11-17T03:00:00Z', completed: '2026-11-17T03:01:00Z' },
+    ] }, failed: 1, failed_deletions: 0 }],
+    [/^\/api\/admin\/database-agent-hosts\/ag1\/config$/, { config: { debug: false, api: { token: 'x', port: 8090, upload_limit: 1024 }, database: { url: 'x' }, docker: { network: { name: 'calagopus_db', interface: 'cg0' }, registries: {} }, limits: { max_instances: 20 }, socket_dir: '/run/db' }, locked_paths: ['socket_dir', 'api.token', 'api.bind'] }],
+    [/^\/api\/admin\/system-backup-policies\/bp1\/runs$/, { runs: { total: 2, per_page: 10, page: 1, data: [
+      { uuid: 'r1', manual: false, occurrence: '', total_targets: 12, pending_targets: 0, running_targets: 0, successful_targets: 10, failed_targets: 1, skipped_targets: 1, completed: '2026-11-18T03:12:00Z', created: '2026-11-18T03:00:00Z' },
+      { uuid: 'r0', manual: false, occurrence: '', total_targets: 12, pending_targets: 0, running_targets: 0, successful_targets: 12, failed_targets: 0, skipped_targets: 0, completed: '2026-11-17T03:11:00Z', created: '2026-11-17T03:00:00Z' },
+    ] } }],
+    [/^\/api\/admin\/system-backup-policies\/bp1\/runs\/r1\/targets/, { targets: { total: 12, per_page: 100, page: 1, data: [
+      { uuid: 't1', server: { uuid: 's1', name: 'survival-smp' }, status: 'failed', server_backup_successful: null, reason: 'server_busy', updated: '' },
+      { uuid: 't2', server: { uuid: 's2', name: 'creative-plots' }, status: 'skipped', server_backup_successful: null, reason: 'node_maintenance', updated: '' },
+      ...['lobby', 'skywars', 'bedwars', 'modded-test', 'halloween-event', 'build-team'].map((n, i) => ({ uuid: `t${i + 3}`, server: { uuid: `s${i + 3}`, name: n }, status: 'dispatched', server_backup_successful: true, reason: null, updated: '' })),
+    ] } }],
+    ...gRoutes,
+  ];
+  await check('r4-dbagentcfg', g2Routes, '/manage/database-agents', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: 'Open db-box' }).click();
+    await p.getByRole('radio', { name: 'Backups' }).click();
+    await p.getByText('cache · nightly').waitFor();
+    await p.waitForTimeout(300);
+  });
+  await check('r4-dbagentcfg2', g2Routes, '/manage/database-agents', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: 'Open db-box' }).click();
+    await p.getByRole('radio', { name: 'Configuration' }).click();
+    await p.getByLabel('Database agent config').waitFor();
+    await p.waitForTimeout(300);
+  });
+  await check('r4-policyrun', g2Routes, '/manage/backup-policies', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: 'Runs' }).first().click();
+    await p.getByRole('button', { name: /10\/12 done/ }).click();
+    await p.getByText('Failed: the server was busy').waitFor();
+    await p.waitForTimeout(300);
+  });
   // Phase F: marketplace badges and home layout (admin), and badges / Official on the marketplace itself
   const sBadges = [
     { slug: 'staff-pick', name: 'Staff pick', color: 'accent', icon: 'star', builtin: true, position: 0, items: [{ provider: 'modrinth', project_id: 'warpmaster' }, { provider: 'modrinth', project_id: 'coreprotect' }, { provider: 'preset', project_id: 'cozy-survival' }] },

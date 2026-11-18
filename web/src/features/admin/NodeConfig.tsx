@@ -21,7 +21,15 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { dump, load } from 'js-yaml';
 import { useMemo, useState } from 'react';
-import { asObj, blankSecrets, type Json, mergeDiff, patchPaths, stripLocked } from './wingsConfig';
+import {
+  asObj,
+  blankSecrets,
+  type Json,
+  mergeDiff,
+  patchPaths,
+  SECRET_PATHS,
+  stripLocked,
+} from './wingsConfig';
 
 type Node = { uuid: string; name: string };
 
@@ -55,19 +63,69 @@ export function NodeConfiguration({ node, online }: { node: Node; online: boolea
 }
 
 function WingsConfigCard({ node, online }: { node: Node; online: boolean }) {
+  return (
+    <ConfigCard
+      title="Wings configuration"
+      sub={`Wings’ config.yml on ${node.name}, read live from the node.`}
+      file="config.yml"
+      label="Wings config.yml"
+      queryKey={['admin', 'node', node.uuid, 'wings-config']}
+      enabled={online}
+      offline="The configuration is read from Wings itself, so it shows once the node is back."
+      ro={!canAdmin('nodes.update')}
+      secretPaths={SECRET_PATHS}
+      secretsNote="The node token and passwords are blank here: leave them blank to keep them."
+      what="Wings"
+      load={async () =>
+        (await unwrap(
+          api.GET('/api/admin/nodes/{node}/config', { params: { path: { node: node.uuid } } } as never),
+        )) as unknown as { config: Json; locked_paths: string[] }
+      }
+      save={async (patch) =>
+        (await unwrap(
+          api.PATCH('/api/admin/nodes/{node}/config', {
+            params: { path: { node: node.uuid } },
+            body: patch,
+          } as never),
+        )) as { applied: boolean }
+      }
+    />
+  );
+}
+
+/**
+ * A daemon's own config file as YAML with a save bar (Wings on a node, a database agent): secrets blanked and locked
+ * (machine-only) paths taken out before the text is built, and saving sends a merge patch of only what changed.
+ */
+export function ConfigCard(props: {
+  title: string;
+  sub: string;
+  file: string;
+  label: string;
+  queryKey: readonly unknown[];
+  enabled: boolean;
+  offline: string;
+  ro: boolean;
+  secretPaths: string[];
+  secretsNote: string;
+  /** "Wings", "The agent" */
+  what: string;
+  load: () => Promise<{ config: Json; locked_paths: string[] }>;
+  save: (patch: Record<string, Json>) => Promise<{ applied: boolean }>;
+}) {
   const qc = useQueryClient();
-  const ro = !canAdmin('nodes.update');
-  const key = ['admin', 'node', node.uuid, 'wings-config'];
+  const key = [...props.queryKey];
   const q = useQuery({
     queryKey: key,
-    enabled: online,
+    enabled: props.enabled,
     retry: false,
     queryFn: async () => {
-      const d = (await unwrap(
-        api.GET('/api/admin/nodes/{node}/config', { params: { path: { node: node.uuid } } } as never),
-      )) as unknown as { config: Json; locked_paths: string[] };
-      // blank secrets here, so the token and passwords never reach the query cache
-      return { base: editableConfig(d.config, d.locked_paths), locked: d.locked_paths };
+      const d = await props.load();
+      // blank secrets here, so tokens and passwords never reach the query cache
+      return {
+        base: asObj(stripLocked(blankSecrets(d.config, props.secretPaths), d.locked_paths)) ?? {},
+        locked: d.locked_paths,
+      };
     },
   });
   const baseText = useMemo(() => (q.data ? toYaml(q.data.base) : ''), [q.data]);
@@ -86,18 +144,17 @@ function WingsConfigCard({ node, online }: { node: Node; online: boolean }) {
     if (!res?.patch || !paths.length) return;
     setBusy(true);
     try {
-      const r = (await unwrap(
-        api.PATCH('/api/admin/nodes/{node}/config', {
-          params: { path: { node: node.uuid } },
-          body: res.patch,
-        } as never),
-      )) as { applied: boolean };
+      const r = await props.save(res.patch);
       if (r.applied)
-        toast({ title: 'Wings configuration saved', description: 'Wings applies it at once.', tone: 'ok' });
+        toast({
+          title: `${props.title} saved`,
+          description: `${props.what} applies it at once.`,
+          tone: 'ok',
+        });
       else
         toast({
-          title: 'Wings didn’t take the change',
-          description: 'This node is set to ignore configuration updates from the panel.',
+          title: `${props.what} didn’t take the change`,
+          description: 'It is set to ignore configuration updates from the panel.',
           tone: 'info',
         });
       await qc.invalidateQueries({ queryKey: key });
@@ -112,14 +169,14 @@ function WingsConfigCard({ node, online }: { node: Node; online: boolean }) {
       <div className="acard">
         <div className="acard-h">
           <div className="grow">
-            <h3>Wings configuration</h3>
-            <small>Wings’ config.yml on {node.name}, read live from the node.</small>
+            <h3>{props.title}</h3>
+            <small>{props.sub}</small>
           </div>
         </div>
-        {!online ? (
+        {!props.enabled ? (
           <div className="erow" style={{ padding: 16 }}>
-            <b>The node isn’t answering</b>
-            The configuration is read from Wings itself, so it shows once the node is back.
+            <b>It isn’t answering</b>
+            {props.offline}
           </div>
         ) : q.isPending ? (
           <Skeleton w="100%" h={240} />
@@ -131,13 +188,12 @@ function WingsConfigCard({ node, online }: { node: Node; online: boolean }) {
         ) : (
           <div style={{ padding: '0 16px 16px', display: 'grid', gap: 12 }}>
             <Alert tone="info" icon="lock" title="Secrets and machine settings stay out">
-              The node token and passwords are blank here: leave them blank to keep them. Settings that belong
-              to the machine itself ({q.data.locked.length}, such as its token, directories and API port)
-              aren’t shown and can only be changed on the node.
+              {props.secretsNote} Settings that belong to the machine itself ({q.data.locked.length}, such as
+              its token, directories and API port) aren’t shown and can only be changed there.
             </Alert>
             <div className="cbk">
               <div className="cbk-h">
-                <span className="t">config.yml</span>
+                <span className="t">{props.file}</span>
                 {text !== null ? (
                   <Button variant="ghost" size="sm" onClick={() => setText(null)}>
                     Reset
@@ -146,12 +202,12 @@ function WingsConfigCard({ node, online }: { node: Node; online: boolean }) {
               </div>
               <textarea
                 className="h0-cfg"
-                aria-label="Wings config.yml"
+                aria-label={props.label}
                 spellCheck={false}
                 autoCapitalize="off"
                 autoComplete="off"
                 wrap="off"
-                readOnly={ro}
+                readOnly={props.ro}
                 rows={24}
                 value={cur}
                 onChange={(e) => setText(e.target.value === baseText ? null : e.target.value)}

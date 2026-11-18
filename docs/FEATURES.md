@@ -161,11 +161,13 @@ The full target list, mapped to the design system, is the parity inventory in
   removed there. Agents still never press these without the owner (CLAUDE.md rule 2). The sidebar header shows the
   H0rizon extension's version.
   Database agents (`/manage/database-agents`, round 4): Hosts (kinds, memory/disk meters, New databases and
-  Maintenance switches, a row opens in place with the machine, its databases and Upgrade; Add/Edit, Test, Show token,
+  Maintenance switches, a row opens in place with Overview (the machine, its databases, Upgrade), Backups (clear
+  failed, retry deletions) and Configuration (the agent's config as YAML, secrets blank); Add/Edit, Test, Show token,
   Make a new token shown once, Remove) and Templates (Offered switch, New/Edit with `key = value` images, environment
-  and volumes, Duplicate, Delete).
+  and volumes, Duplicate, Update its databases, Delete).
   Backup policies (`/manage/backup-policies`, round 4): policy cards (schedule in words, covers, keeps, stored on,
-  backups, last run bar), on/off, Run now / Stop, Runs in place, What it covers (nodes, locations), New/Edit with
+  backups, last run bar), on/off, Run now / Stop, Runs in place (a run opens to each target and why it failed or was
+  skipped), What it covers (nodes, locations, and single servers or database agents), New/Edit with
   schedule presets and retention, Delete with optional backups (typed).
   Health and updates (`/manage/system`, round 4): the check-up strip (panel version vs the newest, the worst NTP
   offset against 500 ms, migrations applied incl. extensions', node clocks and unreachable nodes), Updates (panel,
