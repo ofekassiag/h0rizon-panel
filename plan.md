@@ -210,7 +210,7 @@ Not part of this plan's work. Nothing here gets built until the owner plans the 
 ---
 
 ## 8. Who should do this work (for handing it to other agents)
-Each section can go to its own Claude Code session in this repo, briefed with "do section N of plan.md; read
+Ready-to-paste briefs (A–H, with models and order): [docs/AGENT_BRIEFS.md](docs/AGENT_BRIEFS.md). Each section can go to its own Claude Code session in this repo, briefed with "do section N of plan.md; read
 CLAUDE.md first". Suggested split:
 
 | Section | Kind of work | Suggested agent |
