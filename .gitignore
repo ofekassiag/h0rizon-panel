@@ -6,3 +6,4 @@ node_modules/
 tools/visual/.cache
 tools/visual/node_modules/
 tools/visual/out/
+tools/visual/out-live/

@@ -65,7 +65,7 @@ When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_
 | **Everything not done yet** (gaps incl. blocked, parity, milestones, owner items; software never depends on the egg) | [plan.md](plan.md) |
 | What changed and when | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
 | Extension routes and how to build it | [extension/README.md](extension/README.md), [docs/marketplace-api-presets-community.md](docs/marketplace-api-presets-community.md) |
-| Discovery notes (infra, API inventory, permissions, security) | [research/](research/) |
+| 1.2.9 route list, exact server permission keys, security findings | [research/](research/) |
 
 ## Retired v1
 `/home/ubuntu/h0rizon-v1/` holds the retired app, its old docs and plans (`plan.md`, `ADMIN_PLAN.md`,

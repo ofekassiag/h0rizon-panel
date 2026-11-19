@@ -7,6 +7,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 - Removed docs no longer in use: `docs/AGENT_BRIEFS.md` (briefs A–H done and deployed), `docs/PLAN_ROUND4.md` (round 4
   finished; its history is in this file) and `docs/PROJECT_OVERVIEW.md` (nothing linked to it; CLAUDE.md and
   REBUILD_PLAN.md cover it). All three are in git history.
+- Also removed: `research/calagopus-api.md`, `research/extension-system.md` and `research/infrastructure.md` (day-one
+  notes, now covered by the live openapi, extension/README, the heavy-image runbook and SOURCE_OF_TRUTH §2), the
+  one-off `tools/visual/resize-logos.mjs` and two committed screenshots in `tools/visual/out-live/` (now ignored).
 
 ## 2026-11-19: brief G (Settings and Instances)
 - Branch `brief-g-settings-instances`, not deployed. Settings: "Update available" dot on Software in the section index;
