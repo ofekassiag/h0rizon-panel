@@ -1,8 +1,8 @@
-// Settings › Resources: Databases, Network & firewall, Mounts.
+// Settings › Resources: Databases, Network & firewall, Mounts, Devices.
 // Routes [Verified: openapi 1.2.9]: GET/POST /databases (+ ?include_password, databases.read-password), /databases/hosts,
 // /databases/{db}/size, rotate-password, PATCH {locked}, DELETE; /allocations GET/POST/PATCH {primary, notes}/DELETE;
 // /firewall GET/PUT (firewall.read / firewall.update) {rules: [{action allow|deny, protocols tcp|udp, sources, ports|null}]} (rules run top to bottom);
-// GET /mounts (read only here: attaching mounts is an admin job).
+// /mounts and /devices GET/POST/DELETE (attach what node and egg allow; see "Mounts and devices" below).
 import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
@@ -21,6 +21,7 @@ import {
   type MenuEntry,
   RichDialog,
   Select,
+  Switch,
   ToggleGroup,
   toast,
 } from '@h0/ds';
@@ -1024,56 +1025,124 @@ function RuleDialog({
   );
 }
 
-/* ---------------- Mounts ---------------- */
+/* ---------------- Mounts and devices ---------------- */
+// The client lists return what this server MAY attach: user-mountable mounts (user-attachable devices) that both its
+// node and its egg allow. `created` is set only when it is attached to this server [Verified: calagopus-panel
+// shared/src/models/server_mount.rs mountable_by_server_with_pagination (LEFT JOIN server_mounts); server_device.rs
+// ApiServerDevice]. Attach: POST {mount_uuid|device_uuid} (mounts.attach / devices.attach); detach: DELETE
+// …/{mount|device} (….detach) [Verified: openapi 1.2.9; backend client/servers/_server_/{mounts,devices}].
+// Mounts or devices an admin attached that users may not attach themselves don't appear here (core lists only the
+// user-attachable ones); they show in Admin › server › Mounts & devices.
 
-export function useMounts(s: ApiServer) {
+export type AttachKind = 'mounts' | 'devices';
+
+export interface Attachable {
+  uuid: string;
+  name: string;
+  description?: string | null;
+  target: string;
+  /** mounts */
+  read_only?: boolean;
+  /** devices: cgroup permissions, r/w/m */
+  permissions?: string;
+  created?: string | null;
+}
+
+const ATTACH = {
+  mounts: { one: 'mount', idKey: 'mount_uuid', title: 'Mounts' },
+  devices: { one: 'device', idKey: 'device_uuid', title: 'Devices' },
+} as const;
+
+export function useAttachables(s: ApiServer, kind: AttachKind) {
   return useQuery({
-    queryKey: ['server', s.uuid_short, 'mounts'],
+    queryKey: ['server', s.uuid_short, kind],
     queryFn: () =>
       unwrap(
-        api.GET('/api/client/servers/{server}/mounts', {
+        api.GET(`/api/client/servers/{server}/${kind}` as '/api/client/servers/{server}/mounts', {
           params: { ...P(s.uuid_short), query: PAGE } as never,
         }),
-      ).then(
-        (d) =>
-          (
-            d as unknown as {
-              mounts: {
-                data: {
-                  uuid: string;
-                  name: string;
-                  description?: string | null;
-                  target: string;
-                  read_only: boolean;
-                }[];
-              };
-            }
-          ).mounts.data,
-      ),
-    enabled: can(s, 'mounts.read'),
+      ).then((d) => (d as unknown as Record<AttachKind, { data: Attachable[] }>)[kind].data),
+    enabled: can(s, `${kind}.read`),
     retry: false,
   });
 }
 
-export function Mounts({ s }: { s: ApiServer }) {
-  const m = useMounts(s);
+/** Kept for SettingsPage: the mounts list. */
+export const useMounts = (s: ApiServer) => useAttachables(s, 'mounts');
+
+export function Attachables({ s, kind }: { s: ApiServer; kind: AttachKind }) {
+  const qc = useQueryClient();
+  const m = useAttachables(s, kind);
+  const { one, idKey, title } = ATTACH[kind];
+  const [busy, setBusy] = useState<string | null>(null);
+  const mayAttach = can(s, `${kind}.attach`);
+  const mayDetach = can(s, `${kind}.detach`);
+  const toggle = async (x: Attachable, on: boolean) => {
+    setBusy(x.uuid);
+    try {
+      if (on)
+        await unwrap(
+          api.POST(`/api/client/servers/{server}/${kind}` as '/api/client/servers/{server}/mounts', {
+            params: P(s.uuid_short),
+            body: { [idKey]: x.uuid } as never,
+          }),
+        );
+      else
+        await unwrap(
+          api.DELETE(
+            `/api/client/servers/{server}/${kind}/{${one}}` as '/api/client/servers/{server}/mounts/{mount}',
+            { params: { path: { server: s.uuid_short, [one]: x.uuid } } as never },
+          ),
+        );
+      toast({
+        title: on ? `${x.name} attached` : `${x.name} detached`,
+        description: 'Restart the server for it to take effect.',
+        tone: 'ok',
+      });
+      await qc.invalidateQueries({ queryKey: ['server', s.uuid_short, kind] });
+    } catch (e) {
+      fail(on ? `Couldn’t attach ${x.name}` : `Couldn’t detach ${x.name}`)(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const sub =
+    kind === 'mounts'
+      ? 'Folders on the node that this server can use, like a maps library. Turn one on, then restart.'
+      : 'Hardware on the node that this server can use, like a GPU. Turn one on, then restart.';
   return (
-    <Section id="mounts" title="Mounts" sub="Folders on the node shared into this server. Added by an admin.">
+    <Section id={kind} title={title} sub={sub}>
       {m.data?.length ? (
         <div className="sst-al">
-          {m.data.map((x) => (
-            <div key={x.uuid}>
-              <code className="mono">{x.target}</code>
-              <span>
-                <Chip>{x.read_only ? 'Read only' : 'Read & write'}</Chip>
-              </span>
-              <span className="mute">{x.description || x.name}</span>
-              <span />
-            </div>
-          ))}
+          {m.data.map((x) => {
+            const on = !!x.created;
+            return (
+              <div key={x.uuid}>
+                <code className="mono">{x.target}</code>
+                <span>
+                  <Chip>
+                    {kind === 'mounts'
+                      ? x.read_only
+                        ? 'Read only'
+                        : 'Read & write'
+                      : (x.permissions ?? 'rwm').toUpperCase()}
+                  </Chip>
+                </span>
+                <span className="mute">{x.description || x.name}</span>
+                <span>
+                  <Switch
+                    label={`Attach ${one} ${x.name}`}
+                    checked={on}
+                    disabled={busy === x.uuid || (on ? !mayDetach : !mayAttach)}
+                    onChange={(next) => void toggle(x, next)}
+                  />
+                </span>
+              </div>
+            );
+          })}
         </div>
       ) : (
-        <Row label="No mounts" hint="An admin can share a folder from the node, like a maps library.">
+        <Row label={`No ${kind}`} hint={`An admin can allow ${kind} for this server’s node and egg.`}>
           <span />
         </Row>
       )}

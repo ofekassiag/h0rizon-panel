@@ -3,6 +3,18 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-19: server Settings › Mounts and Devices (Calagopus parity, plan Phase A1)
+- Server Settings has **Mounts** and **Devices** sections with a switch per row to attach or detach
+  (`mounts.attach`/`.detach`, `devices.attach`/`.detach`). They list what core lets this server attach:
+  user-mountable mounts and user-attachable devices that its node and egg allow. An entry shows only when that list
+  isn't empty, and its count is how many are attached.
+- Fix: the old read-only Mounts section listed every mount the server *could* attach as if it were attached (core
+  marks attached ones with `created`).
+- Stale headers fixed: egg Settings already edits config files, startup-done patterns, features and the deny list,
+  and mount/device allow-lists are in "Nodes and eggs…" (not "the classic admin").
+- Owner decision recorded: H0rizon becomes a real fork of calagopus/panel and the stock UI is replaced. The plan is in
+  `~/.claude/plans/panel-project-i-want-crispy-feather.md`, and ADR 0009 follows in Phase C. Not deployed yet.
+
 ## 2026-11-19: how Claude sessions work (agents, hooks, rules)
 - Sub-agents in `.claude/agents/` with the model pinned: `scout` (haiku, lookups), `researcher` (sonnet, sourced
   research), `verifier` (sonnet, typecheck/lint/test/build + plan check after long plans), `reviewer` (opus,

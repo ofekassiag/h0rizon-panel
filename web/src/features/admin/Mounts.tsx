@@ -1,7 +1,7 @@
 // Admin › Infrastructure › Mounts and Databases, from the admin templates (D-031: T1 lists + a Dialog).
 // Mounts: a folder on the node made visible inside servers; New / Edit / Delete [Verified: openapi 1.2.9
-// GET/POST /api/admin/mounts, PATCH/DELETE /api/admin/mounts/{mount}]. Which nodes and eggs use a mount is set in
-// the classic admin. Databases: database hosts with their on/off switches [GET /api/admin/database-hosts, PATCH
+// GET/POST /api/admin/mounts, PATCH/DELETE /api/admin/mounts/{mount}]. Which nodes and eggs allow a mount: the
+// "Nodes and eggs…" dialog (AllowList.tsx); servers attach in Admin › server › Mounts & devices. Databases: database hosts with their on/off switches [GET /api/admin/database-hosts, PATCH
 // /api/admin/database-hosts/{database_host}]; the list carries each host's `credentials`, which are never rendered
 // (PITFALLS). Adding and editing a host (password typed once; saved connection details are never loaded) and
 // Test / Delete are in DbHostCreate.tsx.

@@ -161,6 +161,9 @@ function setup(o: Record<string, unknown> = {}) {
     http.get('*/api/client/servers/:id/mounts', () =>
       HttpResponse.json({ mounts: { total: 0, per_page: 100, page: 1, data: [] } }),
     ),
+    http.get('*/api/client/servers/:id/devices', () =>
+      HttpResponse.json({ devices: { total: 0, per_page: 100, page: 1, data: [] } }),
+    ),
     http.get('*/api/client/servers/:id/subusers', () =>
       HttpResponse.json({
         subusers: {
@@ -257,6 +260,77 @@ describe('Server settings', { timeout: 20_000 }, () => {
     expect(write?.path).toContain(encodeURIComponent('/server.properties'));
     expect(String(write?.body)).toContain('max-players=40');
     expect(String(write?.body)).toContain('#Minecraft');
+  });
+
+  it('attaches a mount and detaches a device', async () => {
+    setup();
+    const calls: { method: string; path: string; body: unknown }[] = [];
+    const rec = async ({ request }: { request: Request }) => {
+      calls.push({
+        method: request.method,
+        path: new URL(request.url).pathname,
+        body: request.method === 'POST' ? await request.json() : null,
+      });
+      return HttpResponse.json({});
+    };
+    const page = (key: string, data: unknown[]) => ({
+      [key]: { total: data.length, per_page: 100, page: 1, data },
+    });
+    msw.use(
+      http.post('*/api/client/servers/:id/mounts', rec),
+      http.delete('*/api/client/servers/:id/devices/:d', rec),
+      http.get('*/api/client/servers/:id/mounts', () =>
+        HttpResponse.json(
+          page('mounts', [
+            { uuid: 'm1', name: 'Maps', description: null, target: '/maps', read_only: true, created: null },
+          ]),
+        ),
+      ),
+      http.get('*/api/client/servers/:id/devices', () =>
+        HttpResponse.json(
+          page('devices', [
+            {
+              uuid: 'd1',
+              name: 'GPU',
+              description: null,
+              target: '/dev/dri',
+              permissions: 'rw',
+              created: '2026-11-01T00:00:00Z',
+            },
+          ]),
+        ),
+      ),
+    );
+    renderApp('/servers/a4ed0a21/settings');
+    await open(/^Mounts/);
+    const maps = await screen.findByRole('switch', { name: 'Attach mount Maps' }, T);
+    expect(maps).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(maps);
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: 'POST',
+        path: '/api/client/servers/a4ed0a21/mounts',
+        body: { mount_uuid: 'm1' },
+      }),
+    );
+    await open(/^Devices/);
+    expect(screen.getByText('RW')).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('switch', { name: 'Attach device GPU' }, T));
+    await waitFor(() =>
+      expect(calls).toContainEqual({
+        method: 'DELETE',
+        path: '/api/client/servers/a4ed0a21/devices/d1',
+        body: null,
+      }),
+    );
+  });
+
+  it('lists no Mounts or Devices entry when the server may attach none', async () => {
+    setup();
+    renderApp('/servers/a4ed0a21/settings');
+    await screen.findByRole('textbox', { name: 'Name' }, T);
+    expect(screen.queryByRole('tab', { name: /^Mounts/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: /^Devices/ })).not.toBeInTheDocument();
   });
 
   it('invites a user with a preset and deletes a firewall rule', async () => {

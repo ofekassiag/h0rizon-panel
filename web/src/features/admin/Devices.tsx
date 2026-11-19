@@ -2,7 +2,8 @@
 // a host device (a GPU, a serial port) passed into servers, with cgroup permissions made of r, w and m
 // [Verified: calagopus-panel shared/src/models/device.rs pattern ^[rwm]+$; Wings defaults to "rwm"].
 // Routes [Verified: openapi 1.2.9]: GET/POST /api/admin/devices, PATCH/DELETE /api/admin/devices/{device}.
-// Which nodes, eggs and servers use a device is set in the classic admin.
+// Which nodes and eggs allow a device: the "Nodes and eggs…" dialog (AllowList.tsx); servers attach in
+// Admin › server › Mounts & devices, or users attach user-attachable ones in server Settings › Devices.
 import { api, unwrap } from '@h0/core/api/client';
 import { canAdmin } from '@h0/core/permissions';
 import {

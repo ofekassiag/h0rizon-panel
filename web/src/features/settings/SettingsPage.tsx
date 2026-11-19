@@ -15,7 +15,15 @@ import { TunnelSection } from '@/features/tunnel/Tunnel';
 import { Announcements } from '@/shell/Announcements';
 import { type Pending, SaveCtx } from './kit';
 import { Automation, Danger, Storage, Users, useSubusers } from './sectionsBehaviour';
-import { Databases, Mounts, Network, useAllocations, useDatabases, useMounts } from './sectionsResources';
+import {
+  type Attachable,
+  Attachables,
+  Databases,
+  Network,
+  useAllocations,
+  useAttachables,
+  useDatabases,
+} from './sectionsResources';
 import {
   Configuration,
   General,
@@ -25,6 +33,14 @@ import {
   useSoftwareUpdate,
   useVariables,
 } from './sectionsServer';
+
+/** Whether Settings lists the Mounts or Devices section for this server. `list` is what core says this server may
+ *  attach (user-attachable ones its node and egg allow; `created` set = attached); undefined while loading, or when
+ *  the person lacks `mounts.read` / `devices.read`. */
+export function showAttachSection(list: Attachable[] | undefined): boolean {
+  // Hidden when there is nothing to attach: most servers have no mounts or devices, and an empty entry is clutter.
+  return (list?.length ?? 0) > 0;
+}
 
 export function SettingsPage() {
   const { id } = useParams({ strict: false }) as { id: string };
@@ -43,7 +59,9 @@ function Settings({ s }: { s: ApiServer }) {
   const swUpdate = useSoftwareUpdate(s, vars.data);
   const dbs = useDatabases(s);
   const allocs = useAllocations(s);
-  const mounts = useMounts(s);
+  const mounts = useAttachables(s, 'mounts');
+  const devices = useAttachables(s, 'devices');
+  const attachedCount = (l?: Attachable[]) => l?.filter((x) => x.created).length || undefined;
   const subs = useSubusers(s);
 
   // ---- save bar registry ----
@@ -97,7 +115,7 @@ function Settings({ s }: { s: ApiServer }) {
   }, [labels.length]);
 
   // ---- section index: one section at a time (owner 2026-11-17: one long scroll of every setting was too much) ----
-  // Startup and Java & image sit under "For experts"; Mounts only shows when an admin added one.
+  // Startup and Java & image sit under "For experts"; Mounts and Devices follow showAttachSection.
   const entries: Entry[] = [
     { group: 'Server' },
     { id: 'general', label: 'General', icon: 'gear' },
@@ -106,8 +124,11 @@ function Settings({ s }: { s: ApiServer }) {
     { group: 'Resources' },
     { id: 'databases', label: 'Databases', icon: 'layers', count: dbs.data?.length },
     { id: 'network', label: 'Network & firewall', icon: 'plug', count: allocs.data?.length },
-    ...(mounts.data?.length
-      ? [{ id: 'mounts', label: 'Mounts', icon: 'folder', count: mounts.data.length } as Entry]
+    ...(showAttachSection(mounts.data)
+      ? [{ id: 'mounts', label: 'Mounts', icon: 'folder', count: attachedCount(mounts.data) } as Entry]
+      : []),
+    ...(showAttachSection(devices.data)
+      ? [{ id: 'devices', label: 'Devices', icon: 'bolt', count: attachedCount(devices.data) } as Entry]
       : []),
     { group: 'Behaviour' },
     { id: 'automation', label: 'Automation', icon: 'clock' },
@@ -241,7 +262,8 @@ function Settings({ s }: { s: ApiServer }) {
             {show('java', <JavaImage s={s} />)}
             {show('databases', <Databases s={s} />)}
             {show('network', <Network s={s} />)}
-            {mounts.data?.length ? show('mounts', <Mounts s={s} />) : null}
+            {showAttachSection(mounts.data) ? show('mounts', <Attachables s={s} kind="mounts" />) : null}
+            {showAttachSection(devices.data) ? show('devices', <Attachables s={s} kind="devices" />) : null}
             {show('automation', <Automation s={s} />)}
             {show('storage', <Storage s={s} />)}
             {show('users', <Users s={s} />)}

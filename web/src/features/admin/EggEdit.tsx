@@ -1,8 +1,8 @@
 // Admin › Nests & eggs › an egg: Settings tab (T3 `.frow` cards + save bar) and the variable dialog.
 // Settings edits name, author, description, startup commands and images (label → value lists), the stop command, the
 // port and outgoing-IP switches and the install script, sending one PATCH of what changed [Verified: openapi 1.2.9
-// PATCH /api/admin/nests/{nest}/eggs/{egg}]. Config-file parsers, startup-done patterns, features and the file deny
-// list are kept and edited in the classic admin. Variables: POST /api/admin/nests/{nest}/eggs/{egg}/variables
+// PATCH /api/admin/nests/{nest}/eggs/{egg}]. It also edits config files (JSON), startup-done patterns and colour
+// stripping, features and the file deny list. Variables: POST /api/admin/nests/{nest}/eggs/{egg}/variables
 // {name, name_translations, description, description_translations, order, env_variable, default_value, user_viewable,
 // user_editable, secret, rules}, PATCH/DELETE …/variables/{variable}.
 import { api, unwrap } from '@h0/core/api/client';

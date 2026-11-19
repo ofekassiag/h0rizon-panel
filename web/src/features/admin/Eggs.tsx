@@ -1,7 +1,7 @@
 // Admin › Software › Nests & eggs, from the admin templates (D-031): the list (T1, eggs grouped by nest, with how
 // many servers use each, Import egg) and an egg (T2: header, `.tline` tabs Overview / Variables / Servers / Settings,
-// `.kvl` facts). Variables are added, edited and deleted here and Settings edits the egg (EggEdit.tsx); config-file
-// parsers, startup-done patterns, features and the file deny list stay in the classic admin.
+// `.kvl` facts). Variables are added, edited and deleted here and Settings edits the whole egg, config files,
+// startup-done patterns, features and the file deny list included (EggEdit.tsx).
 // Core routes [Verified: openapi 1.2.9]: GET /api/admin/nests, /nests/{nest}/eggs, /nests/{nest}/eggs/{egg},
 // /eggs/{egg}/variables, /eggs/{egg}/servers.
 import { api, unwrap } from '@h0/core/api/client';

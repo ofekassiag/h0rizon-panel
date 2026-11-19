@@ -409,7 +409,9 @@ The full target list, mapped to the design system, is the parity inventory in
   admin set a custom image and the panel disallows overwriting), memory, Aikar's/Default flags and extra arguments
   (rewrite the command). Databases: list with size, details (password show/copy, JDBC/URI, rotate, lock, delete
   with type-to-confirm), create on a host; "Connections from %" in a MySQL database's details (2026-11-19). Network & firewall: ports (add, note, make primary, remove), firewall
-  rules in order (add, edit, move, delete; `firewall.*`), with a note per rule once extension v1.2 is installed. Mounts (read only). Automation: start with the node
+  rules in order (add, edit, move, delete; `firewall.*`), with a note per rule once extension v1.2 is installed. Mounts and Devices: attach or detach what the node and egg allow users to attach (`GET/POST
+  /api/client/servers/{server}/{mounts|devices}`, `DELETE …/{mount|device}`); listed only when there is something to
+  attach. Automation: start with the node
   (`settings/auto-start`), kill if stuck stopping (`settings/auto-kill`), crash restarts explained (Wings does it).
   The Software entry in the section index gets the "Update available" dot when MCJars has a newer build. Storage & trash: retention days and early-empty threshold (`settings/trash`, Use default), SFTP address. Users:
   subusers with their preset (Viewer, Moderator, Developer, Co-owner or Custom), "Last active …" / "Invite sent · not
