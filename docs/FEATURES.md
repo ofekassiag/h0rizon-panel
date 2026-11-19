@@ -88,6 +88,10 @@ The full target list, mapped to the design system, is the parity inventory in
   name and age, takes a safety backup first when a slot is free (waits for it to finish), then restores with
   `truncate_directory: false` (rule 7). Automatic backups card edits or creates a Calagopus schedule (cron trigger,
   save-all, create_backup with ignored files). Permissions: `backups.*`, `schedules.*`.
+  **Folders (plan §5, 2026-11-19)** (`BackupGroups.tsx`, Calagopus backup groups): a segmented row (All · N, one per
+  folder) filters the table; New folder and the folder's ⋯ (Rename and keep rules: newest N, remove after N days;
+  Delete folder, its backups stay and can be locked); a backup's ⋯ Move to folder…; Create backup picks the open
+  folder. Permissions `backup-groups.*`, moving needs `backups.update`.
 - **Files, Advanced view (M3, 2026-11-16)** (`web/src/features/files/Advanced.tsx`, `?view=advanced`, remembered as
   `h0:fm:view`; desktop only): FileManagerAdvanced, using the whole window width and height (2026-11-17, no 1440px
   cap). Activity bar (Explorer, Search in files via `files/search`,
@@ -406,6 +410,17 @@ The full target list, mapped to the design system, is the parity inventory in
   change access, remove; Custom opens the PermissionMatrix (filter, groups with select-all, Expand all; only what you have yourself can be granted). Danger zone: Reinstall (wipe optional,
   never on multi-instance servers, rule 7), Move and Delete open the server's admin page for admins. Export settings
   downloads a JSON summary (no secret variables). Startup, Databases, Network and Users left the More menu.
+- **Database servers, Browse tables, Private link (plan §5, 2026-11-19)** (`web/src/features/databases/`,
+  `web/src/features/tunnel/`; Settings › For experts, loaded only when opened): Database servers lists Calagopus
+  database instances (engine chip with live state, Start/Stop, ⋯ Copy address, Restart, Rename, Lock, Delete with typed
+  name; Open shows its databases with Browse tables and delete, and users with Show/copy password, Rotate, Delete; New
+  database, New user with per-database access). With no template and no instance it says "Not available on this panel
+  yet" (no database agent here). Browse tables (`Explorer.tsx`) is a read-only viewer shared with classic databases
+  (Databases row ⋯ › Browse tables): table list, 50-row pages, an SQL tab with `read_only: true` only for the raw-query
+  permission. Private link is the Calagopus server tunnel: address with copy, shared ports (TCP/UDP/both, this server's
+  ports offered), servers it reaches and that reach it with Unlink, Link a server, Rename, Turn off; `supported: false`
+  or a 417 shows "Not available on this panel yet". Permissions: `database-instances.*`, `databases.query(-raw)`,
+  `connections.*`.
 - **NavBar More** shows the page it holds when you are on it (`.more.cur`) and opens app pages without a reload.
 - **Hand-off** (2026-11-17): every server, account and admin page is built. What still opens the classic panel:
   the "Open in classic panel" / "Classic admin" links and Extensions' add, rebuild and restart (rule 2).

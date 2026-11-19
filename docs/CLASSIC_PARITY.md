@@ -29,17 +29,15 @@ already worked (each step's `order` is PATCHed; `steps/order` isn't needed).
 
 | Area | Status | Why |
 |------|--------|-----|
-| Database instances and the database explorer (`databases/instances*`, `…/explorer/*`) | later | Needs database agents (admin item 12); none exist on this panel. |
-| Backup groups (`backups/groups*`) | later | Folders for backups; the Backups tab lists them flat. |
 | `files/create-symlink`, `files/sqlite-query`, `files/largest-directories`, `files/fingerprint`, `files/lines` | later / not needed | Niche; Storage already shows folder sizes. |
 | `settings/install/unlock` | not planned | Clears a failed install even when the admin turned off "allow acknowledging installation failure"; the classic UI doesn't offer it either. We use `install/cancel`, which honours the setting. |
 | `account/settings` | not planned | A free-form store for the classic UI's own preferences; H0rizon keeps its own. |
-| Server tunnel (`servers/{s}/tunnel*`) | later | Calagopus tunnels; not set up on this panel. |
 
 ## Done
 
 | Release | Area |
 |---------|------|
+| next (brief H) | Backup folders (`backups/groups*`); database servers (`databases/instances*`) and Browse tables (`…/explorer/schema|rows|query`, read only) for classic and instance databases; server Private link (`tunnel*`). Database servers and Private link show "Not available" until the host sets up a database agent / node tunnel |
 | 20261117-075527 | Wings config.yml (node Configuration tab), node token reset, server Preset tab |
 | next | Nodes: Backups tab (download, restore without wiping by default, unpack into a server, detach/attach, delete, failed backups), Logs tab (Wings log files), Databases tab (hosts per node), private network peer metrics and certificate rotation, bandwidth status, capacity given to servers, Wings settings on several nodes at once, pairing-code check, edit address and alias of allocations. Database-backup reassign comes with database agents (item 12) |
 | next | Duplicate for mounts, devices (new source and target), locations, nodes, egg configurations and announcements; announcements: who sees it (locations, nodes, backup targets, eggs), translations per language, dismissible until |

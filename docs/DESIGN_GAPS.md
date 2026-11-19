@@ -131,7 +131,8 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | Restart after a crash switch | read only | Wings' node-wide crash detection restarts crashed servers; a client can't change it. The row says what the node does. |
 | Stop when empty | built (2026-11-18) | Settings › Behaviour, `features/settings/sectionsBehaviour.tsx` (5 to 1440 minutes), through the extension v1.0 `automation` route (`api/extras.ts`); needs `control.stop`. |
 | Users "Last active …" / "Invite sent · not joined yet" | blocked | The subuser API has no last-seen or invite state; the row shows the email and "Since …". |
-| Databases "Browse tables", "Connections from %" | later | The Calagopus explorer API exists; the browser comes later. Remote host rules aren't exposed to clients. |
+| Databases "Browse tables" | built (2026-11-19), in the row ⋯ | `features/databases/Explorer.tsx`, read only. It sits in the ⋯ menu instead of replacing the row's Details button, to keep the Settings edit small while brief G works there. |
+| Databases "Connections from %" | blocked | Remote host rules aren't exposed to clients. |
 | Mounts "source → target" | partial | The client API gives the target folder and name only. |
 | Firewall rule notes ("Bot attack 9 Nov") | blocked | Firewall rules have no note field. |
 | Content order Databases → Mounts → Network | fixed | The preview's index lists Network before Mounts but its cards are the other way; the app follows the index. |
@@ -237,6 +238,19 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | "Planned maintenance on node1" | blocked | No maintenance source. |
 | Phone: full-height sheet | built (brief E, 2026-11-19) | Under 640px the panel fills the screen with a Close button; the list scrolls between header and footer. |
 | HealthScoreDialog trend and 7-day sparkline | built with v1.0 | Need the extension's hourly samples; without v1.0 they are left out and the dialog says so. |
+
+## Plan §5 screens without a preview (brief H, 2026-11-19)
+
+No design-system preview covers database servers, private links or backup folders; they reuse ServerSettings
+(`.acard`, `.frow`, `.sst-db` rows, RichDialog) and Backups (`Segmented` above the table) parts.
+
+| Left out | Status | Why |
+|---|---|---|
+| Explorer: edit rows, add/rename/drop tables and columns, filters, sort | not planned for now | The DS asks for a read-only viewer; Calagopus has the routes (`explorer/rows/*`, `explorer/tables/*`) if wanted later. |
+| Database servers: import/export, logs, resources graph, image update, recreate, edit a user's grants later | later | Routes exist (`databases/instances/{i}/…`); no agent here to try them against. |
+| Backup folder keep rules daily / weekly / monthly / yearly | later | Only "newest N" and "after N days" are offered (kid-friendly); the other buckets are kept as they are on save. |
+| Backup folder order (drag) | later | `backups/groups/order` exists; folders show in the server's order. |
+| Database instance backups in the Backups tab | later | The tab lists `kind: server` only. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
 - Worlds map pre-generated area (2026-11-18): the preview lights a circle, but Chunky's default shape is a square

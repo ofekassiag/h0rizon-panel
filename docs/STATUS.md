@@ -5,6 +5,9 @@ For the owner. Updated 2026-11-18. Details: what changed is in [CHANGELOG.md](CH
 and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
+- **Brief H (plan §5 classic parity) built, not deployed** (2026-11-19, branch `brief-h-classic-parity`): backup
+  folders, Browse tables (read-only), Settings › Database servers and Private link. The last two wait on host setup
+  (a database agent; a node tunnel) and show "Not available on this panel yet" until then; tried only on a mocked API.
 - **Brief E built, not deployed** (2026-11-19, branch `brief-e-content-marketplace`): content Versions and names
   in Recently changed, marketplace reviews/alternatives/collections/reports, modpack Set up, featured preset hero,
   creator page install and report, schedule Switch instance/Discord/drag, notification settings and actions. Needs

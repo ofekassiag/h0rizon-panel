@@ -3,6 +3,18 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-19: brief H (classic panel parity leftovers, plan §5)
+- Branch `brief-h-classic-parity`, not deployed. Settings › For experts gained **Database servers** (Calagopus
+  database instances: create from a template, start/stop/restart, rename, lock, delete; databases and users inside,
+  passwords behind Show, rotate) and **Private link** (Calagopus server tunnel: turn on, address, shared ports,
+  link/unlink servers). Both are built against the core API only and show "Not available on this panel yet": no
+  database agent or node tunnel exists here, and no config was changed.
+- **Browse tables**: a read-only table viewer (tables, 50 rows a page, SQL tab sending `read_only: true` only with the
+  raw-query permission) for classic databases (Databases row ⋯) and for databases inside a database server.
+- Files › Backups: **folders** (Calagopus backup groups): filter row, New folder with keep rules (newest N, days),
+  rename, delete (backups stay, optionally locked), Move to folder…, Create backup into the open folder; Retry keeps
+  the folder. Vitest + MSW tests and visual checks at phone, desktop and 4K.
+
 ## 2026-11-19: brief E (content, marketplace, schedules, notifications)
 - Branch `brief-e-content-marketplace`, not deployed. Content: Versions…, marketplace descriptions, Recently changed
   with names and an Activity link. Marketplace: Reviews and Alternatives tabs, Add to collection, Report (listing,

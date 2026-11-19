@@ -173,9 +173,9 @@ Not part of this plan's work. Nothing here gets built until the owner plans the 
 ---
 
 ## 5. Classic panel parity left (`docs/CLASSIC_PARITY.md`)
-- [ ] [build] Database instances and the database explorer (needs a database agent; none exists yet).
-- [ ] [build] Backup groups (folders for backups).
-- [ ] [build] Server tunnels (Calagopus tunnels; not set up on this panel).
+- [x] [build] Database instances and the database explorer (needs a database agent; none exists yet).
+- [x] [build] Backup groups (folders for backups).
+- [x] [build] Server tunnels (Calagopus tunnels; not set up on this panel).
 - [ ] [build] Niche file routes: symlinks, SQLite query, largest directories, fingerprint, lines (low priority).
 
 ---
