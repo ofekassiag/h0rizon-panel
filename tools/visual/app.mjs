@@ -1504,6 +1504,9 @@ for (const size of SIZES3) {
       await d.getByRole('radio', { name: 'A folder over SFTP', exact: true }).click();
       await d.getByText('steve.10000000').waitFor();
     });
+  }
+}
+
 // Brief H (plan §5): database servers + Browse tables, Private link, backup folders. Phone, desktop and 4K.
 {
   const S = '/api/client/servers/10000000';
