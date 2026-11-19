@@ -73,19 +73,19 @@ Stock eggs stay only for non-Minecraft games.
 ## 3. Buildable now (later / partial in the gaps)
 
 ### Home and shell
-- [ ] [build] Title strip **Edit** and **Profiles** menus; palette search for commands.
-- [ ] [build] Server card "Loading 112 mods…" while starting (read the boot line from each starting server's console).
+- [x] [build] Title strip **Edit** and **Profiles** menus; palette search for commands.
+- [x] [build] Server card "Loading 112 mods…" while starting (read the boot line from each starting server's console).
 - [x] [ext] Needs attention "Plugin error in Shops": the v1.0 health check already reads plugin errors from the log; send them to Home. **Data built in extension v1.2 (not installed); Home UI = brief C** (`GET /api/client/h0rizon/attention`).
-- [ ] [build] Coming up "· keeps 3" (backup retention from the schedule's steps).
-- [ ] [build] Recent activity in marketplace wording ("Alex installed Warp Master 2.4.1"), once installs write activity.
+- [x] [build] Coming up "· keeps 3" (backup retention from the schedule's steps).
+- [x] [build] Recent activity in marketplace wording ("Alex installed Warp Master 2.4.1"), once installs write activity.
 - [x] [ext] Activity events for marketplace installs (so the line above has data). **v1.2: `h0rizon:market.install|update|remove`, data `{title, version, kind, action}` (not installed).**
-- [ ] [build] Picked for your servers: compatibility line, Preset and Modpack cards, Install in place.
+- [x] [build] Picked for your servers: compatibility line, Preset and Modpack cards, Install in place.
 - [x] [ext] Login page "· 3 nodes online": a public, count-only extension route. **v1.2: `GET /api/auth/h0rizon/nodes/online` (not installed); UI = brief C.**
 
 ### Server overview
-- [ ] [build] Stopped server card "Players 0 / 20": read `max-players` from server.properties (was listed as blocked).
-- [ ] [build] Instance card: folder `/instances/…`, "All instances", "2 more · Switch", build.
-- [ ] [build] HealthScoreDialog "See when": jump to the usage chart at a dip and to the crash line in the log.
+- [x] [build] Stopped server card "Players 0 / 20": read `max-players` from server.properties (was listed as blocked).
+- [x] [build] Instance card: folder `/instances/…`, "All instances", "2 more · Switch", build.
+- [x] [build] HealthScoreDialog "See when": jump to the usage chart at a dip and to the crash line in the log.
 
 ### Files
 - [x] [build] Advanced editor **Format** (JSON, YAML, properties, TOML).
@@ -104,7 +104,7 @@ Stock eggs stay only for non-Minecraft games.
 
 ### Settings
 - [x] [build] Software section "Update available" dot in the settings index.
-- [x] [build] Databases: **Browse tables** (core explorer API exists); "Connections from %".
+- [x] [build] Databases: **Browse tables** (core explorer API exists; brief H, row ⋯); "Connections from %" (brief G, MySQL).
 - [x] [build] Mounts "source → target": **blocked**, the client API has no source (openapi 1.2.9, 2026-11-19); see §4.
 
 ### Instances
@@ -174,9 +174,9 @@ Not part of this plan's work. Nothing here gets built until the owner plans the 
 ---
 
 ## 5. Classic panel parity left (`docs/CLASSIC_PARITY.md`)
-- [ ] [build] Database instances and the database explorer (needs a database agent; none exists yet).
-- [ ] [build] Backup groups (folders for backups).
-- [ ] [build] Server tunnels (Calagopus tunnels; not set up on this panel).
+- [x] [build] Database instances and the database explorer (needs a database agent; none exists yet).
+- [x] [build] Backup groups (folders for backups).
+- [x] [build] Server tunnels (Calagopus tunnels; not set up on this panel).
 - [ ] [build] Niche file routes: symlinks, SQLite query, largest directories, fingerprint, lines (low priority).
 
 ---

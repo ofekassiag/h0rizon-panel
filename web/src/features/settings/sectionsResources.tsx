@@ -27,7 +27,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { firewallNotesKey, putFirewallNote, useFirewallNotes } from '@/api/extrasSettings';
-import { canBrowse, DbBrowser } from './DbBrowser';
+import { DbExplorer, type DbTarget } from '@/features/databases/Explorer';
 import { Row, Section } from './kit';
 
 const P = (id: string) => ({ path: { server: id } });
@@ -82,6 +82,7 @@ export function Databases({ s }: { s: ApiServer }) {
   const [create, setCreate] = useState(false);
   const [del, setDel] = useState<Db | null>(null);
   const [shown, setShown] = useState<Record<string, string>>({});
+  const [browse, setBrowse] = useState<DbTarget | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ['server', id, 'databases'] });
   const limit = s.feature_limits.databases;
   const n = list.data?.length ?? 0;
@@ -132,6 +133,15 @@ export function Databases({ s }: { s: ApiServer }) {
     }
   };
   const menu = (d: Db): MenuEntry[] => [
+    ...(can(s, 'databases.query')
+      ? [
+          {
+            label: 'Browse tables',
+            icon: 'list',
+            onSelect: () => setBrowse({ kind: 'classic', server: id, database: d.uuid, name: d.name }),
+          } as MenuEntry,
+        ]
+      : []),
     {
       label: 'Copy connection string',
       icon: 'copy',
@@ -202,6 +212,7 @@ export function Databases({ s }: { s: ApiServer }) {
         </Row>
       )}
       <CreateDb s={s} open={create} onClose={() => setCreate(false)} onDone={refresh} />
+      <DbExplorer target={browse} canQuery={can(s, 'databases.query-raw')} onClose={() => setBrowse(null)} />
       <ConfirmDialog
         open={!!del}
         onOpenChange={(o) => !o && setDel(null)}
@@ -269,11 +280,8 @@ function DbRow({
     retry: false,
   });
   const canPw = can(s, 'databases.read-password');
-  const browsable = canBrowse(d) && can(s, 'databases.query');
-  const [browse, setBrowse] = useState(false);
   return (
     <>
-      {browsable ? <DbBrowser s={s} d={d} open={browse} onClose={() => setBrowse(false)} /> : null}
       <div>
         <span className="ic3">
           <Icon name="layers" size={16} />
@@ -296,10 +304,6 @@ function DbRow({
               <Icon name="lock" size={12} />
               Locked
             </Chip>
-          ) : browsable ? (
-            <Button variant="outline" size="sm" onClick={() => setBrowse(true)}>
-              Browse tables
-            </Button>
           ) : (
             <Button variant="outline" size="sm" onClick={onToggle}>
               {open ? 'Hide details' : 'Details'}

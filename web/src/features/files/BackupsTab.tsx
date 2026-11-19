@@ -4,7 +4,7 @@
 // permissions from backend backups/*.rs]: list/usage backups.read, create backups.create, restore backups.restore,
 // download backups.download, rename/lock backups.update, delete backups.delete; schedules.* for the card.
 import { api, unwrap } from '@h0/core/api/client';
-import type { ApiServer } from '@h0/core/api/types';
+import type { ApiServer, BackupGroup } from '@h0/core/api/types';
 import {
   type Backup,
   backupState,
@@ -46,6 +46,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
+import { ALL, FolderBar, FolderSelect, inFolder, MoveDialog, useBackupGroups } from './BackupGroups';
 
 const P = (id: string) => ({ path: { server: id } });
 const fail = (title: string) => (e: unknown) =>
@@ -191,8 +192,12 @@ export function BackupsTab({
   const [restore, setRestore] = useState<Backup | null>(null);
   const [del, setDel] = useState<Backup | null>(null);
   const [rename, setRename] = useState<Backup | null>(null);
+  const [move, setMove] = useState<Backup | null>(null);
+  const groups = useBackupGroups(s).data ?? [];
+  const [folder, setFolder] = useState(ALL);
   const refresh = () => qc.invalidateQueries({ queryKey: bk.all(id) });
   const all = list.data ?? [];
+  const shown = inFolder(all, groups.some((g) => g.uuid === folder) ? folder : ALL);
   const limit = s.feature_limits?.backups ?? 0;
   const kept = all.filter((b) => backupState(b) !== 'failed').length;
   const running = all.some((b) => backupState(b) === 'progress');
@@ -228,7 +233,7 @@ export function BackupsTab({
   };
   const retry = async (b: Backup) => {
     try {
-      await createBackup(id, b.name, b.ignored_files ?? []);
+      await createBackup(id, b.name, b.ignored_files ?? [], b.backup_group_uuid ?? null);
       toast({ title: 'Backup started', tone: 'working' });
       await refresh();
     } catch (e) {
@@ -242,6 +247,7 @@ export function BackupsTab({
       items.push({ label: 'Download', icon: 'download', onSelect: () => void download(b) });
     if (can(s, 'backups.update')) {
       items.push({ label: 'Rename', icon: 'edit', onSelect: () => setRename(b) });
+      if (groups.length) items.push({ label: 'Move to folder…', icon: 'folder', onSelect: () => setMove(b) });
       items.push({
         label: b.is_locked ? 'Unlock' : 'Lock',
         icon: 'lock',
@@ -317,6 +323,9 @@ export function BackupsTab({
 
       <div className="two2">
         <div>
+          {list.data?.length ? (
+            <FolderBar s={s} groups={groups} backups={all} value={folder} onChange={setFolder} />
+          ) : null}
           <div
             className="acard atb"
             style={{ ['--cols' as string]: '24px minmax(0,1.6fr) 90px minmax(0,1fr) 150px' }}
@@ -340,14 +349,22 @@ export function BackupsTab({
                   <span />
                 </div>
               ))
-            ) : all.length === 0 ? (
+            ) : shown.length === 0 ? (
               <div className="h0-fm-empty">
-                <EmptyState icon="shield" title="No backups yet" small>
-                  {can(s, 'backups.create') ? 'Create one before you change anything big.' : null}
+                <EmptyState
+                  icon="shield"
+                  title={all.length ? 'This folder is empty' : 'No backups yet'}
+                  small
+                >
+                  {all.length
+                    ? 'Move a backup here from its ⋯ menu, or create one with this folder picked.'
+                    : can(s, 'backups.create')
+                      ? 'Create one before you change anything big.'
+                      : null}
                 </EmptyState>
               </div>
             ) : (
-              all.map((b) => {
+              shown.map((b) => {
                 const st = backupState(b);
                 const chip = STATE_CHIP[st];
                 const p = progress[b.uuid];
@@ -451,7 +468,10 @@ export function BackupsTab({
         onClose={() => setCreate(false)}
         ignored={auto.data?.ignored ?? []}
         onDone={refresh}
+        groups={groups}
+        folder={groups.some((g) => g.uuid === folder) ? folder : null}
       />
+      <MoveDialog s={s} b={move} groups={groups} onClose={() => setMove(null)} />
       <RestoreDialog s={s} b={restore} onClose={() => setRestore(null)} free={!limit || kept < limit} />
       <ConfirmDialog
         open={!!del}
@@ -498,6 +518,7 @@ export async function createBackup(
   id: string,
   name: string | null,
   ignored: string[],
+  group: string | null = null,
 ): Promise<string | null> {
   const r = await unwrap(
     api.POST('/api/client/servers/{server}/backups', {
@@ -505,7 +526,7 @@ export async function createBackup(
       body: {
         name: name || null,
         ignored_files: ignored,
-        backup_group_uuid: null,
+        backup_group_uuid: group,
         database_instance_uuid: null,
       } as never,
     }),
@@ -719,14 +740,20 @@ function CreateDialog({
   onClose,
   ignored,
   onDone,
+  groups,
+  folder,
 }: {
   s: ApiServer;
   open: boolean;
   onClose: () => void;
   ignored: string[];
   onDone: () => unknown;
+  groups: BackupGroup[];
+  folder: string | null;
 }) {
   const [name, setName] = useState('');
+  const [grp, setGrp] = useState<string | null | undefined>(undefined);
+  const grpV = grp === undefined ? folder : grp;
   const [ign, setIgn] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const text = ign ?? ignored.join('\n');
@@ -748,7 +775,7 @@ function CreateDialog({
             onClick={async () => {
               setBusy(true);
               try {
-                await createBackup(s.uuid_short, name.trim() || null, parseIgnored(text));
+                await createBackup(s.uuid_short, name.trim() || null, parseIgnored(text), grpV);
                 toast({
                   title: 'Backup started',
                   description: 'It keeps running if you leave this page.',
@@ -756,6 +783,7 @@ function CreateDialog({
                 });
                 setName('');
                 setIgn(null);
+                setGrp(undefined);
                 onClose();
                 void onDone();
               } catch (e) {
@@ -781,6 +809,7 @@ function CreateDialog({
           />
         )}
       </Field>
+      {groups.length ? <FolderSelect groups={groups} value={grpV} onChange={setGrp} /> : null}
       <Field label="Leave out" hint="One path per line, for example logs/ or *.tmp">
         {({ id, describedBy }) => (
           <textarea

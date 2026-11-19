@@ -311,6 +311,40 @@ describe('HealthScoreDialog', { timeout: 20_000 }, () => {
     const dlg = await screen.findByRole('dialog', { name: 'Server health' }, T);
     expect(within(dlg).getByText('Nothing to fix right now.')).toBeInTheDocument();
   });
+
+  it('“See when” points the usage chart at the lowest score; the crash opens the console at it', async () => {
+    account(false);
+    const seen: { type: string; detail: unknown }[] = [];
+    const rec = (e: Event) => seen.push({ type: e.type, detail: (e as CustomEvent).detail });
+    window.addEventListener('h0:usage-jump', rec);
+    window.addEventListener('h0:console-find', rec);
+    const low = ext.history.reduce((a, b) => (b.score < a.score ? b : a));
+    const view = {
+      score: 70,
+      factors: [
+        { key: 'tps', title: 'Ticks fell behind', evidence: 'twice today', points: 5, tone: 'warn' as const },
+        { key: 'crash', title: 'Crashed once', evidence: '', points: 5, tone: 'warn' as const },
+      ],
+      good: [],
+      notCounted: [],
+    };
+    const closed: boolean[] = [];
+    harness(
+      <HealthDialog s={s} open onOpenChange={(o) => closed.push(o)} view={view} ext={ext} software="" />,
+    );
+    const dlg = await screen.findByRole('dialog', { name: 'Server health' }, T);
+    await userEvent.click(within(dlg).getByRole('button', { name: 'See when' }));
+    await userEvent.click(within(dlg).getByRole('button', { name: 'View crash' }));
+    await waitFor(() =>
+      expect(seen).toEqual([
+        { type: 'h0:usage-jump', detail: { at: Date.parse(low.at) } },
+        { type: 'h0:console-find', detail: { q: 'crash' } },
+      ]),
+    );
+    expect(closed).toContain(false);
+    window.removeEventListener('h0:usage-jump', rec);
+    window.removeEventListener('h0:console-find', rec);
+  });
 });
 
 describe('Pre-generation (Chunky)', { timeout: 20_000 }, () => {

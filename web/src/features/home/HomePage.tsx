@@ -10,6 +10,7 @@ import type { ApiServer, PowerState, ResourceUsage } from '@h0/core/api/types';
 import { serverStatus } from '@h0/core/api/types';
 import { bytes, uptime } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
+import { marketSentence } from '@h0/core/marketActivity';
 import { serverTypeLabel } from '@h0/core/minecraft/software';
 import { can } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
@@ -35,9 +36,11 @@ import {
 import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { type ExtAttention, useAttention, useSharedOwners } from '@/api/extras';
 import { type MinecraftStatus, useSelfServeQuota } from '@/api/h0rizon';
 import { qk, useAccount, usePower, useServers } from '@/api/queries';
 import { Announcements } from '@/shell/Announcements';
+import { useBootLine, useMaxPlayers } from './cardFacts';
 import { GroupDialogs, GroupMenu, sections, useGroupActions, useGroups } from './groups';
 import {
   ComingUp,
@@ -174,6 +177,15 @@ function ServerCard({
   lastRan?: number;
 }) {
   const status = describeStatus(s, (r?.state ?? null) as PowerState | null);
+  const boot = useBootLine(s, r?.state === 'starting');
+  const pinged = !!mc?.reachable && isOn(r);
+  // a stopped or starting server doesn't answer the ping: its slots come from server.properties (0 / 20)
+  const slots = useMaxPlayers(s, !!r && !pinged);
+  const players = pinged
+    ? { n: mc?.players_online ?? 0, max: mc?.players_max ?? 0 }
+    : slots
+      ? { n: 0, max: slots }
+      : null;
   const addr = address(s);
   const memLimit = memLimitOf(s, r);
   const diskLimit = s.limits.disk * MiB;
@@ -193,11 +205,11 @@ function ServerCard({
         <Chip tone={status.tone}>{status.label}</Chip>
       </div>
       <div className="hsc-m">
-        {mc?.reachable && isOn(r) ? (
+        {players ? (
           <Meter
             label="Players"
-            pct={mc.players_max ? ((mc.players_online ?? 0) / mc.players_max) * 100 : 0}
-            text={`${mc.players_online ?? 0} / ${mc.players_max ?? 0}`}
+            pct={players.max ? (players.n / players.max) * 100 : 0}
+            text={`${players.n} / ${players.max}`}
           />
         ) : null}
         <Meter
@@ -210,7 +222,7 @@ function ServerCard({
           pct={memPct(s, r)}
           text={r ? `${bytes(r.memory_bytes)}${memLimit ? ` / ${bytes(memLimit)}` : ''}` : '–'}
         />
-        {mc?.reachable && isOn(r) ? null : (
+        {players ? null : (
           <Meter
             label="Disk"
             pct={r && diskLimit ? (r.disk_bytes / diskLimit) * 100 : 0}
@@ -219,7 +231,9 @@ function ServerCard({
         )}
       </div>
       <div className="hsc-f">
-        <span className="cap">{caption(s, r, lastRan)}</span>
+        <span className="cap" aria-live="polite">
+          {boot ?? caption(s, r, lastRan)}
+        </span>
         <span className="grow" />
         <Link
           to="/servers/$id"
@@ -318,9 +332,58 @@ export function attentionItems(list: ApiServer[], byId: Map<string, Res>): Atten
   return out;
 }
 
+/** The extension's health results (v1.2 `attention`): plugin errors first ("Plugin error in Shops"), then the bad
+ *  and warn factors the browser can't see (crashes, updates, Java, backups). Memory stays the browser's own line. */
+export function extAttentionItems(
+  list: ApiServer[],
+  ext: ExtAttention | null | undefined,
+  have: Attention[],
+) {
+  const out: Attention[] = [];
+  for (const x of ext?.servers ?? []) {
+    const s = list.find((v) => v.uuid === x.server_uuid);
+    if (!s) continue;
+    const id = s.uuid_short;
+    for (const e of x.plugin_errors.slice(0, 2))
+      out.push({
+        key: `${id}-pe-${e.plugin}`,
+        tone: 'bad',
+        icon: 'x',
+        title: `Plugin error in ${e.plugin}`,
+        sub: `${s.name} · ${e.count} ${e.count === 1 ? 'error' : 'errors'}${e.kind ? ` · ${e.kind}` : ''}`,
+        id,
+      });
+    for (const f of x.factors) {
+      if (f.key === 'errors' || f.key === 'memory' || f.key === 'mem') continue;
+      if (have.some((h) => h.key === `${id}-${f.key}`)) continue;
+      out.push({
+        key: `${id}-${f.key}`,
+        tone: f.tone,
+        icon:
+          f.key === 'crash'
+            ? 'refresh'
+            : f.key === 'backup'
+              ? 'archive'
+              : f.key === 'updates'
+                ? 'up'
+                : 'gauge',
+        title: f.title,
+        sub: f.evidence ? `${s.name} · ${f.evidence}` : s.name,
+        id,
+      });
+    }
+  }
+  return out;
+}
+
 function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> }) {
-  const items = attentionItems(list, byId);
+  const local = attentionItems(list, byId);
+  const ext = useAttention(list.length > 0);
+  const items = [...local, ...extAttentionItems(list, ext.data, local)].sort((a, b) =>
+    a.tone === b.tone ? 0 : a.tone === 'bad' ? -1 : 1,
+  );
   const shared = list.filter((s) => !s.is_owner);
+  const owners = useSharedOwners(shared.length > 0).data;
   const activity = useServersActivity(list);
   return (
     <div>
@@ -374,8 +437,8 @@ function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> 
                 aria-hidden="true"
               />
               <div className="grow">
-                {a.user?.username ? `${a.user.username}: ` : ''}
-                {eventLabel(a.event)}
+                {marketSentence(a.event, a.data, a.user?.username) ??
+                  `${a.user?.username ? `${a.user.username}: ` : ''}${eventLabel(a.event)}`}
                 <small>{a.server.name}</small>
               </div>
               <time dateTime={a.created}>{ago(a.created)}</time>
@@ -399,7 +462,10 @@ function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> 
                     <Link to="/servers/$id" params={{ id: s.uuid_short }} className="h0-cardlink">
                       <b>{s.name}</b>
                     </Link>
-                    <small>{permissionSummary(s.permissions)}</small>
+                    <small>
+                      {owners?.[s.uuid] ? `by ${owners[s.uuid]?.username} · ` : ''}
+                      {permissionSummary(s.permissions)}
+                    </small>
                   </div>
                   <Chip tone={st.tone}>{st.label}</Chip>
                 </div>

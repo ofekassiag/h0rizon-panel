@@ -14,6 +14,20 @@ const base = () => [
 ];
 
 describe('sign in', () => {
+  it('shows how many nodes are online when the extension answers', async () => {
+    msw.use(
+      ...base(),
+      http.get('*/api/client/account', () =>
+        HttpResponse.json({ errors: ['unauthorized'] }, { status: 401 }),
+      ),
+      http.get('*/api/auth/h0rizon/nodes/online', () => HttpResponse.json({ online: 3 })),
+    );
+    renderApp('/login');
+    expect(
+      await screen.findByText(/All systems normal · 3 nodes online/, {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+  });
+
   it('signs in with a password and goes to the safe next page', async () => {
     let body: unknown;
     let signedIn = false;

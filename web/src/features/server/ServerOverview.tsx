@@ -40,18 +40,20 @@ import {
 } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useExtHealth } from '@/api/extras';
 import { getPlayerHistory, type MinecraftStatus, useMinecraftStatus } from '@/api/h0rizon';
 import { classicServerUrl } from '@/app/handoff';
 import { listAll } from '@/features/files/queries';
 import { address } from '@/features/home/HomePage';
+import { useInstances } from '@/features/instances/api';
 import { Announcements } from '@/shell/Announcements';
 import { Console } from './console/Console';
 import { openConsolePopout } from './console/popout';
 import { HealthDialog } from './HealthDialog';
 import { type HealthView, healthView } from './health';
 import { axisLabels, blankPoints, type HistPoint, summarise, uptimeStates, weekHeat } from './history';
+import { dipIndex, USAGE_JUMP, type UsageJump } from './jump';
 import { atToday, joinTimes, lastBoot, type PluginError, pluginErrors } from './logFacts';
 import { OverviewSkeleton } from './OverviewSkeleton';
 import { PowerGroup } from './PowerGroup';
@@ -306,6 +308,21 @@ function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null 
   const r = RANGES.find((x) => x.id === range) ?? RANGES[0];
   const rangeSlide = useSlider<HTMLDivElement>(range);
   const hist = useHistory(s.uuid_short, r.seconds, POINTS);
+  // HealthScoreDialog "See when": open the last 24 hours and point at the dip (jump.ts)
+  const [jump, setJump] = useState<UsageJump | null>(null);
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const on = (e: Event) => {
+      const j = (e as CustomEvent<UsageJump>).detail ?? {};
+      setRange('24h');
+      if (j.key) setHidden((h) => ({ ...h, [j.key as Key]: false }));
+      setJump(j);
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      card.current?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    };
+    window.addEventListener(USAGE_JUMP, on);
+    return () => window.removeEventListener(USAGE_JUMP, on);
+  }, []);
   const players = useQuery({
     queryKey: ['server', s.uuid_short, 'h0rizon', 'players-history', range],
     queryFn: () => {
@@ -399,6 +416,13 @@ function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null 
     }),
   );
   const labels = axisLabels(span.start, span.end);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: resolve a pending jump once the 24 h history is in
+  useEffect(() => {
+    if (!jump || range !== '24h' || !hist.data) return;
+    const k = dipIndex(starts, jump.key === 'cpu' ? cpu : jump.key === 'mem' ? mem : null, jump.at);
+    if (k != null) setHv(k);
+    setJump(null);
+  }, [jump, range, hist.data]);
   // the one tooltip (on the top chart) also lists the strips below it
   const row = (name: string, c: number, value: string, dash = false) => (
     <div key={name}>
@@ -481,7 +505,7 @@ function UsageCard({ s, mc, focus }: { s: ApiServer; mc: MinecraftStatus | null 
       </div>,
     );
   return (
-    <div className="ccard" id="h0-usage">
+    <div className="ccard" id="h0-usage" ref={card}>
       <div className="ccard-h">
         <div className="grow">
           <h3>Usage and players</h3>
@@ -616,13 +640,23 @@ function InstanceCard({
 }) {
   const content = useContent(s).data;
   const java = /java[_:-]?(\d+)/i.exec(s.image ?? '')?.[1];
+  // multi-instance servers (H0rizon egg): the active instance's name and folder, and the others with Switch
+  const { root, multi } = useGameRoot(s);
+  const inst = useInstances(s.uuid_short, multi && can(s, 'files.read') && !s.is_suspended, false).data;
+  const active = inst?.items.find((x) => `/instances/${x.slug}` === root);
+  const others = (inst?.items.length ?? 0) - (active ? 1 : 0);
+  const toInstances = { to: '/servers/$id/instances' as const, params: { id: s.uuid_short } };
   return (
     <>
       <div className="side-h">
         <h3>Instance</h3>
-        <Link to="/servers/$id/settings" params={{ id: s.uuid_short }} hash="set-startup">
-          Startup
-        </Link>
+        {multi ? (
+          <Link {...toInstances}>All instances</Link>
+        ) : (
+          <Link to="/servers/$id/settings" params={{ id: s.uuid_short }} hash="set-startup">
+            Startup
+          </Link>
+        )}
       </div>
       <dl className="kvl" style={{ margin: 0 }}>
         <div>
@@ -640,7 +674,7 @@ function InstanceCard({
             </span>
           </dt>
           <dd className="grow">
-            <b>{s.name}</b>
+            <b>{active?.meta?.name || active?.slug || s.name}</b>
             <div className="hint">{sub}</div>
           </dd>
           <dd>
@@ -658,6 +692,12 @@ function InstanceCard({
             {version ? <span className="hint"> · {version}</span> : null}
           </dd>
         </div>
+        {multi && root ? (
+          <div>
+            <dt>Folder</dt>
+            <dd className="mono">{root}</dd>
+          </div>
+        ) : null}
         <div>
           <dt>Java</dt>
           <dd>{java ? `Java ${java}` : 'Custom image'}</dd>
@@ -674,6 +714,17 @@ function InstanceCard({
               ]
                 .filter(Boolean)
                 .join(' · ')}
+            </dd>
+          </div>
+        ) : null}
+        {multi && others > 0 ? (
+          <div>
+            <dt>Others</dt>
+            <dd className="mute">
+              {others} more ·{' '}
+              <Link className="lnk" {...toInstances}>
+                Switch
+              </Link>
             </dd>
           </div>
         ) : null}
@@ -1101,7 +1152,8 @@ export function ServerOverview() {
     eggName: s.egg.name,
   });
   const software = `${d.name}${d.mc ? ` ${d.mc}` : ''}`;
-  const sub = `${software}${d.build ? ` · ${d.build}` : ''}`;
+  // "Paper 1.21.4 · build 232" (a bare number is a build; loaders already say "Loader 0.16.9")
+  const sub = `${software}${d.build ? ` · ${/^\d+$/.test(d.build) ? `build ${d.build}` : d.build}` : ''}`;
   return (
     <div className="ov">
       <Header s={s} power={power} conn={conn} software={software} />

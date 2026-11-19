@@ -217,6 +217,12 @@ async function fakeWings(page) {
         setTimeout(() => send('install progress', JSON.stringify({ progress: 62, total: 100, label: '29 of 47 MB · 6.1 MB/s' })), 600);
         return;
       }
+      // brief C: a Fabric server that is still starting (Home "Loading 112 mods…")
+      if (n === '4' && event === 'send logs') {
+        send('console output', `[${at(0)}] [main/INFO]: Loading Minecraft 1.21.4 with Fabric Loader 0.16.9`);
+        send('console output', `[${at(0)}] [main/INFO]: Loading 112 mods:`);
+        return;
+      }
       if (n !== '1' && n !== undefined) return;
       if (event === 'send logs') {
         for (const l of LOG) send('console output', l);
@@ -1318,6 +1324,52 @@ for (const size of SIZES3) {
   }
 }
 
+// ---- brief C (plan.md §3 Home and shell, Server overview): phone, desktop and 4K ----
+{
+  const lim = { feature_limits: { allocations: 3, databases: 3, backups: 3, schedules: 10 } };
+  const cServers = [srv(1, 'survival-smp', lim), srv(2, 'creative-plots', lim), srv(3, 'modded-fabric', { ...lim, egg: { name: 'Fabric' } })];
+  const cRoutes = [
+    [/^\/api\/client\/servers$/, { servers: { total: 3, per_page: 100, page: 1, data: cServers } }],
+    [/^\/api\/client\/servers\/30000000\/resources$/, res('starting', 4.1 * 1024 ** 3)],
+    [/^\/api\/client\/servers\/30000000\/websocket$/, { token: 'test', url: 'wss://node.example/api/servers/4/ws' }],
+    [/^\/api\/client\/servers\/20000000\/files\/contents$/, { raw: 'motd=Creative\nmax-players=20\n' }],
+    [/^\/api\/client\/servers\/[0-9]+\/schedules\/s1\/steps$/, { schedule_steps: [{ uuid: 'b1', order: 1, created: '', error: null, action: { type: 'create_backup', name: 'nightly', foreground: false, ignore_failure: false } }] }],
+    [/^\/api\/client\/servers\/10000000\/activity$/, { activities: { total: 1, per_page: 3, page: 1, data: [
+      { event: 'h0rizon:market.install', data: { title: 'Warp Master', version: '2.4.1', kind: 'plugin', action: 'install' }, user: { username: 'Alex' }, impersonator: null, is_api: false, ip: null, created: new Date(Date.now() - 240_000).toISOString() }] } }],
+  ];
+  const homeC = [...cRoutes, ...marketRoutes, ...serverRoutes];
+  for (const size of SIZES3) {
+    await check('c-home', homeC, '/', 'dark', size, async (p) => {
+      await p.getByText('Loading 112 mods…').waitFor();
+      await p.getByText(/keeps 3/).first().waitFor();
+      await p.getByText('Alex installed Warp Master 2.4.1').waitFor();
+      await p.getByRole('region', { name: 'Picked for your servers' }).getByText('Skyblock Classic').waitFor();
+    });
+    await check('c-edit', homeC, '/servers/10000000', 'dark', size, async (p) => {
+      await p.getByText('Usage and players').waitFor();
+      if (size[2] === 'phone') return;
+      await p.getByRole('button', { name: 'Edit' }).click();
+      await p.getByRole('menuitem', { name: /Copy address/ }).waitFor();
+    });
+    await check('c-profiles', homeC, '/', 'dark', size, async (p) => {
+      if (size[2] === 'phone') return p.getByText('Your servers').first().waitFor();
+      await p.getByRole('button', { name: 'Profiles' }).click();
+      await p.getByRole('menuitem', { name: 'Sign out' }).waitFor();
+    });
+    await check('c-palette', homeC, '/', 'dark', size, async (p) => {
+      await p.getByText('Your servers').first().waitFor();
+      await p.keyboard.press('Control+k');
+      await p.getByRole('combobox', { name: 'Search all' }).fill('whitel');
+      await p.getByRole('option', { name: /^whitelist/ }).first().waitFor();
+    });
+    await check('c-seewhen', homeC, '/servers/10000000', 'dark', size, async (p) => {
+      await p.getByText('Usage and players').waitFor();
+      await p.evaluate(() => window.dispatchEvent(new CustomEvent('h0:usage-jump', { detail: { key: 'mem' } })));
+      await p.waitForTimeout(1200);
+    });
+  }
+}
+
 // Brief E (plan §3): item page Reviews / Alternatives / Report, the FEATURED PRESET hero, rich descriptions, the creator
 // page's More menu and On your servers, Content's Versions and Recently changed, the schedule editor's new steps, and
 // the notification settings and crash actions (a full-height sheet on phones). Phone, desktop and 4K.
@@ -1408,22 +1460,12 @@ for (const size of SIZES3) {
     await check('d-worlds', dRoutes, '/servers/10000000/worlds', 'dark', size, (p) => p.getByText('-4172140003311204111').waitFor());
 }
 
-// Brief G (plan §3 Settings and Instances): the Software update dot, Databases Browse tables and "Connections from",
+// Brief G (plan §3 Settings and Instances): Databases "Connections from",
 // extension v1.2 user activity and firewall rule notes; Instances named switch history, the memory estimate and the
 // SFTP folder import. Phone, desktop and 4K.
 {
   const ago = (ms) => new Date(Date.now() - ms).toISOString();
   const gSettings = [
-    [/^\/api\/client\/servers\/10000000\/databases\/d1\/explorer\/schema$/, { truncated: false, tables: [
-      { name: 'luckperms_players', view: false, row_estimate: 3, columns: [] },
-      { name: 'luckperms_groups', view: false, row_estimate: 2, columns: [] },
-      { name: 'luckperms_user_permissions', view: false, row_estimate: 41, columns: [] }] }],
-    [/^\/api\/client\/servers\/10000000\/databases\/d1\/explorer\/rows$/, { result: { rows_affected: 0, truncated: false,
-      columns: [{ name: 'uuid', type_name: 'VARCHAR', binary: false }, { name: 'username', type_name: 'VARCHAR', binary: false }, { name: 'primary_group', type_name: 'VARCHAR', binary: false }],
-      rows: [
-        [{ type: 'text', value: '069a79f4-44e9-4726-a5be-fca90e38aaf5', truncated: false }, { type: 'text', value: 'notch', truncated: false }, { type: 'text', value: 'default', truncated: false }],
-        [{ type: 'text', value: '853c80ef-3c37-49fd-aa49-938b674adae6', truncated: false }, { type: 'text', value: 'jeb_', truncated: false }, { type: 'text', value: 'admin', truncated: false }],
-        [{ type: 'text', value: 'f84c6a79-0a4e-45e0-879b-cd49ebd4c4e2', truncated: false }, { type: 'text', value: 'alex', truncated: false }, { type: 'null' }]] } }],
     [/^\/api\/client\/servers\/10000000\/h0rizon\/subusers\/activity$/, { source: 'server activity', subusers: {
       u1: { last_active: ago(4 * 60_000), joined: true }, u2: { last_active: ago(26 * 3600_000), joined: true }, u3: { last_active: null, joined: false } } }],
     [/^\/api\/client\/servers\/10000000\/h0rizon\/firewall\/notes$/, { rules: [
@@ -1431,17 +1473,14 @@ for (const size of SIZES3) {
     ...serverRoutes,
   ];
   for (const size of SIZES3) {
-    await check('g-settings-db', gSettings, '/servers/10000000/settings#databases', 'dark', size, async (p) => {
-      await p.getByRole('button', { name: 'Browse tables' }).click();
-      await p.getByRole('dialog', { name: /Browse s12_luckperms/ }).getByText('notch').waitFor();
-    });
     await check('g-settings-users', gSettings, '/servers/10000000/settings#users', 'dark', size, (p) => p.getByText('Invite sent · not joined yet').waitFor());
     await check('g-settings-fw', gSettings, '/servers/10000000/settings#network', 'light', size, (p) => p.getByText('Bot attack 9 Nov').waitFor({ state: 'attached' }));
   }
-  await check('g-settings-conn', gSettings, '/servers/10000000/settings#databases', 'dark', SIZES[0], async (p) => {
-    await p.getByRole('button', { name: 's12_luckperms', exact: true }).click();
-    await p.getByText('Connections from').waitFor();
-  });
+  for (const size of SIZES3)
+    await check('g-settings-conn', gSettings, '/servers/10000000/settings#databases', 'dark', size, async (p) => {
+      await p.getByRole('button', { name: 's12_luckperms', exact: true }).click();
+      await p.getByText('Connections from').waitFor();
+    });
   const gInst = [
     [/^\/api\/client\/servers\/10000000$/, { server: { ...instRoutes[0][1].server, sftp_host: 'node1.example.com', sftp_port: 2022 } }],
     [/^\/api\/client\/servers\/10000000\/files\/contents$/, (req) => {
@@ -1465,6 +1504,48 @@ for (const size of SIZES3) {
       await d.getByRole('radio', { name: 'A folder over SFTP', exact: true }).click();
       await d.getByText('steve.10000000').waitFor();
     });
+// Brief H (plan §5): database servers + Browse tables, Private link, backup folders. Phone, desktop and 4K.
+{
+  const S = '/api/client/servers/10000000';
+  const t = '2026-11-01T00:00:00Z';
+  const inst = { uuid: 'i1', update_available: false, type: 'postgres', host: 'db.example.com', port: 5432, name: 'stats', is_locked: false, status: null, memory: 512, swap: 0, disk: 1024, cpu: 100, created: t };
+  const cols = ['id', 'name', 'rank', 'joined'];
+  const rows = { result: { columns: cols.map((name) => ({ name, type_name: 'text', binary: false })), truncated: false, rows_affected: 0,
+    rows: [['1', 'Steve', 'admin', '2026-03-02'], ['2', 'Alex_02', 'builder', '2026-06-14'], ['3', 'Notch', null, '2026-11-14']].map((r) => r.map((v) => v === null ? { type: 'null' } : { type: 'text', value: v, truncated: false })) } };
+  const schema = { truncated: false, tables: ['players', 'groups', 'permissions'].map((name, i) => ({ schema: null, name, view: false, row_estimate: [3, 4, 120][i], columns: [] })) };
+  const hRoutes = [
+    [/\/databases\/instances\/templates$/, { templates: [{ uuid: 'tp1', name: 'Small', description: 'Good for one plugin', type: 'postgres', docker_images: {}, memory: 512, swap: 0, disk: 1024, cpu: 100, version: 1, created: t }] }],
+    [/\/databases\/instances$/, { instances: { total: 1, per_page: 100, page: 1, data: [inst] } }],
+    [/\/databases\/instances\/i1\/databases$/, { databases: [{ uuid: 'db1', name: 'luckperms', created: t }, { uuid: 'db2', name: 'coreprotect', created: t }] }],
+    [/\/databases\/instances\/i1\/users$/, { users: [{ uuid: 'u1', username: 'plugin', password: 'x', databases: [{ database_uuid: 'db1', permission: 'read_write', created: t }] }] }],
+    [/\/explorer\/schema$/, schema],
+    [/\/explorer\/rows$/, rows],
+    [/\/databases\/instances\/i1$/, { instance: inst, live: { suspended: false, utilization: { memory_bytes: 1, memory_limit_bytes: 2, disk_bytes: 1, state: 'running', cpu_absolute: 1, uptime: 1 } } }],
+    [/\/backups\/groups$/, { backup_groups: [
+      { uuid: 'g1', name: 'Before updates', order: 0, retention: { count: 3, days: 0 }, total_backups: 1, usable_backups: 1, usable_unlocked_backups: 0, created: t },
+      { uuid: 'g2', name: 'Events', order: 1, retention: { count: 0, days: 30 }, total_backups: 0, usable_backups: 0, usable_unlocked_backups: 0, created: t }] }],
+    ...serverRoutes,
+  ];
+  const tunOn = [[/\/tunnel$/, { supported: true, tunnel: { name: 'survival', alias: 'survival.h0', address: '10.8.0.2', created: t },
+    ports: [{ port: 25565, protocols: ['tcp'], created: t }, { port: 24454, protocols: ['udp'], created: t }], allocation_ports: [25565, 25566],
+    outgoing: [{ server_uuid: 's2', server_name: 'creative-plots', name: 'creative', alias: 'creative.h0', address: '10.8.0.3', ports: [{ port: 25565, protocols: ['tcp'], created: t }], created: t }],
+    incoming: [{ server_uuid: 's3', server_name: 'lobby', name: 'lobby', alias: 'lobby.h0', address: '10.8.0.4', ports: [], created: t }] }], ...hRoutes];
+  const tunOff = [[/\/tunnel$/, { status: 417, body: { errors: ['tunnels are not supported'] } }], [/\/databases\/instances\/templates$/, { templates: [] }], [/\/databases\/instances$/, { instances: { total: 0, per_page: 100, page: 1, data: [] } }], ...serverRoutes];
+  void S;
+  for (const size of SIZES3) {
+    await check('h-dbservers', hRoutes, '/servers/10000000/settings#dbinstances', 'dark', size, async (p) => {
+      await p.getByRole('button', { name: 'Open' }).click();
+      await p.getByText('luckperms', { exact: true }).waitFor();
+    });
+    await check('h-browse', hRoutes, '/servers/10000000/settings#dbinstances', 'dark', size, async (p) => {
+      await p.getByRole('button', { name: 'Open' }).click();
+      await p.getByRole('button', { name: 'Browse tables' }).first().click();
+      await p.getByRole('dialog', { name: 'Browse luckperms' }).getByText('Alex_02').waitFor();
+    });
+    await check('h-dbservers-none', tunOff, '/servers/10000000/settings#dbinstances', 'light', size, (p) => p.getByText('Not available on this panel yet').waitFor());
+    await check('h-tunnel', tunOn, '/servers/10000000/settings#tunnel', 'dark', size, (p) => p.getByText('10.8.0.2').waitFor());
+    await check('h-tunnel-none', tunOff, '/servers/10000000/settings#tunnel', 'dark', size, (p) => p.getByText('Not available on this panel yet').waitFor());
+    await check('h-bkfolders', hRoutes, '/servers/10000000/files?tab=backups', 'dark', size, (p) => p.getByRole('radio', { name: /^Before updates/ }).waitFor());
   }
 }
 

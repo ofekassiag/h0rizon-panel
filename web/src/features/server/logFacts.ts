@@ -81,3 +81,40 @@ export function joinTimes(lines: readonly string[]): Map<string, number> {
   }
   return out;
 }
+
+const ESC = new RegExp(`${String.fromCharCode(27)}\\[[0-9;?]*[A-Za-z]`, 'g');
+const BOOT_STEPS: [RegExp, (m: RegExpExecArray) => string][] = [
+  // Fabric / Quilt / NeoForge: "Loading 112 mods:"
+  [/\bLoading (\d+) mods\b/, (m) => `Loading ${m[1]} mods…`],
+  // Forge: "Found 112 mods" / "Mod list: 112 mods"
+  [/\bFound (\d+) mods\b/, (m) => `Loading ${m[1]} mods…`],
+  [/Preparing spawn area: (\d+)\s*%/, (m) => `Preparing spawn area ${m[1]} %…`],
+  [/Preparing level "([^"]+)"/, (m) => `Preparing ${m[1]}…`],
+  [/Preparing start region/, () => 'Preparing the world…'],
+  [/\bLoading server plugin ([A-Za-z0-9_.-]+)/, (m) => `Loading ${m[1]}…`],
+  [/\b(?:Initialized|Loading) (\d+) plugins?\b/, (m) => `Loading ${m[1]} plugins…`],
+  [/Loading libraries/, () => 'Loading libraries…'],
+  [/Starting [Mm]inecraft server version ([\w.-]+)/, (m) => `Starting Minecraft ${m[1]}…`],
+  [/Downloading .*(?:mojang|vanilla|server) ?jar|Downloading mojang_/i, () => 'Downloading the server…'],
+];
+
+/** One console line → what a starting server is doing ("Loading 112 mods…"), or null when the line says nothing
+ *  about the boot. "Done (…)!" returns '' (the boot finished). */
+export function bootStep(line: string): string | null {
+  const text = line.replace(ESC, '');
+  if (/Done \(\d+(?:\.\d+)?s\)!/.test(text)) return '';
+  for (const [re, say] of BOOT_STEPS) {
+    const m = re.exec(text);
+    if (m) return say(m);
+  }
+  return null;
+}
+
+/** The latest boot step in a run of lines (the replay from `send logs`), or null. */
+export function lastBootStep(lines: readonly string[]): string | null {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const s = bootStep(lines[i] ?? '');
+    if (s !== null) return s || null;
+  }
+  return null;
+}

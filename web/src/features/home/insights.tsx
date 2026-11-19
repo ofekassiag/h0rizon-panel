@@ -6,6 +6,8 @@ import type { ApiServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
 import { bucketPlayers } from '@h0/core/minecraft/playerHistory';
 import { can } from '@h0/core/permissions';
+import { backupKeeps } from '@h0/core/schedules/keeps';
+import type { Step } from '@h0/core/schedules/model';
 import { nextCronRun } from '@h0/core/schedules/next';
 import { EmptyState, Heat, Skeleton, TimeSeries, type UptimeState, UptimeStrip, useSlider } from '@h0/ds';
 import { useQueries } from '@tanstack/react-query';
@@ -346,19 +348,47 @@ export function ComingUp({ list }: { list: ApiServer[] }) {
             .map((t) => (t.type === 'cron' && t.schedule ? nextCronRun(t.schedule, now) : null))
             .filter((d): d is Date => d != null)
             .sort((a, b) => a.getTime() - b.getTime())[0];
-          return next ? { name: x.name, server: s, next } : null;
+          return next ? { name: x.name, server: s, uuid: x.uuid, next } : null;
         }),
     )
     .filter((x): x is NonNullable<typeof x> => x != null);
   // the same schedule on several servers at the same time is one row ("skyblock, survival-smp")
-  const grouped = new Map<string, { key: string; name: string; servers: ApiServer[]; next: Date }>();
+  const grouped = new Map<
+    string,
+    { key: string; name: string; servers: ApiServer[]; uuids: string[]; next: Date }
+  >();
   for (const r of runs) {
     const k = `${r.name}|${r.next.getTime()}`;
     const g = grouped.get(k);
-    if (g) g.servers.push(r.server);
-    else grouped.set(k, { key: k, name: r.name, servers: [r.server], next: r.next });
+    if (g) {
+      g.servers.push(r.server);
+      g.uuids.push(r.uuid);
+    } else grouped.set(k, { key: k, name: r.name, servers: [r.server], uuids: [r.uuid], next: r.next });
   }
   const items = [...grouped.values()].sort((a, b) => a.next.getTime() - b.next.getTime()).slice(0, 3);
+  // "· keeps 3": the steps of the shown runs only (backup retention, packages/core schedules/keeps)
+  const pairs = items.flatMap((x) => x.servers.map((v, k) => ({ s: v, uuid: x.uuids[k] ?? '' })));
+  const steps = useQueries({
+    queries: pairs.map(({ s, uuid }) => ({
+      queryKey: ['server', s.uuid_short, 'schedules', uuid, 'steps'],
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/client/servers/{server}/schedules/{schedule}/steps', {
+            params: { path: { server: s.uuid_short, schedule: uuid } },
+          }),
+        ).then((d) => d.schedule_steps as Step[]),
+      staleTime: 5 * 60_000,
+      retry: false,
+    })),
+  });
+  const keepsOf = (x: (typeof items)[number]) => {
+    const all = x.servers.map((v, k) => {
+      const i = pairs.findIndex((p) => p.s === v && p.uuid === x.uuids[k]);
+      const st = steps[i]?.data;
+      return st ? backupKeeps(st, v.feature_limits?.backups ?? 0) : null;
+    });
+    return all.length && all.every((n) => n != null && n === all[0]) ? all[0] : null;
+  };
   if (!items.length) return null;
   const when = (d: Date) =>
     d.toDateString() === now.toDateString()
@@ -385,7 +415,10 @@ export function ComingUp({ list }: { list: ApiServer[] }) {
             <span className="dot" />
             <div className="grow">
               {x.name}
-              <small>{x.servers.map((v) => v.name).join(', ')}</small>
+              <small>
+                {x.servers.map((v) => v.name).join(', ')}
+                {keepsOf(x) != null ? ` · keeps ${keepsOf(x)}` : ''}
+              </small>
             </div>
             <time dateTime={x.next.toISOString()}>{when(x.next)}</time>
           </div>
@@ -494,7 +527,13 @@ export function useLastRunning(list: ApiServer[]) {
   return out;
 }
 
-type ServerEvent = { event: string; created: string; user?: { username: string } | null; server: ApiServer };
+type ServerEvent = {
+  event: string;
+  created: string;
+  data?: unknown;
+  user?: { username: string } | null;
+  server: ApiServer;
+};
 
 /** The latest activity across your servers (3 per server, newest first). */
 export function useServersActivity(list: ApiServer[]) {
@@ -516,6 +555,7 @@ export function useServersActivity(list: ApiServer[]) {
     (x.data ?? []).map((a) => ({
       event: a.event,
       created: a.created,
+      data: a.data,
       user: a.user,
       server: shown[i] as ApiServer,
     })),

@@ -5,12 +5,37 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 
 ## 2026-11-19: brief G (Settings and Instances)
 - Branch `brief-g-settings-instances`, not deployed. Settings: "Update available" dot on Software in the section index;
-  Databases **Browse tables** (read-only, core explorer) and "Connections from %" (MySQL); Users "Last active" /
+  Databases "Connections from %" (MySQL; Browse tables came with brief H); Users "Last active" /
   "Invite sent · not joined yet" and firewall rule notes from extension v1.2 (hidden until it's installed). Mounts
   "source → target" marked blocked (no source in the client API). Instances: Import a folder over SFTP, "Needs 6 GiB,
   plan has 4" estimate on cards and in the wizard, Switch history with names (`switches` in instance.json) and an
   Activity link, "Or start from a modpack" and Vanilla snapshot "Start with a copy of the active world". Vitest + MSW
   tests and visual checks (`g-*` in tools/visual/app.mjs) at phone, desktop and 4K.
+## 2026-11-18 (night, not deployed): Home, shell and Server overview gaps (brief C)
+- Title strip **Edit** (Copy address, Find in console, Rename server; Undo/Redo disabled) and **Profiles** (signed-in
+  account, Shared with me, Add account, Sign out) menus; Ctrl K finds console commands by name.
+- Home: a starting server's card says what it loads ("Loading 112 mods…", from its console); stopped cards show
+  "Players 0 / 20" from server.properties; Coming up says "keeps 3" on backup schedules; Recent activity words
+  marketplace events ("Alex installed Warp Master 2.4.1", once the extension writes them, D-033); Picked for your
+  servers shows an add-on with its compatibility line and Install right on Home, a preset and a modpack.
+- Server overview: the Instance card on multi-instance servers shows the instance, its folder, All instances and
+  "N more · Switch"; the subline says "build 232". Health "See when" points the usage chart at the dip; View crash and
+  Open in console filter the console to the line.
+- With extension v1.2 (built by brief F, not installed): Home Needs attention adds "Plugin error in Shops" and the
+  extension's crash/update/backup factors, Shared with me says "by Alex", and sign-in says "· 3 nodes online".
+- Checks: new Vitest/MSW tests (palette, title strip menus, Home x7, login, health dialog, logFacts, keeps, marketActivity,
+  jump); visual `c-home`, `c-edit`, `c-profiles`, `c-palette`, `c-seewhen` at phone, desktop and 4K (axe clean).
+## 2026-11-19: brief H (classic panel parity leftovers, plan §5)
+- Branch `brief-h-classic-parity`, not deployed. Settings › For experts gained **Database servers** (Calagopus
+  database instances: create from a template, start/stop/restart, rename, lock, delete; databases and users inside,
+  passwords behind Show, rotate) and **Private link** (Calagopus server tunnel: turn on, address, shared ports,
+  link/unlink servers). Both are built against the core API only and show "Not available on this panel yet": no
+  database agent or node tunnel exists here, and no config was changed.
+- **Browse tables**: a read-only table viewer (tables, 50 rows a page, SQL tab sending `read_only: true` only with the
+  raw-query permission) for classic databases (Databases row ⋯) and for databases inside a database server.
+- Files › Backups: **folders** (Calagopus backup groups): filter row, New folder with keep rules (newest N, days),
+  rename, delete (backups stay, optionally locked), Move to folder…, Create backup into the open folder; Retry keeps
+  the folder. Vitest + MSW tests and visual checks at phone, desktop and 4K.
 
 ## 2026-11-19: brief E (content, marketplace, schedules, notifications)
 - Branch `brief-e-content-marketplace`, not deployed. Content: Versions…, marketplace descriptions, Recently changed

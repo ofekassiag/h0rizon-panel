@@ -13,7 +13,7 @@ needs an owner decision or setting.
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | "Remember me **for 30 days**" | owner | The checkbox works (unchecked = signed out when the browser closes). The words "30 days" are only true when the session length is 30 days: Calagopus `app.session_duration_seconds`, default 7 days [Verified: settings/app.rs]. Set it to 2592000 in classic admin → Settings, then the label says "for 30 days". Until then it reads "Remember me". |
-| "All systems normal **· 3 nodes online**" | later (M7) | Node counts aren't public without signing in; needs an extension route. "All systems normal" is shown. |
+| "All systems normal **· 3 nodes online**" | built (2026-11-19, brief C; needs extension v1.2) | The count comes from the extension's public `GET /api/auth/h0rizon/nodes/online`; until v1.2 is installed (404) the line stays "All systems normal". |
 
 Done 2026-11-16: footer Terms, Privacy, Status links and their pages (`/terms`, `/privacy`, `/status`; owner reviews the
 legal wording). /status shows the panel to everyone and your nodes once signed in; nodes for signed-out visitors
@@ -24,18 +24,18 @@ need the same extension route as the node count.
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Bell with unread count (title strip) | built (M7, 2026-11-17) | NotificationCenter on the extension v1.0 store; without v1.0 the panel shows its empty state and says what fills it. |
-| Title strip menus Edit, Profiles; search "servers, players, files, commands" | later (M2–M5) | Profiles and command search come with the pages they open. |
+| Title strip menus Edit, Profiles; search "servers, players, files, commands" | built (2026-11-18, brief C) | Edit: Copy address, Find in console, Rename server; Undo / Redo stay disabled (the file editor has its own keys). Profiles: the signed-in account (checked), Shared with me, Add account, Sign out. Calagopus keeps one session per browser, so Add account signs out and opens the sign-in page (no account switcher). The palette finds console commands by name ("Commands" group; Enter opens console mode with it). |
 | NavBar tabs "Servers", "Shared with me" | built (2026-11-18) | `/servers` (the Table) and `/shared` (access passes), `features/home/ServersPage.tsx`. Shared can't name who shared a server: core `GET /api/client/servers` has no owner field for subusers [Verified: openapi.json]. On phones the table has no sort control (its header row hides, as the DS phone table does). |
 | Server card "20.0 TPS" | blocked | No TPS source: Wings stats have none; needs the extension to ask the server (M7). |
-| Server card "Loading 112 mods…" while starting | later (M2) | Needs each starting server's console on Home; the server page shows boot progress. |
-| Stopped card shows "Players 0 / 20" | blocked | The slot count comes from the live ping, which a stopped server doesn't answer. Stopped cards show Disk instead. |
+| Server card "Loading 112 mods…" while starting | built (2026-11-18, brief C) | Each starting server's card opens its own console socket (`send logs`) and shows the latest boot step (mods, plugins, preparing the world, spawn %); it closes when the server stops starting. |
+| Stopped card shows "Players 0 / 20" | built (2026-11-18, brief C) | Stopped and starting Minecraft servers read `max-players` from server.properties (the active instance's on multi-instance servers); without `files.read-content` the card shows Disk as before. |
 | Players and memory: "Unique players" | blocked | The extension stores counts, not names (needs a player-names history, M7). |
-| Needs attention "Plugin error in Shops" | later (M7) | Needs log scanning per server (extension); the server page shows errors from its console. |
+| Needs attention "Plugin error in Shops" | built (2026-11-19, brief C; needs extension v1.2) | Home adds `GET /api/client/h0rizon/attention`: "Plugin error in <plugin>" per server (up to two) and the bad/warn factors the browser can't see (crashes, updates, Java, backups); memory stays the browser's own line. Without v1.2 (404) only the browser's items show. |
 | Updates: software builds ("Paper 1.21.4 build 233") | partial | Add-on updates are shown on Home (built 2026-11-18, `features/home/sections.tsx`). The software-build row is not on Home: builds come from MCJars per server (Settings › Software shows "Build N is out", plus the extension v1.0 `builds` notification), so Home would need one MCJars lookup per server. "Update" opens the server's Content page, where the update runs with its restart prompt; "Update all" only shows when every update is on one server. |
-| Picked for your servers: compatibility line, Preset and Modpack cards, Install in place | partial | Built 2026-11-18 from the first marketplace shelf (plugins) with View; installing happens on the item page, which knows the target server. |
-| Coming up "· keeps 3" | later (M5) | Needs each schedule's steps (backup retention); comes with Schedules. |
-| Shared with me "by Alex" | blocked | The client server object has no owner name [Verified: openapi 1.2.9 ApiServer]; needs an extension route. The permission summary ("Console, Files") is shown. |
-| Recent activity "Alex installed Warp Master 2.4.1" (marketplace wording) | later (M4) | Marketplace installs don't write activity yet; other server activity is shown with who did it. |
+| Picked for your servers: compatibility line, Preset and Modpack cards, Install in place | built (2026-11-18, brief C) | An add-on for the marketplace target's software (its compatibility line; Install opens InstallDialog on Home), the most popular server preset ("Works on 1.21.4" or "New Paper 1.21.4 instance"; View opens New instance with it) and a modpack ("New Fabric instance", Set up opens its page). A missing kind is filled with another add-on. |
+| Coming up "· keeps 3" | built (2026-11-18, brief C) | Calagopus has no retention field: a schedule with a Back up step keeps the server's backup limit (core evicts the oldest unlocked one), minus one per "delete oldest backup" step. Shown when every server in the row agrees. |
+| Shared with me "by Alex" | built (2026-11-19, brief C; needs extension v1.2) | Home's Shared with me reads `GET /api/client/h0rizon/shared/owners` (username per server uuid); without v1.2 it shows the permissions only. The `/shared` page doesn't use it yet. |
+| Recent activity "Alex installed Warp Master 2.4.1" (marketplace wording) | built (2026-11-18, brief C; data with extension brief F) | The wording reads `h0rizon:market.install/update/remove` events (`title`, `version`, D-033). Until the extension writes them, the engine's `market.job.*` rows carry no item name and keep the generic label. |
 
 Done 2026-11-18: header Marketplace button; Updates; Picked for your servers.
 
@@ -55,10 +55,10 @@ server" (admins).
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Instance: Folder `/instances/…`, "All instances", Others "2 more · Switch", build | later (M4) | Multi-instance servers (InstanceWizard, extension markers). Single servers show `/home/container`. |
+| Instance: Folder `/instances/…`, "All instances", Others "2 more · Switch", build | built (2026-11-18, brief C) | On multi-instance servers: the active instance's name, Folder, "All instances" in the header and Others "N more · Switch" (both open Instances). Single servers keep "Startup" and no Folder row (owner 2026-11-17: Server type instead of Folder, Jar, Egg). The subline says "build 232". Jar stays left out (owner). |
 | Health: crashes factor | built with v1.0 | Corrected 2026-11-17: Wings does log `server:crash.detected` in the activity log; the extension v1.0 counts it. The browser-only score (no v1.0) still leaves it out and says so. |
 | Health card: TPS factor | blocked | No TPS source (Wings stats have none; asking the game with `tps` floods the console). The extension v1.0 scores updates and Java; TPS is listed under "Not counted". |
-| HealthScoreDialog "See when" / usage chart at the dips, crash log | partial | Fix buttons go to the page that fixes it (console is on the Overview, crash → Activity, updates → Content, backups → Files › Backups, Java → Settings); no deep link to a chart point or a crash log line exists. |
+| HealthScoreDialog "See when" / usage chart at the dips, crash log | built (2026-11-18, brief C) | "See when" and "See usage" close the dialog, open the usage chart's last 24 hours and put its hover line on the lowest health score (extension history) or the measure's highest point. "View crash" and "Open in console" filter the console to `crash` / `error`; without console access the crash goes to Activity. The console only holds lines since the last start, so a crash before a restart may not be there. |
 | Players "first join" | built (2026-11-18) | "First joined" is in the player side card, from the stats file creation date (`features/players/PlayersPage.tsx`). Not a table column. Online time (console join lines) and "op" (ops.json) are shown too. |
 
 | Server NavBar Content, Instances; More: Properties, Worlds | partial | Built (2026-11-18): Content, Instances and Worlds pages (`shell/AppShell.tsx` `serverLinks`: Overview, Files, Players, Content, Instances, Schedules, Settings; More holds Worlds and Activity). Left: a Properties page (no route; `server.properties` is edited under Settings and Files). Backups, Startup, Databases, Network and Users stay in the classic More list until Files and Settings hold them as tabs. |
@@ -130,10 +130,11 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | Memory "Upgrade" link | blocked | No billing or plans in Calagopus. |
 | Restart after a crash switch | read only | Wings' node-wide crash detection restarts crashed servers; a client can't change it. The row says what the node does. |
 | Stop when empty | built (2026-11-18) | Settings › Behaviour, `features/settings/sectionsBehaviour.tsx` (5 to 1440 minutes), through the extension v1.0 `automation` route (`api/extras.ts`); needs `control.stop`. |
-| Users "Last active …" / "Invite sent · not joined yet" | blocked | The subuser API has no last-seen or invite state; the row shows the email and "Since …". |
-| Databases "Browse tables", "Connections from %" | built (2026-11-19) | Browse tables opens a read-only RichDialog (no DS preview for the browser itself; built from Table `.acard.atb` + `.pgft`): a table picker, 50 rows a page, NULL shown as NULL (`settings/DbBrowser.tsx`, core `explorer/schema` + `explorer/rows`, `databases.query`; not for MongoDB, which core can't explore). Editing rows, SQL queries and table changes stay in the classic panel. "Connections from %" shows for MySQL only: core creates every MySQL user as `'name'@'%'` [Verified: shared/src/models/server_database/mod.rs]; PostgreSQL access is the host's pg_hba, which clients can't see. Rows stay in the Details row, so the row button is Browse tables (the preview's), and the name opens the details. |
+| Users "Last active …" / "Invite sent · not joined yet" | built (2026-11-19, brief G), needs extension v1.2 | From `GET …/h0rizon/subusers/activity` (`api/extrasSettings.ts`); until v1.2 is installed the row shows the email and "Since …" as before. |
+| Databases "Browse tables" | built (2026-11-19), in the row ⋯ | `features/databases/Explorer.tsx`, read only. It sits in the ⋯ menu instead of replacing the row's Details button, to keep the Settings edit small while brief G works there. |
+| Databases "Connections from %" | built (2026-11-19, brief G) | In the row's details, for MySQL only: core creates every MySQL user as `'name'@'%'` [Verified: shared/src/models/server_database/mod.rs]. PostgreSQL access is the host's pg_hba, which clients can't see, so it isn't shown there. |
 | Mounts "source → target" | blocked | The client API (`GET /mounts`, ServerMount: uuid, name, description, target, read_only) has no source path [Verified: openapi 1.2.9, 2026-11-19]; only admins see it. Needs a Calagopus change or an extension route. |
-| Firewall rule notes ("Bot attack 9 Nov") | blocked | Firewall rules have no note field. |
+| Firewall rule notes ("Bot attack 9 Nov") | built (2026-11-19, brief G), needs extension v1.2 | `GET|PUT …/h0rizon/firewall/notes`; the rule menu gets "Add a note…" / "Edit note…". Until v1.2 is installed the column shows the rule's source file and the menu has no note item. |
 | Content order Databases → Mounts → Network | fixed | The preview's index lists Network before Mounts but its cards are the other way; the app follows the index. |
 
 ## Instances and InstanceWizard (M4, 2026-11-16)
@@ -237,6 +238,19 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | "Planned maintenance on node1" | blocked | No maintenance source. |
 | Phone: full-height sheet | built (brief E, 2026-11-19) | Under 640px the panel fills the screen with a Close button; the list scrolls between header and footer. |
 | HealthScoreDialog trend and 7-day sparkline | built with v1.0 | Need the extension's hourly samples; without v1.0 they are left out and the dialog says so. |
+
+## Plan §5 screens without a preview (brief H, 2026-11-19)
+
+No design-system preview covers database servers, private links or backup folders; they reuse ServerSettings
+(`.acard`, `.frow`, `.sst-db` rows, RichDialog) and Backups (`Segmented` above the table) parts.
+
+| Left out | Status | Why |
+|---|---|---|
+| Explorer: edit rows, add/rename/drop tables and columns, filters, sort | not planned for now | The DS asks for a read-only viewer; Calagopus has the routes (`explorer/rows/*`, `explorer/tables/*`) if wanted later. |
+| Database servers: import/export, logs, resources graph, image update, recreate, edit a user's grants later | later | Routes exist (`databases/instances/{i}/…`); no agent here to try them against. |
+| Backup folder keep rules daily / weekly / monthly / yearly | later | Only "newest N" and "after N days" are offered (kid-friendly); the other buckets are kept as they are on save. |
+| Backup folder order (drag) | later | `backups/groups/order` exists; folders show in the server's order. |
+| Database instance backups in the Backups tab | later | The tab lists `kind: server` only. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
 - Instances "Needs 6 GiB, plan has 4" (2026-11-19): the preview disables Switch to; the app's figure is a rule of

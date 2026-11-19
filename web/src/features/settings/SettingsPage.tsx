@@ -8,8 +8,10 @@ import { platform } from '@h0/core/platform';
 import { Button, Icon, type IconName, toast } from '@h0/ds';
 import { useParams } from '@tanstack/react-router';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DbInstances } from '@/features/databases/Instances';
 import { useGameRoot, useServer } from '@/features/server/queries';
 import { LockBanner } from '@/features/server/ServerLayout';
+import { TunnelSection } from '@/features/tunnel/Tunnel';
 import { Announcements } from '@/shell/Announcements';
 import { type Pending, SaveCtx } from './kit';
 import { Automation, Danger, Storage, Users, useSubusers } from './sectionsBehaviour';
@@ -114,6 +116,9 @@ function Settings({ s }: { s: ApiServer }) {
     { group: 'For experts' },
     ...(can(s, 'startup.read') ? [{ id: 'startup', label: 'Startup command', icon: 'play' } as Entry] : []),
     { id: 'java', label: 'Java & image', icon: 'gauge' },
+    // plan §5: both need host setup this panel doesn't have yet; they load only when opened
+    { id: 'dbinstances', label: 'Database servers', icon: 'layers' },
+    { id: 'tunnel', label: 'Private link', icon: 'plug' },
     { group: '' },
     { id: 'danger', label: 'Danger zone', icon: 'trash', danger: true },
   ];
@@ -240,6 +245,8 @@ function Settings({ s }: { s: ApiServer }) {
             {show('automation', <Automation s={s} />)}
             {show('storage', <Storage s={s} />)}
             {show('users', <Users s={s} />)}
+            {cur === 'dbinstances' ? show('dbinstances', <DbInstances s={s} />) : null}
+            {cur === 'tunnel' ? show('tunnel', <TunnelSection s={s} />) : null}
             {show('danger', <Danger s={s} multi={multi} />)}
             {labels.length ? (
               <div className="savebar" role="region" aria-label="Unsaved changes">

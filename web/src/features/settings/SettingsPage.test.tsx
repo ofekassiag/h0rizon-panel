@@ -579,51 +579,13 @@ describe('Server settings', { timeout: 20_000 }, () => {
     expect(await screen.findByRole('tab', { name: /Software.*Update available/ }, T)).toBeInTheDocument();
   });
 
-  it('browses a database’s tables and shows who may connect', async () => {
+  it('shows who may connect to a MySQL database', async () => {
     setup();
-    let rowsBody: unknown = null;
-    msw.use(
-      http.get('*/api/client/servers/:id/databases/:db/explorer/schema', () =>
-        HttpResponse.json({
-          tables: [
-            { name: 'luckperms_players', view: false, row_estimate: 2, columns: [] },
-            { name: 'luckperms_groups', view: false, row_estimate: 1, columns: [] },
-          ],
-          truncated: false,
-        }),
-      ),
-      http.post('*/api/client/servers/:id/databases/:db/explorer/rows', async ({ request }) => {
-        rowsBody = await request.json();
-        return HttpResponse.json({
-          result: {
-            columns: [
-              { name: 'uuid', type_name: 'VARCHAR', binary: false },
-              { name: 'username', type_name: 'VARCHAR', binary: false },
-              { name: 'primary_group', type_name: 'VARCHAR', binary: false },
-            ],
-            rows: [
-              [
-                { type: 'text', value: '069a79f4', truncated: false },
-                { type: 'text', value: 'notch', truncated: false },
-                { type: 'null' },
-              ],
-            ],
-            rows_affected: 0,
-            truncated: false,
-          },
-        });
-      }),
-    );
     renderApp('/servers/a4ed0a21/settings');
     await open(/^Databases/);
-    await userEvent.click(await screen.findByRole('button', { name: 'Browse tables' }, T));
-    const dlg = await screen.findByRole('dialog', { name: /Browse s12_luckperms/ }, T);
-    expect(await within(dlg).findByText('notch', {}, T)).toBeInTheDocument();
-    expect(within(dlg).getByText('NULL')).toBeInTheDocument();
-    expect(rowsBody).toMatchObject({ table: 'luckperms_players', limit: 50, offset: 0 });
-    await userEvent.keyboard('{Escape}');
     await userEvent.click(await screen.findByRole('button', { name: 's12_luckperms' }, T));
     expect(await screen.findByText('Connections from', {}, T)).toBeInTheDocument();
+    expect(screen.getByText('any address')).toBeInTheDocument();
   });
 
   it('with extension v1.2, shows when users were last active, invites not joined, and rule notes', async () => {

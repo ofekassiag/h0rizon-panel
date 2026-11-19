@@ -88,6 +88,10 @@ The full target list, mapped to the design system, is the parity inventory in
   name and age, takes a safety backup first when a slot is free (waits for it to finish), then restores with
   `truncate_directory: false` (rule 7). Automatic backups card edits or creates a Calagopus schedule (cron trigger,
   save-all, create_backup with ignored files). Permissions: `backups.*`, `schedules.*`.
+  **Folders (plan §5, 2026-11-19)** (`BackupGroups.tsx`, Calagopus backup groups): a segmented row (All · N, one per
+  folder) filters the table; New folder and the folder's ⋯ (Rename and keep rules: newest N, remove after N days;
+  Delete folder, its backups stay and can be locked); a backup's ⋯ Move to folder…; Create backup picks the open
+  folder. Permissions `backup-groups.*`, moving needs `backups.update`.
 - **Files, Advanced view (M3, 2026-11-16)** (`web/src/features/files/Advanced.tsx`, `?view=advanced`, remembered as
   `h0:fm:view`; desktop only): FileManagerAdvanced, using the whole window width and height (2026-11-17, no 1440px
   cap). Activity bar (Explorer, Search in files via `files/search`,
@@ -404,8 +408,7 @@ The full target list, mapped to the design system, is the parity inventory in
   yamlSet). Java & image: Java version from the egg's images, Docker image (`startup/docker-image`, locked when an
   admin set a custom image and the panel disallows overwriting), memory, Aikar's/Default flags and extra arguments
   (rewrite the command). Databases: list with size, details (password show/copy, JDBC/URI, rotate, lock, delete
-  with type-to-confirm), create on a host; Browse tables (read-only explorer, 50 rows a page; `databases.query`,
-  MySQL and PostgreSQL) and "Connections from %" for MySQL (2026-11-19). Network & firewall: ports (add, note, make primary, remove), firewall
+  with type-to-confirm), create on a host; "Connections from %" in a MySQL database's details (2026-11-19). Network & firewall: ports (add, note, make primary, remove), firewall
   rules in order (add, edit, move, delete; `firewall.*`), with a note per rule once extension v1.2 is installed. Mounts (read only). Automation: start with the node
   (`settings/auto-start`), kill if stuck stopping (`settings/auto-kill`), crash restarts explained (Wings does it).
   The Software entry in the section index gets the "Update available" dot when MCJars has a newer build. Storage & trash: retention days and early-empty threshold (`settings/trash`, Use default), SFTP address. Users:
@@ -414,6 +417,17 @@ The full target list, mapped to the design system, is the parity inventory in
   change access, remove; Custom opens the PermissionMatrix (filter, groups with select-all, Expand all; only what you have yourself can be granted). Danger zone: Reinstall (wipe optional,
   never on multi-instance servers, rule 7), Move and Delete open the server's admin page for admins. Export settings
   downloads a JSON summary (no secret variables). Startup, Databases, Network and Users left the More menu.
+- **Database servers, Browse tables, Private link (plan §5, 2026-11-19)** (`web/src/features/databases/`,
+  `web/src/features/tunnel/`; Settings › For experts, loaded only when opened): Database servers lists Calagopus
+  database instances (engine chip with live state, Start/Stop, ⋯ Copy address, Restart, Rename, Lock, Delete with typed
+  name; Open shows its databases with Browse tables and delete, and users with Show/copy password, Rotate, Delete; New
+  database, New user with per-database access). With no template and no instance it says "Not available on this panel
+  yet" (no database agent here). Browse tables (`Explorer.tsx`) is a read-only viewer shared with classic databases
+  (Databases row ⋯ › Browse tables): table list, 50-row pages, an SQL tab with `read_only: true` only for the raw-query
+  permission. Private link is the Calagopus server tunnel: address with copy, shared ports (TCP/UDP/both, this server's
+  ports offered), servers it reaches and that reach it with Unlink, Link a server, Rename, Turn off; `supported: false`
+  or a 417 shows "Not available on this panel yet". Permissions: `database-instances.*`, `databases.query(-raw)`,
+  `connections.*`.
 - **NavBar More** shows the page it holds when you are on it (`.more.cur`) and opens app pages without a reload.
 - **Hand-off** (2026-11-17): every server, account and admin page is built. What still opens the classic panel:
   the "Open in classic panel" / "Classic admin" links and Extensions' add, rebuild and restart (rule 2).
@@ -421,6 +435,19 @@ The full target list, mapped to the design system, is the parity inventory in
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
 
+### Added 2026-11-18 (night, not deployed): Home, shell and Server overview (brief C)
+- Title strip: **Edit** (Undo/Redo disabled, Copy address, Find in console, Rename server; items that don't apply
+  are disabled) and **Profiles** (you, checked; Shared with me; Add account; Sign out). Ctrl K's search also lists
+  console commands ("Commands"); picking one opens console mode with it.
+- Home: starting servers' cards read their console for the boot step ("Loading 112 mods…"); stopped and starting
+  cards show the slot count from server.properties; Coming up adds "· keeps N" to backup schedules; Recent activity
+  words marketplace installs; Picked for your servers: an add-on that fits the marketplace target (compatibility
+  line, Install in a dialog right on Home), a server preset and a modpack.
+- Server overview: Instance card with the active instance, Folder, All instances and "N more · Switch" on
+  multi-instance servers, and "build N". HealthScoreDialog: "See when"/"See usage" open the usage chart's last 24 h
+  at the dip; "View crash"/"Open in console" filter the console.
+- With extension v1.2 (not installed yet; each falls back silently on 404): Needs attention lists plugin errors and
+  the extension's health factors, Shared with me names the owner ("by Alex"), sign-in shows "· N nodes online".
 ### Added 2026-11-19 (brief E, not deployed yet): content, marketplace, schedules, notifications
 - **Content**: row menu **Versions…** (pick any published version; the engine installs it with a restore point),
   one-line descriptions from each item's marketplace record, and **Recently changed** with names ("Alex installed
