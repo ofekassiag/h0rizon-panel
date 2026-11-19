@@ -340,6 +340,7 @@ describe('Files', () => {
       http.get('*/api/client/servers/:id/schedules', () =>
         HttpResponse.json({ schedules: { total: 0, per_page: 100, page: 1, data: [] } }),
       ),
+      http.get('*/api/client/servers/:id/backups/groups', () => HttpResponse.json({ backup_groups: [] })),
       http.post('*/api/client/servers/:id/backups/:b/restore', async ({ request, params }) => {
         calls.push({ method: 'restore-backup', path: String(params.b), body: await request.json() });
         return HttpResponse.json({});
@@ -357,6 +358,104 @@ describe('Files', () => {
     expect(calls.find((c) => c.method === 'restore-backup')?.body).toMatchObject({
       truncate_directory: false,
     });
+  });
+
+  it('files backups into folders: filter, move, and create straight into one (plan §5)', async () => {
+    const calls = setup();
+    const done = new Date(Date.now() - 3_600_000).toISOString();
+    const G = '55555555-0000-4000-8000-000000000001';
+    const b = (uuid: string, name: string, group: string | null) => ({
+      uuid,
+      name,
+      kind: 'server',
+      backup_group_uuid: group,
+      ignored_files: [],
+      is_successful: true,
+      is_locked: false,
+      is_browsable: true,
+      is_streaming: false,
+      checksum: null,
+      bytes: 1024 ** 2,
+      files: 1,
+      metadata: {},
+      created: done,
+      completed: done,
+    });
+    const rec =
+      (method: string) =>
+      async ({ request }: { request: Request }) => {
+        calls.push({ method, path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      };
+    msw.use(
+      http.get('*/api/client/servers/:id/backups', () =>
+        HttpResponse.json({
+          backups: {
+            total: 2,
+            per_page: 100,
+            page: 1,
+            data: [
+              b('11111111-0000-4000-8000-000000000001', 'Nightly', null),
+              b('11111111-0000-4000-8000-000000000002', 'Before update', G),
+            ],
+          },
+        }),
+      ),
+      http.get('*/api/client/servers/:id/backups/usage', () =>
+        HttpResponse.json({ usage: { server: 1e9, database_instance: 0 } }),
+      ),
+      http.get('*/api/client/servers/:id/schedules', () =>
+        HttpResponse.json({ schedules: { total: 0, per_page: 100, page: 1, data: [] } }),
+      ),
+      http.get('*/api/client/servers/:id/backups/groups', () =>
+        HttpResponse.json({
+          backup_groups: [
+            {
+              uuid: G,
+              name: 'Updates',
+              order: 0,
+              retention: { count: 3, days: 0, daily: 0, weekly: 0, monthly: 0, yearly: 0 },
+              total_backups: 1,
+              usable_backups: 1,
+              usable_unlocked_backups: 1,
+              created: done,
+            },
+          ],
+        }),
+      ),
+      http.patch('*/api/client/servers/:id/backups/:b', rec('patch-backup')),
+      http.post('*/api/client/servers/:id/backups', async ({ request }) => {
+        calls.push({ method: 'create-backup', path: '', body: await request.json() });
+        return HttpResponse.json({ backup: { uuid: 'x' } });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/files?tab=backups');
+    expect(await screen.findByText('Nightly', {}, { timeout: 5000 })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('radio', { name: 'Updates · 1' }, { timeout: 5000 }));
+    expect(screen.queryByText('Nightly')).not.toBeInTheDocument();
+    expect(screen.getByText('Before update')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('radio', { name: 'All · 2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for Nightly' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to folder…' }));
+    // Radix Select needs pointer capture, which jsdom lacks
+    Element.prototype.hasPointerCapture ??= () => false;
+    Element.prototype.releasePointerCapture ??= () => {};
+    const mv = await screen.findByRole('dialog', { name: 'Move Nightly' });
+    await userEvent.click(within(mv).getByRole('combobox', { name: 'Folder' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Updates' }));
+    await userEvent.click(within(mv).getByRole('button', { name: 'Move' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'patch-backup')?.body).toEqual({ backup_group_uuid: G }),
+    );
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Updates · 1' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Create backup' }));
+    const cr = await screen.findByRole('dialog', { name: 'Create backup' });
+    await userEvent.click(within(cr).getByRole('button', { name: 'Create backup' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'create-backup')?.body).toMatchObject({ backup_group_uuid: G }),
+    );
   });
 
   it('hides write actions without permission', async () => {
