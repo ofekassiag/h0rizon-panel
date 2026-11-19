@@ -1366,6 +1366,10 @@ for (const size of SIZES3) {
       await p.getByText('Usage and players').waitFor();
       await p.evaluate(() => window.dispatchEvent(new CustomEvent('h0:usage-jump', { detail: { key: 'mem' } })));
       await p.waitForTimeout(1200);
+    });
+  }
+}
+
 // Brief E (plan §3): item page Reviews / Alternatives / Report, the FEATURED PRESET hero, rich descriptions, the creator
 // page's More menu and On your servers, Content's Versions and Recently changed, the schedule editor's new steps, and
 // the notification settings and crash actions (a full-height sheet on phones). Phone, desktop and 4K.
