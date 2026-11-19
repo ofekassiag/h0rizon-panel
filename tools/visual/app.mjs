@@ -1333,14 +1333,14 @@ for (const size of SIZES3) {
     await check('d-files', dRoutes, '/servers/10000000/files', 'dark', size, (p) => p.getByText(/^latest\.log · /).first().waitFor());
   for (const size of [SIZES3[0], SIZES3[2]]) {
     await check('d-advanced-backups', dRoutes, '/servers/10000000/files?path=%2Fplugins%2FEssentials&view=advanced', 'dark', size, async (p) => {
-      await p.getByRole('button', { name: 'Backups' }).click();
+      await p.getByRole('navigation', { name: 'Side panel' }).getByRole('button', { name: 'Backups', exact: true }).click();
       await p.getByRole('complementary', { name: 'Backups' }).getByText('Spawn rebuild done').waitFor();
     });
     await check('d-advanced-server', dRoutes, '/servers/10000000/files?path=%2Fplugins%2FEssentials&view=advanced', 'light', size, async (p) => {
       await p.getByRole('button', { name: 'config.yml' }).click();
       await p.getByRole('textbox', { name: 'config.yml' }).waitFor();
       await p.getByRole('button', { name: 'Format' }).waitFor();
-      await p.getByRole('button', { name: 'Server' }).click();
+      await p.getByRole('navigation', { name: 'Side panel' }).getByRole('button', { name: 'Server', exact: true }).click();
       await p.getByRole('complementary', { name: 'Server' }).getByRole('group', { name: 'Power' }).waitFor();
     });
   }
