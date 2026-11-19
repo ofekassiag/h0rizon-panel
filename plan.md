@@ -103,15 +103,15 @@ Stock eggs stay only for non-Minecraft games.
 - [x] [build] Terrain map: LZ4 chunks, files over 24 MiB, pre-1.18 chunks.
 
 ### Settings
-- [ ] [build] Software section "Update available" dot in the settings index.
-- [ ] [build] Databases: **Browse tables** (core explorer API exists); "Connections from %".
-- [ ] [build] Mounts "source → target" (if the client API ever gives the source; else blocked).
+- [x] [build] Software section "Update available" dot in the settings index.
+- [x] [build] Databases: **Browse tables** (core explorer API exists); "Connections from %".
+- [x] [build] Mounts "source → target": **blocked**, the client API has no source (openapi 1.2.9, 2026-11-19); see §4.
 
 ### Instances
-- [ ] [build] Import a folder over SFTP (today: zip only).
-- [ ] [build] "Needs 6 GiB, plan has 4": estimate per software and modpack.
-- [ ] [build] Switch history with names (write who switched into `instance.json`), Activity link.
-- [ ] [build] Start from a modpack; Vanilla "start with a copy of the world".
+- [x] [build] Import a folder over SFTP (today: zip only).
+- [x] [build] "Needs 6 GiB, plan has 4": estimate per software and modpack.
+- [x] [build] Switch history with names (write who switched into `instance.json`), Activity link.
+- [x] [build] Start from a modpack; Vanilla "start with a copy of the world".
 
 ### Content and marketplace
 - [x] [build] Content row menu **Versions** (pick an older version).
@@ -144,7 +144,8 @@ Stock eggs stay only for non-Minecraft games.
 |---|---|---|
 | "Unique players", "first join" on the session, player history by name | the extension stores counts, not names | [ext] store names from the join lines (privacy: say so in /privacy) → **not built: privacy, waiting for the owner (brief F question)** |
 | Shared "by Alex" (who shared it) | client server object has no owner | [ext] a route that returns the owner's name to subusers → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
-| Users "Last active", "Invite sent · not joined" | subuser API has no last-seen or invite state | [ext] record last activity per subuser → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
+| Users "Last active", "Invite sent · not joined" | subuser API has no last-seen or invite state | [ext] record last activity per subuser → **built in extension v1.2, not installed; UI built (brief G), shows once v1.2 is installed** |
+| Settings › Mounts "source → target" | client `GET /mounts` has no source path (admins only) | a Calagopus change, or an extension route that returns the source to users with mount access |
 | Storage / Memory "Upgrade" links | no plans or billing | [owner] only if you ever sell plans |
 | Upload a backup archive | Calagopus 1.2.9 has no upload route | a Calagopus release, or an [ext] route → v1.2 checked: Wings 1.2.9 has no backup import route, so no [ext] route is possible |
 | Backup storage "of 20 GiB" | no backup storage limit in Calagopus | [ext] a per-server backup quota setting → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
@@ -152,7 +153,7 @@ Stock eggs stay only for non-Minecraft games.
 | Recent changes "· 2 lines" | activity has no line counts | [ext] record diffs on save → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
 | Ban duration | vanilla bans are permanent | [ext] timed unban via a schedule → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
 | SoftwarePicker "content support counts" | no source counts mods per loader version | a Modrinth facet count query |
-| Firewall rule notes | rules have no note field | [ext] notes stored beside the rule → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
+| Firewall rule notes | rules have no note field | [ext] notes stored beside the rule → **built in extension v1.2, not installed; UI built (brief G), shows once v1.2 is installed** |
 | Schedules "Repeats: Once" | cron has no year | [ext] one-shot schedules that delete themselves → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
 | Schedules "only if fewer than N players" | no player condition in Calagopus | [ext] a condition checked by the extension before running → **built in extension v1.2, not installed; UI notes in DESIGN_GAPS** |
 | Schedules "Last edited by Alex" | not in the schedule API | read it from activity events |

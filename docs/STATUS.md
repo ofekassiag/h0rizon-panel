@@ -5,6 +5,9 @@ For the owner. Updated 2026-11-18. Details: what changed is in [CHANGELOG.md](CH
 and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
+- **Brief G built, not deployed** (2026-11-19, branch `brief-g-settings-instances`): Settings (update dot, Browse
+  tables, Connections from %, v1.2 user activity and rule notes) and Instances (SFTP folder import, memory estimate,
+  named switch history, modpack link, snapshot world copy). See CHANGELOG.
 - **Brief E built, not deployed** (2026-11-19, branch `brief-e-content-marketplace`): content Versions and names
   in Recently changed, marketplace reviews/alternatives/collections/reports, modpack Set up, featured preset hero,
   creator page install and report, schedule Switch instance/Discord/drag, notification settings and actions. Needs

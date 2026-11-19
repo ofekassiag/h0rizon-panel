@@ -1408,5 +1408,65 @@ for (const size of SIZES3) {
     await check('d-worlds', dRoutes, '/servers/10000000/worlds', 'dark', size, (p) => p.getByText('-4172140003311204111').waitFor());
 }
 
+// Brief G (plan §3 Settings and Instances): the Software update dot, Databases Browse tables and "Connections from",
+// extension v1.2 user activity and firewall rule notes; Instances named switch history, the memory estimate and the
+// SFTP folder import. Phone, desktop and 4K.
+{
+  const ago = (ms) => new Date(Date.now() - ms).toISOString();
+  const gSettings = [
+    [/^\/api\/client\/servers\/10000000\/databases\/d1\/explorer\/schema$/, { truncated: false, tables: [
+      { name: 'luckperms_players', view: false, row_estimate: 3, columns: [] },
+      { name: 'luckperms_groups', view: false, row_estimate: 2, columns: [] },
+      { name: 'luckperms_user_permissions', view: false, row_estimate: 41, columns: [] }] }],
+    [/^\/api\/client\/servers\/10000000\/databases\/d1\/explorer\/rows$/, { result: { rows_affected: 0, truncated: false,
+      columns: [{ name: 'uuid', type_name: 'VARCHAR', binary: false }, { name: 'username', type_name: 'VARCHAR', binary: false }, { name: 'primary_group', type_name: 'VARCHAR', binary: false }],
+      rows: [
+        [{ type: 'text', value: '069a79f4-44e9-4726-a5be-fca90e38aaf5', truncated: false }, { type: 'text', value: 'notch', truncated: false }, { type: 'text', value: 'default', truncated: false }],
+        [{ type: 'text', value: '853c80ef-3c37-49fd-aa49-938b674adae6', truncated: false }, { type: 'text', value: 'jeb_', truncated: false }, { type: 'text', value: 'admin', truncated: false }],
+        [{ type: 'text', value: 'f84c6a79-0a4e-45e0-879b-cd49ebd4c4e2', truncated: false }, { type: 'text', value: 'alex', truncated: false }, { type: 'null' }]] } }],
+    [/^\/api\/client\/servers\/10000000\/h0rizon\/subusers\/activity$/, { source: 'server activity', subusers: {
+      u1: { last_active: ago(4 * 60_000), joined: true }, u2: { last_active: ago(26 * 3600_000), joined: true }, u3: { last_active: null, joined: false } } }],
+    [/^\/api\/client\/servers\/10000000\/h0rizon\/firewall\/notes$/, { rules: [
+      { index: 0, key: 'a', note: 'Players' }, { index: 1, key: 'b', note: 'Bot attack 9 Nov' }, { index: 2, key: 'c', note: 'Dynmap, local' }] }],
+    ...serverRoutes,
+  ];
+  for (const size of SIZES3) {
+    await check('g-settings-db', gSettings, '/servers/10000000/settings#databases', 'dark', size, async (p) => {
+      await p.getByRole('button', { name: 'Browse tables' }).click();
+      await p.getByRole('dialog', { name: /Browse s12_luckperms/ }).getByText('notch').waitFor();
+    });
+    await check('g-settings-users', gSettings, '/servers/10000000/settings#users', 'dark', size, (p) => p.getByText('Invite sent · not joined yet').waitFor());
+    await check('g-settings-fw', gSettings, '/servers/10000000/settings#network', 'light', size, (p) => p.getByText('Bot attack 9 Nov').waitFor({ state: 'attached' }));
+  }
+  await check('g-settings-conn', gSettings, '/servers/10000000/settings#databases', 'dark', SIZES[0], async (p) => {
+    await p.getByRole('button', { name: 's12_luckperms', exact: true }).click();
+    await p.getByText('Connections from').waitFor();
+  });
+  const gInst = [
+    [/^\/api\/client\/servers\/10000000$/, { server: { ...instRoutes[0][1].server, sftp_host: 'node1.example.com', sftp_port: 2022 } }],
+    [/^\/api\/client\/servers\/10000000\/files\/contents$/, (req) => {
+      const f = new URL(req.url()).searchParams.get('file');
+      const base = instRoutes.find(([re]) => re.test('/api/client/servers/10000000/files/contents'))[1];
+      const m = /^\/instances\/([a-z0-9-]+)\/\.h0\/instance\.json$/.exec(f ?? '');
+      if (m?.[1] === 'survival') return { raw: JSON.stringify({ ...instMeta.survival, switches: [
+        { at: ago(2 * 86400_000), by: 'Alex', from: 'Skyblock 1.21' }, { at: ago(9 * 86400_000), by: 'steve', from: 'Modded test' }] }) };
+      if (m?.[1] === 'skyblock') return { raw: JSON.stringify({ ...instMeta.skyblock, switches: [{ at: ago(5 * 86400_000), by: 'Mia', from: 'Survival' }] }) };
+      return base(req);
+    }],
+    ...instRoutes,
+  ];
+  for (const size of SIZES3) {
+    await check('g-instances', gInst, '/servers/10000000/instances', 'dark', size, (p) => p.getByText('by Alex · from Skyblock 1.21').waitFor());
+    await check('g-inst-sftp', gInst, '/servers/10000000/instances', 'dark', size, async (p) => {
+      await p.getByText('Modded test').first().waitFor();
+      await p.getByRole('button', { name: 'New instance' }).first().click();
+      const d = p.getByRole('dialog', { name: 'New instance' });
+      await d.getByRole('radio', { name: /Import/ }).click();
+      await d.getByRole('radio', { name: 'A folder over SFTP', exact: true }).click();
+      await d.getByText('steve.10000000').waitFor();
+    });
+  }
+}
+
 await b.close();
 process.exit(bad ? 1 : 0);

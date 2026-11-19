@@ -372,7 +372,13 @@ The full target list, mapped to the design system, is the parity inventory in
   4): drop or pick a .zip of a server folder plus the software it runs; it's uploaded into the new folder, unpacked
   (a single top folder is lifted out), and the chosen jar downloaded over it; nothing is copied from the active
   instance. The software step is shared (`instances/SoftwareStep.tsx`) with New server and the admin's Create
-  server.
+  server. Brief G (2026-11-19): Import can also be "A folder over SFTP" (Create makes the folder with the software;
+  the person uploads into `/instances/<slug>/` with the shown host and `<user>.<server>` login; not started or
+  switched to). Cards warn "Needs 6 GiB, plan has 4" from a rule-of-thumb estimate (`memoryNeedMiB`: software, mods
+  or plugins), and the wizard's build hint gives it too. Switching writes who switched and from what into
+  `instance.json` (`switches`, last 10); Switch history shows "by Alex · from Survival" and links to Activity.
+  Modded offers "Or start from a modpack" (the marketplace's modpacks); a Vanilla snapshot offers "Start with a copy
+  of the active world", on by default.
 - **New server (self-serve, round 4)** (`features/home/NewServerDialog.tsx`; Home "New server", the rail's +, File ›
   New server… for non-admins whose plan has room): the design system NewServerDialog, the same wizard as New
   instance: 1 the shared software step (types, presets, MCJars versions and builds), 2 Name and place (3–64
@@ -398,11 +404,13 @@ The full target list, mapped to the design system, is the parity inventory in
   yamlSet). Java & image: Java version from the egg's images, Docker image (`startup/docker-image`, locked when an
   admin set a custom image and the panel disallows overwriting), memory, Aikar's/Default flags and extra arguments
   (rewrite the command). Databases: list with size, details (password show/copy, JDBC/URI, rotate, lock, delete
-  with type-to-confirm), create on a host. Network & firewall: ports (add, note, make primary, remove), firewall
-  rules in order (add, edit, move, delete; `firewall.*`). Mounts (read only). Automation: start with the node
+  with type-to-confirm), create on a host; Browse tables (read-only explorer, 50 rows a page; `databases.query`,
+  MySQL and PostgreSQL) and "Connections from %" for MySQL (2026-11-19). Network & firewall: ports (add, note, make primary, remove), firewall
+  rules in order (add, edit, move, delete; `firewall.*`), with a note per rule once extension v1.2 is installed. Mounts (read only). Automation: start with the node
   (`settings/auto-start`), kill if stuck stopping (`settings/auto-kill`), crash restarts explained (Wings does it).
-  Storage & trash: retention days and early-empty threshold (`settings/trash`, Use default), SFTP address. Users:
-  subusers with their preset (Viewer, Moderator, Developer, Co-owner or Custom), invite by email with a preset,
+  The Software entry in the section index gets the "Update available" dot when MCJars has a newer build. Storage & trash: retention days and early-empty threshold (`settings/trash`, Use default), SFTP address. Users:
+  subusers with their preset (Viewer, Moderator, Developer, Co-owner or Custom), "Last active …" / "Invite sent · not
+  joined yet" with extension v1.2, invite by email with a preset,
   change access, remove; Custom opens the PermissionMatrix (filter, groups with select-all, Expand all; only what you have yourself can be granted). Danger zone: Reinstall (wipe optional,
   never on multi-instance servers, rule 7), Move and Delete open the server's admin page for admins. Export settings
   downloads a JSON summary (no secret variables). Startup, Databases, Network and Users left the More menu.

@@ -125,14 +125,14 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | SoftwarePicker "content support counts" in the build hint | blocked | No source counts mods per loader version. |
 | SoftwarePicker "Can't open your worlds" rows | changed | Versions older than the worlds are hidden behind one line ("9 older versions can't open your worlds, so they're hidden") instead of a column of red chips (owner 2026-11-17: never intimidating). |
 | "Build 233 is out · Update" chip | built (M7, 2026-11-17) | From MCJars in the browser (works without the extension); Update runs the SoftwarePicker install. |
-| Software index dot "Update available" | later | The index doesn't know about builds until the Software section loads; left out. |
+| Software index dot "Update available" | built (2026-11-19) | The index runs the same MCJars build check as the Software section (`useSoftwareUpdate` in `settings/sectionsServer.tsx`) and shows the DS `.wd` dot with "Update available". |
 | Every section on one long page | changed (owner 2026-11-17) | Thirteen stacked sections overwhelmed people. The `.tvert` index now shows one section at a time (unsaved changes in other sections stay in the save bar), Configuration is called "Game settings", Startup and Java & image sit in a "For experts" group, and Mounts only appears when an admin added one. The server jar choice moved out of Software (it is a Startup variable for experts). |
 | Memory "Upgrade" link | blocked | No billing or plans in Calagopus. |
 | Restart after a crash switch | read only | Wings' node-wide crash detection restarts crashed servers; a client can't change it. The row says what the node does. |
 | Stop when empty | built (2026-11-18) | Settings › Behaviour, `features/settings/sectionsBehaviour.tsx` (5 to 1440 minutes), through the extension v1.0 `automation` route (`api/extras.ts`); needs `control.stop`. |
 | Users "Last active …" / "Invite sent · not joined yet" | blocked | The subuser API has no last-seen or invite state; the row shows the email and "Since …". |
-| Databases "Browse tables", "Connections from %" | later | The Calagopus explorer API exists; the browser comes later. Remote host rules aren't exposed to clients. |
-| Mounts "source → target" | partial | The client API gives the target folder and name only. |
+| Databases "Browse tables", "Connections from %" | built (2026-11-19) | Browse tables opens a read-only RichDialog (no DS preview for the browser itself; built from Table `.acard.atb` + `.pgft`): a table picker, 50 rows a page, NULL shown as NULL (`settings/DbBrowser.tsx`, core `explorer/schema` + `explorer/rows`, `databases.query`; not for MongoDB, which core can't explore). Editing rows, SQL queries and table changes stay in the classic panel. "Connections from %" shows for MySQL only: core creates every MySQL user as `'name'@'%'` [Verified: shared/src/models/server_database/mod.rs]; PostgreSQL access is the host's pg_hba, which clients can't see. Rows stay in the Details row, so the row button is Browse tables (the preview's), and the name opens the details. |
+| Mounts "source → target" | blocked | The client API (`GET /mounts`, ServerMount: uuid, name, description, target, read_only) has no source path [Verified: openapi 1.2.9, 2026-11-19]; only admins see it. Needs a Calagopus change or an extension route. |
 | Firewall rule notes ("Bot attack 9 Nov") | blocked | Firewall rules have no note field. |
 | Content order Databases → Mounts → Network | fixed | The preview's index lists Network before Mounts but its cards are the other way; the app follows the index. |
 
@@ -140,14 +140,14 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Import over SFTP ("A zip, or a folder over SFTP") | partial | Import takes a zip (uploaded, unpacked into the new folder, a single top folder lifted out, then the chosen software's jar downloaded over it; round 4). A folder over SFTP isn't offered: the person can upload one in Files. |
+| Import over SFTP ("A zip, or a folder over SFTP") | built (2026-11-19) | Import has "A zip" / "A folder over SFTP" (`instances/SoftwareStep.tsx` ImportDrop). Over SFTP, Create makes the folder with the chosen software and shows the SFTP host and username (`<user>.<server>`) to upload into `/instances/<slug>/`; the instance isn't started or switched to (only offered with `files.sftp` and an SFTP host). |
 | Export as preset | built (2026-11-18) | The Instances card button opens the Publish wizard for that instance (`features/instances/InstancesPage.tsx` → `features/market/PublishWizard.tsx`). Worlds are not captured by the wizard (see the Marketplace Worlds row). |
-| "Needs 6 GiB, plan has 4" | partial | Calagopus has no per-instance memory need. The card says why it can't run when it isn't installed, is queued, or needs a Java image the egg doesn't offer. |
+| "Needs 6 GiB, plan has 4" | built (2026-11-19) | An estimate, not a measurement (Calagopus has none): `memoryNeedMiB` in `@h0/core/instances` (proxies 512 MiB, plugins/Vanilla 2 GiB + 1 per 50 plugins, Fabric/Quilt 3 GiB, Forge/NeoForge 4 GiB, + 1 per 40 mods). Cards warn with the jar count; the wizard's build hint says "About N GiB" or the warning. Unlike the preview, Switch to stays enabled (see Deliberate fixes). Modpacks from the marketplace get the loader's estimate in the wizard (the pack's mod count isn't known until it's installed; the card counts them after). |
 | "Players get a 30 s warning" | changed | Switching stops the server right away (no countdown command); step 1 says players are disconnected. |
-| Switch history "Steve switched…", Activity link | partial | Built from instance.json times (`activated`, `created`, `origin`), so no names; the link goes to the Overview. The Activity page comes in M5. |
+| Switch history "Steve switched…", Activity link | built (2026-11-19) | A switch writes `switches: [{at, by, from}]` (newest first, last 10) into the instance's `.h0/instance.json`; the side list shows "by Alex · from Survival", and the header link goes to the server Activity page. Older switches without names still show from `activated`. |
 | Folia, Spigot, NeoForge, Forge, Quilt, Velocity, BungeeCord, Waterfall | built (2026-11-17) | MCJars installs replaced the egg installer (D-028): every software type is offered in the wizard (`instances/SoftwareStep.tsx`). Only on the H0rizon egg; Proxy's Connect servers panel needs a proxy install. |
 | Version dates, Long support chip, build picker | partial | Version dates and the build picker are built (2026-11-17, MCJars: `instances/SoftwareStep.tsx`, `mcjarsQueries.ts`). The Long support chip is not built: MCJars gives no long-term-support flag, and nothing in the app shows one. |
-| Modpack start, Vanilla "start with a copy of the world" | later | Modpacks come with Marketplace v2; Copy from → Worlds covers the copy. |
+| Modpack start, Vanilla "start with a copy of the world" | built (2026-11-19) | Modded shows "Or start from a modpack" → the marketplace's modpacks; Set up there opens the wizard with the pack (brief E, `instances/modpack.ts`). A Vanilla snapshot shows "Start with a copy of the active world", on by default; it ticks Copy from → Worlds on the next step. |
 | "Keep Survival running" | changed | Installing needs a reinstall, which stops the server for a minute or two; the active instance starts again afterwards and the text says so. |
 
 ## Content (M4, 2026-11-16)
@@ -239,6 +239,8 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | HealthScoreDialog trend and 7-day sparkline | built with v1.0 | Need the extension's hourly samples; without v1.0 they are left out and the dialog says so. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
+- Instances "Needs 6 GiB, plan has 4" (2026-11-19): the preview disables Switch to; the app's figure is a rule of
+  thumb, so it warns (amber dot, tooltip) but lets people switch. A server over its memory runs slowly, it doesn't break.
 - Worlds map pre-generated area (2026-11-18): the preview lights a circle, but Chunky's default shape is a square
   and the panel starts it that way, so the lit area is a square (`.gen.h0-gen`, 3px corners) that grows smoothly.
 - Files Quick access (2026-11-18): server.properties says "Opens in Game settings", the name the Settings page
@@ -399,7 +401,12 @@ installed the routes answer 404, so every screen must keep working without them.
   Creator profile links, location, languages, team, releases and "On your servers": publisher fields on `PUT
   market/publishers/me`, `releases` + `on_your_servers` on the publisher route, `on_your_servers` on author pages.
   New bell kinds `setup_ready`, `setup_failed`, `schedule_ran`, `maintenance` need icons in NotificationCenter.
-- **Server settings / Players (no brief yet: G or H)** — Users "Last active" / "Invite sent · not joined":
-  `GET …/h0rizon/subusers/activity`. Ban duration: `GET|POST …/h0rizon/bans/timed`, `DELETE …/bans/timed/{id}`.
-  Firewall rule notes: `GET|PUT …/h0rizon/firewall/notes`.
+- **Server settings** — built (brief G, 2026-11-19; shows once v1.2 is installed): Users "Last active 4 minutes ago" /
+  "Invite sent · not joined yet" (`api/extrasSettings.ts`, `GET …/h0rizon/subusers/activity`; without it the email
+  shows as before) and firewall rule notes (the rule's third column and "Add a note…" / "Edit note…" in its menu;
+  without v1.2 the column shows the rule's source file and the menu has no note item). A rule's note follows the rule
+  when it moves; editing the rule itself starts it without a note (the extension keys notes by rule content). Phones
+  hide that column, as the DS does.
+- **Players (no brief yet: H)** — Ban duration: `GET|POST …/h0rizon/bans/timed`, `DELETE …/bans/timed/{id}`. Bans
+  live on the Players page, not in Settings, so brief G left it.
 - Not built (privacy, owner decision pending): unique players, first join, player history by name.

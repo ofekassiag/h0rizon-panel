@@ -3,6 +3,15 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-19: brief G (Settings and Instances)
+- Branch `brief-g-settings-instances`, not deployed. Settings: "Update available" dot on Software in the section index;
+  Databases **Browse tables** (read-only, core explorer) and "Connections from %" (MySQL); Users "Last active" /
+  "Invite sent · not joined yet" and firewall rule notes from extension v1.2 (hidden until it's installed). Mounts
+  "source → target" marked blocked (no source in the client API). Instances: Import a folder over SFTP, "Needs 6 GiB,
+  plan has 4" estimate on cards and in the wizard, Switch history with names (`switches` in instance.json) and an
+  Activity link, "Or start from a modpack" and Vanilla snapshot "Start with a copy of the active world". Vitest + MSW
+  tests and visual checks (`g-*` in tools/visual/app.mjs) at phone, desktop and 4K.
+
 ## 2026-11-19: brief E (content, marketplace, schedules, notifications)
 - Branch `brief-e-content-marketplace`, not deployed. Content: Versions…, marketplace descriptions, Recently changed
   with names and an Activity link. Marketplace: Reviews and Alternatives tabs, Add to collection, Report (listing,
