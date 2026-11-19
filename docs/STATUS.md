@@ -5,6 +5,8 @@ For the owner. Updated 2026-11-18. Details: what changed is in [CHANGELOG.md](CH
 and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
+- **Briefs A–H are live** (2026-11-19, owner approval): web release 20261119-112209 from main d75efa4. Extension v1.2
+  is not installed (its screens fall back), the H0rizon egg is not imported, and nothing new has been tried on a live server.
 - **Brief G built, not deployed** (2026-11-19, branch `brief-g-settings-instances`): Settings (update dot,
   Connections from %, v1.2 user activity and rule notes) and Instances (SFTP folder import, memory estimate,
   named switch history, modpack link, snapshot world copy). See CHANGELOG.
