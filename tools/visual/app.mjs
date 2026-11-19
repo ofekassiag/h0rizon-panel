@@ -1408,5 +1408,50 @@ for (const size of SIZES3) {
     await check('d-worlds', dRoutes, '/servers/10000000/worlds', 'dark', size, (p) => p.getByText('-4172140003311204111').waitFor());
 }
 
+// Brief H (plan §5): database servers + Browse tables, Private link, backup folders. Phone, desktop and 4K.
+{
+  const S = '/api/client/servers/10000000';
+  const t = '2026-11-01T00:00:00Z';
+  const inst = { uuid: 'i1', update_available: false, type: 'postgres', host: 'db.example.com', port: 5432, name: 'stats', is_locked: false, status: null, memory: 512, swap: 0, disk: 1024, cpu: 100, created: t };
+  const cols = ['id', 'name', 'rank', 'joined'];
+  const rows = { result: { columns: cols.map((name) => ({ name, type_name: 'text', binary: false })), truncated: false, rows_affected: 0,
+    rows: [['1', 'Steve', 'admin', '2026-03-02'], ['2', 'Alex_02', 'builder', '2026-06-14'], ['3', 'Notch', null, '2026-11-14']].map((r) => r.map((v) => v === null ? { type: 'null' } : { type: 'text', value: v, truncated: false })) } };
+  const schema = { truncated: false, tables: ['players', 'groups', 'permissions'].map((name, i) => ({ schema: null, name, view: false, row_estimate: [3, 4, 120][i], columns: [] })) };
+  const hRoutes = [
+    [/\/databases\/instances\/templates$/, { templates: [{ uuid: 'tp1', name: 'Small', description: 'Good for one plugin', type: 'postgres', docker_images: {}, memory: 512, swap: 0, disk: 1024, cpu: 100, version: 1, created: t }] }],
+    [/\/databases\/instances$/, { instances: { total: 1, per_page: 100, page: 1, data: [inst] } }],
+    [/\/databases\/instances\/i1\/databases$/, { databases: [{ uuid: 'db1', name: 'luckperms', created: t }, { uuid: 'db2', name: 'coreprotect', created: t }] }],
+    [/\/databases\/instances\/i1\/users$/, { users: [{ uuid: 'u1', username: 'plugin', password: 'x', databases: [{ database_uuid: 'db1', permission: 'read_write', created: t }] }] }],
+    [/\/explorer\/schema$/, schema],
+    [/\/explorer\/rows$/, rows],
+    [/\/databases\/instances\/i1$/, { instance: inst, live: { suspended: false, utilization: { memory_bytes: 1, memory_limit_bytes: 2, disk_bytes: 1, state: 'running', cpu_absolute: 1, uptime: 1 } } }],
+    [/\/backups\/groups$/, { backup_groups: [
+      { uuid: 'g1', name: 'Before updates', order: 0, retention: { count: 3, days: 0 }, total_backups: 1, usable_backups: 1, usable_unlocked_backups: 0, created: t },
+      { uuid: 'g2', name: 'Events', order: 1, retention: { count: 0, days: 30 }, total_backups: 0, usable_backups: 0, usable_unlocked_backups: 0, created: t }] }],
+    ...serverRoutes,
+  ];
+  const tunOn = [[/\/tunnel$/, { supported: true, tunnel: { name: 'survival', alias: 'survival.h0', address: '10.8.0.2', created: t },
+    ports: [{ port: 25565, protocols: ['tcp'], created: t }, { port: 24454, protocols: ['udp'], created: t }], allocation_ports: [25565, 25566],
+    outgoing: [{ server_uuid: 's2', server_name: 'creative-plots', name: 'creative', alias: 'creative.h0', address: '10.8.0.3', ports: [{ port: 25565, protocols: ['tcp'], created: t }], created: t }],
+    incoming: [{ server_uuid: 's3', server_name: 'lobby', name: 'lobby', alias: 'lobby.h0', address: '10.8.0.4', ports: [], created: t }] }], ...hRoutes];
+  const tunOff = [[/\/tunnel$/, { status: 417, body: { errors: ['tunnels are not supported'] } }], [/\/databases\/instances\/templates$/, { templates: [] }], [/\/databases\/instances$/, { instances: { total: 0, per_page: 100, page: 1, data: [] } }], ...serverRoutes];
+  void S;
+  for (const size of SIZES3) {
+    await check('h-dbservers', hRoutes, '/servers/10000000/settings#dbinstances', 'dark', size, async (p) => {
+      await p.getByRole('button', { name: 'Open' }).click();
+      await p.getByText('luckperms', { exact: true }).waitFor();
+    });
+    await check('h-browse', hRoutes, '/servers/10000000/settings#dbinstances', 'dark', size, async (p) => {
+      await p.getByRole('button', { name: 'Open' }).click();
+      await p.getByRole('button', { name: 'Browse tables' }).first().click();
+      await p.getByRole('dialog', { name: 'Browse luckperms' }).getByText('Alex_02').waitFor();
+    });
+    await check('h-dbservers-none', tunOff, '/servers/10000000/settings#dbinstances', 'light', size, (p) => p.getByText('Not available on this panel yet').waitFor());
+    await check('h-tunnel', tunOn, '/servers/10000000/settings#tunnel', 'dark', size, (p) => p.getByText('10.8.0.2').waitFor());
+    await check('h-tunnel-none', tunOff, '/servers/10000000/settings#tunnel', 'dark', size, (p) => p.getByText('Not available on this panel yet').waitFor());
+    await check('h-bkfolders', hRoutes, '/servers/10000000/files?tab=backups', 'dark', size, (p) => p.getByRole('radio', { name: /^Before updates/ }).waitFor());
+  }
+}
+
 await b.close();
 process.exit(bad ? 1 : 0);
