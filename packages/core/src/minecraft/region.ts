@@ -1,10 +1,12 @@
-// Terrain tiles from Anvil region files (`region/r.X.Z.mca`, Java edition 1.18+ chunk format) for the Worlds map.
+// Terrain tiles from Anvil region files (`region/r.X.Z.mca`, Java edition) for the Worlds map.
 // A region holds 32×32 chunks: an 8 KiB header of 4-byte locations (3-byte sector offset, 1-byte sector count),
-// then per chunk a 4-byte length, a compression byte (1 gzip, 2 zlib, 3 none; 4 LZ4 is not supported) and the NBT.
+// then per chunk a 4-byte length, a compression byte (1 gzip, 2 zlib, 3 none, 4 LZ4 from 1.20.5: ./lz4) and the NBT.
 // For each chunk we sample 4×4 columns: the surface height from Heightmaps.WORLD_SURFACE, then the block at that
 // height (water, lava, snow, sand… get their own colour) or else its biome. The tile is 128×128 RGBA pixels
-// (4 per chunk). Chunks in the old (<1.18) format or not fully generated are left transparent. Read-only; pure
+// (4 per chunk). Chunks before 1.18 (under `Level`, 1.13–1.17 palettes or older numeric ids) go through legacyColumn;
+// chunks not fully generated are left transparent. Read-only; pure
 // except for the platform DecompressionStream.
+import { lz4Stream } from './lz4';
 import { type Nbt, parseNbt } from './nbt';
 
 export const TILE = 128;
@@ -55,7 +57,9 @@ export async function readChunk(region: Uint8Array, ref: ChunkRef): Promise<{ [k
           ? await inflate(data, 'gzip')
           : kind === 3
             ? data
-            : null;
+            : kind === 4
+              ? lz4Stream(data)
+              : null;
     return raw ? parseNbt(raw) : null;
   } catch {
     return null;
@@ -117,6 +121,177 @@ export function column(chunk: Comp, x: number, z: number): Column | null {
   else if (pp.length > 1 && bi?.data instanceof BigInt64Array) {
     const e = pp[packed(bi.data, bitsFor(pp.length, 1), ((ly >> 2) * 4 + (z >> 2)) * 4 + (x >> 2))];
     biome = e === undefined ? null : String(e);
+  }
+  return { block, biome, y };
+}
+
+/* ---------------- chunks before 1.18 (everything under `Level`, the world starts at y 0) ---------------- */
+
+/** Value `idx` from a packed long array where entries may span two longs (1.13 to 1.15). */
+export function packedSpanning(data: BigInt64Array, bits: number, idx: number): number {
+  const bit = idx * bits;
+  const w = Math.floor(bit / 64);
+  const off = bit % 64;
+  const mask = (1n << BigInt(bits)) - 1n;
+  const lo = data[w];
+  if (lo === undefined) return 0;
+  let v = BigInt.asUintN(64, lo) >> BigInt(off);
+  if (off + bits > 64) {
+    const hi = data[w + 1];
+    if (hi !== undefined) v |= BigInt.asUintN(64, hi) << BigInt(64 - off);
+  }
+  return Number(v & mask);
+}
+
+/** Numeric biome ids (up to 1.17) to names biomeColour understands. Unknown ids fall back to plains colours. */
+const LEGACY_BIOMES: Record<number, string> = {
+  0: 'ocean',
+  1: 'plains',
+  2: 'desert',
+  3: 'windswept_hills',
+  4: 'forest',
+  5: 'taiga',
+  6: 'swamp',
+  7: 'river',
+  8: 'nether_wastes',
+  9: 'the_end',
+  10: 'frozen_ocean',
+  11: 'frozen_river',
+  12: 'snowy_plains',
+  13: 'snowy_mountains',
+  14: 'mushroom_fields',
+  15: 'mushroom_fields',
+  16: 'beach',
+  17: 'desert',
+  18: 'forest',
+  19: 'taiga',
+  20: 'windswept_hills',
+  21: 'jungle',
+  22: 'jungle',
+  23: 'jungle',
+  24: 'deep_ocean',
+  25: 'stony_shore',
+  26: 'snowy_beach',
+  27: 'birch_forest',
+  28: 'birch_forest',
+  29: 'dark_forest',
+  30: 'snowy_taiga',
+  31: 'snowy_taiga',
+  32: 'taiga',
+  33: 'taiga',
+  34: 'windswept_forest',
+  35: 'savanna',
+  36: 'savanna',
+  37: 'badlands',
+  38: 'badlands',
+  39: 'badlands',
+  40: 'small_end_islands',
+  41: 'end_midlands',
+  42: 'end_highlands',
+  43: 'end_barrens',
+  44: 'warm_ocean',
+  45: 'lukewarm_ocean',
+  46: 'cold_ocean',
+  47: 'deep_warm_ocean',
+  48: 'deep_lukewarm_ocean',
+  49: 'deep_cold_ocean',
+  50: 'deep_frozen_ocean',
+  129: 'plains',
+  130: 'desert',
+  131: 'windswept_hills',
+  132: 'forest',
+  133: 'taiga',
+  134: 'swamp',
+  140: 'ice_spikes',
+  149: 'jungle',
+  151: 'jungle',
+  155: 'birch_forest',
+  156: 'birch_forest',
+  157: 'dark_forest',
+  158: 'snowy_taiga',
+  160: 'taiga',
+  161: 'taiga',
+  162: 'windswept_hills',
+  163: 'savanna',
+  164: 'savanna',
+  165: 'badlands',
+  166: 'badlands',
+  167: 'badlands',
+  168: 'jungle',
+  169: 'jungle',
+  170: 'soul_sand_valley',
+  171: 'crimson_forest',
+  172: 'warped_forest',
+  173: 'basalt_deltas',
+};
+
+/** Numeric block ids (before 1.13) that get their own colour, as the names blockColour understands. */
+const LEGACY_BLOCKS: Record<number, string> = {
+  1: 'stone',
+  4: 'stone',
+  7: 'stone',
+  8: 'water',
+  9: 'water',
+  10: 'lava',
+  11: 'lava',
+  12: 'sand',
+  13: 'gravel',
+  18: 'oak_leaves',
+  24: 'sandstone',
+  78: 'snow',
+  79: 'ice',
+  80: 'snow_block',
+  87: 'netherrack',
+  88: 'soul_sand',
+  121: 'end_stone',
+  159: 'terracotta',
+  161: 'acacia_leaves',
+  172: 'terracotta',
+  174: 'packed_ice',
+  212: 'frosted_ice',
+};
+
+const nums = (x: unknown): ArrayLike<number> | null =>
+  x instanceof Int32Array || x instanceof Int8Array ? x : null;
+
+/** Surface block and biome at local (x, z) of a pre-1.18 chunk's `Level` compound (1.13–1.17 or older). */
+export function legacyColumn(level: Comp, x: number, z: number, dataVersion = 0): Column | null {
+  const sections = Array.isArray(level.Sections) ? level.Sections.filter(isComp) : [];
+  const hm = isComp(level.Heightmaps) ? level.Heightmaps : null;
+  const surface = hm?.WORLD_SURFACE ?? hm?.MOTION_BLOCKING;
+  // 20w17a (DataVersion 2529) stopped packed entries spanning two longs
+  const span = dataVersion < 2529;
+  let h = 0;
+  if (surface instanceof BigInt64Array && surface.length) {
+    h = span ? packedSpanning(surface, 9, z * 16 + x) : packed(surface, 9, z * 16 + x);
+  } else {
+    const old = nums(level.HeightMap);
+    h = old ? Number(old[z * 16 + x] ?? 0) : 0;
+  }
+  if (h <= 0) return null;
+  const y = h - 1;
+  const sy = y >> 4;
+  const ly = y & 15;
+  const sec = sections.find((s) => Number(s.Y) === sy);
+  let block: string | null = null;
+  if (sec) {
+    const pal = Array.isArray(sec.Palette) ? sec.Palette : null;
+    if (pal && sec.BlockStates instanceof BigInt64Array) {
+      const bits = bitsFor(pal.length, 4);
+      const i = (ly * 16 + z) * 16 + x;
+      const e = pal[span ? packedSpanning(sec.BlockStates, bits, i) : packed(sec.BlockStates, bits, i)];
+      block = isComp(e) ? String(e.Name ?? '') : null;
+    } else if (sec.Blocks instanceof Int8Array) {
+      const id = (sec.Blocks[(ly * 16 + z) * 16 + x] ?? 0) & 0xff;
+      block = LEGACY_BLOCKS[id] ? `minecraft:${LEGACY_BLOCKS[id]}` : null;
+    }
+  }
+  let biome: string | null = null;
+  const b = nums(level.Biomes);
+  if (b) {
+    // 1.15+ stores 4×4×4 cells (1024 ints), older versions one per column (256)
+    const id = b.length >= 1024 ? b[Math.min(63, y >> 2) * 16 + (z >> 2) * 4 + (x >> 2)] : b[z * 16 + x];
+    if (id !== undefined) biome = LEGACY_BIOMES[Number(id) & 0xff] ?? null;
   }
   return { block, biome, y };
 }
@@ -223,7 +398,11 @@ export async function regionTile(region: Uint8Array): Promise<Uint8ClampedArray>
   for (const ref of chunkRefs(region)) {
     const chunk = await readChunk(region, ref);
     if (!chunk) continue;
-    const status = String(chunk.Status ?? '').replace(/^minecraft:/, '');
+    // before 1.18 everything sits under Level; pre-1.13 chunks have no Status (TerrainPopulated instead)
+    const level = isComp(chunk.Level) ? chunk.Level : null;
+    if (level && 'TerrainPopulated' in level && Number(level.TerrainPopulated) !== 1) continue;
+    const dv = typeof chunk.DataVersion === 'number' ? chunk.DataVersion : 0;
+    const status = String((level ?? chunk).Status ?? '').replace(/^minecraft:/, '');
     if (
       status &&
       status !== 'full' &&
@@ -236,7 +415,9 @@ export async function regionTile(region: Uint8Array): Promise<Uint8ClampedArray>
     const cz = Math.floor(ref.i / 32);
     for (let sz = 0; sz < PER_CHUNK; sz++)
       for (let sx = 0; sx < PER_CHUNK; sx++) {
-        const col = column(chunk, sx * 4 + 2, sz * 4 + 2);
+        const col = level
+          ? legacyColumn(level, sx * 4 + 2, sz * 4 + 2, dv)
+          : column(chunk, sx * 4 + 2, sz * 4 + 2);
         if (!col) continue;
         const c = shade(blockColour(col.block) ?? biomeColour(col.biome), col.y);
         const p = ((cz * PER_CHUNK + sz) * TILE + cx * PER_CHUNK + sx) * 4;

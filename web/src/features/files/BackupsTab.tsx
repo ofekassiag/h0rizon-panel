@@ -98,7 +98,7 @@ interface AutoSched {
 }
 
 /** The automatic-backups schedule, if any (schedules.read). */
-function useAuto(s: ApiServer) {
+export function useAuto(s: ApiServer) {
   const id = s.uuid_short;
   return useQuery({
     queryKey: bk.auto(id),
@@ -494,7 +494,11 @@ export function BackupsTab({
   );
 }
 
-async function createBackup(id: string, name: string | null, ignored: string[]): Promise<string | null> {
+export async function createBackup(
+  id: string,
+  name: string | null,
+  ignored: string[],
+): Promise<string | null> {
   const r = await unwrap(
     api.POST('/api/client/servers/{server}/backups', {
       params: P(id),

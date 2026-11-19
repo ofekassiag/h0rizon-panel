@@ -41,7 +41,82 @@ export type NotificationKind =
   | 'build'
   | 'automation'
   | 'schedule_failed'
-  | 'follow';
+  | 'follow'
+  | 'health_poor'
+  | 'setup_ready'
+  | 'setup_failed'
+  | 'schedule_ran'
+  | 'maintenance';
+
+/**
+ * Notification settings (the bell's gear): which kinds you get, in plain groups. The choice is kept in the
+ * Calagopus account settings blob under `NOTIFY_SETTING` (PATCH /api/client/account/settings merges keys)
+ * [Verified: panel 1.2.9 routes/api/client/account/settings.rs], so it follows you to every device. The extension
+ * still stores every notification; muted kinds are hidden from the list and the unread count.
+ */
+export const NOTIFY_SETTING = 'h0.notifications.muted';
+export const NOTIFY_GROUPS: { id: string; label: string; hint: string; kinds: string[] }[] = [
+  { id: 'crash', label: 'Crashes', hint: 'A server stopped by itself', kinds: ['crash'] },
+  {
+    id: 'backups',
+    label: 'Backups',
+    hint: 'Finished and failed backups',
+    kinds: ['backup', 'backup_failed'],
+  },
+  {
+    id: 'updates',
+    label: 'Updates',
+    hint: 'New versions of plugins, mods and software',
+    kinds: ['update', 'build'],
+  },
+  {
+    id: 'setup',
+    label: 'Setup',
+    hint: 'A new server is ready, or its setup failed',
+    kinds: ['setup_ready', 'setup_failed'],
+  },
+  {
+    id: 'schedules',
+    label: 'Schedules',
+    hint: 'A schedule failed, or ran when you asked to hear about it',
+    kinds: ['schedule_failed', 'schedule_ran'],
+  },
+  {
+    id: 'maintenance',
+    label: 'Maintenance',
+    hint: 'Planned work on the panel or a node',
+    kinds: ['maintenance'],
+  },
+  {
+    id: 'automation',
+    label: 'Automation',
+    hint: 'Auto-stop and other automatic actions',
+    kinds: ['automation'],
+  },
+  { id: 'health', label: 'Health', hint: 'A server’s health score turned Poor', kinds: ['health_poor'] },
+  { id: 'follow', label: 'Creators you follow', hint: 'New presets from them', kinds: ['follow'] },
+];
+
+/** The muted kinds from the account settings blob (anything malformed means nothing is muted). */
+export function mutedKinds(settings: Record<string, unknown> | null | undefined): Set<string> {
+  const v = settings?.[NOTIFY_SETTING];
+  return new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+}
+
+/** One-click actions on an item (the design's `.na`): View log for a crash, Raise memory when it ran out of memory. */
+export function notificationActions(
+  n: { kind: string; body: string; server_uuid: string | null },
+  o: { admin: boolean },
+): { label: string; to: string; primary?: boolean }[] {
+  if (n.kind !== 'crash' || !n.server_uuid) return [];
+  const short = n.server_uuid.replace(/-/g, '').slice(0, 8);
+  const out: { label: string; to: string; primary?: boolean }[] = [
+    { label: 'View log', to: `/servers/${short}`, primary: true },
+  ];
+  if (o.admin && /out of memory/i.test(n.body))
+    out.push({ label: 'Raise memory', to: `/manage/servers/${short}` });
+  return out;
+}
 
 /** The `.ni .ic` tile: tone (colour only for meaning) and icon. */
 export function notificationLook(kind: string): { tone: '' | 'bad' | 'ok' | 'info'; icon: string } {
@@ -62,6 +137,15 @@ export function notificationLook(kind: string): { tone: '' | 'bad' | 'ok' | 'inf
     // round 4: the health score fell into Poor (extension v1.1)
     case 'health_poor':
       return { tone: 'bad', icon: 'gauge' };
+    // extension v1.2 (brief F; until it is installed nobody sends these)
+    case 'setup_ready':
+      return { tone: 'ok', icon: 'box' };
+    case 'setup_failed':
+      return { tone: 'bad', icon: 'x' };
+    case 'schedule_ran':
+      return { tone: '', icon: 'calendar' };
+    case 'maintenance':
+      return { tone: 'info', icon: 'gear' };
     default:
       return { tone: '', icon: 'bell' };
   }
@@ -127,6 +211,19 @@ export function chunkyState(lines: readonly string[]): PregenState | null {
     };
   }
   return null;
+}
+
+/**
+ * The area Chunky has done, for the lit square on the Worlds map. Chunky's default shape is a square and its
+ * default pattern works outwards from the centre, so `chunks` done fill a square of √chunks chunks a side around the
+ * centre. An estimate: other patterns (region, loop) fill differently. Null when the count is unknown.
+ */
+export function pregenArea(
+  state: Pick<PregenState, 'chunks' | 'status'> | null,
+  centre: { x: number; z: number },
+): { x: number; z: number; size: number } | null {
+  if (!state || state.chunks == null || state.chunks <= 0 || state.status === 'cancelled') return null;
+  return { x: centre.x, z: centre.z, size: Math.sqrt(state.chunks) * 16 };
 }
 
 /** Chunks in a square of `radius` blocks around the centre (Chunky's default shape). */

@@ -88,19 +88,19 @@ Stock eggs stay only for non-Minecraft games.
 - [ ] [build] HealthScoreDialog "See when": jump to the usage chart at a dip and to the crash line in the log.
 
 ### Files
-- [ ] [build] Advanced editor **Format** (JSON, YAML, properties, TOML).
-- [ ] [build] Advanced editor activity bar: real Backups and Server panels.
-- [ ] [build] Quick access details: plugin counts, "latest.log · 2 min ago", "Opens in Properties".
-- [ ] [build] Better "By" column (look further back than the latest 50 events).
+- [x] [build] Advanced editor **Format** (JSON, YAML, properties, TOML).
+- [x] [build] Advanced editor activity bar: real Backups and Server panels.
+- [x] [build] Quick access details: plugin counts, "latest.log · 2 min ago", "Opens in Properties".
+- [x] [build] Better "By" column (look further back than the latest 50 events).
 
 ### Backups
-- [ ] [build] Progress text: name the folder being compressed, if the progress frames ever carry it (otherwise blocked).
+- [x] [build] Progress text: name the folder being compressed, if the progress frames ever carry it (otherwise blocked). **Checked 2026-11-18: blocked**, Wings frames carry bytes and files only (DESIGN_GAPS).
 
 ### Worlds
-- [ ] [build] World "Imported from event_2025.zip": write the source into a `.h0/` marker on import (was listed as blocked).
-- [ ] [build] Pre-generation: light up the chunks Chunky has done on the map.
-- [ ] [build] Game rules while stopped (an NBT writer for `level.dat`).
-- [ ] [build] Terrain map: LZ4 chunks, files over 24 MiB, pre-1.18 chunks.
+- [x] [build] World "Imported from event_2025.zip": write the source into a `.h0/` marker on import (was listed as blocked).
+- [x] [build] Pre-generation: light up the chunks Chunky has done on the map.
+- [x] [build] Game rules while stopped (an NBT writer for `level.dat`).
+- [x] [build] Terrain map: LZ4 chunks, files over 24 MiB, pre-1.18 chunks.
 
 ### Settings
 - [ ] [build] Software section "Update available" dot in the settings index.
@@ -114,27 +114,27 @@ Stock eggs stay only for non-Minecraft games.
 - [ ] [build] Start from a modpack; Vanilla "start with a copy of the world".
 
 ### Content and marketplace
-- [ ] [build] Content row menu **Versions** (pick an older version).
-- [ ] [build] One-line descriptions for installed plugins (from the marketplace record).
+- [x] [build] Content row menu **Versions** (pick an older version).
+- [x] [build] One-line descriptions for installed plugins (from the marketplace record).
 - [x] [ext] "Version mismatch" status and "Checked 4 min ago" (a compatibility check per installed version). **v1.2: `compat`, `compat_reason`, `checked_at` on installed items (not installed); UI = brief E.**
-- [ ] [build] Recently changed with names ("Alex installed…", "Steve turned off…") and an Activity link.
-- [ ] [build] Item page tabs **Alternatives** and **Reviews**; **Add to collection**; **Report** (the extension v0.9 community routes exist).
-- [ ] [build] Hero "FEATURED PRESET" with install counts.
-- [ ] [build] Rich provider descriptions (headings, images, tables) through a safe renderer.
-- [ ] [build] Modpack **Set up** (opens the InstanceWizard with the pack).
-- [ ] [build] Worlds pill (a world catalog).
-- [ ] [build] Creator page: ⋯ Report (publisher reports in moderation); "On your servers", compatibility line and Install on cards.
+- [x] [build] Recently changed with names ("Alex installed…", "Steve turned off…") and an Activity link.
+- [x] [build] Item page tabs **Alternatives** and **Reviews**; **Add to collection**; **Report** (the extension v0.9 community routes exist).
+- [x] [build] Hero "FEATURED PRESET" with install counts.
+- [x] [build] Rich provider descriptions (headings, images, tables) through a safe renderer.
+- [x] [build] Modpack **Set up** (opens the InstanceWizard with the pack).
+- [ ] [build] Worlds pill (a world catalog). Blocked (brief E, 2026-11-19): the only catalog is CurseForge's, which needs the CurseForge API key (STATUS item 17).
+- [x] [build] Creator page: ⋯ Report (publisher reports in moderation); "On your servers", compatibility line and Install on cards.
 
 ### Schedules
-- [ ] [build] Steps: Switch instance, Run another schedule, Notify me / Discord; drag to reorder.
+- [ ] [build] Steps: Switch instance, Run another schedule, Notify me / Discord; drag to reorder. Partly done (brief E): Switch instance, Discord and drag built; Run another schedule has no core step, Notify me needs an extension producer (brief F).
 - [x] [ext] **Tell me** on failure or every run; Players at that time; View log for a run. **v1.2: `schedules/extras`, `…/tell`, runs carry `players` + `errors` (not installed); UI = brief E.**
-- [ ] [build] "Ran N times" in the editor.
+- [x] [build] "Ran N times" in the editor.
 
 ### Setup, notifications
 - [x] [ext] SetupProgress "Notify me when it's ready" (a setup producer for the bell). **v1.2: `PUT|DELETE …/h0rizon/setup/notify` (not installed); UI = brief E.**
-- [ ] [build] Notification settings (the gear: which kinds you get).
-- [ ] [build] Notification item actions (View log, Raise memory).
-- [ ] [build] Phones: notifications as a full-height sheet.
+- [x] [build] Notification settings (the gear: which kinds you get).
+- [x] [build] Notification item actions (View log, Raise memory).
+- [x] [build] Phones: notifications as a full-height sheet.
 
 ---
 
