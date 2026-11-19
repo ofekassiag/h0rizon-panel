@@ -8,6 +8,14 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **Brief G built, not deployed** (2026-11-19, branch `brief-g-settings-instances`): Settings (update dot,
   Connections from %, v1.2 user activity and rule notes) and Instances (SFTP folder import, memory estimate,
   named switch history, modpack link, snapshot world copy). See CHANGELOG.
+- **Defaults chosen for the agent briefs' questions** (2026-11-19, owner: "do what you think"; overrule any):
+  Forge/NeoForge `run.sh` servers stay refused by Move to H0rizon (no jar to move; safest). "by Alex" shows the
+  owner's username (subusers already see usernames in Calagopus). Backup quotas stay display-only. Schedule "Switch
+  instance" keeps the Java image (fine for same-Java instances). Profiles › Add account removed (it could only sign
+  out). The Instance card keeps Folder on multi-instance servers only. Niche file routes: not needed for now.
+  **Not taken, still yours:** storing player names (privacy text needs your approval), a CurseForge API key, a
+  database agent host, a node tunnel, installing extension v1.2 (panel restart), importing the H0rizon egg, and
+  deploying.
 - **Brief C (Home, shell, Server overview gaps) is built on branch `brief-c-home-shell`, not deployed.** See
   CHANGELOG. Marketplace activity wording waits for the extension's `h0rizon:market.install` events (brief F).
 - **Brief H (plan §5 classic parity) built, not deployed** (2026-11-19, branch `brief-h-classic-parity`): backup
