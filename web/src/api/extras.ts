@@ -35,21 +35,21 @@ async function call<T>(
 /** The route isn't there: extension missing or older than v1.0. */
 const missing = (status: number) => status === 404 || status === 405 || status === 501;
 
-async function read<T>(path: string): Promise<T | null> {
+export async function read<T>(path: string): Promise<T | null> {
   const r = await call<T>('GET', path);
   if (r.body !== null) return r.body;
   if (missing(r.status)) return null;
   throw new Error(r.error ?? 'Request failed');
 }
 
-async function write<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+export async function write<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const r = await call<T>(method, path, body);
   if (r.body !== null) return r.body;
   if (missing(r.status)) throw new Error('This needs the H0rizon extension v1.0, which isn’t installed yet.');
   throw new Error(r.error ?? 'Request failed');
 }
 
-const S = (server: string) => `/api/client/servers/${encodeURIComponent(server)}/h0rizon`;
+export const S = (server: string) => `/api/client/servers/${encodeURIComponent(server)}/h0rizon`;
 
 /* ---------------- health ---------------- */
 

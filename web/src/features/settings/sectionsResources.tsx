@@ -26,6 +26,8 @@ import {
 } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { firewallNotesKey, putFirewallNote, useFirewallNotes } from '@/api/extrasSettings';
+import { canBrowse, DbBrowser } from './DbBrowser';
 import { Row, Section } from './kit';
 
 const P = (id: string) => ({ path: { server: id } });
@@ -267,8 +269,11 @@ function DbRow({
     retry: false,
   });
   const canPw = can(s, 'databases.read-password');
+  const browsable = canBrowse(d) && can(s, 'databases.query');
+  const [browse, setBrowse] = useState(false);
   return (
     <>
+      {browsable ? <DbBrowser s={s} d={d} open={browse} onClose={() => setBrowse(false)} /> : null}
       <div>
         <span className="ic3">
           <Icon name="layers" size={16} />
@@ -291,6 +296,10 @@ function DbRow({
               <Icon name="lock" size={12} />
               Locked
             </Chip>
+          ) : browsable ? (
+            <Button variant="outline" size="sm" onClick={() => setBrowse(true)}>
+              Browse tables
+            </Button>
           ) : (
             <Button variant="outline" size="sm" onClick={onToggle}>
               {open ? 'Hide details' : 'Details'}
@@ -338,6 +347,14 @@ function DbRow({
             <code className="mono">{d.username}</code>
             <span />
           </div>
+          {d.type === 'mysql' ? (
+            // core creates every MySQL user as 'name'@'%' [Verified: shared/src/models/server_database/mod.rs]
+            <div className="kv">
+              <span>Connections from</span>
+              <code className="mono">%</code>
+              <span className="mute">any address</span>
+            </div>
+          ) : null}
           <div className="row3">
             {can(s, 'databases.update') ? (
               <>
@@ -536,6 +553,20 @@ export function Network({ s }: { s: ApiServer }) {
   const fw = useFirewall(s);
   const [notes, setNotes] = useState<Alloc | null>(null);
   const [rule, setRule] = useState<{ i: number | null; r: FwRule } | null>(null);
+  // rule notes: extension v1.2 (null = not installed; the column then shows the rule's source file as before)
+  const fwNotes = useFirewallNotes(id, can(s, 'firewall.read') && !!fw.data && fw.data.supported !== false);
+  const notesOn = !!fwNotes.data;
+  const noteOf = (i: number) => fwNotes.data?.rules.find((x) => x.index === i)?.note ?? null;
+  const [ruleNote, setRuleNote] = useState<number | null>(null);
+  const saveRuleNote = async (i: number, v: string) => {
+    try {
+      const r = await putFirewallNote(id, i, v);
+      qc.setQueryData(firewallNotesKey(id), r);
+      toast({ title: v ? 'Note saved' : 'Note removed', tone: 'ok' });
+    } catch (e) {
+      fail('Couldn’t save the note')(e);
+    }
+  };
   const limit = s.feature_limits.allocations;
   const n = allocs.data?.length ?? 0;
   const refresh = () => qc.invalidateQueries({ queryKey: ['server', id] });
@@ -561,6 +592,7 @@ export function Network({ s }: { s: ApiServer }) {
       );
       toast({ title: ok, tone: 'ok' });
       await qc.invalidateQueries({ queryKey: ['server', id, 'firewall'] });
+      await qc.invalidateQueries({ queryKey: firewallNotesKey(id) });
     } catch (e) {
       fail('Couldn’t save the firewall')(e);
     }
@@ -610,6 +642,15 @@ export function Network({ s }: { s: ApiServer }) {
   ];
   const ruleMenu = (i: number): MenuEntry[] => [
     { label: 'Edit…', icon: 'edit', onSelect: () => setRule({ i, r: rules[i] as FwRule }) },
+    ...(notesOn
+      ? [
+          {
+            label: noteOf(i) ? 'Edit note…' : 'Add a note…',
+            icon: 'file',
+            onSelect: () => setRuleNote(i),
+          } as MenuEntry,
+        ]
+      : []),
     ...(i > 0
       ? [
           {
@@ -702,7 +743,7 @@ export function Network({ s }: { s: ApiServer }) {
                     {r.action === 'allow' ? 'Allow' : 'Block'}
                   </span>
                   <code className="mono">{ruleText(r)}</code>
-                  <span className="mute">{r.source_file ?? ''}</span>
+                  <span className="mute">{(notesOn ? noteOf(i) : null) ?? r.source_file ?? ''}</span>
                   {canFw ? (
                     <Menu
                       trigger={<IconButton icon="dots" label={`Actions for rule ${i + 1}`} />}
@@ -735,11 +776,27 @@ export function Network({ s }: { s: ApiServer }) {
         </>
       ) : null}
       <NoteDialog
-        a={notes}
+        open={!!notes}
+        title={`Note for port ${notes?.port ?? ''}`}
+        hint="What uses this port, for example Dynmap or Query."
+        initial={notes?.notes ?? ''}
         onClose={() => setNotes(null)}
-        onSave={(a, v) => {
+        onSave={(v) => {
+          const a = notes;
           setNotes(null);
-          void patchAlloc(a, { notes: v || null }, 'Note saved');
+          if (a) void patchAlloc(a, { notes: v || null }, 'Note saved');
+        }}
+      />
+      <NoteDialog
+        open={ruleNote !== null}
+        title={`Note for rule ${(ruleNote ?? 0) + 1}`}
+        hint="Why the rule is there, for example “Bot attack 9 Nov”."
+        initial={ruleNote !== null ? (noteOf(ruleNote) ?? '') : ''}
+        onClose={() => setRuleNote(null)}
+        onSave={(v) => {
+          const i = ruleNote;
+          setRuleNote(null);
+          if (i !== null) void saveRuleNote(i, v);
         }}
       />
       <RuleDialog
@@ -767,26 +824,32 @@ function swap<T>(a: T[], i: number, j: number) {
 }
 
 function NoteDialog({
-  a,
+  open,
+  title,
+  hint,
+  initial,
   onClose,
   onSave,
 }: {
-  a: Alloc | null;
+  open: boolean;
+  title: string;
+  hint: string;
+  initial: string;
   onClose: () => void;
-  onSave: (a: Alloc, v: string) => void;
+  onSave: (v: string) => void;
 }) {
   const [v, setV] = useState<string | null>(null);
-  const val = v ?? a?.notes ?? '';
+  const val = v ?? initial;
   return (
     <RichDialog
-      open={!!a}
+      open={open}
       onOpenChange={(o) => {
         if (!o) {
           setV(null);
           onClose();
         }
       }}
-      title={`Note for port ${a?.port ?? ''}`}
+      title={title}
       icon="edit"
       size="sm"
       footer={
@@ -797,9 +860,8 @@ function NoteDialog({
           <Button
             variant="primary"
             onClick={() => {
-              if (!a) return;
               setV(null);
-              onSave(a, val.trim());
+              onSave(val.trim());
             }}
           >
             Save note
@@ -807,7 +869,7 @@ function NoteDialog({
         </>
       }
     >
-      <Field label="Note" hint="What uses this port, for example Dynmap or Query.">
+      <Field label="Note" hint={hint}>
         {({ id, describedBy }) => (
           <Input
             id={id}

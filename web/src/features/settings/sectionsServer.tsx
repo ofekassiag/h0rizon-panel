@@ -359,14 +359,13 @@ const JAR_VARS = ['SERVER_JARFILE', 'JARFILE', 'SERVER_JAR'];
 const VERSION_VARS = ['MINECRAFT_VERSION', 'MC_VERSION', 'VERSION'];
 const BUILD_VARS = ['BUILD_NUMBER', 'BUILD'];
 
-export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefined }) {
+/** What the Software section reads to know the installed software (also used by the settings index dot). */
+export function useSoftwareNow(s: ApiServer, vars: Variable[] | undefined) {
   const id = s.uuid_short;
   const store = useServerStore();
   const lines = useConsole(store, (x) => x.lines);
   const power = useConsole(store, (x) => x.power);
   const mc = useMinecraftStatus(id, true);
-  const refresh = useRefreshServer(s);
-  const qc = useQueryClient();
   const multi = isMultiInstance(s);
   const insts = useInstances(id, multi && can(s, 'files.read'), false);
   const active = insts.data?.items.find((x) => x.slug === insts.data?.active) ?? null;
@@ -403,6 +402,41 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
         version: verVar?.value && verVar.value !== 'latest' ? verVar.value : (det.mc ?? ''),
         build: det.build ? `#${det.build}` : null,
       };
+  return { store, lines, power, mc, multi, insts, active, jarVar, verVar, buildVar, det, types, detId, now };
+}
+
+/** "Build 233 is out": the newest stable MCJars build of the installed software and version. */
+export function useSoftwareUpdate(s: ApiServer, vars: Variable[] | undefined) {
+  const sw = useSoftwareNow(s, vars);
+  const { types, now } = sw;
+  const curType = types.data?.find((t) => t.slug === now.software) ?? null;
+  const builds = useMcBuilds(curType && now.build ? curType.id : null, now.version || null);
+  const versions = useMcVersions(curType && now.build ? curType.id : null);
+  const newer = builds.data ? newerBuild(builds.data, now.build) : null;
+  const newerVersion = versions.data?.find((x) => x.id === now.version) ?? null;
+  return { ...sw, curType, builds, versions, newer, newerVersion };
+}
+
+export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefined }) {
+  const id = s.uuid_short;
+  const refresh = useRefreshServer(s);
+  const qc = useQueryClient();
+  const {
+    power,
+    multi,
+    insts,
+    active,
+    jarVar,
+    verVar,
+    buildVar,
+    det,
+    types,
+    detId,
+    now,
+    curType,
+    newer,
+    newerVersion,
+  } = useSoftwareUpdate(s, vars);
   const canInstall = can(s, 'settings.install');
   // what this server can switch to: any MCJars software on the H0rizon egg (installed into the instance folder),
   // or the stock egg's own software (its installer takes the version and build variables)
@@ -475,11 +509,6 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
   const curKind = types.data?.find((t) => t.slug === now.software)?.kind ?? null;
   // "Build 233 is out": the newest stable MCJars build of the installed software and version (browser-side, so it
   // works without the extension; the extension v1.0 also sends a notification)
-  const curType = types.data?.find((t) => t.slug === now.software) ?? null;
-  const builds = useMcBuilds(curType && now.build ? curType.id : null, now.version || null);
-  const versions = useMcVersions(curType && now.build ? curType.id : null);
-  const newer = builds.data ? newerBuild(builds.data, now.build) : null;
-  const newerVersion = versions.data?.find((x) => x.id === now.version) ?? null;
   const update = () =>
     curType && newer && newerVersion
       ? apply({ type: curType, version: newerVersion, build: newer, newest: true })

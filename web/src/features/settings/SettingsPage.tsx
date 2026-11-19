@@ -14,7 +14,15 @@ import { Announcements } from '@/shell/Announcements';
 import { type Pending, SaveCtx } from './kit';
 import { Automation, Danger, Storage, Users, useSubusers } from './sectionsBehaviour';
 import { Databases, Mounts, Network, useAllocations, useDatabases, useMounts } from './sectionsResources';
-import { Configuration, General, JavaImage, Software, Startup, useVariables } from './sectionsServer';
+import {
+  Configuration,
+  General,
+  JavaImage,
+  Software,
+  Startup,
+  useSoftwareUpdate,
+  useVariables,
+} from './sectionsServer';
 
 export function SettingsPage() {
   const { id } = useParams({ strict: false }) as { id: string };
@@ -24,12 +32,13 @@ export function SettingsPage() {
 }
 
 type Entry =
-  | { id: string; label: string; icon: IconName; count?: number; danger?: boolean }
+  | { id: string; label: string; icon: IconName; count?: number; danger?: boolean; dot?: string }
   | { group: string };
 
 function Settings({ s }: { s: ApiServer }) {
   const { root, multi } = useGameRoot(s);
   const vars = useVariables(s);
+  const swUpdate = useSoftwareUpdate(s, vars.data);
   const dbs = useDatabases(s);
   const allocs = useAllocations(s);
   const mounts = useMounts(s);
@@ -90,7 +99,7 @@ function Settings({ s }: { s: ApiServer }) {
   const entries: Entry[] = [
     { group: 'Server' },
     { id: 'general', label: 'General', icon: 'gear' },
-    { id: 'software', label: 'Software', icon: 'box' },
+    { id: 'software', label: 'Software', icon: 'box', dot: swUpdate.newer ? 'Update available' : undefined },
     { id: 'configuration', label: 'Game settings', icon: 'file' },
     { group: 'Resources' },
     { id: 'databases', label: 'Databases', icon: 'layers', count: dbs.data?.length },
@@ -214,6 +223,7 @@ function Settings({ s }: { s: ApiServer }) {
                   <Icon name={e.icon} size={16} />
                   {e.label}
                   {e.count ? <small>{e.count}</small> : null}
+                  {e.dot ? <span className="wd" role="img" aria-label={e.dot} title={e.dot} /> : null}
                 </button>
               ),
             )}

@@ -14,6 +14,7 @@ import { trimLine } from '@h0/core/minecraft/gameRoot';
 import { can } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
 import { PRESETS } from '@h0/core/presets';
+import { ago } from '@h0/core/time';
 import {
   Button,
   CheckField,
@@ -35,6 +36,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { saveAutomation, useAutomation } from '@/api/extras';
+import { useSubuserActivity } from '@/api/extrasSettings';
 import { toGroups, usePermissionCatalog } from '@/api/permissions';
 import { useAccount } from '@/api/queries';
 import { readText, writeText } from '@/features/server/queries';
@@ -346,6 +348,8 @@ export function Users({ s }: { s: ApiServer }) {
   const id = s.uuid_short;
   const qc = useQueryClient();
   const subs = useSubusers(s);
+  // "Last active 4 min ago" / "Invite sent · not joined yet": extension v1.2 (null without it: the email shows)
+  const act = useSubuserActivity(id, can(s, 'subusers.read') && !!subs.data?.length);
   const [invite, setInvite] = useState(false);
   const [edit, setEdit] = useState<Sub | null>(null);
   const [del, setDel] = useState<Sub | null>(null);
@@ -383,12 +387,22 @@ export function Users({ s }: { s: ApiServer }) {
         <div className="sst-us">
           {subs.data.map((u) => {
             const p = presetOf(u.permissions);
+            const a = act.data?.subusers[u.user.uuid];
+            const pending = a ? !a.joined : false;
             return (
               <div key={u.user.uuid}>
                 <span className="av">{ini(u.user.username)}</span>
                 <span>
                   <b>{u.user.username}</b>
-                  <small>{u.user.email ?? ''}</small>
+                  <small>
+                    {pending
+                      ? 'Invite sent · not joined yet'
+                      : a?.last_active
+                        ? `Last active ${ago(a.last_active)}`
+                        : a
+                          ? 'Not active here yet'
+                          : (u.user.email ?? '')}
+                  </small>
                 </span>
                 <span>
                   <Chip>
@@ -400,8 +414,9 @@ export function Users({ s }: { s: ApiServer }) {
                   </Chip>
                 </span>
                 <span className="mute">
-                  Since{' '}
-                  {new Date(u.created).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                  {pending
+                    ? ago(u.created)
+                    : `Since ${new Date(u.created).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`}
                 </span>
                 <Menu
                   trigger={<IconButton icon="dots" label={`Actions for ${u.user.username}`} />}

@@ -991,6 +991,22 @@ main:focus {
   color: color-mix(in srgb, var(--accent) 80%, #000);
 }
 
+/* Settings › Databases › Browse tables: wide tables scroll sideways inside the dialog, cells stay on one line */
+.h0-dbx {
+  overflow-x: auto;
+  max-height: min(60vh, 560px);
+  overflow-y: auto;
+}
+.h0-dbx .acard.atb {
+  min-width: max-content;
+}
+.h0-dbx .r > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 320px;
+}
+
 /* InstanceWizard: group captions look like the preview's `.fl > label` (they caption groups, not one control) */
 .fl > .h0-lbl {
   font-size: 14px;
