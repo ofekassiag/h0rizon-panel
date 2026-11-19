@@ -44,8 +44,9 @@ The full target list, mapped to the design system, is the parity inventory in
 - **Sign-in (M1)** (`web/src/features/auth/`): split page (brand panel + form). Passkey first (discoverable unless
   the panel turns it off; RP ID checked against the host), password, Create account tab (Calagopus rules: username
   3–15 `[A-Za-z0-9_]`, password 8–512), Forgot password (never says whether the account exists), Turnstile in the
-  `.cft` slot (interaction-only on sign in; a fresh widget after every failed submit; other providers or a blocked
-  script hand off to the classic sign-in). Two-step check: App, Email (send, 60 s resend), Recovery (10 chars);
+  `.cft` slot (interaction-only on sign in; a fresh widget after every failed submit), or the provider's own widget
+  for reCAPTCHA v2/v3, hCaptcha, Friendly Captcha and Cap (`captchaWidgets.tsx`); a blocked script shows "try again".
+  Server invites send the captcha too. Two-step check: App, Email (send, 60 s resend), Recovery (10 chars);
   auto-submits at six digits. `next` is same-origin only (`safeNext`).
 - **Account gates (M1)**: verify-your-email (resend, "I’ve verified it") and set-up-two-step screens replace the app
   while Calagopus blocks other routes. Signed-out visits go to `/login?next=<path>` (never nesting `/login`).
@@ -148,7 +149,7 @@ The full target list, mapped to the design system, is the parity inventory in
   and a user (T2: verify email, send password reset, turn off two-step, suspend; owned servers; activity).
   Settings (T3, `/manage/settings/$section`): General, Branding, Accounts & sign-up (with per-account caps), Passkeys,
   Servers (what owners may do, caps, file manager limits), Email (SMTP with Send test), Email templates (edit, preview
-  with sample values, reset to default), Captcha (Turnstile), Activity & privacy, Rate limits (tries per window, each
+  with sample values, reset to default), Captcha (all six Calagopus providers, checked before save), Activity & privacy, Rate limits (tries per window, each
   sent whole), Storage, Updates, Player history; `.frow` rows, a save bar that counts changed fields, and PUT
   `/api/admin/settings` with only the changed fields [Verified: openapi 1.2.9, every field optional]. Secrets (SMTP
   password, captcha secret key) are write-only: "Set" / "Not set", Replace in a masked dialog, Remove; the stored

@@ -324,7 +324,7 @@ export function LoginPage({
   const s = settings.data;
   const appName = branding(s?.app).name;
   const captcha = useCaptchaField(s?.captcha_provider, mode === 'signin');
-  const native = s != null && !captcha.unavailable && s.app?.password_login_enabled !== false;
+  const native = s != null && s.app?.password_login_enabled !== false;
   const canRegister = native && !!s?.app?.registration_enabled;
   const passkeyOn = s?.webauthn?.enabled !== false && passkeysSupported();
   const discoverable = s?.webauthn?.allow_discoverable !== false;
@@ -343,7 +343,7 @@ export function LoginPage({
     setErr(null);
     setSentReset(false);
   };
-  /** The primary stays enabled; without a token yet it waits for Turnstile ("Checking…"), as the Captcha spec says. */
+  /** The primary stays enabled; without a token yet it waits for the captcha ("Checking…"), as the Captcha spec says. */
   const captchaToken = async (): Promise<string | null | false> => {
     if (!captcha.needed) return null;
     if (captcha.token) return captcha.token;

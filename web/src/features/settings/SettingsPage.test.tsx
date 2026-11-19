@@ -356,6 +356,35 @@ describe('Server settings', { timeout: 20_000 }, () => {
     await waitFor(() => expect(calls.find((c) => c.path.endsWith('/firewall'))?.body).toEqual({ rules: [] }));
   });
 
+  it('sends the panel’s captcha with an invite (Calagopus checks it there too)', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/settings', () =>
+        HttpResponse.json({ ...settings, captcha_provider: { type: 'hcaptcha', site_key: 'site' } }),
+      ),
+    );
+    window.hcaptcha = {
+      render: (_el, o) => {
+        setTimeout(() => (o.callback as (t: string) => void)('tok-9'), 0);
+        return 'w';
+      },
+      remove: () => undefined,
+    };
+    try {
+      renderApp('/servers/a4ed0a21/settings');
+      await open(/^Users/);
+      await userEvent.click(await screen.findByRole('button', { name: 'Invite' }, T));
+      const dlg = await screen.findByRole('dialog', { name: 'Invite a user' });
+      expect(within(dlg).getByRole('group', { name: 'Human check' })).toBeInTheDocument();
+      await userEvent.type(within(dlg).getByRole('textbox', { name: 'Email' }), 'mia@example.com');
+      await userEvent.click(within(dlg).getByRole('button', { name: 'Send invite' }));
+      await waitFor(() => expect(calls.some((c) => c.path.endsWith('/subusers'))).toBe(true));
+      expect(calls.find((c) => c.path.endsWith('/subusers'))?.body).toMatchObject({ captcha: 'tok-9' });
+    } finally {
+      window.hcaptcha = undefined;
+    }
+  });
+
   it('never wipes a multi-instance server on reinstall (rule 7)', async () => {
     const calls = setup({ startup: 'sh .h0/boot.sh' });
     renderApp('/servers/a4ed0a21/settings');

@@ -3,6 +3,27 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-20: every Calagopus captcha provider (Calagopus parity, plan Phase A3)
+- Admin › Settings › Captcha offers all six Calagopus providers: Off, Cloudflare Turnstile, Google reCAPTCHA (v2, or
+  v3 with the lowest score let in, default 0.5), hCaptcha, Friendly Captcha (site key + API key) and Cap (your own
+  server's address, site key, secret). Save stays off until the fields pass Calagopus' own rules (every key 1–255
+  characters, score 0–1, Cap address http(s) with no login, `?` or `#`, Cap site key `[A-Za-z0-9_-]`).
+- Sign-in, sign-up and Forgot password render whichever provider is set, as the stock frontend does: reCAPTCHA and
+  hCaptcha from their own scripts, reCAPTCHA v3 with a fresh token per submit, Friendly Captcha and Cap bundled
+  (`@friendlycaptcha/sdk`, `cap-widget` with its WebAssembly solver; loaded only when used). A blocked script shows
+  "try again" in the slot; it no longer sends people to the classic sign-in.
+- Fix: inviting a user to a server sent no captcha, so with Turnstile on every invite failed with "captcha: required"
+  (Calagopus checks it on `POST servers/{server}/subusers`). The invite dialog now shows the check and sends it.
+- The invite dialog isn't modal while reCAPTCHA v2 or hCaptcha is on (new `RichDialog` `modal` prop): their picture
+  puzzles open on `<body>`, where a modal dialog would block clicks and focus. A blocked reCAPTCHA v3 script shows
+  "try again" too, and every provider call gives up after 15 s instead of leaving the button waiting.
+- Until the fork cutover (plan Phase C) the live site's CSP comes from Caddy and only allows Turnstile
+  (`challenges.cloudflare.com` in script-src and frame-src, a fixed connect-src). Every other provider needs a Caddy
+  CSP change first (owner approval): reCAPTCHA and hCaptcha their script and frame hosts, Cap `'wasm-unsafe-eval'`
+  and its own address in connect-src, Friendly Captcha its API host in connect-src (unverified which). After the
+  cutover Calagopus writes the CSP itself (`CaptchaProvider::to_csp_script_src`, `connect-src *`).
+- Not deployed yet.
+
 ## 2026-11-19: server Settings › Mounts and Devices (Calagopus parity, plan Phase A1)
 - Server Settings has **Mounts** and **Devices** sections with a switch per row to attach or detach
   (`mounts.attach`/`.detach`, `devices.attach`/`.detach`). They list what core lets this server attach:

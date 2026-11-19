@@ -38,7 +38,9 @@ import { useState } from 'react';
 import { saveAutomation, useAutomation } from '@/api/extras';
 import { useSubuserActivity } from '@/api/extrasSettings';
 import { toGroups, usePermissionCatalog } from '@/api/permissions';
-import { useAccount } from '@/api/queries';
+import { useAccount, usePublicSettings } from '@/api/queries';
+import { popupChallenge } from '@/features/auth/captchaWidgets';
+import { useCaptchaField } from '@/features/auth/Turnstile';
 import { readText, writeText } from '@/features/server/queries';
 import { Row, Section, Unit, usePending, useRefreshServer } from './kit';
 import { fail } from './sectionsResources';
@@ -495,6 +497,9 @@ function AccessDialog({
   const [custom, setCustom] = useState<Set<string> | null>(null);
   const [busy, setBusy] = useState(false);
   const catalog = usePermissionCatalog();
+  // Calagopus checks the panel's captcha on every invite (subusers/mod.rs: captcha.verify), not only on sign-up
+  const provider = usePublicSettings().data?.captcha_provider;
+  const captcha = useCaptchaField(provider);
   const current = sub ? (presetOf(sub.permissions)?.id ?? 'custom') : 'viewer';
   const pick = preset ?? current;
   const chosen = PRESETS.find((p) => p.id === pick);
@@ -515,6 +520,7 @@ function AccessDialog({
       title={mode === 'edit' ? `Access for ${sub?.user.username ?? ''}` : 'Invite a user'}
       icon={mode === 'edit' ? 'shield' : 'users'}
       size={pick === 'custom' ? 'lg' : 'sm'}
+      modal={!(mode === 'invite' && popupChallenge(provider))}
       footer={
         <>
           <Button variant="outline" onClick={close}>
@@ -529,14 +535,25 @@ function AccessDialog({
               setBusy(true);
               try {
                 const permissions = grantable(s, pick === 'custom' ? [...grants] : (chosen?.perms ?? []));
-                if (mode === 'invite')
-                  await unwrap(
-                    api.POST('/api/client/servers/{server}/subusers', {
-                      params: P(id),
-                      body: { email: email.trim(), permissions, ignored_files: [] } as never,
-                    }),
-                  );
-                else if (sub)
+                if (mode === 'invite') {
+                  const tok = captcha.needed ? (captcha.token ?? (await captcha.waitToken())) : null;
+                  if (captcha.needed && !tok) throw new Error('We couldn’t check you’re human. Try again.');
+                  try {
+                    await unwrap(
+                      api.POST('/api/client/servers/{server}/subusers', {
+                        params: P(id),
+                        body: {
+                          email: email.trim(),
+                          permissions,
+                          ignored_files: [],
+                          ...(tok ? { captcha: tok } : {}),
+                        } as never,
+                      }),
+                    );
+                  } finally {
+                    if (captcha.needed) captcha.reset(); // the token is spent either way
+                  }
+                } else if (sub)
                   await unwrap(
                     api.PATCH('/api/client/servers/{server}/subusers/{subuser}', {
                       params: { path: { server: id, subuser: sub.user.uuid } },
@@ -613,6 +630,7 @@ function AccessDialog({
           its permissions are left out.
         </p>
       ) : null}
+      {mode === 'invite' ? captcha.widget : null}
     </RichDialog>
   );
 }

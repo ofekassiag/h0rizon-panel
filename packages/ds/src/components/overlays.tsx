@@ -32,17 +32,29 @@ export interface RichDialogProps {
   bodyClass?: string;
   /** Extra class on the dialog box itself (e.g. `hsd` for HealthScoreDialog). */
   className?: string;
+  /**
+   * false: no focus trap and no pointer block outside, for third-party popups that open on <body> (reCAPTCHA and
+   * hCaptcha puzzles). The scrim stays; outside clicks don't close it (Esc, X and Cancel do). Default true.
+   */
+  modal?: boolean;
 }
 
 /** The standard dialog. Header and footer stay put; the body scrolls. On phones it is a bottom sheet (CSS). */
 export function RichDialog(p: RichDialogProps) {
   const size = p.size ?? 'md';
   const tileHeader = Boolean(p.iconTone || p.meta || p.tile);
-  const block = p.locked ? (e: Event) => e.preventDefault() : undefined;
+  const modal = p.modal ?? true;
+  const prevent = (e: Event) => e.preventDefault();
+  const block = p.locked ? prevent : undefined;
   return (
-    <D.Root open={p.open} onOpenChange={p.onOpenChange}>
+    <D.Root open={p.open} onOpenChange={p.onOpenChange} modal={modal}>
       <D.Portal>
-        <D.Overlay className="scrim h0-scrim" />
+        {/* Radix draws no Overlay when not modal: the same scrim as a plain element */}
+        {modal ? (
+          <D.Overlay className="scrim h0-scrim" />
+        ) : (
+          <div className="scrim h0-scrim" aria-hidden="true" />
+        )}
         <div className="h0-dlgwrap">
           <D.Content
             className={cn(
@@ -54,8 +66,8 @@ export function RichDialog(p: RichDialogProps) {
             )}
             {...(p.description ? {} : { 'aria-describedby': undefined })}
             onEscapeKeyDown={block}
-            onPointerDownOutside={block}
-            onInteractOutside={block}
+            onPointerDownOutside={modal ? block : prevent}
+            onInteractOutside={modal ? block : prevent}
           >
             {tileHeader ? (
               <div className="dd-hd">

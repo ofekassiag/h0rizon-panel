@@ -721,7 +721,12 @@ function Editor({ sec, saved }: { sec: Section; saved: Obj }) {
           <Button variant="ghost" onClick={discard} disabled={busy}>
             Discard
           </Button>
-          <Button variant="primary" busy={busy} onClick={() => void save()}>
+          <Button
+            variant="primary"
+            busy={busy}
+            disabled={!!captcha && !!captchaProblem(captcha)}
+            onClick={() => void save()}
+          >
             Save
           </Button>
         </div>
@@ -1305,6 +1310,76 @@ export function parseFrom(v: string): { from_name: string | null; from_address: 
   return m?.[1] ? { from_name: m[1], from_address: m[2] ?? '' } : { from_name: null, from_address: v };
 }
 
+/** Calagopus CaptchaProvider (shared/src/settings/mod.rs, serde tag "type"): each provider's fields, blank. */
+export const CAPTCHA: Record<string, { label: string; hint: string; blank: Obj }> = {
+  none: {
+    label: 'Off',
+    hint: 'Anyone can try to sign in or sign up without a check.',
+    blank: { type: 'none' },
+  },
+  turnstile: {
+    label: 'Cloudflare Turnstile',
+    hint: 'Free and invisible for most people. Keys from the Turnstile dashboard.',
+    blank: { type: 'turnstile', site_key: '', secret_key: '' },
+  },
+  recaptcha: {
+    label: 'Google reCAPTCHA',
+    hint: 'v2 shows the “I’m not a robot” box; v3 is invisible and scores each visit.',
+    blank: { type: 'recaptcha', v3: false, threshold: 0.5, site_key: '', secret_key: '' },
+  },
+  hcaptcha: {
+    label: 'hCaptcha',
+    hint: 'A checkbox with picture puzzles when it’s unsure. Keys from the hCaptcha dashboard.',
+    blank: { type: 'hcaptcha', site_key: '', secret_key: '' },
+  },
+  friendly_captcha: {
+    label: 'Friendly Captcha',
+    hint: 'No puzzles: the browser solves a small task. Site key and API key from Friendly Captcha.',
+    blank: { type: 'friendly_captcha', site_key: '', api_key: '' },
+  },
+  cap: {
+    label: 'Cap (self-hosted)',
+    hint: 'Your own Cap server, no third party. Site key and secret from its dashboard.',
+    blank: { type: 'cap', api_url: '', site_key: '', secret_key: '' },
+  },
+};
+
+/** What Calagopus would refuse on save (its garde rules), or null. Keys are 1–255 characters. */
+export function captchaProblem(c: Obj): string | null {
+  const str = (k: string) => (typeof c[k] === 'string' ? (c[k] as string) : '');
+  const t = String(c.type);
+  if (t === 'none') return null;
+  if (!CAPTCHA[t]) return null; // a provider newer than this page: sent back as it was
+  const secret = t === 'friendly_captcha' ? 'api_key' : 'secret_key';
+  for (const k of ['site_key', secret, ...(t === 'cap' ? ['api_url'] : [])]) {
+    const v = str(k);
+    if (!v) return 'Fill in every key.';
+    if (v.length > 255) return 'Keys can be 255 characters at most.';
+  }
+  if (t === 'recaptcha') {
+    const n = Number(c.threshold);
+    if (!(n >= 0 && n <= 1)) return 'The score must be between 0 and 1.';
+  }
+  if (t === 'cap') {
+    if (!/^[a-zA-Z0-9_-]+$/.test(str('site_key'))) return 'A Cap site key is letters, digits, - and _.';
+    const u = str('api_url');
+    let url: URL | null = null;
+    try {
+      url = new URL(u);
+    } catch {
+      url = null;
+    }
+    if (!url || !/^https?:$/.test(url.protocol) || u.trim() !== u)
+      return 'The Cap address must be an http or https address.';
+    // Rust's Url keeps an empty "?" or "#" (Some("")), which Calagopus refuses; JS drops them, so look at the text too
+    if (url.username || url.password || /[?#]/.test(u))
+      return 'The Cap address can’t have a login, ? or # in it.';
+  }
+  return null;
+}
+
+const THRESHOLDS = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
+
 function CaptchaCard({
   saved,
   draft,
@@ -1317,65 +1392,88 @@ function CaptchaCard({
   ro: boolean;
 }) {
   const c = draft ?? saved;
+  const t = String(c.type);
   const edit = (patch: Obj) => {
     const n = { ...c, ...patch };
     onChange(JSON.stringify(n) === JSON.stringify(saved) ? null : n);
   };
+  const problem = draft ? captchaProblem(draft) : null;
+  const key = (k: string, label: string, hint: string) => (
+    <Row label={label} hint={hint}>
+      <Input
+        aria-label={label}
+        mono
+        disabled={ro}
+        value={String(c[k] ?? '')}
+        onChange={(e) => edit({ [k]: e.target.value })}
+      />
+    </Row>
+  );
+  const secret = (k: string, label: string) => (
+    <Row label={label} hint="Stored encrypted. Never shown again.">
+      <Secret label={label} isSet={!!c[k]} ro={ro} onReplace={(v) => edit({ [k]: v })} />
+    </Row>
+  );
+  const threshold = Number(c.threshold ?? 0.5);
   return (
     <div className="acard">
       <div className="acard-h">
         <div className="grow">
           <h3>Captcha</h3>
-          <small>Stops bots on sign-up, sign-in and password reset.</small>
+          <small>Stops bots on sign-up, sign-in, password reset and inviting users to a server.</small>
         </div>
       </div>
-      <Row label="Provider" hint="Cloudflare Turnstile is free and invisible for most people.">
+      <Row label="Provider" hint={CAPTCHA[t]?.hint}>
         <Select
           label="Provider"
           disabled={ro}
-          value={String(c.type)}
-          onChange={(v) =>
-            onChange(
-              v === saved.type
-                ? null
-                : v === 'turnstile'
-                  ? { type: 'turnstile', site_key: '', secret_key: '' }
-                  : { type: v },
-            )
-          }
+          value={t}
+          onChange={(v) => onChange(v === saved.type ? null : { ...(CAPTCHA[v]?.blank ?? { type: v }) })}
           options={[
-            { value: 'none', label: 'Off' },
-            { value: 'turnstile', label: 'Cloudflare Turnstile' },
-            ...(c.type !== 'none' && c.type !== 'turnstile'
-              ? [{ value: String(c.type), label: String(c.type) }]
-              : []),
+            ...Object.entries(CAPTCHA).map(([value, p]) => ({ value, label: p.label })),
+            ...(CAPTCHA[t] ? [] : [{ value: t, label: t }]),
           ]}
         />
       </Row>
-      {c.type === 'turnstile' ? (
+      {t === 'recaptcha' ? (
         <>
-          <Row label="Site key" hint="Public; from the Turnstile dashboard.">
-            <Input
-              aria-label="Site key"
-              mono
-              disabled={ro}
-              value={String(c.site_key ?? '')}
-              onChange={(e) => edit({ site_key: e.target.value })}
-            />
+          <Row label="Invisible (v3)" hint="Use v3 keys for this; v2 keys only work with it off.">
+            <Switch label="Invisible (v3)" checked={!!c.v3} disabled={ro} onChange={(v3) => edit({ v3 })} />
           </Row>
-          <Row label="Secret key" hint="Stored encrypted. Never shown again.">
-            <Secret
-              label="Secret key"
-              isSet={!!c.secret_key}
-              ro={ro}
-              onReplace={(v) => edit({ secret_key: v })}
-            />
-          </Row>
+          {c.v3 ? (
+            <Row
+              label="Lowest score let in"
+              hint="reCAPTCHA scores each visit from 0 (a bot) to 1 (a person). Lower lets more through."
+            >
+              <Select
+                label="Lowest score let in"
+                disabled={ro}
+                value={String(threshold)}
+                onChange={(v) => edit({ threshold: Number(v) })}
+                options={[...new Set([...THRESHOLDS, threshold])]
+                  .sort((a, b) => a - b)
+                  .map((n) => ({
+                    value: String(n),
+                    label: n === 0.5 ? '0.5 (Google’s default)' : String(n),
+                  }))}
+              />
+            </Row>
+          ) : null}
         </>
-      ) : c.type !== 'none' ? (
-        <Row label="Other provider" hint="Change it in the classic admin.">
-          <span />
-        </Row>
+      ) : null}
+      {t === 'cap'
+        ? key('api_url', 'Cap address', 'Where your Cap server answers, like https://cap.example.com.')
+        : null}
+      {CAPTCHA[t] && t !== 'none' ? (
+        <>
+          {key('site_key', 'Site key', 'Public: it’s sent to every visitor’s browser.')}
+          {t === 'friendly_captcha' ? secret('api_key', 'API key') : secret('secret_key', 'Secret key')}
+        </>
+      ) : null}
+      {problem ? (
+        <span className="hint" role="alert" style={{ color: 'var(--bad)' }}>
+          {problem}
+        </span>
       ) : null}
     </div>
   );

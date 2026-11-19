@@ -1,12 +1,20 @@
 // Cloudflare Turnstile in the design system's Captcha slot (`.cft`). Ported from v1 (verified in a real browser with
 // Cloudflare's test key). Calagopus checks the token server-side: `captcha` in the body of POST /api/auth/login,
-// /auth/register and /auth/password/forgot [Verified: openapi 1.2.9]. Needs challenges.cloudflare.com in the CSP
-// script-src and frame-src (already there for v1). Other providers, or a script that can't load, hand off to old.
+// /auth/register, /auth/password/forgot and POST servers/{server}/subusers [Verified: openapi 1.2.9]. Needs
+// challenges.cloudflare.com in the CSP script-src and frame-src. useCaptchaField below also serves the other
+// Calagopus providers (captchaWidgets.tsx); a script that can't load shows "try again" in the slot.
 // Design system Captcha (LoginPage preview): the 65px `.cft` slot with the drawn states (Verifying…, Success!, Failed)
 // while Turnstile runs interaction-only; Cloudflare's own widget fills the slot only when it asks for a click (and
 // always on sign-up). The primary button stays enabled and waits for the token ("Checking…").
 import { Icon, Spinner } from '@h0/ds';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+import {
+  CaptchaBlocked,
+  type Provider,
+  ProviderWidget,
+  RecaptchaV3,
+  recaptchaV3Token,
+} from './captchaWidgets';
 
 const SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
@@ -147,20 +155,19 @@ function Widget(p: {
   );
 }
 
-export type CaptchaProvider = { type: string; site_key?: string } | null | undefined;
+/** The public `captcha_provider` from GET /api/settings (Calagopus PublicCaptchaProvider: no secrets). */
+export type CaptchaProvider = Provider | null | undefined;
 
 export interface CaptchaField {
   needed: boolean;
-  /** configured, but not one we render or its script couldn't load: use the classic panel */
-  unavailable: boolean;
   token: string | null;
   reset: () => void;
-  /** Resolves with the token once Turnstile has one (null after `ms`): the submit button waits instead of failing. */
+  /** Resolves with the token once the widget has one (null after `ms`): the submit button waits instead of failing. */
   waitToken: (ms?: number) => Promise<string | null>;
   widget: ReactNode;
 }
 
-/** `invisible`: interaction-only (sign in); sign-up always shows the widget (design system Captcha). */
+/** `invisible`: Turnstile runs interaction-only (sign in); elsewhere the widget always shows (design system Captcha). */
 export function useCaptchaField(provider: CaptchaProvider, invisible = false): CaptchaField {
   const [token, setToken] = useState<string | null>(null);
   const [generation, setGeneration] = useState(0);
@@ -173,38 +180,51 @@ export function useCaptchaField(provider: CaptchaProvider, invisible = false): C
     if (t) for (const w of waiters.current.splice(0)) w(t);
   };
   const type = provider?.type ?? 'none';
-  const siteKey = type === 'turnstile' && provider?.site_key ? provider.site_key : null;
+  const siteKey = provider?.site_key ?? '';
   const needed = type !== 'none';
+  const v3 = type === 'recaptcha' && !!provider?.v3;
+  const retry = () => {
+    setDown(false);
+    setGeneration((g) => g + 1);
+  };
+  let widget: ReactNode = null;
+  if (!needed || !provider) widget = null;
+  else if (v3) widget = <RecaptchaV3 siteKey={siteKey} />;
+  else if (type !== 'turnstile')
+    widget = <ProviderWidget key={generation} provider={provider} onToken={onToken} />;
+  else if (!siteKey || down) widget = <CaptchaBlocked onRetry={retry} />;
+  else
+    widget = (
+      <Widget
+        siteKey={siteKey}
+        generation={generation}
+        invisible={invisible}
+        token={token}
+        onToken={onToken}
+        onUnavailable={() => setDown(true)}
+        onRetry={() => setGeneration((g) => g + 1)}
+      />
+    );
   return {
     needed,
-    unavailable: needed && (!siteKey || down),
     token,
     reset: () => setGeneration((g) => g + 1),
     waitToken: (ms = 15_000) =>
-      tokenRef.current
-        ? Promise.resolve(tokenRef.current)
-        : new Promise((resolve) => {
-            const done = (t: string | null) => {
-              clearTimeout(timer);
-              resolve(t);
-            };
-            const timer = setTimeout(() => {
-              waiters.current = waiters.current.filter((w) => w !== done);
-              done(null);
-            }, ms);
-            waiters.current.push(done);
-          }),
-    widget:
-      siteKey && !down ? (
-        <Widget
-          siteKey={siteKey}
-          generation={generation}
-          invisible={invisible}
-          token={token}
-          onToken={onToken}
-          onUnavailable={() => setDown(true)}
-          onRetry={() => setGeneration((g) => g + 1)}
-        />
-      ) : null,
+      v3
+        ? recaptchaV3Token(siteKey) // a fresh token per submit
+        : tokenRef.current
+          ? Promise.resolve(tokenRef.current)
+          : new Promise((resolve) => {
+              const done = (t: string | null) => {
+                clearTimeout(timer);
+                resolve(t);
+              };
+              const timer = setTimeout(() => {
+                waiters.current = waiters.current.filter((w) => w !== done);
+                done(null);
+              }, ms);
+              waiters.current.push(done);
+            }),
+    widget,
   };
 }
