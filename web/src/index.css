@@ -763,6 +763,91 @@ main:focus {
   cursor: pointer;
   text-align: start;
 }
+/* Advanced editor › Backups and Server side panels (AdvancedPanels.tsx) */
+.h0-axp {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 10px 12px;
+  overflow: auto;
+  min-height: 0;
+}
+.h0-axp ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.h0-axp > ul > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.h0-axp li b,
+.h0-axp-pend b {
+  display: block;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h0-axp li small,
+.h0-axp-pend small {
+  display: block;
+  color: var(--mute);
+  font-size: 12px;
+}
+.h0-axp li .grow {
+  min-width: 0;
+}
+.h0-axp-st {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+.h0-axp-st b {
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.h0-axp-pend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--w1);
+}
+.h0-axp-pend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-family: var(--font-mono);
+}
+.h0-axp .pgrp {
+  display: flex;
+  width: 100%;
+}
+.h0-axp .pgrp button {
+  flex: 1;
+  padding: 0 6px;
+  font-size: 12.5px;
+  justify-content: center;
+}
+.h0-axp .pgrp button svg {
+  display: none;
+}
 .h0-ide-empty {
   padding: 6px 10px;
   font-size: 12.5px;
@@ -916,6 +1001,21 @@ main:focus {
 .h0-reg {
   position: absolute;
   box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.18);
+}
+/* the pre-generated area: Chunky fills a square by default, so the DS's lit circle is a square here (DESIGN_GAPS) */
+.wd-map .gen.h0-gen {
+  border-radius: 3px;
+  pointer-events: none;
+  transition:
+    width 600ms ease-out,
+    height 600ms ease-out,
+    left 600ms ease-out,
+    top 600ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wd-map .gen.h0-gen {
+    transition: none;
+  }
 }
 .h0-map-msg {
   position: absolute;
@@ -1537,6 +1637,22 @@ button.h0-plainbtn {
 .prose ol {
   margin: 0 0 10px;
   padding-inline-start: 22px;
+}
+/* Rich provider descriptions: screenshots fit the card, wide tables scroll inside it (never the page). */
+.prose .h0-mdimg img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.prose .h0-mdtbl {
+  overflow-x: auto;
+  margin: 6px 0 12px;
+}
+.prose .h0-mdtbl td {
+  padding: 6px 8px;
+  box-shadow: inset 0 -1px var(--w1);
+  vertical-align: top;
 }
 
 /* Browse filter rows are buttons with role=checkbox; the box is a span, so give it the DS box shape. */
@@ -3558,6 +3674,252 @@ html[data-pointer] .tline [role="tab"]:focus-visible {
 @media (max-width: 420px) {
   .h0-pass-c ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Marketplace community (item page Reviews tab, review dialog, Alternatives rows). */
+.h0-stars {
+  display: inline-flex;
+  gap: 1px;
+  color: var(--mute);
+  line-height: 1;
+}
+.h0-stars .on {
+  color: var(--warn);
+}
+.h0-rvs {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: center;
+  padding: 16px 20px;
+}
+.h0-rvs-avg {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.h0-rvs-avg b {
+  font-size: 32px;
+  line-height: 1;
+}
+.h0-rvs-dist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.h0-rvs-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 32px;
+  gap: 8px;
+  align-items: center;
+}
+.h0-rvs-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--w1);
+  overflow: hidden;
+}
+.h0-rvs-bar span {
+  display: block;
+  height: 100%;
+  background: var(--warn);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+.h0-rv {
+  padding: 14px 16px;
+}
+.h0-rv-av {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--w2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.h0-lbl {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.h0-rate {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.h0-rate button {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--w1);
+  color: var(--mute);
+  font-size: 22px;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+.h0-rate button.on {
+  color: var(--warn);
+}
+.h0-rate button:hover {
+  transform: scale(1.08);
+}
+.h0-rate button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.ptile.h0-sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.ptile.h0-sm img {
+  border-radius: 6px;
+}
+.h0-1l {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .h0-rvs {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .h0-rvs > div:last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-rate button,
+  .h0-rvs-bar span {
+    transition: none;
+  }
+  .h0-rate button:hover {
+    transform: none;
+  }
+}
+
+button.h0-bare {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Content › Versions: a picked version gets the accent ring (role=radio rows). */
+.h0-vlist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.h0-vlist button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--w1);
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+.h0-vlist button.on {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.h0-vlist button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+/* Schedules editor: drag a step to reorder (the grip menu stays the keyboard way). */
+.s2-step[draggable="true"] {
+  cursor: grab;
+  transition:
+    opacity 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.s2-step.h0-dragging {
+  opacity: 0.5;
+}
+.s2-step.h0-dropin {
+  box-shadow: inset 0 2px 0 var(--acc);
+}
+@media (prefers-reduced-motion: reduce) {
+  .s2-step[draggable="true"] {
+    transition: none;
+  }
+}
+
+/* NotificationCenter: item actions (.na) sit under the item text; the settings list; on phones a full-height sheet
+   (the design README) with a Close button, the list scrolling between the header and the footer. */
+.ntf .h0-na {
+  margin: -4px 0 0;
+  padding: 0 14px 10px 56px;
+}
+.h0-nset {
+  padding: 0 14px 12px;
+  max-height: 60vh;
+  overflow: auto;
+}
+.h0-nset .swr {
+  padding: 10px 0;
+  box-shadow: inset 0 1px var(--w1);
+}
+.ntf .h0-ntf-x {
+  display: none;
+}
+@media (max-width: 640px) {
+  [data-radix-popper-content-wrapper]:has(> .h0-ntf) {
+    position: fixed !important;
+    inset: 0 !important;
+    transform: none !important;
+    min-width: 0 !important;
+  }
+  .ntf.h0-ntf {
+    width: 100vw;
+    height: 100dvh;
+    max-height: none;
+    max-width: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    animation: h0-sheet-up 0.22s ease;
+  }
+  .ntf.h0-ntf .h0-nlist,
+  .ntf.h0-ntf .h0-nset,
+  .ntf.h0-ntf .nemp {
+    flex: 1;
+    max-height: none;
+    overflow: auto;
+  }
+  .ntf .h0-ntf-x {
+    display: grid;
+  }
+}
+@keyframes h0-sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ntf.h0-ntf {
+    animation: none;
   }
 }
 

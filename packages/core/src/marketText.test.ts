@@ -103,3 +103,41 @@ describe('markdown headings and lists', () => {
     expect(markdown('1. a\n\n2. b')[1]).toMatchObject({ t: 'ul', ordered: true, start: 2 });
   });
 });
+
+describe('rich provider descriptions', () => {
+  const src = `## Features
+![Shot](https://cdn.example.com/shot.png)
+[![Chat](https://img.shields.io/chat/1.svg)](https://chat.example.com/x)
+
+| Command | What it does |
+|---|---|
+| \`/warp\` | Opens the warps menu |
+| /sethome | Saves a home |
+
+<table><tr><th>Key</th><th>Value</th></tr><tr><td><b>a</b></td><td>1</td></tr></table>
+<img src="https://cdn.example.com/b.png" alt="Banner"><img src="javascript:alert(1)">`;
+  it('keeps screenshots and tables, drops badges', () => {
+    const out = cleanDescription(src, '', 20_000, { rich: true });
+    expect(out).toContain('![Shot](https://cdn.example.com/shot.png)');
+    expect(out).not.toContain('shields');
+    expect(out).toContain('| Command | What it does |');
+    const blocks = markdown(out, { rich: true });
+    expect(blocks.filter((b) => b.t === 'table')).toHaveLength(2);
+    const t = blocks.find((b) => b.t === 'table');
+    expect(t).toMatchObject({ t: 'table', head: [[{ v: 'Command' }], expect.anything()] });
+    expect(t && t.t === 'table' ? t.rows.length : 0).toBe(2);
+    const imgs = blocks.filter((b) => b.t === 'img');
+    expect(imgs.map((b) => (b.t === 'img' ? b.src : ''))).toEqual([
+      'https://cdn.example.com/shot.png',
+      'https://cdn.example.com/b.png',
+    ]);
+  });
+  it('stays plain without rich', () => {
+    const out = cleanDescription(src);
+    expect(out).not.toContain('![');
+    expect(markdown(out).some((b) => b.t === 'table' || b.t === 'img')).toBe(false);
+  });
+  it('never keeps a non-https image', () => {
+    expect(markdown('![x](http://a.b/c.png)\n\n![y](data:image/png;base64,AA)', { rich: true })).toEqual([]);
+  });
+});

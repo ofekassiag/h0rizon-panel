@@ -3,6 +3,7 @@
 // Calagopus step types are kept as they are and shown in words.
 import type { ApiServer } from '@h0/core/api/types';
 import { untilText } from '@h0/core/backups';
+import { isMultiInstance } from '@h0/core/minecraft/gameRoot';
 import { can } from '@h0/core/permissions';
 import {
   type Action,
@@ -14,8 +15,18 @@ import {
   type Trigger,
 } from '@h0/core/schedules/model';
 import { colourSlot, durationText, runsBetween, totalWait } from '@h0/core/schedules/page';
+import {
+  discordOf,
+  discordStep,
+  isDiscordWebhook,
+  reorder,
+  switchInstanceSteps,
+  switchTarget,
+} from '@h0/core/schedules/steps';
 import { Button, ConfirmDialog, Icon, type IconName, Menu, RichDialog, Select, Switch, toast } from '@h0/ds';
 import { useEffect, useState } from 'react';
+import { useScheduleRuns } from '@/api/extras';
+import { useInstances } from '@/features/instances/api';
 import { type Draft, type Full, removeSchedule, runNow, saveColour, savedColours, saveSchedule } from './api';
 import { stepIcon } from './SchedulesPage';
 
@@ -274,6 +285,7 @@ const ADD: { label: string; icon: IconName; make: () => Action; group: string }[
   { label: 'Restart, start or stop', icon: 'refresh', make: () => power('restart'), group: 'Server' },
   { label: 'Back up', icon: 'shield', make: () => defaultAction('create_backup'), group: 'Server' },
   { label: 'Wait', icon: 'clock', make: () => wait(60_000), group: 'Flow' },
+  { label: 'Discord message', icon: 'bell', make: () => discordStep('', ''), group: 'Flow' },
 ];
 
 export function Editor({
@@ -302,6 +314,13 @@ export function Editor({
   const [editStep, setEditStep] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [del, setDel] = useState(false);
+  const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
+  // extension v1.0 records every run: "Ran N times" in the header
+  const ran = useScheduleRuns(id, open && !!f && can(s, 'schedules.read')).data?.schedules[f?.s.uuid ?? '']
+    ?.total;
+  // Switch instance steps: one Add menu row per instance (H0rizon egg servers only)
+  const multi = isMultiInstance(s);
+  const inst = useInstances(id, open && multi && can(s, 'files.read-content'), false).data;
   useEffect(() => {
     if (!open) return;
     const tpl = TEMPLATES.find((t) => t.id === template);
@@ -348,6 +367,21 @@ export function Editor({
     set({ steps });
     setEditStep(i);
   };
+  const insertMany = (i: number, as: Action[]) => {
+    const steps = [...d.steps];
+    steps.splice(i, 0, ...as.map((action) => ({ action })));
+    set({ steps });
+  };
+  const drop = (to: number) => {
+    if (drag) set({ steps: reorder(d.steps, drag.from, to) });
+    setDrag(null);
+  };
+  const switchRows = (at: () => number) =>
+    (inst?.items ?? []).map((x) => ({
+      label: `Switch to ${x.meta?.name || x.slug}`,
+      icon: 'layers' as const,
+      onSelect: () => insertMany(at(), switchInstanceSteps(x.slug)),
+    }));
   const move = (i: number, dir: -1 | 1) => {
     const steps = [...d.steps];
     const j = i + dir;
@@ -394,15 +428,25 @@ export function Editor({
           </span>
         }
         meta={
-          f?.s.last_run ? (
-            <span>
-              Last ran{' '}
-              {new Date(f.s.last_run).toLocaleString('en-GB', {
-                timeZone: tz,
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              })}
-            </span>
+          f?.s.last_run || ran ? (
+            <>
+              {ran ? (
+                <span>
+                  <Icon name="check" size={12} />
+                  Ran {ran} {ran === 1 ? 'time' : 'times'}
+                </span>
+              ) : null}
+              {f?.s.last_run ? (
+                <span>
+                  Last ran{' '}
+                  {new Date(f.s.last_run).toLocaleString('en-GB', {
+                    timeZone: tz,
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+                </span>
+              ) : null}
+            </>
           ) : undefined
         }
         size="xl"
@@ -624,15 +668,48 @@ export function Editor({
                         />
                       </div>
                     ) : null}
-                    <div className="s2-step">
+                    {/* biome-ignore lint/a11y/noStaticElementInteractions: dragging is a mouse shortcut; the grip menu (Move up, Move down) is the keyboard way */}
+                    <div
+                      className={`s2-step${drag?.from === i ? ' h0-dragging' : ''}${drag && drag.over === i && drag.from !== i ? ' h0-dropin' : ''}`}
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', String(i));
+                        setDrag({ from: i, over: i });
+                      }}
+                      onDragOver={(e) => {
+                        if (!drag) return;
+                        e.preventDefault();
+                        if (drag.over !== i) setDrag({ ...drag, over: i });
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        drop(drag && i > drag.from ? i + 1 : i);
+                      }}
+                      onDragEnd={() => setDrag(null)}
+                    >
                       <span className="n">{i + 1}</span>
                       <span className="si">
                         <Icon name={stepIcon(st.action)} size={14} />
                       </span>
                       <div style={{ minWidth: 0 }}>
-                        <b>{STEP_TITLE[st.action.type] ?? describeStep(st.action)}</b>
+                        <b>{stepTitle(st.action)}</b>
                         {editStep === i ? (
                           <StepFields a={st.action} onChange={(a) => setStep(i, a)} />
+                        ) : switchTarget(st.action) ? (
+                          <small>
+                            Runs{' '}
+                            {inst?.items.find((x) => x.slug === switchTarget(st.action))?.meta?.name ||
+                              switchTarget(st.action)}{' '}
+                            from now on
+                          </small>
+                        ) : discordOf(st.action) ? (
+                          <small>
+                            {discordOf(st.action)?.message ||
+                              (isDiscordWebhook(discordOf(st.action)?.url ?? '')
+                                ? '(no message yet)'
+                                : 'Add the webhook link and a message')}
+                          </small>
                         ) : st.action.type === 'send_command' ? (
                           <code>{(st.action as { command?: string }).command || '(empty)'}</code>
                         ) : (
@@ -640,7 +717,7 @@ export function Editor({
                         )}
                       </div>
                       <span className="acts">
-                        {EDITABLE.has(st.action.type) ? (
+                        {EDITABLE.has(st.action.type) || discordOf(st.action) ? (
                           <button
                             type="button"
                             className="ib"
@@ -652,7 +729,12 @@ export function Editor({
                         ) : null}
                         <Menu
                           trigger={
-                            <button type="button" className="ib" aria-label={`Move step ${i + 1}`}>
+                            <button
+                              type="button"
+                              className="ib h0-grip"
+                              aria-label={`Move step ${i + 1}`}
+                              title="Drag to reorder, or click for Move up and down"
+                            >
                               <Icon name="grip" size={14} />
                             </button>
                           }
@@ -692,6 +774,7 @@ export function Editor({
                       icon: a.icon,
                       onSelect: () => insert(d.steps.length, a.make()),
                     })),
+                    ...switchRows(() => d.steps.length),
                     { kind: 'separator' as const },
                     { kind: 'label' as const, label: 'Flow' },
                     ...ADD.filter((a) => a.group === 'Flow').map((a) => ({
@@ -823,8 +906,37 @@ const STEP_TITLE: Record<string, string> = {
   sleep: 'Wait',
 };
 const EDITABLE = new Set(['send_command', 'send_power', 'sleep']);
+const stepTitle = (a: Action) =>
+  switchTarget(a)
+    ? 'Switch instance'
+    : discordOf(a)
+      ? 'Discord message'
+      : (STEP_TITLE[a.type] ?? describeStep(a));
 
 function StepFields({ a, onChange }: { a: Action; onChange: (a: Action) => void }) {
+  const dc = discordOf(a);
+  if (dc)
+    return (
+      <div style={{ display: 'grid', gap: 6, width: '100%' }}>
+        <input
+          className="inp mono"
+          aria-label="Discord webhook link"
+          value={dc.url}
+          placeholder="https://discord.com/api/webhooks/…"
+          aria-invalid={dc.url && !isDiscordWebhook(dc.url) ? true : undefined}
+          onChange={(e) => onChange(discordStep(e.target.value, dc.message))}
+        />
+        <input
+          className="inp"
+          aria-label="Message"
+          value={dc.message}
+          maxLength={2000}
+          placeholder="The server restarts in 5 minutes"
+          onChange={(e) => onChange(discordStep(dc.url, e.target.value))}
+        />
+        <small className="hint">Discord › Server Settings › Integrations › Webhooks › Copy Webhook URL</small>
+      </div>
+    );
   if (a.type === 'send_command')
     return (
       <input

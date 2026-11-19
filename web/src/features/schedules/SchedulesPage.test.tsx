@@ -219,6 +219,51 @@ describe('Schedules', { timeout: 20_000 }, () => {
     expect(calls.some((c) => c.path.endsWith('/steps/b') || c.path.endsWith('/steps/c'))).toBe(false);
   });
 
+  it('says how often it ran, adds a Discord message and drags steps into a new order', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/client/servers/:id/h0rizon/schedules/runs', () =>
+        HttpResponse.json({
+          schedules: { s1: { runs: [], total: 24, failed: 0 } },
+          resolution_secs: 60,
+          keep_days: 90,
+        }),
+      ),
+    );
+    renderApp('/servers/a4ed0a21/schedules');
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Daily restart' }, T));
+    const ed = await screen.findByRole('dialog', { name: 'Edit Daily restart' });
+    expect(await within(ed).findByText('Ran 24 times', {}, T)).toBeInTheDocument();
+    await userEvent.click(within(ed).getByRole('button', { name: 'Add step' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Discord message' }));
+    await userEvent.type(
+      within(ed).getByRole('textbox', { name: 'Discord webhook link' }),
+      'https://discord.com/api/webhooks/1/abc',
+    );
+    await userEvent.type(within(ed).getByRole('textbox', { name: 'Message' }), 'Restarting');
+    // drag the first step below the second
+    const steps = ed.querySelectorAll('.s2-step');
+    const dt = { setData: () => {}, effectAllowed: '' };
+    const { fireEvent } = await import('@testing-library/react');
+    fireEvent.dragStart(steps[0] as Element, { dataTransfer: dt });
+    fireEvent.dragOver(steps[1] as Element, { dataTransfer: dt });
+    fireEvent.drop(steps[1] as Element, { dataTransfer: dt });
+    await userEvent.click(within(ed).getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () => expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/steps'))).toBe(true),
+      T,
+    );
+    const post = calls.find((c) => c.method === 'POST' && c.path.endsWith('/steps'))?.body as {
+      action: { type: string; url: string; body: string };
+    };
+    expect(post.action).toMatchObject({
+      type: 'http_request',
+      url: 'https://discord.com/api/webhooks/1/abc',
+    });
+    expect(JSON.parse(post.action.body)).toEqual({ content: 'Restarting' });
+    expect(calls.some((c) => /\/steps\/[ab]$/.test(c.path))).toBe(true);
+  });
+
   it('shows a running schedule with its step and stops it', async () => {
     const calls = setup();
     msw.use(

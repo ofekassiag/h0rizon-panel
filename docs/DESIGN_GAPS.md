@@ -77,11 +77,11 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| FileManagerAdvanced: activity bar "Backups" and "Server" panels | partial | Backups opens the Backups tab (classic page until it is built); the Server panel's "restart to apply" is the status bar's "Restart to apply" button after a save while running. Editor settings menu: minimap on/off and Quick open. |
-| FileManagerAdvanced: Format | later | No formatter for server config files yet. Find, replace, go to line, quick open, save are built. |
+| FileManagerAdvanced: activity bar "Backups" and "Server" panels | built (2026-11-18) | The preview draws neither panel, so they use the explorer's frame: Backups lists the latest 8 backups (state dot, age and size, or a running one's % and files), Back up now (same request and ignore list as Create backup) and "Open all" (the Backups tab). Server shows the power state, the files saved while it ran ("Restart to apply", with Restart now) and the server header's power group. Editor settings menu: minimap on/off, Quick open, Format document. |
+| FileManagerAdvanced: Format | built (2026-11-18) | `@h0/core/formatConfig`, conservative so hand-written comments survive: JSON is printed again with its own indent; properties become `key=value`; TOML gets `key = value` and tidy headers (multi-line strings untouched); YAML only gets indent tabs turned into spaces (then checked with js-yaml: a mistake is named with its line). All trim trailing spaces (not in properties values), keep one blank line at most and end with a newline. Status bar button, the settings menu and Shift Alt F; the toast has Undo; nothing is saved until Ctrl S. |
 | Storage "Upgrade" link | blocked | There is no plan or upgrade flow to link to. |
-| "By" avatar and name on every row | partial | Calagopus' listing has no author. The column shows who last wrote a path according to the latest 50 activity events (`activity.read`), else "—". |
-| Quick access details ("14 plugins", "latest.log · 2 min ago", "Opens in Properties") | partial | Sizes come from `files/directory-sizes` (top level only); plugin counts and the Properties page come in M4. server.properties opens the folder that holds it. |
+| "By" avatar and name on every row | partial | Calagopus' listing has no author. The column shows who last wrote a path according to the activity log (`activity.read`), narrowed to file events with `search=server:file.` and read up to 3 pages of 100 (the API's maximum per page), so it looks back 300 file changes; older paths show "—". |
+| Quick access details ("14 plugins", "latest.log · 2 min ago", "Opens in Properties") | built (2026-11-18) | Plugin and mod counts are the `.jar` files in those folders' listings, with the size from `files/directory-sizes` (top level only); logs show "latest.log · <time ago>" from its modified time. server.properties says "Opens in Game settings" (our name for the Properties section) and opens Settings › Game settings. |
 | Recent changes "· 2 lines" | blocked | Activity events carry no line counts. |
 | Title strip Edit/Profiles menus, NavBar Players/Content/Instances | later | Shell items, as on ServerOverview. |
 
@@ -91,7 +91,7 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 |---|---|---|
 | Upload backup (header) | blocked | Calagopus 1.2.9 has no route to upload a backup archive (only create, download and export). |
 | Storage "of 20 GiB" with a bar and % | blocked | Calagopus has no backup storage limit; the tile shows the bytes in backups (`backups/usage`) and the count. |
-| Progress text "compressing world_nether…" | partial | Wings' `backup progress` frames carry bytes and files, not the current folder: the row shows "64 % · 1 200 files". |
+| Progress text "compressing world_nether…" | blocked (checked 2026-11-18) | Wings' `backup progress` frame is `BackupProgress { bytes_processed, bytes_total, files_processed }` with no path [Verified: calagopus-wings 1.2.9 models.rs, backup/manager.rs]: the row shows "64 % · 1 200 files". Unblocks if Wings ever sends the current path. |
 | Failed row reason ("disk quota reached") | blocked | The API keeps no failure reason; the row says "didn't finish". |
 | Automatic backups card | built on schedules | Calagopus has no automatic-backup setting: the card finds or creates an ordinary schedule (cron + save-all + create_backup) and edits its trigger and the step's ignored files. A custom cron shows as "A custom time set under Schedules". |
 
@@ -108,12 +108,12 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Biome-coloured terrain map | partial (M7, 2026-11-17) | Terrain is read in the browser from region files (Web Worker, IndexedDB cache): the 9 regions nearest the spawn first, "Draw more" adds 9 (up to 64). Files above 24 MiB, LZ4-compressed chunks and pre-1.18 chunks stay flat; 4 samples per chunk (not per block). |
+| Biome-coloured terrain map | partial (M7, 2026-11-17) | Terrain is read in the browser from region files (Web Worker, IndexedDB cache): the 9 regions nearest the spawn first, "Draw more" adds 9 (up to 64). LZ4 chunks (1.20.5+) and pre-1.18 chunks (1.13–1.17 palettes and older numeric ids) are drawn (2026-11-18). Files over the panel's 10 MiB view limit come through a signed Wings download; files above 96 MiB stay flat. 4 samples per chunk (not per block). |
 | Pre-generation card (Pause / Stop) | built (M7, 2026-11-17) | Chunky through the console (no extension API): offered when Chunky is installed, else "Find Chunky". Progress is read from Chunky's console lines [Unverified format]; "TPS is protected" is not claimed (Chunky has no such guarantee we can show). |
-| Pre-generation: the lit circle on the map | later | Chunky reports no area per chunk to the console; the map's terrain fills in as regions are read again instead. |
+| Pre-generation: the lit circle on the map | built (2026-11-18) | A lit square (see Deliberate fixes) of √chunks × 16 blocks a side, from the chunk count in Chunky's console progress, around the centre Pregen starts it at (border centre, else spawn), with the rest dimmed. An estimate: it assumes Chunky's default square shape and outward pattern; it shows only while this browser has seen Chunky's console lines. |
 | Other worlds thumbnails | picture | A small pattern per world (flat worlds checkered), like the preview's; not their terrain. |
-| "Imported from event_2025.zip" | blocked | Nothing records where a world came from. The line shows type, size and when it was last played. |
-| Game rules while stopped | partial | Changing a rule sends `/gamerule` (applies now); editing level.dat offline would need an NBT writer, so the switches are disabled while the server is stopped. |
+| "Imported from event_2025.zip" | built (2026-11-18) | Upload world writes `<world>/.h0/world.json` (`{source, imported}`) into each new world folder once the background unpack shows it (polls every 3 s, up to 2 min). The line reads "Imported from event_2025.zip · 620 MB" for those; other worlds keep type, size and when last played. Worlds imported before this, or by SFTP, have no marker. |
+| Game rules while stopped | built (2026-11-18) | Running: `/gamerule` (applies now). Stopped: the rule is written into level.dat (`@h0/core/minecraft/nbt` writer, types kept; the old file saved as level.dat_old first) and applies when the server starts. Disabled while starting or stopping. |
 
 ## ServerSettings (M4/M5, 2026-11-16)
 
@@ -155,10 +155,10 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Browse marketplace | built (2026-11-18) | A working link on the Content page to `/market` with the category matching the server (`features/content/ContentPage.tsx`). |
-| One-line plugin descriptions | partial | The installed view has no description; the row shows the jar file name (or a flag note). |
+| One-line plugin descriptions | built (brief E, 2026-11-19) | From each item's marketplace record (the item page's detail query, cached for an hour, at most 60 per page); uploaded jars keep the file name. |
 | "Version mismatch" status, Health "Checked 4 min ago" | partial | Needs a compatibility check per installed version (extension `diagnose`); the status comes from the boot log: Loaded, Not loaded, Errors since HH:MM, Restart to load, Disabled, Running (when the log doesn't reach back to the boot). |
-| Menu: Versions | later | Picking an older version needs the item page from Marketplace v2. |
-| Recently changed "Alex installed …", "Steve turned off …", Activity link | partial | From the manifest's install times (no names); turning things on or off shows in the restart Alert instead. |
+| Menu: Versions | built (brief E, 2026-11-19) | Versions… lists the project's versions for the server's loaders (newest 40); picking one runs an engine plan for that version (restore point first, the old file is replaced). |
+| Recently changed "Alex installed …", "Steve turned off …", Activity link | built (brief E, 2026-11-19) | Names come from the server activity log: turning off/on is core `server:file.rename` into or out of `.disabled/`; an install or update is matched to the `h0rizon:market.job.create` entry up to 20 min before its `installed_at`. Without Activity permission the lines have no names and no link. |
 | Restart button in the Alert | changed | The Alert lists what waits; restarting is the header's power control, so it isn't repeated. |
 
 ## CreatorProfile (2026-11-17)
@@ -169,10 +169,10 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Follow, Followers stat | built with v1.0 (M7) | Extension v1.0 follow routes; hidden without it. |
-| "On your servers" stat, More (⋯) menu | blocked | No per-creator install count across servers; nothing for the menu yet. |
+| "On your servers" stat, More (⋯) menu | built (brief E, 2026-11-19) | On your servers = how many of their projects are in your library (`market/library`); More holds Report. |
 | Links (website, Discord, GitHub, donate), Location, Languages, Licence, Team, Recent releases, Pinned project | blocked | The publisher profile has a name and bio only; Modrinth/Hangar authors come with a bio and projects. About shows member since, where they publish and the project count. |
-| ⋯ Report | later | The report route takes presets and reviews; publisher reports come with moderation of profiles. |
-| "On your servers" stat, compatibility line and Install on cards | later | Cards open the item page (View), where compatibility and Install live; preset cards have no page yet. |
+| ⋯ Report | built (brief E, 2026-11-19) | `POST market/reports` with `target_kind: publisher` (`h0rizon` uuid or `provider/author`); it lands in Admin › Moderation › Reports. |
+| "On your servers" stat, compatibility line and Install on cards | built (brief E, 2026-11-19) | Cards show the Install into fit, Install opens the InstallDialog, a preset sets up a new instance; installed projects wear the Installed chip and no Install button. |
 | Edit profile | changed | Edits name and bio in place on the page, not in a dialog (owner 2026-11-17: not everything is a dialog). |
 | `@handle` | changed | Calagopus users have no public handle; the line says where they publish ("On this panel", Modrinth, Hangar) and when they joined. |
 
@@ -182,28 +182,28 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 |---|---|---|
 | Category pill counts (31K plugins …) | built (2026-11-17) | One empty Modrinth search per category (its total, cached an hour) and the preset total. Plugins count Modrinth only; Hangar and SpigotMC add to it in browse ("about …"). |
 | Presets shelf and Presets pill | built (2026-11-17) | Three `.pc` cards (mini tiles, publisher, compatibility, downloads, View) and a Presets page of the same cards. View opens New instance on the Install-into server with the preset chosen (presets install as a new instance); a server without instances gets a message instead. |
-| Worlds pill, Publish preset, My library | partial | Publish preset (`market/PublishWizard.tsx`) and My library (`market/Library.tsx`) are built (2026-11-18). Left: the Worlds pill, shown as "soon" (`market/MarketShell.tsx`) because there is no world catalog or provider yet, and the Publish wizard does not capture worlds. |
-| Hero "FEATURED PRESET" with installs | partial | The hero shows the first four items of the first home shelf for the target's kind; admin-featured items come with the admin pages. |
+| Worlds pill | blocked | The only world catalog is CurseForge (the extension's `world` category, class 17), which needs the CurseForge API key (STATUS owner item 17); with no key there is nothing to list, so the pill stays disabled ("soon"). Publish preset and My library are built. |
+| Hero "FEATURED PRESET" with installs | built (brief E, 2026-11-19) | The first slide is a server preset (an Official one first, else the most installed) with its software, version and installs; plugin count and world count are left out (the preset card carries neither). |
 | Installed badge on cards | built (2026-11-17) | From the engine's installed list for the target: the card shows Installed and Open; a result row shows an Installed chip. |
 | Shelf hint and See all | built (2026-11-17) | Hints are fixed words per shelf (Most downloaded, Fresh releases); See all opens that category's browse. |
 | Results from SpigotMC and Hangar, one row per project | added (2026-11-17, owner) | Not in the preview: plugins come from Modrinth, Hangar and SpigotMC at once and the same project is merged (`marketFuse`), with a "Modrinth · Hangar · SpigotMC" line. SpigotMC-only plugins install by a direct download into `plugins/` (no dependencies or restore point, the dialog says so); external or paid ones show View and link out. |
 | Browse CATEGORY facet with counts | blocked | Extension v0.6 `category` is the content type (plugin, mod, modpack...), and the type pills already filter by it, with counts (`market/MarketShell.tsx` `useCatCounts`). The genre facet the preview shows (Adventure, Economy...) is still missing: the extension search has no such param (it takes loader names only) and adding one needs an extension rebuild, which restarts the panel. Owner deferred it on 2026-11-17 ("not now"). The filter column has Loader and Platform checkboxes, Minecraft version (MCJars) and Only compatible. No per-row counts. |
-| Item page tabs Alternatives, Reviews; Add to collection, Report | later | Community features (extension v0.9 routes) come with M5. |
+| Item page tabs Alternatives, Reviews; Add to collection, Report | built (brief E, 2026-11-19) | Extension v0.9 routes. Alternatives = popular projects of the same category sharing the first tag (the catalog search has no tag filter). Reviews: average, distribution, write/edit/remove yours, report others. No design exists for the tab bodies, so they use `.card`/`.atb`. SpigotMC item pages have neither tab (no project id the review route accepts). |
 | Badges on cards, rows and the item page; Official on presets | added (2026-11-18, owner answer 4) | Not in the preview: small `.h0-bdg` tags (an `.atag` in the badge's colour, icon plus word) under the author. The admin makes them in Marketplace › Badges. Old extensions return 404 and nothing shows. |
 | Home shelf order, titles and the hero | added (2026-11-18) | The admin's Home layout reorders, renames and hides shelves and can turn the hero off; with no layout saved the home is as in the preview. |
 | Item page Install into as a picker | changed | It shows the current target; the install dialog has the picker. |
-| Rich provider descriptions (headings, images, tables) | partial | Provider text is untrusted: the safe Markdown renderer keeps paragraphs, lists, bold and links only. |
-| Modpack "Set up" (opens InstanceWizard with the pack) | later | Opens the item page for now; modpack instances come with presets. |
+| Rich provider descriptions (headings, images, tables) | built (brief E, 2026-11-19) | The safe Markdown tree gains https images (lazy, no referrer; badges, SVGs and linked images dropped) and pipe/HTML tables; still never HTML. |
+| Modpack "Set up" (opens InstanceWizard with the pack) | built (brief E, 2026-11-19) | Set up → Instances `?modpack=provider/project`: the newest pack version picks the loader and Minecraft version, then the engine installs the pack into the new instance. Only on servers with instances (H0rizon egg). Not tried against a live pack. |
 
 ## Schedules (M5, 2026-11-16)
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Last 5 runs as squares, "Ran 24 times", Run history, run durations | partial | With the extension v1.0 rows show the last 5 runs and Recent runs real runs (recorded once a minute from core's `last_run`). "Ran N times" in the editor and run durations are left out (core records no duration). Without v1.0: the last result only. |
+| Last 5 runs as squares, "Ran 24 times", Run history, run durations | partial | With the extension v1.0 rows show the last 5 runs and Recent runs real runs (recorded once a minute from core's `last_run`). "Ran N times" in the editor is built (brief E, from the run total); run durations are left out (core records no duration). Without v1.0: the last result only. |
 | Lane colours chosen in the editor | changed | Calagopus has no colour field: the slot is saved in this browser (`h0:sched-colours`), else picked from the id. |
 | Repeats: Once | blocked | Cron here has no year field, so a one-off would repeat every year; not offered. |
 | Only if: fewer than N players, skip when nobody is online | blocked | No player-count condition in Calagopus 1.2.9 (server state, uptime, resources, files and variables only). "The server is running" is offered; other conditions are kept and shown in words. |
-| Steps: Switch instance, Run another schedule, Notify me or Discord; drag to reorder | partial | The editor adds and edits commands, power, backups and waits, and moves steps with Move up/down; other Calagopus step types are kept and shown in words. |
+| Steps: Switch instance, Run another schedule, Notify me or Discord; drag to reorder | partial | Built: Switch to <instance> (stop, wait offline, write `/.h0/active`, start; no Java image change), Discord message (an `http_request` to a webhook), drag to reorder (Move up/down stays for keyboards). Left out: Run another schedule (Calagopus 1.2.9 has no step that triggers a schedule; the other schedule can use the trigger "when a schedule finishes") and Notify me (needs an extension producer, brief F). |
 | Tell me (on failure / every run), Players at that time, View log | later | Needs notifications (M5 account pages) and per-run logs. |
 | "Last edited by Alex" | blocked | Not in the schedule API. |
 
@@ -232,13 +232,17 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Mentions tab | blocked | Nothing in Calagopus mentions a user; only All and Unread are shown. |
-| Notification settings (gear) | later | No per-kind preferences yet; left out rather than a dead button. |
-| Item actions (View log, Raise memory, Accept / Decline an invite) | partial | The whole item opens its page; per-item buttons are left out. Calagopus subusers are added directly, with no invite to accept. |
+| Notification settings (gear) | built (brief E, 2026-11-19) | Switches per group, saved in the Calagopus account settings blob (`h0.notifications.muted`); muted kinds are hidden from the list and the count (the store still keeps them). Mentions tab left out (no mentions exist). |
+| Item actions (View log, Raise memory, Accept / Decline an invite) | partial | Crashes get View log (the server's console) and, for admins when it ran out of memory, Raise memory (the admin server page). Accept/Decline: Calagopus has no invites. |
 | "Planned maintenance on node1" | blocked | No maintenance source. |
-| Phone: full-height sheet | later | The panel opens as the same popover on phones. |
+| Phone: full-height sheet | built (brief E, 2026-11-19) | Under 640px the panel fills the screen with a Close button; the list scrolls between header and footer. |
 | HealthScoreDialog trend and 7-day sparkline | built with v1.0 | Need the extension's hourly samples; without v1.0 they are left out and the dialog says so. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
+- Worlds map pre-generated area (2026-11-18): the preview lights a circle, but Chunky's default shape is a square
+  and the panel starts it that way, so the lit area is a square (`.gen.h0-gen`, 3px corners) that grows smoothly.
+- Files Quick access (2026-11-18): server.properties says "Opens in Game settings", the name the Settings page
+  uses for that section, instead of the preview's "Opens in Properties".
 - MarketplaceHome Browse: the inner "Search N admin tools" bar is left out; the top search box searches the open category as you type (owner 2026-11-17: two search bars were confusing).
 - Top nav hover (2026-11-17, owner): the FileTree row rule `.tn:hover` also matched the NavBar's link strip
   (`.tnav .tn`), so hovering anywhere on it lit the whole strip. Only the hovered link lights now (web/src/index.css).

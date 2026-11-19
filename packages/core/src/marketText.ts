@@ -36,10 +36,33 @@ const attr = (tag: string, name: string) =>
     .find(Boolean) ?? '';
 
 /** HTML inside Markdown (or a whole HTML description) as Markdown. Tags we don't keep are dropped, text stays. */
-export function htmlToMarkdown(src: string): string {
+export function htmlToMarkdown(src: string, rich = false): string {
+  let s = src.replace(/<!--[\s\S]*?-->/g, '');
+  if (rich) {
+    // HTML tables as pipe tables (a row of only <th> gets a separator under it) and images as Markdown images
+    s = s
+      .replace(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi, (_, row: string) => {
+        const cells = [...row.matchAll(/<t([dh])\b[^>]*>([\s\S]*?)<\/t[dh]\s*>/gi)];
+        if (!cells.length) return '';
+        const text = cells.map((c) =>
+          htmlToMarkdown(c[2] ?? '')
+            .replace(/\s+/g, ' ')
+            .replace(/\|/g, '\\|')
+            .trim(),
+        );
+        const line = `| ${text.join(' | ')} |`;
+        return cells.every((c) => c[1]?.toLowerCase() === 'h')
+          ? `\n${line}\n|${' --- |'.repeat(cells.length)}`
+          : `\n${line}`;
+      })
+      .replace(/<\/?(table|thead|tbody|tfoot)\b[^>]*>/gi, '\n\n')
+      .replace(/<img\b[^>]*>/gi, (tag) => {
+        const url = attr(tag, 'src');
+        return url ? `\n\n![${attr(tag, 'alt').replace(/[[\]]/g, '')}](${url})\n\n` : '';
+      });
+  }
   return (
-    src
-      .replace(/<!--[\s\S]*?-->/g, '')
+    s
       .replace(/<(script|style|iframe|video|audio|object|svg|noscript)\b[\s\S]*?<\/\1\s*>/gi, '')
       .replace(/<(img|iframe|video|source|embed|input|hr)\b[^>]*>/gi, '')
       .replace(/<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi, (_, a: string, inner: string) => {
@@ -101,6 +124,15 @@ const cells = (row: string, head: boolean) => {
   return head && t ? `**${t}**` : t;
 };
 
+/** Badge and counter images (shields.io and friends, SVGs): noise next to our own stats. */
+export function isBadge(url: string): boolean {
+  return (
+    /\.svg(\?|#|$)/i.test(url) ||
+    /(shields\.io|badgen\.net|badge|bstats\.org|way2muchnoise|discordapp\.com\/api|\/workflows\/|forthebadge|ko-fi\.com|patreon\.com|buymeacoffee|widget)/i.test(
+      url,
+    )
+  );
+}
 const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 
 /**
@@ -108,12 +140,18 @@ const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
  * that only repeats the project name dropped, and Downloads / Links / Support / Donate / Discord / Credits sections
  * left out. Never returns more than `max` characters.
  */
-export function cleanDescription(src: string, title = '', max = 20_000): string {
-  let s = htmlToMarkdown(decode(src.replace(/\r\n?/g, '\n')))
+export function cleanDescription(
+  src: string,
+  title = '',
+  max = 20_000,
+  opts: { rich?: boolean } = {},
+): string {
+  const rich = !!opts.rich;
+  let s = htmlToMarkdown(decode(src.replace(/\r\n?/g, '\n')), rich)
     .replace(/[​-‍﻿]/g, '')
-    // badges and images, linked or not
+    // badges and images, linked or not (rich: a screenshot that isn't a link or a badge stays)
     .replace(/\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)/g, '')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/!\[[^\]]*\]\(([^)]*)\)/g, (m, url: string) => (rich && !isBadge(url) ? m : ''))
     // GitHub alerts and quotes
     .replace(
       /^\s*>\s?\[!(\w+)\]\s*$/gim,
@@ -132,6 +170,10 @@ export function cleanDescription(src: string, title = '', max = 20_000): string 
     const block = rows.slice(i, j);
     const linky = block.filter((r) => /\[[^\]]*\]\([^)\s]*\)/.test(r)).length;
     const drop = linky * 2 >= block.length - 1 && linky > 0;
+    if (rich && !drop && j - i > 1) {
+      i = j - 1; // a real table: the renderer draws it
+      continue;
+    }
     for (let k = i; k < j; k++) {
       const t = (rows[k] ?? '').trim();
       rows[k] = drop || /^\|?[\s:|-]+\|[\s:|-]*$/.test(t) ? GONE : cells(t, k === i && j - i > 1);
@@ -167,7 +209,7 @@ export function cleanDescription(src: string, title = '', max = 20_000): string 
     if (skip) continue;
     // separators, table rules, lone pipes
     if (/^[|•·]$/.test(t)) continue;
-    if (/^([-*_=]\s*){3,}$/.test(t) || /^\|?[\s:|-]+\|[\s:|-]*$/.test(t)) {
+    if (/^([-*_=]\s*){3,}$/.test(t) || (!rich && /^\|?[\s:|-]+\|[\s:|-]*$/.test(t))) {
       out.push('');
       continue;
     }

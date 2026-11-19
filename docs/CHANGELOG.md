@@ -3,6 +3,15 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-19: brief E (content, marketplace, schedules, notifications)
+- Branch `brief-e-content-marketplace`, not deployed. Content: Versions…, marketplace descriptions, Recently changed
+  with names and an Activity link. Marketplace: Reviews and Alternatives tabs, Add to collection, Report (listing,
+  review, creator), rich descriptions (images, tables), modpack Set up through New instance, FEATURED PRESET hero.
+  Creator page: On your servers, compatibility and Install on cards. Schedules: Switch instance and Discord steps,
+  drag to reorder, Ran N times. Notifications: settings gear (account settings key `h0.notifications.muted`), View log
+  and Raise memory on crashes, full-height sheet on phones, icons for the v1.2 kinds. Worlds pill stays blocked
+  (CurseForge key). Tests and visual checks at three sizes.
+
 ## 2026-11-18 (night): every Minecraft server on the H0rizon egg (plan §1; not deployed)
 - Admin › Create server and the self-serve config preselect the H0rizon egg; other Minecraft eggs say "Minecraft
   servers use the H0rizon egg instead", the rest "other games".
@@ -31,6 +40,13 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   and its SQL has not run against a database. No UI yet: see DESIGN_GAPS "Extension v1.2 data waiting for UI".
 - Not built: player names / unique players / first join (privacy, owner question) and backup archive upload (Wings
   1.2.9 has no import route).
+## 2026-11-18 (brief D): Files, Backups and Worlds gaps
+- Not deployed. Advanced editor Format (JSON, YAML, properties, TOML) and real Backups and Server side panels;
+  Files Quick access counts, newest log time and server.properties → Game settings; the By column looks back 300
+  file events. Worlds: "Imported from <archive>" via `<world>/.h0/world.json`, game rules while stopped (new NBT
+  writer, level.dat_old kept), Chunky's done area lit on the map, terrain for LZ4 and pre-1.18 chunks and for region
+  files over 10 MiB (signed Wings download, cap 96 MiB). Backups folder-name progress marked blocked (Wings sends no
+  path). Tests: core formatConfig, nbt, regionLegacy, files, extras; web FilesPage, WorldsPage, levelDat, terrain.
 
 ## 2026-11-18 (evening): Home › Servers and Shared
 - Deployed (release 20261118-134923). The Home NavBar gains **Servers** (`/servers`, a sortable, filterable table of every server you can open) and

@@ -99,7 +99,7 @@ interface AutoSched {
 }
 
 /** The automatic-backups schedule, if any (schedules.read). */
-function useAuto(s: ApiServer) {
+export function useAuto(s: ApiServer) {
   const id = s.uuid_short;
   return useQuery({
     queryKey: bk.auto(id),
@@ -233,7 +233,7 @@ export function BackupsTab({
   };
   const retry = async (b: Backup) => {
     try {
-      await createBackup(id, b.name, b.ignored_files ?? []);
+      await createBackup(id, b.name, b.ignored_files ?? [], b.backup_group_uuid ?? null);
       toast({ title: 'Backup started', tone: 'working' });
       await refresh();
     } catch (e) {
@@ -514,7 +514,7 @@ export function BackupsTab({
   );
 }
 
-async function createBackup(
+export async function createBackup(
   id: string,
   name: string | null,
   ignored: string[],

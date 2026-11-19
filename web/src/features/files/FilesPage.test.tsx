@@ -184,6 +184,60 @@ describe('Files', () => {
     );
   });
 
+  it('shows plugin counts, the newest log and links server.properties to Game settings', async () => {
+    setup();
+    const list = (data: unknown[]) =>
+      HttpResponse.json({
+        is_filesystem_primary: true,
+        is_filesystem_writable: true,
+        is_filesystem_fast: true,
+        entries: { total: data.length, per_page: 500, page: 1, data },
+        uploads: [],
+      });
+    msw.use(
+      http.get('*/api/client/servers/:id/files/list', ({ request }) => {
+        const d = new URL(request.url).searchParams.get('directory') ?? '/';
+        if (d === '/') return list([...(TREE['/'] ?? []), dir('logs')]);
+        if (d === '/plugins')
+          return list([entry('Essentials.jar'), entry('LuckPerms.jar'), entry('old.jar.disabled'), dir('x')]);
+        if (d === '/logs') return list([entry('latest.log'), entry('2026-11-01-1.log.gz')]);
+        return list([]);
+      }),
+    );
+    renderApp('/servers/a4ed0a21/files');
+    expect(await screen.findByText(/^2 plugins · /, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(await screen.findByText(/^latest\.log · 3 minutes ago$/)).toBeInTheDocument();
+    const props = screen.getByRole('link', { name: /server\.properties.*Opens in Game settings/ });
+    expect(props.getAttribute('href')).toMatch(/\/servers\/a4ed0a21\/settings#configuration$/);
+  });
+
+  it('looks further back than one page of activity for the "By" column', async () => {
+    setup();
+    const pages: string[] = [];
+    const ev = (file: string, username: string) => ({
+      event: 'server:file.write',
+      data: { file },
+      user: { ...user, username },
+      is_api: false,
+      is_schedule: false,
+      created: new Date().toISOString(),
+    });
+    msw.use(
+      http.get('*/api/client/servers/:id/activity', ({ request }) => {
+        const q = new URL(request.url).searchParams;
+        pages.push(`${q.get('page')}:${q.get('search')}`);
+        const data =
+          q.get('page') === '1'
+            ? Array.from({ length: 100 }, (_, i) => ev(`/other-${i}.txt`, 'steve'))
+            : [ev('/plugins/worth.yml', 'alexandra')];
+        return HttpResponse.json({ activities: { total: 101, per_page: 100, page: 1, data } });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins');
+    expect(await screen.findByText('alexandra', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(pages).toEqual(['1:server:file.', '2:server:file.']);
+  });
+
   it('opens the row actions on right-click (round 4)', async () => {
     setup();
     renderApp('/servers/a4ed0a21/files');
@@ -567,5 +621,77 @@ describe('Files', () => {
     await waitFor(() => expect(within(d).getByLabelText('Preview')).toHaveTextContent('debug: true'));
     await userEvent.click(within(d).getByRole('button', { name: 'Use this version' }));
     await waitFor(() => expect(ed).toHaveValue('debug: true\n'));
+  });
+
+  it('formats a YAML file in the Advanced editor and can undo it', async () => {
+    localStorage.clear();
+    setup();
+    msw.use(
+      http.get('*/api/client/servers/:id/files/contents', () =>
+        HttpResponse.text('a:\n\tb: 1   \n\n\n\nc: 2\n'),
+      ),
+    );
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins&view=advanced');
+    await userEvent.click(await screen.findByRole('button', { name: 'config.yml' }, { timeout: 5000 }));
+    const ed = await screen.findByRole('textbox', { name: 'config.yml' });
+    await waitFor(() => expect(ed).toHaveValue('a:\n\tb: 1   \n\n\n\nc: 2\n'));
+    await userEvent.click(screen.getByRole('button', { name: 'Format' }));
+    await waitFor(() => expect(ed).toHaveValue('a:\n  b: 1\n\nc: 2\n'));
+    expect(await screen.findByText('Formatted config.yml')).toBeInTheDocument();
+    expect(screen.getByText('1 unsaved')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(ed).toHaveValue('a:\n\tb: 1   \n\n\n\nc: 2\n'));
+  });
+
+  it('shows the Backups and Server side panels in the Advanced editor', async () => {
+    const calls = setup();
+    const done = new Date(Date.now() - 3_600_000).toISOString();
+    msw.use(
+      http.get('*/api/client/servers/:id/backups', () =>
+        HttpResponse.json({
+          backups: {
+            total: 1,
+            per_page: 100,
+            page: 1,
+            data: [
+              {
+                uuid: '11111111-0000-4000-8000-000000000001',
+                name: 'Nightly',
+                kind: 'server',
+                ignored_files: [],
+                is_successful: true,
+                is_locked: false,
+                is_browsable: true,
+                is_streaming: false,
+                checksum: null,
+                bytes: 812 * 1024 ** 2,
+                files: 10,
+                metadata: {},
+                created: done,
+                completed: done,
+              },
+            ],
+          },
+        }),
+      ),
+      http.get('*/api/client/servers/:id/schedules', () =>
+        HttpResponse.json({ schedules: { total: 0, per_page: 100, page: 1, data: [] } }),
+      ),
+      http.post('*/api/client/servers/:id/backups', async ({ request }) => {
+        calls.push({ method: 'backup', path: '', body: await request.json() });
+        return HttpResponse.json({ backup: { uuid: '11111111-0000-4000-8000-000000000009' } });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins&view=advanced');
+    await userEvent.click(await screen.findByRole('button', { name: 'Backups' }, { timeout: 5000 }));
+    const side = await screen.findByRole('complementary', { name: 'Backups' });
+    expect(await within(side).findByText('Nightly')).toBeInTheDocument();
+    expect(within(side).getByText(/^1 hour ago · 812(\.0)? MiB$/)).toBeInTheDocument();
+    await userEvent.click(within(side).getByRole('button', { name: 'Back up now' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'backup')).toBeTruthy());
+    await userEvent.click(screen.getByRole('button', { name: 'Server' }));
+    const srv = await screen.findByRole('complementary', { name: 'Server' });
+    expect(within(srv).getByRole('group', { name: 'Power' })).toBeInTheDocument();
+    expect(within(srv).getByText('Saved files apply when the server starts.')).toBeInTheDocument();
   });
 });

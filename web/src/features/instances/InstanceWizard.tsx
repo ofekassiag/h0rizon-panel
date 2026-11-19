@@ -2,7 +2,8 @@
 // shared one (SoftwareStep.tsx, also used by New server and the admin's Create server). Software, versions and builds
 // come from MCJars; creating installs the chosen build straight into `instances/<slug>/` with core file routes (no
 // reinstall, so nothing can wipe the others, rule 7). Import uploads a zip of a server folder into the new folder
-// first, then downloads the chosen software's jar over it.
+// first, then downloads the chosen software's jar over it. A marketplace modpack (`modpack`, from the item page's Set
+// up) picks the software and version from the pack, then the engine installs the pack into the new folder (modpack.ts).
 
 import type { ApiServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
@@ -10,9 +11,10 @@ import { freeSlug, type Instance, ROOT, validateNew } from '@h0/core/instances';
 import { can as can_ } from '@h0/core/permissions';
 import { Button, CheckField, Icon, RichDialog, toast } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { fileListQuery } from '@/features/files/queries';
 import { applyPreset, copyInto, importZip, installFromMcjars } from './api';
+import { installModpack, useModpack } from './modpack';
 import { PickColumn, SoftwareMain, SoftwareRail, useSoftwareChoice, WizardSteps } from './SoftwareStep';
 
 const makeActiveMsg = (on: boolean) =>
@@ -23,6 +25,7 @@ export function InstanceWizard({
   s,
   open,
   preset: presetSlug,
+  modpack: modpackRef,
   onClose,
   items,
   active,
@@ -33,6 +36,8 @@ export function InstanceWizard({
   open: boolean;
   /** open on this marketplace preset (`?preset=` from the marketplace) */
   preset?: string;
+  /** open on this marketplace modpack (`?modpack=<provider>/<project>` from the item page's Set up) */
+  modpack?: string;
   onClose: () => void;
   items: Instance[];
   active: Instance | null;
@@ -47,8 +52,16 @@ export function InstanceWizard({
   const [switchTo, setSwitchTo] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<number | null>(null);
+  const pack = useModpack(open, modpackRef);
+  const m = pack.data ?? null;
+  const named = useRef('');
+  if (open && m && named.current !== m.project_id) {
+    named.current = m.project_id;
+    setName((n) => n || m.title.slice(0, 64));
+  }
   const c = useSoftwareChoice(open, {
     presetSlug,
+    pack: m ? { software: m.software, version: m.version } : null,
     onPreset: (p) => setName((n) => n || p.name.slice(0, 64)),
   });
   const { kind, mc, mcType, verObj, buildObj, fromPreset, preset, sw, ver, pickLine, buildLine } = c;
@@ -82,6 +95,7 @@ export function InstanceWizard({
   const err2 = validateNew({ name, slug: slugV, software: sw, version: ver }, taken);
 
   const reset = () => {
+    named.current = '';
     setStep(1);
     setName('');
     setSlug(null);
@@ -141,6 +155,8 @@ export function InstanceWizard({
             ? () => copyInto(id, srcRoot, slugV, copyList)
             : undefined,
       });
+      if (m && !fromPreset)
+        await installModpack(id, slugV, m, (t: string) => toast({ title: t, tone: 'working' }));
       if (fromPreset && preset)
         await applyPreset(id, preset.slug, slugV, name.trim(), (t: string) =>
           toast({ title: t, tone: 'working' }),
@@ -162,7 +178,13 @@ export function InstanceWizard({
   const activeName = active?.meta?.name || active?.slug || '';
   const sub =
     step === 1
-      ? 'Pick what this instance runs. You name it on the next step.'
+      ? modpackRef
+        ? pack.isError
+          ? `${(pack.error as Error).message} Pick the software yourself, or go back to the marketplace.`
+          : m
+            ? `Setting up ${m.title} ${m.version_number}: it runs on the software picked here.`
+            : 'Loading the modpack…'
+        : 'Pick what this instance runs. You name it on the next step.'
       : step === 2
         ? 'Name it, and choose what to bring along.'
         : `Check it, then create.${active && !switchTo ? ` ${activeName} restarts after the install.` : ''}`;
