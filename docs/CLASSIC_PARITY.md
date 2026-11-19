@@ -32,6 +32,7 @@ already worked (each step's `order` is PATCHed; `steps/order` isn't needed).
 | `files/create-symlink`, `files/sqlite-query`, `files/largest-directories`, `files/fingerprint`, `files/lines` | later / not needed | Niche; Storage already shows folder sizes. |
 | `mounts` POST/DELETE, `devices` GET/POST/DELETE | built (2026-11-19, A1) | Settings › Mounts and Devices: attach or detach user-attachable ones. |
 | Captcha providers besides Turnstile (`captcha_provider`: recaptcha, hcaptcha, friendly_captcha, cap) | built (2026-11-20, A3) | Admin Settings › Captcha edits all of them; sign-in, sign-up, Forgot password and server invites render them (`captcha` in the body). |
+| Schedule conditions besides "server is running" (`ScheduleCondition`: and, or, not, uptime, resource_usage, file_exists, variable_*) | built (2026-11-20, A4) | Schedule editor › Only if › More checks builds and edits all of them, nested three deep, in Wings units. |
 | `settings/install/unlock` | not planned | Clears a failed install even when the admin turned off "allow acknowledging installation failure"; the classic UI doesn't offer it either. We use `install/cancel`, which honours the setting. |
 | `account/settings` | not planned | A free-form store for the classic UI's own preferences; H0rizon keeps its own. |
 

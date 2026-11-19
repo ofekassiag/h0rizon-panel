@@ -3,6 +3,23 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-20: every schedule condition (Calagopus parity, plan Phase A4)
+- Schedule editor › Only if keeps the "server is running" switch and adds **More checks**: the full Calagopus
+  condition builder. Every condition type: server state, uptime, CPU / memory / disk usage (MiB, GiB, or % of the
+  server's limit), file exists, variable exists / equals / contains / starts with / ends with (a value that is
+  exactly `{{name}}` reads that variable), and All of these / Any of these / Not this groups nested up to three
+  deep, like the stock builder. Changing a check's kind keeps what still fits (a group's checks move with it,
+  variable checks keep their variable and value). Switching a unit converts: MiB ↔ GiB keeps the amount, and
+  absolute ↔ % of limit goes through the server's limit. A valid condition that is never true (an empty "Any of
+  these", "Not" around Always) gets a hint instead of saving silently.
+  Schedules set up in the classic panel no longer say "Set in the classic panel"; they open in the builder.
+- Units follow what Wings compares (calagopus-wings `server/schedule`): uptime in milliseconds, memory and disk in
+  bytes, CPU in % where 100 is one core. Fixes uptime being shown as seconds (`uptime > 3600000s`) and the default
+  uptime check meaning 3.6 seconds instead of an hour.
+- Save is refused with the reason when a check can't work: empty file path or one over 255 characters, no variable
+  name, a percentage over 100, or a memory/disk percentage on a server with no such limit (Wings never matches it).
+- Checks: core `model.test.ts` (+5), `SchedulesPage.test.tsx` (+2), `ConditionBuilder.test.tsx` (6). Not deployed yet.
+
 ## 2026-11-20: every Calagopus captcha provider (Calagopus parity, plan Phase A3)
 - Admin › Settings › Captcha offers all six Calagopus providers: Off, Cloudflare Turnstile, Google reCAPTCHA (v2, or
   v3 with the lowest score let in, default 0.5), hCaptcha, Friendly Captcha (site key + API key) and Cap (your own

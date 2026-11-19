@@ -60,6 +60,11 @@ export const isVar = (d: Dyn | null | undefined): d is Variable =>
   typeof d === 'object' && d !== null && 'variable' in d;
 export const dynText = (d: Dyn | null | undefined) =>
   d == null ? '' : isVar(d) ? `{{${d.variable}}}` : String(d);
+/** The other way: text that is exactly `{{name}}` reads that variable, anything else is plain text. */
+export const dynFromText = (t: string): Dyn => {
+  const m = /^\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}$/.exec(t.trim());
+  return m?.[1] ? { variable: m[1] } : t;
+};
 
 // ---------- triggers ----------
 export const TRIGGER_LABELS: Record<TriggerType, string> = {
@@ -245,8 +250,59 @@ export const CONDITION_LABELS: Record<ConditionType, string> = {
   variable_starts_with: 'Variable starts with',
   variable_ends_with: 'Variable ends with',
 };
-/** Combinators nest up to three levels deep (docs). */
+/** Combinators nest up to three levels deep (docs); at depth 3 only plain checks can be picked. */
 export const MAX_CONDITION_DEPTH = 3;
+export const isGroup = (t: ConditionType) => t === 'and' || t === 'or' || t === 'not';
+/** Wings compares uptime in milliseconds (`ResourceUsage::with_uptime_at`, `as_millis`). */
+const uptimeText = (ms: number) => {
+  const s = ms / 1000;
+  if (s >= 3600 && s % 3600 === 0) return `${s / 3600}h`;
+  if (s >= 60 && s % 60 === 0) return `${s / 60}m`;
+  return `${Number.isInteger(s) ? s : s.toFixed(1)}s`;
+};
+
+/**
+ * What stops this condition from saving, or null. Mirrors the API schema (file 1–255 characters, uptime ≥ 0)
+ * and Wings: a memory/disk percentage of an unlimited server never matches, nor does a percentage over 100.
+ * `limits` are the server's own (MiB, 0 = unlimited); without them the percentage check is skipped.
+ */
+export function conditionProblem(
+  c: Condition,
+  limits?: { memory: number; disk: number },
+  depth = 0,
+): string | null {
+  switch (c.type) {
+    case 'and':
+    case 'or':
+      if (depth >= MAX_CONDITION_DEPTH) return 'Groups nest at most three deep.';
+      for (const x of c.conditions) {
+        const p = conditionProblem(x, limits, depth + 1);
+        if (p) return p;
+      }
+      return null;
+    case 'not':
+      if (depth >= MAX_CONDITION_DEPTH) return 'Groups nest at most three deep.';
+      return conditionProblem(c.condition, limits, depth + 1);
+    case 'uptime':
+      return Number.isFinite(c.value) && c.value >= 0 ? null : 'Uptime can’t be negative.';
+    case 'resource_usage':
+      if (!Number.isFinite(c.value) || c.value < 0) return 'Usage can’t be negative.';
+      if (c.percentage && c.value > 100) return 'A percentage of the limit is at most 100.';
+      if (c.percentage && c.metric !== 'cpu' && limits && limits[c.metric] === 0)
+        return `This server has no ${c.metric} limit, so a percentage never matches.`;
+      return null;
+    case 'file_exists':
+      return c.file.trim() && c.file.length <= 255 ? null : 'Give the file a path (up to 255 characters).';
+    case 'variable_exists':
+    case 'variable_equals':
+    case 'variable_contains':
+    case 'variable_starts_with':
+    case 'variable_ends_with':
+      return c.variable.variable.trim() ? null : 'Name the variable to check.';
+    default:
+      return null;
+  }
+}
 
 export function defaultCondition(type: ConditionType): Condition {
   switch (type) {
@@ -260,7 +316,7 @@ export function defaultCondition(type: ConditionType): Condition {
     case 'server_state':
       return { type, state: 'running' };
     case 'uptime':
-      return { type, comparator: 'greater_than', value: 3600 };
+      return { type, comparator: 'greater_than', value: 3_600_000 };
     case 'resource_usage':
       return { type, metric: 'memory', comparator: 'greater_than_or_equals', value: 80, percentage: true };
     case 'file_exists':
@@ -295,7 +351,7 @@ export function describeCondition(c: Condition): string {
     case 'server_state':
       return `server is ${c.state}`;
     case 'uptime':
-      return `uptime ${COMPARATOR_SYMBOL[c.comparator]} ${c.value}s`;
+      return `uptime ${COMPARATOR_SYMBOL[c.comparator]} ${uptimeText(c.value)}`;
     case 'resource_usage':
       return `${METRICS[c.metric].toLowerCase()} ${COMPARATOR_SYMBOL[c.comparator]} ${metricValue(c.metric, c.value, c.percentage)}`;
     case 'file_exists':

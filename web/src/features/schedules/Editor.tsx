@@ -1,6 +1,7 @@
 // New schedule (templates) and the schedule editor (design system Schedules dialogs), built like a sentence:
 // When → Then, in order → Only if. Steps people use most are edited here (command, power, backup, wait); other
-// Calagopus step types are kept as they are and shown in words.
+// Calagopus step types are kept as they are and shown in words. "Only if" is a switch for the common case
+// (server running) and the full condition builder (ConditionBuilder) for everything else.
 import type { ApiServer } from '@h0/core/api/types';
 import { untilText } from '@h0/core/backups';
 import { isMultiInstance } from '@h0/core/minecraft/gameRoot';
@@ -8,8 +9,8 @@ import { can } from '@h0/core/permissions';
 import {
   type Action,
   type Condition,
+  conditionProblem,
   defaultAction,
-  describeCondition,
   describeStep,
   describeTrigger,
   type Trigger,
@@ -28,6 +29,7 @@ import { useEffect, useState } from 'react';
 import { useScheduleRuns } from '@/api/extras';
 import { useInstances } from '@/features/instances/api';
 import { type Draft, type Full, removeSchedule, runNow, saveColour, savedColours, saveSchedule } from './api';
+import { ConditionBuilder } from './ConditionBuilder';
 import { stepIcon } from './SchedulesPage';
 
 const cmd = (command: string): Action => ({ ...defaultAction('send_command'), command }) as Action;
@@ -315,6 +317,8 @@ export function Editor({
   const [busy, setBusy] = useState(false);
   const [del, setDel] = useState(false);
   const [drag, setDrag] = useState<{ from: number; over: number } | null>(null);
+  // The builder stays open once shown, even if the condition becomes simple again while editing
+  const [advanced, setAdvanced] = useState(false);
   // extension v1.0 records every run: "Ran N times" in the header
   const ran = useScheduleRuns(id, open && !!f && can(s, 'schedules.read')).data?.schedules[f?.s.uuid ?? '']
     ?.total;
@@ -346,6 +350,7 @@ export function Editor({
     setWhen(c ? whenFromCron(c.schedule) : null);
     setSlot(f ? colourSlot(f.s.uuid, savedColours()[f.s.uuid]) : (tpl?.c ?? 1));
     setEditStep(null);
+    setAdvanced(!isSimple(draft.condition));
   }, [open, f, template, quietStart]);
   if (!d) return null;
   const cronStr = when ? cronFromWhen(when) : null;
@@ -354,9 +359,6 @@ export function Editor({
     ...d.triggers.filter((t) => t.type !== 'cron'),
   ];
   const next = runsBetween(triggers, new Date(), new Date(Date.now() + 30 * 86_400_000), tz, 4);
-  const simple =
-    d.condition.type === 'none' ||
-    (d.condition.type === 'server_state' && (d.condition as { state: string }).state === 'running');
   const running = d.condition.type === 'server_state';
   const set = (p: Partial<Draft>) => setD({ ...d, ...p });
   const setStep = (i: number, a: Action) =>
@@ -395,7 +397,7 @@ export function Editor({
       ? 'Pick when it runs.'
       : !d.steps.length
         ? 'Add at least one step.'
-        : null;
+        : conditionProblem(d.condition, s.limits);
   const save = async () => {
     if (bad) return toast({ title: bad, tone: 'error' });
     setBusy(true);
@@ -795,7 +797,7 @@ export function Editor({
                 <small>Skipped runs don’t count as failures</small>
               </div>
               <div className="s2-cond">
-                {simple ? (
+                {!advanced ? (
                   <div className="swr">
                     <div className="grow">
                       <b>The server is running</b>
@@ -816,15 +818,25 @@ export function Editor({
                     />
                   </div>
                 ) : (
-                  <div className="swr">
-                    <div className="grow">
-                      <b>{describeCondition(d.condition)}</b>
-                      <small className="hint" style={{ display: 'block' }}>
-                        Set in the classic panel; kept as it is.
-                      </small>
-                    </div>
-                  </div>
+                  <ConditionBuilder
+                    value={d.condition}
+                    onChange={(condition) => set({ condition })}
+                    limits={s.limits}
+                  />
                 )}
+                {!advanced ? (
+                  <button
+                    type="button"
+                    className="h0-cb-add"
+                    onClick={() => {
+                      setAdvanced(true);
+                      set({ condition: { type: 'and', conditions: running ? [d.condition] : [] } });
+                    }}
+                  >
+                    <Icon name="plus" size={14} />
+                    More checks (uptime, usage, files, variables)
+                  </button>
+                ) : null}
               </div>
             </section>
           </div>
@@ -898,6 +910,10 @@ export function Editor({
     </>
   );
 }
+
+/** The switch covers "always" and "only while running"; anything else opens the builder. */
+const isSimple = (c: Condition) =>
+  c.type === 'none' || (c.type === 'server_state' && (c as { state: string }).state === 'running');
 
 const STEP_TITLE: Record<string, string> = {
   send_command: 'Send a command',

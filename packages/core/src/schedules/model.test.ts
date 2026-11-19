@@ -2,17 +2,69 @@ import { describe, expect, it } from 'vitest';
 import {
   type Action,
   blockLayout,
+  CONDITION_LABELS,
+  type Condition,
+  type ConditionType,
+  conditionProblem,
   cronError,
   cronFromFriendly,
   defaultAction,
+  defaultCondition,
   describeCondition,
   describeCron,
   describeStep,
   describeTrigger,
+  dynFromText,
   friendlyFromCron,
   STEP_SPECS,
   unsetVariables,
 } from './model';
+
+describe('schedule conditions (Wings units)', () => {
+  it('reads uptime as milliseconds, as Wings compares it', () => {
+    expect(describeCondition({ type: 'uptime', comparator: 'greater_than', value: 3_600_000 })).toBe(
+      'uptime > 1h',
+    );
+    expect(describeCondition({ type: 'uptime', comparator: 'smaller_than', value: 90_000 })).toBe(
+      'uptime < 90s',
+    );
+    expect(describeCondition(defaultCondition('uptime'))).toBe('uptime > 1h');
+  });
+  it('turns {{name}} into a variable and keeps other text as text', () => {
+    expect(dynFromText('{{ players }}')).toEqual({ variable: 'players' });
+    expect(dynFromText('hi {{x}}')).toBe('hi {{x}}');
+    expect(dynFromText('')).toBe('');
+  });
+  it('lets every default through except the ones that need filling in', () => {
+    for (const t of Object.keys(CONDITION_LABELS) as ConditionType[])
+      expect(conditionProblem(defaultCondition(t)) === null).toBe(
+        t !== 'file_exists' && !t.startsWith('variable_'),
+      );
+  });
+  it('checks percentages and paths like the API and Wings would', () => {
+    const mem = { type: 'resource_usage', metric: 'memory', comparator: 'greater_than', value: 80 } as const;
+    expect(conditionProblem({ ...mem, percentage: true }, { memory: 0, disk: 0 })).toMatch(/no memory limit/);
+    expect(conditionProblem({ ...mem, percentage: true }, { memory: 4096, disk: 0 })).toBeNull();
+    expect(conditionProblem({ ...mem, metric: 'cpu', percentage: true }, { memory: 0, disk: 0 })).toBeNull();
+    expect(conditionProblem({ ...mem, value: 120, percentage: true })).toMatch(/at most 100/);
+    expect(conditionProblem({ type: 'file_exists', file: 'x'.repeat(256) })).toMatch(/255/);
+  });
+  it('finds a problem deep inside groups, and groups past three deep', () => {
+    const bad = { type: 'file_exists', file: '' } as const;
+    expect(conditionProblem({ type: 'and', conditions: [{ type: 'not', condition: bad }] })).toMatch(/path/);
+    const deep: Condition = {
+      type: 'and',
+      conditions: [{ type: 'or', conditions: [{ type: 'not', condition: { type: 'and', conditions: [] } }] }],
+    };
+    expect(conditionProblem(deep)).toMatch(/three deep/);
+    expect(
+      conditionProblem({
+        type: 'and',
+        conditions: [{ type: 'or', conditions: [{ type: 'not', condition: bad }] }],
+      }),
+    ).toMatch(/path/);
+  });
+});
 
 describe('cron (seconds first)', () => {
   it('describes common schedules', () => {

@@ -219,6 +219,78 @@ describe('Schedules', { timeout: 20_000 }, () => {
     expect(calls.some((c) => c.path.endsWith('/steps/b') || c.path.endsWith('/steps/c'))).toBe(false);
   });
 
+  it('edits a nested condition in Wings units and saves it whole', async () => {
+    const calls = setup();
+    const nested = {
+      type: 'and',
+      conditions: [
+        { type: 'server_state', state: 'running' },
+        { type: 'uptime', comparator: 'greater_than', value: 600_000 },
+      ],
+    };
+    msw.use(
+      http.get('*/api/client/servers/:id/schedules', () =>
+        HttpResponse.json({
+          schedules: { total: 1, per_page: 100, page: 1, data: [{ ...SCHEDS[0], condition: nested }] },
+        }),
+      ),
+    );
+    renderApp('/servers/a4ed0a21/schedules');
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Daily restart' }, T));
+    const ed = await screen.findByRole('dialog', { name: 'Edit Daily restart' });
+    expect(within(ed).queryByText(/classic panel/)).toBeNull();
+    const up = within(ed).getByRole('textbox', { name: 'Uptime' });
+    expect(up).toHaveValue('10');
+    expect(within(ed).getByRole('combobox', { name: 'Uptime unit' })).toHaveTextContent('minutes');
+    within(ed).getByRole('combobox', { name: 'Uptime unit' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByRole('option', { name: 'hours' }, T));
+    expect(up).toHaveValue('0.1667'); // the 10 minutes stay 10 minutes
+    await userEvent.clear(up);
+    await userEvent.type(up, '2');
+    await userEvent.click(within(ed).getByRole('button', { name: 'Add a check' }));
+    within(ed).getByRole('combobox', { name: 'Check 3' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByRole('option', { name: 'File exists' }, T));
+    await userEvent.type(within(ed).getByRole('textbox', { name: 'File path' }), 'plugins/x.lock');
+    await userEvent.click(within(ed).getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () => expect(calls.some((c) => c.method === 'PATCH' && c.path.endsWith('/schedules/s1'))).toBe(true),
+      T,
+    );
+    expect(calls.find((c) => c.method === 'PATCH' && c.path.endsWith('/schedules/s1'))?.body).toMatchObject({
+      condition: {
+        type: 'and',
+        conditions: [
+          { type: 'server_state', state: 'running' },
+          { type: 'uptime', comparator: 'greater_than', value: 7_200_000 },
+          { type: 'file_exists', file: 'plugins/x.lock' },
+        ],
+      },
+    });
+  });
+
+  it('opens more checks from the switch and won’t save one left blank', async () => {
+    const calls = setup();
+    renderApp('/servers/a4ed0a21/schedules');
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Daily restart' }, T));
+    const ed = await screen.findByRole('dialog', { name: 'Edit Daily restart' });
+    await userEvent.click(within(ed).getByRole('button', { name: /More checks/ }));
+    expect(within(ed).getByRole('combobox', { name: 'Only if' })).toHaveTextContent('All of these');
+    expect(within(ed).getByRole('combobox', { name: 'Server state' })).toHaveTextContent('Running');
+    await userEvent.click(within(ed).getByRole('button', { name: 'Add a check' }));
+    within(ed).getByRole('combobox', { name: 'Check 2' }).focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByRole('option', { name: 'Variable equals' }, T));
+    expect(within(ed).getByRole('textbox', { name: 'Variable' })).toHaveAttribute('aria-invalid', 'true');
+    expect(within(ed).getByRole('alert')).toHaveTextContent('Name the variable to check.');
+    await userEvent.click(within(ed).getByRole('button', { name: 'Save' }));
+    expect(
+      await screen.findByText('Name the variable to check.', { selector: '*:not([role=alert])' }, T),
+    ).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'PATCH' && c.path.endsWith('/schedules/s1'))).toBe(false);
+  });
+
   it('says how often it ran, adds a Discord message and drags steps into a new order', async () => {
     const calls = setup();
     msw.use(

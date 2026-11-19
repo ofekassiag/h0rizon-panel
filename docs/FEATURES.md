@@ -132,7 +132,8 @@ The full target list, mapped to the design system, is the parity inventory in
   and a menu (Edit, Run now, Duplicate, Delete). Best time to restart (players per hour), Recent runs with the
   latest failure. New schedule: templates (Nightly restart at the quietest hour, Regular backups, Announcement,
   Opening hours, Lag clean-up, Blank). Editor: name and colour, When (hourly, daily, weekly days, cron), Then in
-  order (add, insert, edit, move, remove; command, power, backup, wait), Only if the server is running, Next runs,
+  order (add, insert, edit, move, remove; command, power, backup, wait), Only if the server is running or any
+  Calagopus condition (More checks: nested All / Any / Not, uptime, usage, files, variables; 2026-11-20, A4), Next runs,
   Run now, Delete, Ctrl S. Saves with core schedule and step routes (only changed steps are patched).
 - **Admin area (M6 started, 2026-11-16)** (`web/src/features/admin/`, `/manage`; rail Admin and account menu ›
   Admin area): the AdminOverview shell (toolbar, AdminSidebar with node health, folding sections remembered per
