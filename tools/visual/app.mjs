@@ -1318,5 +1318,35 @@ for (const size of SIZES3) {
   }
 }
 
+// Brief D: Files quick access details, the Advanced editor's Backups and Server panels and Format, Worlds.
+{
+  const logEntry = { name: 'latest.log', directory: false, file: true, mode: '', mode_bits: '', size: 81_000, size_physical: 81_000,
+    editable: true, inner_editable: false, symlink: false, virtual: false, mime: 'text/plain', created: '2026-11-01T00:00:00Z',
+    modified: new Date(Date.now() - 120_000).toISOString() };
+  const dRoutes = [
+    [/^\/api\/client\/servers\/10000000\/files\/list$/, (req) => new URL(req.url()).searchParams.get('directory') === '/logs'
+      ? { is_filesystem_primary: true, is_filesystem_writable: true, is_filesystem_fast: true, uploads: [], entries: { total: 1, per_page: 500, page: 1, data: [logEntry] } }
+      : files(req)],
+    ...serverRoutes,
+  ];
+  for (const size of SIZES3)
+    await check('d-files', dRoutes, '/servers/10000000/files', 'dark', size, (p) => p.getByText(/^latest\.log · /).first().waitFor());
+  for (const size of [SIZES3[0], SIZES3[2]]) {
+    await check('d-advanced-backups', dRoutes, '/servers/10000000/files?path=%2Fplugins%2FEssentials&view=advanced', 'dark', size, async (p) => {
+      await p.getByRole('button', { name: 'Backups' }).click();
+      await p.getByRole('complementary', { name: 'Backups' }).getByText('Spawn rebuild done').waitFor();
+    });
+    await check('d-advanced-server', dRoutes, '/servers/10000000/files?path=%2Fplugins%2FEssentials&view=advanced', 'light', size, async (p) => {
+      await p.getByRole('button', { name: 'config.yml' }).click();
+      await p.getByRole('textbox', { name: 'config.yml' }).waitFor();
+      await p.getByRole('button', { name: 'Format' }).waitFor();
+      await p.getByRole('button', { name: 'Server' }).click();
+      await p.getByRole('complementary', { name: 'Server' }).getByRole('group', { name: 'Power' }).waitFor();
+    });
+  }
+  for (const size of SIZES3)
+    await check('d-worlds', dRoutes, '/servers/10000000/worlds', 'dark', size, (p) => p.getByText('-4172140003311204111').waitFor());
+}
+
 await b.close();
 process.exit(bad ? 1 : 0);
