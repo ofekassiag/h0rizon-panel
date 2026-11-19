@@ -26,6 +26,7 @@ import {
 } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { DbExplorer, type DbTarget } from '@/features/databases/Explorer';
 import { Row, Section } from './kit';
 
 const P = (id: string) => ({ path: { server: id } });
@@ -80,6 +81,7 @@ export function Databases({ s }: { s: ApiServer }) {
   const [create, setCreate] = useState(false);
   const [del, setDel] = useState<Db | null>(null);
   const [shown, setShown] = useState<Record<string, string>>({});
+  const [browse, setBrowse] = useState<DbTarget | null>(null);
   const refresh = () => qc.invalidateQueries({ queryKey: ['server', id, 'databases'] });
   const limit = s.feature_limits.databases;
   const n = list.data?.length ?? 0;
@@ -130,6 +132,15 @@ export function Databases({ s }: { s: ApiServer }) {
     }
   };
   const menu = (d: Db): MenuEntry[] => [
+    ...(can(s, 'databases.query')
+      ? [
+          {
+            label: 'Browse tables',
+            icon: 'list',
+            onSelect: () => setBrowse({ kind: 'classic', server: id, database: d.uuid, name: d.name }),
+          } as MenuEntry,
+        ]
+      : []),
     {
       label: 'Copy connection string',
       icon: 'copy',
@@ -200,6 +211,7 @@ export function Databases({ s }: { s: ApiServer }) {
         </Row>
       )}
       <CreateDb s={s} open={create} onClose={() => setCreate(false)} onDone={refresh} />
+      <DbExplorer target={browse} canQuery={can(s, 'databases.query-raw')} onClose={() => setBrowse(null)} />
       <ConfirmDialog
         open={!!del}
         onOpenChange={(o) => !o && setDel(null)}

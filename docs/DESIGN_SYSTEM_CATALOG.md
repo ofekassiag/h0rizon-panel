@@ -118,13 +118,13 @@ motion; pages stop at 1440px and centre on wide screens.
 | ServerOverview | A server's overview | `features/server/ServerOverview.tsx` |
 | FileManager | Files (Basic) | `features/files/FilesPage.tsx` |
 | FileManagerAdvanced | Files (Advanced editor) | `features/files/Advanced.tsx` (Backups and Server side panels `AdvancedPanels.tsx`) |
-| Backups | Files › Backups tab | `features/files/BackupsTab.tsx` |
+| Backups | Files › Backups tab | `features/files/BackupsTab.tsx` (folders: `BackupGroups.tsx`) |
 | Players | Players | `features/players/PlayersPage.tsx` |
 | Worlds | Worlds | `features/worlds/WorldsPage.tsx` (terrain tiles `terrain.ts`, pre-generation `.wd-pg` `Pregen.tsx`, level.dat and import marker `levelDat.ts`) |
 | Content | Content | `features/content/ContentPage.tsx` |
 | Instances | Instances | `features/instances/InstancesPage.tsx` |
 | Schedules | Schedules (+ templates and editor dialogs) | `features/schedules/SchedulesPage.tsx`, `Editor.tsx` |
-| ServerSettings | Settings (vertical index showing one section at a time, "For experts" group, `.frow` rows, save bar) | `features/settings/SettingsPage.tsx`; the same layout for `/me` (`features/account/AccountPage.tsx`) |
+| ServerSettings | Settings (vertical index showing one section at a time, "For experts" group, `.frow` rows, save bar) | `features/settings/SettingsPage.tsx`; the same layout for `/me` (`features/account/AccountPage.tsx`); Database servers and Browse tables `features/databases/`, Private link `features/tunnel/Tunnel.tsx` |
 | MarketplaceHome | Marketplace | `features/market/MarketPage.tsx` (presets shelf `.pset-row .pc`, Installed `.own`); SpigotMC item page `features/market/Spigot.tsx` on the MarketItemPage classes |
 | MarketItemPage | A marketplace item | `features/market/ItemPage.tsx`; Reviews, Alternatives, Add to collection and Report in `features/market/Community.tsx` |
 | CreatorProfile | An author's public page (`.cpf`) | `features/market/CreatorPage.tsx` (`/market/creators/<provider>/<id>`; Follow + Followers from extension v1.0) |

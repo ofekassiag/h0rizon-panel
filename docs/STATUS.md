@@ -7,6 +7,9 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 ## Right now
 - **Brief C (Home, shell, Server overview gaps) is built on branch `brief-c-home-shell`, not deployed.** See
   CHANGELOG. Marketplace activity wording waits for the extension's `h0rizon:market.install` events (brief F).
+- **Brief H (plan §5 classic parity) built, not deployed** (2026-11-19, branch `brief-h-classic-parity`): backup
+  folders, Browse tables (read-only), Settings › Database servers and Private link. The last two wait on host setup
+  (a database agent; a node tunnel) and show "Not available on this panel yet" until then; tried only on a mocked API.
 - **Brief E built, not deployed** (2026-11-19, branch `brief-e-content-marketplace`): content Versions and names
   in Recently changed, marketplace reviews/alternatives/collections/reports, modpack Set up, featured preset hero,
   creator page install and report, schedule Switch instance/Discord/drag, notification settings and actions. Needs
