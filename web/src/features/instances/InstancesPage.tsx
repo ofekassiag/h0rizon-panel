@@ -616,7 +616,9 @@ function OtherCard({
   const why = st !== 'ready' ? STATE_CAP[st] : !javaOk ? `Needs Java ${m?.java}, not offered here` : null;
   // a rule-of-thumb estimate, so it warns but doesn't block the switch (DESIGN_GAPS deliberate fix)
   const mem =
-    m && st === 'ready' ? memoryWarning(memoryNeedMiB(m.software, m.version, c.jars ?? 0), s.limits.memory) : null;
+    m && st === 'ready'
+      ? memoryWarning(memoryNeedMiB(m.software, m.version, c.jars ?? 0), s.limits.memory)
+      : null;
   return (
     <article className="ins-c">
       <div className="hd">

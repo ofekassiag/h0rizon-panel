@@ -12,10 +12,18 @@ import { can as can_ } from '@h0/core/permissions';
 import { Button, CheckField, Icon, RichDialog, toast } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { useAccount } from '@/api/queries';
 import { fileListQuery } from '@/features/files/queries';
 import { applyPreset, copyInto, importZip, installFromMcjars } from './api';
 import { installModpack, useModpack } from './modpack';
-import { PickColumn, SoftwareMain, SoftwareRail, useSoftwareChoice, WizardSteps } from './SoftwareStep';
+import {
+  PickColumn,
+  type SftpInfo,
+  SoftwareMain,
+  SoftwareRail,
+  useSoftwareChoice,
+  WizardSteps,
+} from './SoftwareStep';
 
 const makeActiveMsg = (on: boolean) =>
   on ? 'It’s the server’s instance now.' : 'Switch to it any time from Instances.';
@@ -91,6 +99,12 @@ export function InstanceWizard({
         ...(copy.lists ? lists : []),
         ...(copy.props && hasProps ? ['server.properties'] : []),
       ];
+  const account = useAccount();
+  const sftpImport = c.importVia === 'sftp';
+  const sftp: SftpInfo | null =
+    s.sftp_host && account.data?.username && can_(s, 'files.sftp')
+      ? { host: s.sftp_host, port: s.sftp_port, username: `${account.data.username}.${s.uuid_short}` }
+      : null;
   const err = validateNew({ name: name || 'x', slug: slugV, software: sw, version: ver }, taken);
   const err2 = validateNew({ name, slug: slugV, software: sw, version: ver }, taken);
 
@@ -108,14 +122,18 @@ export function InstanceWizard({
     onClose();
   };
   const next = () => {
-    if (step === 1 && ready1) setStep(2);
-    else if (step === 2 && !err2) setStep(3);
+    if (step === 1 && ready1) {
+      // Vanilla snapshot: "Start with a copy of the active world" ticks the worlds on the next step
+      if (c.snapCopy && worldDirs.length) setCopy((x) => ({ ...x, worlds: true }));
+      setStep(2);
+    } else if (step === 2 && !err2) setStep(3);
     else if (step === 3) void create();
   };
   const create = async () => {
     setBusy(true);
     try {
-      const makeActive = first || switchTo;
+      // over SFTP the folder is filled after Create, so the new instance isn't started or switched to yet
+      const makeActive = sftpImport ? first : first || switchTo;
       if (!mcType || !verObj || !buildObj) throw new Error('Pick software and a version first.');
       await installFromMcjars(id, {
         slug: slugV,
@@ -124,9 +142,11 @@ export function InstanceWizard({
           created: new Date().toISOString(),
           origin: c.zip
             ? `imported from ${c.zip.name}`
-            : copyList.length && active
-              ? `copied from ${active.meta?.name || active.slug}`
-              : undefined,
+            : sftpImport
+              ? 'imported over SFTP'
+              : copyList.length && active
+                ? `copied from ${active.meta?.name || active.slug}`
+                : undefined,
         },
         type: mcType.id,
         software: mcType.slug,
@@ -140,7 +160,7 @@ export function InstanceWizard({
         currentImage: s.image,
         images: Object.values(s.egg?.docker_images ?? {}),
         canImage: can_(s, 'startup.docker-image'),
-        start: running || makeActive,
+        start: sftpImport ? running && !first : running || makeActive,
         onStep: (t) => toast({ title: t, tone: 'working' }),
         prepare: c.zip
           ? () =>
@@ -161,11 +181,19 @@ export function InstanceWizard({
         await applyPreset(id, preset.slug, slugV, name.trim(), (t: string) =>
           toast({ title: t, tone: 'working' }),
         );
-      toast({
-        title: `${name.trim()} is ready`,
-        description: makeActiveMsg(first || switchTo),
-        tone: 'ok',
-      });
+      toast(
+        sftpImport
+          ? {
+              title: `Now upload your folder to ${ROOT}/${slugV}/`,
+              description: `Connect to ${sftp?.host}:${sftp?.port} as ${sftp?.username}, then switch to it from Instances.`,
+              tone: 'ok',
+            }
+          : {
+              title: `${name.trim()} is ready`,
+              description: makeActiveMsg(first || switchTo),
+              tone: 'ok',
+            },
+      );
       close();
       void onDone();
     } catch (e) {
@@ -248,6 +276,9 @@ export function InstanceWizard({
           {step === 1 ? (
             <SoftwareMain
               c={c}
+              sftp={sftp}
+              planMiB={s.limits.memory}
+              extras={{ activeWorld: worldDirs.length > 0 }}
               like={
                 active?.meta?.version && sameKind ? { version: active.meta.version, name: activeName } : null
               }
@@ -441,6 +472,7 @@ export function InstanceWizard({
                       : null,
                     c.zip ? `Upload ${c.zip.name} and unpack it into the folder` : null,
                     c.zip ? `Download ${pickLine} over its jar` : `Make the folder and download ${pickLine}`,
+                    sftpImport ? `Then you upload your server folder into ${ROOT}/${slugV}/ over SFTP` : null,
                     fromPreset && preset ? `Add ${preset.name}’s add-ons, settings and world` : null,
                     'Accept the EULA on the first start and make the configs',
                     first || switchTo

@@ -305,7 +305,7 @@ describe('Server settings', { timeout: 20_000 }, () => {
   it('on a server not yet moved to H0rizon, says how to unlock other software, never “egg” (plan 1.5)', async () => {
     setup();
     renderApp('/servers/a4ed0a21/settings');
-    await open('Software');
+    await open(/^Software/);
     expect(await screen.findByText('Ask an admin to unlock other software.', {}, T)).toBeInTheDocument();
     expect(screen.queryByText(/Move to H0rizon/)).not.toBeInTheDocument();
     expect(document.body.textContent ?? '').not.toMatch(/\beggs?\b/i);
@@ -315,7 +315,7 @@ describe('Server settings', { timeout: 20_000 }, () => {
     setup();
     msw.use(http.get('*/api/client/account', () => HttpResponse.json({ user: { ...user, admin: true } })));
     renderApp('/servers/a4ed0a21/settings');
-    await open('Software');
+    await open(/^Software/);
     expect(await screen.findByText('Move to H0rizon to use any software', {}, T)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open in Admin' })).toHaveAttribute(
       'href',
@@ -420,7 +420,7 @@ describe('Server settings', { timeout: 20_000 }, () => {
       http.post('*/api/client/servers/:id/files/pull', ({ request }) => rec(request)),
     );
     renderApp('/servers/a4ed0a21/settings');
-    await open('Software');
+    await open(/^Software/);
     const trigger = await screen.findByRole('button', { name: /Paper 1\.21\.1 · #130/ }, T);
     await waitFor(() => expect(trigger).not.toBeDisabled(), T);
     await userEvent.click(trigger);
@@ -572,9 +572,104 @@ describe('Server settings', { timeout: 20_000 }, () => {
       }),
     );
     renderApp('/servers/a4ed0a21/settings');
-    await open('Software');
+    await open(/^Software/);
     expect(await screen.findByText('Build 233 is out', {}, T)).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Update' }, T)).toBeInTheDocument();
+    // the settings index marks the section (preview: `.wd` "Update available")
+    expect(await screen.findByRole('tab', { name: /Software.*Update available/ }, T)).toBeInTheDocument();
+  });
+
+  it('browses a database’s tables and shows who may connect', async () => {
+    setup();
+    let rowsBody: unknown = null;
+    msw.use(
+      http.get('*/api/client/servers/:id/databases/:db/explorer/schema', () =>
+        HttpResponse.json({
+          tables: [
+            { name: 'luckperms_players', view: false, row_estimate: 2, columns: [] },
+            { name: 'luckperms_groups', view: false, row_estimate: 1, columns: [] },
+          ],
+          truncated: false,
+        }),
+      ),
+      http.post('*/api/client/servers/:id/databases/:db/explorer/rows', async ({ request }) => {
+        rowsBody = await request.json();
+        return HttpResponse.json({
+          result: {
+            columns: [
+              { name: 'uuid', type_name: 'VARCHAR', binary: false },
+              { name: 'username', type_name: 'VARCHAR', binary: false },
+              { name: 'primary_group', type_name: 'VARCHAR', binary: false },
+            ],
+            rows: [
+              [
+                { type: 'text', value: '069a79f4', truncated: false },
+                { type: 'text', value: 'notch', truncated: false },
+                { type: 'null' },
+              ],
+            ],
+            rows_affected: 0,
+            truncated: false,
+          },
+        });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/settings');
+    await open(/^Databases/);
+    await userEvent.click(await screen.findByRole('button', { name: 'Browse tables' }, T));
+    const dlg = await screen.findByRole('dialog', { name: /Browse s12_luckperms/ }, T);
+    expect(await within(dlg).findByText('notch', {}, T)).toBeInTheDocument();
+    expect(within(dlg).getByText('NULL')).toBeInTheDocument();
+    expect(rowsBody).toMatchObject({ table: 'luckperms_players', limit: 50, offset: 0 });
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(await screen.findByRole('button', { name: 's12_luckperms' }, T));
+    expect(await screen.findByText('Connections from', {}, T)).toBeInTheDocument();
+  });
+
+  it('with extension v1.2, shows when users were last active, invites not joined, and rule notes', async () => {
+    const calls = setup();
+    msw.use(
+      http.get('*/api/client/servers/:id/h0rizon/subusers/activity', () =>
+        HttpResponse.json({
+          subusers: { 'u-2': { last_active: null, joined: false } },
+          source: 'server activity',
+        }),
+      ),
+      http.get('*/api/client/servers/:id/h0rizon/firewall/notes', () =>
+        HttpResponse.json({ rules: [{ index: 0, key: 'k', note: 'Bot attack 9 Nov' }] }),
+      ),
+      http.put('*/api/client/servers/:id/h0rizon/firewall/notes', async ({ request }) => {
+        calls.push({ method: 'PUT', path: 'notes', body: await request.json() });
+        return HttpResponse.json({ rules: [{ index: 0, key: 'k', note: 'Spam bots' }] });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/settings');
+    await open(/^Users/);
+    expect(await screen.findByText('Invite sent · not joined yet', {}, T)).toBeInTheDocument();
+    await open(/^Network/);
+    expect(await screen.findByText('Bot attack 9 Nov', {}, T)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for rule 1' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit note…' }));
+    const dlg = await screen.findByRole('dialog', { name: 'Note for rule 1' });
+    const box = within(dlg).getByRole('textbox', { name: 'Note' });
+    await userEvent.clear(box);
+    await userEvent.type(box, 'Spam bots');
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Save note' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.path === 'notes')?.body).toEqual({ index: 0, note: 'Spam bots' }),
+    );
+    expect(await screen.findByText('Spam bots', {}, T)).toBeInTheDocument();
+  });
+
+  it('without extension v1.2, users show their email and rules have no note menu', async () => {
+    setup();
+    renderApp('/servers/a4ed0a21/settings');
+    await open(/^Users/);
+    expect(await screen.findByText('alex@example.com', {}, T)).toBeInTheDocument();
+    await open(/^Network/);
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for rule 1' }, T));
+    expect(await screen.findByRole('menuitem', { name: 'Edit…' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /note/i })).toBeNull();
   });
 
   it('changes a user’s access in the permission matrix', async () => {

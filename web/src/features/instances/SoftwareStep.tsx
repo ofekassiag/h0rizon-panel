@@ -6,13 +6,12 @@
 
 import { bytes } from '@h0/core/format';
 import type { SoftwareKind } from '@h0/core/instances';
-import { javaFor } from '@h0/core/instances';
+import { javaFor, memoryNeedMiB, memoryWarning } from '@h0/core/instances';
 import { softwareLogo } from '@h0/core/logos';
-import type { ProviderId } from '@h0/core/market';
-import type { ListingVersion } from '@h0/core/marketCatalog';
 import { listPresets, type PresetCard } from '@h0/core/marketPresets';
-import { Button, Icon, type IconName, Select } from '@h0/ds';
+import { Button, CheckField, Icon, type IconName, Segmented, Select } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useRef, useState } from 'react';
 import { shortDate, swName, useMcBuilds, useMcTypes, useMcVersions } from './mcjarsQueries';
 
@@ -115,17 +114,7 @@ export const CAPS: Record<SoftwareKind, { t: string; s: 'ok' | 'no' | 'wn' }[]> 
   ],
 };
 const CAP_ICON = { ok: 'check', no: 'x', wn: 'help' } as const;
-type Source = 'type' | 'preset' | 'import' | 'modpack';
-export interface PackPick {
-  provider: ProviderId;
-  project_id: string;
-  title: string;
-  icon_url?: string | null;
-  version: ListingVersion;
-}
-const PACK_LOADERS = ['neoforge', 'forge', 'fabric', 'quilt'];
-/** The MCJars software a modpack version runs on (its first server loader we know). */
-export const packLoader = (loaders: readonly string[]) => PACK_LOADERS.find((l) => loaders.includes(l)) ?? null;
+type Source = 'type' | 'preset' | 'import';
 
 /** Imports larger than this are refused before uploading (the server's disk is the real limit). */
 export const IMPORT_MAX = 8 * 1024 ** 3;
@@ -151,8 +140,6 @@ export function useSoftwareChoice(
   const [zip, setZip] = useState<File | null>(null);
   // Import: a zip uploaded here, or a folder the person uploads over SFTP into the new instance after Create
   const [importVia, setImportVia] = useState<'zip' | 'sftp'>('zip');
-  // Modded › Or start from a modpack: the loader and version come from the pack's version
-  const [pack, setPack] = useState<PackPick | null>(null);
   // Vanilla snapshots: start with a copy of the active world, on by default (README)
   const [copyWorld, setCopyWorld] = useState(true);
   const [sw, setSw] = useState('paper');
@@ -221,27 +208,16 @@ export function useSoftwareChoice(
   const presetReady = !!preset && !!mc.data?.some((t) => t.slug === preset.software);
   const ready = fromPreset
     ? presetReady && !!verObj && !!buildObj
-    : source === 'modpack'
-      ? !!pack && can(sw) && !!verObj && !!buildObj
-      : !!tile &&
-        can(tile.id) &&
-        !!verObj &&
-        !!buildObj &&
-        (source !== 'import' || importVia === 'sftp' || !!zip);
-  const pickPack = (p: PackPick) => {
-    setPack(p);
-    const loader = packLoader(p.version.loaders);
-    if (loader) setSw(loader);
-    const mcv = p.version.game_versions.find((g) => /^\d+\.\d+(\.\d+)?$/.test(g)) ?? p.version.game_versions[0];
-    if (mcv) setVer(mcv);
-    setBuildId(null);
-  };
+    : !!tile &&
+      can(tile.id) &&
+      !!verObj &&
+      !!buildObj &&
+      (source !== 'import' || importVia === 'sftp' || !!zip);
   const pickLine = `${swName(mc.data, sw)} ${ver}`;
   const buildLine = buildObj ? `build ${buildObj.name || buildObj.number}` : 'newest build';
 
   const chooseType = (id: SoftwareKind) => {
     setSource((x) => (x === 'import' ? 'import' : 'type'));
-    setPack(null);
     setPreset(null);
     setKind(id);
     const t = TYPES.find((x) => x.id === id);
@@ -253,8 +229,6 @@ export function useSoftwareChoice(
   const chooseSource = (s: Source) => {
     setSource(s);
     setPreset(null);
-    if (s !== 'modpack') setPack(null);
-    if (s === 'modpack') setKind('modded');
     if (s !== 'import') setZip(null);
     if (s === 'preset') {
       setVer('');
@@ -267,7 +241,6 @@ export function useSoftwareChoice(
     setSource('type');
     setPreset(null);
     setZip(null);
-    setPack(null);
     setImportVia('zip');
     setCopyWorld(true);
   };
@@ -290,9 +263,6 @@ export function useSoftwareChoice(
     setZip,
     importVia: source === 'import' ? importVia : null,
     setImportVia,
-    fromPack: source === 'modpack',
-    pack: source === 'modpack' ? pack : null,
-    pickPack,
     /** Vanilla snapshot: copy the active world into the new instance */
     snapCopy: sw === 'vanilla' && !!verObj?.snapshot && copyWorld,
     copyWorld,
@@ -426,7 +396,23 @@ export function PickColumn({ c, onChange }: { c: SoftwareChoice; onChange: () =>
   );
 }
 
-function ImportDrop({ c }: { c: SoftwareChoice }) {
+export interface SftpInfo {
+  host: string;
+  port: number;
+  username: string;
+}
+
+/** " About 6 GiB of memory." plus ", more than the plan's 4" when the estimate is over it. */
+function memLine(c: SoftwareChoice, planMiB?: number) {
+  if (!c.verObj) return '';
+  const need = memoryNeedMiB(c.sw, c.ver, c.kind === 'modded' ? 20 : 10);
+  const warn = planMiB ? memoryWarning(need, planMiB) : null;
+  return warn
+    ? ` ${warn}: it may run slowly.`
+    : ` About ${need >= 1024 ? `${need / 1024} GiB` : `${need} MiB`} of memory.`;
+}
+
+function ImportDrop({ c, sftp }: { c: SoftwareChoice; sftp: SftpInfo | null }) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -438,9 +424,47 @@ function ImportDrop({ c }: { c: SoftwareChoice }) {
     setErr(null);
     c.setZip(f);
   };
+  const via = sftp ? (
+    <Segmented
+      label="How to bring it"
+      value={c.importVia ?? 'zip'}
+      onChange={(v) => {
+        c.setImportVia(v);
+        if (v === 'sftp') c.setZip(null);
+      }}
+      options={[
+        { value: 'zip', label: 'A zip' },
+        { value: 'sftp', label: 'A folder over SFTP' },
+      ]}
+    />
+  ) : null;
+  if (sftp && c.importVia === 'sftp')
+    return (
+      <div className="fl" style={{ gap: 6 }}>
+        <span className="h0-lbl">Your server folder</span>
+        {via}
+        <div className="fm-sftp">
+          <div className="r2">
+            <small>Host</small>
+            <code className="mono">
+              sftp://{sftp.host}:{sftp.port}
+            </code>
+          </div>
+          <div className="r2">
+            <small>Username</small>
+            <code className="mono">{sftp.username}</code>
+          </div>
+        </div>
+        <span className="hint">
+          Create makes the new instance folder with the software below. Then upload your server folder’s
+          contents into it with any SFTP app (your panel password signs in). Big folders are fine.
+        </span>
+      </div>
+    );
   return (
     <div className="fl" style={{ gap: 6 }}>
       <span className="h0-lbl">Your server folder</span>
+      {via}
       <button
         type="button"
         className={`h0-iw-drop${over ? ' over' : ''}${c.zip ? ' has' : ''}`}
@@ -488,9 +512,18 @@ function ImportDrop({ c }: { c: SoftwareChoice }) {
 export function SoftwareMain({
   c,
   like,
+  sftp,
+  planMiB,
+  extras,
 }: {
   c: SoftwareChoice;
   like?: { version: string; name: string } | null;
+  /** Import › A folder over SFTP: where to upload (InstanceWizard only) */
+  sftp?: SftpInfo | null;
+  /** the plan's memory in MiB (0 = unlimited), for the "Needs 6 GiB, plan has 4" estimate */
+  planMiB?: number;
+  /** InstanceWizard: "Or start from a modpack" and Vanilla's "Start with a copy of the active world" */
+  extras?: { activeWorld: boolean };
 }) {
   const { mc, vq, bq, type, sw, ver, buildObj, preset, chan, find } = c;
   const buildSelect = (empty: string) => (
@@ -567,7 +600,7 @@ export function SoftwareMain({
     );
   return (
     <>
-      {c.importing ? <ImportDrop c={c} /> : null}
+      {c.importing ? <ImportDrop c={c} sftp={sftp ?? null} /> : null}
       <div
         className={`sws-sw${type?.tiles.length === 3 ? ' n3' : type?.tiles.length === 1 ? ' n1' : ''}`}
         role="radiogroup"
@@ -705,7 +738,9 @@ export function SoftwareMain({
         <div className="swp-b">
           <span className="lb">Build</span>
           {buildSelect('Pick a version')}
-          <span className="hint">From MCJars. Java {c.java}.</span>
+          <span className="hint">
+            From MCJars. Java {c.java}.{memLine(c, planMiB)}
+          </span>
         </div>
       </div>
       <div className="fl" style={{ gap: 6 }}>
@@ -724,6 +759,28 @@ export function SoftwareMain({
           ))}
         </div>
       </div>
+      {extras && c.kind === 'modded' && !c.importing ? (
+        <div className="frow">
+          <div className="fl2">
+            <b>Or start from a modpack</b>
+            <small>Pick one in the marketplace and press Set up: the loader and version fill in.</small>
+          </div>
+          <div className="ctl">
+            <Link className="pbtn ol btn-sm" to="/market" search={{ category: 'modpack' } as never}>
+              <Icon name="store" size={13} />
+              Browse modpacks
+            </Link>
+          </div>
+        </div>
+      ) : null}
+      {extras?.activeWorld && c.sw === 'vanilla' && c.verObj?.snapshot ? (
+        <CheckField
+          checked={c.copyWorld}
+          onChange={c.setCopyWorld}
+          title="Start with a copy of the active world"
+          description="A snapshot can break a world it opens, so it gets its own copy and the real one stays safe."
+        />
+      ) : null}
     </>
   );
 }

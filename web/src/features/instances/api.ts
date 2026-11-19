@@ -258,7 +258,11 @@ export async function activateInstance(
   const meta = await readText(id, metaPath(o.slug));
   if (meta !== null) {
     const at = new Date().toISOString();
-    const switches = addSwitch(parseMeta(meta), { at, by: o.by, from: o.current ? o.currentName : undefined });
+    const switches = addSwitch(parseMeta(meta), {
+      at,
+      by: o.by,
+      from: o.current ? o.currentName : undefined,
+    });
     await writeText(id, metaPath(o.slug), patchMeta(meta, { activated: at, switches }));
   }
   if (want) {
