@@ -41,7 +41,12 @@ export type NotificationKind =
   | 'build'
   | 'automation'
   | 'schedule_failed'
-  | 'follow';
+  | 'follow'
+  | 'health_poor'
+  | 'setup_ready'
+  | 'setup_failed'
+  | 'schedule_ran'
+  | 'maintenance';
 
 /**
  * Notification settings (the bell's gear): which kinds you get, in plain groups. The choice is kept in the
@@ -64,7 +69,24 @@ export const NOTIFY_GROUPS: { id: string; label: string; hint: string; kinds: st
     hint: 'New versions of plugins, mods and software',
     kinds: ['update', 'build'],
   },
-  { id: 'schedules', label: 'Schedules', hint: 'A schedule that failed', kinds: ['schedule_failed'] },
+  {
+    id: 'setup',
+    label: 'Setup',
+    hint: 'A new server is ready, or its setup failed',
+    kinds: ['setup_ready', 'setup_failed'],
+  },
+  {
+    id: 'schedules',
+    label: 'Schedules',
+    hint: 'A schedule failed, or ran when you asked to hear about it',
+    kinds: ['schedule_failed', 'schedule_ran'],
+  },
+  {
+    id: 'maintenance',
+    label: 'Maintenance',
+    hint: 'Planned work on the panel or a node',
+    kinds: ['maintenance'],
+  },
   {
     id: 'automation',
     label: 'Automation',
@@ -115,6 +137,15 @@ export function notificationLook(kind: string): { tone: '' | 'bad' | 'ok' | 'inf
     // round 4: the health score fell into Poor (extension v1.1)
     case 'health_poor':
       return { tone: 'bad', icon: 'gauge' };
+    // extension v1.2 (brief F; until it is installed nobody sends these)
+    case 'setup_ready':
+      return { tone: 'ok', icon: 'box' };
+    case 'setup_failed':
+      return { tone: 'bad', icon: 'x' };
+    case 'schedule_ran':
+      return { tone: '', icon: 'calendar' };
+    case 'maintenance':
+      return { tone: 'info', icon: 'gear' };
     default:
       return { tone: '', icon: 'bell' };
   }

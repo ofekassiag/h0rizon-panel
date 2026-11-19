@@ -8,7 +8,10 @@ import {
   chunkyState,
   dayGroup,
   hasChunky,
+  mutedKinds,
+  NOTIFY_GROUPS,
   newerBuild,
+  notificationActions,
   notificationLook,
   sparkPoints,
   timeLabel,
@@ -37,6 +40,27 @@ describe('notification times', () => {
     expect(notificationLook('update').tone).toBe('info');
     expect(notificationLook('automation').tone).toBe('');
     expect(notificationLook('something-new')).toEqual({ tone: '', icon: 'bell' });
+    // extension v1.2 kinds (brief F)
+    expect(notificationLook('setup_ready')).toEqual({ tone: 'ok', icon: 'box' });
+    expect(notificationLook('setup_failed')).toEqual({ tone: 'bad', icon: 'x' });
+    expect(notificationLook('schedule_ran')).toEqual({ tone: '', icon: 'calendar' });
+    expect(notificationLook('maintenance')).toEqual({ tone: 'info', icon: 'gear' });
+  });
+  it('mutes kinds from the account settings and offers crash actions', () => {
+    expect([...mutedKinds({ 'h0.notifications.muted': ['update', 3] })]).toEqual(['update']);
+    expect(mutedKinds({ 'h0.notifications.muted': 'x' }).size).toBe(0);
+    const crash = {
+      kind: 'crash',
+      body: 'It ran out of memory.',
+      server_uuid: 'a4ed0a21-1111-2222-3333-444455556666',
+    };
+    expect(notificationActions(crash, { admin: true })).toEqual([
+      { label: 'View log', to: '/servers/a4ed0a21', primary: true },
+      { label: 'Raise memory', to: '/manage/servers/a4ed0a21' },
+    ]);
+    expect(notificationActions(crash, { admin: false }).map((a) => a.label)).toEqual(['View log']);
+    expect(notificationActions({ ...crash, kind: 'backup' }, { admin: true })).toEqual([]);
+    expect(NOTIFY_GROUPS.flatMap((g) => g.kinds)).toContain('maintenance');
   });
 });
 
