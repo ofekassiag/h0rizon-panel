@@ -113,27 +113,27 @@ Stock eggs stay only for non-Minecraft games.
 - [ ] [build] Start from a modpack; Vanilla "start with a copy of the world".
 
 ### Content and marketplace
-- [ ] [build] Content row menu **Versions** (pick an older version).
-- [ ] [build] One-line descriptions for installed plugins (from the marketplace record).
+- [x] [build] Content row menu **Versions** (pick an older version).
+- [x] [build] One-line descriptions for installed plugins (from the marketplace record).
 - [ ] [ext] "Version mismatch" status and "Checked 4 min ago" (a compatibility check per installed version).
-- [ ] [build] Recently changed with names ("Alex installed…", "Steve turned off…") and an Activity link.
-- [ ] [build] Item page tabs **Alternatives** and **Reviews**; **Add to collection**; **Report** (the extension v0.9 community routes exist).
-- [ ] [build] Hero "FEATURED PRESET" with install counts.
-- [ ] [build] Rich provider descriptions (headings, images, tables) through a safe renderer.
-- [ ] [build] Modpack **Set up** (opens the InstanceWizard with the pack).
-- [ ] [build] Worlds pill (a world catalog).
-- [ ] [build] Creator page: ⋯ Report (publisher reports in moderation); "On your servers", compatibility line and Install on cards.
+- [x] [build] Recently changed with names ("Alex installed…", "Steve turned off…") and an Activity link.
+- [x] [build] Item page tabs **Alternatives** and **Reviews**; **Add to collection**; **Report** (the extension v0.9 community routes exist).
+- [x] [build] Hero "FEATURED PRESET" with install counts.
+- [x] [build] Rich provider descriptions (headings, images, tables) through a safe renderer.
+- [x] [build] Modpack **Set up** (opens the InstanceWizard with the pack).
+- [ ] [build] Worlds pill (a world catalog). Blocked (brief E, 2026-11-19): the only catalog is CurseForge's, which needs the CurseForge API key (STATUS item 17).
+- [x] [build] Creator page: ⋯ Report (publisher reports in moderation); "On your servers", compatibility line and Install on cards.
 
 ### Schedules
-- [ ] [build] Steps: Switch instance, Run another schedule, Notify me / Discord; drag to reorder.
+- [ ] [build] Steps: Switch instance, Run another schedule, Notify me / Discord; drag to reorder. Partly done (brief E): Switch instance, Discord and drag built; Run another schedule has no core step, Notify me needs an extension producer (brief F).
 - [ ] [ext] **Tell me** on failure or every run; Players at that time; View log for a run.
-- [ ] [build] "Ran N times" in the editor.
+- [x] [build] "Ran N times" in the editor.
 
 ### Setup, notifications
 - [ ] [ext] SetupProgress "Notify me when it's ready" (a setup producer for the bell).
-- [ ] [build] Notification settings (the gear: which kinds you get).
-- [ ] [build] Notification item actions (View log, Raise memory).
-- [ ] [build] Phones: notifications as a full-height sheet.
+- [x] [build] Notification settings (the gear: which kinds you get).
+- [x] [build] Notification item actions (View log, Raise memory).
+- [x] [build] Phones: notifications as a full-height sheet.
 
 ---
 

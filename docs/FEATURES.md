@@ -413,6 +413,29 @@ The full target list, mapped to the design system, is the parity inventory in
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
 
+### Added 2026-11-19 (brief E, not deployed yet): content, marketplace, schedules, notifications
+- **Content**: row menu **Versions…** (pick any published version; the engine installs it with a restore point),
+  one-line descriptions from each item's marketplace record, and **Recently changed** with names ("Alex installed
+  LuckPerms 5.4", "Mia turned off WorldEdit", from the server activity log) plus an **Activity** link.
+- **Marketplace item page**: **Alternatives** and **Reviews** tabs (average, star spread, write/edit/remove your
+  review, report someone else's), **Add to collection** (pick one of yours or start one), **Report** (to Admin ›
+  Moderation). Provider descriptions now show screenshots and tables (https images only, badges dropped, still no
+  HTML). Modpacks get **Set up**: New instance opens with the pack's loader and Minecraft version and installs the
+  pack into the new instance.
+- **Marketplace home**: the hero leads with a **FEATURED PRESET** (Official first, else the most installed) and its
+  install count.
+- **Creator page**: More › **Report** (a publisher report), **On your servers** (their projects in your library),
+  a compatibility line on each card and **Install** / **Set up** in place; installed ones wear Installed.
+- **Schedules editor**: **Switch to <instance>** (stop, wait, point `.h0/active`, start), **Discord message**
+  (webhook), **drag to reorder** (Move up/down stays), **Ran N times** in the header (extension run history).
+- **Notifications**: the **gear** chooses which kinds you get (saved on your account, every device follows it);
+  crashes offer **View log** and, for admins when memory ran out, **Raise memory**; on phones the panel is a
+  **full-height sheet**. Icons ready for the extension v1.2 kinds setup_ready, setup_failed, schedule_ran, maintenance.
+- Left out: Worlds pill (needs the CurseForge key), Run another schedule and Notify me steps (no core step; needs the
+  extension). See DESIGN_GAPS.
+- Checks: `market/Community.test.tsx` (5), Content (+1), Schedules (+1), NotificationCenter (+1), core
+  `contentChanges`, `schedules/steps`, `marketText` rich, `extras`; visual `e-*` at phone, desktop and 4K (axe clean).
+
 ### Added 2026-11-18 (evening): Home › Servers and Shared
 - The Home NavBar reads Overview, **Servers**, **Shared**, Activity (the rail's Home stays lit on all of them).
 - **Servers** (`/servers`): every server you can open as the design system's Table: search (name, node, place,

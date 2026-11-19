@@ -155,10 +155,10 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Browse marketplace | later (Marketplace v2) | Shown disabled with the reason until the marketplace pages exist. |
-| One-line plugin descriptions | partial | The installed view has no description; the row shows the jar file name (or a flag note). |
+| One-line plugin descriptions | built (brief E, 2026-11-19) | From each item's marketplace record (the item page's detail query, cached for an hour, at most 60 per page); uploaded jars keep the file name. |
 | "Version mismatch" status, Health "Checked 4 min ago" | partial | Needs a compatibility check per installed version (extension `diagnose`); the status comes from the boot log: Loaded, Not loaded, Errors since HH:MM, Restart to load, Disabled, Running (when the log doesn't reach back to the boot). |
-| Menu: Versions | later | Picking an older version needs the item page from Marketplace v2. |
-| Recently changed "Alex installed …", "Steve turned off …", Activity link | partial | From the manifest's install times (no names); turning things on or off shows in the restart Alert instead. |
+| Menu: Versions | built (brief E, 2026-11-19) | Versions… lists the project's versions for the server's loaders (newest 40); picking one runs an engine plan for that version (restore point first, the old file is replaced). |
+| Recently changed "Alex installed …", "Steve turned off …", Activity link | built (brief E, 2026-11-19) | Names come from the server activity log: turning off/on is core `server:file.rename` into or out of `.disabled/`; an install or update is matched to the `h0rizon:market.job.create` entry up to 20 min before its `installed_at`. Without Activity permission the lines have no names and no link. |
 | Restart button in the Alert | changed | The Alert lists what waits; restarting is the header's power control, so it isn't repeated. |
 
 ## CreatorProfile (2026-11-17)
@@ -169,10 +169,10 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Follow, Followers stat | built with v1.0 (M7) | Extension v1.0 follow routes; hidden without it. |
-| "On your servers" stat, More (⋯) menu | blocked | No per-creator install count across servers; nothing for the menu yet. |
+| "On your servers" stat, More (⋯) menu | built (brief E, 2026-11-19) | On your servers = how many of their projects are in your library (`market/library`); More holds Report. |
 | Links (website, Discord, GitHub, donate), Location, Languages, Licence, Team, Recent releases, Pinned project | blocked | The publisher profile has a name and bio only; Modrinth/Hangar authors come with a bio and projects. About shows member since, where they publish and the project count. |
-| ⋯ Report | later | The report route takes presets and reviews; publisher reports come with moderation of profiles. |
-| "On your servers" stat, compatibility line and Install on cards | later | Cards open the item page (View), where compatibility and Install live; preset cards have no page yet. |
+| ⋯ Report | built (brief E, 2026-11-19) | `POST market/reports` with `target_kind: publisher` (`h0rizon` uuid or `provider/author`); it lands in Admin › Moderation › Reports. |
+| "On your servers" stat, compatibility line and Install on cards | built (brief E, 2026-11-19) | Cards show the Install into fit, Install opens the InstallDialog, a preset sets up a new instance; installed projects wear the Installed chip and no Install button. |
 | Edit profile | changed | Edits name and bio in place on the page, not in a dialog (owner 2026-11-17: not everything is a dialog). |
 | `@handle` | changed | Calagopus users have no public handle; the line says where they publish ("On this panel", Modrinth, Hangar) and when they joined. |
 
@@ -182,28 +182,28 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 |---|---|---|
 | Category pill counts (31K plugins …) | built (2026-11-17) | One empty Modrinth search per category (its total, cached an hour) and the preset total. Plugins count Modrinth only; Hangar and SpigotMC add to it in browse ("about …"). |
 | Presets shelf and Presets pill | built (2026-11-17) | Three `.pc` cards (mini tiles, publisher, compatibility, downloads, View) and a Presets page of the same cards. View opens New instance on the Install-into server with the preset chosen (presets install as a new instance); a server without instances gets a message instead. |
-| Worlds pill, Publish preset, My library | later | No world catalog yet; PresetPublishWizard and the library page aren't built. Shown disabled. |
-| Hero "FEATURED PRESET" with installs | partial | The hero shows the first four items of the first home shelf for the target's kind; admin-featured items come with the admin pages. |
+| Worlds pill | blocked | The only world catalog is CurseForge (the extension's `world` category, class 17), which needs the CurseForge API key (STATUS owner item 17); with no key there is nothing to list, so the pill stays disabled ("soon"). Publish preset and My library are built. |
+| Hero "FEATURED PRESET" with installs | built (brief E, 2026-11-19) | The first slide is a server preset (an Official one first, else the most installed) with its software, version and installs; plugin count and world count are left out (the preset card carries neither). |
 | Installed badge on cards | built (2026-11-17) | From the engine's installed list for the target: the card shows Installed and Open; a result row shows an Installed chip. |
 | Shelf hint and See all | built (2026-11-17) | Hints are fixed words per shelf (Most downloaded, Fresh releases); See all opens that category's browse. |
 | Results from SpigotMC and Hangar, one row per project | added (2026-11-17, owner) | Not in the preview: plugins come from Modrinth, Hangar and SpigotMC at once and the same project is merged (`marketFuse`), with a "Modrinth · Hangar · SpigotMC" line. SpigotMC-only plugins install by a direct download into `plugins/` (no dependencies or restore point, the dialog says so); external or paid ones show View and link out. |
 | Browse CATEGORY facet with counts | blocked | The extension search only takes loader names (they share Modrinth's `categories` facet), so a category filter needs an extension change (a `categories` search param passed to the Modrinth facet and Hangar's `category`) and an extension rebuild, which restarts the panel. Owner deferred it on 2026-11-17 ("not now"). The filter column has Loader and Platform checkboxes, Minecraft version (MCJars) and Only compatible. No per-row counts. |
-| Item page tabs Alternatives, Reviews; Add to collection, Report | later | Community features (extension v0.9 routes) come with M5. |
+| Item page tabs Alternatives, Reviews; Add to collection, Report | built (brief E, 2026-11-19) | Extension v0.9 routes. Alternatives = popular projects of the same category sharing the first tag (the catalog search has no tag filter). Reviews: average, distribution, write/edit/remove yours, report others. No design exists for the tab bodies, so they use `.card`/`.atb`. SpigotMC item pages have neither tab (no project id the review route accepts). |
 | Badges on cards, rows and the item page; Official on presets | added (2026-11-18, owner answer 4) | Not in the preview: small `.h0-bdg` tags (an `.atag` in the badge's colour, icon plus word) under the author. The admin makes them in Marketplace › Badges. Old extensions return 404 and nothing shows. |
 | Home shelf order, titles and the hero | added (2026-11-18) | The admin's Home layout reorders, renames and hides shelves and can turn the hero off; with no layout saved the home is as in the preview. |
 | Item page Install into as a picker | changed | It shows the current target; the install dialog has the picker. |
-| Rich provider descriptions (headings, images, tables) | partial | Provider text is untrusted: the safe Markdown renderer keeps paragraphs, lists, bold and links only. |
-| Modpack "Set up" (opens InstanceWizard with the pack) | later | Opens the item page for now; modpack instances come with presets. |
+| Rich provider descriptions (headings, images, tables) | built (brief E, 2026-11-19) | The safe Markdown tree gains https images (lazy, no referrer; badges, SVGs and linked images dropped) and pipe/HTML tables; still never HTML. |
+| Modpack "Set up" (opens InstanceWizard with the pack) | built (brief E, 2026-11-19) | Set up → Instances `?modpack=provider/project`: the newest pack version picks the loader and Minecraft version, then the engine installs the pack into the new instance. Only on servers with instances (H0rizon egg). Not tried against a live pack. |
 
 ## Schedules (M5, 2026-11-16)
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Last 5 runs as squares, "Ran 24 times", Run history, run durations | partial | With the extension v1.0 rows show the last 5 runs and Recent runs real runs (recorded once a minute from core's `last_run`). "Ran N times" in the editor and run durations are left out (core records no duration). Without v1.0: the last result only. |
+| Last 5 runs as squares, "Ran 24 times", Run history, run durations | partial | With the extension v1.0 rows show the last 5 runs and Recent runs real runs (recorded once a minute from core's `last_run`). "Ran N times" in the editor is built (brief E, from the run total); run durations are left out (core records no duration). Without v1.0: the last result only. |
 | Lane colours chosen in the editor | changed | Calagopus has no colour field: the slot is saved in this browser (`h0:sched-colours`), else picked from the id. |
 | Repeats: Once | blocked | Cron here has no year field, so a one-off would repeat every year; not offered. |
 | Only if: fewer than N players, skip when nobody is online | blocked | No player-count condition in Calagopus 1.2.9 (server state, uptime, resources, files and variables only). "The server is running" is offered; other conditions are kept and shown in words. |
-| Steps: Switch instance, Run another schedule, Notify me or Discord; drag to reorder | partial | The editor adds and edits commands, power, backups and waits, and moves steps with Move up/down; other Calagopus step types are kept and shown in words. |
+| Steps: Switch instance, Run another schedule, Notify me or Discord; drag to reorder | partial | Built: Switch to <instance> (stop, wait offline, write `/.h0/active`, start; no Java image change), Discord message (an `http_request` to a webhook), drag to reorder (Move up/down stays for keyboards). Left out: Run another schedule (Calagopus 1.2.9 has no step that triggers a schedule; the other schedule can use the trigger "when a schedule finishes") and Notify me (needs an extension producer, brief F). |
 | Tell me (on failure / every run), Players at that time, View log | later | Needs notifications (M5 account pages) and per-run logs. |
 | "Last edited by Alex" | blocked | Not in the schedule API. |
 
@@ -231,10 +231,10 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Mentions tab | blocked | Nothing in Calagopus mentions a user; only All and Unread are shown. |
-| Notification settings (gear) | later | No per-kind preferences yet; left out rather than a dead button. |
-| Item actions (View log, Raise memory, Accept / Decline an invite) | partial | The whole item opens its page; per-item buttons are left out. Calagopus subusers are added directly, with no invite to accept. |
+| Notification settings (gear) | built (brief E, 2026-11-19) | Switches per group, saved in the Calagopus account settings blob (`h0.notifications.muted`); muted kinds are hidden from the list and the count (the store still keeps them). Mentions tab left out (no mentions exist). |
+| Item actions (View log, Raise memory, Accept / Decline an invite) | partial | Crashes get View log (the server's console) and, for admins when it ran out of memory, Raise memory (the admin server page). Accept/Decline: Calagopus has no invites. |
 | "Planned maintenance on node1" | blocked | No maintenance source. |
-| Phone: full-height sheet | later | The panel opens as the same popover on phones. |
+| Phone: full-height sheet | built (brief E, 2026-11-19) | Under 640px the panel fills the screen with a Close button; the list scrolls between header and footer. |
 | HealthScoreDialog trend and 7-day sparkline | built with v1.0 | Need the extension's hourly samples; without v1.0 they are left out and the dialog says so. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)

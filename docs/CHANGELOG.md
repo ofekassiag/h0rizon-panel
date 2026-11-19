@@ -3,6 +3,15 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-19: brief E (content, marketplace, schedules, notifications)
+- Branch `brief-e-content-marketplace`, not deployed. Content: Versions…, marketplace descriptions, Recently changed
+  with names and an Activity link. Marketplace: Reviews and Alternatives tabs, Add to collection, Report (listing,
+  review, creator), rich descriptions (images, tables), modpack Set up through New instance, FEATURED PRESET hero.
+  Creator page: On your servers, compatibility and Install on cards. Schedules: Switch instance and Discord steps,
+  drag to reorder, Ran N times. Notifications: settings gear (account settings key `h0.notifications.muted`), View log
+  and Raise memory on crashes, full-height sheet on phones, icons for the v1.2 kinds. Worlds pill stays blocked
+  (CurseForge key). Tests and visual checks at three sizes.
+
 ## 2026-11-18 (evening): Home › Servers and Shared
 - Deployed (release 20261118-134923). The Home NavBar gains **Servers** (`/servers`, a sortable, filterable table of every server you can open) and
   **Shared** (`/shared`, servers shared with you and what each one lets you do). Closes the last HomeOverview NavBar

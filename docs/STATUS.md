@@ -5,6 +5,10 @@ For the owner. Updated 2026-11-18. Details: what changed is in [CHANGELOG.md](CH
 and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
+- **Brief E built, not deployed** (2026-11-19, branch `brief-e-content-marketplace`): content Versions and names
+  in Recently changed, marketplace reviews/alternatives/collections/reports, modpack Set up, featured preset hero,
+  creator page install and report, schedule Switch instance/Discord/drag, notification settings and actions. Needs
+  your OK to deploy; modpack Set up and the Discord step have not been tried against live data.
 - **Round 4 (your list of 25, [PLAN_ROUND4.md](PLAN_ROUND4.md)) is live** (2026-11-18, your approval): web
   release 20261118-133303 and extension **v1.1** installed (migration `20261120000000_h0_round4` applied; new
   badges/layout routes answer 401 when signed out). Every checklist item is done. The Home NavBar's Servers and Shared

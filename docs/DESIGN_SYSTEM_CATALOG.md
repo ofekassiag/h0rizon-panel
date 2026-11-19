@@ -67,7 +67,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | Menu | Every menu: actions, context, account, menubar, Select lists | `.pop .r .k .ml .ck .cb .r.dgr .r.me` | `@h0/ds Menu` (entries: item with icon/shortcut/value/end, separator, label, check, radio, me) |
 | Popover | Small floating panel with a few quick fields | `.popv .pd` | — (the `Popover` React wrapper in `packages/ds` anchors `.pop` panels such as SoftwarePicker; bottom sheet under 860px) |
 | CommandPalette | Ctrl K Search all: scope tabs, servers, actions, players, files, marketplace, pages, quick look (`.cp2-p`), `>` `@` `/` | `.cp2` | `shell/CommandPalette.tsx` |
-| NotificationCenter | The bell's panel | `.pop.ntf .ng .ni` | `shell/NotificationCenter.tsx` (title strip; items are `.ni.h0-nbtn` buttons) |
+| NotificationCenter | The bell's panel | `.pop.ntf .ng .ni` | `shell/NotificationCenter.tsx` (title strip; items are `.ni.h0-nbtn` buttons with `.na` actions under them; the gear swaps in `.swr` switches; full-height sheet on phones) |
 | HealthScoreDialog | Health score large + what to do | `.rdlg-lg.hsd` | `features/server/HealthDialog.tsx` (`RichDialog className="hsd" bodyClass="hsd-g"`) |
 | ServerDialogs | Reinstall, transfer, delete and other big server actions | Dialog parts | `features/settings/sectionsBehaviour.tsx` (Danger zone) |
 | Wizard | Multi-step task with a step rail | `.rdlg-lg .wz` | — (InstanceWizard uses its own type filter) |
@@ -126,7 +126,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | Schedules | Schedules (+ templates and editor dialogs) | `features/schedules/SchedulesPage.tsx`, `Editor.tsx` |
 | ServerSettings | Settings (vertical index showing one section at a time, "For experts" group, `.frow` rows, save bar) | `features/settings/SettingsPage.tsx`; the same layout for `/me` (`features/account/AccountPage.tsx`) |
 | MarketplaceHome | Marketplace | `features/market/MarketPage.tsx` (presets shelf `.pset-row .pc`, Installed `.own`); SpigotMC item page `features/market/Spigot.tsx` on the MarketItemPage classes |
-| MarketItemPage | A marketplace item | `features/market/ItemPage.tsx` |
+| MarketItemPage | A marketplace item | `features/market/ItemPage.tsx`; Reviews, Alternatives, Add to collection and Report in `features/market/Community.tsx` |
 | CreatorProfile | An author's public page (`.cpf`) | `features/market/CreatorPage.tsx` (`/market/creators/<provider>/<id>`; Follow + Followers from extension v1.0) |
 | Cover | The design system's cover card (not a screen) | — |
 
