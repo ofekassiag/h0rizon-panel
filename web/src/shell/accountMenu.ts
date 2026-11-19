@@ -60,8 +60,8 @@ export function editMenuItems(o: {
 }
 
 /** Title strip › Profiles (DS Menubar README): your account with a check, the servers shared with you (the
- *  sub-user view), Add account, Sign out. Calagopus keeps one session per browser, so Add account signs this one
- *  out and opens the sign-in page. */
+ *  sub-user view), Sign out. The preview's Add account is left out: Calagopus keeps one session per browser, so it
+ *  could only sign this one out (DESIGN_GAPS). */
 export function profilesMenuItems(o: {
   name: string;
   email?: string;
@@ -87,7 +87,6 @@ export function profilesMenuItems(o: {
         ]
       : []),
     { kind: 'separator' },
-    { label: 'Add account…', icon: 'plus', onSelect: o.logout },
     { label: 'Sign out', icon: 'out', danger: true, onSelect: o.logout },
   ];
 }

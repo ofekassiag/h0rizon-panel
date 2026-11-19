@@ -164,6 +164,6 @@ describe('Title strip menus', () => {
       'true',
     );
     expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: /Add account/ })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: /Add account/ })).toBeNull();
   });
 });
