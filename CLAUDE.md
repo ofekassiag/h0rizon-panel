@@ -39,6 +39,22 @@ overview and console) is built, M3 (Files) is next. Pages not built yet hand off
     when behaviour changes, update [docs/FEATURES.md](docs/FEATURES.md), [docs/CHANGELOG.md](docs/CHANGELOG.md)
     and [docs/STATUS.md](docs/STATUS.md) too.
 
+## How Claude works here
+<!-- Enforced parts live in .claude/settings.json hooks; detail in docs/AGENT_WORKFLOW.md. Keep this section short. -->
+- **Delegate to sub-agents** (`.claude/agents/`, model pinned in each file). File hunts → `scout` (haiku).
+  Research (Calagopus, libraries, web) → `researcher` (sonnet) or `/research <question>`. A plan with 3+ steps or a
+  change to 3+ files → `verifier` (sonnet) or `/verify` **before** saying done, committing or deploying. Extension,
+  auth or deploy changes → also `reviewer` (opus). Launch independent agents in parallel.
+- **Brief with facts, not opinions:** the question, paths and constraints. Never your guess at the answer.
+- **No guessing:** only state an endpoint, field, file, flag or command you read or ran in this session; cite
+  `file:line` or the URL. Otherwise say "unverified" or "I don't know". Evidence is pasted output, never a summary
+  like "tests pass". Re-read a file before editing it if it may have changed.
+- **Keep context small:** open docs through the table below. Grep headings and read the section you need. Read
+  only the top entry of `docs/CHANGELOG.md` and only the needed § of `REBUILD_PLAN.md`. Large output goes to a
+  sub-agent, which returns a summary.
+- Hooks: a Stop hook runs typecheck when TS changed and blocks finishing on errors. Edits to `design-system/` and
+  `/srv/h0rizon-panel/` are blocked.
+
 ## Where to find information
 This file is a router: find the topic below and open that doc for detail. When a topic grows its own doc, add a row here.
 When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_OF_TRUTH.md`.
@@ -63,7 +79,9 @@ When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_
 | Why a decision was made | [docs/decisions/](docs/decisions/) (ADRs) |
 | Owner-only procedures (with backup + rollback) | [docs/runbooks/](docs/runbooks/) |
 | **Everything not done yet** (gaps incl. blocked, parity, milestones, owner items; software never depends on the egg) | [plan.md](plan.md) |
-| What changed and when | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
+| What changed and when | [docs/CHANGELOG.md](docs/CHANGELOG.md) (older: [docs/archive/](docs/archive/)) |
+| How Claude sessions work: sub-agents, models, verification, context rules | [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md) |
+| UI and extension rules (load automatically when you touch those folders) | [.claude/rules/](.claude/rules/) |
 | Extension routes and how to build it | [extension/README.md](extension/README.md), [docs/marketplace-api-presets-community.md](docs/marketplace-api-presets-community.md) |
 | 1.2.9 route list, exact server permission keys, security findings | [research/](research/) |
 
@@ -76,7 +94,7 @@ source of truth** and is never deployed. Only use it to copy proven logic and te
 ## Repository layout
 ```
 design-system/   the UI source of truth (owner's zip)
-web/             the new app (Vite, TanStack Router/Query)   extension/  Rust Calagopus extension (installed v0.9)
+web/             the new app (Vite, TanStack Router/Query)   extension/  Rust Calagopus extension (v1.1 installed)
 packages/core/   pure logic + typed Calagopus client         deploy/     Caddy copy, deploy scripts, backup, eggs/
 packages/ds/     design system as React components           docs/       everything linked above
 tools/visual/    real-browser screenshots + axe (mocked API) research/   discovery notes
@@ -87,11 +105,7 @@ npm workspaces from the repo root: `npm run typecheck`, `npm run lint`, `npm tes
 
 ## Working conventions
 - The design system (`design-system/`) wins over every other UI source. Pick-and-do flows are dialogs; browsing is pages.
-- Owner UI rules (2026-11-16): screens match their preview **one-to-one** (compare with `tools/visual/ref.mjs`);
-  everything left out goes in `docs/DESIGN_GAPS.md`. Apply **common sense** while copying: fix obvious preview flaws
-  (an off-centre icon is centred), listed under "Deliberate fixes" there. Use **motion**: sliding indicators on tabs,
-  segmented controls and nav bars, gentle content transitions, always honouring `prefers-reduced-motion`. The public
-  **Status, Terms and Privacy** pages must exist and stay accurate.
+- Owner UI rules (one-to-one with previews, deliberate fixes, motion, public pages): [.claude/rules/ui.md](.claude/rules/ui.md).
 - Stack: TypeScript, React 19, Vite, Tailwind 4 (DS tokens), shadcn/ui on Radix (restyled to the DS), Zustand
   (client state), TanStack Query (server state), TanStack Router, Biome, Vitest + Testing Library + MSW.
   Backend: Rust, as a Calagopus extension (versions match core).
