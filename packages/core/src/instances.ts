@@ -96,6 +96,42 @@ export interface InstanceMeta {
   /** H0rizon additions: when it last became active, and where it came from */
   activated?: string;
   origin?: string;
+  /** Who switched to this instance and when, newest first (H0rizon, last SWITCH_KEEP). */
+  switches?: InstanceSwitch[];
+}
+
+export interface InstanceSwitch {
+  at: string;
+  by?: string;
+  /** the instance it replaced (display name) */
+  from?: string;
+}
+export const SWITCH_KEEP = 10;
+
+function parseSwitches(v: unknown): InstanceSwitch[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const out = v.flatMap((x) =>
+    x && typeof x === 'object' && typeof (x as { at?: unknown }).at === 'string'
+      ? [
+          {
+            at: (x as { at: string }).at,
+            by: str((x as { by?: unknown }).by),
+            from: str((x as { from?: unknown }).from),
+          },
+        ]
+      : [],
+  );
+  return out.length ? out.slice(0, SWITCH_KEEP) : undefined;
+}
+
+/** The meta's switch list with a new switch in front (kept to SWITCH_KEEP). */
+export function addSwitch(meta: InstanceMeta | null, s: InstanceSwitch): InstanceSwitch[] {
+  const one: InstanceSwitch = {
+    at: s.at,
+    ...(s.by ? { by: s.by } : {}),
+    ...(s.from ? { from: s.from } : {}),
+  };
+  return [one, ...(meta?.switches ?? [])].slice(0, SWITCH_KEEP);
 }
 
 export interface Instance {
@@ -135,6 +171,7 @@ export function parseMeta(text: string | null): InstanceMeta | null {
       installed: str(v.installed),
       activated: str(v.activated),
       origin: str(v.origin),
+      switches: parseSwitches(v.switches),
     };
   } catch {
     return null;
@@ -226,4 +263,35 @@ export function instanceHue(slug: string): number {
   let h = 0;
   for (const c of slug) h = (h * 31 + c.charCodeAt(0)) % 360;
   return h;
+}
+
+/* ---------------- memory estimate ("Needs 6 GiB, plan has 4") ---------------- */
+
+const PROXIES = new Set(['velocity', 'bungeecord', 'waterfall']);
+const MODDED = new Set(['fabric', 'quilt', 'forge', 'neoforge', 'mohist', 'arclight', 'sponge']);
+const HEAVY_LOADERS = new Set(['forge', 'neoforge', 'mohist', 'arclight']);
+
+/**
+ * A rough memory need in MiB for a software, a Minecraft version and a number of mods or plugins. Calagopus has no
+ * per-instance figure, so this is a rule of thumb (common hosting guidance), not a measurement: proxies 512 MiB;
+ * plugin servers and Vanilla 2 GiB (1 GiB before 1.13) plus 1 GiB per 50 plugins; modded 3 GiB (Forge and NeoForge 4)
+ * plus 1 GiB per 40 mods. Rounded up to whole GiB above 1 GiB.
+ */
+export function memoryNeedMiB(software: string, version: string, count = 0): number {
+  const id = software.toLowerCase();
+  if (PROXIES.has(id)) return 512;
+  const minor = Number(/^1\.(\d+)/.exec(version)?.[1] ?? 99);
+  let gib: number;
+  if (MODDED.has(id)) gib = (HEAVY_LOADERS.has(id) ? 4 : 3) + Math.max(0, count) / 40;
+  else gib = (minor < 13 ? 1 : 2) + Math.max(0, count) / 50;
+  return Math.ceil(gib) * 1024;
+}
+
+const gib = (mib: number) => (mib < 1024 ? `${mib} MiB` : `${Math.round((mib / 1024) * 10) / 10} GiB`);
+
+/** "Needs 6 GiB, plan has 4" when the estimate is over the plan's memory (0 = unlimited → null). */
+export function memoryWarning(needMiB: number, planMiB: number): string | null {
+  if (!planMiB || planMiB <= 0 || needMiB <= planMiB) return null;
+  const plan = planMiB >= 1024 ? `${Math.round((planMiB / 1024) * 10) / 10}` : `${planMiB} MiB`;
+  return `Needs ${gib(needMiB)}, plan has ${plan}`;
 }

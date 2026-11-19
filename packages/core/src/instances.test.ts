@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addSwitch,
   excludedInstances,
   freeSlug,
+  type InstanceMeta,
   instanceState,
   javaFor,
   javaImage,
+  memoryNeedMiB,
+  memoryWarning,
   parseMeta,
   patchMeta,
   SLUG_RE,
+  SWITCH_KEEP,
   slugify,
   validateNew,
 } from './instances';
@@ -113,5 +118,44 @@ describe('freeSlug', () => {
     expect(freeSlug('x', [])).toBe('');
     const long = 'a'.repeat(31);
     expect(freeSlug(long, [long])).toBe(`${'a'.repeat(29)}-2`);
+  });
+});
+
+describe('memory estimate', () => {
+  it('scales with software and mod count', () => {
+    expect(memoryNeedMiB('velocity', '3.3')).toBe(512);
+    expect(memoryNeedMiB('paper', '1.21.4')).toBe(2048);
+    expect(memoryNeedMiB('paper', '1.8.8')).toBe(1024);
+    expect(memoryNeedMiB('paper', '1.21.4', 50)).toBe(3072);
+    expect(memoryNeedMiB('fabric', '1.21.1', 10)).toBe(4096);
+    expect(memoryNeedMiB('neoforge', '1.21.1', 112)).toBe(7168);
+    expect(memoryNeedMiB('forge', '1.20.1', 80)).toBe(6144);
+  });
+  it('words the warning like the design', () => {
+    expect(memoryWarning(6144, 4096)).toBe('Needs 6 GiB, plan has 4');
+    expect(memoryWarning(4096, 4096)).toBeNull();
+    expect(memoryWarning(8192, 0)).toBeNull();
+    expect(memoryWarning(2048, 1536)).toBe('Needs 2 GiB, plan has 1.5');
+  });
+});
+
+describe('switch history', () => {
+  it('reads, adds and caps named switches', () => {
+    const m = parseMeta(
+      JSON.stringify({
+        software: 'paper',
+        version: '1.21',
+        switches: [{ at: '2026-01-01', by: 'alex' }, { bad: 1 }],
+      }),
+    );
+    expect(m?.switches).toEqual([{ at: '2026-01-01', by: 'alex', from: undefined }]);
+    const next = addSwitch(m, { at: '2026-02-01', by: 'mia', from: 'Survival' });
+    expect(next[0]).toEqual({ at: '2026-02-01', by: 'mia', from: 'Survival' });
+    expect(next).toHaveLength(2);
+    let many = next;
+    for (let k = 0; k < 20; k++)
+      many = addSwitch({ ...(m as InstanceMeta), switches: many }, { at: `t${k}` });
+    expect(many).toHaveLength(SWITCH_KEEP);
+    expect(many[0]).toEqual({ at: 't19' });
   });
 });

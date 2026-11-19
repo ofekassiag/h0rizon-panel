@@ -4,6 +4,7 @@
 import { api, unwrap } from '@h0/core/api/client';
 import {
   ACTIVE_FILE,
+  addSwitch,
   type Instance,
   instanceBackupIgnores,
   javaFor,
@@ -230,6 +231,8 @@ export async function activateInstance(
     start: boolean;
     onStep: (s: string) => void;
     waits?: Waits;
+    /** who switched (username), kept in the instance's switch history */
+    by?: string;
   },
 ) {
   if (!SLUG_RE.test(o.slug)) throw new Error('Invalid instance folder.');
@@ -253,8 +256,11 @@ export async function activateInstance(
   o.onStep('Switching instance…');
   await writeText(id, ACTIVE_FILE, `${o.slug}\n`);
   const meta = await readText(id, metaPath(o.slug));
-  if (meta !== null)
-    await writeText(id, metaPath(o.slug), patchMeta(meta, { activated: new Date().toISOString() }));
+  if (meta !== null) {
+    const at = new Date().toISOString();
+    const switches = addSwitch(parseMeta(meta), { at, by: o.by, from: o.current ? o.currentName : undefined });
+    await writeText(id, metaPath(o.slug), patchMeta(meta, { activated: at, switches }));
+  }
   if (want) {
     o.onStep(`Switching to Java ${wantJava}…`);
     await unwrap(

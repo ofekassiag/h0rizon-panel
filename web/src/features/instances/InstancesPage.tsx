@@ -9,6 +9,8 @@ import {
   instanceHue,
   instanceState,
   javaImage,
+  memoryNeedMiB,
+  memoryWarning,
   ROOT,
   softwareLabel,
 } from '@h0/core/instances';
@@ -36,6 +38,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useMinecraftStatus } from '@/api/h0rizon';
+import { useAccount } from '@/api/queries';
 import { fileListQuery } from '@/features/files/queries';
 import { PublishWizard } from '@/features/market/PublishWizard';
 import { useServer } from '@/features/server/queries';
@@ -91,6 +94,7 @@ function useCounts(id: string, slug: string, enabled: boolean) {
 }
 
 function Instances({ s }: { s: ApiServer }) {
+  const account = useAccount();
   const id = s.uuid_short;
   const qc = useQueryClient();
   const multi = isMultiInstance(s);
@@ -153,6 +157,7 @@ function Instances({ s }: { s: ApiServer }) {
         backup: backup && can(s, 'backups.create'),
         start: true,
         onStep: (t) => toast({ title: t, tone: 'working' }),
+        by: account.data?.username,
       });
       toast({ title: `Switched to ${nameOf(target)}`, description: 'It’s starting now.', tone: 'ok' });
     } catch (e) {
@@ -353,8 +358,8 @@ function Instances({ s }: { s: ApiServer }) {
           <StorageCard items={items} sizes={sizes.data} used={used} limit={limit} />
           <div className="side-h">
             <h3>Switch history</h3>
-            <Link to="/servers/$id" params={{ id }}>
-              Overview
+            <Link to="/servers/$id/activity" params={{ id }}>
+              Activity
             </Link>
           </div>
           <History items={items} active={data?.active ?? null} />
@@ -608,6 +613,9 @@ function OtherCard({
   const images = Object.values(s.egg?.docker_images ?? {});
   const javaOk = !m?.java || images.includes(javaImage(m.java)) || javaImage(m.java) === s.image;
   const why = st !== 'ready' ? STATE_CAP[st] : !javaOk ? `Needs Java ${m?.java}, not offered here` : null;
+  // a rule-of-thumb estimate, so it warns but doesn't block the switch (DESIGN_GAPS deliberate fix)
+  const mem =
+    m && st === 'ready' ? memoryWarning(memoryNeedMiB(m.software, m.version, c.jars ?? 0), s.limits.memory) : null;
   return (
     <article className="ins-c">
       <div className="hd">
@@ -639,7 +647,15 @@ function OtherCard({
       </dl>
       <div className="ft3">
         <span className="cap">
-          {why && st !== 'not-installed' && st !== 'broken' && st !== 'queued' && st !== 'installing' ? (
+          {!why && mem ? (
+            <span
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              title="An estimate from the software and how many mods or plugins it has. It may run, just slowly."
+            >
+              <Dot tone="starting" />
+              {mem}
+            </span>
+          ) : why && st !== 'not-installed' && st !== 'broken' && st !== 'queued' && st !== 'installing' ? (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               <Dot tone="starting" />
               {why}
@@ -717,9 +733,17 @@ function StorageCard({
 function History({ items, active }: { items: Instance[]; active: string | null }) {
   const ev = items
     .flatMap((i) => [
-      ...(i.meta?.activated
-        ? [{ at: i.meta.activated, text: `Switched to ${nameOf(i)}`, on: i.slug === active }]
-        : []),
+      // named switches (H0rizon writes who switched into instance.json); older files only have `activated`
+      ...(i.meta?.switches?.length
+        ? i.meta.switches.map((w, k) => ({
+            at: w.at,
+            text: `Switched to ${nameOf(i)}`,
+            on: k === 0 && i.slug === active,
+            sub: [w.by ? `by ${w.by}` : '', w.from ? `from ${w.from}` : ''].filter(Boolean).join(' · '),
+          }))
+        : i.meta?.activated
+          ? [{ at: i.meta.activated, text: `Switched to ${nameOf(i)}`, on: i.slug === active }]
+          : []),
       ...(i.meta?.created
         ? [{ at: i.meta.created, text: `Created ${nameOf(i)}`, on: false, sub: i.meta.origin }]
         : []),

@@ -8,6 +8,8 @@ import { bytes } from '@h0/core/format';
 import type { SoftwareKind } from '@h0/core/instances';
 import { javaFor } from '@h0/core/instances';
 import { softwareLogo } from '@h0/core/logos';
+import type { ProviderId } from '@h0/core/market';
+import type { ListingVersion } from '@h0/core/marketCatalog';
 import { listPresets, type PresetCard } from '@h0/core/marketPresets';
 import { Button, Icon, type IconName, Select } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
@@ -113,6 +115,18 @@ export const CAPS: Record<SoftwareKind, { t: string; s: 'ok' | 'no' | 'wn' }[]> 
   ],
 };
 const CAP_ICON = { ok: 'check', no: 'x', wn: 'help' } as const;
+type Source = 'type' | 'preset' | 'import' | 'modpack';
+export interface PackPick {
+  provider: ProviderId;
+  project_id: string;
+  title: string;
+  icon_url?: string | null;
+  version: ListingVersion;
+}
+const PACK_LOADERS = ['neoforge', 'forge', 'fabric', 'quilt'];
+/** The MCJars software a modpack version runs on (its first server loader we know). */
+export const packLoader = (loaders: readonly string[]) => PACK_LOADERS.find((l) => loaders.includes(l)) ?? null;
+
 /** Imports larger than this are refused before uploading (the server's disk is the real limit). */
 export const IMPORT_MAX = 8 * 1024 ** 3;
 
@@ -128,8 +142,14 @@ export function useSoftwareChoice(
 ) {
   const [kind, setKind] = useState<SoftwareKind>('plugins');
   const [preset, setPreset] = useState<PresetCard | null>(null);
-  const [source, setSource] = useState<'type' | 'preset' | 'import'>(o.presetSlug ? 'preset' : 'type');
+  const [source, setSource] = useState<Source>(o.presetSlug ? 'preset' : 'type');
   const [zip, setZip] = useState<File | null>(null);
+  // Import: a zip uploaded here, or a folder the person uploads over SFTP into the new instance after Create
+  const [importVia, setImportVia] = useState<'zip' | 'sftp'>('zip');
+  // Modded › Or start from a modpack: the loader and version come from the pack's version
+  const [pack, setPack] = useState<PackPick | null>(null);
+  // Vanilla snapshots: start with a copy of the active world, on by default (README)
+  const [copyWorld, setCopyWorld] = useState(true);
   const [sw, setSw] = useState('paper');
   const [ver, setVer] = useState('');
   const [buildId, setBuildId] = useState<number | null>(null);
@@ -182,12 +202,27 @@ export function useSoftwareChoice(
   const presetReady = !!preset && !!mc.data?.some((t) => t.slug === preset.software);
   const ready = fromPreset
     ? presetReady && !!verObj && !!buildObj
-    : !!tile && can(tile.id) && !!verObj && !!buildObj && (source !== 'import' || !!zip);
+    : source === 'modpack'
+      ? !!pack && can(sw) && !!verObj && !!buildObj
+      : !!tile &&
+        can(tile.id) &&
+        !!verObj &&
+        !!buildObj &&
+        (source !== 'import' || importVia === 'sftp' || !!zip);
+  const pickPack = (p: PackPick) => {
+    setPack(p);
+    const loader = packLoader(p.version.loaders);
+    if (loader) setSw(loader);
+    const mcv = p.version.game_versions.find((g) => /^\d+\.\d+(\.\d+)?$/.test(g)) ?? p.version.game_versions[0];
+    if (mcv) setVer(mcv);
+    setBuildId(null);
+  };
   const pickLine = `${swName(mc.data, sw)} ${ver}`;
   const buildLine = buildObj ? `build ${buildObj.name || buildObj.number}` : 'newest build';
 
   const chooseType = (id: SoftwareKind) => {
     setSource((x) => (x === 'import' ? 'import' : 'type'));
+    setPack(null);
     setPreset(null);
     setKind(id);
     const t = TYPES.find((x) => x.id === id);
@@ -196,9 +231,11 @@ export function useSoftwareChoice(
     setVer('');
     setBuildId(null);
   };
-  const chooseSource = (s: 'type' | 'preset' | 'import') => {
+  const chooseSource = (s: Source) => {
     setSource(s);
     setPreset(null);
+    if (s !== 'modpack') setPack(null);
+    if (s === 'modpack') setKind('modded');
     if (s !== 'import') setZip(null);
     if (s === 'preset') {
       setVer('');
@@ -210,6 +247,9 @@ export function useSoftwareChoice(
     setSource('type');
     setPreset(null);
     setZip(null);
+    setPack(null);
+    setImportVia('zip');
+    setCopyWorld(true);
   };
   return {
     kind,
@@ -228,6 +268,15 @@ export function useSoftwareChoice(
     importing: source === 'import',
     zip,
     setZip,
+    importVia: source === 'import' ? importVia : null,
+    setImportVia,
+    fromPack: source === 'modpack',
+    pack: source === 'modpack' ? pack : null,
+    pickPack,
+    /** Vanilla snapshot: copy the active world into the new instance */
+    snapCopy: sw === 'vanilla' && !!verObj?.snapshot && copyWorld,
+    copyWorld,
+    setCopyWorld,
     preset,
     mc,
     mcType,
@@ -304,7 +353,7 @@ export function SoftwareRail({ c, allowImport }: { c: SoftwareChoice; allowImpor
           </span>
           <span className="grow">
             <b>Import</b>
-            <small>A zip of a server folder</small>
+            <small>A zip, or a folder over SFTP</small>
           </span>
         </button>
       ) : null}
