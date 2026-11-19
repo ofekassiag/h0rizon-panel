@@ -129,6 +129,19 @@ export function chunkyState(lines: readonly string[]): PregenState | null {
   return null;
 }
 
+/**
+ * The area Chunky has done, for the lit square on the Worlds map. Chunky's default shape is a square and its
+ * default pattern works outwards from the centre, so `chunks` done fill a square of √chunks chunks a side around the
+ * centre. An estimate: other patterns (region, loop) fill differently. Null when the count is unknown.
+ */
+export function pregenArea(
+  state: Pick<PregenState, 'chunks' | 'status'> | null,
+  centre: { x: number; z: number },
+): { x: number; z: number; size: number } | null {
+  if (!state || state.chunks == null || state.chunks <= 0 || state.status === 'cancelled') return null;
+  return { x: centre.x, z: centre.z, size: Math.sqrt(state.chunks) * 16 };
+}
+
 /** Chunks in a square of `radius` blocks around the centre (Chunky's default shape). */
 export function chunksFor(radius: number): number {
   const side = Math.ceil(Math.max(0, radius) / 16) * 2;

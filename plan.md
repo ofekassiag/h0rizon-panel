@@ -88,19 +88,19 @@ Stock eggs stay only for non-Minecraft games.
 - [ ] [build] HealthScoreDialog "See when": jump to the usage chart at a dip and to the crash line in the log.
 
 ### Files
-- [ ] [build] Advanced editor **Format** (JSON, YAML, properties, TOML).
-- [ ] [build] Advanced editor activity bar: real Backups and Server panels.
-- [ ] [build] Quick access details: plugin counts, "latest.log · 2 min ago", "Opens in Properties".
-- [ ] [build] Better "By" column (look further back than the latest 50 events).
+- [x] [build] Advanced editor **Format** (JSON, YAML, properties, TOML).
+- [x] [build] Advanced editor activity bar: real Backups and Server panels.
+- [x] [build] Quick access details: plugin counts, "latest.log · 2 min ago", "Opens in Properties".
+- [x] [build] Better "By" column (look further back than the latest 50 events).
 
 ### Backups
-- [ ] [build] Progress text: name the folder being compressed, if the progress frames ever carry it (otherwise blocked).
+- [x] [build] Progress text: name the folder being compressed, if the progress frames ever carry it (otherwise blocked). **Checked 2026-11-18: blocked**, Wings frames carry bytes and files only (DESIGN_GAPS).
 
 ### Worlds
-- [ ] [build] World "Imported from event_2025.zip": write the source into a `.h0/` marker on import (was listed as blocked).
-- [ ] [build] Pre-generation: light up the chunks Chunky has done on the map.
-- [ ] [build] Game rules while stopped (an NBT writer for `level.dat`).
-- [ ] [build] Terrain map: LZ4 chunks, files over 24 MiB, pre-1.18 chunks.
+- [x] [build] World "Imported from event_2025.zip": write the source into a `.h0/` marker on import (was listed as blocked).
+- [x] [build] Pre-generation: light up the chunks Chunky has done on the map.
+- [x] [build] Game rules while stopped (an NBT writer for `level.dat`).
+- [x] [build] Terrain map: LZ4 chunks, files over 24 MiB, pre-1.18 chunks.
 
 ### Settings
 - [ ] [build] Software section "Update available" dot in the settings index.

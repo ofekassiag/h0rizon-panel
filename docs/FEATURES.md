@@ -439,6 +439,22 @@ The full target list, mapped to the design system, is the parity inventory in
 - Checks: `web/src/features/home/ServersPage.test.tsx` (6), visual `r4-servers`, `r4-shared` at phone, desktop, 4K
   (axe clean).
 
+### Added 2026-11-18 (brief D: Files, Backups, Worlds; not deployed yet)
+- **Advanced editor Format** (status bar, editor settings menu, Shift Alt F): JSON printed again with its indent,
+  properties as `key=value`, TOML `key = value` and tidy headers, YAML indent tabs to spaces (checked with js-yaml);
+  every format trims trailing spaces and extra blank lines and keeps comments and CRLF. Undo in the toast; not saved
+  until Ctrl S (`@h0/core/formatConfig`).
+- **Advanced editor side panels**: Backups (latest 8 with progress, Back up now, Open all) and Server (power state,
+  files saved while it ran with Restart now, the power group).
+- **Files Quick access**: "14 plugins · 412 MB", "3 mods", "latest.log · 2 minutes ago"; server.properties opens
+  Settings › Game settings. The **By** column reads up to 300 file events (3 pages of 100, `search=server:file.`).
+- **Worlds**: uploaded worlds get `<world>/.h0/world.json` and show "Imported from <archive> · size"; game rules
+  can change while the server is stopped (written into level.dat, old file kept as level.dat_old); the area Chunky
+  has done lights up on the map (a square from the chunk count); the terrain map reads LZ4 chunks (1.20.5+),
+  pre-1.18 chunks (1.13–1.17 palettes and older numeric ids), and region files over 10 MiB through a Wings download
+  (up to 96 MiB).
+- Backups progress still can't name the folder: Wings' frames carry only bytes and files (blocked, DESIGN_GAPS).
+
 ### Added 2026-11-18 (classic parity, not deployed yet)
 - Sign-in: "Continue with <provider>" for each OAuth provider; `/auth/reset-password` (new password from the email
   link), `/auth/verify-email`, `/auth/login/checkpoint` (two-step after OAuth) and OAuth error messages.

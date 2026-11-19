@@ -8,16 +8,20 @@
 import { parseAnsi } from '@h0/core/ansi';
 import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
+import { chunkyState, pregenArea } from '@h0/core/extras';
 import { bytes } from '@h0/core/format';
 import { at } from '@h0/core/minecraft/gameRoot';
-import { gunzip, type Nbt, parseNbt } from '@h0/core/minecraft/nbt';
+import type { Nbt } from '@h0/core/minecraft/nbt';
 import { parseProperties, serializeProperties, toRecord } from '@h0/core/minecraft/properties';
 import {
   dimensionDirs,
   hasBorder,
   mapFrame,
+  parseWorldMarker,
   RULES,
   regionsOf,
+  WORLD_MARKER,
+  WORLD_MARKER_DIR,
   type WorldInfo,
   worldInfo,
 } from '@h0/core/minecraft/world';
@@ -46,11 +50,12 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useMinecraftStatus } from '@/api/h0rizon';
-import { fileListQuery, files, uploadTransport } from '@/features/files/queries';
+import { fileListQuery, files, listAll, uploadTransport } from '@/features/files/queries';
 import { readText, useGameRoot, useServer, writeText } from '@/features/server/queries';
 import { LockBanner, useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
 import { Announcements } from '@/shell/Announcements';
+import { markImported, readNbt, writeRulesOffline } from './levelDat';
 import { Pregen } from './Pregen';
 import { BATCH, MAX_REGIONS, pickRegions, type RegionFile, useTerrain } from './terrain';
 
@@ -68,18 +73,6 @@ const TYPES = [
 ] as const;
 const fail = (title: string) => (e: unknown) =>
   toast({ title, description: (e as Error).message, tone: 'error' });
-
-async function readBinary(id: string, file: string): Promise<Uint8Array | null> {
-  const r = await api.GET('/api/client/servers/{server}/files/contents', {
-    params: { path: { server: id }, query: { file } },
-    parseAs: 'arrayBuffer',
-  });
-  return r.response.ok && r.data ? new Uint8Array(r.data as ArrayBuffer) : null;
-}
-async function readNbt(id: string, file: string) {
-  const b = await readBinary(id, file);
-  return b ? parseNbt(await gunzip(b)) : null;
-}
 
 export function WorldsPage() {
   const { id } = useParams({ strict: false }) as { id: string };
@@ -147,9 +140,25 @@ function Worlds({ s }: { s: ApiServer }) {
       const extra = top
         .filter((x) => x.name === `${c.name}_nether` || x.name === `${c.name}_the_end`)
         .reduce((a, x) => a + x.size, 0);
-      return { name: c.name, size: c.size + extra };
+      return {
+        name: c.name,
+        size: c.size + extra,
+        marked: !!c.children?.some((x) => x.name === WORLD_MARKER_DIR),
+      };
     });
-  if (!worlds.some((w) => w.name === level) && propsQ.isSuccess) worlds.unshift({ name: level, size: 0 });
+  if (!worlds.some((w) => w.name === level) && propsQ.isSuccess)
+    worlds.unshift({ name: level, size: 0, marked: false });
+  // where an uploaded world came from: `<world>/.h0/world.json`, read only for folders that have a .h0 folder
+  const sources = useQueries({
+    queries: worlds.map((w) => ({
+      queryKey: ['server', id, 'files', 'mc', 'marker', home, w.name],
+      queryFn: async () => parseWorldMarker(await readText(id, at(home, `${w.name}/${WORLD_MARKER}`))),
+      enabled: readable && w.marked,
+      staleTime: 5 * 60_000,
+      retry: false,
+    })),
+  });
+  const source = (name: string) => sources[worlds.findIndex((w) => w.name === name)]?.data?.source ?? null;
   const others = worlds.filter((w) => w.name !== level);
   const total = worlds.reduce((a, w) => a + w.size, 0);
   const infos = useQueries({
@@ -192,7 +201,16 @@ function Worlds({ s }: { s: ApiServer }) {
       toast({ title: `Uploading ${f.name}…`, tone: 'working' });
       await uploadFile(uploadTransport(id), { file: f, directory: home, path: f.name });
       if (/\.(zip|tar\.gz|tgz|tar)$/i.test(f.name)) {
+        const before = new Set((await listAll(id, home)).entries.map((e) => e.name));
         await files.decompress(id, home, f.name);
+        // record where the world came from once its folder shows up ("Imported from event_2025.zip")
+        void markImported(id, home, before, f.name)
+          .then((names) => {
+            if (names.length) void qc.invalidateQueries({ queryKey: ['server', id, 'files'] });
+          })
+          .catch(() => {
+            /* the world still works; it just shows its type instead of where it came from */
+          });
         toast({
           title: `Unpacking ${f.name}`,
           description: 'The world shows under Other worlds when it’s done.',
@@ -269,6 +287,7 @@ function Worlds({ s }: { s: ApiServer }) {
             loading={infos.some((q) => q.isPending) && readable}
             top={top}
             running={running}
+            lines={plain}
           />
           <Pregen
             s={s}
@@ -295,6 +314,7 @@ function Worlds({ s }: { s: ApiServer }) {
             <div className="wd-o">
               {others.map((w) => {
                 const i = info(w.name);
+                const from = source(w.name);
                 return (
                   <div key={w.name}>
                     <span className="th">
@@ -303,11 +323,14 @@ function Worlds({ s }: { s: ApiServer }) {
                     <span style={{ minWidth: 0 }}>
                       <b>{w.name}</b>
                       <small>
-                        {[
-                          i?.type ?? 'World',
-                          bytes(w.size),
-                          i?.lastPlayed ? ago(new Date(i.lastPlayed).toISOString()) : null,
-                        ]
+                        {(from
+                          ? [`Imported from ${from}`, bytes(w.size)]
+                          : [
+                              i?.type ?? 'World',
+                              bytes(w.size),
+                              i?.lastPlayed ? ago(new Date(i.lastPlayed).toISOString()) : null,
+                            ]
+                        )
                           .filter(Boolean)
                           .join(' · ')}
                       </small>
@@ -340,7 +363,19 @@ function Worlds({ s }: { s: ApiServer }) {
               ) : null}
             </div>
           </section>
-          <GameRules s={s} info={main} live={live} send={(c) => socket?.send('send command', c) ?? false} />
+          <GameRules
+            s={s}
+            info={main}
+            live={live}
+            offline={power === 'offline' && canWrite && readable && !!main}
+            send={(c) => socket?.send('send command', c) ?? false}
+            write={async (changes) => {
+              await writeRulesOffline(id, at(home, `${level}/level.dat`), changes);
+              await qc.invalidateQueries({
+                queryKey: ['server', id, 'files', 'mc', 'level.dat', home, level],
+              });
+            }}
+          />
         </div>
       </div>
 
@@ -397,6 +432,7 @@ function MainWorld({
   loading,
   top,
   running,
+  lines,
 }: {
   s: ApiServer;
   home: string;
@@ -405,8 +441,17 @@ function MainWorld({
   loading: boolean;
   top: { name: string; size: number; children?: { name: string; size: number }[] }[];
   running: boolean;
+  /** console lines, plain text (Chunky's progress for the lit area) */
+  lines: readonly string[];
 }) {
   const id = s.uuid_short;
+  // the area Chunky has done, centred where Pregen starts it (the border's centre, else the spawn)
+  const pg = useMemo(() => chunkyState(lines), [lines]);
+  const pgBorder = info?.border && hasBorder(info.border) ? info.border : null;
+  const lit =
+    pg && (!pg.world || pg.world === level || pg.world === 'minecraft:overworld')
+      ? pregenArea(pg, { x: pgBorder?.x ?? info?.spawn?.x ?? 0, z: pgBorder?.z ?? info?.spawn?.z ?? 0 })
+      : null;
   const qc = useQueryClient();
   const [dim, setDim] = useState<Dim>('overworld');
   const [reset, setReset] = useState(false);
@@ -520,6 +565,7 @@ function MainWorld({
       spawn={dim === 'overworld' ? (info?.spawn ?? null) : null}
       players={here}
       tiles={terrain.tiles}
+      lit={dim === 'overworld' ? lit : null}
       loading={regions.isPending}
       big={big}
       onFull={() => setFull(true)}
@@ -707,6 +753,7 @@ function WorldMap({
   spawn,
   players,
   tiles,
+  lit,
   loading,
   big,
   onFull,
@@ -716,6 +763,8 @@ function WorldMap({
   regions: { x: number; z: number }[];
   /** terrain tiles (PNG data URLs) by "x,z" */
   tiles: Map<string, string>;
+  /** the pre-generated area (Chunky), lit while the rest is dimmed */
+  lit: { x: number; z: number; size: number } | null;
   border: WorldInfo['border'];
   spawn: WorldInfo['spawn'];
   players: { name: string; x: number; z: number }[];
@@ -799,6 +848,18 @@ function WorldMap({
           <span className="h0-map-msg">Reading the map…</span>
         ) : gen === 0 ? (
           <span className="h0-map-msg">Nothing generated yet</span>
+        ) : null}
+        {lit ? (
+          <div
+            className="gen h0-gen"
+            aria-hidden="true"
+            style={{
+              left: pct(lit.x - lit.size / 2, f.minX),
+              top: vz(lit.z - lit.size / 2),
+              width: vh(lit.size),
+              height: vh(lit.size),
+            }}
+          />
         ) : null}
         {border && hasBorder(border) ? (
           <div
@@ -889,27 +950,60 @@ function GameRules({
   s,
   info,
   live,
+  offline,
   send,
+  write,
 }: {
   s: ApiServer;
   info: WorldInfo | null;
+  /** running with a live console: rules change with /gamerule */
   live: boolean;
+  /** stopped and level.dat writable: rules are written into level.dat */
+  offline: boolean;
   send: (c: string) => boolean;
+  write: (changes: Record<string, string>) => Promise<void>;
 }) {
   const [over, setOver] = useState<Record<string, string>>({});
   const [all, setAll] = useState(false);
   const [q, setQ] = useState('');
+  const [busy, setBusy] = useState(false);
   const rules = { ...(info?.gameRules ?? {}), ...over };
   const keys = Object.keys(rules);
   const featured = ['keepInventory', 'doDaylightCycle', 'mobGriefing', 'doFireTick'].filter(
     (k) => k in rules,
   );
-  const set = (k: string, v: string) => {
+  const set = async (k: string, v: string) => {
     if (!/^[A-Za-z_]+$/.test(k) || !/^[A-Za-z0-9_.-]+$/.test(v)) return;
-    if (!send(`minecraft:gamerule ${k} ${v}`))
-      return toast({ title: 'The console isn’t connected', tone: 'error' });
-    setOver((o) => ({ ...o, [k]: v }));
+    if (live) {
+      if (!send(`minecraft:gamerule ${k} ${v}`))
+        return toast({ title: 'The console isn’t connected', tone: 'error' });
+      setOver((o) => ({ ...o, [k]: v }));
+      return;
+    }
+    if (!offline) return;
+    setBusy(true);
+    try {
+      await write({ [k]: v });
+      setOver((o) => ({ ...o, [k]: v }));
+      toast({
+        title: `${RULES[k]?.name ?? k} saved`,
+        description: 'It applies when the server starts.',
+        tone: 'ok',
+      });
+    } catch (e) {
+      fail('Couldn’t change the rule')(e);
+    } finally {
+      setBusy(false);
+    }
   };
+  const canChange = (live || offline) && !busy;
+  const hint = live
+    ? 'Changes apply now, without a restart.'
+    : offline
+      ? 'The server is stopped: changes are saved to level.dat and apply when it starts.'
+      : can(s, 'control.console')
+        ? 'Start the server to change rules.'
+        : 'You can’t send console commands on this server.';
   const row = (k: string) => {
     const v = rules[k] ?? '';
     const meta = RULES[k];
@@ -926,23 +1020,22 @@ function GameRules({
         {bool ? (
           <Switch
             checked={v === 'true'}
-            onChange={(on) => set(k, String(on))}
+            onChange={(on) => void set(k, String(on))}
             label={meta?.name ?? k}
-            disabled={!live}
+            disabled={!canChange}
           />
         ) : (
           <input
             className="inp h0-rule-num"
             aria-label={meta?.name ?? k}
             defaultValue={v}
-            disabled={!live}
-            onBlur={(e) => e.target.value !== v && set(k, e.target.value)}
+            disabled={!canChange}
+            onBlur={(e) => e.target.value !== v && void set(k, e.target.value)}
           />
         )}
       </div>
     );
   };
-  const editable = can(s, 'control.console');
   return (
     <section>
       <div className="side-h" style={{ marginBottom: 8 }}>
@@ -959,11 +1052,7 @@ function GameRules({
         <EmptyState icon="gear" title={info ? 'No game rules saved yet' : 'Reading level.dat…'} small />
       )}
       <span className="hint" style={{ display: 'block', marginTop: 6 }}>
-        {live
-          ? 'Changes apply now, without a restart.'
-          : editable
-            ? 'Start the server to change rules.'
-            : 'You can’t send console commands on this server.'}
+        {hint}
       </span>
       <RichDialog
         open={all}
@@ -971,7 +1060,7 @@ function GameRules({
         title="Game rules"
         icon="gear"
         size="md"
-        description={live ? 'Changes apply now, without a restart.' : 'Start the server to change rules.'}
+        description={hint}
       >
         <SearchRules q={q} setQ={setQ} />
         <div className="wd-gr h0-rules-all">

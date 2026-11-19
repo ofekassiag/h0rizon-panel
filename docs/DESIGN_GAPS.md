@@ -77,11 +77,11 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| FileManagerAdvanced: activity bar "Backups" and "Server" panels | partial | Backups opens the Backups tab (classic page until it is built); the Server panel's "restart to apply" is the status bar's "Restart to apply" button after a save while running. Editor settings menu: minimap on/off and Quick open. |
-| FileManagerAdvanced: Format | later | No formatter for server config files yet. Find, replace, go to line, quick open, save are built. |
+| FileManagerAdvanced: activity bar "Backups" and "Server" panels | built (2026-11-18) | The preview draws neither panel, so they use the explorer's frame: Backups lists the latest 8 backups (state dot, age and size, or a running one's % and files), Back up now (same request and ignore list as Create backup) and "Open all" (the Backups tab). Server shows the power state, the files saved while it ran ("Restart to apply", with Restart now) and the server header's power group. Editor settings menu: minimap on/off, Quick open, Format document. |
+| FileManagerAdvanced: Format | built (2026-11-18) | `@h0/core/formatConfig`, conservative so hand-written comments survive: JSON is printed again with its own indent; properties become `key=value`; TOML gets `key = value` and tidy headers (multi-line strings untouched); YAML only gets indent tabs turned into spaces (then checked with js-yaml: a mistake is named with its line). All trim trailing spaces (not in properties values), keep one blank line at most and end with a newline. Status bar button, the settings menu and Shift Alt F; the toast has Undo; nothing is saved until Ctrl S. |
 | Storage "Upgrade" link | blocked | There is no plan or upgrade flow to link to. |
-| "By" avatar and name on every row | partial | Calagopus' listing has no author. The column shows who last wrote a path according to the latest 50 activity events (`activity.read`), else "—". |
-| Quick access details ("14 plugins", "latest.log · 2 min ago", "Opens in Properties") | partial | Sizes come from `files/directory-sizes` (top level only); plugin counts and the Properties page come in M4. server.properties opens the folder that holds it. |
+| "By" avatar and name on every row | partial | Calagopus' listing has no author. The column shows who last wrote a path according to the activity log (`activity.read`), narrowed to file events with `search=server:file.` and read up to 3 pages of 100 (the API's maximum per page), so it looks back 300 file changes; older paths show "—". |
+| Quick access details ("14 plugins", "latest.log · 2 min ago", "Opens in Properties") | built (2026-11-18) | Plugin and mod counts are the `.jar` files in those folders' listings, with the size from `files/directory-sizes` (top level only); logs show "latest.log · <time ago>" from its modified time. server.properties says "Opens in Game settings" (our name for the Properties section) and opens Settings › Game settings. |
 | Recent changes "· 2 lines" | blocked | Activity events carry no line counts. |
 | Title strip Edit/Profiles menus, NavBar Players/Content/Instances | later | Shell items, as on ServerOverview. |
 
@@ -91,7 +91,7 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 |---|---|---|
 | Upload backup (header) | blocked | Calagopus 1.2.9 has no route to upload a backup archive (only create, download and export). |
 | Storage "of 20 GiB" with a bar and % | blocked | Calagopus has no backup storage limit; the tile shows the bytes in backups (`backups/usage`) and the count. |
-| Progress text "compressing world_nether…" | partial | Wings' `backup progress` frames carry bytes and files, not the current folder: the row shows "64 % · 1 200 files". |
+| Progress text "compressing world_nether…" | blocked (checked 2026-11-18) | Wings' `backup progress` frame is `BackupProgress { bytes_processed, bytes_total, files_processed }` with no path [Verified: calagopus-wings 1.2.9 models.rs, backup/manager.rs]: the row shows "64 % · 1 200 files". Unblocks if Wings ever sends the current path. |
 | Failed row reason ("disk quota reached") | blocked | The API keeps no failure reason; the row says "didn't finish". |
 | Automatic backups card | built on schedules | Calagopus has no automatic-backup setting: the card finds or creates an ordinary schedule (cron + save-all + create_backup) and edits its trigger and the step's ignored files. A custom cron shows as "A custom time set under Schedules". |
 
@@ -108,12 +108,12 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Biome-coloured terrain map | partial (M7, 2026-11-17) | Terrain is read in the browser from region files (Web Worker, IndexedDB cache): the 9 regions nearest the spawn first, "Draw more" adds 9 (up to 64). Files above 24 MiB, LZ4-compressed chunks and pre-1.18 chunks stay flat; 4 samples per chunk (not per block). |
+| Biome-coloured terrain map | partial (M7, 2026-11-17) | Terrain is read in the browser from region files (Web Worker, IndexedDB cache): the 9 regions nearest the spawn first, "Draw more" adds 9 (up to 64). LZ4 chunks (1.20.5+) and pre-1.18 chunks (1.13–1.17 palettes and older numeric ids) are drawn (2026-11-18). Files over the panel's 10 MiB view limit come through a signed Wings download; files above 96 MiB stay flat. 4 samples per chunk (not per block). |
 | Pre-generation card (Pause / Stop) | built (M7, 2026-11-17) | Chunky through the console (no extension API): offered when Chunky is installed, else "Find Chunky". Progress is read from Chunky's console lines [Unverified format]; "TPS is protected" is not claimed (Chunky has no such guarantee we can show). |
-| Pre-generation: the lit circle on the map | later | Chunky reports no area per chunk to the console; the map's terrain fills in as regions are read again instead. |
+| Pre-generation: the lit circle on the map | built (2026-11-18) | A lit square (see Deliberate fixes) of √chunks × 16 blocks a side, from the chunk count in Chunky's console progress, around the centre Pregen starts it at (border centre, else spawn), with the rest dimmed. An estimate: it assumes Chunky's default square shape and outward pattern; it shows only while this browser has seen Chunky's console lines. |
 | Other worlds thumbnails | picture | A small pattern per world (flat worlds checkered), like the preview's; not their terrain. |
-| "Imported from event_2025.zip" | blocked | Nothing records where a world came from. The line shows type, size and when it was last played. |
-| Game rules while stopped | partial | Changing a rule sends `/gamerule` (applies now); editing level.dat offline would need an NBT writer, so the switches are disabled while the server is stopped. |
+| "Imported from event_2025.zip" | built (2026-11-18) | Upload world writes `<world>/.h0/world.json` (`{source, imported}`) into each new world folder once the background unpack shows it (polls every 3 s, up to 2 min). The line reads "Imported from event_2025.zip · 620 MB" for those; other worlds keep type, size and when last played. Worlds imported before this, or by SFTP, have no marker. |
+| Game rules while stopped | built (2026-11-18) | Running: `/gamerule` (applies now). Stopped: the rule is written into level.dat (`@h0/core/minecraft/nbt` writer, types kept; the old file saved as level.dat_old first) and applies when the server starts. Disabled while starting or stopping. |
 
 ## ServerSettings (M4/M5, 2026-11-16)
 
@@ -239,6 +239,10 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | HealthScoreDialog trend and 7-day sparkline | built with v1.0 | Need the extension's hourly samples; without v1.0 they are left out and the dialog says so. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
+- Worlds map pre-generated area (2026-11-18): the preview lights a circle, but Chunky's default shape is a square
+  and the panel starts it that way, so the lit area is a square (`.gen.h0-gen`, 3px corners) that grows smoothly.
+- Files Quick access (2026-11-18): server.properties says "Opens in Game settings", the name the Settings page
+  uses for that section, instead of the preview's "Opens in Properties".
 - MarketplaceHome Browse: the inner "Search N admin tools" bar is left out; the top search box searches the open category as you type (owner 2026-11-17: two search bars were confusing).
 - Top nav hover (2026-11-17, owner): the FileTree row rule `.tn:hover` also matched the NavBar's link strip
   (`.tnav .tn`), so hovering anywhere on it lit the whole strip. Only the hovered link lights now (web/src/index.css).
