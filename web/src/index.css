@@ -3733,3 +3733,21 @@ html[data-pointer] .tline [role="tab"]:focus-visible {
     transition: none;
   }
 }
+
+/* Backup folders above the backup table (plan §5) */
+.h0-bkf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  min-width: 0;
+}
+.h0-bkf-s {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.h0-bkf-s .seg {
+  width: max-content;
+}
