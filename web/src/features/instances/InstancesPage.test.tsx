@@ -157,6 +157,11 @@ describe('Instances', { timeout: 20_000 }, () => {
       ?.body as Record<string, unknown>;
     expect(meta.extra).toBe('kept');
     expect(typeof meta.activated).toBe('string');
+    // switch history with names (plan §3): who switched, from which instance
+    expect((meta.switches as { by: string; from: string }[])[0]).toMatchObject({
+      by: 'steve',
+      from: 'Survival',
+    });
     expect(calls.find((c) => c.path.endsWith('/power'))?.body).toEqual({ action: 'start' });
     // order: backup before the switch, start last
     const order = calls
@@ -326,6 +331,116 @@ describe('Instances', { timeout: 20_000 }, () => {
       )
       .join('');
     expect(order).toBe('cps');
+  });
+
+  it('lists named switches in Switch history, links Activity, and warns when the plan looks too small', async () => {
+    setup({ limits: { cpu: 200, memory: 1024, swap: 0, disk: 10240 } });
+    const meta = JSON.parse(META['/instances/survival/.h0/instance.json'] as string);
+    msw.use(
+      http.get('*/api/client/servers/:id/files/contents', ({ request }) => {
+        const f = new URL(request.url).searchParams.get('file') ?? '';
+        if (f === '/.h0/active') return HttpResponse.text('survival\n');
+        if (f === '/instances/survival/.h0/instance.json')
+          return HttpResponse.text(
+            JSON.stringify({
+              ...meta,
+              switches: [{ at: '2026-11-10T00:00:00Z', by: 'alex', from: 'Skyblock' }],
+            }),
+          );
+        if (META[f]) return HttpResponse.text(META[f] as string);
+        return HttpResponse.json({ errors: ['not found'] }, { status: 404 });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/instances');
+    expect(await screen.findByText('by alex · from Skyblock', {}, T)).toBeInTheDocument();
+    const side = screen.getByRole('heading', { name: 'Switch history' }).parentElement as HTMLElement;
+    expect(within(side).getByRole('link', { name: 'Activity' })).toHaveAttribute(
+      'href',
+      '/servers/a4ed0a21/activity',
+    );
+    // Skyblock: Purpur 1.21.4 with 2 plugins needs about 2 GiB; the plan has 1
+    expect(await screen.findByText('Needs 2 GiB, plan has 1', {}, T)).toBeInTheDocument();
+  });
+
+  it('imports a folder over SFTP: no zip needed, the new folder is made and the SFTP login shown', async () => {
+    const calls = setup({ sftp_host: 'node1.example.com', sftp_port: 2022 });
+    msw.use(
+      http.get('https://mcjars.app/api/v2/types', () =>
+        HttpResponse.json({
+          success: true,
+          types: { recommended: { PAPER: { name: 'Paper', categories: ['plugins'] } } },
+        }),
+      ),
+      http.get('https://mcjars.app/api/v2/builds/PAPER', () =>
+        HttpResponse.json({
+          success: true,
+          builds: {
+            '1.21.4': {
+              type: 'RELEASE',
+              supported: true,
+              java: 21,
+              builds: 1,
+              created: '2024-12-03',
+              latest: { id: 5 },
+            },
+          },
+        }),
+      ),
+      http.get('https://mcjars.app/api/v2/builds/PAPER/:ver', () =>
+        HttpResponse.json({
+          success: true,
+          builds: [{ id: 5, name: '#5', buildNumber: 5, created: '2024-12-01' }],
+        }),
+      ),
+      http.get('https://mcjars.app/api/v1/build/5', () =>
+        HttpResponse.json({
+          success: true,
+          build: {
+            id: 5,
+            name: '#5',
+            type: 'PAPER',
+            versionId: '1.21.4',
+            java: 21,
+            installation: [
+              [{ type: 'download', url: 'https://api.papermc.io/x.jar', file: 'server.jar', size: 1 }],
+            ],
+          },
+        }),
+      ),
+      http.post('*/api/client/servers/:id/files/pull', () => HttpResponse.json({})),
+    );
+    renderApp('/servers/a4ed0a21/instances');
+    await userEvent.click(
+      (await screen.findAllByRole('button', { name: /New instance/ }, T))[0] as HTMLElement,
+    );
+    const dlg = await screen.findByRole('dialog', { name: 'New instance' });
+    await userEvent.click(within(dlg).getByRole('radio', { name: /Import/ }));
+    await userEvent.click(await within(dlg).findByRole('radio', { name: 'A folder over SFTP' }, T));
+    expect(within(dlg).getByText('steve.a4ed0a21')).toBeInTheDocument();
+    expect(within(dlg).getByText('sftp://node1.example.com:2022')).toBeInTheDocument();
+    const cont = within(dlg).getByRole('button', { name: 'Continue' });
+    await waitFor(() => expect(cont).not.toBeDisabled(), T);
+    await userEvent.click(cont);
+    await userEvent.type(within(dlg).getByRole('textbox', { name: 'Instance name' }), 'Old world');
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Continue' }));
+    expect(
+      within(dlg).getByText('Then you upload your server folder into /instances/old-world/ over SFTP'),
+    ).toBeInTheDocument();
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Create instance' }));
+    await waitFor(
+      () =>
+        expect(
+          calls.some((c) =>
+            decodeURIComponent(c.path).includes('file=/instances/old-world/.h0/instance.json'),
+          ),
+        ).toBe(true),
+      T,
+    );
+    const meta = calls
+      .filter((c) => decodeURIComponent(c.path).includes('file=/instances/old-world/.h0/instance.json'))
+      .at(-1)?.body as Record<string, unknown>;
+    expect(meta.origin).toBe('imported over SFTP');
+    expect(calls.some((c) => c.path.includes('/settings/reinstall'))).toBe(false);
   });
 
   it('imports a zip: Continue waits for the zip, nothing is copied, and Review says what happens', async () => {
