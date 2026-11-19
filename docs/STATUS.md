@@ -14,7 +14,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   old.ofekassiag.com, which keeps working.
 - **Extension:** **v1.1 installed** (2026-11-18; migrations `20261119000000_h0_extras` and
   `20261120000000_h0_round4` applied). **v1.2 built, not installed** (brief F): its routes answer 404 and its
-  screens fall back until you approve the install (panel restart; see extension/README.md "What v1.2 adds").
+  screens fall back until you approve the install (panel restart; see extension/README.md "What v1.2 adds"). Marketplace activity wording also waits for its `h0rizon:market.install` events.
 - **Not tried live:** nothing from briefs A–H has been tried on a live server. The H0rizon egg is not imported, so
   Move to H0rizon (brief A) is untested on Wings. Database servers and Private link (brief H) show "Not available
   on this panel yet" until a database agent and a node tunnel exist. Halevi has not been touched.
