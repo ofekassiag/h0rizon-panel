@@ -63,7 +63,6 @@ When sources disagree, the higher one wins; record the conflict in `docs/SOURCE_
 | Why a decision was made | [docs/decisions/](docs/decisions/) (ADRs) |
 | Owner-only procedures (with backup + rollback) | [docs/runbooks/](docs/runbooks/) |
 | **Everything not done yet** (gaps incl. blocked, parity, milestones, owner items; software never depends on the egg) | [plan.md](plan.md) |
-| Round 4 checklist (finished 2026-11-18) | [docs/PLAN_ROUND4.md](docs/PLAN_ROUND4.md) |
 | What changed and when | [docs/CHANGELOG.md](docs/CHANGELOG.md) |
 | Extension routes and how to build it | [extension/README.md](extension/README.md), [docs/marketplace-api-presets-community.md](docs/marketplace-api-presets-community.md) |
 | Discovery notes (infra, API inventory, permissions, security) | [research/](research/) |

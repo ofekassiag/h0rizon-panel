@@ -155,7 +155,7 @@ export const MC_DESCRIPTIONS: Record<string, string> = {
 
 /**
  * Commands the server software adds on top of vanilla (owner 2026-11-17: quick type lists every command the player
- * can use). Plugin commands come from the extension later (PLAN_ROUND4 Phase F).
+ * can use). Plugin commands come from the extension later (round 4 Phase F).
  */
 const BUKKIT: Record<string, string> = {
   plugins: 'List the plugins',

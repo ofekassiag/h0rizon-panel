@@ -33,7 +33,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **Brief D (Files, Backups, Worlds gaps) is built on branch `brief-d-files-backups-worlds`, not deployed**:
   Advanced editor Format and side panels, Quick access details, a longer "By" history, Worlds import marker, offline
   game rules, Chunky's lit area and more terrain formats (see CHANGELOG). Backup folder names stay blocked.
-- **Round 4 (your list of 25, [PLAN_ROUND4.md](PLAN_ROUND4.md)) is live** (2026-11-18, your approval): web
+- **Round 4 (your list of 25, see CHANGELOG 2026-11-18) is live** (2026-11-18, your approval): web
   release 20261118-133303 and extension **v1.1** installed (migration `20261120000000_h0_round4` applied; new
   badges/layout routes answer 401 when signed out). Every checklist item is done. The Home NavBar's Servers and Shared
   pages followed the same evening (see CHANGELOG).

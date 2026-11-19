@@ -3,6 +3,11 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-19: docs cleanup
+- Removed docs no longer in use: `docs/AGENT_BRIEFS.md` (briefs A–H done and deployed), `docs/PLAN_ROUND4.md` (round 4
+  finished; its history is in this file) and `docs/PROJECT_OVERVIEW.md` (nothing linked to it; CLAUDE.md and
+  REBUILD_PLAN.md cover it). All three are in git history.
+
 ## 2026-11-19: brief G (Settings and Instances)
 - Branch `brief-g-settings-instances`, not deployed. Settings: "Update available" dot on Software in the section index;
   Databases "Connections from %" (MySQL; Browse tables came with brief H); Users "Last active" /
@@ -176,7 +181,7 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   below 40 (migration `20261120000000_h0_round4` widens the kind check). Needs owner approval to install.
 
 ## 2026-11-17
-- **Round 4, Phase A** (docs/PLAN_ROUND4.md, the owner's list): charts draw missing data as 0 everywhere (no
+- **Round 4, Phase A** (the owner's list; the checklist file was removed 2026-11-19, see git history): charts draw missing data as 0 everywhere (no
   "Offline" band or "No history yet"); the usage card has Last hour / 24 h / 7 days / 30 days and no Table button
   (Home too); the overview's Instance card shows Server type instead of Folder, Jar and Egg; the health card fits
   (104px gauge, short "fine" line) and the health dialog centres its gauge, uses the big gauge style and always

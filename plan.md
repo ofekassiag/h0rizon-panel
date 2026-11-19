@@ -2,7 +2,7 @@
 
 One list of every open item, gathered from `docs/DESIGN_GAPS.md` (later, partial **and** blocked rows),
 `docs/CLASSIC_PARITY.md`, `REBUILD_PLAN.md` (milestones and §9 questions) and `docs/STATUS.md` (waiting on the owner).
-Round 4 (`docs/PLAN_ROUND4.md`) is finished and live, so it isn't repeated here. Tick items as they land and keep
+Round 4 is finished and live (CHANGELOG 2026-11-18), so it isn't repeated here. Tick items as they land and keep
 the source docs in step (CLAUDE.md rule 11).
 
 Legend: **[build]** can be built now · **[ext]** needs extension code (install = owner approval, panel restart) ·
@@ -212,7 +212,7 @@ Not part of this plan's work. Nothing here gets built until the owner plans the 
 ---
 
 ## 8. Who should do this work (for handing it to other agents)
-Ready-to-paste briefs (A–H, with models and order): [docs/AGENT_BRIEFS.md](docs/AGENT_BRIEFS.md). Each section can go to its own Claude Code session in this repo, briefed with "do section N of plan.md; read
+Briefs A–H (sections 1–5) were done and deployed on 2026-11-19 (release 20261119-112209). For later work, each section can go to its own Claude Code session in this repo, briefed with "do section N of plan.md; read
 CLAUDE.md first". Suggested split:
 
 | Section | Kind of work | Suggested agent |

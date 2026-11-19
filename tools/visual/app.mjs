@@ -1081,7 +1081,7 @@ for (const theme of ['dark', 'light']) {
     await p.getByRole('menu').waitFor();
   });
 }
-// ---- round 4 (docs/PLAN_ROUND4.md): phone, desktop and 4K for every page touched ----
+// ---- round 4: phone, desktop and 4K for every page touched ----
 for (const size of SIZES3) {
   await check('r4-server', serverRoutes, '/servers/10000000', 'dark', size, (p) => p.getByText('Recent events').first().waitFor());
   await check('r4-health', serverRoutes, '/servers/10000000', 'dark', size, async (p) => {
