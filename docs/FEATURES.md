@@ -424,6 +424,8 @@ The full target list, mapped to the design system, is the parity inventory in
 - Server overview: Instance card with the active instance, Folder, All instances and "N more · Switch" on
   multi-instance servers, and "build N". HealthScoreDialog: "See when"/"See usage" open the usage chart's last 24 h
   at the dip; "View crash"/"Open in console" filter the console.
+- With extension v1.2 (not installed yet; each falls back silently on 404): Needs attention lists plugin errors and
+  the extension's health factors, Shared with me names the owner ("by Alex"), sign-in shows "· N nodes online".
 ### Added 2026-11-19 (brief E, not deployed yet): content, marketplace, schedules, notifications
 - **Content**: row menu **Versions…** (pick any published version; the engine installs it with a restore point),
   one-line descriptions from each item's marketplace record, and **Recently changed** with names ("Alex installed

@@ -233,3 +233,49 @@ export function useSetFollow(provider: string, author: string) {
     onSuccess: (s) => qc.setQueryData(followKey(provider, author), s),
   });
 }
+
+// ---- extension v1.2 (brief F; routes/v12.rs) [Verified: source; not installed yet, so these answer null] ----
+
+/** Home "Needs attention": each server's latest health result with its bad/warn factors and plugin errors. */
+export interface ExtAttention {
+  servers: {
+    server_uuid: string;
+    name: string;
+    score: number;
+    band: string;
+    factors: { key: string; title: string; evidence?: string; tone: 'bad' | 'warn' }[];
+    plugin_errors: { plugin: string; kind: string | null; count: number }[];
+    calculated_at: string;
+  }[];
+  refresh_secs: number;
+}
+export const useAttention = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['h0rizon', 'attention'],
+    queryFn: () => read<ExtAttention>('/api/client/h0rizon/attention'),
+    enabled,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
+/** Who owns each server shared with you ("by Alex"), keyed by server uuid. */
+export const useSharedOwners = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['h0rizon', 'shared', 'owners'],
+    queryFn: () =>
+      read<{ owners: Record<string, { username: string }> }>('/api/client/h0rizon/shared/owners').then(
+        (d) => d?.owners ?? null,
+      ),
+    enabled,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+
+/** Public count of nodes answering (sign-in page "· 3 nodes online"); null without the extension. */
+export const useNodesOnline = () =>
+  useQuery({
+    queryKey: ['h0rizon', 'nodes', 'online'],
+    queryFn: () => read<{ online: number }>('/api/auth/h0rizon/nodes/online').then((d) => d?.online ?? null),
+    staleTime: 60_000,
+    retry: false,
+  });

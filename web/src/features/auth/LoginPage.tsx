@@ -20,6 +20,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { type FormEvent, useEffect, useState } from 'react';
 import { BrandMark, useBranding } from '@/api/branding';
+import { useNodesOnline } from '@/api/extras';
 import { qk, usePublicSettings } from '@/api/queries';
 import { CLASSIC } from '@/app/handoff';
 import { type Factor, firstFactor, safeNext, validateRegister } from './next';
@@ -100,6 +101,8 @@ const BRAND_SPARK = (() => {
 })();
 
 function BrandPanel({ appName, online }: { appName: string; online: boolean }) {
+  // the extension's public count (v1.2 `nodes/online`); left out without it
+  const nodes = useNodesOnline().data;
   const b = useBranding();
   // design system LoginPage: brand, headline, and the floating cards as a picture of what the panel does
   // (decorative, hidden from assistive tech, like the preview).
@@ -165,11 +168,12 @@ function BrandPanel({ appName, online }: { appName: string; online: boolean }) {
           </div>
         </div>
       </div>
-      {/* the panel answered its settings request, so it is up; node counts need a signed-in admin */}
+      {/* the panel answered its settings request, so it is up; the node count is the extension's public one */}
       {online ? (
         <div className="lg2-st">
           <span className="dot" />
           All systems normal
+          {nodes != null && nodes > 0 ? ` · ${nodes} ${nodes === 1 ? 'node' : 'nodes'} online` : ''}
         </div>
       ) : null}
     </div>

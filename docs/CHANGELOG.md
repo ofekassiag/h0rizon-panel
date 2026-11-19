@@ -13,7 +13,9 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
 - Server overview: the Instance card on multi-instance servers shows the instance, its folder, All instances and
   "N more · Switch"; the subline says "build 232". Health "See when" points the usage chart at the dip; View crash and
   Open in console filter the console to the line.
-- Checks: new Vitest/MSW tests (palette, title strip menus, Home x5, health dialog, logFacts, keeps, marketActivity,
+- With extension v1.2 (built by brief F, not installed): Home Needs attention adds "Plugin error in Shops" and the
+  extension's crash/update/backup factors, Shared with me says "by Alex", and sign-in says "· 3 nodes online".
+- Checks: new Vitest/MSW tests (palette, title strip menus, Home x7, login, health dialog, logFacts, keeps, marketActivity,
   jump); visual `c-home`, `c-edit`, `c-profiles`, `c-palette`, `c-seewhen` at phone, desktop and 4K (axe clean).
 ## 2026-11-19: brief E (content, marketplace, schedules, notifications)
 - Branch `brief-e-content-marketplace`, not deployed. Content: Versions…, marketplace descriptions, Recently changed

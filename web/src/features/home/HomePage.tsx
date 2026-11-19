@@ -36,6 +36,7 @@ import {
 import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { type ExtAttention, useAttention, useSharedOwners } from '@/api/extras';
 import { type MinecraftStatus, useSelfServeQuota } from '@/api/h0rizon';
 import { qk, useAccount, usePower, useServers } from '@/api/queries';
 import { Announcements } from '@/shell/Announcements';
@@ -331,9 +332,58 @@ export function attentionItems(list: ApiServer[], byId: Map<string, Res>): Atten
   return out;
 }
 
+/** The extension's health results (v1.2 `attention`): plugin errors first ("Plugin error in Shops"), then the bad
+ *  and warn factors the browser can't see (crashes, updates, Java, backups). Memory stays the browser's own line. */
+export function extAttentionItems(
+  list: ApiServer[],
+  ext: ExtAttention | null | undefined,
+  have: Attention[],
+) {
+  const out: Attention[] = [];
+  for (const x of ext?.servers ?? []) {
+    const s = list.find((v) => v.uuid === x.server_uuid);
+    if (!s) continue;
+    const id = s.uuid_short;
+    for (const e of x.plugin_errors.slice(0, 2))
+      out.push({
+        key: `${id}-pe-${e.plugin}`,
+        tone: 'bad',
+        icon: 'x',
+        title: `Plugin error in ${e.plugin}`,
+        sub: `${s.name} · ${e.count} ${e.count === 1 ? 'error' : 'errors'}${e.kind ? ` · ${e.kind}` : ''}`,
+        id,
+      });
+    for (const f of x.factors) {
+      if (f.key === 'errors' || f.key === 'memory' || f.key === 'mem') continue;
+      if (have.some((h) => h.key === `${id}-${f.key}`)) continue;
+      out.push({
+        key: `${id}-${f.key}`,
+        tone: f.tone,
+        icon:
+          f.key === 'crash'
+            ? 'refresh'
+            : f.key === 'backup'
+              ? 'archive'
+              : f.key === 'updates'
+                ? 'up'
+                : 'gauge',
+        title: f.title,
+        sub: f.evidence ? `${s.name} · ${f.evidence}` : s.name,
+        id,
+      });
+    }
+  }
+  return out;
+}
+
 function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> }) {
-  const items = attentionItems(list, byId);
+  const local = attentionItems(list, byId);
+  const ext = useAttention(list.length > 0);
+  const items = [...local, ...extAttentionItems(list, ext.data, local)].sort((a, b) =>
+    a.tone === b.tone ? 0 : a.tone === 'bad' ? -1 : 1,
+  );
   const shared = list.filter((s) => !s.is_owner);
+  const owners = useSharedOwners(shared.length > 0).data;
   const activity = useServersActivity(list);
   return (
     <div>
@@ -412,7 +462,10 @@ function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> 
                     <Link to="/servers/$id" params={{ id: s.uuid_short }} className="h0-cardlink">
                       <b>{s.name}</b>
                     </Link>
-                    <small>{permissionSummary(s.permissions)}</small>
+                    <small>
+                      {owners?.[s.uuid] ? `by ${owners[s.uuid]?.username} · ` : ''}
+                      {permissionSummary(s.permissions)}
+                    </small>
                   </div>
                   <Chip tone={st.tone}>{st.label}</Chip>
                 </div>

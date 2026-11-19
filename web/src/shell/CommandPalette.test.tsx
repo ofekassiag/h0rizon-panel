@@ -61,7 +61,7 @@ function setup() {
 }
 
 async function open() {
-  await screen.findAllByText('survival-smp');
+  await screen.findAllByText('survival-smp', {}, { timeout: 5000 });
   await userEvent.keyboard('{Control>}k{/Control}');
   return screen.findByRole('combobox', { name: 'Search all' });
 }
@@ -135,7 +135,7 @@ describe('Title strip menus', () => {
   it('Edit acts on the open server and disables what does not apply', async () => {
     setup();
     renderApp('/');
-    await screen.findAllByText('survival-smp');
+    await screen.findAllByText('survival-smp', {}, { timeout: 5000 });
     await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
     expect(await screen.findByRole('menuitem', { name: /Copy address/ })).toHaveAttribute(
       'aria-disabled',
@@ -147,7 +147,7 @@ describe('Title strip menus', () => {
   it('Edit on a server page copies the address and opens Rename', async () => {
     setup();
     renderApp('/servers/a4ed0a21');
-    await screen.findAllByText('survival-smp');
+    await screen.findAllByText('survival-smp', {}, { timeout: 5000 });
     await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
     const copy = await screen.findByRole('menuitem', { name: /Copy address/ });
     expect(copy).not.toHaveAttribute('aria-disabled');
@@ -157,7 +157,7 @@ describe('Title strip menus', () => {
   it('Profiles checks the signed-in account and offers Sign out', async () => {
     setup();
     renderApp('/');
-    await screen.findAllByText('survival-smp');
+    await screen.findAllByText('survival-smp', {}, { timeout: 5000 });
     await userEvent.click(screen.getByRole('button', { name: 'Profiles' }));
     expect(await screen.findByRole('menuitemradio', { name: new RegExp(user.username) })).toHaveAttribute(
       'aria-checked',

@@ -13,7 +13,7 @@ needs an owner decision or setting.
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | "Remember me **for 30 days**" | owner | The checkbox works (unchecked = signed out when the browser closes). The words "30 days" are only true when the session length is 30 days: Calagopus `app.session_duration_seconds`, default 7 days [Verified: settings/app.rs]. Set it to 2592000 in classic admin → Settings, then the label says "for 30 days". Until then it reads "Remember me". |
-| "All systems normal **· 3 nodes online**" | later (M7) | Node counts aren't public without signing in; needs an extension route. "All systems normal" is shown. |
+| "All systems normal **· 3 nodes online**" | built (2026-11-19, brief C; needs extension v1.2) | The count comes from the extension's public `GET /api/auth/h0rizon/nodes/online`; until v1.2 is installed (404) the line stays "All systems normal". |
 
 Done 2026-11-16: footer Terms, Privacy, Status links and their pages (`/terms`, `/privacy`, `/status`; owner reviews the
 legal wording). /status shows the panel to everyone and your nodes once signed in; nodes for signed-out visitors
@@ -30,11 +30,11 @@ need the same extension route as the node count.
 | Server card "Loading 112 mods…" while starting | built (2026-11-18, brief C) | Each starting server's card opens its own console socket (`send logs`) and shows the latest boot step (mods, plugins, preparing the world, spawn %); it closes when the server stops starting. |
 | Stopped card shows "Players 0 / 20" | built (2026-11-18, brief C) | Stopped and starting Minecraft servers read `max-players` from server.properties (the active instance's on multi-instance servers); without `files.read-content` the card shows Disk as before. |
 | Players and memory: "Unique players" | blocked | The extension stores counts, not names (needs a player-names history, M7). |
-| Needs attention "Plugin error in Shops" | later (M7) | Needs log scanning per server (extension); the server page shows errors from its console. |
+| Needs attention "Plugin error in Shops" | built (2026-11-19, brief C; needs extension v1.2) | Home adds `GET /api/client/h0rizon/attention`: "Plugin error in <plugin>" per server (up to two) and the bad/warn factors the browser can't see (crashes, updates, Java, backups); memory stays the browser's own line. Without v1.2 (404) only the browser's items show. |
 | Updates: software builds ("Paper 1.21.4 build 233") | partial | Add-on updates are shown on Home (built 2026-11-18, `features/home/sections.tsx`). The software-build row is not on Home: builds come from MCJars per server (Settings › Software shows "Build N is out", plus the extension v1.0 `builds` notification), so Home would need one MCJars lookup per server. "Update" opens the server's Content page, where the update runs with its restart prompt; "Update all" only shows when every update is on one server. |
 | Picked for your servers: compatibility line, Preset and Modpack cards, Install in place | built (2026-11-18, brief C) | An add-on for the marketplace target's software (its compatibility line; Install opens InstallDialog on Home), the most popular server preset ("Works on 1.21.4" or "New Paper 1.21.4 instance"; View opens New instance with it) and a modpack ("New Fabric instance", Set up opens its page). A missing kind is filled with another add-on. |
 | Coming up "· keeps 3" | built (2026-11-18, brief C) | Calagopus has no retention field: a schedule with a Back up step keeps the server's backup limit (core evicts the oldest unlocked one), minus one per "delete oldest backup" step. Shown when every server in the row agrees. |
-| Shared with me "by Alex" | blocked | The client server object has no owner name [Verified: openapi 1.2.9 ApiServer]; needs an extension route. The permission summary ("Console, Files") is shown. |
+| Shared with me "by Alex" | built (2026-11-19, brief C; needs extension v1.2) | Home's Shared with me reads `GET /api/client/h0rizon/shared/owners` (username per server uuid); without v1.2 it shows the permissions only. The `/shared` page doesn't use it yet. |
 | Recent activity "Alex installed Warp Master 2.4.1" (marketplace wording) | built (2026-11-18, brief C; data with extension brief F) | The wording reads `h0rizon:market.install/update/remove` events (`title`, `version`, D-033). Until the extension writes them, the engine's `market.job.*` rows carry no item name and keep the generic label. |
 
 Done 2026-11-18: header Marketplace button; Updates; Picked for your servers.

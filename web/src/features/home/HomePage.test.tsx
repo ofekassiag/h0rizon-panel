@@ -280,6 +280,45 @@ describe('Home', () => {
     expect(await screen.findByText('Loading 112 mods…', {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
+  it('adds the extension’s plugin errors and crashes to Needs attention', async () => {
+    setup('running');
+    msw.use(
+      http.get('*/api/client/h0rizon/attention', () =>
+        HttpResponse.json({
+          refresh_secs: 300,
+          servers: [
+            {
+              server_uuid: 'a4ed0a21-0000-0000-0000-000000000000',
+              name: 'survival-smp',
+              score: 60,
+              band: 'fair',
+              factors: [
+                { key: 'crash', title: 'Crashed twice this week', evidence: 'out of memory', tone: 'warn' },
+              ],
+              plugin_errors: [{ plugin: 'Shops', kind: 'NullPointerException', count: 12 }],
+              calculated_at: '2026-11-18T10:00:00Z',
+            },
+          ],
+        }),
+      ),
+    );
+    renderApp('/');
+    expect(await screen.findByText('Plugin error in Shops', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.getByText('survival-smp · 12 errors · NullPointerException')).toBeInTheDocument();
+    expect(screen.getByText('Crashed twice this week')).toBeInTheDocument();
+  });
+
+  it('says who shared a server with you', async () => {
+    setup('running', ['control.console']);
+    msw.use(
+      http.get('*/api/client/h0rizon/shared/owners', () =>
+        HttpResponse.json({ owners: { 'a4ed0a21-0000-0000-0000-000000000000': { username: 'Alex' } } }),
+      ),
+    );
+    renderApp('/');
+    expect(await screen.findByText(/^by Alex · /, {}, { timeout: 5000 })).toBeInTheDocument();
+  });
+
   it('words marketplace installs in Recent activity', async () => {
     setup('running');
     msw.use(
