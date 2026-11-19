@@ -31,7 +31,7 @@ need the same extension route as the node count.
 | Stopped card shows "Players 0 / 20" | blocked | The slot count comes from the live ping, which a stopped server doesn't answer. Stopped cards show Disk instead. |
 | Players and memory: "Unique players" | blocked | The extension stores counts, not names (needs a player-names history, M7). |
 | Needs attention "Plugin error in Shops" | later (M7) | Needs log scanning per server (extension); the server page shows errors from its console. |
-| Updates: software builds ("Paper 1.21.4 build 233") | later | Add-on updates are shown (built 2026-11-18); software builds come from MCJars per server (Settings › Software shows them). "Update" opens the server's Content page, where the update runs with its restart prompt; "Update all" only shows when every update is on one server. |
+| Updates: software builds ("Paper 1.21.4 build 233") | partial | Add-on updates are shown on Home (built 2026-11-18, `features/home/sections.tsx`). The software-build row is not on Home: builds come from MCJars per server (Settings › Software shows "Build N is out", plus the extension v1.0 `builds` notification), so Home would need one MCJars lookup per server. "Update" opens the server's Content page, where the update runs with its restart prompt; "Update all" only shows when every update is on one server. |
 | Picked for your servers: compatibility line, Preset and Modpack cards, Install in place | partial | Built 2026-11-18 from the first marketplace shelf (plugins) with View; installing happens on the item page, which knows the target server. |
 | Coming up "· keeps 3" | later (M5) | Needs each schedule's steps (backup retention); comes with Schedules. |
 | Shared with me "by Alex" | blocked | The client server object has no owner name [Verified: openapi 1.2.9 ApiServer]; needs an extension route. The permission summary ("Console, Files") is shown. |
@@ -59,9 +59,9 @@ server" (admins).
 | Health: crashes factor | built with v1.0 | Corrected 2026-11-17: Wings does log `server:crash.detected` in the activity log; the extension v1.0 counts it. The browser-only score (no v1.0) still leaves it out and says so. |
 | Health card: TPS factor | blocked | No TPS source (Wings stats have none; asking the game with `tps` floods the console). The extension v1.0 scores updates and Java; TPS is listed under "Not counted". |
 | HealthScoreDialog "See when" / usage chart at the dips, crash log | partial | Fix buttons go to the page that fixes it (console is on the Overview, crash → Activity, updates → Content, backups → Files › Backups, Java → Settings); no deep link to a chart point or a crash log line exists. |
-| Players "first join" | blocked | Needs player history by name (M7). Online time (from the console's join lines) and "op" (ops.json) are shown. |
+| Players "first join" | built (2026-11-18) | "First joined" is in the player side card, from the stats file creation date (`features/players/PlayersPage.tsx`). Not a table column. Online time (console join lines) and "op" (ops.json) are shown too. |
 
-| Server NavBar Content, Instances; More: Properties, Worlds | later (M4) | Players is built (2026-11-16, with the online count). Their pages don't exist yet and have no classic page. The bar shows Overview, Files, Schedules, Settings; More holds the classic Backups, Startup, Databases, Network, Users and Activity until Files (M3) and Settings (M5) hold them as tabs, as the design does. |
+| Server NavBar Content, Instances; More: Properties, Worlds | partial | Built (2026-11-18): Content, Instances and Worlds pages (`shell/AppShell.tsx` `serverLinks`: Overview, Files, Players, Content, Instances, Schedules, Settings; More holds Worlds and Activity). Left: a Properties page (no route; `server.properties` is edited under Settings and Files). Backups, Startup, Databases, Network and Users stay in the classic More list until Files and Settings hold them as tabs. |
 | UsageChart range control "Last hour" | deliberate | The card's ranges are Last 24 hours / 7 days / 30 days / 3 months (the design allows 2–4; its RangeControl example is "Last 3 months · Last 30 days · Last 7 days"). Longer history lives in the card instead of a separate view (owner, 2026-11-16); the live tiles cover the last minutes. |
 
 Done 2026-11-16 (later): Network and Disk strips on the usage chart's time axis with one hover line and one tooltip;
@@ -77,11 +77,11 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| FileManagerAdvanced: activity bar "Backups" and "Server" panels | partial | Backups opens the Backups tab (classic page until it is built); the Server panel's "restart to apply" is the status bar's "Restart to apply" button after a save while running. Editor settings menu: minimap on/off and Quick open. |
-| FileManagerAdvanced: Format | later | No formatter for server config files yet. Find, replace, go to line, quick open, save are built. |
+| FileManagerAdvanced: activity bar "Backups" and "Server" panels | built (2026-11-18) | The preview draws neither panel, so they use the explorer's frame: Backups lists the latest 8 backups (state dot, age and size, or a running one's % and files), Back up now (same request and ignore list as Create backup) and "Open all" (the Backups tab). Server shows the power state, the files saved while it ran ("Restart to apply", with Restart now) and the server header's power group. Editor settings menu: minimap on/off, Quick open, Format document. |
+| FileManagerAdvanced: Format | built (2026-11-18) | `@h0/core/formatConfig`, conservative so hand-written comments survive: JSON is printed again with its own indent; properties become `key=value`; TOML gets `key = value` and tidy headers (multi-line strings untouched); YAML only gets indent tabs turned into spaces (then checked with js-yaml: a mistake is named with its line). All trim trailing spaces (not in properties values), keep one blank line at most and end with a newline. Status bar button, the settings menu and Shift Alt F; the toast has Undo; nothing is saved until Ctrl S. |
 | Storage "Upgrade" link | blocked | There is no plan or upgrade flow to link to. |
-| "By" avatar and name on every row | partial | Calagopus' listing has no author. The column shows who last wrote a path according to the latest 50 activity events (`activity.read`), else "—". |
-| Quick access details ("14 plugins", "latest.log · 2 min ago", "Opens in Properties") | partial | Sizes come from `files/directory-sizes` (top level only); plugin counts and the Properties page come in M4. server.properties opens the folder that holds it. |
+| "By" avatar and name on every row | partial | Calagopus' listing has no author. The column shows who last wrote a path according to the activity log (`activity.read`), narrowed to file events with `search=server:file.` and read up to 3 pages of 100 (the API's maximum per page), so it looks back 300 file changes; older paths show "—". |
+| Quick access details ("14 plugins", "latest.log · 2 min ago", "Opens in Properties") | built (2026-11-18) | Plugin and mod counts are the `.jar` files in those folders' listings, with the size from `files/directory-sizes` (top level only); logs show "latest.log · <time ago>" from its modified time. server.properties says "Opens in Game settings" (our name for the Properties section) and opens Settings › Game settings. |
 | Recent changes "· 2 lines" | blocked | Activity events carry no line counts. |
 | Title strip Edit/Profiles menus, NavBar Players/Content/Instances | later | Shell items, as on ServerOverview. |
 
@@ -91,7 +91,7 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 |---|---|---|
 | Upload backup (header) | blocked | Calagopus 1.2.9 has no route to upload a backup archive (only create, download and export). |
 | Storage "of 20 GiB" with a bar and % | blocked | Calagopus has no backup storage limit; the tile shows the bytes in backups (`backups/usage`) and the count. |
-| Progress text "compressing world_nether…" | partial | Wings' `backup progress` frames carry bytes and files, not the current folder: the row shows "64 % · 1 200 files". |
+| Progress text "compressing world_nether…" | blocked (checked 2026-11-18) | Wings' `backup progress` frame is `BackupProgress { bytes_processed, bytes_total, files_processed }` with no path [Verified: calagopus-wings 1.2.9 models.rs, backup/manager.rs]: the row shows "64 % · 1 200 files". Unblocks if Wings ever sends the current path. |
 | Failed row reason ("disk quota reached") | blocked | The API keeps no failure reason; the row says "didn't finish". |
 | Automatic backups card | built on schedules | Calagopus has no automatic-backup setting: the card finds or creates an ordinary schedule (cron + save-all + create_backup) and edits its trigger and the step's ignored files. A custom cron shows as "A custom time set under Schedules". |
 
@@ -100,7 +100,7 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Ping column and ping in the card, World column, Position, Client version, Inventory | blocked | Vanilla exposes none of these to the panel (no query, RCON or file holds per-player ping, world, live position or client version). They need a server-side plugin or extension work (M7); the columns show "—" and the card leaves the rows out. |
-| "· first join" on the session | later | Needs the first-join record (M7 player history); first joined (stats file creation) is in the card. |
+| "· first join" on the session | partial | First joined is in the card (built, 2026-11-18, `features/players/PlayersPage.tsx`); the session line has no first-join suffix. A true first-join record (before the stats file existed) needs M7 player history. |
 | Ban duration | blocked | Vanilla bans are permanent (no temp-ban command); the dialog asks for a reason only. |
 | Teleport target | built differently | The preview's button has no target; the dialog asks for a player or x y z (`minecraft:tp`). |
 
@@ -108,12 +108,12 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Biome-coloured terrain map | partial (M7, 2026-11-17) | Terrain is read in the browser from region files (Web Worker, IndexedDB cache): the 9 regions nearest the spawn first, "Draw more" adds 9 (up to 64). Files above 24 MiB, LZ4-compressed chunks and pre-1.18 chunks stay flat; 4 samples per chunk (not per block). |
+| Biome-coloured terrain map | partial (M7, 2026-11-17) | Terrain is read in the browser from region files (Web Worker, IndexedDB cache): the 9 regions nearest the spawn first, "Draw more" adds 9 (up to 64). LZ4 chunks (1.20.5+) and pre-1.18 chunks (1.13–1.17 palettes and older numeric ids) are drawn (2026-11-18). Files over the panel's 10 MiB view limit come through a signed Wings download; files above 96 MiB stay flat. 4 samples per chunk (not per block). |
 | Pre-generation card (Pause / Stop) | built (M7, 2026-11-17) | Chunky through the console (no extension API): offered when Chunky is installed, else "Find Chunky". Progress is read from Chunky's console lines [Unverified format]; "TPS is protected" is not claimed (Chunky has no such guarantee we can show). |
-| Pre-generation: the lit circle on the map | later | Chunky reports no area per chunk to the console; the map's terrain fills in as regions are read again instead. |
+| Pre-generation: the lit circle on the map | built (2026-11-18) | A lit square (see Deliberate fixes) of √chunks × 16 blocks a side, from the chunk count in Chunky's console progress, around the centre Pregen starts it at (border centre, else spawn), with the rest dimmed. An estimate: it assumes Chunky's default square shape and outward pattern; it shows only while this browser has seen Chunky's console lines. |
 | Other worlds thumbnails | picture | A small pattern per world (flat worlds checkered), like the preview's; not their terrain. |
-| "Imported from event_2025.zip" | blocked | Nothing records where a world came from. The line shows type, size and when it was last played. |
-| Game rules while stopped | partial | Changing a rule sends `/gamerule` (applies now); editing level.dat offline would need an NBT writer, so the switches are disabled while the server is stopped. |
+| "Imported from event_2025.zip" | built (2026-11-18) | Upload world writes `<world>/.h0/world.json` (`{source, imported}`) into each new world folder once the background unpack shows it (polls every 3 s, up to 2 min). The line reads "Imported from event_2025.zip · 620 MB" for those; other worlds keep type, size and when last played. Worlds imported before this, or by SFTP, have no marker. |
+| Game rules while stopped | built (2026-11-18) | Running: `/gamerule` (applies now). Stopped: the rule is written into level.dat (`@h0/core/minecraft/nbt` writer, types kept; the old file saved as level.dat_old first) and applies when the server starts. Disabled while starting or stopping. |
 
 ## ServerSettings (M4/M5, 2026-11-16)
 
@@ -129,7 +129,7 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | Every section on one long page | changed (owner 2026-11-17) | Thirteen stacked sections overwhelmed people. The `.tvert` index now shows one section at a time (unsaved changes in other sections stay in the save bar), Configuration is called "Game settings", Startup and Java & image sit in a "For experts" group, and Mounts only appears when an admin added one. The server jar choice moved out of Software (it is a Startup variable for experts). |
 | Memory "Upgrade" link | blocked | No billing or plans in Calagopus. |
 | Restart after a crash switch | read only | Wings' node-wide crash detection restarts crashed servers; a client can't change it. The row says what the node does. |
-| Stop when empty | later | Needs player counts over time and a stop action (extension or schedule); hidden. |
+| Stop when empty | built (2026-11-18) | Settings › Behaviour, `features/settings/sectionsBehaviour.tsx` (5 to 1440 minutes), through the extension v1.0 `automation` route (`api/extras.ts`); needs `control.stop`. |
 | Users "Last active …" / "Invite sent · not joined yet" | blocked | The subuser API has no last-seen or invite state; the row shows the email and "Since …". |
 | Databases "Browse tables", "Connections from %" | later | The Calagopus explorer API exists; the browser comes later. Remote host rules aren't exposed to clients. |
 | Mounts "source → target" | partial | The client API gives the target folder and name only. |
@@ -141,12 +141,12 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
 | Import over SFTP ("A zip, or a folder over SFTP") | partial | Import takes a zip (uploaded, unpacked into the new folder, a single top folder lifted out, then the chosen software's jar downloaded over it; round 4). A folder over SFTP isn't offered: the person can upload one in Files. |
-| Export as preset | later (Marketplace v2, PresetPublishWizard) | Disabled with the reason. |
+| Export as preset | built (2026-11-18) | The Instances card button opens the Publish wizard for that instance (`features/instances/InstancesPage.tsx` → `features/market/PublishWizard.tsx`). Worlds are not captured by the wizard (see the Marketplace Worlds row). |
 | "Needs 6 GiB, plan has 4" | partial | Calagopus has no per-instance memory need. The card says why it can't run when it isn't installed, is queued, or needs a Java image the egg doesn't offer. |
 | "Players get a 30 s warning" | changed | Switching stops the server right away (no countdown command); step 1 says players are disconnected. |
 | Switch history "Steve switched…", Activity link | partial | Built from instance.json times (`activated`, `created`, `origin`), so no names; the link goes to the Overview. The Activity page comes in M5. |
-| Folia, Spigot, NeoForge, Forge, Quilt, Velocity, BungeeCord, Waterfall | blocked | The egg's installer sets up Paper, Purpur, Fabric and Vanilla only; the others are greyed with "Not on this server's installer yet". Proxy's Connect servers panel needs a proxy install. |
-| Version dates, Long support chip, build picker | partial | No version API in the app yet: a fixed release list with the Java each needs, any typed version or snapshot id, and "Latest stable" (the installer picks the build). |
+| Folia, Spigot, NeoForge, Forge, Quilt, Velocity, BungeeCord, Waterfall | built (2026-11-17) | MCJars installs replaced the egg installer (D-028): every software type is offered in the wizard (`instances/SoftwareStep.tsx`). Only on the H0rizon egg; Proxy's Connect servers panel needs a proxy install. |
+| Version dates, Long support chip, build picker | partial | Version dates and the build picker are built (2026-11-17, MCJars: `instances/SoftwareStep.tsx`, `mcjarsQueries.ts`). The Long support chip is not built: MCJars gives no long-term-support flag, and nothing in the app shows one. |
 | Modpack start, Vanilla "start with a copy of the world" | later | Modpacks come with Marketplace v2; Copy from → Worlds covers the copy. |
 | "Keep Survival running" | changed | Installing needs a reinstall, which stops the server for a minute or two; the active instance starts again afterwards and the text says so. |
 
@@ -154,7 +154,7 @@ boot, "Started by Steve" when the activity log shows who pressed Start) merged w
 
 | What the preview shows | Status | Why / what it needs |
 |---|---|---|
-| Browse marketplace | later (Marketplace v2) | Shown disabled with the reason until the marketplace pages exist. |
+| Browse marketplace | built (2026-11-18) | A working link on the Content page to `/market` with the category matching the server (`features/content/ContentPage.tsx`). |
 | One-line plugin descriptions | built (brief E, 2026-11-19) | From each item's marketplace record (the item page's detail query, cached for an hour, at most 60 per page); uploaded jars keep the file name. |
 | "Version mismatch" status, Health "Checked 4 min ago" | partial | Needs a compatibility check per installed version (extension `diagnose`); the status comes from the boot log: Loaded, Not loaded, Errors since HH:MM, Restart to load, Disabled, Running (when the log doesn't reach back to the boot). |
 | Menu: Versions | built (brief E, 2026-11-19) | Versions… lists the project's versions for the server's loaders (newest 40); picking one runs an engine plan for that version (restore point first, the old file is replaced). |
@@ -187,7 +187,7 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | Installed badge on cards | built (2026-11-17) | From the engine's installed list for the target: the card shows Installed and Open; a result row shows an Installed chip. |
 | Shelf hint and See all | built (2026-11-17) | Hints are fixed words per shelf (Most downloaded, Fresh releases); See all opens that category's browse. |
 | Results from SpigotMC and Hangar, one row per project | added (2026-11-17, owner) | Not in the preview: plugins come from Modrinth, Hangar and SpigotMC at once and the same project is merged (`marketFuse`), with a "Modrinth · Hangar · SpigotMC" line. SpigotMC-only plugins install by a direct download into `plugins/` (no dependencies or restore point, the dialog says so); external or paid ones show View and link out. |
-| Browse CATEGORY facet with counts | blocked | The extension search only takes loader names (they share Modrinth's `categories` facet), so a category filter needs an extension change (a `categories` search param passed to the Modrinth facet and Hangar's `category`) and an extension rebuild, which restarts the panel. Owner deferred it on 2026-11-17 ("not now"). The filter column has Loader and Platform checkboxes, Minecraft version (MCJars) and Only compatible. No per-row counts. |
+| Browse CATEGORY facet with counts | blocked | Extension v0.6 `category` is the content type (plugin, mod, modpack...), and the type pills already filter by it, with counts (`market/MarketShell.tsx` `useCatCounts`). The genre facet the preview shows (Adventure, Economy...) is still missing: the extension search has no such param (it takes loader names only) and adding one needs an extension rebuild, which restarts the panel. Owner deferred it on 2026-11-17 ("not now"). The filter column has Loader and Platform checkboxes, Minecraft version (MCJars) and Only compatible. No per-row counts. |
 | Item page tabs Alternatives, Reviews; Add to collection, Report | built (brief E, 2026-11-19) | Extension v0.9 routes. Alternatives = popular projects of the same category sharing the first tag (the catalog search has no tag filter). Reviews: average, distribution, write/edit/remove yours, report others. No design exists for the tab bodies, so they use `.card`/`.atb`. SpigotMC item pages have neither tab (no project id the review route accepts). |
 | Badges on cards, rows and the item page; Official on presets | added (2026-11-18, owner answer 4) | Not in the preview: small `.h0-bdg` tags (an `.atag` in the badge's colour, icon plus word) under the author. The admin makes them in Marketplace › Badges. Old extensions return 404 and nothing shows. |
 | Home shelf order, titles and the hero | added (2026-11-18) | The admin's Home layout reorders, renames and hides shelves and can turn the hero off; with no layout saved the home is as in the preview. |
@@ -225,6 +225,7 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | Admin users (`/manage/users`, `/manage/users/:id`) | The T1 list (AdminServerList parts) and T2 detail (AdminServerDetail parts); no user preview exists. |
 | Account (`/me`) | The ServerSettings layout (`.fm2-h`, `.sst` + `.tvert` index, `.acard` sections, `.frow` rows, `.sst-us` lists), every change in a RichDialog or ConfirmDialog, the TwoFactorStep `.otp` boxes for the authenticator code. The QR code is drawn on a white plate so it scans in every theme. Missing for now: command snippets and the account `settings` blob (no design for either), choosing individual API-key permissions (read-only or everything you can do; the classic panel has the full matrix). |
 | `/status`, `/terms`, `/privacy` | No design-system preview exists. Built from its tokens, the sign-in brand header and `.kvl` rows; ask the design system for a "Document" and "Status" preview if they should look different. |
+| Admin › Move to H0rizon (plan §1.3) | No preview. A RichDialog like Transfer (AdminDialogs D2 body, `.mrv-ck` rows saying what happens, hint lines for skipped servers, a warn Alert when the egg isn't imported), then the D8 progress tray one server at a time; the server page's row is an `.arow` inside the egg card (Move to H0rizon / Move back with a ConfirmDialog). Settings › Software's unlock line is an info Alert (admins) or a `.hint` sentence (everyone else). |
 
 ## NotificationCenter and HealthScoreDialog (M7, 2026-11-17)
 
@@ -238,6 +239,10 @@ publisher, with your presets) and any Modrinth or Hangar author from an item pag
 | HealthScoreDialog trend and 7-day sparkline | built with v1.0 | Need the extension's hourly samples; without v1.0 they are left out and the dialog says so. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
+- Worlds map pre-generated area (2026-11-18): the preview lights a circle, but Chunky's default shape is a square
+  and the panel starts it that way, so the lit area is a square (`.gen.h0-gen`, 3px corners) that grows smoothly.
+- Files Quick access (2026-11-18): server.properties says "Opens in Game settings", the name the Settings page
+  uses for that section, instead of the preview's "Opens in Properties".
 - MarketplaceHome Browse: the inner "Search N admin tools" bar is left out; the top search box searches the open category as you type (owner 2026-11-17: two search bars were confusing).
 - Top nav hover (2026-11-17, owner): the FileTree row rule `.tn:hover` also matched the NavBar's link strip
   (`.tnav .tn`), so hovering anywhere on it lit the whole strip. Only the hovered link lights now (web/src/index.css).
@@ -369,3 +374,32 @@ No design-system screen exists for these three; they follow the admin T1 list / 
   database agents (database policies). A run opens in place to list its first 100 targets, failures first, each with
   the reason in words.
 
+
+## Extension v1.2 data waiting for UI (brief F, 2026-11-18; extension built, **not installed**)
+Each row's data now exists in extension v1.2 (routes in `extension/README.md` "What v1.2 adds"). The screens are
+still **blocked** until v1.2 is installed (owner approval) and then **later** for the brief named. When v1.2 is not
+installed the routes answer 404, so every screen must keep working without them.
+- **C: Home/overview** — "Needs attention: Plugin error in Shops": `GET /api/client/h0rizon/attention` (`plugin_errors`
+  per server). Recent activity "Alex installed Warp Master 2.4.1": server activity `h0rizon:market.install` /
+  `.update` / `.remove`, data `{title, version, kind, action}`. Shared "by Alex": `GET /api/client/h0rizon/shared/owners`
+  (username only). Login "· 3 nodes online": `GET /api/auth/h0rizon/nodes/online` (`{online}`). "Planned maintenance
+  on node1": `GET /api/client/h0rizon/maintenance` (notices + nodes in maintenance mode; admins write them at
+  `/api/admin/h0rizon/maintenance`, no admin screen yet).
+- **D: Files/Backups/Worlds** — Backup storage "of 20 GiB": `GET …/h0rizon/backups/storage` (quota set by admins at
+  `/api/admin/h0rizon/servers/{server}/backup-quota` or the default `/backup-quota`; shown, not enforced). Failed
+  backup reason: `GET …/h0rizon/backups/{backup}/failure`. Recent changes "· 2 lines": `GET …/h0rizon/files/changes`
+  (join on `revision_id` with the `server:file.write` activity). Upload a backup archive stays **blocked**: Wings
+  1.2.9 has no route to import a backup archive (create, restore, delete, export only), so it needs a Calagopus release.
+- **E: Content/Market/Schedules/Notifications** — Content "Version mismatch" / "Checked 4 min ago": `compat`,
+  `compat_reason`, `checked_at` on installed items (filled by `updates/check` and the daily check). Schedules
+  **Tell me**, players at the run, View log, **Repeats: Once**, **only if fewer than N players**:
+  `GET …/h0rizon/schedules/extras`, `PUT …/schedules/{id}/tell`, `PUT|DELETE …/once`, `PUT|DELETE
+  …/players-condition` (the SPA must also add the returned `{"type": "file_exists", …}` condition to the schedule via
+  core), runs carry `players` and `errors`. SetupProgress "Notify me when it's ready": `PUT|DELETE …/h0rizon/setup/notify`.
+  Creator profile links, location, languages, team, releases and "On your servers": publisher fields on `PUT
+  market/publishers/me`, `releases` + `on_your_servers` on the publisher route, `on_your_servers` on author pages.
+  New bell kinds `setup_ready`, `setup_failed`, `schedule_ran`, `maintenance` need icons in NotificationCenter.
+- **Server settings / Players (no brief yet: G or H)** — Users "Last active" / "Invite sent · not joined":
+  `GET …/h0rizon/subusers/activity`. Ban duration: `GET|POST …/h0rizon/bans/timed`, `DELETE …/bans/timed/{id}`.
+  Firewall rule notes: `GET|PUT …/h0rizon/firewall/notes`.
+- Not built (privacy, owner decision pending): unique players, first join, player history by name.

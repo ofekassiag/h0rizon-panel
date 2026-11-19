@@ -85,6 +85,31 @@ describe('Worlds', () => {
     );
   });
 
+  it('says where an uploaded world came from (its .h0 marker)', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/client/servers/:id/files/directory-sizes', () =>
+        HttpResponse.json({
+          directory_sizes: {
+            ...sizes('/', 3e9),
+            children: [sizes('world', 2e9, ['region']), sizes('event_2025', 65e7, ['region', '.h0'])],
+          },
+        }),
+      ),
+      http.get('*/api/client/servers/:id/files/contents', ({ request }) => {
+        const f = new URL(request.url).searchParams.get('file');
+        if (f === '/server.properties') return HttpResponse.text('level-name=world\n');
+        if (f === '/event_2025/.h0/world.json')
+          return HttpResponse.text('{"source":"event_2025.zip","imported":"2026-11-01T00:00:00Z"}');
+        return HttpResponse.json({ errors: ['not found'] }, { status: 404 });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/worlds');
+    expect(
+      await screen.findByText(/^Imported from event_2025\.zip · 6\d\d(\.\d)? MiB$/, {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
+  });
+
   it('checks a new world’s name before writing', async () => {
     const writes = setup();
     renderApp('/servers/a4ed0a21/worlds');

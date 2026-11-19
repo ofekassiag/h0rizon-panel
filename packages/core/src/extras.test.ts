@@ -13,6 +13,7 @@ import {
   newerBuild,
   notificationActions,
   notificationLook,
+  pregenArea,
   sparkPoints,
   timeLabel,
 } from './extras';
@@ -101,6 +102,13 @@ describe('Chunky', () => {
     expect(() => chunkyStart('world', { x: 0, z: 0 }, 2)).toThrow();
     expect(CHUNKY.cancel).toEqual(['chunky cancel', 'chunky confirm']);
     expect(chunksFor(1000)).toBe(126 * 126);
+    expect(pregenArea({ chunks: 6400, status: 'running' }, { x: 100, z: -50 })).toEqual({
+      x: 100,
+      z: -50,
+      size: 1280,
+    });
+    expect(pregenArea({ chunks: null, status: 'running' }, { x: 0, z: 0 })).toBeNull();
+    expect(pregenArea({ chunks: 10, status: 'cancelled' }, { x: 0, z: 0 })).toBeNull();
   });
 });
 

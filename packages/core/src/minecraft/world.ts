@@ -1,5 +1,5 @@
 // World facts from level.dat (NBT) and the region files on disk, for the Worlds page (design system Worlds).
-import type { Nbt } from './nbt';
+import type { Nbt, NbtDoc, Tag } from './nbt';
 
 type C = { [k: string]: Nbt };
 const obj = (v: Nbt | undefined): C =>
@@ -138,4 +138,79 @@ export function dimensionDirs(
     nether: topDirs.has(`${level}_nether`) ? `${level}_nether/DIM-1` : `${level}/DIM-1`,
     end: topDirs.has(`${level}_the_end`) ? `${level}_the_end/DIM1` : `${level}/DIM1`,
   };
+}
+
+/* ---------------- where a world came from (`<world>/.h0/world.json`) ---------------- */
+
+/** The marker H0rizon writes into a world folder it unpacked from an upload. Minecraft ignores unknown files. */
+export const WORLD_MARKER_DIR = '.h0';
+export const WORLD_MARKER = `${WORLD_MARKER_DIR}/world.json`;
+
+export interface WorldMarker {
+  /** the uploaded archive's file name, e.g. event_2025.zip */
+  source: string;
+  /** ISO time of the import */
+  imported: string;
+}
+
+export function worldMarker(source: string, at: Date = new Date()): string {
+  return `${JSON.stringify({ source: source.slice(0, 200), imported: at.toISOString() } satisfies WorldMarker, null, 2)}\n`;
+}
+
+/** The marker's contents, or null when missing or not ours. */
+export function parseWorldMarker(text: string | null | undefined): WorldMarker | null {
+  if (!text) return null;
+  try {
+    const v = JSON.parse(text) as Partial<WorldMarker>;
+    if (typeof v.source !== 'string' || !v.source) return null;
+    return { source: v.source.slice(0, 200), imported: typeof v.imported === 'string' ? v.imported : '' };
+  } catch {
+    return null;
+  }
+}
+
+/** Folders that appeared after an unpack: names in `after` that weren't in `before`. */
+export function newFolders(
+  before: ReadonlySet<string>,
+  after: readonly { name: string; directory: boolean }[],
+) {
+  return after
+    .filter((e) => e.directory && !before.has(e.name) && !e.name.startsWith('.'))
+    .map((e) => e.name);
+}
+
+/* ---------------- game rules while the server is stopped ---------------- */
+
+export const RULE_ID = /^[A-Za-z_][A-Za-z0-9_:]{0,63}$/;
+export const RULE_VALUE = /^(true|false|-?\d{1,10})$/;
+
+/**
+ * level.dat with game rules changed (`Data.GameRules`, the vanilla compound: string values up to 1.21.x). A rule
+ * keeps the tag type it already has (a byte or int in a newer save is written as one); a rule not in the file yet
+ * is added as a string. Only true/false and whole numbers are accepted. Throws when the file has no Data compound.
+ * Only for a stopped server: a running one writes level.dat again from memory and would undo the change.
+ */
+export function withGameRules(doc: NbtDoc, changes: Record<string, string>): NbtDoc {
+  const data = doc.root.get('Data');
+  if (!data || data.t !== 10) throw new Error('level.dat has no Data compound.');
+  let rules = data.v.get('GameRules');
+  if (!rules || rules.t !== 10) {
+    rules = { t: 10, v: new Map() };
+    data.v.set('GameRules', rules);
+  }
+  const map = rules.v;
+  for (const [k, raw] of Object.entries(changes)) {
+    const v = raw.trim();
+    if (!RULE_ID.test(k)) throw new Error(`Unknown game rule ${k}.`);
+    if (!RULE_VALUE.test(v)) throw new Error(`${k} takes true, false or a whole number.`);
+    const old = map.get(k);
+    const bool = v === 'true' || v === 'false';
+    let next: Tag;
+    if (!old || old.t === 8) next = { t: 8, v };
+    else if (old.t === 1) next = { t: 1, v: bool ? (v === 'true' ? 1 : 0) : Number(v) };
+    else if (old.t === 3 && !bool) next = { t: 3, v: Number(v) };
+    else throw new Error(`${k} can’t be set to ${v}.`);
+    map.set(k, next);
+  }
+  return doc;
 }

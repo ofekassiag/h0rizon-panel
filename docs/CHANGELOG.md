@@ -12,6 +12,42 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   and Raise memory on crashes, full-height sheet on phones, icons for the v1.2 kinds. Worlds pill stays blocked
   (CurseForge key). Tests and visual checks at three sizes.
 
+## 2026-11-18 (night): every Minecraft server on the H0rizon egg (plan §1; not deployed)
+- Admin › Create server and the self-serve config preselect the H0rizon egg; other Minecraft eggs say "Minecraft
+  servers use the H0rizon egg instead", the rest "other games".
+- Admin › Servers › **Move to H0rizon** (server page, row menu, bulk bar): stop, full backup, files into
+  `instances/main/`, egg/startup/image switched, one reinstall with `truncate_directory: false`; **Move back** on a
+  moved server undoes it exactly. Nothing is deleted; Halevi is never moved by the panel (D-033).
+- Settings › Software on a server not moved yet: admins see "Move to H0rizon to use any software" (Open in Admin),
+  everyone else "Ask an admin to unlock other software".
+- No "egg" for users: Home, Servers, the command palette and the setup lock show "Minecraft" for the H0rizon egg
+  (`serverTypeLabel`); Instances, Marketplace and Settings › Startup texts reworded.
+- Tests: `packages/core/src/moveToH0rizon.test.ts`, `web/src/features/admin/move.test.ts` (files, order, rule 7,
+  partial move, Move back), `web/src/features/instances/softwareTypes.test.ts` (12 MCJars types on the egg),
+  Settings and Admin tests. Not tried on Wings: the egg isn't imported yet (plan 1.1).
+
+## 2026-11-18 (gaps cleanup, docs only, not deployed)
+- `DESIGN_GAPS.md` checked against the code. Now **built**: Stop when empty, Export as preset, Browse marketplace, Players "first join" (side card), the Folia/Spigot/NeoForge/Forge/Quilt/Velocity/BungeeCord/Waterfall row (MCJars), version dates and the build picker. **Partly built, reason corrected**: server NavBar (Properties page missing), Marketplace Worlds pill (no catalog), Long support chip (no data), Home software-build row (no Home lookup), "· first join" on the session line. **Still blocked**: the Browse genre facet (v0.6 `category` is the content type, which the pills already use).
+
+## 2026-11-18 (night): extension v1.2 built (brief F, not installed)
+- Extension **v1.2.0** (migration `20261121000000_h0_v12`, additive) adds the data for every plan.md §3/§4 [ext] item
+  except plugins: Home "Needs attention" plugin errors, marketplace install activity (`h0rizon:market.install` /
+  `.update` / `.remove`), a public nodes-online count, Content version mismatch + last checked, schedule Tell me /
+  players at the run / step errors / Repeats once / only if fewer than N players, setup "Notify me", subuser last
+  active and invite state, owner names for shared servers, backup storage quota and failure reason, lines changed
+  per save, timed bans, firewall rule notes, maintenance notices, and more creator profile fields with "On your
+  servers". Built and unit-tested in a scratch copy of the 1.2.9 workspace; **not installed** (needs the owner's OK)
+  and its SQL has not run against a database. No UI yet: see DESIGN_GAPS "Extension v1.2 data waiting for UI".
+- Not built: player names / unique players / first join (privacy, owner question) and backup archive upload (Wings
+  1.2.9 has no import route).
+## 2026-11-18 (brief D): Files, Backups and Worlds gaps
+- Not deployed. Advanced editor Format (JSON, YAML, properties, TOML) and real Backups and Server side panels;
+  Files Quick access counts, newest log time and server.properties → Game settings; the By column looks back 300
+  file events. Worlds: "Imported from <archive>" via `<world>/.h0/world.json`, game rules while stopped (new NBT
+  writer, level.dat_old kept), Chunky's done area lit on the map, terrain for LZ4 and pre-1.18 chunks and for region
+  files over 10 MiB (signed Wings download, cap 96 MiB). Backups folder-name progress marked blocked (Wings sends no
+  path). Tests: core formatConfig, nbt, regionLegacy, files, extras; web FilesPage, WorldsPage, levelDat, terrain.
+
 ## 2026-11-18 (evening): Home › Servers and Shared
 - Deployed (release 20261118-134923). The Home NavBar gains **Servers** (`/servers`, a sortable, filterable table of every server you can open) and
   **Shared** (`/shared`, servers shared with you and what each one lets you do). Closes the last HomeOverview NavBar

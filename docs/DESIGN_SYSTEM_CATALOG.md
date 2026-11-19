@@ -117,10 +117,10 @@ motion; pages stop at 1440px and centre on wide screens.
 | HomeOverview | Home | `features/home/HomePage.tsx` |
 | ServerOverview | A server's overview | `features/server/ServerOverview.tsx` |
 | FileManager | Files (Basic) | `features/files/FilesPage.tsx` |
-| FileManagerAdvanced | Files (Advanced editor) | `features/files/Advanced.tsx` |
+| FileManagerAdvanced | Files (Advanced editor) | `features/files/Advanced.tsx` (Backups and Server side panels `AdvancedPanels.tsx`) |
 | Backups | Files › Backups tab | `features/files/BackupsTab.tsx` |
 | Players | Players | `features/players/PlayersPage.tsx` |
-| Worlds | Worlds | `features/worlds/WorldsPage.tsx` (terrain tiles `terrain.ts`, pre-generation `.wd-pg` `Pregen.tsx`) |
+| Worlds | Worlds | `features/worlds/WorldsPage.tsx` (terrain tiles `terrain.ts`, pre-generation `.wd-pg` `Pregen.tsx`, level.dat and import marker `levelDat.ts`) |
 | Content | Content | `features/content/ContentPage.tsx` |
 | Instances | Instances | `features/instances/InstancesPage.tsx` |
 | Schedules | Schedules (+ templates and editor dialogs) | `features/schedules/SchedulesPage.tsx`, `Editor.tsx` |

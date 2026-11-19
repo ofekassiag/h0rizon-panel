@@ -618,7 +618,11 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Create server' }, T));
     const d = await screen.findByRole('dialog', { name: 'Create server' });
     await userEvent.type(within(d).getByLabelText('Name'), 'newbie');
-    await userEvent.click(await within(d).findByRole('radio', { name: /H0rizon multi-instance/ }, T));
+    // every Minecraft server uses the H0rizon egg: it is picked already, listed first (plan 1.2)
+    const h0 = await within(d).findByRole('radio', { name: /H0rizon multi-instance/ }, T);
+    await waitFor(() => expect(h0).toHaveAttribute('aria-checked', 'true'), T);
+    expect(within(d).getAllByRole('radio')[0]).toBe(h0);
+    expect(within(d).getByRole('radio', { name: /Paper/ })).toHaveTextContent(/use the H0rizon egg instead/);
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
     await userEvent.click(await within(d).findByRole('radio', { name: /steve/ }, T));
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
@@ -699,6 +703,18 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(calls.filter((c) => c.path.endsWith('/servers/power'))).toHaveLength(2);
     await userEvent.click(within(tray).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('status', { name: 'Starting 2 servers' })).not.toBeInTheDocument();
+  });
+
+  it('offers Move to H0rizon in bulk and waits for the H0rizon egg to be imported', async () => {
+    setup();
+    renderApp('/manage/servers');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select survival' }, T));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select lobby' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Move to H0rizon' }));
+    const d = await screen.findByRole('dialog', { name: 'Move 2 servers to H0rizon' });
+    expect(await within(d).findByText('The H0rizon egg isn’t imported yet', {}, T)).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: 'Move 2 servers' })).toBeDisabled();
+    expect(within(d).getByText(/Stops it and makes a full backup/)).toBeInTheDocument();
   });
 
   it('changes a server’s owner with the picker', async () => {

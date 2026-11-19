@@ -14,7 +14,7 @@ import { at, isMultiInstance } from '@h0/core/minecraft/gameRoot';
 import { MC_COLORS, motdFromInput, motdToInput, parseMotd } from '@h0/core/minecraft/motd';
 import { parseProperties, serializeProperties, toRecord } from '@h0/core/minecraft/properties';
 import { detectSoftware, EVIDENCE_LABEL } from '@h0/core/minecraft/software';
-import { can } from '@h0/core/permissions';
+import { can, canAdmin } from '@h0/core/permissions';
 import {
   extraArgs,
   flagPreset,
@@ -25,7 +25,18 @@ import {
   yamlSet,
 } from '@h0/core/serverConfig';
 import { uploadFile } from '@h0/core/upload';
-import { Button, ConfirmDialog, Icon, Input, Select, Skeleton, Switch, ToggleGroup, toast } from '@h0/ds';
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  Icon,
+  Input,
+  Select,
+  Skeleton,
+  Switch,
+  ToggleGroup,
+  toast,
+} from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useMemo, useRef, useState } from 'react';
@@ -551,6 +562,11 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
           onApply={apply}
         />
       </Row>
+      {multi ? null : (
+        <div style={{ padding: '4px 16px 16px' }}>
+          <UnlockSoftware s={s} />
+        </div>
+      )}
       <ConfirmDialog
         open={!!confirm}
         onOpenChange={(o) => !o && setConfirm(null)}
@@ -591,6 +607,31 @@ export function Software({ s, vars }: { s: ApiServer; vars: Variable[] | undefin
         </Row>
       ) : null}
     </Section>
+  );
+}
+
+/**
+ * Until a server is moved to H0rizon (plan §1.5), only its own software's versions are offered: admins get the way to
+ * unlock every software, everyone else a plain sentence. Never the word "egg" (§1.6).
+ */
+function UnlockSoftware({ s }: { s: ApiServer }) {
+  return canAdmin('servers.update') ? (
+    <Alert
+      tone="info"
+      icon="layers"
+      title="Move to H0rizon to use any software"
+      action={
+        <Link className="pbtn ol btn-sm" to="/manage/servers/$id" params={{ id: s.uuid }}>
+          Open in Admin
+        </Link>
+      }
+    >
+      Then Paper, Fabric, Forge, Velocity and the rest install here. Worlds and settings come along.
+    </Alert>
+  ) : (
+    <p className="hint" style={{ margin: 0 }}>
+      Ask an admin to unlock other software.
+    </p>
   );
 }
 
@@ -1077,7 +1118,7 @@ export function JavaImage({ s }: { s: ApiServer }) {
         hint={
           lockedImage
             ? 'An admin set a custom image; only they can change it.'
-            : 'Picked from the egg’s images.'
+            : 'Picked from the images this server may use.'
         }
       >
         <Select

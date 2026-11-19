@@ -8,6 +8,7 @@ import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer, PowerState } from '@h0/core/api/types';
 import { EULA_LINE, imageForJava, JAVA_LINE, requiredJava } from '@h0/core/console/prompts';
 import { at } from '@h0/core/minecraft/gameRoot';
+import { serverTypeLabel } from '@h0/core/minecraft/software';
 import { can } from '@h0/core/permissions';
 import { lockProgress, lockReason } from '@h0/core/status';
 import { Alert, Button, ConfirmDialog, Icon, RichDialog, Ring, Select, toast } from '@h0/ds';
@@ -460,7 +461,7 @@ function SetupDialog({ s, store }: { s: ApiServer; store: StoreApi<ConsoleState>
       }
       meta={
         <>
-          <span>{s.egg.name}</span>
+          <span>{serverTypeLabel(s.egg.name)}</span>
           <span>{s.node_name}</span>
           <span>
             <Icon name="clock" size={13} />

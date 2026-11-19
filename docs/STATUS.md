@@ -9,10 +9,17 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   in Recently changed, marketplace reviews/alternatives/collections/reports, modpack Set up, featured preset hero,
   creator page install and report, schedule Switch instance/Discord/drag, notification settings and actions. Needs
   your OK to deploy; modpack Set up and the Discord step have not been tried against live data.
+- **Plan §1 (every Minecraft server on the H0rizon egg) is built on branch `brief-a-h0rizon-egg`, not deployed**:
+  new servers preselect the egg, Admin › Servers › Move to H0rizon / Move back, the unlock hint in Settings ›
+  Software, no "egg" for users. Not tried on Wings: the egg isn't imported yet (plan 1.1 waits on you).
+- **Brief D (Files, Backups, Worlds gaps) is built on branch `brief-d-files-backups-worlds`, not deployed**:
+  Advanced editor Format and side panels, Quick access details, a longer "By" history, Worlds import marker, offline
+  game rules, Chunky's lit area and more terrain formats (see CHANGELOG). Backup folder names stay blocked.
 - **Round 4 (your list of 25, [PLAN_ROUND4.md](PLAN_ROUND4.md)) is live** (2026-11-18, your approval): web
   release 20261118-133303 and extension **v1.1** installed (migration `20261120000000_h0_round4` applied; new
   badges/layout routes answer 401 when signed out). Every checklist item is done. The Home NavBar's Servers and Shared
   pages followed the same evening (see CHANGELOG).
+- Gaps file cleaned up (2026-11-18, docs only): ten stale rows checked against the code; see CHANGELOG.
 - **The new H0rizon app is live on https://panel.ofekassiag.com** (2026-11-15, milestone M1, your approval): sign-in
   (passkey, password, two-step check, create account, forgot password, Turnstile), and Home (your servers with live
   CPU, memory and disk, Start and Stop). Pages it doesn't have yet live (server Files, Schedules, Settings and the
@@ -27,6 +34,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   setup dialog, EULA/Java prompts, and all usage history on the overview (network and disk strips, 3-month range).
   Checked with mock data in a real browser; not yet against a real server (Halevi stays read-only). Everything still missing from a screen is listed in
   [DESIGN_GAPS.md](DESIGN_GAPS.md).
+- Extension **v1.2** is **built, not installed** (2026-11-18, brief F: data for the plan.md [ext] items; install
+  needs your OK, see extension/README.md "What v1.2 adds"). Until then the v1.2 routes answer 404.
 - Extension **v1.1** is **installed** (2026-11-18, round 4, on top of v1.0). Extension v1.0 was installed 2026-11-17 ( M7; migration `20261119000000_h0_extras` applied; routes answer 401 when signed out). Web release 20261117-220602 deployed with it.
 - **M7 extras are built, not deployed** (2026-11-17): the bell's notifications, the full health score dialog, Follow
   on creator pages, Stop when empty, "Build N is out", the last 5 schedule runs, real terrain on the Worlds map and
@@ -66,7 +75,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 | — | **Set the app URL** in classic admin → Settings to `https://panel.ofekassiag.com` (Caddy part done 2026-11-18) | emails (password reset, verify email, server links) and OAuth sign-in then point at H0rizon, which answers every classic URL; until then they point at old. and still work | deploy/caddy/README.md |
 | — | Sign in once on panel.ofekassiag.com and tell me if anything looks wrong | first real-account check of the new app | — |
 | 13 | Sign-up protection: set up email (SMTP), verify your address, then require email verification | anyone can create an account today (Turnstile captcha is on) | [signup-protection.md](runbooks/signup-protection.md) |
-| — | Import the H0rizon egg in the classic admin and make a test server | instances only work on servers using it | `deploy/eggs/README.md` |
+| — | Import the H0rizon egg (Admin › Nests & eggs › Import, or the classic admin) and make one test server (plan 1.1) | every Minecraft server moves to it (plan §1); Move to H0rizon is built and waits for the egg and a first real Wings check | `deploy/eggs/README.md` |
 | 15 | Switch on self-serve servers when you want it (extension installed, off) | lets people you choose create servers | classic admin today; the new admin area later |
 | 17 | Optional: CurseForge API key | third marketplace source | new admin area later |
 | 10 | Add a database host | the Databases page stays empty until one exists | classic admin |

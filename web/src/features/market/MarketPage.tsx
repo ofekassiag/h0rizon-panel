@@ -152,7 +152,7 @@ export function MarketPage() {
     if (!srv) {
       toast({
         title: 'Presets need a server with instances',
-        description: 'Pick a server using the H0rizon egg under Install into.',
+        description: 'Pick a server that has instances under Install into.',
         tone: 'error',
       });
       return;
