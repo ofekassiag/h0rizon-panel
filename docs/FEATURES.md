@@ -424,6 +424,43 @@ The full target list, mapped to the design system, is the parity inventory in
 - Server overview: Instance card with the active instance, Folder, All instances and "N more · Switch" on
   multi-instance servers, and "build N". HealthScoreDialog: "See when"/"See usage" open the usage chart's last 24 h
   at the dip; "View crash"/"Open in console" filter the console.
+### Added 2026-11-19 (brief E, not deployed yet): content, marketplace, schedules, notifications
+- **Content**: row menu **Versions…** (pick any published version; the engine installs it with a restore point),
+  one-line descriptions from each item's marketplace record, and **Recently changed** with names ("Alex installed
+  LuckPerms 5.4", "Mia turned off WorldEdit", from the server activity log) plus an **Activity** link.
+- **Marketplace item page**: **Alternatives** and **Reviews** tabs (average, star spread, write/edit/remove your
+  review, report someone else's), **Add to collection** (pick one of yours or start one), **Report** (to Admin ›
+  Moderation). Provider descriptions now show screenshots and tables (https images only, badges dropped, still no
+  HTML). Modpacks get **Set up**: New instance opens with the pack's loader and Minecraft version and installs the
+  pack into the new instance.
+- **Marketplace home**: the hero leads with a **FEATURED PRESET** (Official first, else the most installed) and its
+  install count.
+- **Creator page**: More › **Report** (a publisher report), **On your servers** (their projects in your library),
+  a compatibility line on each card and **Install** / **Set up** in place; installed ones wear Installed.
+- **Schedules editor**: **Switch to <instance>** (stop, wait, point `.h0/active`, start), **Discord message**
+  (webhook), **drag to reorder** (Move up/down stays), **Ran N times** in the header (extension run history).
+- **Notifications**: the **gear** chooses which kinds you get (saved on your account, every device follows it);
+  crashes offer **View log** and, for admins when memory ran out, **Raise memory**; on phones the panel is a
+  **full-height sheet**. Icons ready for the extension v1.2 kinds setup_ready, setup_failed, schedule_ran, maintenance.
+- Left out: Worlds pill (needs the CurseForge key), Run another schedule and Notify me steps (no core step; needs the
+  extension). See DESIGN_GAPS.
+- Checks: `market/Community.test.tsx` (5), Content (+1), Schedules (+1), NotificationCenter (+1), core
+  `contentChanges`, `schedules/steps`, `marketText` rich, `extras`; visual `e-*` at phone, desktop and 4K (axe clean).
+
+### Added 2026-11-18 (night, not deployed): every Minecraft server on the H0rizon egg
+- **New servers** (admin Create server, self-serve config) start on the H0rizon egg; its software step is the MCJars
+  picker. People never pick an egg.
+- **Move to H0rizon** (Admin › Servers: the server page's egg card, the row menu and the bulk bar; progress in the
+  tray, one server at a time): stops the server, makes a full backup and waits for it, moves every root file into
+  the instance `main` (the jar becomes `server.jar`), writes the instance's description and launcher and makes it
+  active, switches egg, startup command and Java image, then reinstalls once without deleting files. Skipped with a
+  reason: Halevi, servers already moved, busy ones; refused in words when there's no jar, an `instances` folder
+  already exists, or two jars clash. **Move back** (moved server's page) restores the old egg, startup and image and
+  renames every file back.
+- **Settings › Software** on a server not moved yet keeps its own software's versions and says how to unlock the
+  rest: "Move to H0rizon to use any software" for admins, "Ask an admin to unlock other software" for others.
+- Users never see "egg": the H0rizon egg reads "Minecraft" on Home, Servers, the command palette and the setup lock.
+- Checks: `moveToH0rizon.test.ts`, `admin/move.test.ts`, `instances/softwareTypes.test.ts`, Settings and Admin tests.
 
 ### Added 2026-11-18 (evening): Home › Servers and Shared
 - The Home NavBar reads Overview, **Servers**, **Shared**, Activity (the rail's Home stays lit on all of them).
@@ -435,6 +472,22 @@ The full target list, mapped to the design system, is the parity inventory in
   or muted, "N of 9 areas", copy address and Start/Stop when allowed. Empty state explains how sharing works.
 - Checks: `web/src/features/home/ServersPage.test.tsx` (6), visual `r4-servers`, `r4-shared` at phone, desktop, 4K
   (axe clean).
+
+### Added 2026-11-18 (brief D: Files, Backups, Worlds; not deployed yet)
+- **Advanced editor Format** (status bar, editor settings menu, Shift Alt F): JSON printed again with its indent,
+  properties as `key=value`, TOML `key = value` and tidy headers, YAML indent tabs to spaces (checked with js-yaml);
+  every format trims trailing spaces and extra blank lines and keeps comments and CRLF. Undo in the toast; not saved
+  until Ctrl S (`@h0/core/formatConfig`).
+- **Advanced editor side panels**: Backups (latest 8 with progress, Back up now, Open all) and Server (power state,
+  files saved while it ran with Restart now, the power group).
+- **Files Quick access**: "14 plugins · 412 MB", "3 mods", "latest.log · 2 minutes ago"; server.properties opens
+  Settings › Game settings. The **By** column reads up to 300 file events (3 pages of 100, `search=server:file.`).
+- **Worlds**: uploaded worlds get `<world>/.h0/world.json` and show "Imported from <archive> · size"; game rules
+  can change while the server is stopped (written into level.dat, old file kept as level.dat_old); the area Chunky
+  has done lights up on the map (a square from the chunk count); the terrain map reads LZ4 chunks (1.20.5+),
+  pre-1.18 chunks (1.13–1.17 palettes and older numeric ids), and region files over 10 MiB through a Wings download
+  (up to 96 MiB).
+- Backups progress still can't name the folder: Wings' frames carry only bytes and files (blocked, DESIGN_GAPS).
 
 ### Added 2026-11-18 (classic parity, not deployed yet)
 - Sign-in: "Continue with <provider>" for each OAuth provider; `/auth/reset-password` (new password from the email
@@ -517,3 +570,8 @@ SQL ran against the real database when the migrations applied on install [Verifi
   `chunky world/center/radius/start`; Pause / Resume / Stop send `chunky pause/continue/cancel` + `confirm`;
   progress, chunks and time left are read from Chunky's console lines [Unverified: message format from Chunky
   1.3/1.4, not checked against a live server].
+
+## Extension v1.2 backend (built 2026-11-18, not installed, no UI yet)
+Backend only: the data behind the plan.md [ext] items. Routes, permissions and shapes are in `extension/README.md`
+"What v1.2 adds"; which screen uses each one is in DESIGN_GAPS "Extension v1.2 data waiting for UI". Nothing here is
+visible in the app until v1.2 is installed (owner approval) and the UI briefs use it.

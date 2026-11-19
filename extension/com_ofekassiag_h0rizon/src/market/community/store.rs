@@ -188,11 +188,19 @@ pub struct PublisherRow {
     pub verified: bool,
     pub suspended: bool,
     pub joined: String,
+    /// v1.2 creator profile fields.
+    pub links: Value,
+    pub location: String,
+    pub languages: Vec<String>,
+    pub team: Vec<String>,
 }
 
 impl PublisherRow {
     pub fn to_json(&self) -> Value {
-        json!({ "uuid": self.uuid, "name": self.name, "bio": self.bio, "verified": self.verified, "joined": self.joined })
+        json!({
+            "uuid": self.uuid, "name": self.name, "bio": self.bio, "verified": self.verified, "joined": self.joined,
+            "links": self.links, "location": self.location, "languages": self.languages, "team": self.team,
+        })
     }
 }
 
@@ -200,7 +208,9 @@ impl PublisherRow {
 pub async fn publisher(db: &Database, user: uuid::Uuid) -> Result<Option<PublisherRow>, sqlx::Error> {
     let r = sqlx::query(
         "SELECT u.uuid, coalesce(pub.display_name, u.username) AS name, coalesce(pub.bio, '') AS bio, coalesce(pub.verified, false) AS verified, \
-         (pub.suspended_at IS NOT NULL) AS suspended, u.created FROM users u LEFT JOIN h0_market_publishers pub ON pub.user_uuid = u.uuid WHERE u.uuid = $1",
+         (pub.suspended_at IS NOT NULL) AS suspended, u.created, coalesce(pub.links, '[]'::jsonb) AS links, coalesce(pub.location, '') AS location, \
+         coalesce(pub.languages, '{}') AS languages, coalesce(pub.team, '{}') AS team \
+         FROM users u LEFT JOIN h0_market_publishers pub ON pub.user_uuid = u.uuid WHERE u.uuid = $1",
     )
     .bind(user)
     .fetch_optional(db.read())
@@ -214,20 +224,90 @@ pub async fn publisher(db: &Database, user: uuid::Uuid) -> Result<Option<Publish
         verified: r.try_get::<Option<bool>, _>("verified")?.unwrap_or(false),
         suspended: r.try_get::<Option<bool>, _>("suspended")?.unwrap_or(false),
         joined: created.and_utc().to_rfc3339(),
+        links: r.try_get("links")?,
+        location: r.try_get("location")?,
+        languages: r.try_get("languages")?,
+        team: r.try_get("team")?,
     }))
 }
 
-pub async fn upsert_publisher(db: &Database, user: uuid::Uuid, name: &str, bio: &str) -> Result<(), sqlx::Error> {
+/// Saves the profile; `extra` None keeps the v1.2 fields as they are (older clients send only name and bio).
+pub async fn upsert_publisher(db: &Database, user: uuid::Uuid, name: &str, bio: &str, extra: Option<&super::validate::PublisherExtra>) -> Result<(), sqlx::Error> {
     sqlx::query(
-        "INSERT INTO h0_market_publishers (user_uuid, display_name, bio) VALUES ($1, $2, $3) \
-         ON CONFLICT (user_uuid) DO UPDATE SET display_name = $2, bio = $3, updated_at = now()",
+        "INSERT INTO h0_market_publishers (user_uuid, display_name, bio, links, location, languages, team) \
+         VALUES ($1, $2, $3, coalesce($4, '[]'::jsonb), coalesce($5, ''), coalesce($6, '{}'), coalesce($7, '{}')) \
+         ON CONFLICT (user_uuid) DO UPDATE SET display_name = $2, bio = $3, \
+         links = coalesce($4, h0_market_publishers.links), location = coalesce($5, h0_market_publishers.location), \
+         languages = coalesce($6, h0_market_publishers.languages), team = coalesce($7, h0_market_publishers.team), updated_at = now()",
     )
     .bind(user)
     .bind(name)
     .bind(bio)
+    .bind(extra.map(|e| json!(e.links)))
+    .bind(extra.map(|e| e.location.clone()))
+    .bind(extra.map(|e| e.languages.clone()))
+    .bind(extra.map(|e| e.team.clone()))
     .execute(db.write())
     .await?;
     Ok(())
+}
+
+/// v1.2 creator "Releases": the publisher's newest published preset versions (public, listed presets only).
+pub async fn releases(db: &Database, publisher: uuid::Uuid) -> Result<Vec<Value>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT p.id, p.slug, p.name, v.version, v.changelog, v.created_at FROM h0_market_preset_versions v \
+         JOIN h0_market_presets p ON p.id = v.preset_id \
+         WHERE p.publisher_uuid = $1 AND v.status = 'published' AND p.status = 'published' AND p.visibility = 'public' AND p.deleted_at IS NULL \
+         ORDER BY v.created_at DESC LIMIT 10",
+    )
+    .bind(publisher)
+    .fetch_all(db.read())
+    .await?;
+    rows.iter()
+        .map(|r| {
+            let at: DateTime<Utc> = r.try_get("created_at")?;
+            let changelog: String = r.try_get("changelog")?;
+            Ok(json!({
+                "preset_id": r.try_get::<uuid::Uuid, _>("id")?,
+                "slug": r.try_get::<String, _>("slug")?,
+                "name": r.try_get::<String, _>("name")?,
+                "version": r.try_get::<String, _>("version")?,
+                "summary": changelog.lines().next().unwrap_or("").chars().take(200).collect::<String>(),
+                "at": at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true),
+            }))
+        })
+        .collect()
+}
+
+const VIEWER_SERVERS: &str = "SELECT s.uuid FROM servers s WHERE s.owner_uuid = $1 \
+     OR EXISTS (SELECT 1 FROM server_subusers su WHERE su.server_uuid = s.uuid AND su.user_uuid = $1)";
+
+/// v1.2 creator "On your servers": the viewer's servers that have one of these provider projects installed, and
+/// how many installs that is.
+pub async fn installs_on_my_servers(db: &Database, viewer: uuid::Uuid, provider: &str, projects: &[String]) -> Result<(i64, i64), sqlx::Error> {
+    let r = sqlx::query(sqlx::AssertSqlSafe(format!(
+        "SELECT count(DISTINCT server_uuid) AS servers, count(*) AS installs FROM h0_market_installs \
+         WHERE provider = $2 AND project_id = ANY($3) AND server_uuid IN ({VIEWER_SERVERS})"
+    )))
+    .bind(viewer)
+    .bind(provider)
+    .bind(projects)
+    .fetch_one(db.read())
+    .await?;
+    Ok((r.try_get("servers")?, r.try_get("installs")?))
+}
+
+/// v1.2 creator "On your servers" for an H0rizon publisher: the viewer's servers with one of their presets applied.
+pub async fn presets_on_my_servers(db: &Database, viewer: uuid::Uuid, publisher: uuid::Uuid) -> Result<i64, sqlx::Error> {
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "SELECT count(DISTINCT a.server_uuid) AS n FROM h0_market_preset_applications a JOIN h0_market_presets p ON p.id = a.preset_id \
+         WHERE p.publisher_uuid = $2 AND a.server_uuid IN ({VIEWER_SERVERS})"
+    )))
+    .bind(viewer)
+    .bind(publisher)
+    .fetch_one(db.read())
+    .await?
+    .try_get("n")
 }
 
 /// verify / unverify / suspend / unsuspend (a row is created from the username when needed).

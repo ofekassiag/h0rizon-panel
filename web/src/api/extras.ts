@@ -1,6 +1,8 @@
 // Client for the extension v1.0 extras (extension/com_ofekassiag_h0rizon/src/routes/extras.rs) [Verified: source,
 // not yet installed on the live panel]. Every read answers `null` when the route isn't there (404/405: the
 // extension is missing or older than v1.0), so each screen shows its empty state instead of an error.
+import { api, unwrap } from '@h0/core/api/client';
+import { mutedKinds, NOTIFY_SETTING } from '@h0/core/extras';
 import { platform } from '@h0/core/platform';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -179,6 +181,31 @@ export function useMarkRead() {
       });
     },
     onSettled: () => qc.invalidateQueries({ queryKey: notifKey }),
+  });
+}
+
+/** Which notification kinds you muted (the bell's gear), from the Calagopus account settings blob. */
+const mutedKey = ['account', 'settings', NOTIFY_SETTING] as const;
+export const useMutedKinds = (enabled = true) =>
+  useQuery({
+    queryKey: mutedKey,
+    queryFn: async () =>
+      mutedKinds((await unwrap(api.GET('/api/client/account/settings'))).settings as Record<string, unknown>),
+    enabled,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+export function useSetMutedKinds() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (kinds: string[]) =>
+      unwrap(
+        api.PATCH('/api/client/account/settings', {
+          body: { settings: { [NOTIFY_SETTING]: kinds.length ? kinds : null } },
+        }),
+      ),
+    onMutate: (kinds) => qc.setQueryData(mutedKey, new Set(kinds)),
+    onSettled: () => qc.invalidateQueries({ queryKey: mutedKey }),
   });
 }
 

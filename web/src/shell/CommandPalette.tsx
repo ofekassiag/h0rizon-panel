@@ -9,6 +9,7 @@ import { bytes } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
 import { type Listing, searchCatalog } from '@h0/core/marketCatalog';
 import { commandList, isMinecraftEgg, suggest } from '@h0/core/minecraft/commands';
+import { serverTypeLabel } from '@h0/core/minecraft/software';
 import { can } from '@h0/core/permissions';
 import { ago } from '@h0/core/time';
 import { Head, Icon, type IconName, toast } from '@h0/ds';
@@ -276,7 +277,7 @@ export function CommandPalette({
         kind: 'server',
         group: 'Servers',
         label: s.name,
-        sub: s.egg?.name,
+        sub: serverTypeLabel(s.egg?.name),
         tile: { text: initials(s.name), hue: hue(s.name) },
         server: s,
         right: s.uuid === current?.uuid ? <span className="rt">This server</span> : undefined,
@@ -840,7 +841,7 @@ function QuickLook({ it, onClose }: { it: Item | undefined; onClose: () => void 
         </div>
         <dl>
           <dt>Software</dt>
-          <dd>{ping.data?.version ?? s.egg?.name ?? '—'}</dd>
+          <dd>{ping.data?.version ?? serverTypeLabel(s.egg?.name)}</dd>
           <dt>Players</dt>
           <dd>
             {ping.data?.reachable ? `${ping.data.players_online ?? 0} / ${ping.data.players_max ?? 0}` : '—'}

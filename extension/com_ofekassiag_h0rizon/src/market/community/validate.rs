@@ -76,6 +76,51 @@ pub fn publisher(name: &str, bio: &str) -> Result<(String, String), String> {
     Ok((one_line(name, 2, 40, "the display name")?, body(bio, MAX_BIO, "the bio")?))
 }
 
+/// v1.2 creator profile link.
+#[derive(Clone, Debug, Deserialize, serde::Serialize, ToSchema, PartialEq)]
+pub struct LinkIn {
+    pub label: String,
+    pub url: String,
+}
+
+/// v1.2 extra creator fields, checked: links (≤5, https only, label ≤30), location (≤60), languages (≤8 of ≤24),
+/// team (≤10 display names of ≤40; plain names, not accounts).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PublisherExtra {
+    pub links: Vec<LinkIn>,
+    pub location: String,
+    pub languages: Vec<String>,
+    pub team: Vec<String>,
+}
+
+fn short_list(v: &[String], max_n: usize, max_len: usize, what: &str) -> Result<Vec<String>, String> {
+    if v.len() > max_n {
+        return Err(format!("at most {max_n} {what}"));
+    }
+    let mut out: Vec<String> = Vec::new();
+    for s in v {
+        let s = one_line(s, 1, max_len, what)?;
+        if !out.iter().any(|o| o.eq_ignore_ascii_case(&s)) {
+            out.push(s);
+        }
+    }
+    Ok(out)
+}
+
+pub fn publisher_extra(links: &[LinkIn], location: &str, languages: &[String], team: &[String]) -> Result<PublisherExtra, String> {
+    if links.len() > 5 {
+        return Err("at most 5 links".into());
+    }
+    let mut out_links = Vec::new();
+    for l in links {
+        let label = one_line(&l.label, 1, 30, "a link label")?;
+        let Some(url) = safe_https(Some(&l.url)) else { return Err("links must be https addresses".into()) };
+        out_links.push(LinkIn { label, url });
+    }
+    let location = if location.trim().is_empty() { String::new() } else { one_line(location, 1, 60, "the location")? };
+    Ok(PublisherExtra { links: out_links, location, languages: short_list(languages, 8, 24, "languages")?, team: short_list(team, 10, 40, "team names")? })
+}
+
 #[derive(Clone, Debug, Deserialize, ToSchema, PartialEq)]
 pub struct ItemIn {
     pub provider: String,
@@ -171,6 +216,13 @@ mod tests {
         assert!(report("listing", "a\nb", "spam", "").is_err());
         assert!(publisher("A", "").is_err());
         assert!(publisher("Ofek", &"b".repeat(1001)).is_err());
+        let link = |u: &str| LinkIn { label: "Site".into(), url: u.into() };
+        let e = publisher_extra(&[link("https://example.com")], " Tel Aviv ", &["English".into(), "english".into()], &["Alex".into()]).unwrap();
+        assert_eq!(e.location, "Tel Aviv");
+        assert_eq!(e.languages, vec!["English".to_string()]);
+        assert!(publisher_extra(&[link("http://example.com")], "", &[], &[]).is_err());
+        assert!(publisher_extra(&[link("javascript:alert(1)")], "", &[], &[]).is_err());
+        assert!(publisher_extra(&[], "", &vec!["x".to_string(); 9], &[]).is_err());
         assert_eq!(summary(&[(5, 3), (1, 1)]), (Some(4.0), 4, [1, 0, 0, 0, 3]));
         assert_eq!(summary(&[]), (None, 0, [0; 5]));
     }

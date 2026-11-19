@@ -179,3 +179,14 @@ export function fileEvent(event: string, data: unknown): FileEvent | null {
       : [],
   };
 }
+
+/** Plugins or mods in a listing: the `.jar` files at its top level (disabled `.jar.disabled` ones don't count). */
+export function jarCount(list: readonly Pick<Entry, 'name' | 'file'>[]): number {
+  return list.filter((e) => e.file && /\.jar$/i.test(e.name)).length;
+}
+
+/** "14 plugins · 412 MB": the count, then the size when known. */
+export function countLine(n: number | null, one: string, many: string, size: string | null): string | null {
+  const c = n === null ? null : `${n} ${n === 1 ? one : many}`;
+  return [c, size].filter(Boolean).join(' · ') || null;
+}

@@ -152,7 +152,7 @@ export function MarketPage() {
     if (!srv) {
       toast({
         title: 'Presets need a server with instances',
-        description: 'Pick a server using the H0rizon egg under Install into.',
+        description: 'Pick a server that has instances under Install into.',
         tone: 'error',
       });
       return;
@@ -246,6 +246,10 @@ function ActBtn({
   );
 }
 
+type Slide = { preset: PresetCard } | { l: Listing };
+const slideKey = (x: Slide) => ('preset' in x ? `preset:${x.preset.id}` : x.l.project_id);
+const softwareLabel = (s: string) => `${s[0]?.toUpperCase() ?? ''}${s.slice(1)}`;
+
 function Discover({
   cat,
   target,
@@ -273,7 +277,18 @@ function Discover({
   const all = (home.data ?? []).filter((s) => s.items.length);
   // The hero always shows the first non-empty shelf's top 4, as before; the admin's layout (Admin › Marketplace ›
   // Home layout) only orders, renames and hides the shelves below it, and can hide the hero.
-  const feat = layout.data?.hero.off ? [] : (all[0]?.items.slice(0, 4) ?? []);
+  // A server preset leads the hero when there is one (an official one first, then the most installed), as the
+  // design's FEATURED PRESET slide; the shelf's items fill the rest.
+  const presetQ = usePresets('', !layout.data?.hero.off);
+  const featPreset = (presetQ.data?.presets ?? [])
+    .filter((p) => p.kind === 'preset')
+    .sort((a, b) => Number(!!b.official) - Number(!!a.official) || b.downloads - a.downloads)[0];
+  const feat: Slide[] = layout.data?.hero.off
+    ? []
+    : [
+        ...(featPreset ? [{ preset: featPreset } as Slide] : []),
+        ...(all[0]?.items ?? []).map((l) => ({ l }) as Slide),
+      ].slice(0, 4);
   const sections = arrangeHome(all, layout.data);
   const firstShelf = sections.findIndex((s) => s.id !== 'presets');
   const [i, setI] = useState(0);
@@ -292,6 +307,22 @@ function Discover({
       </EmptyState>
     );
   const f = feat[i % Math.max(feat.length, 1)];
+  const dots = (
+    <div className={`dots h0-tdots${hold ? ' hold' : ''}`} role="group" aria-label="Featured items">
+      {feat.map((x, k) => (
+        <button
+          key={slideKey(x)}
+          type="button"
+          className={k === i ? 'on' : k < i ? 'seen' : undefined}
+          aria-label={`${'preset' in x ? x.preset.name : x.l.title}${k === i ? ', showing' : ''}`}
+          aria-current={k === i ? 'true' : undefined}
+          onClick={() => setI(k)}
+        >
+          {k === i && auto ? <b onAnimationEnd={next} /> : null}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <>
       {f ? (
@@ -301,66 +332,102 @@ function Discover({
           onMouseEnter={() => setHold(true)}
           onMouseLeave={() => setHold(false)}
         >
-          <div
-            key={f.project_id}
-            className="hero-main cov h0-hero-in"
-            style={{ ['--h' as string]: hueOf(f.title) }}
-          >
-            <Icon name="plug" size={30} />
-            <div className="in">
-              <span className="kick">
-                <Icon name="star" size={12} />
-                FEATURED {TYPE[cat]?.toUpperCase()}
-              </span>
-              <h3>{f.title}</h3>
-              <p>{f.description}</p>
-              <div className="meta">
-                <span>by {f.author}</span>
-                <span>
-                  <Icon name="download" size={12} />
-                  {compactNumber(f.downloads)} downloads
+          {'preset' in f ? (
+            <div
+              key={`preset:${f.preset.id}`}
+              className="hero-main cov h0-hero-in"
+              style={{ ['--h' as string]: hueOf(f.preset.name) }}
+            >
+              <Icon name="layers" size={30} />
+              <div className="in">
+                <span className="kick">
+                  <Icon name="star" size={12} />
+                  FEATURED PRESET
                 </span>
-              </div>
-              <div className="acts">
-                <button type="button" className="pbtn" onClick={() => onOpen(f, cat)}>
-                  View {TYPE[cat]?.toLowerCase()}
-                </button>
-                {compat(f, cat, target).tone === 'ok' ? (
-                  <span className="ok2">
-                    <Icon name="check" size={13} />
-                    {compat(f, cat, target).text}
+                <h3>{f.preset.name}</h3>
+                <p>{f.preset.summary}</p>
+                <div className="meta">
+                  <span>by {f.preset.publisher.name}</span>
+                  <span>
+                    <Icon name="box" size={12} />
+                    {softwareLabel(f.preset.software)} {f.preset.version}
                   </span>
-                ) : null}
+                  <span>
+                    <Icon name="download" size={12} />
+                    {compactNumber(f.preset.downloads)} {f.preset.downloads === 1 ? 'install' : 'installs'}
+                  </span>
+                </div>
+                <div className="acts">
+                  <button type="button" className="pbtn" onClick={() => onPreset(f.preset)}>
+                    View preset
+                  </button>
+                  {presetFit(f.preset, target).tone === 'ok' ? (
+                    <span className="ok2">
+                      <Icon name="check" size={13} />
+                      {presetFit(f.preset, target).text}
+                    </span>
+                  ) : null}
+                </div>
               </div>
+              {dots}
             </div>
-            <div className={`dots h0-tdots${hold ? ' hold' : ''}`} role="group" aria-label="Featured items">
-              {feat.map((x, k) => (
-                <button
-                  key={x.project_id}
-                  type="button"
-                  className={k === i ? 'on' : k < i ? 'seen' : undefined}
-                  aria-label={`${x.title}${k === i ? ', showing' : ''}`}
-                  aria-current={k === i ? 'true' : undefined}
-                  onClick={() => setI(k)}
-                >
-                  {k === i && auto ? <b onAnimationEnd={next} /> : null}
-                </button>
-              ))}
+          ) : (
+            <div
+              key={f.l.project_id}
+              className="hero-main cov h0-hero-in"
+              style={{ ['--h' as string]: hueOf(f.l.title) }}
+            >
+              <Icon name="plug" size={30} />
+              <div className="in">
+                <span className="kick">
+                  <Icon name="star" size={12} />
+                  FEATURED {TYPE[cat]?.toUpperCase()}
+                </span>
+                <h3>{f.l.title}</h3>
+                <p>{f.l.description}</p>
+                <div className="meta">
+                  <span>by {f.l.author}</span>
+                  <span>
+                    <Icon name="download" size={12} />
+                    {compactNumber(f.l.downloads)} downloads
+                  </span>
+                </div>
+                <div className="acts">
+                  <button type="button" className="pbtn" onClick={() => onOpen(f.l, cat)}>
+                    View {TYPE[cat]?.toLowerCase()}
+                  </button>
+                  {compat(f.l, cat, target).tone === 'ok' ? (
+                    <span className="ok2">
+                      <Icon name="check" size={13} />
+                      {compat(f.l, cat, target).text}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              {dots}
             </div>
-          </div>
+          )}
           <div className="hero-list">
             {feat.map((x, k) => (
               <button
-                key={x.project_id}
+                key={slideKey(x)}
                 type="button"
                 aria-current={k === i ? 'true' : undefined}
                 onClick={() => setI(k)}
               >
-                <Cover l={x} icon="plug" />
+                {'preset' in x ? (
+                  <span className="cov" style={{ ['--h' as string]: hueOf(x.preset.name) }}>
+                    <Icon name="layers" size={24} />
+                  </span>
+                ) : (
+                  <Cover l={x.l} icon="plug" />
+                )}
                 <span>
-                  <b>{x.title}</b>
+                  <b>{'preset' in x ? x.preset.name : x.l.title}</b>
                   <small>
-                    {TYPE[cat]} · by {x.author}
+                    {'preset' in x
+                      ? `Preset · ${compactNumber(x.preset.downloads)} installs`
+                      : `${TYPE[cat]} · by ${x.l.author}`}
                   </small>
                 </span>
               </button>

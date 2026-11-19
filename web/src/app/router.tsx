@@ -420,9 +420,14 @@ const serverInstances = createRoute({
   getParentRoute: () => server,
   path: '/instances',
   component: InstancesPage,
-  // ?preset=<slug> opens New instance on that marketplace preset (Marketplace › Server presets)
-  validateSearch: (s: Record<string, unknown>): { preset?: string } => ({
+  // ?preset=<slug> opens New instance on that marketplace preset (Marketplace › Server presets);
+  // ?modpack=<provider>/<project> opens it on a marketplace modpack (the item page's Set up)
+  validateSearch: (s: Record<string, unknown>): { preset?: string; modpack?: string } => ({
     preset: typeof s.preset === 'string' && /^[a-z0-9-]{1,80}$/.test(s.preset) ? s.preset : undefined,
+    modpack:
+      typeof s.modpack === 'string' && /^(modrinth|curseforge)\/[A-Za-z0-9_-]{1,64}$/.test(s.modpack)
+        ? s.modpack
+        : undefined,
   }),
 });
 const serverSettings = createRoute({

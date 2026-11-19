@@ -26,6 +26,8 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { adminKey, useAdminServers, useNodesLive } from './api';
 import { CreateServerDialog } from './CreateServer';
+import { MoveDialog } from './MoveToH0rizon';
+import { cannotMove } from './move';
 import { adminState, powerMap } from './Overview';
 import { TransferDialog } from './Transfer';
 import { runInTray } from './Tray';
@@ -103,6 +105,7 @@ export function ServerList() {
   const [page, setPage] = useState(0);
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [moving, setMoving] = useState<AdminServer[] | null>(null);
+  const [toH0, setToH0] = useState<AdminServer[] | null>(null);
   const [confirm, setConfirm] = useState<{ kind: 'delete' | 'suspend' | 'kill'; list: AdminServer[] } | null>(
     null,
   );
@@ -214,6 +217,9 @@ export function ServerList() {
             icon: 'arrr',
             onSelect: () => setMoving([s]),
           },
+          ...(cannotMove(s)
+            ? []
+            : [{ label: 'Move to H0rizon…', icon: 'layers', onSelect: () => setToH0([s]) }]),
         ] as MenuEntry[])
       : []),
     ...(canAdmin('servers.delete')
@@ -576,6 +582,16 @@ export function ServerList() {
               <Button aria-label="Transfer" variant="ghost" icon="arrr" onClick={() => setMoving(picked)}>
                 <span className="lbl">Transfer</span>
               </Button>
+              {picked.some((x) => !cannotMove(x)) ? (
+                <Button
+                  aria-label="Move to H0rizon"
+                  variant="ghost"
+                  icon="layers"
+                  onClick={() => setToH0(picked)}
+                >
+                  <span className="lbl">Move to H0rizon</span>
+                </Button>
+              ) : null}
             </>
           ) : null}
           {canAdmin('servers.delete') ? (
@@ -595,6 +611,12 @@ export function ServerList() {
           <Kbd keys={['Esc']} />
         </div>
       ) : null}
+      <MoveDialog
+        servers={toH0 ?? []}
+        open={!!toH0}
+        onOpenChange={(o) => !o && setToH0(null)}
+        onStarted={() => setSel(new Set())}
+      />
       <TransferDialog
         servers={moving ?? []}
         open={!!moving}

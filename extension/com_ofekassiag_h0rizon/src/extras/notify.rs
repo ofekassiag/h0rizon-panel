@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use shared::database::Database;
 use sqlx::Row;
 
-pub const KINDS: &[&str] = &["crash", "backup", "backup_failed", "update", "build", "automation", "schedule_failed", "follow", "health_poor"];
+pub const KINDS: &[&str] = &["crash", "backup", "backup_failed", "update", "build", "automation", "schedule_failed", "follow", "health_poor", "setup_ready", "setup_failed", "schedule_ran", "maintenance"];
 pub const RETENTION_DAYS: i32 = 30;
 pub const PER_USER: i64 = 200;
 pub const PAGE: i64 = 50;
@@ -414,7 +414,7 @@ mod tests {
 
     #[test]
     fn every_kind_is_allowed_by_the_table() {
-        let sql = include_str!("../../migrations/20261120000000_h0_round4/up.sql");
+        let sql = include_str!("../../migrations/20261121000000_h0_v12/up.sql");
         for k in KINDS {
             assert!(sql.contains(&format!("'{k}'")), "{k}");
         }

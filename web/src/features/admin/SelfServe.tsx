@@ -8,7 +8,7 @@ import type { AdminUser } from '@h0/core/api/types';
 import { canAdmin } from '@h0/core/permissions';
 import { Button, EmptyState, Icon, Input, Select, Skeleton, Switch, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { h0json, useEggNames, useNodesLive } from './api';
 
 export interface SelfServeConfig {
@@ -124,6 +124,11 @@ function Editor({ saved }: { saved: SelfServeConfig }) {
   const nodes = useNodesLive().data ?? [];
   const eggs = useEggNames().data?.eggs ?? [];
   const set = (p: Partial<SelfServeConfig>) => setC({ ...c, ...p });
+  // every Minecraft server uses the H0rizon egg (owner, 2026-11-18; plan §1.2): preselected when none is set
+  const h0 = eggs.find((e) => /h0rizon/i.test(e.name));
+  useEffect(() => {
+    if (!ro && h0 && !c.egg_uuid) setC((x) => (x.egg_uuid ? x : { ...x, egg_uuid: h0.uuid }));
+  }, [ro, h0, c.egg_uuid]);
   const changed = (Object.keys(c) as (keyof SelfServeConfig)[]).filter((k) => c[k] !== saved[k]).length;
   const problem = checkConfig(c);
   const save = async () => {
@@ -175,7 +180,14 @@ function Editor({ saved }: { saved: SelfServeConfig }) {
                 }))}
               />
             </Row>
-            <Row label="Egg" hint="Usually the H0rizon multi-instance egg.">
+            <Row
+              label="Egg"
+              hint={
+                !c.egg_uuid || c.egg_uuid === h0?.uuid
+                  ? 'The H0rizon egg: people pick any Minecraft software when they make a server.'
+                  : 'Not the H0rizon egg: people can’t pick their software, and Minecraft servers should use H0rizon.'
+              }
+            >
               <Select
                 label="Egg"
                 disabled={ro}

@@ -29,6 +29,7 @@ import { CLASSIC } from '@/app/handoff';
 import { axisLabels, type HistPoint } from '@/features/server/history';
 import { historyQuery } from '@/features/server/queries';
 import { useNodesLive } from './api';
+import { MoveRow } from './MoveToH0rizon';
 import { adminState } from './Overview';
 import { ChangeOwnerDialog } from './Picker';
 import {
@@ -400,6 +401,7 @@ function Detail({ s }: { s: AdminServer }) {
                   <small className="cap">
                     Nest {s.nest.name} · {s.image.split('/').pop()}
                   </small>
+                  {canAdmin('servers.update') ? <MoveRow s={s} /> : null}
                 </div>
               </div>
               <div className="danger">

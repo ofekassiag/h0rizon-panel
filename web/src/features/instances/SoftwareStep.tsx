@@ -124,7 +124,12 @@ export type SoftwareChoice = ReturnType<typeof useSoftwareChoice>;
  */
 export function useSoftwareChoice(
   open: boolean,
-  o: { presetSlug?: string; onPreset?: (p: PresetCard) => void } = {},
+  o: {
+    presetSlug?: string;
+    onPreset?: (p: PresetCard) => void;
+    /** a modpack's loader and Minecraft version: chosen once when they're known (the item page's Set up) */
+    pack?: { software: string; version: string } | null;
+  } = {},
 ) {
   const [kind, setKind] = useState<SoftwareKind>('plugins');
   const [preset, setPreset] = useState<PresetCard | null>(null);
@@ -177,6 +182,20 @@ export function useSoftwareChoice(
     onPreset.current?.(p);
   };
   // arriving from the marketplace: choose that preset once the lists load
+  const packDone = useRef('');
+  const packKey = o.pack ? `${o.pack.software}@${o.pack.version}` : '';
+  if (open && o.pack && mc.data && packDone.current !== packKey) {
+    packDone.current = packKey;
+    const t = mc.data.find((x) => x.slug === o.pack?.software);
+    if (t) {
+      setSource('type');
+      setPreset(null);
+      setKind(t.kind);
+      setSw(t.slug);
+      setVer(o.pack.version);
+      setBuildId(null);
+    }
+  }
   const wanted = o.presetSlug && !preset ? presetList.find((p) => p.slug === o.presetSlug) : undefined;
   if (open && fromPreset && wanted && mc.data) pickPreset(wanted);
   const presetReady = !!preset && !!mc.data?.some((t) => t.slug === preset.software);
@@ -206,6 +225,7 @@ export function useSoftwareChoice(
     }
   };
   const reset = () => {
+    packDone.current = '';
     setFind('');
     setSource('type');
     setPreset(null);

@@ -281,6 +281,42 @@ pub fn check(
 }
 
 /// Whether one explicitly chosen version fits the target (loader + game version), for `version_id` requests.
+/// `major.minor` of a Minecraft version ("1.21.1" → "1.21").
+fn minor_line(v: &str) -> &str {
+    match v.match_indices('.').nth(1) {
+        Some((i, _)) => &v[..i],
+        None => v,
+    }
+}
+
+/// v1.2 Content "Version mismatch": does the **installed** version suit the target? `("ok" | "mismatch", reason)`.
+/// The loader must match the software; the Minecraft version must be listed exactly for mods and modpacks, and on
+/// the same `major.minor` line for plugins and datapacks (plugins usually run across patch releases). A version
+/// that lists no Minecraft versions is not judged on that.
+pub fn installed_fit(category: Category, v: &Version, target: &Profile) -> (&'static str, Option<String>) {
+    let software = target.software.as_deref();
+    if PROXIES.contains(&software.unwrap_or("")) && category != Category::Plugin {
+        return ("mismatch", Some("Proxies only run proxy plugins.".into()));
+    }
+    if let Some(a) = loaders_for(category, software)
+        && !v.loaders.is_empty()
+        && !v.loaders.iter().any(|l| a.contains(&l.as_str()))
+    {
+        return ("mismatch", Some(format!("{} doesn't run on {}.", v.version_number, software_name(software))));
+    }
+    if let Some(game) = target.version.as_deref()
+        && !v.game_versions.is_empty()
+    {
+        let strict = matches!(category, Category::Mod | Category::Modpack);
+        let fits = if strict { v.game_versions.iter().any(|g| g == game) } else { v.game_versions.iter().any(|g| minor_line(g) == minor_line(game)) };
+        if !fits {
+            let made_for = v.game_versions.last().cloned().unwrap_or_default();
+            return ("mismatch", Some(format!("Made for Minecraft {made_for}; this server runs {game}.")));
+        }
+    }
+    ("ok", None)
+}
+
 pub fn version_fits(category: Category, v: &Version, target: &Profile) -> Result<(), String> {
     let software = target.software.as_deref();
     if PROXIES.contains(&software.unwrap_or("")) && category != Category::Plugin {
@@ -385,5 +421,20 @@ pub(crate) mod tests {
         assert_eq!(c.status, Status::NeedsDeps);
         assert!(version_fits(Category::Plugin, &vs[1], &profile("paper", "1.21.4")).is_ok());
         assert!(version_fits(Category::Plugin, &vs[1], &profile("fabric", "1.21.4")).is_err());
+    }
+
+    #[test]
+    fn installed_version_mismatch() {
+        let plugin = ver("a", &["paper"], &["1.21", "1.21.1"], "release", "2026-01-01");
+        assert_eq!(installed_fit(Category::Plugin, &plugin, &profile("paper", "1.21.4")).0, "ok");
+        let (s, why) = installed_fit(Category::Plugin, &plugin, &profile("paper", "1.20.6"));
+        assert_eq!(s, "mismatch");
+        assert_eq!(why.as_deref(), Some("Made for Minecraft 1.21.1; this server runs 1.20.6."));
+        assert_eq!(installed_fit(Category::Plugin, &plugin, &profile("fabric", "1.21.1")).0, "mismatch");
+        let m = ver("b", &["fabric"], &["1.21.1"], "release", "2026-01-01");
+        assert_eq!(installed_fit(Category::Mod, &m, &profile("fabric", "1.21.1")).0, "ok");
+        assert_eq!(installed_fit(Category::Mod, &m, &profile("fabric", "1.21.4")).0, "mismatch");
+        let any = ver("c", &[], &[], "release", "2026-01-01");
+        assert_eq!(installed_fit(Category::Mod, &any, &profile("fabric", "1.21.4")).0, "ok");
     }
 }

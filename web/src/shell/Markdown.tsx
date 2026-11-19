@@ -28,14 +28,47 @@ function inl(list: Inline[], key = ''): ReactNode[] {
   });
 }
 
-export function Markdown({ text }: { text: string }) {
-  const blocks: Block[] = markdown(text);
+/** `rich`: also images (https, lazy, no referrer) and tables, for marketplace provider descriptions. */
+export function Markdown({ text, rich = false }: { text: string; rich?: boolean }) {
+  const blocks: Block[] = markdown(text, { rich });
   return (
     <>
       {blocks.map((b, i) =>
         b.t === 'p' ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: static parse of one string
           <p key={i}>{inl(b.c)}</p>
+        ) : b.t === 'img' ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: static parse of one string
+          <p key={i} className="h0-mdimg">
+            <img src={b.src} alt={b.alt} loading="lazy" referrerPolicy="no-referrer" decoding="async" />
+          </p>
+        ) : b.t === 'table' ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: static parse of one string
+          <div key={i} className="h0-mdtbl">
+            <table className="ct">
+              {b.head ? (
+                <thead>
+                  <tr>
+                    {b.head.map((c, j) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: static parse of one string
+                      <th key={j}>{inl(c)}</th>
+                    ))}
+                  </tr>
+                </thead>
+              ) : null}
+              <tbody>
+                {b.rows.map((r, j) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: static parse of one string
+                  <tr key={j}>
+                    {r.map((c, k) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: static parse of one string
+                      <td key={k}>{inl(c)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : b.t === 'h' ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: static parse of one string
           <h4 key={i}>{inl(b.c)}</h4>

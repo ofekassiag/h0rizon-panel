@@ -94,5 +94,6 @@ impl Extension for ExtensionStruct {
             .add_client_server_api_router(|routes| routes.nest("/h0rizon", routes::server::router(&state)))
             .add_client_api_router(|routes| routes.nest("/h0rizon", routes::client::router(&state)))
             .add_admin_api_router(|routes| routes.nest("/h0rizon", routes::admin::router(&state)))
+            .add_auth_api_router(|routes| routes.nest("/h0rizon", routes::v12::auth_router(&state)))
     }
 }

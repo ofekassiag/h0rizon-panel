@@ -100,9 +100,9 @@ function Instances({ s }: { s: ApiServer }) {
   const store = useServerStore();
   const power = useConsole(store, (x) => x.power);
   const mc = useMinecraftStatus(id, true);
-  const search = useSearch({ strict: false }) as { preset?: string };
+  const search = useSearch({ strict: false }) as { preset?: string; modpack?: string };
   const nav = useNavigate();
-  const [wizard, setWizard] = useState(!!search.preset);
+  const [wizard, setWizard] = useState(!!search.preset || !!search.modpack);
   const [sw, setSw] = useState<Instance | null>(null);
   const [rename, setRename] = useState<Instance | null>(null);
   const [del, setDel] = useState<Instance | null>(null);
@@ -120,7 +120,7 @@ function Instances({ s }: { s: ApiServer }) {
         </div>
         <EmptyState icon="layers" title="This server runs one setup">
           Instances let one server hold several installs (say, a Paper survival world and a Fabric test world)
-          and run one at a time. They need the H0rizon Minecraft egg; an admin can switch the server to it.
+          and run one at a time. An admin can unlock them by moving the server to H0rizon.
         </EmptyState>
       </div>
     );
@@ -365,9 +365,10 @@ function Instances({ s }: { s: ApiServer }) {
         s={s}
         open={wizard}
         preset={search.preset}
+        modpack={search.modpack}
         onClose={() => {
           setWizard(false);
-          if (search.preset) void nav({ to: '.', search: {} as never, replace: true });
+          if (search.preset || search.modpack) void nav({ to: '.', search: {} as never, replace: true });
         }}
         items={items}
         active={active}

@@ -168,6 +168,14 @@ async fn finish(state: &State, job: &JobRow, new_state: &str, error: Option<serd
         json!({"job": job.id, "kind": job.kind, "instance": job.instance_slug, "state": new_state, "error": error}),
     )
     .await;
+    if new_state == "succeeded"
+        && job.kind != "rollback"
+        && let Some(plan) = job.plan()
+    {
+        for (event, data) in super::activity::entries(&plan, job.id) {
+            store::activity(state, job.server_uuid, job.user_uuid, &event, data).await;
+        }
+    }
     Ok(())
 }
 
@@ -256,6 +264,10 @@ async fn daily_updates(state: &State) -> anyhow::Result<usize> {
                 for i in m.items.iter().filter(|i| super::updates::checkable(i)) {
                     let l = latest.get(&i.path).map(|v| (v.id.as_str(), v.version_number.as_str()));
                     store::set_latest(&state.database, server.uuid, &slug, &i.path, l).await?;
+                }
+                match super::updates::installed_compat(state, key.clone(), &profile, &m).await {
+                    Ok(c) => store::set_compat(&state.database, server.uuid, &slug, &c).await?,
+                    Err(e) => tracing::debug!("h0rizon: compatibility check of {server_uuid}/{slug} failed: {e:#}"),
                 }
                 n += 1;
             }
