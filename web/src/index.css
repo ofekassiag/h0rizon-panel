@@ -3947,7 +3947,9 @@ button.h0-bare {
   text-align: start;
   font-size: 13.5px;
   color: var(--mute);
-  transition: background 0.15s, color 0.15s;
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 .h0-dbx-t button span {
   flex: 1;
@@ -3983,7 +3985,7 @@ button.h0-bare {
 }
 .h0-dbx-g table {
   border-collapse: collapse;
-  font: 12.5px/18px var(--font-mono, ui-monospace, monospace);
+  font: 12.5px / 18px var(--font-mono, ui-monospace, monospace);
   min-width: 100%;
 }
 .h0-dbx-g th,
