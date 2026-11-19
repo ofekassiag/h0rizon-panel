@@ -1318,5 +1318,65 @@ for (const size of SIZES3) {
   }
 }
 
+// Brief E (plan §3): item page Reviews / Alternatives / Report, the FEATURED PRESET hero, rich descriptions, the creator
+// page's More menu and On your servers, Content's Versions and Recently changed, the schedule editor's new steps, and
+// the notification settings and crash actions (a full-height sheet on phones). Phone, desktop and 4K.
+{
+  const ago = (m) => new Date(Date.now() - m * 60_000).toISOString();
+  const reviews = [/\/market\/modrinth\/projects\/warpmaster\/reviews$/, { summary: { avg: 4.6, count: 3, dist: [0, 0, 1, 0, 2] }, reviews: [
+    { id: 'r1', user_name: 'Alex', rating: 5, body: 'Set up in a minute, the warps menu is great.', verified_install: true, created_at: ago(600), mine: false },
+    { id: 'r2', user_name: 'Mia', rating: 3, body: 'Works, but I wish homes had icons.', verified_install: false, created_at: ago(3000), mine: false }] }];
+  const library = [/^\/api\/client\/h0rizon\/market\/library$/, { items: [{ provider: 'modrinth', project_id: 'warpmaster', category: 'plugin', server: '10000000', instance: null, version_id: 'v', version_number: '2.4.1', path: 'plugins/WarpMaster.jar', size: 1, origin: 'marketplace' }] }];
+  const notifs = [/^\/api\/client\/h0rizon\/notifications$/, { items: [
+    { id: 1, kind: 'crash', title: 'survival-smp crashed', body: 'It ran out of memory. Wings restarts it if crash detection is on.', link: '/servers/10000000', server_uuid: '10000000-0000-0000-0000-000000000000', created: ago(12), read: false },
+    { id: 2, kind: 'setup_ready', title: 'creative-plots is ready', body: 'Paper 1.21.4 is installed.', link: '/servers/20000000', server_uuid: '20000000-0000-0000-0000-000000000000', created: ago(90), read: false },
+    { id: 3, kind: 'backup', title: 'Backup finished', body: 'Nightly backup, 2.1 GB', link: null, server_uuid: null, created: ago(400), read: true },
+    { id: 4, kind: 'maintenance', title: 'Node maintenance on Sunday', body: 'node1 restarts at 04:00 for updates.', link: null, server_uuid: null, created: ago(2000), read: true }], unread: 2, next: null }];
+  const acct = [/^\/api\/client\/account\/settings$/, { settings: {} }];
+  const eMarket = [reviews, library, notifs, acct, ...marketRoutes];
+  const eCreator = [library, notifs, acct, ...creatorRoutes];
+  const renames = [/^\/api\/client\/servers\/10000000\/activity$/, { activities: { total: 2, per_page: 50, page: 1, data: [
+    { event: 'server:file.rename', user: { uuid: 'u2', username: 'Mia' }, is_api: false, is_schedule: false, created: ago(30), data: { directory: '/', files: [{ from: 'plugins/WorldEdit-7.3.6.jar', to: 'plugins/.disabled/WorldEdit-7.3.6.jar' }] } },
+    { event: 'h0rizon:market.job.create', user: { uuid: 'u1', username: 'Alex' }, is_api: false, is_schedule: false, created: ago(60 * 24 * 3), data: { kind: 'install' } }] } }];
+  const eServer = [renames, notifs, acct, ...serverRoutes];
+  for (const size of SIZES3) {
+    await check('e-hero', eMarket, '/market', 'dark', size, (p) => p.getByText('FEATURED PRESET').waitFor());
+    await check('e-reviews', eMarket, '/market/modrinth/warpmaster?category=plugin', 'dark', size, async (p) => {
+      await p.getByRole('tab', { name: /Reviews/ }).click();
+      await p.getByText('Set up in a minute').waitFor();
+    });
+    await check('e-alternatives', eMarket, '/market/modrinth/warpmaster?category=plugin', 'dark', size, async (p) => {
+      await p.getByRole('tab', { name: /Alternatives/ }).click();
+      await p.locator('.acard.atb .r:not(.h)').first().waitFor();
+    });
+    await check('e-report', eMarket, '/market/modrinth/warpmaster?category=plugin', 'dark', size, async (p) => {
+      await p.getByRole('button', { name: 'Report' }).click();
+      await p.getByRole('dialog', { name: /Report Warp Master/ }).waitFor();
+    });
+    await check('e-creator', eCreator, '/market/creators/h0rizon/u1', 'dark', size, async (p) => {
+      await p.getByText('On your servers').waitFor();
+      await p.locator('.cpf-acts').getByRole('button', { name: 'More' }).click();
+      await p.getByRole('menuitem', { name: /Report NovaDev/ }).waitFor();
+    });
+    await check('e-content', [[/^\/api\/client\/servers\/10000000\/files\/list$/, (req) => files(req)], ...eServer], '/servers/10000000/content', 'dark', size, (p) => p.getByText('Mia turned off WorldEdit').waitFor());
+    await check('e-schedsteps', eServer, '/servers/10000000/schedules', 'dark', size, async (p) => {
+      await p.getByRole('button', { name: 'Edit Automatic backups' }).click();
+      const d = p.getByRole('dialog', { name: 'Edit Automatic backups' });
+      await d.getByRole('button', { name: 'Add step' }).click();
+      await p.getByRole('menuitem', { name: 'Discord message' }).click();
+      await d.getByRole('textbox', { name: 'Message' }).waitFor();
+    });
+    await check('e-notifs', eServer, '/servers/10000000', 'dark', size, async (p) => {
+      await p.getByRole('button', { name: /^Notifications/ }).first().click();
+      await p.getByRole('button', { name: 'View log' }).waitFor();
+    });
+    await check('e-notifset', eServer, '/servers/10000000', 'dark', size, async (p) => {
+      await p.getByRole('button', { name: /^Notifications/ }).first().click();
+      await p.getByRole('button', { name: 'Notification settings' }).click();
+      await p.getByRole('switch', { name: 'Maintenance' }).waitFor();
+    });
+  }
+}
+
 await b.close();
 process.exit(bad ? 1 : 0);
