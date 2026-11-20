@@ -12,6 +12,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   the admin area `/manage` (M6), M7 extras, round 4, and briefs A–H (brief F's extension part is not installed, see below). Every server and account page
   is H0rizon's. Only the items in [CLASSIC_PARITY.md](CLASSIC_PARITY.md) still need the classic admin on
   old.ofekassiag.com, which keeps working.
+- **Parity Phase A (not deployed):** A1 Mounts/Devices, A2 egg config, A3 captcha providers, A4 schedule conditions,
+  A5 nested sign-in role-mapping rules are on main. Next: A6 swap, A7 assets paging, A8–A10.
 - **Extension:** **v1.1 installed** (2026-11-18; migrations `20261119000000_h0_extras` and
   `20261120000000_h0_round4` applied). **v1.2 built, not installed** (brief F): its routes answer 404 and its
   screens fall back until you approve the install (panel restart; see extension/README.md "What v1.2 adds"). Marketplace activity wording also waits for its `h0rizon:market.install` events.

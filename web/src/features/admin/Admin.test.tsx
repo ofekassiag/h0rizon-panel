@@ -20,7 +20,7 @@ import { badPath } from './Mounts';
 import { badNodeUrl, enrollCommand } from './NodeConnect';
 import { nodeForm, nodePatch } from './NodeSettings';
 import { parsePorts } from './Nodes';
-import { build, describeMatcher as describeRule, flatten } from './oauthMatcher';
+import { describeMatcher as describeRule } from './oauthMatcher';
 import { checkConfig } from './SelfServe';
 import { providerForm, providerPatch } from './SignInProviderEdit';
 import { runTransfer, transferBatches } from './Transfer';
@@ -2905,12 +2905,11 @@ describe('Admin area', { timeout: 20_000 }, () => {
         { type: 'not' as const, matcher: { type: 'field_exists' as const, path: '$.banned', source: null } },
       ],
     };
-    const f = flatten(m);
-    expect(f?.join).toBe('all');
-    expect(build(f as NonNullable<typeof f>)).toEqual(m);
     expect(describeRule(m)).toBe('$.groups contains “admins” and $.banned is missing');
     expect(describeRule({ type: 'none' })).toBe('Everyone');
-    expect(flatten({ type: 'or', matchers: [m] })).toBeNull();
+    expect(describeRule({ type: 'or', matchers: [m, { type: 'scopes', scopes: ['guilds'] }] })).toBe(
+      '($.groups contains “admins” and $.banned is missing) or Scope guilds was granted',
+    );
   });
   it('edits a sign-in provider without showing or resending its secret, and adds a role mapping', async () => {
     const prov = {
@@ -2959,9 +2958,13 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Role mappings' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Add mapping' }, T));
     const d = await screen.findByRole('dialog', { name: 'New mapping' });
-    await userEvent.click(within(d).getByRole('button', { name: 'Add condition' }));
-    await userEvent.type(within(d).getByRole('textbox', { name: 'Condition 1 field' }), '$.roles');
-    await userEvent.type(within(d).getByRole('textbox', { name: 'Condition 1 value' }), 'staff');
+    const when = within(d).getByRole('combobox', { name: 'When' });
+    expect(when).toHaveTextContent('Everyone');
+    when.focus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.click(await screen.findByRole('option', { name: 'Field is' }, T));
+    await userEvent.type(within(d).getByRole('textbox', { name: 'When field' }), '$.roles');
+    await userEvent.type(within(d).getByRole('textbox', { name: 'When value' }), 'staff');
     const role = within(d).getByRole('combobox', { name: 'Role' });
     role.focus();
     await userEvent.keyboard('{Enter}');
@@ -2975,6 +2978,93 @@ describe('Admin area', { timeout: 20_000 }, () => {
         }),
       T,
     );
+  });
+  it('edits a nested role-mapping rule in place and sends the whole tree', async () => {
+    const prov = {
+      ...providerForm({
+        name: 'Discord',
+        client_id: 'cid',
+        auth_url: 'https://d/a',
+        token_url: 'https://d/t',
+        info_url: 'https://d/i',
+        identifier_path: '$.id',
+        scopes: ['identify'],
+      }),
+      uuid: 'op1',
+      info_urls: { guild: 'https://d/g' },
+    };
+    const nested = {
+      type: 'or',
+      matchers: [
+        {
+          type: 'and',
+          matchers: [
+            { type: 'field_contains', path: '$.roles', contains: '111', source: 'guild' },
+            { type: 'not', matcher: { type: 'field_exists', path: '$.banned', source: null } },
+          ],
+        },
+        { type: 'scopes', scopes: ['guilds'] },
+      ],
+    };
+    const calls = setup();
+    msw.use(
+      http.get('*/api/admin/oauth-providers/:id', () => HttpResponse.json({ oauth_provider: prov })),
+      http.get('*/api/admin/oauth-providers/:id/mappings', () =>
+        HttpResponse.json(
+          page('oauth_mappings', [
+            {
+              uuid: 'mp1',
+              matcher: nested,
+              mapping: { type: 'role', role_uuid: 'r1', revoke_unmatched: true },
+              created: '2026-01-01T00:00:00Z',
+            },
+          ]),
+        ),
+      ),
+      http.get('*/api/admin/roles', () =>
+        HttpResponse.json(page('roles', [{ uuid: 'r1', name: 'Moderators' }])),
+      ),
+      http.patch('*/api/admin/oauth-providers/:id/mappings/:m', async ({ request }) => {
+        calls.push({ method: 'PATCH', path: new URL(request.url).pathname, body: await request.json() });
+        return HttpResponse.json({});
+      }),
+    );
+    renderApp('/manage/sign-in-providers/op1');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Role mappings' }, T));
+    expect(
+      await screen.findByText(
+        '($.roles (from guild) contains “111” and $.banned is missing) or Scope guilds was granted',
+        {},
+        T,
+      ),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Actions for the mapping to Role Moderators' }, T),
+    );
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit…' }, T));
+    const d = await screen.findByRole('dialog', { name: 'Edit mapping' });
+    expect(d).not.toHaveTextContent(/classic/i);
+    expect(within(d).getByRole('combobox', { name: 'Rule 1.1 read from' })).toHaveTextContent('guild');
+    expect(within(d).getByRole('textbox', { name: 'Rule 1.2.1 field' })).toHaveValue('$.banned');
+    const v = within(d).getByRole('textbox', { name: 'Rule 1.1 value' });
+    await userEvent.clear(v);
+    await userEvent.type(v, '222');
+    await userEvent.click(within(d).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')).toBeTruthy(), T);
+    const sent = calls.find((c) => c.method === 'PATCH')?.body as { matcher: unknown };
+    expect(sent.matcher).toEqual({
+      ...nested,
+      matchers: [
+        {
+          type: 'and',
+          matchers: [
+            { type: 'field_contains', path: '$.roles', contains: '222', source: 'guild' },
+            { type: 'not', matcher: { type: 'field_exists', path: '$.banned', source: null } },
+          ],
+        },
+        { type: 'scopes', scopes: ['guilds'] },
+      ],
+    });
   });
   it('adds a nest, bulk-moves eggs per source nest, and builds a new egg', async () => {
     expect(

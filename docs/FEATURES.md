@@ -282,6 +282,9 @@ The full target list, mapped to the design system, is the parity inventory in
   Sign-in providers (`/manage/sign-in-providers`): each OAuth provider with switches for on and shown on the sign-in
   page (one field per PATCH); the client secret is never rendered. New provider, and a provider page
   (`/manage/sign-in-providers/<id>`) with its settings (secret write-only), role mappings and the people linked.
+  A mapping's When is a rule builder for every Calagopus matcher: Everyone, Nobody, All / Any / Not groups nested
+  three deep, scopes granted, and field present / is / contains / starts with / ends with on a JSONPath, read from
+  the user info or one of the provider's extra info addresses (2026-11-20, A5).
   Roles (`/manage/roles`): list (people, admin and server permission counts, two-step required), New role and
   Duplicate, and a role page (name, description, require two-step, the PermissionMatrix for admin permissions and for
   server permissions, save bar, delete with typed confirm). `/api/admin/roles*` [Verified: openapi 1.2.9].

@@ -3,6 +3,27 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-20: nested sign-in role-mapping rules (Calagopus parity, plan Phase A5)
+- Admin › Sign-in providers › a provider › Role mappings › When is now a rule builder for every Calagopus
+  `OAuthProviderMappingMatcher`: Everyone, Nobody, All of these / Any of these / Not this groups nested up to three
+  deep (the backend's `MAX_NESTING_DEPTH`, the stock builder's `maxDepth`), Scopes granted (all must be granted), and
+  Field is present / is / contains / starts with / ends with on a JSONPath, read from the user info or one of the
+  provider's extra info addresses. It looks and works like the schedule condition builder: changing a rule's kind
+  keeps what still fits (a group's checks move with it, field checks keep their field, source and value), and the
+  third level offers no groups.
+- Rules built in the classic admin with nested groups no longer say "built in the classic admin"; they open in the
+  builder and save back whole. The mapping list describes nested rules in words ("(… and …) or …") instead of
+  "A custom rule".
+- Save is refused with the reason where Calagopus would refuse it: groups past three levels, more than 255 scopes or
+  one over 255 bytes, an empty field path, one over 255 characters or not starting with `$` (the backend parses the
+  rest), a value over 255 bytes (Calagopus counts bytes there, so fewer accented or non-Latin letters fit) or a source
+  name over 64 characters. An empty compare value and an empty scope list are allowed, as in Calagopus. "Not this"
+  is only offered where wrapping stays within three levels. "Any of these" with nothing in it and "Not" around
+  Everyone get a "never matches" hint, an empty scope list an "always matches" one.
+- Checks: `MatcherBuilder.test.tsx` (9), `Admin.test.tsx` (+1 nested edit, 2 updated). Verified by a fresh opus
+  review against the Calagopus source; its three findings (empty scopes, byte limits, "Not this" offered where it
+  can't apply) are fixed. Not deployed yet.
+
 ## 2026-11-20: every schedule condition (Calagopus parity, plan Phase A4)
 - Schedule editor › Only if keeps the "server is running" switch and adds **More checks**: the full Calagopus
   condition builder. Every condition type: server state, uptime, CPU / memory / disk usage (MiB, GiB, or % of the

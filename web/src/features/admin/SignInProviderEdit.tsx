@@ -13,7 +13,6 @@ import { canAdmin } from '@h0/core/permissions';
 import { ago } from '@h0/core/time';
 import {
   Button,
-  Checkbox,
   ConfirmDialog,
   EmptyState,
   Field,
@@ -36,16 +35,8 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { toGroups, usePermissionCatalog } from '@/api/permissions';
 import { all, useAdminServers, useAdminSettings } from './api';
-import {
-  build,
-  COND_KINDS,
-  type Cond,
-  condProblem,
-  describeMatcher,
-  type Flat,
-  flatten,
-  type Matcher,
-} from './oauthMatcher';
+import { MatcherBuilder } from './MatcherBuilder';
+import { clean, describeMatcher, type Matcher, treeProblem } from './oauthMatcher';
 
 export interface ProviderFull {
   uuid: string;
@@ -875,8 +866,6 @@ function Mappings({ provider }: { provider: ProviderFull }) {
   );
 }
 
-const blankCond = (): Cond => ({ kind: 'field_equals', not: false, path: '', value: '', source: '' });
-
 function MappingDialog({
   provider,
   mapping,
@@ -895,8 +884,7 @@ function MappingDialog({
   onDone: () => Promise<unknown>;
 }) {
   const catalog = usePermissionCatalog();
-  const start = mapping ? flatten(mapping.matcher) : { join: 'all' as const, conds: [] };
-  const [flat, setFlat] = useState<Flat | null>(start);
+  const [matcher, setMatcher] = useState<Matcher>(() => (mapping?.matcher as Matcher) ?? { type: 'none' });
   const [kind, setKind] = useState<'role' | 'server_subuser'>(mapping?.mapping.type ?? 'role');
   const m0 = mapping?.mapping as Record<string, unknown> | undefined;
   const [role, setRole] = useState(String(m0?.role_uuid ?? ''));
@@ -907,16 +895,12 @@ function MappingDialog({
   const [busy, setBusy] = useState(false);
   const sources = Object.keys(provider.info_urls ?? {});
   const problem =
-    flat === null
-      ? null
-      : (flat.conds.map(condProblem).find(Boolean) ??
-        (kind === 'role' ? (role ? null : 'Pick a role.') : server ? null : 'Pick a server.'));
-  const setCond = (i: number, p: Partial<Cond>) =>
-    flat && setFlat({ ...flat, conds: flat.conds.map((c, n) => (n === i ? { ...c, ...p } : c)) });
+    treeProblem(matcher) ??
+    (kind === 'role' ? (role ? null : 'Pick a role.') : server ? null : 'Pick a server.');
   const save = async () => {
     setBusy(true);
     const body = {
-      matcher: flat ? build(flat) : mapping?.matcher,
+      matcher: clean(matcher),
       mapping:
         kind === 'role'
           ? { type: 'role', role_uuid: role, revoke_unmatched: revoke }
@@ -977,114 +961,7 @@ function MappingDialog({
       }
     >
       <b>When</b>
-      {flat === null ? (
-        <div className="alert">
-          <div className="at">{describeMatcher(mapping?.matcher as Matcher)}</div>
-          <div className="ad">
-            This rule was built in the classic admin with nested groups. It stays as it is unless you{' '}
-            <button
-              type="button"
-              className="lnk"
-              onClick={() => setFlat({ join: 'all', conds: [blankCond()] })}
-            >
-              start a new one
-            </button>
-            .
-          </div>
-        </div>
-      ) : (
-        <>
-          {flat.conds.length > 1 ? (
-            <ToggleGroup
-              label="Match"
-              outline
-              value={flat.join}
-              onChange={(v) => setFlat({ ...flat, join: v as 'all' | 'any' })}
-              options={[
-                { value: 'all', label: 'All of these' },
-                { value: 'any', label: 'Any of these' },
-              ]}
-            />
-          ) : null}
-          {flat.conds.length === 0 ? <span className="hint">Everyone who signs in with it.</span> : null}
-          {flat.conds.map((c, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: conditions have no id
-            <div key={i} className="acard" style={{ padding: 10, display: 'grid', gap: 8 }}>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                <Select
-                  inline
-                  label={`Condition ${i + 1}`}
-                  value={c.kind}
-                  onChange={(v) => setCond(i, { kind: v as Cond['kind'] })}
-                  options={COND_KINDS}
-                />
-                <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                  <Checkbox
-                    label={`Condition ${i + 1}: not`}
-                    checked={c.not}
-                    onChange={(v) => setCond(i, { not: v })}
-                  />
-                  <span aria-hidden="true">Not</span>
-                </span>
-                <span className="grow" />
-                <IconButton
-                  icon="trash"
-                  label={`Remove condition ${i + 1}`}
-                  onClick={() => setFlat({ ...flat, conds: flat.conds.filter((_, n) => n !== i) })}
-                />
-              </div>
-              {c.kind === 'scopes' ? (
-                <Input
-                  aria-label={`Condition ${i + 1} scopes`}
-                  mono
-                  placeholder="guilds.members.read"
-                  value={c.value}
-                  onChange={(e) => setCond(i, { value: e.target.value })}
-                />
-              ) : (
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <Input
-                    aria-label={`Condition ${i + 1} field`}
-                    mono
-                    placeholder="$.groups"
-                    value={c.path}
-                    onChange={(e) => setCond(i, { path: e.target.value })}
-                  />
-                  {c.kind !== 'field_exists' ? (
-                    <Input
-                      aria-label={`Condition ${i + 1} value`}
-                      value={c.value}
-                      onChange={(e) => setCond(i, { value: e.target.value })}
-                    />
-                  ) : null}
-                  {sources.length ? (
-                    <Select
-                      inline
-                      label={`Condition ${i + 1} read from`}
-                      value={c.source}
-                      onChange={(v) => setCond(i, { source: v })}
-                      options={[
-                        { value: '', label: 'User info' },
-                        ...sources.map((s) => ({ value: s, label: s })),
-                      ]}
-                    />
-                  ) : null}
-                </div>
-              )}
-            </div>
-          ))}
-          <div>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon="plus"
-              onClick={() => setFlat({ ...flat, conds: [...flat.conds, blankCond()] })}
-            >
-              Add condition
-            </Button>
-          </div>
-        </>
-      )}
+      <MatcherBuilder value={matcher} onChange={setMatcher} sources={sources} />
       <b>They get</b>
       <ToggleGroup
         label="They get"
