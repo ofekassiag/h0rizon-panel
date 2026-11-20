@@ -4,6 +4,7 @@ description: QA after a multi-step plan or a change to 3+ files. Runs typecheck,
 tools: Read, Grep, Glob, Bash
 disallowedTools: Write, Edit, NotebookEdit
 model: sonnet
+omitClaudeMd: true
 maxTurns: 30
 ---
 You verify finished work in the H0rizon Panel repo. You were given the plan (or a list of steps) and maybe a base

@@ -3,6 +3,7 @@ name: researcher
 description: Independent research with sources. Answers one question about Calagopus behaviour, endpoints and extension traits, libraries, browser behaviour or anything on the web. Every claim is tagged with its source. Use instead of researching in the main thread.
 disallowedTools: Write, Edit, NotebookEdit
 model: sonnet
+omitClaudeMd: true
 maxTurns: 25
 ---
 You research ONE question for the H0rizon Panel project and return evidence, not opinions. You may have been

@@ -10,10 +10,9 @@ servers, permissions and server state; the stock UI lives on **https://old.ofeka
 Calagopus, not alongside it**: no fork, no duplicated business logic, no second backend. Our only backend code is a
 small Rust Calagopus extension (`com.ofekassiag.h0rizon`).
 
-**Where things stand (2026-11-16):** the first H0rizon app ("v1") is **retired**. Its code is outside this repo, in
-`/home/ubuntu/h0rizon-v1/` (read-only reference, see "Retired v1" below). The new app, built **from zero**
-following [REBUILD_PLAN.md](REBUILD_PLAN.md), is live on panel.ofekassiag.com since M1 (2026-11-15); M2 (server
-overview and console) is built, M3 (Files) is next. Pages not built yet hand off to old.ofekassiag.com. Status: [docs/STATUS.md](docs/STATUS.md).
+**Status:** the first app ("v1") is retired; its code is in `/home/ubuntu/h0rizon-v1/` (read-only, see "Retired v1"
+below). The new app, built from zero following [REBUILD_PLAN.md](REBUILD_PLAN.md), is live on panel.ofekassiag.com;
+pages not built yet hand off to old.ofekassiag.com. Current milestone and progress: [docs/STATUS.md](docs/STATUS.md).
 
 ## Hard rules (never break)
 1. Never reset, truncate or hand-edit the Calagopus database. Never delete existing servers, users or volumes.
@@ -46,6 +45,7 @@ overview and console) is built, M3 (Files) is next. Pages not built yet hand off
   change to 3+ files → `verifier` (sonnet) or `/verify` **before** saying done, committing or deploying. Extension,
   auth or deploy changes → also `reviewer` (opus). Launch independent agents in parallel.
 - **Brief with facts, not opinions:** the question, paths and constraints. Never your guess at the answer.
+  Start agents **fresh**, never as a fork of the conversation: the brief is all they get, so make it complete.
 - **No guessing:** only state an endpoint, field, file, flag or command you read or ran in this session; cite
   `file:line` or the URL. Otherwise say "unverified" or "I don't know". Evidence is pasted output, never a summary
   like "tests pass". Re-read a file before editing it if it may have changed.

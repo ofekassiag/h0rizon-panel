@@ -11,12 +11,14 @@ biased by earlier guesses. The model is pinned in each agent's frontmatter.
 | Agent | Model | Why this model | When |
 |---|---|---|---|
 | `scout` | haiku | Lookups need speed, not judgement. Cheapest. Skips CLAUDE.md. | "Where is X / who uses Y", before planning |
-| `researcher` | sonnet | Reads sources carefully and tags each claim. Good cost to accuracy. | Any fact not read this session: Calagopus, libraries, web |
-| `verifier` | sonnet | Runs commands and compares the diff with the plan. Needs care, not deep design. | After a plan with 3+ steps or a change to 3+ files, before done, commit or deploy |
-| `reviewer` | opus | Finding subtle bugs needs the strongest model. Fresh eyes, no authoring bias. | Extension, auth, permissions, deploy, instances or backups changes |
+| `researcher` | sonnet | Reads sources carefully and tags each claim. Good cost to accuracy. Skips CLAUDE.md (its rules are inline). | Any fact not read this session: Calagopus, libraries, web |
+| `verifier` | sonnet | Runs commands and compares the diff with the plan. Needs care, not deep design. Skips CLAUDE.md (its limits are inline). | After a plan with 3+ steps or a change to 3+ files, before done, commit or deploy |
+| `reviewer` | opus | Finding subtle bugs needs the strongest model. Fresh eyes, no authoring bias. Loads CLAUDE.md: it checks the hard rules. | Extension, auth, permissions, deploy, instances or backups changes |
 | main thread | session model | Design, edits, talking to the owner | Everything else |
 
-Slash commands: `/research <question>` runs `researcher`, `/verify [plan or base]` runs `verifier`.
+Slash commands: `/research <question>` runs `researcher`, `/verify [plan or base]` runs `verifier`. Their
+`context: fork` means "run in that sub-agent": it gets the skill text and arguments, not the conversation.
+An agent with `omitClaudeMd: true` gets only its own file and the brief, so keep the rules it needs inline.
 Independent agents run in parallel (one message, several calls). Parallel *writers* use `isolation: worktree`.
 Remove a worktree once its branch is merged.
 
@@ -26,6 +28,8 @@ If the verdict is FAIL, fix and verify again. Report the verifier's CHECKS block
 
 ## Briefing a sub-agent
 Give facts, never your hypothesis. A researcher that is told the expected answer tends to confirm it.
+Start every agent fresh, not as a fork: a fork copies the whole conversation (its tokens and its guesses) and
+defeats the point of a clean context. The brief must therefore stand on its own.
 ```
 Question: <one question>
 Context: <paths, versions, what is already known *as verified facts* with sources>
