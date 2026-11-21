@@ -31,8 +31,9 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   owner's username (subusers already see usernames in Calagopus). Backup quotas stay display-only. Schedule "Switch
   instance" keeps the Java image (fine for same-Java instances). Profiles › Add account removed (it could only sign
   out). The Instance card keeps Folder on multi-instance servers only. Niche file routes: not needed for now.
-- **Still yours to decide:** storing player names (privacy text needs your approval), a CurseForge API key, a
-  database agent host, a node tunnel, importing the H0rizon egg, and each deploy.
+- **Decided 2026-11-21 (owner):** player names are not stored (counts only; "Unique players" stays off); no
+  database agent host and no node tunnel (one machine; those screens keep "Not available on this panel yet").
+- **Still yours to do:** a CurseForge API key, importing the H0rizon egg, deleting the old. DNS record, and each deploy.
 - Screens follow the design system in `design-system/` one-to-one. What a screen leaves out is in
   [DESIGN_GAPS.md](DESIGN_GAPS.md). The retired v1 code is in `/home/ubuntu/h0rizon-v1/` (read-only).
 - History of every release and round: [CHANGELOG.md](CHANGELOG.md).
