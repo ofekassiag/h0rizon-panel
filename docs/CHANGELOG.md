@@ -3,6 +3,17 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: Extension v1.2.0 compiled in (C5), live
+- Owner OK. `upstream/backend-extensions/com_ofekassiag_h0rizon` is now v1.2.0 (copied from `extension/`), with
+  review fixes: file changes skip `.pteroignore`d files; the timed-unban tick tries failing rows last and records
+  why (server unavailable, node unreachable); a run-once schedule is deleted only by a run at or after it was armed; a failed run notification
+  no longer skips the follow-up step; pruning orphaned schedule rows uses literal SQL. `cargo test`: 147 passed,
+  0 failed, 1 ignored. npm tests 358 + 6 + 315 passed.
+- `deploy/deploy-panel.sh`: check.sh PASS (578 paths, 92 `/h0rizon`, 38 `h0_*` tables), backup `h0-backup`
+  20261121-135826, `web` switched `h0rizon/panel:1c4f0a0e434c` → `h0rizon/panel:69e8acc7404d`. The log shows
+  0 new core migrations and "successfully applied extension migration name=20261121000000_h0_v12", no errors.
+  Live: 578 paths; `/h0rizon/bans/timed` and `/h0rizon/files/changes` answer 401 (they exist); old. still 301s.
+  **Not tried:** the v1.2 screens signed in.
 ## 2026-11-21: Fork cutover (C3) and clean-up (C4), live
 - Owner OK ("I give you the OK for everything"). `deploy/deploy-panel.sh` switched `web` from
   `calagopus/panel:1.2.9-heavy` to `h0rizon/panel:1c4f0a0e434c` (backup `h0-backup` 20261121-131115 first). The log
