@@ -9,7 +9,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **Live (since 2026-11-21, the fork cutover):** https://panel.ofekassiag.com is served entirely by our panel image
   `h0rizon/panel:<commit>`: Calagopus 1.2.9 with our extension compiled in and our app in place of the stock UI. It
   includes everything up to briefs A–H and phases A and B. old.ofekassiag.com only redirects to panel. (the stock UI
-  is gone); Wings still reports to old.'s `/api/remote`, which is kept for it.
+  is gone). Wings reports to panel. since 2026-11-21 (old.'s `/api/remote` proxy removed); the old. DNS record can go.
 - **Parity Phase A (live, release 20261121-004823):** A1 Mounts/Devices, A2 egg config, A3 captcha providers, A4 schedule conditions,
   A5 nested sign-in role-mapping rules, A6 unlimited swap, A7 assets paging, A9 SQLite viewer and file changes, A10 no classic hand-offs are on main. A8 (dashboard keyboard
   shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (live, release 20261121-092746):** Marketplace Worlds (CurseForge worlds once a key is set). The other Marketplace gap, the Browse genre facet, needs an extension rebuild the owner deferred.

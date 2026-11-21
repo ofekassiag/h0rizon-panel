@@ -11,7 +11,7 @@ of the stock UI, and our backend code is the extension `com.ofekassiag.h0rizon`,
 [docs/FORK_PATCHES.md](docs/FORK_PATCHES.md)). Principle: **change upstream as little as possible**: no duplicated
 business logic, no second backend, and every upstream change listed in FORK_PATCHES. **Live since the cutover
 (2026-11-21, plan Phase C3):** the panel runs our image `h0rizon/panel:<commit>` and Caddy sends every panel. path to
-it; **https://old.ofekassiag.com** only redirects to panel. (its `/api/remote/*` still serves Wings).
+it; **https://old.ofekassiag.com** only redirects to panel. (Wings reports to panel. since 2026-11-21).
 
 **Status:** the first app ("v1") is retired; its code is in `/home/ubuntu/h0rizon-v1/` (read-only, see "Retired v1"
 below). The new app, built from zero following [REBUILD_PLAN.md](REBUILD_PLAN.md), is live on panel.ofekassiag.com;
@@ -32,8 +32,8 @@ nothing hands off to old.ofekassiag.com any more (D-034). Current milestone and 
 6. Reuse Calagopus APIs first; add extension code only when core can't do it. Change Calagopus files in `upstream/`
    only when there is no other way, and list every such change in [docs/FORK_PATCHES.md](docs/FORK_PATCHES.md).
 7. Reinstalls of multi-instance servers must use `truncate_directory: false` (`true` wipes every instance).
-8. `old.ofekassiag.com` only redirects to panel. since the fork cutover (2026-11-21); keep its `/api/remote/*`
-   proxy while Wings' `remote` points at old.
+8. `old.ofekassiag.com` only redirects to panel. since the fork cutover (2026-11-21); Wings' `remote` is panel.
+   since 2026-11-21, so nothing is proxied there.
 9. **Git:** the repo is private on GitHub (`ofekassiag/h0rizon-panel`, branch `main`). Commit and push when a task
    is complete (one focused commit, message ends with the Co-Authored-By line from the session). Check the diff
    for secrets first. History is the changelog's backup, not a replacement for it.

@@ -49,18 +49,8 @@ node.ofekassiag.com {
 }
 
 # Retired stock UI address (ADR 0009, 2026-11-21): every link moves to panel., same path (old email links keep working
-# through the app's classic-route mapping). Wings' config.yml still has remote: https://old.ofekassiag.com, so its API
-# (/api/remote/*) is still proxied here until Wings points at panel.
+# through the app's classic-route mapping). Wings points at panel. since 2026-11-21, so nothing is proxied here. Remove
+# this block once the old. DNS record is deleted.
 old.ofekassiag.com {
-    @limited not path /api/remote/backups/*
-    request_body @limited {
-        max_size 128MiB
-    }
-
-    handle /api/remote/* {
-        reverse_proxy 127.0.0.1:8000
-    }
-    handle {
-        redir https://panel.ofekassiag.com{uri} 301
-    }
+    redir https://panel.ofekassiag.com{uri} 301
 }

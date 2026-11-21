@@ -5,7 +5,7 @@
   | Site | Serves |
   |---|---|
   | `panel.` | every path → the H0rizon panel on 127.0.0.1:8000 (the Calagopus 1.2.9 fork with the app built in). The backend sends the CSP on the app page; Caddy keeps HSTS, Referrer-Policy, COOP, Permissions-Policy, nosniff, the 128 MiB body limit, the CSRF Origin guard, and marks `/_h0/*` immutable. |
-  | `old.` | 301 to the same path on panel., except `/api/remote/*` (Wings' `remote` in its config.yml is still old.), which is proxied to :8000 |
+  | `old.` | 301 to the same path on panel. (nothing proxied: Wings' `remote` points at panel. since 2026-11-21; Wings config backup `/etc/calagopus-wings/config.yml.bak-20261121-151547`, Caddy backup `Caddyfile.bak-20261121-151639`). Delete this block once the old. DNS record is gone. |
   | `node.` | Wings |
 
 ## Deploy or roll back the panel (app and backend together)

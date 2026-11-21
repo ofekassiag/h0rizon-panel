@@ -68,8 +68,8 @@ Three hostnames point at this machine [Verified: `deploy/caddy/Caddyfile.current
     reaches the backend. Wings's callbacks send no Origin and pass.
   - HSTS, `nosniff`, `Referrer-Policy: same-origin`, COOP and a Permissions-Policy are set for the whole site.
 - **old.ofekassiag.com**: retired. A 301 to the same path on panel. (old email links land on the app's classic-route
-  pages), except `/api/remote/*`, which still goes to :8000 because Wings's `remote` is old. `app.url` is still old.
-  until the owner changes it in Admin › Settings.
+  pages). Nothing is proxied there: Wings' `remote` is panel. since 2026-11-21, and `app.url` is panel. The block
+  goes once the old. DNS record is deleted.
 - **node.ofekassiag.com**: Wings's API on 127.0.0.1:8080. Browsers talk to it directly for the console
   WebSocket and for file uploads/downloads (signed URLs).
 

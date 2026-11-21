@@ -48,7 +48,7 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 | Domain | DNS | Serves today | Target |
 |---|---|---|---|
 | panel.ofekassiag.com | → this host | **The H0rizon panel** (since the fork cutover 2026-11-21): Caddy sends every path to 127.0.0.1:8000, which runs our image `h0rizon/panel:<commit>` (app embedded, backend CSP). [Verified 2026-11-21: curl, `docker inspect`] | same |
-| old.ofekassiag.com | → this host | **Redirect only** (since 2026-11-21): 301 to the same path on panel.; `/api/remote/*` still proxied to :8000 for Wings. [Verified 2026-11-21: curl] | redirect; DNS record can go once Wings points at panel. |
+| old.ofekassiag.com | → this host | **Redirect only** (since 2026-11-21): 301 to the same path on panel., `/api/remote/*` included (nothing proxied since Wings moved to panel., 2026-11-21) [Verified 2026-11-21: curl] | redirect; the DNS record can go (owner), then the Caddy block |
 | node.ofekassiag.com | → this host | Wings API (Caddy → 127.0.0.1:8080) | unchanged |
 | ofekassiag.com (apex) | → this host | Nothing | out of scope |
 
@@ -77,7 +77,7 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 | Version | **1.2.9** (aarch64-musl), native systemd `wings.service`, binary `/usr/local/bin/calagopus-wings` |
 | Config | `/etc/calagopus-wings/config.yml` (600, contains token) |
 | API / SFTP | 127.0.0.1:8080 (public via node.ofekassiag.com) / 0.0.0.0:2022 |
-| remote / allowed_origins | `https://old.ofekassiag.com` / `[https://old.ofekassiag.com, https://panel.ofekassiag.com]` [Verified 2026-11-21: grep; the 2026-11-12 row said panel.]. old. keeps proxying `/api/remote/*` so Wings works; moving `remote` to panel. needs a Wings restart |
+| remote / allowed_origins | `https://panel.ofekassiag.com` (since 2026-11-21, owner OK; Wings restarted, Halevi kept running, Wings fetched 1 server from panel.) / `[https://old.ofekassiag.com, https://panel.ofekassiag.com]` [Verified 2026-11-21: grep, journalctl]. Backup `/etc/calagopus-wings/config.yml.bak-20261121-151547` |
 | Data root | `/var/lib/calagopus-wings` (`volumes/<server-uuid>` → container `/home/container`) |
 | Container user | `calagopus` 994:984; read-only rootfs; network `calagopus_nw` 172.19.0.0/16 |
 | Backups | wings `tar_gz` in `/var/lib/calagopus-wings/backups` (currently empty) |
@@ -171,6 +171,7 @@ Decisions not yet made are listed in [REBUILD_PLAN.md §9](../REBUILD_PLAN.md#9-
 ## 3a. Infrastructure change log
 | Date | Change | Rollback |
 |---|---|---|
+| 2026-11-21 | Wings `remote` → panel. (owner OK; Wings restart) and Caddy old. → plain 301, its `/api/remote/*` proxy removed | `sudo cp /etc/calagopus-wings/config.yml.bak-20261121-151547 /etc/calagopus-wings/config.yml && sudo systemctl restart wings`; `sudo cp /etc/caddy/Caddyfile.bak-20261121-151639 /etc/caddy/Caddyfile && sudo systemctl reload caddy` (restore both together) |
 | 2026-11-21 | h0-backup.sh also tars `compose.override.yml` (repo copy `deploy/backup/h0-backup.sh`) | `sudo cp /usr/local/sbin/h0-backup.sh.bak-20261121-* /usr/local/sbin/h0-backup.sh` |
 | 2026-11-21 | Caddy (owner OK, D-036): panel. → :8000 for every path; old. → 301 to panel. except `/api/remote/*` | `sudo cp /etc/caddy/Caddyfile.bak-20261121-131220 /etc/caddy/Caddyfile && sudo systemctl reload caddy` |
 | 2026-11-21 | Panel image (owner OK, D-035/D-036): `web` runs `h0rizon/panel:<commit>` through `/opt/calagopus-panel/compose.override.yml` | `deploy/rollback-panel.sh` (previous) or `deploy/rollback-panel.sh stock` |
