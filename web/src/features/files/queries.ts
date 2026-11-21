@@ -130,7 +130,9 @@ export const files = {
       api.GET('/api/client/servers/{server}/files/download', {
         params: {
           path: { server: id },
-          query: { root, files: names, directory, archive_format: 'zip' },
+          // tar, not zip: Wings deflates each zip entry on the fly, which capped a whole-server download at
+          // ~71 MB/s on this host (CPU-bound, 2026-11-21); uncompressed tar is a straight copy.
+          query: { root, files: names, directory, archive_format: 'tar' },
         },
       }),
     ).then((d) => d.url),

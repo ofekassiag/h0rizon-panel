@@ -3,6 +3,14 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: Folder downloads as uncompressed tar
+- Owner OK. Files tab, Worlds and multi-file downloads now ask Wings for `archive_format=tar` instead of `zip`
+  (`web/src/features/files/queries.ts`). Wings deflates each zip entry as it streams, which held a 3.57 GB
+  whole-server download to 71.6 MB/s on this host (Wings 154% CPU, Caddy 100%); tar is a straight copy. No speed cap
+  existed anywhere on the path (Wings `download_limit`/`upload_limit` 0, no Caddy or tc shaping). Single-file
+  downloads were never archived and are unchanged. Archives are now `.tar` (bigger than the zip; Windows 10+ and
+  macOS open them).
+
 ## 2026-11-21: Marketplace genre filter (extension v1.3.0)
 - Owner OK. Browse has the design system's CATEGORY column: genres per category (plugins: Admin tools, Economy,
   Chat, World tools, Minigames, Protection, Gameplay, Role-playing, Developer tools, Utility, Optimization; mods,

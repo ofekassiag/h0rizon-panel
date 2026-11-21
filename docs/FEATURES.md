@@ -69,7 +69,7 @@ The full target list, mapped to the design system, is the parity inventory in
   filter, refresh; table with folders first, natural name sort by Name/Size/Modified, type badges, "By" from the
   activity log, ⋯ menu (Open/Edit, Browse tables for SQLite files (A9), Download, Rename, Move, Archive or Unpack
   here, Copy path, Delete); checkbox
-  selection with the glass selection bar (Download as zip, Move, Archive, Delete, Esc clears); double-click or Enter
+  selection with the glass selection bar (Download as an uncompressed .tar, Move, Archive, Delete, Esc clears); double-click or Enter
   opens; drop zone and drag-and-drop upload. New folder / New file / Rename / Move dialogs check names
   (`@h0/core/files` `nameError`, duplicates). Text files up to 4 MiB open in an edit dialog (Ctrl+S, "Save changes?"
   on close). Delete confirms and moves to Calagopus' trash (`permanent: false`); the Trash tab restores, deletes
@@ -121,7 +121,7 @@ The full target list, mapped to the design system, is the parity inventory in
   `world.ts`) gives seed, spawn, border, difficulty, game mode, hardcore, version, generator type and game rules.
   Default world card: Loaded chip, "Saved …" from level.dat's time, dimension tabs with sizes, a region map (one cell
   per region file, border, spawn, online players' positions from playerdata, zoom, coordinates under the pointer,
-  full-map dialog), legend, facts, Download (zip), Back up now, Reset <dimension>… (stopped server only, optional
+  full-map dialog), legend, facts, Download (.tar), Back up now, Reset <dimension>… (stopped server only, optional
   backup first, type the world name; region/entities/poi go to the Trash; same seed). Other worlds: Load (sets
   `level-name`, restarts when running). New world (name, type, seed → `level-name`, `level-type`, `level-seed`).
   Upload world (zip, resumable, unpacked into the game root). Game rules: four common ones with friendly names and
