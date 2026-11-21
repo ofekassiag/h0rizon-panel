@@ -29,7 +29,8 @@ already worked (each step's `order` is PATCHed; `steps/order` isn't needed).
 
 | Area | Status | Why |
 |------|--------|-----|
-| `files/create-symlink`, `files/sqlite-query`, `files/largest-directories`, `files/fingerprint`, `files/lines` | later / not needed | Niche; Storage already shows folder sizes. |
+| `files/create-symlink`, `files/largest-directories`, `files/fingerprint`, `files/lines` | later / not needed | Niche; Storage already shows folder sizes. |
+| `files/sqlite-query` (SQLite viewer) and file diff | built (2026-11-21, A9) | Files › a `.db`/`.sqlite` file › Browse tables opens the read-only table viewer and SQL tab; Advanced › History › Changes since diffs a version against the editor. Editing rows is left out, as for databases. |
 | `mounts` POST/DELETE, `devices` GET/POST/DELETE | built (2026-11-19, A1) | Settings › Mounts and Devices: attach or detach user-attachable ones. |
 | Captcha providers besides Turnstile (`captcha_provider`: recaptcha, hcaptcha, friendly_captcha, cap) | built (2026-11-20, A3) | Admin Settings › Captcha edits all of them; sign-in, sign-up, Forgot password and server invites render them (`captcha` in the body). |
 | Schedule conditions besides "server is running" (`ScheduleCondition`: and, or, not, uptime, resource_usage, file_exists, variable_*) | built (2026-11-20, A4) | Schedule editor › Only if › More checks builds and edits all of them, nested three deep, in Wings units. |

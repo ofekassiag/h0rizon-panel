@@ -515,6 +515,7 @@ export function Advanced({
           open={history}
           onClose={() => setHistory(false)}
           onUse={(t) => setText(doc.path, t)}
+          current={typeof doc.text === 'string' ? doc.text : undefined}
         />
       ) : null}
       <RichDialog

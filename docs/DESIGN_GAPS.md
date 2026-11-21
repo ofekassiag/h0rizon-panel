@@ -42,7 +42,8 @@ Done 2026-11-18: header Marketplace button; Updates; Picked for your servers.
 Additions not in the preview (2026-11-18, classic parity; built from DS parts): server **groups** as `.hm-sec`
 sections with a ghost "New group" button; Schedules **Import** button and Stop/Export in the row menu, "Running · step N"
 in `.s2-runs`; Files **From link** button, **Copy to…** in the selection bar, **History** in the Advanced status bar
-(RichDialog with `.lst` + `.cbk`); `/me` **Command snippets** section and **Sign in with a password** switch;
+(RichDialog with `.lst` + `.cbk`; its **Changes since** view is a ToggleGroup over a CodeBlock `.cbk.nums` with
+`.cl.add` / `.cl.rm` diff lines, A9), **Browse tables** for SQLite files (the databases Explorer dialog); `/me` **Command snippets** section and **Sign in with a password** switch;
 sign-in **Continue with <provider>** rows reuse the passkey row `.lg2-pk` (the preview lists OAuth as a method but
 draws no button), and the reset-password / verify-email boxes reuse `.lg2-box`.
 

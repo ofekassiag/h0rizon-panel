@@ -97,6 +97,11 @@ export function summary(list: Entry[]): { folders: number; files: number; bytes:
 /** Opens in the text editor: Wings says it is editable, and it is under the size the editor handles well. */
 export const EDIT_MAX = 4 * 1024 * 1024;
 export const canEdit = (e: Entry) => e.file && e.editable && e.size <= EDIT_MAX;
+/** A SQLite database by mime or name, as the stock frontend decides (lib/files/files.ts isSqliteDatabase). */
+export const isSqlite = (e: Pick<Entry, 'name' | 'mime' | 'file'>) =>
+  e.file &&
+  (['application/vnd.sqlite3', 'application/x-sqlite3'].includes(e.mime) ||
+    ['.db', '.db3', '.sqlite', '.sqlite3'].some((x) => e.name.endsWith(x)));
 
 /** The four storage kinds of the Storage card, from the top-level folder sizes. Neutral shades only (README). */
 export type Kind = 'worlds' | 'plugins' | 'logs' | 'other';

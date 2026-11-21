@@ -68,7 +68,8 @@ The full target list, mapped to the design system, is the parity inventory in
 - **Files (M3, built 2026-11-16, not deployed yet)** (`web/src/features/files/`, `/servers/:id/files?path=&tab=`):
   the FileManager preview. Header (server, space used, SFTP state), tabs Browse · Backups (count; the tab below) · Trash (count). Browse: path strip (from "Game files" on instance servers) with copy path,
   filter, refresh; table with folders first, natural name sort by Name/Size/Modified, type badges, "By" from the
-  activity log, ⋯ menu (Open/Edit, Download, Rename, Move, Archive or Unpack here, Copy path, Delete); checkbox
+  activity log, ⋯ menu (Open/Edit, Browse tables for SQLite files (A9), Download, Rename, Move, Archive or Unpack
+  here, Copy path, Delete); checkbox
   selection with the glass selection bar (Download as zip, Move, Archive, Delete, Esc clears); double-click or Enter
   opens; drop zone and drag-and-drop upload. New folder / New file / Rename / Move dialogs check names
   (`@h0/core/files` `nameError`, duplicates). Text files up to 4 MiB open in an edit dialog (Ctrl+S, "Save changes?"
@@ -94,7 +95,8 @@ The full target list, mapped to the design system, is the parity inventory in
   Delete folder, its backups stay and can be locked); a backup's ⋯ Move to folder…; Create backup picks the open
   folder. Permissions `backup-groups.*`, moving needs `backups.update`.
 - **Files, Advanced view (M3, 2026-11-16)** (`web/src/features/files/Advanced.tsx`, `?view=advanced`, remembered as
-  `h0:fm:view`; desktop only): FileManagerAdvanced, using the whole window width and height (2026-11-17, no 1440px
+  `h0:fm:view`; desktop only; History has "Changes since", a line diff of the picked version against the editor,
+  A9): FileManagerAdvanced, using the whole window width and height (2026-11-17, no 1440px
   cap). Activity bar (Explorer, Search in files via `files/search`,
   Backups, Unsaved files with a count badge, editor settings), explorer tree loading folders on open (unsaved files
   marked M), editor tabs with unsaved dot (× on hover; closing asks Save / Don't save / Cancel), breadcrumb with the

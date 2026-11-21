@@ -4,6 +4,9 @@
 //   GET  …/databases/{db}/explorer/schema          tables + columns   (databases.query | database-instances.query)
 //   POST …/databases/{db}/explorer/rows            {table, schema, limit ≤500, offset}   (same permission)
 //   POST …/databases/{db}/explorer/query           {query, rows, read_only}   (*.query-raw); we always send read_only
+//   A SQLite file in the server's files has no explorer routes: like the stock sqliteExplorer.ts, its tables and rows
+//   come from SQL run through POST …/files/sqlite-query {file, query, rows ≤1000, read_only} (files.read-content +
+//   files.query-raw; files.update only when not read_only, which we never send).
 // Editing rows and structure (rows/insert|update|delete, tables/*) is left out on purpose: DESIGN_GAPS.
 import { api, unwrap } from '@h0/core/api/client';
 import type { QueryResultSet as ResultSet, SchemaTable, QueryValue as Value } from '@h0/core/api/types';
@@ -14,7 +17,8 @@ import { useEffect, useState } from 'react';
 /** Which database the viewer opens: a classic one, or one inside a database instance. */
 export type DbTarget =
   | { kind: 'classic'; server: string; database: string; name: string }
-  | { kind: 'instance'; server: string; instance: string; database: string; name: string };
+  | { kind: 'instance'; server: string; instance: string; database: string; name: string }
+  | { kind: 'sqlite'; server: string; file: string; name: string };
 
 const PAGE = 50;
 
@@ -24,7 +28,38 @@ export function cellText(v: Value): string {
   return v.truncated ? `${v.value}…` : v.value;
 }
 
+const quoteIdent = (s: string) => `"${s.replaceAll('"', '""')}"`;
+
+/** Runs read-only SQL on a SQLite file in the server's files; same {data, error} shape as the other calls. */
+function sqliteCall(t: Extract<DbTarget, { kind: 'sqlite' }>, query: string, rows: number) {
+  return api.POST('/api/client/servers/{server}/files/sqlite-query', {
+    params: { path: { server: t.server } },
+    body: { file: t.file, query, rows, read_only: true },
+  });
+}
+const text = (v: Value | undefined) => (v && v.type !== 'null' && v.type !== 'binary' ? v.value : '');
+
+async function sqliteSchema(t: Extract<DbTarget, { kind: 'sqlite' }>) {
+  const r = await unwrap(
+    sqliteCall(
+      t,
+      "SELECT name, type FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite!_%' ESCAPE '!' ORDER BY name",
+      1000,
+    ),
+  );
+  const set = r.results[0];
+  const tables: SchemaTable[] = (set?.rows ?? []).map((row) => ({
+    schema: null,
+    name: text(row[0]),
+    view: text(row[1]) === 'view',
+    row_estimate: null,
+    columns: [],
+  }));
+  return { tables, truncated: !!set?.truncated };
+}
+
 function schemaCall(t: DbTarget) {
+  if (t.kind === 'sqlite') throw new Error('unreachable');
   return t.kind === 'classic'
     ? api.GET('/api/client/servers/{server}/databases/{database}/explorer/schema', {
         params: { path: { server: t.server, database: t.database } },
@@ -38,6 +73,7 @@ function schemaCall(t: DbTarget) {
 type RowsBody = { table: string; schema: string | null; limit: number; offset: number; descending: boolean };
 
 function rowsCall(t: DbTarget, body: RowsBody) {
+  if (t.kind === 'sqlite') throw new Error('unreachable');
   return t.kind === 'classic'
     ? api.POST('/api/client/servers/{server}/databases/{database}/explorer/rows', {
         params: { path: { server: t.server, database: t.database } },
@@ -53,6 +89,7 @@ function rowsCall(t: DbTarget, body: RowsBody) {
 }
 
 function queryCall(t: DbTarget, query: string) {
+  if (t.kind === 'sqlite') return sqliteCall(t, query, 200);
   const body = { query, rows: 200, read_only: true };
   return t.kind === 'classic'
     ? api.POST('/api/client/servers/{server}/databases/{database}/explorer/query', {
@@ -71,7 +108,7 @@ export function DbExplorer({
   onClose,
 }: {
   target: DbTarget | null;
-  /** The raw-query permission (databases.query-raw / database-instances.query-raw). */
+  /** The raw-query permission (databases.query-raw / database-instances.query-raw / files.query-raw). */
   canQuery: boolean;
   onClose: () => void;
 }) {
@@ -112,29 +149,46 @@ export function DbExplorer({
 }
 
 function TablesPane({ t }: { t: DbTarget }) {
-  const key = ['dbx', t.kind, t.server, t.kind === 'instance' ? t.instance : '', t.database];
+  const key = [
+    'dbx',
+    t.kind,
+    t.server,
+    t.kind === 'instance' ? t.instance : '',
+    t.kind === 'sqlite' ? t.file : t.database,
+  ];
   const schema = useQuery({
     queryKey: [...key, 'schema'],
-    queryFn: () => unwrap(schemaCall(t)),
+    queryFn: () => (t.kind === 'sqlite' ? sqliteSchema(t) : unwrap(schemaCall(t))),
     retry: false,
     staleTime: 30_000,
   });
   const tables = schema.data?.tables ?? [];
   const [pick, setPick] = useState<string | null>(null);
-  const [page, setPage] = useState(0);
+  // Where each page starts: a page can come back short when the server cuts a large result (Wings stops a
+  // result set at 4 MiB, `truncated`), so the next one starts after the rows that came, not 50 further.
+  const [starts, setStarts] = useState([0]);
+  const offset = starts[starts.length - 1] ?? 0;
   const cur = tables.find((x) => tkey(x) === pick) ?? tables[0] ?? null;
   const rows = useQuery({
-    queryKey: [...key, 'rows', cur ? tkey(cur) : '', page],
-    queryFn: () =>
-      unwrap(
-        rowsCall(t, {
-          table: cur?.name ?? '',
-          schema: cur?.schema ?? null,
-          limit: PAGE,
-          offset: page * PAGE,
-          descending: false,
-        }),
-      ).then((r) => r.result),
+    queryKey: [...key, 'rows', cur ? tkey(cur) : '', offset],
+    queryFn: (): Promise<ResultSet> =>
+      t.kind === 'sqlite'
+        ? unwrap(
+            sqliteCall(
+              t,
+              `SELECT * FROM ${quoteIdent(cur?.name ?? '')} LIMIT ${PAGE} OFFSET ${offset}`,
+              PAGE,
+            ),
+          ).then((r) => r.results[0] ?? { columns: [], rows: [], rows_affected: 0, truncated: false })
+        : unwrap(
+            rowsCall(t, {
+              table: cur?.name ?? '',
+              schema: cur?.schema ?? null,
+              limit: PAGE,
+              offset,
+              descending: false,
+            }),
+          ).then((r) => r.result),
     enabled: !!cur,
     retry: false,
   });
@@ -162,7 +216,7 @@ function TablesPane({ t }: { t: DbTarget }) {
             aria-current={cur && tkey(cur) === tkey(x) ? 'true' : undefined}
             onClick={() => {
               setPick(tkey(x));
-              setPage(0);
+              setStarts([0]);
             }}
           >
             <Icon name={x.view ? 'eye' : 'list'} size={14} />
@@ -184,16 +238,21 @@ function TablesPane({ t }: { t: DbTarget }) {
             <Grid r={rows.data} />
             <div className="h0-dbx-pg">
               <span className="hint">
-                Rows {page * PAGE + 1}–{page * PAGE + rows.data.rows.length}
+                Rows {offset + 1}–{offset + rows.data.rows.length}
               </span>
-              <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={starts.length < 2}
+                onClick={() => setStarts((x) => x.slice(0, -1))}
+              >
                 Previous
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                disabled={rows.data.rows.length < PAGE}
-                onClick={() => setPage((p) => p + 1)}
+                disabled={!rows.data.rows.length || (rows.data.rows.length < PAGE && !rows.data.truncated)}
+                onClick={() => setStarts((x) => [...x, offset + rows.data.rows.length])}
               >
                 Next
               </Button>

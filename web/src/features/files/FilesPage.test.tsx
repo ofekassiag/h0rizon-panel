@@ -593,6 +593,58 @@ describe('Files', () => {
     );
   });
 
+  it('opens a SQLite file in the read-only table viewer through files/sqlite-query', async () => {
+    setup();
+    const queries: { file: string; query: string; read_only: boolean }[] = [];
+    const set = (columns: string[], rows: string[][]) => ({
+      columns: columns.map((name) => ({ name, type_name: 'TEXT' })),
+      rows: rows.map((r) => r.map((value) => ({ type: 'text', value, truncated: false }))),
+      rows_affected: 0,
+      truncated: false,
+    });
+    msw.use(
+      http.get('*/api/client/servers/:id/files/list', () =>
+        HttpResponse.json({
+          is_filesystem_primary: true,
+          is_filesystem_writable: true,
+          is_filesystem_fast: true,
+          entries: {
+            total: 1,
+            per_page: 500,
+            page: 1,
+            data: [entry('luckperms.db', { mime: 'application/vnd.sqlite3', editable: false })],
+          },
+          uploads: [],
+        }),
+      ),
+      http.post('*/api/client/servers/:id/files/sqlite-query', async ({ request }) => {
+        const b = (await request.json()) as { file: string; query: string; read_only: boolean };
+        queries.push(b);
+        return HttpResponse.json({
+          results: [
+            b.query.includes('sqlite_master')
+              ? set(['name', 'type'], [['players', 'table']])
+              : { ...set(['uuid', 'name'], [['u1', 'steve']]), truncated: true },
+          ],
+        });
+      }),
+    );
+    renderApp('/servers/a4ed0a21/files?path=%2Fplugins');
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Actions for luckperms.db' }, { timeout: 5000 }),
+    );
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Browse tables' }));
+    const d = await screen.findByRole('dialog', { name: 'Browse luckperms.db' });
+    expect(await within(d).findByRole('cell', { name: 'steve' })).toBeInTheDocument();
+    expect(within(d).getByRole('button', { name: /players/ })).toHaveAttribute('aria-current', 'true');
+    expect(queries.every((q) => q.read_only && q.file === '/plugins/luckperms.db')).toBe(true);
+    expect(queries[1]?.query).toBe('SELECT * FROM "players" LIMIT 50 OFFSET 0');
+    // a page cut short by the server (truncated) still pages on, from the row after the last one shown
+    await userEvent.click(within(d).getByRole('button', { name: 'Next' }));
+    await waitFor(() => expect(queries.at(-1)?.query).toBe('SELECT * FROM "players" LIMIT 50 OFFSET 1'));
+    expect(await within(d).findByText('Rows 2–2')).toBeInTheDocument();
+  }, 15_000);
+
   it('shows a file’s history in the Advanced editor and uses an old version', async () => {
     setup();
     msw.use(
@@ -619,6 +671,13 @@ describe('Files', () => {
     const d = await screen.findByRole('dialog', { name: 'History of config.yml' });
     await userEvent.click(await within(d).findByRole('option', { name: /steve/ }));
     await waitFor(() => expect(within(d).getByLabelText('Preview')).toHaveTextContent('debug: true'));
+    // Changes: this version against the editor's text now
+    await userEvent.click(within(d).getByRole('radio', { name: 'Changes since' }));
+    const ch = within(d).getByLabelText('Changes');
+    expect(ch).toHaveTextContent('+1 −1');
+    expect(ch.querySelector('.cl.rm')).toHaveTextContent('Removed: −debug: true');
+    expect(ch.querySelector('.cl.rm')).toHaveAttribute('data-n', '1');
+    expect(ch.querySelector('.cl.add')).toHaveTextContent('Added: +debug: false');
     await userEvent.click(within(d).getByRole('button', { name: 'Use this version' }));
     await waitFor(() => expect(ed).toHaveValue('debug: true\n'));
   });

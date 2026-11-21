@@ -5,6 +5,7 @@ import {
   crumbs,
   type Entry,
   filterEntries,
+  isSqlite,
   jarCount,
   join,
   nameError,
@@ -264,5 +265,15 @@ describe('quick access counts', () => {
     expect(countLine(14, 'plugin', 'plugins', '412 MB')).toBe('14 plugins · 412 MB');
     expect(countLine(1, 'mod', 'mods', null)).toBe('1 mod');
     expect(countLine(null, 'mod', 'mods', null)).toBeNull();
+  });
+});
+
+describe('isSqlite', () => {
+  it('knows a SQLite file by mime or name, like the stock frontend', () => {
+    expect(isSqlite({ name: 'data', mime: 'application/x-sqlite3', file: true })).toBe(true);
+    expect(isSqlite({ name: 'luckperms.db', mime: 'application/octet-stream', file: true })).toBe(true);
+    expect(isSqlite({ name: 'coreprotect.sqlite3', mime: '', file: true })).toBe(true);
+    expect(isSqlite({ name: 'notes.txt', mime: 'text/plain', file: true })).toBe(false);
+    expect(isSqlite({ name: 'backups.db', mime: '', file: false })).toBe(false);
   });
 });

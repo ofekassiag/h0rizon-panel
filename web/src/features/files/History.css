@@ -18,6 +18,13 @@
   overflow: auto;
   margin: 0;
 }
+/* the right column: Show switch above the preview or the changes */
+.h0-hist-r {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
 @media (max-width: 640px) {
   .h0-hist {
     grid-template-columns: 1fr;

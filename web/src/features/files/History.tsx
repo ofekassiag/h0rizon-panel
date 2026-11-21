@@ -2,12 +2,15 @@
 // openapi 1.2.9]: GET …/files/revisions?file= → {revisions: [{id, user, size, is_snapshot, created}]},
 // GET …/files/revisions/{revision}?file= → the text. "Use this version" puts it in the editor; saving stays explicit.
 // The design system has no history view: RichDialog with a List (`.lst .lr.on`) and a CodeBlock (`.cbk`) preview.
+// Changes compares the picked version with the editor's text now (the stock FileRevisionDiff compares a revision
+// with the current file in Monaco's diff editor): a unified line diff from @h0/core/lineDiff, unchanged runs folded.
 import { api, unwrap } from '@h0/core/api/client';
 import { bytes } from '@h0/core/format';
+import { diffStats, hunks, lineDiff } from '@h0/core/lineDiff';
 import { ago } from '@h0/core/time';
-import { Button, EmptyState, RichDialog, Skeleton } from '@h0/ds';
+import { Button, EmptyState, RichDialog, Skeleton, ToggleGroup } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import './History.css';
 
 interface Revision {
@@ -24,14 +27,18 @@ export function HistoryDialog({
   open,
   onClose,
   onUse,
+  current,
 }: {
   id: string;
   file: string;
   open: boolean;
   onClose: () => void;
   onUse: (text: string) => void;
+  /** The editor's text now, for Changes. */
+  current?: string;
 }) {
   const [pick, setPick] = useState<number | null>(null);
+  const [view, setView] = useState<'version' | 'changes'>('version');
   const list = useQuery({
     queryKey: ['server', id, 'files', 'revisions', file],
     queryFn: async () => {
@@ -62,6 +69,7 @@ export function HistoryDialog({
   });
   const close = () => {
     setPick(null);
+    setView('version');
     onClose();
   };
   const rows = list.data ?? [];
@@ -120,23 +128,103 @@ export function HistoryDialog({
               </button>
             ))}
           </div>
-          <section
-            className={body.isError ? 'cbk sm bad' : 'cbk sm'}
-            aria-label="Preview"
-            aria-busy={body.isFetching}
-          >
-            <pre>
-              <code>
-                {pick === null
-                  ? 'Pick a version to see it.'
-                  : body.isError
-                    ? body.error.message
-                    : (body.data ?? 'Loading…')}
-              </code>
-            </pre>
-          </section>
+          <div className="h0-hist-r">
+            {typeof current === 'string' ? (
+              <ToggleGroup
+                label="Show"
+                outline
+                small
+                value={view}
+                onChange={setView}
+                options={[
+                  { value: 'version', label: 'This version' },
+                  { value: 'changes', label: 'Changes since' },
+                ]}
+              />
+            ) : null}
+            {view === 'changes' && typeof current === 'string' && typeof body.data === 'string' ? (
+              <Changes name={file.split('/').pop() ?? file} before={body.data} after={current} />
+            ) : (
+              <section
+                className={body.isError ? 'cbk sm bad' : 'cbk sm'}
+                aria-label="Preview"
+                aria-busy={body.isFetching}
+              >
+                <pre>
+                  <code>
+                    {pick === null
+                      ? 'Pick a version to see it.'
+                      : body.isError
+                        ? body.error.message
+                        : (body.data ?? 'Loading…')}
+                  </code>
+                </pre>
+              </section>
+            )}
+          </div>
         </div>
       )}
     </RichDialog>
+  );
+}
+
+const MAX_SHOWN = 1500;
+
+/**
+ * What changed from `before` (the picked version) to `after` (the editor now): the design system's CodeBlock with
+ * diff lines (`.cl.add` / `.cl.rm` with a + / − marker, `data-n` line numbers under `.nums`), unchanged runs folded,
+ * at most MAX_SHOWN lines drawn so a huge file can't freeze the dialog.
+ */
+function Changes({ name, before, after }: { name: string; before: string; after: string }) {
+  const { lines, add, del } = useMemo(() => {
+    const d = lineDiff(before, after);
+    return { lines: hunks(d), ...diffStats(d) };
+  }, [before, after]);
+  if (!add && !del)
+    return <p className="hint">The editor has the same lines as this version (line endings aside).</p>;
+  const shown = lines.slice(0, MAX_SHOWN);
+  return (
+    <section className="cbk sm nums" aria-label="Changes">
+      <div className="cbk-h">
+        <span className="t">{name}</span>
+        <span className="cap" title={`${add} added, ${del} removed in the editor since this version`}>
+          +{add} −{del}
+        </span>
+      </div>
+      <pre>
+        <code>
+          {shown.map((l, i) =>
+            l.kind === 'gap' ? (
+              // biome-ignore lint/suspicious/noArrayIndexKey: diff lines have no id; the list is rebuilt whole
+              <span key={i} className="cl mute" data-n="⋯">
+                {l.count} unchanged {l.count === 1 ? 'line' : 'lines'}
+              </span>
+            ) : (
+              <span
+                // biome-ignore lint/suspicious/noArrayIndexKey: diff lines have no id; the list is rebuilt whole
+                key={i}
+                className={l.kind === 'add' ? 'cl add' : l.kind === 'del' ? 'cl rm' : 'cl'}
+                data-n={l.kind === 'del' ? l.a : l.b}
+              >
+                {l.kind === 'same' ? null : (
+                  <>
+                    <span className="sr">{l.kind === 'add' ? 'Added: ' : 'Removed: '}</span>
+                    <span className="mk" aria-hidden="true">
+                      {l.kind === 'add' ? '+' : '−'}
+                    </span>
+                  </>
+                )}
+                {l.text}
+              </span>
+            ),
+          )}
+        </code>
+      </pre>
+      {lines.length > MAX_SHOWN ? (
+        <small className="hint">
+          Showing the first {MAX_SHOWN} of {lines.length} lines. Download the file to compare the rest.
+        </small>
+      ) : null}
+    </section>
   );
 }

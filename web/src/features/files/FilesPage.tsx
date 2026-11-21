@@ -14,6 +14,7 @@ import {
   type Entry,
   fileEvent,
   filterEntries,
+  isSqlite,
   jarCount,
   join,
   nameError,
@@ -56,6 +57,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { type DragEvent, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useAccount } from '@/api/queries';
+import { DbExplorer, type DbTarget } from '@/features/databases/Explorer';
 import { readText, useGameRoot, useServer, writeText } from '@/features/server/queries';
 import { LockBanner, useServerStore } from '@/features/server/ServerLayout';
 import { useConsole } from '@/features/server/socket';
@@ -421,6 +423,11 @@ function Browse({
     | { kind: 'edit'; name: string }
     | { kind: 'copy-to'; names: string[] }
   >(null);
+  // SQLite files open in the database viewer (files/sqlite-query needs files.read-content and files.query-raw)
+  const [sqlite, setSqlite] = useState<DbTarget | null>(null);
+  const canSqlite = can(s, 'files.read-content') && can(s, 'files.query-raw');
+  const browse = (e: Entry) =>
+    setSqlite({ kind: 'sqlite', server: id, file: join(dir, e.name), name: e.name });
   const [drag, setDrag] = useState(false);
 
   // a new folder clears the filter and selection
@@ -453,6 +460,7 @@ function Browse({
     });
   const open = (e: Entry) => {
     if (e.directory) go(join(dir, e.name));
+    else if (isSqlite(e) && canSqlite) browse(e);
     else if (canEdit(e) && can(s, 'files.read-content')) setDialog({ kind: 'edit', name: e.name });
     else void download([e]);
   };
@@ -496,6 +504,8 @@ function Browse({
   const rowMenu = (e: Entry): MenuEntry[] => {
     const items: MenuEntry[] = [];
     if (e.directory) items.push({ label: 'Open', icon: 'folder', onSelect: () => open(e) });
+    else if (isSqlite(e) && canSqlite)
+      items.push({ label: 'Browse tables', icon: 'layers', onSelect: () => browse(e) });
     else if (canEdit(e) && can(s, 'files.read-content'))
       items.push({ label: 'Edit', icon: 'edit', onSelect: () => setDialog({ kind: 'edit', name: e.name }) });
     if (can(s, 'files.read-content'))
@@ -923,6 +933,7 @@ function Browse({
       {dialog?.kind === 'edit' ? (
         <EditDialog s={s} file={join(dir, dialog.name)} onClose={() => setDialog(null)} onSaved={refresh} />
       ) : null}
+      <DbExplorer target={sqlite} canQuery={canSqlite} onClose={() => setSqlite(null)} />
     </div>
   );
 }

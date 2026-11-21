@@ -3,6 +3,23 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: SQLite viewer and file changes (Calagopus parity, plan Phase A9)
+- Files: a SQLite file (`.db`, `.db3`, `.sqlite`, `.sqlite3`, or a SQLite mime, the stock `isSqliteDatabase` rule)
+  opens in the read-only table viewer from its row (double-click, Enter, or ⋯ › Browse tables): tables and views from
+  `sqlite_master`, 50 rows a page, and the SQL tab. Everything goes through `POST …/files/sqlite-query` with
+  `read_only: true`, which needs `files.read-content` and `files.query-raw` (backend files/sqlite_query.rs); without
+  them the file downloads as before. Editing rows is left out, like the database viewer (stock allows it with
+  `files.update`).
+- The table viewer pages by the rows that came back: when Wings cuts a page of large values short (`truncated`,
+  its 4 MiB result cap), Next still works and starts after the last row shown. This also applies to database tables.
+- Advanced editor › History › **Changes since**: the picked version against what is in the editor now, drawn with the
+  design system's CodeBlock diff lines (`.cl.add` / `.cl.rm`, + / − markers, line numbers, "+N −M" in the header),
+  removed lines first, unchanged runs folded with 3 lines of context, screen readers hear "Added" / "Removed". At most
+  1500 lines are drawn so a huge file can't freeze the dialog. Line-ending-only differences count as the same. New `@h0/core/lineDiff` (LCS after trimming common ends; past 2000 changed lines it shows the middle as
+  removed then added).
+- Checks: core `lineDiff.test.ts` (4), `files.test.ts` (+1), `FilesPage.test.tsx` (+1 SQLite, history test extended).
+  Not deployed yet.
+
 ## 2026-11-20: assets past the first 100 (Calagopus parity, plan Phase A7)
 - Admin › Assets pages through a folder 100 at a time ("Showing 101–200 of 250", Previous / Next), using the
   `page` of `GET /api/admin/assets`. Opening another folder starts on page 1. It no longer says "The classic admin
