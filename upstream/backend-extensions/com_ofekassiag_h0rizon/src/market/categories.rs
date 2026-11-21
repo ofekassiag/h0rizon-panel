@@ -178,6 +178,128 @@ impl Category {
     }
 }
 
+/// A genre (the Browse CATEGORY facet, v1.3): our id and label plus the tag each provider filters on. Several picked
+/// genres are OR-ed. Modrinth: `categories:<tag>` in one facet group (loaders share that namespace, so the genre
+/// group is ANDed with the loader group) [Verified 2026-11-21: `/v2/tag/category`, header `categories`; plugins and
+/// data packs use the `mod` names]. Hangar: one `category=<tag>` per genre, repeated params OR [Verified 2026-11-21:
+/// `/v3/api-docs` schema Category, counts economy 226 + chat 294 = 520]. CurseForge: none (category ids need a key).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Genre {
+    pub id: &'static str,
+    pub label: &'static str,
+    pub modrinth: Option<&'static str>,
+    pub hangar: Option<&'static str>,
+}
+
+const fn g(id: &'static str, label: &'static str, modrinth: Option<&'static str>, hangar: Option<&'static str>) -> Genre {
+    Genre { id, label, modrinth, hangar }
+}
+
+/// Modrinth-only genre whose id is the Modrinth tag.
+const fn mr(id: &'static str, label: &'static str) -> Genre {
+    Genre { id, label, modrinth: Some(id), hangar: None }
+}
+
+/// Plugins: one list for Modrinth and Hangar (the design system's facet: Admin tools, Economy, Chat, ...).
+const PLUGIN_GENRES: &[Genre] = &[
+    g("admin", "Admin tools", Some("management"), Some("admin_tools")),
+    g("economy", "Economy", Some("economy"), Some("economy")),
+    g("chat", "Chat", Some("social"), Some("chat")),
+    g("world", "World tools", Some("worldgen"), Some("world_management")),
+    g("games", "Minigames", Some("minigame"), Some("games")),
+    g("protection", "Protection", None, Some("protection")),
+    g("gameplay", "Gameplay", Some("game-mechanics"), Some("gameplay")),
+    g("roleplay", "Role-playing", None, Some("role_playing")),
+    g("devtools", "Developer tools", Some("library"), Some("dev_tools")),
+    mr("utility", "Utility"),
+    mr("optimization", "Optimization"),
+];
+
+const MOD_GENRES: &[Genre] = &[
+    mr("adventure", "Adventure"),
+    mr("decoration", "Decoration"),
+    mr("economy", "Economy"),
+    mr("equipment", "Equipment"),
+    mr("food", "Food"),
+    mr("game-mechanics", "Game mechanics"),
+    mr("library", "Library"),
+    mr("magic", "Magic"),
+    mr("management", "Management"),
+    mr("minigame", "Minigames"),
+    mr("mobs", "Mobs"),
+    mr("optimization", "Optimization"),
+    mr("social", "Social"),
+    mr("storage", "Storage"),
+    mr("technology", "Technology"),
+    mr("transportation", "Transportation"),
+    mr("utility", "Utility"),
+    mr("worldgen", "World generation"),
+];
+
+const MODPACK_GENRES: &[Genre] = &[
+    mr("adventure", "Adventure"),
+    mr("challenging", "Challenging"),
+    mr("combat", "Combat"),
+    mr("kitchen-sink", "Kitchen sink"),
+    mr("lightweight", "Lightweight"),
+    mr("magic", "Magic"),
+    mr("multiplayer", "Multiplayer"),
+    mr("optimization", "Optimization"),
+    mr("quests", "Quests"),
+    mr("technology", "Technology"),
+];
+
+const RESOURCEPACK_GENRES: &[Genre] = &[
+    mr("combat", "Combat"),
+    mr("decoration", "Decoration"),
+    mr("modded", "Modded"),
+    mr("realistic", "Realistic"),
+    mr("simplistic", "Simplistic"),
+    mr("themed", "Themed"),
+    mr("tweaks", "Tweaks"),
+    mr("utility", "Utility"),
+    mr("vanilla-like", "Vanilla-like"),
+];
+
+/// At most this many genres per search (above the longest list, so ticking every row works).
+pub const MAX_GENRES: usize = 20;
+
+impl Category {
+    /// Genres the Browse facet offers for this category (empty = no facet).
+    pub fn genres(self) -> &'static [Genre] {
+        match self {
+            Self::Plugin => PLUGIN_GENRES,
+            Self::Mod | Self::Datapack => MOD_GENRES,
+            Self::Modpack => MODPACK_GENRES,
+            Self::Resourcepack => RESOURCEPACK_GENRES,
+            Self::World | Self::Preset => &[],
+        }
+    }
+}
+
+impl Genre {
+    /// The tag this provider filters on, if it has one.
+    pub fn tag(&self, p: Provider) -> Option<&'static str> {
+        match p {
+            Provider::Modrinth => self.modrinth,
+            Provider::Hangar => self.hangar,
+            Provider::CurseForge => None,
+        }
+    }
+}
+
+/// Comma-separated genre ids, each from the category's list, at most [`MAX_GENRES`]; duplicates are dropped.
+pub fn parse_genres(raw: &str, category: Category) -> Option<Vec<Genre>> {
+    let mut out: Vec<Genre> = Vec::new();
+    for id in raw.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        let g = *category.genres().iter().find(|g| g.id == id)?;
+        if !out.contains(&g) {
+            out.push(g);
+        }
+    }
+    (out.len() <= MAX_GENRES).then_some(out)
+}
+
 /// Search order. `None` keeps v0.5 behaviour (relevance with text, downloads without).
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
@@ -274,5 +396,32 @@ mod tests {
         assert_eq!(Sort::Follows.hangar(), Some("-stars"));
         assert_eq!(Sort::Relevance.hangar(), None);
         assert_eq!(Sort::Updated.curseforge(), 3);
+    }
+
+    #[test]
+    fn genres() {
+        let p = parse_genres("economy, chat,economy", Category::Plugin).unwrap();
+        assert_eq!(p.iter().map(|g| g.id).collect::<Vec<_>>(), ["economy", "chat"]);
+        assert_eq!(p[1].tag(Provider::Modrinth), Some("social"));
+        assert_eq!(p[1].tag(Provider::Hangar), Some("chat"));
+        assert_eq!(p[1].tag(Provider::CurseForge), None);
+        assert_eq!(parse_genres("", Category::Mod), Some(vec![]));
+        assert_eq!(parse_genres("chat", Category::Mod), None); // plugin-only id
+        assert_eq!(parse_genres("magic", Category::World), None);
+        assert_eq!(parse_genres("magic", Category::Datapack).unwrap()[0].modrinth, Some("magic"));
+        let all = MOD_GENRES.iter().map(|g| g.id).collect::<Vec<_>>().join(",");
+        assert_eq!(parse_genres(&all, Category::Mod).map(|v| v.len()), Some(MOD_GENRES.len()));
+        assert!(Category::ALL.iter().all(|c| c.genres().len() <= MAX_GENRES));
+        for c in Category::ALL {
+            let ids: Vec<_> = c.genres().iter().map(|g| g.id).collect();
+            let mut d = ids.clone();
+            d.sort();
+            d.dedup();
+            assert_eq!(ids.len(), d.len(), "{c:?}");
+            for g in c.genres() {
+                assert!(g.modrinth.is_some() || g.hangar.is_some(), "{}", g.id);
+                assert!(!g.id.contains(','));
+            }
+        }
     }
 }

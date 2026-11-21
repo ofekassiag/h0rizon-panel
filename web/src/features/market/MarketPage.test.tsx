@@ -271,6 +271,65 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     expect(spiget).toBe(before);
   });
 
+  it('filters by genre: any ticked one matches, and only sources that can filter by it are asked', async () => {
+    setup();
+    const asked: string[] = [];
+    let spiget = 0;
+    msw.use(
+      http.get('*/api/client/h0rizon/market/categories', () =>
+        HttpResponse.json({
+          categories: [
+            {
+              id: 'plugin',
+              label: 'Plugins',
+              description: '',
+              providers: ['modrinth', 'hangar'],
+              install: 'supported',
+              genres: [
+                { id: 'economy', label: 'Economy', providers: ['modrinth', 'hangar'] },
+                { id: 'protection', label: 'Protection', providers: ['hangar'] },
+              ],
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/client/h0rizon/market/:provider/search', ({ request, params }) => {
+        asked.push(`${params.provider}${new URL(request.url).search}`);
+        return HttpResponse.json({
+          hits: [hit({ title: `Hit ${params.provider}` })],
+          total_hits: 1,
+          offset: 0,
+        });
+      }),
+      http.get('https://api.spiget.org/v2/resources', () => {
+        spiget++;
+        return HttpResponse.json([]);
+      }),
+    );
+    renderApp('/market?category=plugin');
+    const filters = await screen.findByRole('complementary', { name: 'Filters' }, T);
+    expect(await within(filters).findByRole('heading', { name: 'CATEGORY' }, T)).toBeInTheDocument();
+    await waitFor(() => expect(spiget).toBeGreaterThan(0), T);
+    await userEvent.click(within(filters).getByRole('checkbox', { name: 'Protection' }));
+    // Protection is Hangar-only: Modrinth and SpigotMC aren't asked
+    await waitFor(() => expect(asked.at(-1)).toMatch(/^hangar\?.*genres=protection/), T);
+    const n = asked.length;
+    const s = spiget;
+    await userEvent.click(within(filters).getByRole('checkbox', { name: 'Economy' }));
+    await waitFor(
+      () =>
+        expect(
+          asked
+            .slice(n)
+            .filter((a) => a.includes('genres=protection%2Ceconomy'))
+            .map((a) => a.split('?')[0]),
+        ).toEqual(expect.arrayContaining(['modrinth', 'hangar'])),
+      T,
+    );
+    expect(spiget).toBe(s);
+    expect(screen.getByText(/Economy, Protection/)).toBeInTheDocument();
+  });
+
   it('opens a mod-and-plugin project as a plugin: Paper versions, every platform, named dependencies', async () => {
     const calls = setup();
     msw.use(

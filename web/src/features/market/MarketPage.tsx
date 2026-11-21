@@ -10,6 +10,7 @@ import {
   arrangeHome,
   type CategoryId,
   compactNumber,
+  getCategories,
   getHome,
   httpsOnly,
   type Listing,
@@ -55,6 +56,34 @@ const ENGINE: ProviderId[] = ['modrinth', 'hangar'];
 const HANGAR_LOADERS = ['paper', 'velocity', 'waterfall'];
 const PLUGIN_ALL = ['paper', 'purpur', 'spigot', 'bukkit', 'folia', 'velocity', 'bungeecord', 'waterfall'];
 const MOD_ALL = ['fabric', 'forge', 'neoforge', 'quilt'];
+
+/** Icons for the CATEGORY (genre) rows; ids come from the extension's `categories` (v1.3). */
+const GENRE_ICON: Record<string, string> = {
+  admin: 'gear',
+  management: 'gear',
+  economy: 'store',
+  chat: 'at',
+  social: 'at',
+  world: 'globe',
+  worldgen: 'globe',
+  games: 'spark',
+  minigame: 'spark',
+  protection: 'shield',
+  gameplay: 'play',
+  'game-mechanics': 'play',
+  roleplay: 'users',
+  multiplayer: 'users',
+  devtools: 'bolt',
+  library: 'lib',
+  technology: 'bolt',
+  optimization: 'gauge',
+  lightweight: 'gauge',
+  adventure: 'map',
+  quests: 'map',
+  storage: 'archive',
+  decoration: 'home',
+  magic: 'star',
+};
 
 /** A design-system filter row (`.flt .fr` with a `.cb` checkbox). */
 function Check({
@@ -590,6 +619,18 @@ function Browse({
   // Loader: the server's loaders, ticked, while Only compatible is on; otherwise every loader, none ticked (= any)
   const [picked, setPicked] = useState<string[] | null>(null);
   const [plats, setPlats] = useState<string[]>(['modrinth', 'hangar', 'spigot']);
+  // CATEGORY facet: genres from the extension's registry (v1.3; none before), any picked one matches
+  const cats = useQuery({
+    queryKey: ['market', 'categories'],
+    queryFn: ({ signal }) => getCategories(signal),
+    staleTime: 600_000,
+    retry: false,
+  });
+  const genreRows = cats.data?.find((c) => c.id === cat)?.genres ?? [];
+  const [genres, setGenres] = useState<string[]>([]);
+  // a source is asked only when it can filter by at least one picked genre (SpigotMC search can't filter at all)
+  const genreOk = (p: string) =>
+    !genres.length || genreRows.some((g) => genres.includes(g.id) && (g.providers as string[]).includes(p));
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new search starts on page one
   useEffect(() => setPage(0), [q]);
   const allLoaders = cat === 'plugin' ? PLUGIN_ALL : cat === 'mod' || cat === 'modpack' ? MOD_ALL : [];
@@ -604,7 +645,7 @@ function Browse({
     .slice(0, 60);
   const gameVersion = ver || (onlyOk ? (target?.version ?? '') : '');
   const res = useQuery({
-    queryKey: ['market', 'search', cat, q, loaders, gameVersion, sort, page, plats, onlyOk],
+    queryKey: ['market', 'search', cat, q, loaders, gameVersion, sort, page, plats, onlyOk, genres],
     queryFn: async ({ signal }) => {
       const words = q;
       const base = {
@@ -613,6 +654,7 @@ function Browse({
         gameVersion: gameVersion || undefined,
         sort,
         offset: page * PER,
+        genres: genres.length ? genres : undefined,
       };
       const filtered = loaders.length ? loaders : undefined;
       // worlds come from CurseForge only (the extension's one world catalog)
@@ -632,13 +674,14 @@ function Browse({
       const hangarLoaders = filtered?.filter((x) => HANGAR_LOADERS.includes(x));
       const wantSpigot =
         plugins &&
+        !genres.length &&
         plats.includes('spigot') &&
         (!filtered || filtered.some((x) => ['paper', 'spigot', 'bukkit', 'bungeecord'].includes(x)));
       const [m, h, sp] = await Promise.all([
-        !plugins || plats.includes('modrinth')
+        (!plugins || plats.includes('modrinth')) && genreOk('modrinth')
           ? searchCatalog('modrinth', { ...base, loaders: filtered })
           : null,
-        plugins && plats.includes('hangar') && (!filtered || hangarLoaders?.length)
+        plugins && plats.includes('hangar') && genreOk('hangar') && (!filtered || hangarLoaders?.length)
           ? searchCatalog('hangar', { ...base, loaders: hangarLoaders }).catch(() => null)
           : null,
         wantSpigot ? searchSpigot({ q: words, sort, page, size: PER }, signal).catch(() => null) : null,
@@ -695,6 +738,23 @@ function Browse({
       style={full ? { minHeight: '60vh' } : undefined}
     >
       <aside className="flt" aria-label="Filters">
+        {genreRows.length ? (
+          <div>
+            <h4>CATEGORY</h4>
+            {genreRows.map((g) => (
+              <Check
+                key={g.id}
+                label={g.label}
+                icon={GENRE_ICON[g.id] ?? 'layers'}
+                on={genres.includes(g.id)}
+                onChange={() => {
+                  setGenres(toggle(genres, g.id));
+                  setPage(0);
+                }}
+              />
+            ))}
+          </div>
+        ) : null}
         {loaderRows.length ? (
           <div>
             <h4>LOADER</h4>
@@ -782,7 +842,16 @@ function Browse({
         <div className="shelf-h">
           <h3>{q ? `Results for “${q}”` : `Browse ${label}s`}</h3>
           <span className="hint">
-            {[loaders.length ? loaders.map(softwareName).join(', ') : null, gameVersion || null]
+            {[
+              genres.length
+                ? genreRows
+                    .filter((g) => genres.includes(g.id))
+                    .map((g) => g.label)
+                    .join(', ')
+                : null,
+              loaders.length ? loaders.map(softwareName).join(', ') : null,
+              gameVersion || null,
+            ]
               .filter(Boolean)
               .join(' · ')}
           </span>
@@ -918,7 +987,9 @@ function Browse({
           })
         ) : (
           <EmptyState icon="search" title="Nothing found">
-            Try other words, tick more loaders or platforms, or turn off Only compatible.
+            {genres.length
+              ? 'Try other words, tick more categories, loaders or platforms, or turn off Only compatible.'
+              : 'Try other words, tick more loaders or platforms, or turn off Only compatible.'}
           </EmptyState>
         )}
         <div className="ex" style={{ justifyContent: 'space-between' }}>

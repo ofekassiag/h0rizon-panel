@@ -3,6 +3,14 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: Marketplace genre filter (extension v1.3.0)
+- Owner OK. Browse has the design system's CATEGORY column: genres per category (plugins: Admin tools, Economy,
+  Chat, World tools, Minigames, Protection, Gameplay, Role-playing, Developer tools, Utility, Optimization; mods,
+  data packs, modpacks and resource packs: Modrinth's own genres). Any ticked genre matches. Modrinth and Hangar
+  filter server-side; a source that can't filter by any ticked genre isn't asked, and SpigotMC is left out while one
+  is ticked. No counts per row (DESIGN_GAPS). Extension `genres` on `categories` and `genres=` on search
+  (extension/README "What v1.3 adds"); version 1.3.0, no migration.
+
 ## 2026-11-21: Wings reports to panel.
 - Owner OK. `/etc/calagopus-wings/config.yml` `remote` is now `https://panel.ofekassiag.com` (backup
   `config.yml.bak-20261121-151547`); Wings restarted, fetched 1 server from panel. and reattached Halevi (still running,

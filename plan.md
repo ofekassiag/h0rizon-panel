@@ -63,7 +63,7 @@ Stock eggs stay only for non-Minecraft games.
 - [x] Marketplace "Worlds pill, Publish preset, My library" (later): Publish preset and My library exist (`market/Library.tsx`); only the Worlds pill may be left.
 - [x] Content "Browse marketplace" (later): now a working link.
 - [x] Instances "Version dates, Long support chip, build picker" (partial): MCJars gives dates and builds now.
-- [x] Marketplace "Browse CATEGORY facet with counts" (blocked): extension v0.6 added `category`, and the market has category pills.
+- [x] Marketplace "Browse CATEGORY facet with counts" (blocked): extension v0.6 added `category`, and the market has category pills. The genre facet itself came with extension v1.3.0 (2026-11-21, owner OK); counts are left out (DESIGN_GAPS).
 - [x] Players "· first join" (later): PlayersPage reads first join from the stats file.
 - [x] HomeOverview "Updates: software builds" (later): Settings › Software and the v1.0 `builds` notification show them; Home may still lack the row.
 - [x] Item 1.4 above (software types on the egg).

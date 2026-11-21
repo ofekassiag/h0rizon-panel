@@ -144,6 +144,15 @@ The M7 extras (REBUILD_PLAN §4.6), version `1.0.0`, on top of v0.9 (all earlier
 4. Deploy the web build (`deploy/deploy-frontend.sh`), which works with or without v1.0.
 - Rollback: restore the saved zip and restart `web`. The new tables can stay (nothing reads them without v1.0).
 
+## What v1.3 adds (2026-11-21)
+Version `1.3.0`, on top of v1.2 (no migration; additive). Marketplace genres: `GET …/market/categories` gives each
+category `genres: [{id, label, providers}]` (`market/categories.rs`, `Category::genres`), and
+`GET …/market/{provider}/search` takes `genres=<id,id>` (ids from that category's list, at most 20, else 400), OR-ed:
+Modrinth one `categories:<tag>` facet group, Hangar one `category=<tag>` per genre [Verified 2026-11-21 live:
+Modrinth `/v2/tag/category`; Hangar `/v3/api-docs` Category schema and counts]. A provider with no tag for any picked
+genre answers an empty page instead of an unfiltered one. Tests: `categories::tests::genres`,
+`market::tests::v13_genre_search_urls`.
+
 ## What v1.2 adds (built 2026-11-18; compiled in and deployed 2026-11-21)
 Review fixes (2026-11-21, opus review: no must-fix): `files/changes` hides paths in a subuser's ignored files; timed
 unbans that fail (setter lost access, server offline or node unreachable) get `last_error` and sort after the rest,

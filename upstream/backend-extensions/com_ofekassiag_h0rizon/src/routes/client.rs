@@ -215,6 +215,16 @@ mod market {
         /// own listings, served from v0.8).
         providers: Vec<&'static str>,
         install: InstallState,
+        /// v1.3: the Browse genre facet for this category (`genres=` on search); empty = none.
+        genres: Vec<GenreInfo>,
+    }
+
+    #[derive(ToSchema, Serialize)]
+    pub struct GenreInfo {
+        id: &'static str,
+        label: &'static str,
+        /// Providers that can filter by it (`modrinth`, `hangar`).
+        providers: Vec<&'static str>,
     }
 
     #[derive(ToSchema, Serialize)]
@@ -233,6 +243,19 @@ mod market {
                 description: c.description(),
                 providers: c.provider_ids().iter().copied().filter(|p| *p != "curseforge" || cf).collect(),
                 install: c.install(),
+                genres: c
+                    .genres()
+                    .iter()
+                    .map(|g| GenreInfo {
+                        id: g.id,
+                        label: g.label,
+                        providers: Provider::ALL
+                            .into_iter()
+                            .filter(|p| c.supported_by(*p) && g.tag(*p).is_some())
+                            .map(Provider::id)
+                            .collect(),
+                    })
+                    .collect(),
             })
             .collect();
         ApiResponse::new_serialized(CategoriesResponse { categories }).ok()
@@ -251,6 +274,9 @@ mod market {
         offset: u32,
         sort: Option<String>,
         server_side: Option<bool>,
+        /// v1.3: comma-separated genre ids from `categories` (OR-ed).
+        #[serde(default)]
+        genres: String,
     }
 
     #[derive(Deserialize)]
@@ -425,6 +451,7 @@ mod market {
         ("offset" = Option<u32>, Query, description = "Result offset, multiples of 20, at most 9000"),
         ("sort" = Option<String>, Query, description = "relevance | downloads | follows | newest | updated"),
         ("server_side" = Option<bool>, Query, description = "Only server-side projects (Modrinth); default true for mod and modpack"),
+        ("genres" = Option<String>, Query, description = "v1.3: comma-separated genre ids from `categories` (any of them matches). A provider with no tag for any of them answers no hits"),
     ))]
     pub async fn search(
         state: GetState,
@@ -445,10 +472,24 @@ mod market {
             None => None,
             Some(s) => Some(Sort::parse(s).ok_or_else(|| bad("unknown sort"))?),
         };
+        let Some(genres) = market::parse_genres(&params.genres, category) else {
+            return Err(bad("unknown genre for this category"));
+        };
+        // a provider that can't filter by any picked genre would ignore the filter: answer nothing instead (before
+        // the key lookup and rate limit; unknown providers and kinds still get prepare's errors)
+        if let Some(p0) = Provider::parse(&provider)
+            && category.supported_by(p0)
+            && !genres.is_empty()
+            && genres.iter().all(|g| g.tag(p0).is_none())
+        {
+            return ApiResponse::new_serialized(market::SearchPage { hits: vec![], total_hits: 0, offset: params.offset })
+                .ok();
+        }
         let (p, key) = prepare(&state, &user, &provider, category).await?;
         let opts = SearchOpts {
             sort,
             server_side: params.server_side.unwrap_or(category.server_side_default()),
+            genres: &genres,
             ..SearchOpts::new(category, &loaders, gv, params.offset)
         };
         let page = search_page(&state, p, key, &q, &opts).await?;

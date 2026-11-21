@@ -12,14 +12,15 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   is gone). Wings reports to panel. since 2026-11-21 (old.'s `/api/remote` proxy removed); the old. DNS record can go.
 - **Parity Phase A (live, release 20261121-004823):** A1 Mounts/Devices, A2 egg config, A3 captcha providers, A4 schedule conditions,
   A5 nested sign-in role-mapping rules, A6 unlimited swap, A7 assets paging, A9 SQLite viewer and file changes, A10 no classic hand-offs are on main. A8 (dashboard keyboard
-  shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (live, release 20261121-092746):** Marketplace Worlds (CurseForge worlds once a key is set). The other Marketplace gap, the Browse genre facet, needs an extension rebuild the owner deferred.
+  shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (live, release 20261121-092746):** Marketplace Worlds (CurseForge worlds once a key is set). The Browse genre facet (CATEGORY) came with extension v1.3.0 (2026-11-21).
 - **Classic admin parity:** every classic admin area is built (CLASSIC_PARITY rows 8–13). In the fork image the
   Extensions page lists extensions only; adding or updating one is a deploy (2026-11-21).
 - **Phase C (the fork):** C1–C5 done 2026-11-21 (your OK). Deploys now go through `deploy/deploy-panel.sh` only
   (rollback: `deploy/rollback-panel.sh`; emergency return to the old setup in `deploy/caddy/README.md`).
   **Your step:** set `app.url` to `https://panel.ofekassiag.com` in Admin › Settings (it is still old.; emails work
   through the redirect meanwhile), and point any OAuth provider's redirect URI at panel.
-- **Extension:** **v1.2.0 live** (2026-11-21, plan C5, compiled into `h0rizon/panel:69e8acc7404d`; migration
+- **Extension:** **v1.3.0** (2026-11-21: v1.2 plus Marketplace genres, `genres=` on search and `genres` on
+  `categories`). **v1.2.0 went live** the same day (plan C5, compiled into `h0rizon/panel:69e8acc7404d`; migration
   `20261121000000_h0_v12` applied, 578 API paths, 92 `/h0rizon`). Its routes answer (401 signed out); its screens
   have not been tried signed in. Roll back with `deploy/rollback-panel.sh` (the v1.2 tables can stay).
 - **Not tried live:** nothing from briefs A–H has been tried on a live server. The H0rizon egg is not imported, so

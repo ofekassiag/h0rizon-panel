@@ -18,6 +18,15 @@ export interface Category {
   description: string;
   providers: ProviderId[];
   install: 'supported' | 'planned';
+  /** Extension v1.3: the Browse genre facet (absent before v1.3). */
+  genres?: Genre[];
+}
+
+/** A genre for `genres=` on search; `providers` are the ones that can filter by it. */
+export interface Genre {
+  id: string;
+  label: string;
+  providers: ProviderId[];
 }
 
 /** A search hit with the v0.6 additions (all optional so v0.5 results still type-check). */
@@ -171,6 +180,8 @@ export interface SearchParams {
   gameVersion?: string;
   sort?: SortId;
   offset?: number;
+  /** genre ids, any of them matches (extension v1.3) */
+  genres?: string[];
 }
 
 export function searchQuery(p: SearchParams): string {
@@ -180,6 +191,7 @@ export function searchQuery(p: SearchParams): string {
   if (p.gameVersion?.trim()) u.set('game_version', p.gameVersion.trim());
   if (p.sort && p.sort !== 'relevance') u.set('sort', p.sort);
   if (p.offset) u.set('offset', String(p.offset));
+  if (p.genres?.length) u.set('genres', p.genres.join(','));
   return u.toString();
 }
 

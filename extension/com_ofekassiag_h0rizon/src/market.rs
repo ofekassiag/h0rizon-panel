@@ -26,7 +26,7 @@ pub mod community;
 pub mod presets;
 pub mod showcase;
 
-pub use categories::{Category, InstallState, Sort};
+pub use categories::{Category, Genre, InstallState, Sort, parse_genres};
 
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
@@ -312,11 +312,18 @@ pub struct SearchOpts<'a> {
     pub sort: Option<Sort>,
     pub server_side: bool,
     pub limit: u32,
+    /// v1.3: genres, OR-ed ([`Genre`]); a provider without a tag for any of them is skipped by the route.
+    pub genres: &'a [Genre],
 }
 
 impl<'a> SearchOpts<'a> {
     pub fn new(category: Category, loaders: &'a [String], game_version: Option<&'a str>, offset: u32) -> Self {
-        Self { category, loaders, game_version, offset, sort: None, server_side: false, limit: PAGE }
+        Self { category, loaders, game_version, offset, sort: None, server_side: false, limit: PAGE, genres: &[] }
+    }
+
+    /// The picked genres' tags for this provider.
+    pub fn genre_tags(&self, p: Provider) -> Vec<&'static str> {
+        self.genres.iter().filter_map(|g| g.tag(p)).collect()
     }
 }
 
@@ -363,6 +370,10 @@ pub mod modrinth {
         let mut facets: Vec<Vec<String>> = vec![vec![format!("project_type:{}", o.category.modrinth_type().unwrap_or("mod"))]];
         if !o.loaders.is_empty() {
             facets.push(o.loaders.iter().map(|l| format!("categories:{l}")).collect());
+        }
+        let genres = o.genre_tags(Provider::Modrinth);
+        if !genres.is_empty() {
+            facets.push(genres.iter().map(|t| format!("categories:{t}")).collect());
         }
         if let Some(v) = o.game_version {
             facets.push(vec![format!("versions:{v}")]);
@@ -641,6 +652,9 @@ pub mod hangar {
             }
             if let Some(v) = o.game_version {
                 p.append_pair("version", v);
+            }
+            for t in o.genre_tags(Provider::Hangar) {
+                p.append_pair("category", t);
             }
         }
         u.to_string()
@@ -1482,6 +1496,27 @@ mod tests {
         let h = &curseforge::parse_search(s, 0).unwrap().hits[0];
         assert_eq!((h.provider.as_str(), h.category.as_str()), ("curseforge", "world"));
         assert_eq!(h.gallery_thumb.as_deref(), Some("https://media.forgecdn.net/t.png"));
+    }
+
+    #[test]
+    fn v13_genre_search_urls() {
+        let l = vec!["paper".to_string()];
+        let g = parse_genres("economy,chat,protection", Category::Plugin).unwrap();
+        let o = SearchOpts { genres: &g, ..SearchOpts::new(Category::Plugin, &l, Some("1.21.4"), 0) };
+        let u = reqwest::Url::parse(&modrinth::search_url_opts("", &o)).unwrap();
+        let q: std::collections::HashMap<_, _> = u.query_pairs().into_owned().collect();
+        // protection has no Modrinth tag: left out of the OR group
+        assert_eq!(
+            q["facets"],
+            r#"[["project_type:plugin"],["categories:paper"],["categories:economy","categories:social"],["versions:1.21.4"]]"#
+        );
+        let u = reqwest::Url::parse(&hangar::search_url_opts("", &o)).unwrap();
+        let cats: Vec<String> = u.query_pairs().filter(|(k, _)| k == "category").map(|(_, v)| v.into_owned()).collect();
+        assert_eq!(cats, ["economy", "chat", "protection"]);
+        assert!(o.genre_tags(Provider::CurseForge).is_empty());
+        let none = SearchOpts::new(Category::Plugin, &l, None, 0);
+        assert!(!hangar::search_url_opts("", &none).contains("category="));
+        assert!(!modrinth::search_url_opts("", &none).contains("social"));
     }
 
     #[test]
