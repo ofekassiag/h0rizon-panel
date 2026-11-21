@@ -14,8 +14,8 @@
 # web` recreates the panel container (game servers keep running: they belong to Wings). If the smoke test fails, the
 # previous override is put back and `web` recreated again. deploy/rollback-panel.sh does the same by hand.
 #
-# The first real run is the fork cutover for :8000 (plan C3): from then on old.ofekassiag.com, which proxies straight
-# to :8000, shows the H0rizon app instead of the stock UI. Only with the owner's OK (CLAUDE.md rules 2 and 8).
+# This is the only way to deploy the app or the backend since the fork cutover (2026-11-21, ADR 0009): Caddy sends
+# every panel. path to :8000. Each deploy needs the owner's OK (CLAUDE.md rule 2).
 # Always run compose in /opt/calagopus-panel without `-f compose.yml`, or the override is ignored.
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -41,7 +41,7 @@ if [ -n "$(git status --porcelain -- upstream web packages package.json package-
 fi
 IMAGE="h0rizon/panel:$SHA"
 
-# 2. The same checks as deploy-frontend.sh.
+# 2. Checks: typecheck, lint, tests, build, secret scan, entry-script budget.
 npm run -s typecheck
 npm run -s lint
 npm test --silent
@@ -90,7 +90,7 @@ if [ "$DRY_RUN" = "1" ]; then
 fi
 
 # 5. Backup before the switch (DB dump + compose.yml, Wings config, Caddyfile; root-only under /srv/backups/calagopus).
-#    The override itself is kept as .bak-<UTC> below (h0-backup.sh doesn't tar it yet).
+#    h0-backup.sh also tars compose.override.yml; it is kept as .bak-<UTC> below too, for rollback-panel.sh.
 sudo /usr/local/sbin/h0-backup.sh
 
 # 6. Switch.
@@ -134,8 +134,8 @@ if ! (cd "$COMPOSE_DIR" && sudo docker compose up -d --no-deps web); then
   exit 1
 fi
 
-# 7. Smoke test straight on the panel port (Caddy still serves the app files until the C3 Caddy change) and through
-#    Caddy for the API. Migrations run on start: wait up to about 9 minutes for /api/settings.
+# 7. Smoke test straight on the panel port and through Caddy. Migrations run on start: 180 tries (3 to 9 minutes) for
+#    /api/settings.
 smoke() {
   local i html js paths code
   for i in $(seq 1 180); do curl -fsS -o /dev/null --max-time 2 "$LOCAL/api/settings" 2>/dev/null && break; sleep 1; done

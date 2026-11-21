@@ -27,7 +27,7 @@ WORKDIR /src
 COPY upstream/ ./
 # The app replaces the stock frontend build. The stock translations are kept because the backend
 # builds its language list from dist/translations/*.json (shared/src/lib.rs FRONTEND_LANGUAGES).
-# No source maps in production, as deploy-frontend.sh does for the static site.
+# No source maps in production.
 COPY --from=web /repo/web/dist ./frontend/dist
 RUN mkdir -p frontend/dist/translations \
  && cp frontend/public/translations/*.json frontend/dist/translations/ \

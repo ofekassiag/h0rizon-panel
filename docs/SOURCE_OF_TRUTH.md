@@ -47,8 +47,8 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 ### Domains
 | Domain | DNS | Serves today | Target |
 |---|---|---|---|
-| panel.ofekassiag.com | → this host | **New H0rizon app** (`/srv/h0rizon-panel/current`, since 2026-11-15 M1) + Calagopus paths proxied; classic `/auth/* /account/* /admin/* /server/*` answered by H0rizon, only `/oobe` 302 → old. [Verified 2026-11-18: curl; owner approved removing `@stock`] | same |
-| old.ofekassiag.com | → this host | **Stock Calagopus UI** (Caddy → :8000, added 2026-11-09) | Stock Calagopus UI |
+| panel.ofekassiag.com | → this host | **The H0rizon panel** (since the fork cutover 2026-11-21): Caddy sends every path to 127.0.0.1:8000, which runs our image `h0rizon/panel:<commit>` (app embedded, backend CSP). [Verified 2026-11-21: curl, `docker inspect`] | same |
+| old.ofekassiag.com | → this host | **Redirect only** (since 2026-11-21): 301 to the same path on panel.; `/api/remote/*` still proxied to :8000 for Wings. [Verified 2026-11-21: curl] | redirect; DNS record can go once Wings points at panel. |
 | node.ofekassiag.com | → this host | Wings API (Caddy → 127.0.0.1:8080) | unchanged |
 | ofekassiag.com (apex) | → this host | Nothing | out of scope |
 
@@ -56,7 +56,7 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 | Item | Value |
 |---|---|
 | Version | **1.2.9**, commit `550027d` (log banner) |
-| Image | **`calagopus/panel:1.2.9-heavy`** since 2026-11-11 [Verified 2026-11-12: `docker ps`]. Before: `calagopus/panel:latest`, digest `sha256:62a2cec11718a686351397567aa483855748557dce1713a9182aa4454e775cd0`, arm64 (rollback target) |
+| Image | **`h0rizon/panel:<commit>`** since 2026-11-21 (the fork, ADR 0009), set by `/opt/calagopus-panel/compose.override.yml` (written by `deploy/deploy-panel.sh`; compose.yml unchanged and still names `calagopus/panel:1.2.9-heavy`, the `rollback-panel.sh stock` target). 2026-11-11 to 2026-11-21: `calagopus/panel:1.2.9-heavy`. `calagopus/panel:latest` deleted 2026-11-21 (unused). [Verified 2026-11-21: `docker inspect`] |
 | Compose | `/opt/calagopus-panel/compose.yml` (root, 600, inline env, **contains secrets**) |
 | Services | `web` (127.0.0.1:8000), `db` `calagopus/pgautoupgrade:18-alpine`, `cache` `calagopus/valkey` |
 | Data mounts | `./data`→`/var/lib/calagopus`, `./logs`, `./postgres`, `./cache` |
@@ -77,7 +77,7 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 | Version | **1.2.9** (aarch64-musl), native systemd `wings.service`, binary `/usr/local/bin/calagopus-wings` |
 | Config | `/etc/calagopus-wings/config.yml` (600, contains token) |
 | API / SFTP | 127.0.0.1:8080 (public via node.ofekassiag.com) / 0.0.0.0:2022 |
-| remote / allowed_origins | `https://panel.ofekassiag.com` / `[https://old.ofekassiag.com, https://panel.ofekassiag.com]` [Verified 2026-11-12] |
+| remote / allowed_origins | `https://old.ofekassiag.com` / `[https://old.ofekassiag.com, https://panel.ofekassiag.com]` [Verified 2026-11-21: grep; the 2026-11-12 row said panel.]. old. keeps proxying `/api/remote/*` so Wings works; moving `remote` to panel. needs a Wings restart |
 | Data root | `/var/lib/calagopus-wings` (`volumes/<server-uuid>` → container `/home/container`) |
 | Container user | `calagopus` 994:984; read-only rootfs; network `calagopus_nw` 172.19.0.0/16 |
 | Backups | wings `tar_gz` in `/var/lib/calagopus-wings/backups` (currently empty) |
@@ -159,7 +159,8 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 | D-027 | **Previews are drawn by their scripts.** Charts, sparklines, player heads and block icons in `design-system/` previews come from `components/bundle.js`; a screen is only one-to-one when it draws them too. The app uses the React port in `packages/ds/src/components/charts.tsx` (same geometry and classes). `tools/visual/ref.mjs` runs the previews' scripts with the network blocked (owner approved 2026-11-16) and serves Open Sans locally (bundle.css loads it from Google Fonts). What a screen still leaves out is listed in `docs/DESIGN_GAPS.md` (owner rule 2026-11-16). | 2026-11-16 | n/a |
 | D-033 | **Marketplace activity contract** (brief C/F, 2026-11-18) [Proposed]: install-engine activity events are `h0rizon:market.install`, `h0rizon:market.update`, `h0rizon:market.remove` with data `{title, version, kind, action}`; the existing `h0rizon:market.job.*` events are read as a fallback. Home words them "Alex installed Warp Master 2.4.1" (`packages/core/src/marketActivity.ts`). Backup schedules "keep" the server's backup limit: core evicts the oldest unlocked backup on create when full [Verified: backups/mod.rs evict_for_create, release-1.2.9]. | 2026-11-18 | n/a |
 | D-034 | **No hand-offs to the classic panel** (owner, plan Phase A10, 2026-11-21): the app has no link, menu item, sign-in box or route fallback to old.ofekassiag.com; an address with no H0rizon page shows the 404 page. old. itself keeps running (rule 8) until the fork cutover (plan Phase C) retires it. Supersedes the hand-off part of D-025. | 2026-11-21 | plan Phase A |
-| D-035 | **H0rizon is a fork of Calagopus panel 1.2.9** (owner, 2026-11-21, approved plan Phase C): `upstream/` is the 1.2.9 tag (commit `550027d`, via `git archive`), with the extension compiled in (v1.1.0, identical to the installed zip) and the app embedded in place of the stock UI. The image `h0rizon/panel:<sha>` is built by `deploy/image/build.sh` and checked by `deploy/image/check.sh` (throwaway DB; same 558 API paths, 72 `/h0rizon`, and 28 `h0_*` tables as live) [Verified: build and check 2026-11-21]. Upstream changes are only the extension registration, listed in `docs/FORK_PATCHES.md`. Wings stays stock. **Not deployed:** live still runs `calagopus/panel:1.2.9-heavy`; cutover (plan C3) needs the owner's OK. CLAUDE.md rules 2, 6, 8 and 10 were reworded for the fork on 2026-11-21. | 2026-11-21 | [0009](decisions/0009-fork.md) |
+| D-035 | **H0rizon is a fork of Calagopus panel 1.2.9** (owner, 2026-11-21, approved plan Phase C): `upstream/` is the 1.2.9 tag (commit `550027d`, via `git archive`), with the extension compiled in (v1.1.0, identical to the installed zip) and the app embedded in place of the stock UI. The image `h0rizon/panel:<sha>` is built by `deploy/image/build.sh` and checked by `deploy/image/check.sh` (throwaway DB; same 558 API paths, 72 `/h0rizon`, and 28 `h0_*` tables as live) [Verified: build and check 2026-11-21]. Upstream changes are only the extension registration, listed in `docs/FORK_PATCHES.md`. Wings stays stock. **Deployed 2026-11-21** (plan C3, owner OK "I give you the OK for everything"): `h0rizon/panel:1c4f0a0e434c` on :8000, then Caddy (D-036). CLAUDE.md rules 2, 6, 8 and 10 were reworded for the fork on 2026-11-21. | 2026-11-21 | [0009](decisions/0009-fork.md) |
+| D-036 | **Fork cutover** (owner, 2026-11-21): panel. sends every path to the fork image; the backend sends the CSP (captcha-aware: `connect-src *`, `frame-src *`, `frame-ancestors 'self'`, replacing Caddy's Turnstile-only list); Caddy keeps HSTS, COOP, Referrer-Policy, Permissions-Policy, nosniff, the 128 MiB limit, the CSRF Origin guard and `/_h0/*` immutable. old. is a 301 to panel. except `/api/remote/*` (Wings). `/oobe` is no longer sent to old. `deploy-frontend.sh` and `rollback-frontend.sh` are removed; `h0-backup.sh` also tars `compose.override.yml`. | 2026-11-21 | [0009](decisions/0009-fork.md) |
 | D-025 | **New app live at M1** (owner, 2026-11-15, "Yes, at M1"): panel. serves the new app from milestone M1; pages not built yet hand off to the classic panel on old. | 2026-11-15 | n/a |
 | D-006 | First-run setup gate is **backend-enforced by core's own install lock** (`status` installing/install_failed → 409 on every client server route) [Verified: source 1.2.9]; **no suspension** (revised 2026-11-12). Extension v0.4 adds the setup-state and retry routes for self-serve servers only; the SPA shows a setup screen. Installed and deployed 2026-11-12. | 2026-11-09, revised 2026-11-12 | [0006](decisions/0006-setup-gate.md) |
 
@@ -170,6 +171,9 @@ Decisions not yet made are listed in [REBUILD_PLAN.md §9](../REBUILD_PLAN.md#9-
 ## 3a. Infrastructure change log
 | Date | Change | Rollback |
 |---|---|---|
+| 2026-11-21 | h0-backup.sh also tars `compose.override.yml` (repo copy `deploy/backup/h0-backup.sh`) | `sudo cp /usr/local/sbin/h0-backup.sh.bak-20261121-* /usr/local/sbin/h0-backup.sh` |
+| 2026-11-21 | Caddy (owner OK, D-036): panel. → :8000 for every path; old. → 301 to panel. except `/api/remote/*` | `sudo cp /etc/caddy/Caddyfile.bak-20261121-131220 /etc/caddy/Caddyfile && sudo systemctl reload caddy` |
+| 2026-11-21 | Panel image (owner OK, D-035/D-036): `web` runs `h0rizon/panel:<commit>` through `/opt/calagopus-panel/compose.override.yml` | `deploy/rollback-panel.sh` (previous) or `deploy/rollback-panel.sh stock` |
 | 2026-11-15 | Caddy (owner approved "Yes, at M1"): panel. static-site block back (same CSP as v1), serving the new app | `sudo cp /etc/caddy/Caddyfile.bak-20261115-211353 /etc/caddy/Caddyfile && sudo systemctl reload caddy` (back to the redirect) |
 | 2026-11-15 | Caddy (owner approved, D-024): panel. SPA `handle` replaced by `redir https://old.ofekassiag.com/ 302`; Calagopus paths unchanged | `sudo cp /etc/caddy/Caddyfile.bak-20261115-202405 /etc/caddy/Caddyfile && sudo systemctl reload caddy` |
 | 2026-11-09 | MariaDB bind 0.0.0.0 → 127.0.0.1 | restore `50-server.cnf` from `/srv/backups/config-20261109-171558/`, then restart mariadb |
@@ -221,7 +225,7 @@ Decisions not yet made are listed in [REBUILD_PLAN.md §9](../REBUILD_PLAN.md#9-
 | Permissions | `h0rizon.<area>.<action>` (none registered yet; v0.1 uses core `control.read-console`) |
 | Egg | "H0rizon Minecraft (multi-instance)", `deploy/eggs/h0rizon-minecraft/`; **no variables** (D-014): marker files `.h0/active`, `.h0/install`, `instances/<slug>/.h0/instance.json`; startup `sh .h0/boot.sh`. The planned `H0_*` variables are not used |
 | Instance slug | `^[a-z0-9][a-z0-9-]{1,30}$` |
-| Static build path | `/srv/h0rizon-panel/releases/<UTC timestamp>/`, `current` symlink (5 kept, no source maps) |
+| Static build path | until 2026-11-21: `/srv/h0rizon-panel/releases/<UTC timestamp>/`, `current` symlink (kept for the Caddy rollback; nothing serves it). Since the cutover the app is built into the image (`deploy/image/Dockerfile`) |
 | Web app asset dir | `/_h0/` (avoids clashing with Calagopus `/assets`; v1 used it, the new app keeps it) |
 | Design tokens | names exactly as in the design system artifact `project/tokens.json` (D-022) |
 

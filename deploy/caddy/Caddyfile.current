@@ -1,4 +1,4 @@
-# panel.ofekassiag.com — H0rizon SPA + Calagopus API (same origin). ADR 0001. Rollback: deploy/caddy/README.md
+# panel.ofekassiag.com — the H0rizon panel (Calagopus fork, ADR 0009). Rollback: deploy/caddy/README.md
 panel.ofekassiag.com {
     @limited not path /api/remote/backups/*
     request_body @limited {
@@ -26,33 +26,16 @@ panel.ofekassiag.com {
         respond `{"errors":["cross-origin request rejected"]}` 403
     }
 
-    # Calagopus backend: API, remote (Wings) API, docs, storage assets, avatars, wings proxy
-    @calagopus path /api /api/* /openapi.json /assets/* /avatars/* /publicdata/* /wings-proxy/*
-    handle @calagopus {
-        reverse_proxy 127.0.0.1:8000
-    }
-
-    # Classic /auth/* /account/* /admin/* /server/* links are answered by H0rizon itself (classicToH0, owner approved
-    # 2026-11-18). Only the classic first-run setup has no H0rizon page → classic panel.
-    @stock path /oobe /oobe/*
-    handle @stock {
-        redir https://old.ofekassiag.com{uri} 302
-    }
-
-    # H0rizon web app (new app, live since 2026-11-15, REBUILD_PLAN M1; owner approved)
-    handle {
-        root * /srv/h0rizon-panel/current
-        encode zstd gzip
-        header {
-            Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' wss://panel.ofekassiag.com https://node.ofekassiag.com wss://node.ofekassiag.com https://api.modrinth.com https://api.mclo.gs https://mcjars.app https://api.spiget.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src https://challenges.cloudflare.com"
-            X-Frame-Options "DENY"
+    # Everything goes to the H0rizon panel (the Calagopus 1.2.9 fork with the H0rizon app built in; ADR 0009, cutover
+    # 2026-11-21). The backend sends the CSP on the app page itself (captcha-aware) and serves the app, API, Wings API,
+    # storage assets, avatars and the wings proxy. It marks only its own assets/ immutable, so /_h0/ is done here.
+    handle /_h0/* {
+        reverse_proxy 127.0.0.1:8000 {
+            header_down Cache-Control "public, max-age=31536000, immutable"
         }
-        @immutable path /_h0/*
-        header @immutable Cache-Control "public, max-age=31536000, immutable"
-        @html not path /_h0/*
-        header @html Cache-Control "no-cache"
-        try_files {path} /index.html
-        file_server
+    }
+    handle {
+        reverse_proxy 127.0.0.1:8000
     }
 }
 
@@ -65,17 +48,19 @@ node.ofekassiag.com {
     reverse_proxy 127.0.0.1:8080
 }
 
-# Stock Calagopus UI (rollback path / admin). Added by H0rizon Phase 3 (ADR 0002).
+# Retired stock UI address (ADR 0009, 2026-11-21): every link moves to panel., same path (old email links keep working
+# through the app's classic-route mapping). Wings' config.yml still has remote: https://old.ofekassiag.com, so its API
+# (/api/remote/*) is still proxied here until Wings points at panel.
 old.ofekassiag.com {
     @limited not path /api/remote/backups/*
     request_body @limited {
         max_size 128MiB
     }
 
-    header {
-        Referrer-Policy    "same-origin"
-        Permissions-Policy "camera=(), microphone=(), geolocation=(), fullscreen=(self), clipboard-read=(self)"
+    handle /api/remote/* {
+        reverse_proxy 127.0.0.1:8000
     }
-
-    reverse_proxy 127.0.0.1:8000
+    handle {
+        redir https://panel.ofekassiag.com{uri} 301
+    }
 }

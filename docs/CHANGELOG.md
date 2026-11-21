@@ -1,8 +1,26 @@
 # H0rizon Panel changelog
 
-Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
+Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: Fork cutover (C3) and clean-up (C4), live
+- Owner OK ("I give you the OK for everything"). `deploy/deploy-panel.sh` switched `web` from
+  `calagopus/panel:1.2.9-heavy` to `h0rizon/panel:1c4f0a0e434c` (backup `h0-backup` 20261121-131115 first). The log
+  shows 0 new core and 0 new extension migrations and "com.ofekassiag.h0rizon initialized"; Wings polling went on.
+- The first run stopped at its own guard (`docker compose config --images web` lists every service's image) and put
+  things back; both scripts now read `services.web.image` from `config --format json` (commit 1c4f0a0).
+- Caddy (backup `Caddyfile.bak-20261121-131220`): panel. sends every path to :8000; the backend's CSP replaces
+  Caddy's Turnstile-only one (other captcha providers can load now); `/_h0/*` immutable kept; `/oobe` no longer
+  goes to old. old. is a 301 to the same path on panel., except `/api/remote/*` because Wings' `remote` is old.
+- Checked live: `/` 200 with the backend CSP and HSTS/COOP/nosniff; entry script gzip + immutable; `/api/settings`,
+  `/openapi.json`, classic links 200; foreign-Origin POST 403; extension route 401; old. `/server/abcd1234?x=1` → 301
+  to panel. with the query; old. `/api/remote/servers` 401 (reaches the panel); `tools/visual/live.mjs` (signed-out
+  sign-in page, desktop and phone, under the real CSP): axe ok, no errors, Turnstile renders. **Not tried:** anything
+  signed in (console, files, a reset email); app.url is still old. (owner step).
+- C4: `deploy-frontend.sh` and `rollback-frontend.sh` removed; `h0-backup.sh` (installed, backup kept) also tars
+  `compose.override.yml`; `calagopus/panel:latest` deleted (unused); `web/src/app/routes.test.ts` checks the
+  backend's own reserved paths instead of reading the Caddyfile. Docs: SOURCE_OF_TRUTH (D-036, infra log),
+  HOW_IT_WORKS, PITFALLS, STATUS, REBUILD_PLAN, plan.md, CLAUDE.md, `deploy/caddy/README.md`.
 ## 2026-11-21: Fork, step C2: panel deploy and rollback scripts; docs say "fork"
 - `deploy/deploy-panel.sh` runs these steps:
   1. Requires a clean tree for everything the image is built from.

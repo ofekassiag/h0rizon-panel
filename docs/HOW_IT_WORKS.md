@@ -43,8 +43,8 @@ flowchart LR
 
 | Piece | What it is | Where it lives |
 |---|---|---|
-| **Web app** | the new H0rizon app (live since M1, 2026-11-15; v1 retired) | source `web/` (from M0), served from `/srv/h0rizon-panel/current` |
-| **Calagopus panel** | Rust backend + stock UI, version 1.2.9 | Docker, `/opt/calagopus-panel/compose.yml`, image `calagopus/panel:1.2.9-heavy` |
+| **Web app** | the new H0rizon app (live since M1, 2026-11-15; v1 retired) | source `web/` (from M0), built into the panel image since 2026-11-21 (`/srv/h0rizon-panel/current` kept for rollback only) |
+| **Calagopus panel** | Rust backend + stock UI, version 1.2.9 | our fork in `upstream/`; Docker, `/opt/calagopus-panel/compose.yml` + `compose.override.yml`, image `h0rizon/panel:<commit>` since 2026-11-21 |
 | **H0rizon extension** | Rust code compiled into the Calagopus binary | source `extension/com_ofekassiag_h0rizon/`, installed zip in `/opt/calagopus-panel/build/extensions/` |
 | **Wings** | Calagopus's node daemon: runs game containers, files, console | systemd `wings.service`, config `/etc/calagopus-wings/config.yml` |
 | **H0rizon egg** | install + start recipe for multi-instance Minecraft servers | `deploy/eggs/h0rizon-minecraft/` (not imported yet) |
@@ -59,18 +59,17 @@ Everything runs on one Oracle aarch64 host (4 vCPU, 23 GiB). Game servers are Do
 
 Three hostnames point at this machine [Verified: `deploy/caddy/Caddyfile.current`, synced with the live file]:
 
-- **panel.ofekassiag.com**: the new H0rizon app (live since 2026-11-15, milestone M1).
-  - `/api/*`, `/openapi.json`, `/assets/*`, `/avatars/*`, `/publicdata/*` and `/wings-proxy/*` go to Calagopus on
-    127.0.0.1:8000. Wings reports to the panel here.
-  - `/auth/*`, `/account*`, `/admin*`, `/server/*` and `/oobe*` redirect (302) to the same path on old. (email links).
-  - Everything else is the app: files from `/srv/h0rizon-panel/current`, unknown paths fall back to `index.html`.
-    Hashed assets under `/_h0/` are cached for a year; HTML is `no-cache`. Strict CSP, `X-Frame-Options: DENY`.
+- **panel.ofekassiag.com**: the H0rizon panel. Since the fork cutover (2026-11-21, ADR 0009) Caddy sends **every**
+  path to 127.0.0.1:8000, where our image serves the API, Wings's API (`/api/remote`), `/openapi.json`, the storage
+  folders, the wings proxy and the app (embedded; unknown paths get `index.html`, classic links included).
+  - The backend sets the page's CSP itself, captcha-aware (`upstream/backend/src/lib.rs:1143-1170`). Caddy marks
+    hashed `/_h0/*` files immutable for a year; the backend sends `no-cache` for the rest.
   - **CSRF guard**: a POST/PUT/PATCH/DELETE to `/api/*` whose `Origin` header is another site gets a 403 before it
-    reaches Calagopus. Wings's callbacks send no Origin and pass.
+    reaches the backend. Wings's callbacks send no Origin and pass.
   - HSTS, `nosniff`, `Referrer-Policy: same-origin`, COOP and a Permissions-Policy are set for the whole site.
-- **old.ofekassiag.com**: the stock Calagopus UI, passed straight through to :8000. It is the admin tool and the
-  rollback path, and must keep working (CLAUDE.md rule 8). Calagopus's primary URL is old.; panel. is an
-  "Additional URL", which is why emails link to old.
+- **old.ofekassiag.com**: retired. A 301 to the same path on panel. (old email links land on the app's classic-route
+  pages), except `/api/remote/*`, which still goes to :8000 because Wings's `remote` is old. `app.url` is still old.
+  until the owner changes it in Admin › Settings.
 - **node.ofekassiag.com**: Wings's API on 127.0.0.1:8080. Browsers talk to it directly for the console
   WebSocket and for file uploads/downloads (signed URLs).
 
@@ -394,9 +393,8 @@ extension v0.7 the install engine runs it as a durable job with rollback.
 
 | What | How | Rollback |
 |---|---|---|
-| **Web app** | `deploy/deploy-frontend.sh` (rewritten for the new app in M0): typecheck, all tests, build, copy to `/srv/h0rizon-panel/releases/<UTC time>/` (keeping the last 2 days of hashed assets for open tabs), swap the `current` link, smoke-test through Caddy (index + entry script); auto-rollback on failure. No restart, no downtime. | `deploy/rollback-frontend.sh [release]` |
-| **Panel image (the fork, from the cutover, plan C3)** | `deploy/deploy-panel.sh`: clean tree, the web checks above, image build (`deploy/image/build.sh`), throwaway check (`deploy/image/check.sh`: own Postgres and Valkey, API paths compared with live, no source maps), `h0-backup.sh`, then writes only `/opt/calagopus-panel/compose.override.yml` (`services.web.image`; compose.yml with its secrets is never edited), `docker compose up -d web`, smoke test (app, API path count, extension route, Caddy), auto-rollback. `DRY_RUN=1` stops before the backup. Owner approval. | `deploy/rollback-panel.sh` (previous image), `… stock` (stock heavy image), `… <image>` |
-| **Extension** | before the cutover: package → copy zip → `docker compose restart web` (section 6); after it, a new panel image. Owner approval. | delete the zip, restart |
+| **Panel image: app, backend and extension together (since the cutover 2026-11-21)** | `deploy/deploy-panel.sh`: clean tree, the web checks above, image build (`deploy/image/build.sh`), throwaway check (`deploy/image/check.sh`: own Postgres and Valkey, API paths compared with live, no source maps), `h0-backup.sh`, then writes only `/opt/calagopus-panel/compose.override.yml` (`services.web.image`; compose.yml with its secrets is never edited), `docker compose up -d web`, smoke test (app, API path count, extension route, Caddy), auto-rollback. `DRY_RUN=1` stops before the backup. Owner approval. | `deploy/rollback-panel.sh` (previous image), `… stock` (stock heavy image), `… <image>` |
+| **Extension** | compiled into the panel image (`upstream/backend-extensions/com_ofekassiag_h0rizon/`, copied from `extension/`); deploy a new image. Owner approval. | `deploy/rollback-panel.sh` |
 | **Egg** | edit `install.sh`, run `build.py`, owner re-imports in the classic admin. A reinstall rewrites the launcher on existing servers. | import the previous JSON |
 | **Caddy** | owner approval; timestamped backup of `/etc/caddy/Caddyfile`, `caddy validate`, reload, then sync `deploy/caddy/Caddyfile.current` | restore the backup, reload |
 | **Calagopus / Wings / Docker** | owner approval and a backup first; runbooks in `docs/runbooks/` | per runbook |

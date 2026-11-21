@@ -39,8 +39,9 @@ Contents: [1 Goals](#1-goals-and-non-goals) · [2 Parity inventory](#2-parity-in
 - Calagopus panel and Wings stay the backend and the source of truth. H0rizon is a fork of the Calagopus panel
   (D-035, owner 2026-11-21): our app replaces the stock UI in the panel build, and our only backend code stays the
   extension `com.ofekassiag.h0rizon`, compiled in.
-- Migration is gradual, section by section, through `deploy/deploy-frontend.sh`, with a rollback at every step.
-- old.ofekassiag.com keeps working until the owner decides to retire it (CLAUDE.md rule 8).
+- Migration was gradual, section by section, with a rollback at every step; since the fork cutover (2026-11-21)
+  every release is a panel image deployed by `deploy/deploy-panel.sh`.
+- old.ofekassiag.com was retired at the fork cutover (2026-11-21): it redirects to panel. (CLAUDE.md rule 8).
 - Phase 2: the same frontend as a Tauri v2 desktop app, Windows first.
 - Phase 3: remote nodes onboarding in the UI now; user-owned local Windows nodes later.
 
@@ -326,7 +327,7 @@ Not copied: every component, page, the shell and the CSS. They follow the old de
 
 ### 4.3 Milestones
 
-Each milestone ships through `deploy/deploy-frontend.sh` and ends with a commit and push (rule 9) and updates to
+Each milestone ships through `deploy/deploy-panel.sh` (before 2026-11-21: `deploy-frontend.sh`) and ends with a commit and push (rule 9) and updates to
 FEATURES, CHANGELOG, STATUS and SOURCE_OF_TRUTH (rule 11).
 
 | # | Milestone | Content | Done means |
@@ -353,7 +354,9 @@ a test in `web/`, and its stock Calagopus counterpart has no action missing (che
 components listed in §2). [Proposed]
 
 ### 4.5 Retiring old.ofekassiag.com (owner decision, final step)
-Only after M9 and with the owner's approval. Each step has a backup and a rollback.
+**Status 2026-11-21:** done by plan Phase C3 (owner OK): steps 1 and 2 are done, old. is a 301 to panel. (its
+`/api/remote/*` kept for Wings), the stock UI is gone. Open: step 3 (owner sets `app.url`), step 4, and step 5's
+Wings and DNS parts. The original steps, for the record:
 1. The new app serves `/auth/verify-email` and `/auth/reset-password` itself (email links use these paths).
 2. Caddy: drop the `@stock` redirects on panel. for those paths (keep the others until step 5).
 3. Calagopus Settings → Application: `app.url` becomes `https://panel.ofekassiag.com`, so emails link to panel.
@@ -660,7 +663,7 @@ Done means: all of 3 works, numbers recorded in `research/windows-node-poc.md`, 
   prefixes. Every read and write stays in try/catch. [Proposed]
 - **Pop-out console** keeps the window name `h0-console-<id>` (one window per server).
 - **PWA manifest** scope `/` (v1 installs on phones point at the same origin and pick up the new app). [Proposed]
-- **Stale chunks**: keep the stale-chunk reload and the 2-day retention of old hashed assets (deploy script). [Verified: deploy-frontend.sh keeps `-mtime -2` assets]
+- **Stale chunks**: keep the stale-chunk reload. Since the fork (2026-11-21) the image holds only the current build's hashed assets (no 2-day retention any more, unlike `deploy-frontend.sh`), so an open tab that loads an old chunk after a deploy relies on that reload.
 - **Performance budget**: entry script under 150 KB compressed; every page lazy-loaded; charts and the editor only
   on pages that need them. Checked in the deploy script. [Proposed]
 - **Browsers**: current Chrome, Edge, Firefox and Safari, plus WebView2 for the desktop app. [Proposed]

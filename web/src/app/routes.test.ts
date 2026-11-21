@@ -1,26 +1,20 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { makeRouter, routeTree } from './router';
 
 // fullPath is only filled in once a router is built from the tree
 makeRouter();
 
-// Paths Caddy sends to Calagopus or redirects to the classic panel (deploy/caddy/Caddyfile.current). An app route
-// there would never load (v1 PITFALLS: History/Trash, /account).
-const caddy = readFileSync(join(__dirname, '../../../deploy/caddy/Caddyfile.current'), 'utf8');
-const matcher = (name: string) =>
-  [...caddy.matchAll(new RegExp(`@${name} path ([^\\n]+)`, 'g'))].flatMap((m) =>
-    (m[1] ?? '')
-      .trim()
-      .split(/\s+/)
-      .map((p) => p.replace(/\/\*$/, '')),
-  );
-const calagopus = matcher('calagopus');
-const stock = matcher('stock');
+// Paths the panel backend (the Calagopus fork, upstream/) answers itself instead of the app: everything under /api,
+// /openapi.json (upstream/backend/src/lib.rs:1343), the wings proxy (lib.rs:816) and the storage folders assets,
+// avatars and publicdata (lib.rs:1018-1021). An app route there would never load (v1 PITFALLS: History/Trash,
+// /account). Since the fork cutover (ADR 0009, 2026-11-21) Caddy sends every path to the backend, so this list is
+// the backend's, no longer read from deploy/caddy/Caddyfile.current.
+const calagopus = ['/api', '/openapi.json', '/wings-proxy', '/assets', '/avatars', '/publicdata'];
+// Paths that leave the app for the classic panel: none since the cutover (old. only redirects to panel.).
+const stock: string[] = [];
 const reserved = [...calagopus, ...stock];
-// Classic-URL compatibility routes (router.tsx): they answer the stock panel's links. Since 2026-11-18 Caddy no
-// longer redirects them (only /oobe stays in @stock), so they must not be in @stock again or Caddy would win.
+// Classic-URL compatibility routes (router.tsx): they answer the stock panel's links (old email links reach them
+// through old.'s redirect), so nothing may send them elsewhere.
 const COMPAT = new Set([
   '/auth/reset-password',
   '/auth/verify-email',
@@ -42,11 +36,11 @@ describe('routes', () => {
   it('sees the real route paths', () => {
     expect(paths(routeTree as never)).toEqual(expect.arrayContaining(['/login', '/servers/$id/files']));
   });
-  it('reads the reserved paths from the Caddy copy', () => {
-    expect(reserved).toEqual(expect.arrayContaining(['/api', '/oobe']));
-    for (const p of ['/auth', '/account', '/admin', '/server']) expect(stock).not.toContain(p);
+  it('keeps the classic paths with the app', () => {
+    expect(reserved).toEqual(expect.arrayContaining(['/api', '/wings-proxy']));
+    for (const p of ['/auth', '/account', '/admin', '/server']) expect(reserved).not.toContain(p);
   });
-  it('never use a path Caddy sends to Calagopus', () => {
+  it('never use a path the backend answers', () => {
     const bad = paths(routeTree as never).filter(
       (p) => p && p !== '/' && calagopus.some((r) => p === r || p.startsWith(`${r}/`)),
     );

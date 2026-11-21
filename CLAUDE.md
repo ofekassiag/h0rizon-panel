@@ -9,9 +9,9 @@ React/TypeScript app, for **https://panel.ofekassiag.com**. The fork's Calagopus
 stays the source of truth for users, servers, permissions and server state. Our app (`web/`) is built into it in place
 of the stock UI, and our backend code is the extension `com.ofekassiag.h0rizon`, compiled in (D-035,
 [docs/FORK_PATCHES.md](docs/FORK_PATCHES.md)). Principle: **change upstream as little as possible**: no duplicated
-business logic, no second backend, and every upstream change listed in FORK_PATCHES. **Cutover pending (plan Phase
-C3):** until then the live panel still runs the stock image, Caddy serves the app files, and the stock UI still answers
-on **https://old.ofekassiag.com**.
+business logic, no second backend, and every upstream change listed in FORK_PATCHES. **Live since the cutover
+(2026-11-21, plan Phase C3):** the panel runs our image `h0rizon/panel:<commit>` and Caddy sends every panel. path to
+it; **https://old.ofekassiag.com** only redirects to panel. (its `/api/remote/*` still serves Wings).
 
 **Status:** the first app ("v1") is retired; its code is in `/home/ubuntu/h0rizon-v1/` (read-only, see "Retired v1"
 below). The new app, built from zero following [REBUILD_PLAN.md](REBUILD_PLAN.md), is live on panel.ofekassiag.com;
@@ -32,15 +32,15 @@ nothing hands off to old.ofekassiag.com any more (D-034). Current milestone and 
 6. Reuse Calagopus APIs first; add extension code only when core can't do it. Change Calagopus files in `upstream/`
    only when there is no other way, and list every such change in [docs/FORK_PATCHES.md](docs/FORK_PATCHES.md).
 7. Reinstalls of multi-instance servers must use `truncate_directory: false` (`true` wipes every instance).
-8. Keep `old.ofekassiag.com` working until the fork cutover (plan Phase C3, only with the owner's OK); after it,
-   old. only redirects to panel.
+8. `old.ofekassiag.com` only redirects to panel. since the fork cutover (2026-11-21); keep its `/api/remote/*`
+   proxy while Wings' `remote` points at old.
 9. **Git:** the repo is private on GitHub (`ofekassiag/h0rizon-panel`, branch `main`). Commit and push when a task
    is complete (one focused commit, message ends with the Co-Authored-By line from the session). Check the diff
    for secrets first. History is the changelog's backup, not a replacement for it.
 10. Live-site changes go through the deploy scripts only (typecheck, tests, build, checks, smoke test,
-    auto-rollback): `deploy/deploy-panel.sh` for the fork image (revert: `deploy/rollback-panel.sh`) from the
-    cutover on, `deploy/deploy-frontend.sh` for the static app files (revert: `deploy/rollback-frontend.sh`) until
-    then. Never hand-edit `/srv/h0rizon-panel/` or `/opt/calagopus-panel/compose.yml`.
+    auto-rollback): `deploy/deploy-panel.sh` builds and deploys the fork image, app and backend together (revert:
+    `deploy/rollback-panel.sh`). Never hand-edit `/srv/h0rizon-panel/` (the pre-cutover app files, kept for rollback)
+    or `/opt/calagopus-panel/compose.yml`.
 11. When a fact or decision changes, update [docs/SOURCE_OF_TRUTH.md](docs/SOURCE_OF_TRUTH.md) in the same change;
     when behaviour changes, update [docs/FEATURES.md](docs/FEATURES.md), [docs/CHANGELOG.md](docs/CHANGELOG.md)
     and [docs/STATUS.md](docs/STATUS.md) too.

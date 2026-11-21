@@ -8,7 +8,7 @@ case "$path" in
     echo "Blocked: design-system/ is the owner's byte-exact zip (CLAUDE.md, D-022). Never edit it; record gaps in docs/DESIGN_GAPS.md." >&2
     exit 2 ;;
   /srv/h0rizon-panel/*)
-    echo "Blocked: never hand-edit /srv/h0rizon-panel/ (CLAUDE.md rule 10). Deploy with deploy/deploy-frontend.sh." >&2
+    echo "Blocked: never hand-edit /srv/h0rizon-panel/ (CLAUDE.md rule 10). Deploy with deploy/deploy-panel.sh." >&2
     exit 2 ;;
 esac
 exit 0

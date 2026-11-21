@@ -1,21 +1,22 @@
 # H0rizon Panel: status at a glance
 
-For the owner. Updated 2026-11-19. Details: what changed is in [CHANGELOG.md](CHANGELOG.md), the plan is
+For the owner. Updated 2026-11-21. Details: what changed is in [CHANGELOG.md](CHANGELOG.md), the plan is
 [REBUILD_PLAN.md](../REBUILD_PLAN.md), how the system fits together is [HOW_IT_WORKS.md](HOW_IT_WORKS.md), and facts
 and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
-- **Live:** web release **20261119-112209** (main d75efa4, 2026-11-19, your approval) on https://panel.ofekassiag.com.
-  It includes everything up to briefs A–H: sign-in and Home (M1), server overview and console (M2), Files and
-  Backups (M3), Players, Worlds, Settings, Instances, Content, Marketplace, Schedules (M4), Activity and `/me` (M5),
-  the admin area `/manage` (M6), M7 extras, round 4, and briefs A–H (brief F's extension part is not installed, see below). Every server and account page
-  is H0rizon's. Since A10 (live 2026-11-21) nothing in the app links to old.ofekassiag.com, which keeps
-  running until the fork cutover.
+- **Live (since 2026-11-21, the fork cutover):** https://panel.ofekassiag.com is served entirely by our panel image
+  `h0rizon/panel:<commit>`: Calagopus 1.2.9 with our extension compiled in and our app in place of the stock UI. It
+  includes everything up to briefs A–H and phases A and B. old.ofekassiag.com only redirects to panel. (the stock UI
+  is gone); Wings still reports to old.'s `/api/remote`, which is kept for it.
 - **Parity Phase A (live, release 20261121-004823):** A1 Mounts/Devices, A2 egg config, A3 captcha providers, A4 schedule conditions,
   A5 nested sign-in role-mapping rules, A6 unlimited swap, A7 assets paging, A9 SQLite viewer and file changes, A10 no classic hand-offs are on main. A8 (dashboard keyboard
   shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (live, release 20261121-092746):** Marketplace Worlds (CurseForge worlds once a key is set). The other Marketplace gap, the Browse genre facet, needs an extension rebuild the owner deferred.
-- **Phase C (the fork), step C1 done, not deployed:** the H0rizon panel image (Calagopus 1.2.9 with our extension compiled in and our app in place of the stock UI) builds and passes its own check against a throwaway database. Live is unchanged. C2 (deploy and rollback scripts) is done too, and its dry run passes. Next: C3, the cutover, which needs your OK at the time. See `docs/FORK_PATCHES.md`.
+- **Phase C (the fork):** C1–C4 done 2026-11-21 (your OK). Deploys now go through `deploy/deploy-panel.sh` only
+  (rollback: `deploy/rollback-panel.sh`; emergency return to the old setup in `deploy/caddy/README.md`).
+  **Your step:** set `app.url` to `https://panel.ofekassiag.com` in Admin › Settings (it is still old.; emails work
+  through the redirect meanwhile), and point any OAuth provider's redirect URI at panel.
 - **Extension:** **v1.1 installed** (2026-11-18; migrations `20261119000000_h0_extras` and
   `20261120000000_h0_round4` applied). **v1.2 built, not installed** (brief F): its routes answer 404 and its
   screens fall back until you approve the install (panel restart; see extension/README.md "What v1.2 adds"). Marketplace activity wording also waits for its `h0rizon:market.install` events.

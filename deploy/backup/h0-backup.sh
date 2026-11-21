@@ -14,8 +14,10 @@ docker exec calagopus-panel-db-1 pg_dump -U panel -d panel -Fc > "$DEST/db/panel
 mv "$DEST/db/panel-$TS.dump.tmp" "$DEST/db/panel-$TS.dump"
 
 # 2. Config + encryption key (keep separate from DB dumps when copying off-host)
-tar -czf "$DEST/config/config-$TS.tar.gz" \
-  /opt/calagopus-panel/compose.yml /etc/calagopus-wings/config.yml /etc/caddy/Caddyfile 2>/dev/null
+#    compose.override.yml (the panel image, written by deploy-panel.sh) only exists once the fork is deployed.
+files=(/opt/calagopus-panel/compose.yml /etc/calagopus-wings/config.yml /etc/caddy/Caddyfile)
+[ -f /opt/calagopus-panel/compose.override.yml ] && files+=(/opt/calagopus-panel/compose.override.yml)
+tar -czf "$DEST/config/config-$TS.tar.gz" "${files[@]}" 2>/dev/null
 
 # 3. Retention
 find "$DEST/db" "$DEST/config" -type f -mtime +"$KEEP_DAYS" -delete
