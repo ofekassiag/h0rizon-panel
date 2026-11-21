@@ -91,6 +91,52 @@ pub async fn check(state: &State, cf_key: Option<String>, profile: &Profile, m: 
     Ok((latest.clone(), updates_from(m, &latest)))
 }
 
+/// v1.2: whether each installed version suits the target (`compat::installed_fit`), by path:
+/// `(ok | mismatch | unknown, reason)`. Modrinth items by hash (the exact installed version, one batch); Hangar and
+/// CurseForge from the project's version list for the target (cached by the catalog), `unknown` when the installed
+/// version isn't in it.
+pub async fn installed_compat(state: &State, cf_key: Option<String>, profile: &Profile, m: &Manifest) -> anyhow::Result<HashMap<String, (&'static str, Option<String>)>> {
+    let mut out = HashMap::new();
+    let judged = |i: &Item| i.origin != "modpack" && Category::parse(&i.category).is_some_and(|c| matches!(c, Category::Plugin | Category::Mod | Category::Datapack));
+    for sha512 in [true, false] {
+        let items: Vec<&Item> = m.items.iter().filter(|i| judged(i) && i.provider == "modrinth" && i.sha512.is_some() == sha512 && (i.sha512.is_some() || i.sha1.is_some())).collect();
+        if items.is_empty() {
+            continue;
+        }
+        let hashes: Vec<String> = items.iter().filter_map(|i| if sha512 { i.sha512.clone() } else { i.sha1.clone() }).collect();
+        let found = catalog::by_hashes(state, &hashes, sha512).await?;
+        for i in items {
+            let h = if sha512 { i.sha512.clone() } else { i.sha1.clone() }.unwrap_or_default().to_ascii_lowercase();
+            let Some(c) = Category::parse(&i.category) else { continue };
+            let r = match found.get(&h) {
+                Some((_, v)) => compat::installed_fit(c, v, profile),
+                None => ("unknown", None),
+            };
+            out.insert(i.path.clone(), (r.0, r.1));
+        }
+    }
+    for i in m.items.iter().filter(|i| judged(i) && i.provider != "modrinth") {
+        let (Some(p), Some(c)) = (Provider::parse(&i.provider), Category::parse(&i.category)) else { continue };
+        let key = if p == Provider::CurseForge {
+            match &cf_key {
+                Some(k) => Some(k.clone()),
+                None => continue,
+            }
+        } else {
+            None
+        };
+        let r = match catalog::versions(state, p, key, &i.project_id, c, profile).await? {
+            Some(vs) => match vs.iter().find(|v| v.id == i.version_id) {
+                Some(v) => compat::installed_fit(c, v, profile),
+                None => ("unknown", None),
+            },
+            None => ("unknown", None),
+        };
+        out.insert(i.path.clone(), r);
+    }
+    Ok(out)
+}
+
 /// Updates = items whose newest version differs from the installed one (pure, tested).
 pub fn updates_from(m: &Manifest, latest: &HashMap<String, Version>) -> Vec<Update> {
     let mut out: Vec<Update> = m

@@ -374,7 +374,18 @@ mod h {
             let l = latest.get(&i.path).map(|v| (v.id.as_str(), v.version_number.as_str()));
             store::set_latest(&state.database, server.uuid, &c.slug(), &i.path, l).await?;
         }
-        ApiResponse::new_serialized(json!({ "updates": list })).ok()
+        // v1.2: compatibility of every installed version ("Version mismatch"); a failure doesn't fail the update check
+        let compat = match updates::installed_compat(&state, service::cf_key(&state).await, &c.profile, &m).await {
+            Ok(r) => {
+                store::set_compat(&state.database, server.uuid, &c.slug(), &r).await?;
+                r.into_iter().map(|(p, (s, why))| (p, json!({"status": s, "reason": why}))).collect::<serde_json::Map<String, Value>>()
+            }
+            Err(e) => {
+                tracing::debug!("h0rizon: compatibility check failed: {e:#}");
+                serde_json::Map::new()
+            }
+        };
+        ApiResponse::new_serialized(json!({ "updates": list, "compat": compat, "checked_at": chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true) })).ok()
     }
 
     #[derive(ToSchema, Deserialize)]

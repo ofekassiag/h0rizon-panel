@@ -126,7 +126,7 @@ async fn set_error(db: &Database, id: uuid::Uuid, e: &str) -> Result<(), sqlx::E
 /// Unbans every player whose time is up on a running server.
 pub async fn tick(state: &State) -> anyhow::Result<()> {
     let db = &state.database;
-    let rows = sqlx::query("SELECT id, server_uuid, player, set_by, scope FROM h0_timed_bans WHERE done_at IS NULL AND unban_at <= now() ORDER BY unban_at LIMIT 200")
+    let rows = sqlx::query("SELECT id, server_uuid, player, set_by, scope FROM h0_timed_bans WHERE done_at IS NULL AND unban_at <= now() ORDER BY (last_error IS NOT NULL), unban_at LIMIT 200")
         .fetch_all(db.read())
         .await?;
     for r in &rows {
@@ -144,9 +144,13 @@ pub async fn tick(state: &State) -> anyhow::Result<()> {
             continue;
         }
         if server.unavailable_reason().is_some() {
+            set_error(db, id, "The server is unavailable; the unban waits until it is back.").await?;
             continue;
         }
-        let Ok(client) = wings::client_for(state, &server).await else { continue };
+        let Ok(client) = wings::client_for(state, &server).await else {
+            set_error(db, id, "The node could not be reached; the unban waits until it is back.").await?;
+            continue;
+        };
         match client.get_servers_server(server.uuid).await {
             Ok(s) if matches!(s.state, wings_api::ServerState::Running) => {}
             _ => continue,

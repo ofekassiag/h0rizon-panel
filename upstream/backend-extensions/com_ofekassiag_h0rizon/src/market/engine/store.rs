@@ -461,6 +461,10 @@ pub struct InstallRow {
     pub icon_url: Option<String>,
     pub latest_version_id: Option<String>,
     pub latest_version_number: Option<String>,
+    /// v1.2: `ok` | `mismatch` | `unknown` (null = not checked since the version changed), why, and when checked.
+    pub compat: Option<String>,
+    pub compat_reason: Option<String>,
+    pub checked_at: Option<DateTime<Utc>>,
 }
 
 /// Rebuild the index of one target from its manifest (the disk is authoritative). Keeps cached titles and update
@@ -484,6 +488,8 @@ pub async fn reindex(db: &Database, server: uuid::Uuid, slug: &str, m: &Manifest
              project_id = EXCLUDED.project_id, \
              latest_version_id = CASE WHEN h0_market_installs.version_id = EXCLUDED.version_id THEN h0_market_installs.latest_version_id END, \
              latest_version_number = CASE WHEN h0_market_installs.version_id = EXCLUDED.version_id THEN h0_market_installs.latest_version_number END, \
+             compat = CASE WHEN h0_market_installs.version_id = EXCLUDED.version_id THEN h0_market_installs.compat END, \
+             compat_reason = CASE WHEN h0_market_installs.version_id = EXCLUDED.version_id THEN h0_market_installs.compat_reason END, \
              version_id = EXCLUDED.version_id, version_number = EXCLUDED.version_number, sha512 = EXCLUDED.sha512, sha1 = EXCLUDED.sha1, \
              size = EXCLUDED.size, origin = EXCLUDED.origin, required_by = EXCLUDED.required_by, pinned = EXCLUDED.pinned, \
              installed_at = EXCLUDED.installed_at",
@@ -536,13 +542,16 @@ fn map_install(r: &sqlx::postgres::PgRow) -> Result<InstallRow, sqlx::Error> {
         icon_url: r.try_get("icon_url")?,
         latest_version_id: r.try_get("latest_version_id")?,
         latest_version_number: r.try_get("latest_version_number")?,
+        compat: r.try_get("compat")?,
+        compat_reason: r.try_get("compat_reason")?,
+        checked_at: r.try_get("checked_at")?,
     })
 }
 
 macro_rules! install_cols {
     () => {
         "server_uuid, instance_slug, category, provider, project_id, version_id, version_number, path, sha512, sha1, \
-    size, origin, pinned, installed_at, required_by, title, icon_url, latest_version_id, latest_version_number"
+    size, origin, pinned, installed_at, required_by, title, icon_url, latest_version_id, latest_version_number, compat, compat_reason, checked_at"
     };
 }
 
@@ -599,6 +608,21 @@ pub async fn set_latest(db: &Database, server: uuid::Uuid, slug: &str, path: &st
     .bind(latest.map(|l| l.1))
     .execute(db.write())
     .await?;
+    Ok(())
+}
+
+/// v1.2: stores the compatibility check results of one target (paths not in `results` are left as they were).
+pub async fn set_compat(db: &Database, server: uuid::Uuid, slug: &str, results: &std::collections::HashMap<String, (&'static str, Option<String>)>) -> Result<(), sqlx::Error> {
+    for (path, (status, reason)) in results {
+        sqlx::query("UPDATE h0_market_installs SET compat = $4, compat_reason = $5, checked_at = now() WHERE server_uuid = $1 AND instance_slug = $2 AND path = $3")
+            .bind(server)
+            .bind(slug)
+            .bind(path)
+            .bind(*status)
+            .bind(reason.as_deref().map(|r| r.chars().take(300).collect::<String>()))
+            .execute(db.write())
+            .await?;
+    }
     Ok(())
 }
 

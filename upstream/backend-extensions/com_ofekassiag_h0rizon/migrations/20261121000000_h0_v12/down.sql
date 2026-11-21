@@ -1,0 +1,23 @@
+ALTER TABLE h0_market_publishers DROP COLUMN IF EXISTS team;
+ALTER TABLE h0_market_publishers DROP COLUMN IF EXISTS languages;
+ALTER TABLE h0_market_publishers DROP COLUMN IF EXISTS location;
+ALTER TABLE h0_market_publishers DROP COLUMN IF EXISTS links;
+DROP TABLE IF EXISTS h0_maintenance;
+DROP TABLE IF EXISTS h0_firewall_notes;
+DROP TABLE IF EXISTS h0_timed_bans;
+DROP TABLE IF EXISTS h0_file_changes;
+ALTER TABLE h0_settings DROP COLUMN IF EXISTS backup_quota_default_bytes;
+DROP TABLE IF EXISTS h0_backup_quotas;
+DROP TABLE IF EXISTS h0_setup_watch;
+DROP TABLE IF EXISTS h0_schedule_player_conditions;
+DROP TABLE IF EXISTS h0_schedule_once;
+DROP TABLE IF EXISTS h0_schedule_notify;
+ALTER TABLE h0_schedule_runs DROP COLUMN IF EXISTS errors;
+ALTER TABLE h0_schedule_runs DROP COLUMN IF EXISTS players;
+ALTER TABLE h0_market_installs DROP COLUMN IF EXISTS compat_reason;
+ALTER TABLE h0_market_installs DROP COLUMN IF EXISTS compat;
+DROP TABLE IF EXISTS h0_health_latest;
+DELETE FROM h0_notifications WHERE kind IN ('setup_ready', 'setup_failed', 'schedule_ran', 'maintenance');
+ALTER TABLE h0_notifications DROP CONSTRAINT IF EXISTS h0_notifications_kind_check;
+ALTER TABLE h0_notifications ADD CONSTRAINT h0_notifications_kind_check
+    CHECK (kind IN ('crash', 'backup', 'backup_failed', 'update', 'build', 'automation', 'schedule_failed', 'follow', 'health_poor'));

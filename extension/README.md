@@ -1,6 +1,6 @@
 # com.ofekassiag.h0rizon (Calagopus backend extension)
 
-Status (2026-11-18): **v1.2 built, not installed** (see "What v1.2 adds"). Older: (2026-11-17) **v0.9 installed** (per docs/STATUS.md and SOURCE_OF_TRUTH; the line below is older),
+Status (2026-11-21): **v1.2 compiled into the fork panel image** (plan C5; see "What v1.2 adds"; fixes from the 2026-11-21 review listed there). Since the fork there is no zip install: the crate is copied to `upstream/backend-extensions/` and ships with `deploy/deploy-panel.sh` (docs/FORK_PATCHES.md). Older: (2026-11-17) **v0.9 installed** (per docs/STATUS.md and SOURCE_OF_TRUTH; the line below is older),
 **v1.1 installed 2026-11-18** (round 4), v1.0 installed 2026-11-17 (see "What v1.0 adds"; the v0.9 zip is backed up in /home/ubuntu/h0rizon-backups/). Older status: **v0.5 installed (2026-11-13 06:19, includes v0.2-v0.4)** (marketplace: Modrinth, Hangar, CurseForge; `docs/runbooks/extension-v0.5-marketplace.md`; zip `dist/com_ofekassiag_h0rizon-v0.5.c7s.zip`). v0.4 (setup gate, ADR 0006,
 `docs/runbooks/extension-v0.4-setup-gate.md`: two client routes `…/servers/{server}/setup` and `…/setup/retry`, no
 migration) includes v0.3 (player history, ADR 0008) and v0.2 (self-serve, `docs/runbooks/extension-v0.2-selfserve.md`).
@@ -144,7 +144,13 @@ The M7 extras (REBUILD_PLAN §4.6), version `1.0.0`, on top of v0.9 (all earlier
 4. Deploy the web build (`deploy/deploy-frontend.sh`), which works with or without v1.0.
 - Rollback: restore the saved zip and restart `web`. The new tables can stay (nothing reads them without v1.0).
 
-## What v1.2 adds (built 2026-11-18, **not installed**: needs owner approval)
+## What v1.2 adds (built 2026-11-18; compiled in and deployed 2026-11-21)
+Review fixes (2026-11-21, opus review: no must-fix): `files/changes` hides paths in a subuser's ignored files; timed
+unbans that fail (setter lost access, server offline or node unreachable) get `last_error` and sort after the rest,
+so they can't block other servers; Repeats: Once counts only runs at or after arming; one failing run notification
+no longer stops the other runs or their run-once cleanup; run-once and player-condition rows of schedules deleted in
+core are pruned. Not changed (nits): setup-ready notices don't re-check access; a timed ban is sent before its row
+is stored; `nodes/online` has no rate limit; player-condition ticks don't re-check `set_by`.
 Version `1.2.0`, on top of v1.1 (every earlier route and shape unchanged; new fields are additive). The plan.md §3/§4
 [ext] items except plugins (§4b). Migration `20261121000000_h0_v12` (additive): tables `h0_health_latest`,
 `h0_schedule_notify`, `h0_schedule_once`, `h0_schedule_player_conditions`, `h0_setup_watch`, `h0_backup_quotas`,

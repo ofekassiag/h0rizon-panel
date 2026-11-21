@@ -7,7 +7,7 @@ what the upstream extension CLI itself would write.
 
 | File in `upstream/` | Change | Why | Upstream equivalent |
 |---|---|---|---|
-| `backend-extensions/com_ofekassiag_h0rizon/` | added | the H0rizon extension, compiled in (v1.1.0, byte-identical to the installed `com_ofekassiag_h0rizon.c7s.zip` and to commit 4ccb77e `extension/com_ofekassiag_h0rizon`) | `panel-rs extensions add <zip>` unpacks it here |
+| `backend-extensions/com_ofekassiag_h0rizon/` | added | the H0rizon extension, compiled in: a copy of `extension/com_ofekassiag_h0rizon/` (v1.2.0 since 2026-11-21; v1.1.0 before, byte-identical to the old installed zip) | `panel-rs extensions add <zip>` unpacks it here |
 | `backend-extensions/internal-list/Cargo.toml` | one dependency line for the extension | registers the crate | `extensions resync` (`shared/src/extensions/distr.rs:935-1061`) |
 | `backend-extensions/internal-list/src/lib.rs` | one `ConstructedExtension` entry | registers the extension at start-up | same generator |
 | `Cargo.lock` | the `com_ofekassiag_h0rizon` package entry (and its name in the list's dependencies) | `--locked` builds | written by cargo on the first resolve |
@@ -27,8 +27,11 @@ Behaviour that differs from the live `calagopus/panel:1.2.9-heavy` image (intend
 - Nothing is read from `/app/...`. The binary needs only `/var/lib/calagopus` (`shared/src/settings/mod.rs:818`)
   and the log directory, which are the two mounts the live compose already has.
 
-The extension's working copy for the next version stays in `extension/com_ofekassiag_h0rizon/` (v1.2, not
-compiled into the fork yet). Moving it into `upstream/backend-extensions/` is plan step C5.
+The extension's source of truth is `extension/com_ofekassiag_h0rizon/`. To ship a new version, copy it in
+(`rsync -a --delete --exclude target extension/com_ofekassiag_h0rizon/ upstream/backend-extensions/com_ofekassiag_h0rizon/`),
+set the same version in the `com_ofekassiag_h0rizon` entry of `upstream/Cargo.lock` (the build is `--locked`),
+commit, and deploy with `deploy/deploy-panel.sh`. Unit tests: in `upstream/`,
+`SQLX_OFFLINE=true ~/.cargo/bin/cargo test --locked -j 2 -p com_ofekassiag_h0rizon`.
 
 ## Upgrading to a newer Calagopus release
 1. In the read-only checkout, fetch the new tag; `git diff release-1.2.9 <new-tag> --stat` to see what changed.

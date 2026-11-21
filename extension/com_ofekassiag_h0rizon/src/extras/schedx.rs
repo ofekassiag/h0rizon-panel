@@ -71,7 +71,7 @@ pub async fn after_run(state: &State, run: &NewRun) -> anyhow::Result<()> {
         return Ok(());
     };
     let armed: chrono::DateTime<chrono::Utc> = r.try_get("armed_at")?;
-    if run.at < armed - chrono::Duration::seconds(60) {
+    if run.at < armed {
         return Ok(());
     }
     let user: uuid::Uuid = r.try_get("set_by")?;

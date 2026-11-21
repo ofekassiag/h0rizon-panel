@@ -213,10 +213,12 @@ mod server {
     }
 
     #[utoipa::path(get, path = "/", responses((status = OK, body = Value)), params(("server" = String, Path, description = "The server ID")))]
-    pub async fn file_changes(state: GetState, permissions: GetPermissionManager, server: GetServer, Query(q): Query<ChangesQuery>) -> ApiResponseResult {
+    pub async fn file_changes(state: GetState, permissions: GetPermissionManager, mut server: GetServer, Query(q): Query<ChangesQuery>) -> ApiResponseResult {
         permissions.has_server_permission("files.read")?;
         let file = q.file.filter(|f| !f.is_empty() && f.len() <= 1024);
-        let items = filechanges::recent(&state.database, server.uuid, file.as_deref(), q.limit.unwrap_or(50)).await?;
+        let mut items = filechanges::recent(&state.database, server.uuid, file.as_deref(), q.limit.unwrap_or(50)).await?;
+        // a subuser never sees paths their ignored-files list hides (as core files routes do)
+        items.retain(|c| !server.is_ignored(&c.file, false));
         ApiResponse::new_serialized(json!({ "changes": items, "counting": "lines added and removed; moved lines are not counted" })).ok()
     }
 

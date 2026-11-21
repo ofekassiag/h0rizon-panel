@@ -162,18 +162,25 @@ pub async fn produce(state: &shared::State) -> anyhow::Result<()> {
         {
             tracing::debug!(schedule = %run.schedule, "h0rizon: reading the schedule's step errors failed: {e:#}");
         }
-        let modes = modes(db, run.schedule).await?;
-        let users: Vec<uuid::Uuid> = notify::recipients(db, run.server, "schedules.read")
-            .await?
-            .into_iter()
-            .filter(|u| tell(modes.get(u).map(String::as_str), run.failed))
-            .collect();
-        let n = if run.failed { failure_message(run.server, run.schedule, &run.name, run.at) } else { ran_message(run.server, run.schedule, &run.name, run.at, run.players) };
-        notify::push(db, &users, n).await?;
+        if let Err(e) = tell_run(db, &run).await {
+            tracing::warn!(schedule = %run.schedule, "h0rizon: schedule run notification failed: {e:#}");
+        }
         if let Err(e) = super::schedx::after_run(state, &run).await {
             tracing::warn!(schedule = %run.schedule, "h0rizon: run-once cleanup failed: {e:#}");
         }
     }
+    Ok(())
+}
+
+async fn tell_run(db: &Database, run: &NewRun) -> anyhow::Result<()> {
+    let modes = modes(db, run.schedule).await?;
+    let users: Vec<uuid::Uuid> = notify::recipients(db, run.server, "schedules.read")
+        .await?
+        .into_iter()
+        .filter(|u| tell(modes.get(u).map(String::as_str), run.failed))
+        .collect();
+    let n = if run.failed { failure_message(run.server, run.schedule, &run.name, run.at) } else { ran_message(run.server, run.schedule, &run.name, run.at, run.players) };
+    notify::push(db, &users, n).await?;
     Ok(())
 }
 
@@ -186,7 +193,14 @@ pub async fn prune(db: &Database) -> Result<(), sqlx::Error> {
     .bind(KEEP_PER_SCHEDULE)
     .execute(db.write())
     .await?;
-    sqlx::query("DELETE FROM h0_schedule_notify n WHERE NOT EXISTS (SELECT 1 FROM server_schedules s WHERE s.uuid = n.schedule_uuid)").execute(db.write()).await?;
+    // schedules deleted in core (no foreign key to server_schedules)
+    for sql in [
+        "DELETE FROM h0_schedule_notify n WHERE NOT EXISTS (SELECT 1 FROM server_schedules s WHERE s.uuid = n.schedule_uuid)",
+        "DELETE FROM h0_schedule_once n WHERE NOT EXISTS (SELECT 1 FROM server_schedules s WHERE s.uuid = n.schedule_uuid)",
+        "DELETE FROM h0_schedule_player_conditions n WHERE NOT EXISTS (SELECT 1 FROM server_schedules s WHERE s.uuid = n.schedule_uuid)",
+    ] {
+        sqlx::query(sql).execute(db.write()).await?;
+    }
     Ok(())
 }
 

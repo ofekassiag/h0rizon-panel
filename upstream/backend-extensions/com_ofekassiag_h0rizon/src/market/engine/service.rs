@@ -489,6 +489,10 @@ pub fn item_json(i: &manifest::Item, row: Option<&store::InstallRow>, flag: Opti
     v["latest_version_id"] = json!(latest_id);
     v["latest_version_number"] = json!(row.and_then(|r| r.latest_version_number.clone()));
     v["update"] = json!(update);
+    // v1.2 "Version mismatch" / "Checked 4 min ago"
+    v["compat"] = json!(row.and_then(|r| r.compat.clone()));
+    v["compat_reason"] = json!(row.and_then(|r| r.compat_reason.clone()));
+    v["checked_at"] = json!(row.and_then(|r| r.checked_at).map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)));
     v["flag"] = match flag {
         Some(f) => json!({"level": f.level, "note": f.note}),
         None => Value::Null,
