@@ -3,6 +3,13 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: Row menus' Delete (and other items) work again
+- Not deployed yet. In lists whose rows open on click (Manage → Eggs and others), choosing a ⋯ menu item such as
+  **Delete…** also "clicked" the row: React bubbles events from a portal up the component tree, so the row opened the
+  egg page and the dialog the item had just opened was unmounted. The design system's Menu, ContextMenu, Select,
+  Popover and dialogs (`packages/ds/src/components/overlays.tsx`) now stop clicks from leaving them. Regression test
+  in `packages/ds/src/components.test.tsx` (fails without the fix).
+
 ## 2026-11-21: HTTP/3 off in Caddy (fast browser downloads)
 - Owner OK. Browser downloads from the Files tab ran at ~2 Mbit/s while `curl` from the same PC got 95.6 MB/s: the
   browser used HTTP/3 (Caddy advertised `alt-svc: h3`, UDP 443 open), and Caddy's QUIC is slow for big transfers.

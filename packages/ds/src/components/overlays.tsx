@@ -1,9 +1,16 @@
 // Overlays on Radix primitives with the artifact's classes: RichDialog (every pick-and-do flow), ConfirmDialog
 // (Dialog .rdlg-sm with the icon tile), Menu (.pop/.r), Select (.strig + .pop.slist).
 import { ContextMenu as C, Dialog as D, DropdownMenu as M, Popover as Po, Select as S } from 'radix-ui';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, type SyntheticEvent, useState } from 'react';
 import { cn } from '../cn';
 import { Button, Icon, type IconName, Kbd } from './basics';
+
+/**
+ * React bubbles events from a portal up the component tree, not the DOM. A menu or dialog used inside a clickable
+ * row (a list row that opens on click) would otherwise hand every click on its items to that row too, which
+ * navigates away and unmounts the dialog the item just opened. Every overlay surface stops clicks here.
+ */
+const keepClick = (e: SyntheticEvent) => e.stopPropagation();
 
 export interface RichDialogProps {
   open: boolean;
@@ -51,11 +58,12 @@ export function RichDialog(p: RichDialogProps) {
       <D.Portal>
         {/* Radix draws no Overlay when not modal: the same scrim as a plain element */}
         {modal ? (
-          <D.Overlay className="scrim h0-scrim" />
+          <D.Overlay className="scrim h0-scrim" onClick={keepClick} />
         ) : (
-          <div className="scrim h0-scrim" aria-hidden="true" />
+          <div className="scrim h0-scrim" aria-hidden="true" onClick={keepClick} />
         )}
-        <div className="h0-dlgwrap">
+        {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: only stops bubbling (keepClick) */}
+        <div className="h0-dlgwrap" onClick={keepClick}>
           <D.Content
             className={cn(
               'pbox rdlg',
@@ -270,7 +278,14 @@ export function Menu({
     <M.Root modal={false}>
       <M.Trigger asChild>{trigger}</M.Trigger>
       <M.Portal>
-        <M.Content className="pop h0-menu" align={align} side={side} sideOffset={6} collisionPadding={8}>
+        <M.Content
+          className="pop h0-menu"
+          align={align}
+          side={side}
+          sideOffset={6}
+          collisionPadding={8}
+          onClick={keepClick}
+        >
           {header}
           {menuRows(M, items)}
         </M.Content>
@@ -359,7 +374,7 @@ export function ContextMenu({ children, items }: { children: ReactNode; items: M
     <C.Root modal={false}>
       <C.Trigger asChild>{children}</C.Trigger>
       <C.Portal>
-        <C.Content className="pop h0-menu" collisionPadding={8}>
+        <C.Content className="pop h0-menu" collisionPadding={8} onClick={keepClick}>
           {menuRows(C, items)}
         </C.Content>
       </C.Portal>
@@ -427,7 +442,13 @@ export function Select({
         </S.Icon>
       </S.Trigger>
       <S.Portal>
-        <S.Content className="pop slist" position="popper" sideOffset={6} collisionPadding={8}>
+        <S.Content
+          className="pop slist"
+          position="popper"
+          sideOffset={6}
+          collisionPadding={8}
+          onClick={keepClick}
+        >
           <S.Viewport className="sv">
             {options.map((o) => (
               <S.Item key={o.value} value={map(o.value)} disabled={o.disabled} className="r">
@@ -469,6 +490,7 @@ export function Popover(p: {
           sideOffset={6}
           collisionPadding={16}
           style={{ zIndex: 55 }}
+          onClick={keepClick}
         >
           {p.children}
         </Po.Content>

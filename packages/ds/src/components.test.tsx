@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
-import { Button, ConfirmDialog, Field, Gallery, Input, Segmented, useTheme } from './index';
+import { describe, expect, it, vi } from 'vitest';
+import { Button, ConfirmDialog, Field, Gallery, Input, Menu, Segmented, useTheme } from './index';
 
 describe('Button', () => {
   it('maps variants to the artifact classes and shows busy state', () => {
@@ -96,5 +96,38 @@ describe('Gallery accessibility', () => {
     const res = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
     const serious = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
     expect(serious.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+});
+
+describe('Menu inside a clickable row', () => {
+  it('opens the dialog an item asks for without clicking the row (portal events bubble in React)', async () => {
+    const row = vi.fn();
+    function Row() {
+      const [open, setOpen] = useState(false);
+      return (
+        // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: test fixture
+        <div onClick={row}>
+          <Menu
+            trigger={<button type="button">Actions</button>}
+            items={[{ label: 'Delete…', danger: true, onSelect: () => setOpen(true) }]}
+          />
+          <ConfirmDialog
+            open={open}
+            onOpenChange={setOpen}
+            tone="bad"
+            title="Delete it?"
+            confirmLabel="Delete"
+            onConfirm={() => {}}
+          />
+        </div>
+      );
+    }
+    render(<Row />);
+    await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
+    row.mockClear();
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete…' }));
+    expect(await screen.findByRole('dialog', { name: 'Delete it?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(row).not.toHaveBeenCalled();
   });
 });
