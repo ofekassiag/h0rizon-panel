@@ -1,3 +1,11 @@
+# Global: HTTP/3 off (2026-11-21, owner OK). Caddy's QUIC held browser downloads to ~2 Mbit/s while
+# HTTPS over TCP gave the same client 95.6 MB/s.
+{
+    servers {
+        protocols h1 h2
+    }
+}
+
 # panel.ofekassiag.com — the H0rizon panel (Calagopus fork, ADR 0009). Rollback: deploy/caddy/README.md
 panel.ofekassiag.com {
     @limited not path /api/remote/backups/*

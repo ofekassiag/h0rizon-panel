@@ -14,7 +14,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   A5 nested sign-in role-mapping rules, A6 unlimited swap, A7 assets paging, A9 SQLite viewer and file changes, A10 no classic hand-offs are on main. A8 (dashboard keyboard
   shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (live, release 20261121-092746):** Marketplace Worlds (CurseForge worlds once a key is set). The Browse genre facet (CATEGORY) came with extension v1.3.0 (2026-11-21).
 - **Downloads (2026-11-21, your OK):** folder and multi-file downloads come as uncompressed `.tar`, not zip, so
-  Wings no longer spends CPU compressing them (zip topped out at 71.6 MB/s on this host). No speed cap exists.
+  Wings no longer spends CPU compressing them (zip topped out at 71.6 MB/s on this host). No speed cap exists. HTTP/3 is off in Caddy (it
+  held browsers to ~2 Mbit/s; over HTTPS/TCP your PC got 95.6 MB/s).
 - **Classic admin parity:** every classic admin area is built (CLASSIC_PARITY rows 8–13). In the fork image the
   Extensions page lists extensions only; adding or updating one is a deploy (2026-11-21).
 - **Phase C (the fork):** C1–C5 done 2026-11-21 (your OK). Deploys now go through `deploy/deploy-panel.sh` only

@@ -3,6 +3,14 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: HTTP/3 off in Caddy (fast browser downloads)
+- Owner OK. Browser downloads from the Files tab ran at ~2 Mbit/s while `curl` from the same PC got 95.6 MB/s: the
+  browser used HTTP/3 (Caddy advertised `alt-svc: h3`, UDP 443 open), and Caddy's QUIC is slow for big transfers.
+  `/etc/caddy/Caddyfile` has a global `servers { protocols h1 h2 }` block now (backup
+  `Caddyfile.bak-20261121-224046`, copy in `deploy/caddy/Caddyfile.current`); validated, reloaded. Checked: no UDP 443
+  listener, no `alt-svc`, panel. `HTTP/2 200`, `/api/settings` 200, old. 301. A browser that cached h3 falls back
+  to TCP on its own (restart it if not).
+
 ## 2026-11-21: Folder downloads as uncompressed tar
 - Owner OK. Files tab, Worlds and multi-file downloads now ask Wings for `archive_format=tar` instead of `zip`
   (`web/src/features/files/queries.ts`). Wings deflates each zip entry as it streams, which held a 3.57 GB

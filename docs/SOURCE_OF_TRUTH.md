@@ -42,7 +42,7 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 | RAM / disk | 23 GiB, no swap / 193 G root, 16 % used |
 | Public IP | 129.159.139.222 |
 | Docker / Compose | 29.9.0 / v5.6.0 |
-| Reverse proxy | Caddy 2.11.9, `/etc/caddy/Caddyfile`, automatic HTTPS, HTTP/3, admin on 127.0.0.1:2019 |
+| Reverse proxy | Caddy 2.11.9, `/etc/caddy/Caddyfile`, automatic HTTPS, HTTP/1.1 + HTTP/2 only (HTTP/3 off since 2026-11-21: global `servers { protocols h1 h2 }`), admin on 127.0.0.1:2019 |
 
 ### Domains
 | Domain | DNS | Serves today | Target |
@@ -172,6 +172,7 @@ Decisions not yet made are listed in [REBUILD_PLAN.md §9](../REBUILD_PLAN.md#9-
 ## 3a. Infrastructure change log
 | Date | Change | Rollback |
 |---|---|---|
+| 2026-11-21 | Caddy HTTP/3 off (owner OK): global `servers { protocols h1 h2 }`; browser downloads over QUIC ran ~2 Mbit/s, the same client over TCP 95.6 MB/s | `sudo cp /etc/caddy/Caddyfile.bak-20261121-224046 /etc/caddy/Caddyfile && sudo systemctl reload caddy` |
 | 2026-11-21 | Wings `remote` → panel. (owner OK; Wings restart) and Caddy old. → plain 301, its `/api/remote/*` proxy removed | `sudo cp /etc/calagopus-wings/config.yml.bak-20261121-151547 /etc/calagopus-wings/config.yml && sudo systemctl restart wings`; `sudo cp /etc/caddy/Caddyfile.bak-20261121-151639 /etc/caddy/Caddyfile && sudo systemctl reload caddy` (restore both together) |
 | 2026-11-21 | h0-backup.sh also tars `compose.override.yml` (repo copy `deploy/backup/h0-backup.sh`) | `sudo cp /usr/local/sbin/h0-backup.sh.bak-20261121-* /usr/local/sbin/h0-backup.sh` |
 | 2026-11-21 | Caddy (owner OK, D-036): panel. → :8000 for every path; old. → 301 to panel. except `/api/remote/*` | `sudo cp /etc/caddy/Caddyfile.bak-20261121-131220 /etc/caddy/Caddyfile && sudo systemctl reload caddy` |
