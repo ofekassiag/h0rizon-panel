@@ -1,5 +1,5 @@
 // Admin › Servers › a server (design system AdminServerDetail, T2): `.ahd` status header with power and Open in
-// panel, `.astrip` live stats, `.tline` tabs (Overview, Build & limits, Startup, then More for the classic admin),
+// panel, `.astrip` live stats, `.tline` tabs (Overview, Build & limits, Startup, then More),
 // the Overview's usage chart, owner / node / egg cards, Danger zone, the `.kvl` facts list and a `.savebar`.
 
 import { api, unwrap } from '@h0/core/api/client';
@@ -25,7 +25,6 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import { axisLabels, type HistPoint } from '@/features/server/history';
 import { historyQuery } from '@/features/server/queries';
 import { useNodesLive } from './api';
@@ -259,11 +258,6 @@ function Detail({ s }: { s: AdminServer }) {
                 label: 'Copy UUID',
                 icon: 'copy',
                 onSelect: () => void navigator.clipboard?.writeText(s.uuid),
-              },
-              {
-                label: 'Open in classic admin',
-                icon: 'out',
-                onSelect: () => location.assign(`${CLASSIC}/admin/servers/${s.uuid}`),
               },
             ]}
           />
@@ -509,14 +503,6 @@ function Detail({ s }: { s: AdminServer }) {
                 <dd>
                   {(s.feature_limits as { backups: number }).backups} backups ·{' '}
                   {(s.feature_limits as { databases: number }).databases} DBs
-                </dd>
-              </div>
-              <div>
-                <dt>Classic</dt>
-                <dd>
-                  <a className="lnk" href={`${CLASSIC}/admin/servers/${s.uuid}`}>
-                    Open in classic admin
-                  </a>
                 </dd>
               </div>
             </dl>

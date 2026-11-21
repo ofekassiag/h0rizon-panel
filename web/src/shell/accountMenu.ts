@@ -103,8 +103,6 @@ export function accountMenuItems(o: {
   profileTo?: string;
   /** extra rows before the theme group (e.g. "Back to the panel") */
   extra?: MenuEntry[];
-  classicLabel: string;
-  classicHref: string;
   logout: () => void;
 }): MenuEntry[] {
   const ini =
@@ -129,7 +127,6 @@ export function accountMenuItems(o: {
       ? [{ label: 'Admin area', icon: 'shield', end: 'out', onSelect: () => o.go('/manage') } as MenuEntry]
       : []),
     ...(o.extra ?? []),
-    { label: o.classicLabel, icon: 'out', onSelect: () => location.assign(o.classicHref) },
     { kind: 'separator' },
     { kind: 'label', label: 'Theme' },
     ...(['dark', 'light', 'charcoal'] as const).map(

@@ -197,6 +197,60 @@ describe('links from Calagopus emails and OAuth', () => {
     expect(await screen.findByText(/steve/)).toBeInTheDocument();
   });
 
+  it('offers only passkeys and sign-in providers when password sign-in is off, with no classic hand-off', async () => {
+    msw.use(
+      http.get('*/api/settings', () =>
+        HttpResponse.json({ ...settings, app: { ...settings.app, password_login_enabled: false } }),
+      ),
+      http.get('*/api/auth/oauth', () =>
+        HttpResponse.json({ oauth_providers: [{ uuid: 'op1', name: 'Discord', icon: null }] }),
+      ),
+      noAccount(),
+    );
+    renderApp('/login');
+    expect(
+      await screen.findByRole('button', { name: /Continue with Discord/ }, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Password sign-in is off here. Use one of these instead.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Forgot password?' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+    expect(screen.queryByText(/classic/i)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Old panel' })).toBeNull();
+  });
+
+  it('keeps Create account and Forgot password off when password sign-in is off, and retries unreadable settings', async () => {
+    let fail = true;
+    msw.use(
+      http.get('*/api/settings', () =>
+        fail
+          ? HttpResponse.json({ errors: ['down'] }, { status: 500 })
+          : HttpResponse.json({ ...settings, app: { ...settings.app, password_login_enabled: false } }),
+      ),
+      http.get('*/api/auth/oauth', () =>
+        HttpResponse.json({ oauth_providers: [{ uuid: 'op1', name: 'Discord', icon: null }] }),
+      ),
+      noAccount(),
+    );
+    renderApp('/login?mode=register');
+    expect(await screen.findByText('The panel isn’t answering', {}, { timeout: 10_000 })).toBeInTheDocument();
+    expect(screen.queryByText(/Password sign-in is off/)).toBeNull();
+    fail = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(
+      await screen.findByRole('button', { name: /Continue with Discord/ }, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Create your account')).toBeNull();
+    expect(screen.queryByLabelText('Email')).toBeNull();
+  }, 20_000);
+
+  it('shows the 404 page for an unknown address and a classic URL with no H0rizon page', async () => {
+    msw.use(...base(), noAccount());
+    renderApp('/admin/no-such-page');
+    expect(await screen.findByText('Page not found', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(window.location.href).not.toContain('old.ofekassiag.com');
+  });
+
   it('sends a classic server link to the H0rizon server page', async () => {
     msw.use(...base(), noAccount());
     const { router } = renderApp('/server/a4ed0a21/subusers');

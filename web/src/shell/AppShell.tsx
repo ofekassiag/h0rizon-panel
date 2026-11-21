@@ -25,7 +25,6 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandMark } from '@/api/branding';
 import { mcStatusQuery, useSelfServeQuota } from '@/api/h0rizon';
 import { useAccount, useServers } from '@/api/queries';
-import { CLASSIC } from '@/app/handoff';
 import { AdminContent } from '@/features/admin/AdminShell';
 import { AlertsBell } from '@/features/admin/AlertsBell';
 import { useAdminPalette } from '@/features/admin/palette';
@@ -33,7 +32,6 @@ import { TwoFactorGate, VerifyEmailGate } from '@/features/auth/AccountGates';
 import { clearRemember, sessionShouldEnd } from '@/features/auth/remember';
 import { useLogout } from '@/features/auth/session';
 import { NewServerDialog, openNewServer, useNewServerOpener } from '@/features/home/NewServerDialog';
-import { useT } from '@/i18n';
 import { accountMenuItems, editMenuItems, profilesMenuItems } from './accountMenu';
 import { CommandPalette, usePaletteHotkey } from './CommandPalette';
 import { NotificationCenter } from './NotificationCenter';
@@ -58,10 +56,8 @@ const HOME_LINKS: NavLink[] = [
 
 /**
  * A server's pages, in the design system's order (NavBar README: Overview, Files, Players, Content, Instances,
- * Schedules, Settings; More holds Properties, Worlds, Databases, Network, Activity). Built pages open here; the rest
- * open their classic page until their milestone. Players, Content, Instances, Properties and Worlds have no classic
- * page and arrive in M4 (docs/DESIGN_GAPS.md). Backups and Startup sit in More until Files (M3) and Settings (M5)
- * hold them as tabs, as the design does.
+ * Schedules, Settings; More holds Properties, Worlds, Databases, Network, Activity). Every one is an H0rizon page
+ * (docs/DESIGN_GAPS.md).
  */
 function serverLinks(
   id: string,
@@ -128,14 +124,9 @@ export function RequireAccount({ children }: { children: ReactNode }) {
           icon="x"
           title="The panel isn’t responding"
           actions={
-            <>
-              <Button variant="primary" onClick={() => account.refetch()}>
-                Try again
-              </Button>
-              <a className="pbtn ol" href={CLASSIC}>
-                Open classic panel
-              </a>
-            </>
+            <Button variant="primary" onClick={() => account.refetch()}>
+              Try again
+            </Button>
           }
         >
           Calagopus didn’t answer. Try again in a moment.
@@ -240,10 +231,7 @@ function TitleStrip({
         <Menu
           align="start"
           trigger={mt('Help')}
-          items={[
-            { label: 'Keyboard shortcuts', icon: 'help', shortcut: ['?'], onSelect: onHelp },
-            { label: 'Classic panel', icon: 'out', onSelect: () => location.assign(CLASSIC) },
-          ]}
+          items={[{ label: 'Keyboard shortcuts', icon: 'help', shortcut: ['?'], onSelect: onHelp }]}
         />
       </nav>
       <button className="dk-cc" type="button" onClick={onSearch}>
@@ -446,7 +434,6 @@ function AccountButton({
 }) {
   const logout = useLogout();
   const { choice, setChoice } = useTheme();
-  const t = useT();
   const router = useRouter();
   const me = useAccount().data;
   return (
@@ -462,8 +449,6 @@ function AccountButton({
         setChoice,
         go: (to) => void router.navigate({ to: to as never }),
         profileTo: me?.uuid ? `/market/creators/h0rizon/${me.uuid}` : undefined,
-        classicLabel: t('handoff.open'),
-        classicHref: CLASSIC,
         logout: () => void logout(),
       })}
       trigger={

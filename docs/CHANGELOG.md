@@ -3,6 +3,28 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: no more hand-offs to the classic panel (Calagopus parity, plan Phase A10)
+- Removed every link to old.ofekassiag.com: "Open in classic admin" on the admin Overview, servers, users, nodes
+  and roles; "Open in classic panel" on a server's More menu; "Classic panel" in the Help menu, the account menu,
+  the admin account menu and Ctrl K; "Open classic panel" when Calagopus doesn't answer; the sign-in and public
+  pages' "Old panel" footer link. Deleted `app/handoff.ts`, `pages/ServerHandoff.tsx`, the `Handoff` page and the
+  `handoff.*` / unused `home.*` strings.
+- An address without an H0rizon page shows the 404 page: classic URLs with no match (they used to be sent on to
+  old.), and `/servers/<id>/<anything else>` (it used to show "This page opens in the classic panel").
+  Classic `/admin/database-agent-hosts`, `/admin/database-agent-templates` and `/admin/system-backup-policies` now
+  go to Database agents and Backup policies.
+- Sign-in with password sign-in turned off (`password_login_enabled: false`) no longer says "Sign in on the classic
+  panel". Like the stock Login it offers the passkey (with the username it needs) and the sign-in providers only, and
+  says so; with neither it says no way to sign in is on. Enter in the username field uses the passkey.
+  Create account and Forgot password (`?mode=register|forgot`, classic `/auth/register`, `/auth/forgot-password`)
+  fall back to sign-in then, as the stock routes are hidden without password sign-in. If the panel's settings can't
+  be loaded, sign-in says the panel isn't answering with Try again, instead of guessing which methods are on.
+- old.ofekassiag.com itself is untouched and keeps working (rule 8); `app.url` still points there, so emails and
+  OAuth sign-in land on old. until it is changed (STATUS owner item). New decision D-034.
+- Checks: core `classicRoutes.test.ts` (updated), `LoginPage.test.tsx` (+3: provider-only sign-in, no sign-up or
+  reset without passwords plus settings retry, 404); a fresh opus review, its two findings fixed;
+  `handoff.test.ts` removed (3). Not deployed yet.
+
 ## 2026-11-21: SQLite viewer and file changes (Calagopus parity, plan Phase A9)
 - Files: a SQLite file (`.db`, `.db3`, `.sqlite`, `.sqlite3`, or a SQLite mime, the stock `isSqliteDatabase` rule)
   opens in the read-only table viewer from its row (double-click, Enter, or ⋯ › Browse tables): tables and views from

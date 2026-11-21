@@ -254,6 +254,9 @@ No design-system preview covers database servers, private links or backup folder
 | Database instance backups in the Backups tab | later | The tab lists `kind: server` only. |
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
+- LoginPage footer "Old panel" (2026-11-21, A10): left out here and on the public pages; the owner decided the app
+  hands nothing off to the classic panel (D-034). With password sign-in off, the box keeps only the passkey row (with
+  the username it needs) and the provider rows, as the stock Login does.
 - Instances "Needs 6 GiB, plan has 4" (2026-11-19): the preview disables Switch to; the app's figure is a rule of
   thumb, so it warns (amber dot, tooltip) but lets people switch. A server over its memory runs slowly, it doesn't break.
 - Worlds map pre-generated area (2026-11-18): the preview lights a circle, but Chunky's default shape is a square

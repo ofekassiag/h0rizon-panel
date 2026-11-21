@@ -18,7 +18,6 @@ import { useNavigate } from '@tanstack/react-router';
 import { Dialog as D } from 'radix-ui';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { mcStatusQuery } from '@/api/h0rizon';
-import { CLASSIC } from '@/app/handoff';
 import { readText } from '@/features/server/queries';
 
 /** Extra rows a place adds (the admin area: servers, users, nodes, eggs, pages; AdminSearch). */
@@ -30,7 +29,7 @@ export interface PaletteEntry {
   icon: IconName;
   /** `.tt2` type tag on the right ("Server", "User", "Page") */
   tag: string;
-  /** an app route, or `href` for a page outside the app (the classic admin) */
+  /** an app route, or `href` for a page outside the app */
   to?: string;
   href?: string;
 }
@@ -464,19 +463,6 @@ export function CommandPalette({
     for (const [label, icon, to, about] of pages)
       if (!t || matches(label, t))
         out.push({ id: `pg-${to}`, kind: 'page', group: 'Pages', label, icon, about, run: go(to) });
-    if (!t || matches('classic panel', t))
-      out.push({
-        id: 'pg-classic',
-        kind: 'page',
-        group: 'Pages',
-        label: 'Classic panel',
-        icon: 'out',
-        about: 'The stock Calagopus panel, in a new page.',
-        run: () => {
-          close();
-          location.assign(CLASSIC);
-        },
-      });
     return out;
   }, [servers, current, extra, q, text, mode, nav, hist, conServer, pings, files, market]);
 

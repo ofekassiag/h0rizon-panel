@@ -27,7 +27,6 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { lazy, Suspense, useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import { adminKey, all, type NodeLive, useNodesLive } from './api';
 import { DuplicateDialog, type DupTarget, dupSimple } from './Duplicate';
 import { ConnectWingsDialog, NewNodeDialog } from './NodeConnect';
@@ -254,12 +253,6 @@ export function NodeList() {
                             },
                           ]
                         : []),
-                      { kind: 'separator' as const },
-                      {
-                        label: 'Open in classic admin',
-                        icon: 'out',
-                        onSelect: () => location.assign(`${CLASSIC}/admin/nodes/${n.node.uuid}`),
-                      },
                     ]}
                   />
                 </span>
@@ -406,10 +399,6 @@ export function NodeDetail() {
               Connect Wings
             </Button>
           ) : null}
-          <a className="pbtn ol" href={`${CLASSIC}/admin/nodes/${node.uuid}`}>
-            <Icon name="out" size={14} />
-            Open in classic admin
-          </a>
         </div>
       </div>
       <div className="astrip">

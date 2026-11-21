@@ -24,7 +24,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { toGroups, usePermissionCatalog } from '@/api/permissions';
-import { CLASSIC } from '@/app/handoff';
 import { all, useAdminUsers } from './api';
 
 const KEY = ['admin', 'roles'] as const;
@@ -326,12 +325,6 @@ function RoleEditor({ role }: { role: AdminRole }) {
             <span>{role.admin_permissions.length} admin permissions</span>
             <span>{role.server_permissions.length} server permissions</span>
           </div>
-        </div>
-        <div className="acts">
-          <a className="pbtn ol" href={`${CLASSIC}/admin/roles/${role.uuid}`}>
-            <Icon name="out" size={14} />
-            Open in classic admin
-          </a>
         </div>
       </div>
       <div className="aset solo">

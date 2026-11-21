@@ -6,5 +6,5 @@ Vite + React 19 + TypeScript, TanStack Router (code-based, `src/app/router.tsx`)
 
 - `npm run dev -w web` serves on :5173 and proxies `/api` to Calagopus on 127.0.0.1:8000.
 - Every page is a route in `src/app/router.tsx`; `routes.test.ts` keeps routes off paths Caddy sends elsewhere.
-- Pages not built yet hand off to the classic panel through `src/app/handoff.ts`.
+- Nothing hands off to the classic panel; an address without a page shows the 404 page (`src/pages/system.tsx`).
 - Tests use MSW (`src/test/msw.ts`); unhandled requests fail the test.

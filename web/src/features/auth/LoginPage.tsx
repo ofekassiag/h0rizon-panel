@@ -22,7 +22,6 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { BrandMark, useBranding } from '@/api/branding';
 import { useNodesOnline } from '@/api/extras';
 import { qk, usePublicSettings } from '@/api/queries';
-import { CLASSIC } from '@/app/handoff';
 import { type Factor, firstFactor, safeNext, validateRegister } from './next';
 import { OtpBoxes } from './Otp';
 import { markSignIn, rememberChoice } from './remember';
@@ -302,7 +301,7 @@ export function LoginPage({
   const qc = useQueryClient();
   const search = useSearch({ strict: false }) as { next?: string; mode?: string; error?: string };
   const settings = usePublicSettings();
-  const [mode, setMode] = useState<Mode>(
+  const [modeAsked, setMode] = useState<Mode>(
     search.mode === 'register' ? 'register' : search.mode === 'forgot' ? 'forgot' : 'signin',
   );
   const [cp, setCp] = useState<Checkpoint | null>(() => parseCheckpoint(checkpoint));
@@ -323,8 +322,10 @@ export function LoginPage({
   const target = safeNext(search.next ?? null);
   const s = settings.data;
   const appName = branding(s?.app).name;
-  const captcha = useCaptchaField(s?.captcha_provider, mode === 'signin');
   const native = s != null && s.app?.password_login_enabled !== false;
+  // Create account and Forgot password need password sign-in (stock authenticationRoutes hides them without it)
+  const mode: Mode = native || !s ? modeAsked : 'signin';
+  const captcha = useCaptchaField(s?.captcha_provider, mode === 'signin');
   const canRegister = native && !!s?.app?.registration_enabled;
   const passkeyOn = s?.webauthn?.enabled !== false && passkeysSupported();
   const discoverable = s?.webauthn?.allow_discoverable !== false;
@@ -384,6 +385,10 @@ export function LoginPage({
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setErr(null);
+    if (!native) {
+      if (passkeyOn) void signInWithPasskey(); // Enter in the username field with password sign-in off
+      return;
+    }
     if (mode === 'signin') {
       if (!user || !password) return setErr('Enter your username or email and password.');
       const tok = await captchaToken();
@@ -459,9 +464,6 @@ export function LoginPage({
       <Link className="lnk hint" to="/status">
         Status
       </Link>
-      <a className="lnk hint" href={CLASSIC}>
-        Old panel
-      </a>
     </div>
   );
 
@@ -474,19 +476,24 @@ export function LoginPage({
     body = <TwoFactorStep cp={cp} onBack={() => setCp(null)} onDone={done} />;
   } else if (settings.isPending) {
     body = <div className="lg2-box" aria-busy="true" />;
-  } else if (!native) {
+  } else if (!s) {
+    // without the panel's settings we can't tell which ways to sign in are on
     body = (
       <div className="lg2-box">
         <div className="hd">
-          <h2>Sign in on the classic panel</h2>
-          <p>This panel’s sign-in options aren’t available here yet.</p>
+          <h2>The panel isn’t answering</h2>
+          <p>We couldn’t load how to sign in. Try again in a moment.</p>
         </div>
-        <a className="pbtn wh wfull" href={`${CLASSIC}/login`}>
-          Open classic sign-in
-        </a>
+        <Button variant="primary" className="wfull" onClick={() => void settings.refetch()}>
+          Try again
+        </Button>
+        {footer}
       </div>
     );
   } else {
+    // Password sign-in off (password_login_enabled false): like the stock Login, only a passkey (with the username
+    // it needs) and the sign-in providers are offered; no password, Forgot password or Create account.
+    const other = passkeyOn || !!providers.data?.length;
     body = (
       <form className="lg2-box" onSubmit={submit} noValidate>
         {mode !== 'forgot' && canRegister ? (
@@ -512,7 +519,11 @@ export function LoginPage({
             </h2>
             <p>
               {mode === 'signin'
-                ? 'Sign in to manage your servers.'
+                ? native
+                  ? 'Sign in to manage your servers.'
+                  : other
+                    ? 'Password sign-in is off here. Use one of these instead.'
+                    : 'No way to sign in is turned on here. Ask the panel’s admin.'
                 : mode === 'register'
                   ? 'It takes a minute.'
                   : 'We’ll email you a link to choose a new one.'}
@@ -555,15 +566,13 @@ export function LoginPage({
                 </button>
               ))
             : null}
-          {mode === 'signin' && (passkeyOn || providers.data?.length) ? (
-            <div className="or">or use your password</div>
-          ) : null}
+          {mode === 'signin' && native && other ? <div className="or">or use your password</div> : null}
           {mode === 'forgot' && sentReset ? (
             <p className="mute" role="status">
               If an account uses that address, a reset link is on its way. Check your inbox.
             </p>
           ) : null}
-          {mode !== 'forgot' ? (
+          {mode !== 'forgot' && (native || passkeyOn) ? (
             <Field
               label={mode === 'signin' ? 'Username or email' : 'Username'}
               hint={mode === 'register' ? '3–15 letters, numbers or _' : undefined}
@@ -595,7 +604,7 @@ export function LoginPage({
               )}
             </Field>
           ) : null}
-          {mode !== 'forgot' ? (
+          {mode !== 'forgot' && native ? (
             <Field
               label="Password"
               aside={
@@ -618,26 +627,28 @@ export function LoginPage({
               )}
             </Field>
           ) : null}
-          {mode === 'signin' ? (
+          {mode === 'signin' && (native || passkeyOn) ? (
             <CheckField checked={remember} onChange={setRemember} title="Remember me" />
           ) : null}
-          {captcha.widget}
+          {native || passkeyOn ? captcha.widget : null}
           <ErrLine text={err} />
-          <Button type="submit" variant="primary" className="wfull" busy={busy || checking}>
-            {checking
-              ? 'Checking…'
-              : busy
-                ? mode === 'signin'
-                  ? 'Signing in…'
-                  : mode === 'register'
-                    ? 'Creating account…'
-                    : 'Sending…'
-                : mode === 'signin'
-                  ? 'Sign in'
-                  : mode === 'register'
-                    ? 'Create account'
-                    : 'Send reset link'}
-          </Button>
+          {native ? (
+            <Button type="submit" variant="primary" className="wfull" busy={busy || checking}>
+              {checking
+                ? 'Checking…'
+                : busy
+                  ? mode === 'signin'
+                    ? 'Signing in…'
+                    : mode === 'register'
+                      ? 'Creating account…'
+                      : 'Sending…'
+                  : mode === 'signin'
+                    ? 'Sign in'
+                    : mode === 'register'
+                      ? 'Create account'
+                      : 'Send reset link'}
+            </Button>
+          ) : null}
           {mode === 'forgot' ? (
             <div className="fine">
               <button type="button" className="lnk" onClick={() => switchMode('signin')}>

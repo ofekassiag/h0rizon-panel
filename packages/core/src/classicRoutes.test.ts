@@ -31,9 +31,11 @@ describe('classicToH0', () => {
     expect(classicToH0('/admin/oauth-providers/x1')).toBe('/manage/sign-in-providers/x1');
     expect(classicToH0('/admin/nests/1/eggs/2')).toBe('/manage/eggs');
   });
-  it('keeps classic-only pages on the classic panel', () => {
-    expect(classicToH0('/admin/database-agent-hosts')).toBeNull();
-    expect(classicToH0('/admin/system-backup-policies/1')).toBeNull();
+  it('sends the database agent and backup policy pages to theirs, and anything else to the 404 page (null)', () => {
+    expect(classicToH0('/admin/database-agent-hosts')).toBe('/manage/database-agents');
+    expect(classicToH0('/admin/database-agent-templates/3')).toBe('/manage/database-agents');
+    expect(classicToH0('/admin/system-backup-policies/1')).toBe('/manage/backup-policies');
+    expect(classicToH0('/admin/no-such-page')).toBeNull();
     expect(classicToH0('/somewhere')).toBeNull();
   });
 });

@@ -43,7 +43,6 @@ import { Link, useParams } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useExtHealth } from '@/api/extras';
 import { getPlayerHistory, type MinecraftStatus, useMinecraftStatus } from '@/api/h0rizon';
-import { classicServerUrl } from '@/app/handoff';
 import { listAll } from '@/features/files/queries';
 import { address } from '@/features/home/HomePage';
 import { useInstances } from '@/features/instances/api';
@@ -151,11 +150,6 @@ function Header({
         items={[
           { label: 'Pop out console', icon: 'panel', onSelect: () => openConsolePopout(s.uuid_short) },
           { label: 'Copy server ID', icon: 'copy', onSelect: () => copy(s.uuid, 'Server ID') },
-          {
-            label: 'Open in classic panel',
-            icon: 'out',
-            onSelect: () => location.assign(classicServerUrl(s.uuid_short, 'console')),
-          },
         ]}
       />
     </div>

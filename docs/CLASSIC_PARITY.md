@@ -3,8 +3,8 @@
 What the classic admin (old.ofekassiag.com/admin, Calagopus 1.2.9) can do that the new admin (`/manage`) can't yet.
 Built from a diff of every `/api/admin/*` route in the live `openapi.json` against the routes our code calls
 (2026-11-17), checked by hand against the classic frontend (`frontend/src/pages/admin/*`). When a row is done, move
-it to "Done" with the release. "Open in classic admin" links stay on purpose (the classic panel must keep working,
-CLAUDE.md rule 8); this list is about features, not links.
+it to "Done" with the release. Since A10 (2026-11-21) the app has no links to the classic admin; old.ofekassiag.com
+keeps running (CLAUDE.md rule 8) until the fork cutover retires it.
 
 ## Still classic-only (in the order they will be built)
 
@@ -31,6 +31,8 @@ already worked (each step's `order` is PATCHed; `steps/order` isn't needed).
 |------|--------|-----|
 | `files/create-symlink`, `files/largest-directories`, `files/fingerprint`, `files/lines` | later / not needed | Niche; Storage already shows folder sizes. |
 | `files/sqlite-query` (SQLite viewer) and file diff | built (2026-11-21, A9) | Files › a `.db`/`.sqlite` file › Browse tables opens the read-only table viewer and SQL tab; Advanced › History › Changes since diffs a version against the editor. Editing rows is left out, as for databases. |
+| Keyboard shortcuts page (A8) | not planned (2026-11-21) | The owner doesn't need it. |
+| Classic hand-offs (links, sign-in box, route fallback) | removed (2026-11-21, A10) | Unknown addresses show the 404 page; classic URLs with an H0rizon page redirect to it (database agents and backup policies included). |
 | `mounts` POST/DELETE, `devices` GET/POST/DELETE | built (2026-11-19, A1) | Settings › Mounts and Devices: attach or detach user-attachable ones. |
 | Captcha providers besides Turnstile (`captcha_provider`: recaptcha, hcaptcha, friendly_captcha, cap) | built (2026-11-20, A3) | Admin Settings › Captcha edits all of them; sign-in, sign-up, Forgot password and server invites render them (`captcha` in the body). |
 | Schedule conditions besides "server is running" (`ScheduleCondition`: and, or, not, uptime, resource_usage, file_exists, variable_*) | built (2026-11-20, A4) | Schedule editor › Only if › More checks builds and edits all of them, nested three deep, in Wings units. |

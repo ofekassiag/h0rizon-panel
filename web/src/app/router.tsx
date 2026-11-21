@@ -1,5 +1,6 @@
 // Route tree (TanStack Router, code-based). Every page is declared here; routes.test.ts checks nothing collides
-// with paths Caddy sends to Calagopus or to the classic panel (REBUILD_PLAN §3.5).
+// with paths Caddy sends to Calagopus (REBUILD_PLAN §3.5). Nothing hands off to the classic panel any more (plan
+// Phase A10): an unknown path gets the 404 page.
 
 import { classicToH0 } from '@h0/core/classicRoutes';
 import {
@@ -7,12 +8,12 @@ import {
   createRoute,
   createRouter,
   lazyRouteComponent,
+  notFound,
   Outlet,
   redirect,
 } from '@tanstack/react-router';
 import { lazy, Suspense } from 'react';
 import { useBrandHead } from '@/api/branding';
-import { CLASSIC } from '@/app/handoff';
 import { useT } from '@/i18n';
 import { NotFound, RouteError } from '@/pages/system';
 
@@ -103,7 +104,6 @@ const AdminServer = lazyRouteComponent(() => import('@/features/admin/ServerDeta
 const AdminUsers = lazyRouteComponent(() => import('@/features/admin/Users'), 'UserList');
 const AdminUser = lazyRouteComponent(() => import('@/features/admin/Users'), 'UserDetail');
 const SettingsPage = lazyRouteComponent(() => import('@/features/settings/SettingsPage'), 'SettingsPage');
-const ServerHandoff = lazyRouteComponent(() => import('@/pages/ServerHandoff'), 'ServerHandoff');
 const StatusPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'StatusPage');
 const TermsPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'TermsPage');
 const PrivacyPage = lazyRouteComponent(() => import('@/pages/public/PublicPages'), 'PrivacyPage');
@@ -166,7 +166,7 @@ const checkpoint = createRoute({
   component: lazyRouteComponent(() => import('@/features/auth/AuthLinks'), 'CheckpointPage'),
 });
 /** Every other classic URL (`/auth/*`, `/server/*`, `/account/*`, `/admin/*`) goes to its H0rizon page, or to the
- *  classic panel when we don't have that page yet (classicToH0 returns null). */
+ *  404 page when there is none (classicToH0 returns null). */
 const classicRedirect = ({
   location: l,
 }: {
@@ -174,7 +174,7 @@ const classicRedirect = ({
 }) => {
   const to = classicToH0(l.pathname, l.searchStr);
   if (to) throw redirect({ href: to, replace: true });
-  window.location.replace(`${CLASSIC}${l.pathname}${l.searchStr}${l.hash ? `#${l.hash}` : ''}`);
+  throw notFound();
 };
 const classicRoutes = ['/auth/$', '/server/$', '/account/$', '/admin/$'].map((path) =>
   createRoute({ getParentRoute: () => root, path, beforeLoad: classicRedirect, component: () => null }),
@@ -216,7 +216,7 @@ const ServersPage = lazyRouteComponent(() => import('@/features/home/ServersPage
 const SharedPage = lazyRouteComponent(() => import('@/features/home/ServersPage'), 'SharedPage');
 const serversList = createRoute({ getParentRoute: () => app, path: '/servers', component: ServersPage });
 const sharedList = createRoute({ getParentRoute: () => app, path: '/shared', component: SharedPage });
-/** The admin area (`/manage`; `/admin` is the classic admin's, Caddy). AppShell swaps in the admin shell here. */
+/** The admin area (`/manage`; classic `/admin/*` links redirect here). AppShell swaps in the admin shell here. */
 const manage = createRoute({ getParentRoute: () => app, path: '/manage' });
 const manageIndex = createRoute({ getParentRoute: () => manage, path: '/', component: AdminOverview });
 const manageAlerts = createRoute({ getParentRoute: () => manage, path: '/alerts', component: AdminAlerts });
@@ -443,11 +443,6 @@ const serverActivity = createRoute({
   }),
   component: ActivityPage,
 });
-const serverAny = createRoute({
-  getParentRoute: () => server,
-  path: '$section/$',
-  component: ServerHandoff,
-});
 
 /** The pop-out console window: signed in, no shell (REBUILD_PLAN §10, window name h0-console-<id>). */
 const bare = createRoute({ getParentRoute: () => root, id: 'bare', component: Popout });
@@ -524,7 +519,6 @@ export const routeTree = root.addChildren([
       serverInstances,
       serverSettings,
       serverActivity,
-      serverAny,
     ]),
   ]),
   bare.addChildren([popout]),

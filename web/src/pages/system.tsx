@@ -1,8 +1,7 @@
-// Not found, route error and hand-off pages, built from the design system's EmptyState.
+// Not found and route error pages, built from the design system's EmptyState.
 import { isChunkError } from '@h0/core/chunks';
 import { Button, EmptyState } from '@h0/ds';
 import { Link } from '@tanstack/react-router';
-import { CLASSIC } from '@/app/handoff';
 import { useT } from '@/i18n';
 
 export function NotFound() {
@@ -59,23 +58,5 @@ export function RouteError({ error, reset }: { error: unknown; reset: () => void
         {t('err.body')}
       </EmptyState>
     </main>
-  );
-}
-
-/** Shown where a section isn't built yet: one click to the same job on the classic panel. */
-export function Handoff({ href }: { href: string }) {
-  const t = useT();
-  return (
-    <EmptyState
-      icon="out"
-      title={t('handoff.title')}
-      actions={
-        <a className="pbtn wh" href={href.startsWith(CLASSIC) ? href : CLASSIC}>
-          {t('handoff.open')}
-        </a>
-      }
-    >
-      {t('handoff.body')}
-    </EmptyState>
   );
 }

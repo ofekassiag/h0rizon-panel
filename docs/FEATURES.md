@@ -21,15 +21,14 @@ The full target list, mapped to the design system, is the parity inventory in
   - `web/`: TanStack Router (code-based route tree), TanStack Query (retry rules from core), Zustand, a typed i18n
     layer (`useT`, English source, Hebrew catalog for M8, `h0:lang`, `dir="rtl"`), MSW for tests.
     Routes at M0: `/` placeholder (now Home), `/ds` design-system gallery, not-found and route-error
-    pages (one reload on stale chunks). Hand-off table to the classic panel (`app/handoff.ts`, stock
-    `/server/<uuidShort>/…`). `routes.test.ts` reads the Caddy copy so no route collides with Calagopus or stock paths.
+    pages (one reload on stale chunks). (The M0 hand-off table to the classic panel was removed in A10.) `routes.test.ts` reads the Caddy copy so no route collides with Calagopus or stock paths.
   - Checks at M0: Biome clean; 173 unit tests; `tools/visual/ds.mjs` runs the gallery in 3 themes at 1440 and 390 px plus a
     dialog in a real browser: axe with colour contrast 0 serious/critical, no horizontal scroll [Verified 2026-11-15].
   - Entry script 119 KB gzip (budget 150 KB, enforced by the deploy script).
 
 - **Shell (M1)** (`web/src/shell/`): title strip (Horizon mark → Home, back/forward, File/View/Help menus, Ctrl K
   search, bell, help), NavBar for the place (Home: Overview, Activity), rail (Home, Activity, Admin for admins, a
-  tile per server with its state dot), account menu (account settings, theme, admin area, classic panel, log out),
+  tile per server with its state dot), account menu (account settings, theme, admin area, log out),
   phone bottom nav (Home, Activity, More) and the design system's phone rules. Ctrl K "Search all" (design system
   CommandPalette, round 4): scope tabs with counts (All, Servers, Actions, Players, Files, Marketplace; Tab cycles),
   servers, verb-first actions (console, start, restart, stop, back up, files, players, settings, only what the user
@@ -316,8 +315,7 @@ The full target list, mapped to the design system, is the parity inventory in
   Reports: resolve with a note, optionally hiding a reported review. Extension routes `A/queue`,
   `A/presets/{id}/{approve|reject|remove}`, `A/reports/{id}/resolve`, `A/reviews/{id}/hide`,
   `A/publishers/{uuid}/{action}` [Verified: extension src/routes/presets.rs, community.rs].
-  Every admin page is in the new app; the sidebar's "Classic admin" link and a few "Open in classic admin" menu
-  items remain as an escape hatch (CLAUDE.md rule 8).
+  Every admin page is in the new app, with no links to the classic admin (A10).
 - **Activity (M5, 2026-11-16)** (`web/src/features/activity/`): one activity table (design system Table: search,
   Type facet, Person facet, Export CSV of the page, rows per page, first/previous/next/last) shared by the server
   page `/servers/:id/activity` (NavBar More › Activity; the Overview's Recent events and Files' Recent changes link
@@ -438,8 +436,10 @@ The full target list, mapped to the design system, is the parity inventory in
   or a 417 shows "Not available on this panel yet". Permissions: `database-instances.*`, `databases.query(-raw)`,
   `connections.*`.
 - **NavBar More** shows the page it holds when you are on it (`.more.cur`) and opens app pages without a reload.
-- **Hand-off** (2026-11-17): every server, account and admin page is built. What still opens the classic panel:
-  the "Open in classic panel" / "Classic admin" links and Extensions' add, rebuild and restart (rule 2).
+- **No hand-offs** (2026-11-21, A10): nothing in the app links to or falls back to the classic panel. Classic URLs
+  (`/server/*`, `/account/*`, `/admin/*`, `/auth/*`) redirect to their H0rizon page; any address without one
+  (including `/servers/<id>/<unknown>`) shows the 404 page. With password sign-in off, sign-in offers passkeys and
+  sign-in providers only, as the stock panel does.
 - Checks (2026-11-16): core 201, ds 6, web 37 tests (MSW-pinned API calls); `tools/visual/app.mjs` (sign-in, two-step, Home, palette,
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].

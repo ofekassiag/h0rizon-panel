@@ -11,7 +11,6 @@ import { Button, Icon, Skeleton, TimeSeries, ToggleGroup, toast } from '@h0/ds';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import { axisLabels } from '@/features/server/history';
 import { playersQuery } from '@/features/server/queries';
 import { AttentionRows } from './Alerts';
@@ -89,10 +88,6 @@ export function AdminOverview() {
           <Icon name="refresh" size={13} />
           {updated ? `Updated ${ago(new Date(updated).toISOString())}` : 'Loading…'}
         </button>
-        <a className="pbtn ol" href={`${CLASSIC}/admin`}>
-          <Icon name="out" size={14} />
-          Open in classic admin
-        </a>
       </div>
       <Attention />
       <div className="kpis" style={{ gridTemplateColumns: 'repeat(4,minmax(0,1fr))' }}>

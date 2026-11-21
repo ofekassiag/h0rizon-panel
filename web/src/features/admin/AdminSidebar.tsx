@@ -1,13 +1,12 @@
 // AdminSidebar (design system AdminSidebar): node health header, Overview / Alerts / Activity, the Manage, H0rizon
-// and Platform groups with sections that fold open, and the account row. Pages the new admin hasn't built yet
-// open the classic admin (marked with the out icon); sections the admin may not see are left out.
+// and Platform groups with sections that fold open, and the account row. Sections the admin may not see are left
+// out.
 
 import { canAdmin } from '@h0/core/permissions';
 import { Icon, type IconName, Menu, useTheme } from '@h0/ds';
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
 import { type KeyboardEvent, useState } from 'react';
 import { useAccount } from '@/api/queries';
-import { CLASSIC } from '@/app/handoff';
 import { useLogout } from '@/features/auth/session';
 import { accountMenuItems } from '@/shell/accountMenu';
 import { useAlerts } from './alerts';
@@ -18,7 +17,6 @@ interface Sub {
   label: string;
   to: string;
   search?: Record<string, string>;
-  classic?: boolean;
   count?: number;
   warn?: boolean;
 }
@@ -27,7 +25,6 @@ interface Item {
   label: string;
   icon: IconName;
   to?: string;
-  classic?: boolean;
   adminPerm?: string;
   count?: number;
   dot?: 'dt' | 'wdt';
@@ -232,7 +229,7 @@ export function AdminSidebar() {
   };
   const curSection = visible
     .flatMap((g) => g.items)
-    .find((i) => i.sub?.some((s) => !s.classic && isCur(s.to, s.search)))?.id;
+    .find((i) => i.sub?.some((s) => isCur(s.to, s.search)))?.id;
   const [open, setOpen] = useState<Set<string>>(() => {
     try {
       return new Set(JSON.parse(localStorage.getItem('h0:admin-open') ?? '[]') as string[]);
@@ -320,18 +317,8 @@ export function AdminSidebar() {
                       <span className="h0-sr"> waiting</span>
                     </span>
                   </span>
-                ) : it.classic ? (
-                  <span className="tl2">
-                    <Icon name="out" size={12} label="Opens the classic admin" />
-                  </span>
                 ) : null;
-                return it.classic ? (
-                  <a key={it.id} href={it.to} className="asb-it">
-                    <Icon name={it.icon} size={16} />
-                    {it.label}
-                    {tail}
-                  </a>
-                ) : (
+                return (
                   <Link
                     key={it.id}
                     to={it.to as never}
@@ -373,30 +360,18 @@ export function AdminSidebar() {
                   </button>
                   {expanded ? (
                     <div className="asb-sub">
-                      {it.sub.map((s) =>
-                        s.classic ? (
-                          <a key={s.label} href={s.to}>
-                            {s.label}
-                            <small>
-                              {s.warn ? (
-                                <span className="wdt" role="img" aria-label="Needs attention" />
-                              ) : null}
-                              <Icon name="out" size={12} label="Opens the classic admin" />
-                            </small>
-                          </a>
-                        ) : (
-                          <Link
-                            key={s.label}
-                            to={s.to as never}
-                            search={(s.search ?? {}) as never}
-                            activeOptions={{ exact: true, includeSearch: true }}
-                            aria-current={isCur(s.to, s.search) ? 'page' : undefined}
-                          >
-                            {s.label}
-                            {s.count !== undefined ? <small>{s.count}</small> : null}
-                          </Link>
-                        ),
-                      )}
+                      {it.sub.map((s) => (
+                        <Link
+                          key={s.label}
+                          to={s.to as never}
+                          search={(s.search ?? {}) as never}
+                          activeOptions={{ exact: true, includeSearch: true }}
+                          aria-current={isCur(s.to, s.search) ? 'page' : undefined}
+                        >
+                          {s.label}
+                          {s.count !== undefined ? <small>{s.count}</small> : null}
+                        </Link>
+                      ))}
                     </div>
                   ) : null}
                 </div>
@@ -437,8 +412,6 @@ function AdminAccount({ unread }: { unread: number }) {
         extra: [
           { label: 'Back to the panel', icon: 'home', onSelect: () => void router.navigate({ to: '/' }) },
         ],
-        classicLabel: 'Open classic admin',
-        classicHref: `${CLASSIC}/admin`,
         logout: () => void logout(),
       })}
       trigger={

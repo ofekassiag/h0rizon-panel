@@ -10,11 +10,11 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   It includes everything up to briefs A–H: sign-in and Home (M1), server overview and console (M2), Files and
   Backups (M3), Players, Worlds, Settings, Instances, Content, Marketplace, Schedules (M4), Activity and `/me` (M5),
   the admin area `/manage` (M6), M7 extras, round 4, and briefs A–H (brief F's extension part is not installed, see below). Every server and account page
-  is H0rizon's. Only the items in [CLASSIC_PARITY.md](CLASSIC_PARITY.md) still need the classic admin on
-  old.ofekassiag.com, which keeps working.
+  is H0rizon's. Since A10 (on main, not deployed) nothing in the app links to old.ofekassiag.com, which keeps
+  running until the fork cutover.
 - **Parity Phase A (not deployed):** A1 Mounts/Devices, A2 egg config, A3 captcha providers, A4 schedule conditions,
-  A5 nested sign-in role-mapping rules, A6 unlimited swap, A7 assets paging, A9 SQLite viewer and file changes are on main. Next: A8 (question to the
-  owner), A10.
+  A5 nested sign-in role-mapping rules, A6 unlimited swap, A7 assets paging, A9 SQLite viewer and file changes, A10 no classic hand-offs are on main. A8 (dashboard keyboard
+  shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done; next is Phase B.
 - **Extension:** **v1.1 installed** (2026-11-18; migrations `20261119000000_h0_extras` and
   `20261120000000_h0_round4` applied). **v1.2 built, not installed** (brief F): its routes answer 404 and its
   screens fall back until you approve the install (panel restart; see extension/README.md "What v1.2 adds"). Marketplace activity wording also waits for its `h0rizon:market.install` events.

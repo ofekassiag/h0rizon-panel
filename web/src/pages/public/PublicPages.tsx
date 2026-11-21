@@ -1,4 +1,4 @@
-// Public pages linked from the sign-in footer (design system LoginPage: Terms · Privacy · Status · Old panel). The
+// Public pages linked from the sign-in footer (design system LoginPage: Terms · Privacy · Status; Old panel removed with the classic hand-offs, A10). The
 // design system has no preview for them, so they use its tokens and the sign-in brand header (docs/DESIGN_GAPS.md).
 // Terms and Privacy describe what this panel really does; the owner reviews the wording (docs/STATUS.md).
 import { api, unwrap } from '@h0/core/api/client';
@@ -8,7 +8,6 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { usePublicSettings } from '@/api/queries';
-import { CLASSIC } from '@/app/handoff';
 
 const UPDATED = '16 November 2026';
 
@@ -43,7 +42,6 @@ function PublicFrame({ title, lead, children }: { title: string; lead?: ReactNod
       </main>
       <footer className="h0-doc-f">
         <Link to="/login">Sign in</Link>
-        <a href={CLASSIC}>Old panel</a>
       </footer>
     </div>
   );

@@ -22,7 +22,6 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
-import { CLASSIC } from '@/app/handoff';
 import { ActivityLog, type ActivityPage as Page } from '@/features/activity/ActivityLog';
 import { useAdminServers, useAdminUsers } from './api';
 import { NewUserDialog } from './UserCreate';
@@ -81,11 +80,6 @@ export function UserList() {
       label: 'Open',
       icon: 'users',
       onSelect: () => void nav({ to: '/manage/users/$id', params: { id: u.uuid } }),
-    },
-    {
-      label: 'Open in classic admin',
-      icon: 'out',
-      onSelect: () => location.assign(`${CLASSIC}/admin/users/${u.uuid}`),
     },
     ...(canAdmin('users.update')
       ? ([
@@ -372,12 +366,6 @@ export function UserDetail() {
             <span>Joined {day(u.created)}</span>
             <span>2FA {u.totp_enabled || u.two_factor_methods?.length ? 'on' : 'off'}</span>
           </div>
-        </div>
-        <div className="acts">
-          <a className="pbtn ol" href={`${CLASSIC}/admin/users/${u.uuid}`}>
-            <Icon name="out" size={14} />
-            Open in classic admin
-          </a>
         </div>
       </div>
       <Tabs

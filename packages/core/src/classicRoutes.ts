@@ -2,7 +2,7 @@
 // callbacks and bookmarks) produce. Path shapes [Verified: panel release-1.2.9 frontend/src/routers/routes/*.ts,
 // backend forgot.rs (`/auth/reset-password`), _oauth_provider_.rs (`/auth/login?error=`, `/auth/login/checkpoint`,
 // `/account/oauth-links`), server emails (`/server/{uuid_short}`)].
-// Returns a same-origin path (with search and hash) or null when the page only exists on the classic panel.
+// Returns a same-origin path (with search and hash), or null when H0rizon has no such page (the app shows its 404).
 
 const SERVER: Record<string, string> = {
   '': '',
@@ -31,7 +31,7 @@ const ACCOUNT: Record<string, string> = {
   shortcuts: '/me',
 };
 
-/** Classic admin sections → `/manage` sections; `true` keeps the same name. Missing ones stay classic. */
+/** Classic admin sections → `/manage` sections; `true` keeps the same name. Missing ones are a 404. */
 const ADMIN: Record<string, string | true> = {
   '': '',
   servers: true,
@@ -53,6 +53,9 @@ const ADMIN: Record<string, string | true> = {
   'database-hosts': 'databases',
   'backup-configurations': 'backups',
   'oauth-providers': 'sign-in-providers',
+  'database-agent-hosts': 'database-agents',
+  'database-agent-templates': 'database-agents',
+  'system-backup-policies': 'backup-policies',
 };
 /** Admin sections whose `/:id` page we also have (same id). */
 const ADMIN_DETAIL = new Set([
@@ -103,7 +106,7 @@ export function classicToH0(pathname: string, search = ''): string | null {
 
   if (top === 'admin') {
     const sec = ADMIN[a];
-    if (sec === undefined) return null; // database agents, system backup policies: classic only for now
+    if (sec === undefined) return null; // no such admin page: the app shows its 404
     if (a === '') return '/manage';
     const name = sec === true ? a : sec;
     if (a === 'servers' && b === 'new') return '/manage/servers?create=1';
