@@ -27,9 +27,11 @@ WORKDIR /src
 COPY upstream/ ./
 # The app replaces the stock frontend build. The stock translations are kept because the backend
 # builds its language list from dist/translations/*.json (shared/src/lib.rs FRONTEND_LANGUAGES).
+# No source maps in production, as deploy-frontend.sh does for the static site.
 COPY --from=web /repo/web/dist ./frontend/dist
 RUN mkdir -p frontend/dist/translations \
  && cp frontend/public/translations/*.json frontend/dist/translations/ \
+ && find frontend/dist -name '*.map' -delete \
  && test -f frontend/dist/index.html
 # Extension migrations are embedded from database/extension-migrations/<id> (embedded-assets/src/lib.rs).
 RUN rm -rf database/extension-migrations/com_ofekassiag_h0rizon \

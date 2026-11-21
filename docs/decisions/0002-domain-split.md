@@ -1,5 +1,5 @@
 # ADR 0002: Stock UI on old.ofekassiag.com, new UI on panel.ofekassiag.com
-Status: Accepted · Date: 2026-11-09
+Status: Accepted · Date: 2026-11-09 · **Superseded in part by [ADR 0009](0009-fork.md) (2026-11-21): H0rizon is now a fork of the Calagopus panel, with the app built in.**
 
 ## Context
 - The stock UI is served at panel.ofekassiag.com today.

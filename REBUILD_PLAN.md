@@ -36,15 +36,17 @@ Contents: [1 Goals](#1-goals-and-non-goals) · [2 Parity inventory](#2-parity-in
 - It looks and behaves like the design system artifact. Where `design/` in the repo disagrees, the artifact wins.
 - Stack: TypeScript, React, Zustand (client state), TanStack Query (server state), Tailwind CSS, Vite, Biome.
   API types stay generated from `/openapi.json`.
-- Calagopus panel and Wings stay the backend and the source of truth. Our only backend code stays the extension
-  `com.ofekassiag.h0rizon`.
+- Calagopus panel and Wings stay the backend and the source of truth. H0rizon is a fork of the Calagopus panel
+  (D-035, owner 2026-11-21): our app replaces the stock UI in the panel build, and our only backend code stays the
+  extension `com.ofekassiag.h0rizon`, compiled in.
 - Migration is gradual, section by section, through `deploy/deploy-frontend.sh`, with a rollback at every step.
 - old.ofekassiag.com keeps working until the owner decides to retire it (CLAUDE.md rule 8).
 - Phase 2: the same frontend as a Tauri v2 desktop app, Windows first.
 - Phase 3: remote nodes onboarding in the UI now; user-owned local Windows nodes later.
 
 ### Non-goals
-- No change to Calagopus core or Wings source. No fork. (CLAUDE.md rule 6)
+- No change to Wings source. Upstream panel files change only when there is no other way, each listed in
+  `docs/FORK_PATCHES.md` (CLAUDE.md rule 6).
 - No second backend, database or user system. New server-side logic goes into the extension only.
 - No billing.
 - No bundled local Calagopus panel on Windows (see [§5.1](#51-which-desktop-model)).
@@ -358,8 +360,9 @@ Only after M9 and with the owner's approval. Each step has a backup and a rollba
    [Verified: today app.url is old. with panel. as Additional URL].
 4. OAuth providers: redirect URIs point at panel. [Unverified: depends on providers configured].
 5. Caddy: remove the old. site block. Wings `allowed_origins`: remove old. DNS: remove the old. record.
-6. Break-glass: the stock UI stays inside the Calagopus binary; the owner can reach it with an SSH tunnel to
-   `127.0.0.1:8000` [Proposed]. A runbook `docs/runbooks/retire-old.md` is written in M9.
+6. Break-glass: since the fork the panel binary carries the H0rizon app, not the stock UI. To get the stock UI
+   back, run `deploy/rollback-panel.sh stock` (the stock `calagopus/panel:1.2.9-heavy` image). Plan Phase C replaces
+   this section's steps.
 Rollback: restore the Caddyfile, Wings config and settings from their backups; re-add DNS.
 
 ### 4.6 Extras: what each needs [Proposed unless marked]

@@ -3,6 +3,36 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: Fork, step C2: panel deploy and rollback scripts; docs say "fork"
+- `deploy/deploy-panel.sh` runs these steps:
+  1. Requires a clean tree for everything the image is built from.
+  2. Runs typecheck, lint, tests, build, the secret scan and the 150 KB budget, as `deploy-frontend.sh` does.
+  3. Builds or reuses `h0rizon/panel:<sha>` and runs `deploy/image/check.sh`.
+  4. Runs `h0-backup.sh`.
+  5. Writes only `/opt/calagopus-panel/compose.override.yml` with the new image and recreates `web`. Compose merges
+     the override on its own, so `compose.yml`, which holds the secrets, is never edited. The previous override is
+     kept as `.bak-<UTC>`.
+  6. Smoke-tests the app and the API path count on :8000, the extension route, and the site through Caddy.
+  7. If `compose up` or the smoke test fails, puts the previous override back and waits for `web` to answer again.
+     It uses `up -d --no-deps web`, so db and cache are never recreated.
+
+  `DRY_RUN=1` stops before the backup.
+- `deploy/rollback-panel.sh` takes three forms:
+  - No argument: the image before the last deploy. Run it again to step further back.
+  - `stock`: the stock `calagopus/panel:1.2.9-heavy` with the bind-mounted extension zip.
+  - `<image>`: a specific image.
+- The image no longer ships source maps, the same as the static site. `check.sh` checks this. It fails the C1 image,
+  which had them, and passes the new one.
+- Checks:
+  - `DRY_RUN=1 deploy/deploy-panel.sh` exit 0: entry script 124 KB gzip, image rebuilt in 60 s from cache, check
+    PASS (558 paths, 72 `/h0rizon`, the same as live; 28 `h0_*` tables).
+  - Compose override merge tried on a dummy compose file.
+  - The live switch and the rollback scripts have not been run, because they need the cutover OK (C3).
+- At the owner's request, CLAUDE.md, the extension rules, REBUILD_PLAN, HOW_IT_WORKS and ADRs 0001–0003 now say
+  H0rizon is a fork. Rule 6: upstream changes go only in FORK_PATCHES. Rule 8: old. works until the cutover. Rule
+  10: the deploy scripts. The new ADR is `docs/decisions/0009-fork.md`.
+- Nothing live changed. Not deployed yet.
+
 ## 2026-11-21: Fork, step C1: the H0rizon panel image (Calagopus parity plan, Phase C)
 - `upstream/` holds Calagopus panel release-1.2.9 (tag commit `550027d`, MIT, copied with `git archive`). The
   H0rizon extension is compiled in from `upstream/backend-extensions/com_ofekassiag_h0rizon`. It is v1.1.0, byte-identical

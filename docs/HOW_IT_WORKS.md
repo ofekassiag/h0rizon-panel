@@ -18,9 +18,11 @@ Contents: [1 Big picture](#1-the-big-picture) · [2 Caddy](#2-caddy-the-front-do
 
 ## 1. The big picture
 
-H0rizon is **a new user interface on top of Calagopus**, plus a small Calagopus extension and an egg. Calagopus
-stays the only backend: it owns users, servers, permissions, allocations and server state. H0rizon never keeps a
-second copy of any of that ([ADR 0001](decisions/0001-standalone-spa-same-origin.md)).
+H0rizon is **a fork of the Calagopus panel** (1.2.9, in `upstream/`): our app in place of the stock UI, our
+extension compiled in, plus an egg. Wings stays stock. Calagopus stays the only backend: it owns users, servers,
+permissions, allocations and server state. H0rizon never keeps a second copy of any of that
+([ADR 0009](decisions/0009-fork.md), [FORK_PATCHES](FORK_PATCHES.md)). **Until the cutover (plan Phase C3)** live
+still runs as drawn below: the stock image, the app as static files from Caddy, and the stock UI on old.
 
 ```mermaid
 flowchart LR
@@ -393,7 +395,8 @@ extension v0.7 the install engine runs it as a durable job with rollback.
 | What | How | Rollback |
 |---|---|---|
 | **Web app** | `deploy/deploy-frontend.sh` (rewritten for the new app in M0): typecheck, all tests, build, copy to `/srv/h0rizon-panel/releases/<UTC time>/` (keeping the last 2 days of hashed assets for open tabs), swap the `current` link, smoke-test through Caddy (index + entry script); auto-rollback on failure. No restart, no downtime. | `deploy/rollback-frontend.sh [release]` |
-| **Extension** | package → copy zip → `docker compose restart web` (section 6). Owner approval. | delete the zip, restart |
+| **Panel image (the fork, from the cutover, plan C3)** | `deploy/deploy-panel.sh`: clean tree, the web checks above, image build (`deploy/image/build.sh`), throwaway check (`deploy/image/check.sh`: own Postgres and Valkey, API paths compared with live, no source maps), `h0-backup.sh`, then writes only `/opt/calagopus-panel/compose.override.yml` (`services.web.image`; compose.yml with its secrets is never edited), `docker compose up -d web`, smoke test (app, API path count, extension route, Caddy), auto-rollback. `DRY_RUN=1` stops before the backup. Owner approval. | `deploy/rollback-panel.sh` (previous image), `… stock` (stock heavy image), `… <image>` |
+| **Extension** | before the cutover: package → copy zip → `docker compose restart web` (section 6); after it, a new panel image. Owner approval. | delete the zip, restart |
 | **Egg** | edit `install.sh`, run `build.py`, owner re-imports in the classic admin. A reinstall rewrites the launcher on existing servers. | import the previous JSON |
 | **Caddy** | owner approval; timestamped backup of `/etc/caddy/Caddyfile`, `caddy validate`, reload, then sync `deploy/caddy/Caddyfile.current` | restore the backup, reload |
 | **Calagopus / Wings / Docker** | owner approval and a backup first; runbooks in `docs/runbooks/` | per runbook |

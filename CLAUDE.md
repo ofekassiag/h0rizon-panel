@@ -4,36 +4,43 @@ Entry point for any AI session in this repository. `AGENTS.md` is a symlink to t
 Keep this file short and general: details belong in `docs/`, linked below. Read what you need, not everything.
 
 ## What this is
-**H0rizon Panel** is a custom React/TypeScript game-server panel for **https://panel.ofekassiag.com**, built
-**on top of Calagopus** (Rust panel + Wings daemon). Calagopus stays the backend and source of truth for users,
-servers, permissions and server state; the stock UI lives on **https://old.ofekassiag.com**. Principle: **build on
-Calagopus, not alongside it**: no fork, no duplicated business logic, no second backend. Our only backend code is a
-small Rust Calagopus extension (`com.ofekassiag.h0rizon`).
+**H0rizon Panel is a fork of Calagopus panel 1.2.9** (Rust panel; the Wings daemon stays stock) with its own
+React/TypeScript app, for **https://panel.ofekassiag.com**. The fork's Calagopus backend (`upstream/`, the 1.2.9 tag)
+stays the source of truth for users, servers, permissions and server state. Our app (`web/`) is built into it in place
+of the stock UI, and our backend code is the extension `com.ofekassiag.h0rizon`, compiled in (D-035,
+[docs/FORK_PATCHES.md](docs/FORK_PATCHES.md)). Principle: **change upstream as little as possible**: no duplicated
+business logic, no second backend, and every upstream change listed in FORK_PATCHES. **Cutover pending (plan Phase
+C3):** until then the live panel still runs the stock image, Caddy serves the app files, and the stock UI still answers
+on **https://old.ofekassiag.com**.
 
 **Status:** the first app ("v1") is retired; its code is in `/home/ubuntu/h0rizon-v1/` (read-only, see "Retired v1"
 below). The new app, built from zero following [REBUILD_PLAN.md](REBUILD_PLAN.md), is live on panel.ofekassiag.com;
-pages not built yet hand off to old.ofekassiag.com. Current milestone and progress: [docs/STATUS.md](docs/STATUS.md).
+nothing hands off to old.ofekassiag.com any more (D-034). Current milestone and progress: [docs/STATUS.md](docs/STATUS.md).
 
 ## Hard rules (never break)
 1. Never reset, truncate or hand-edit the Calagopus database. Never delete existing servers, users or volumes.
    The server **"Halevi"** (`a4ed0a21…`) is the owner's real server: if any work touches it, back it up first and
    keep it out of the way of tests.
-2. Never change Calagopus, Wings, Caddy, Docker, firewall or DNS configuration, or rebuild/install the extension
-   (it restarts the panel), without explicit owner approval in the current conversation. Back up an
+2. Never change Calagopus, Wings, Caddy, Docker, firewall or DNS configuration, or deploy a new panel image or
+   extension (it restarts the panel), without explicit owner approval in the current conversation. Back up an
    infrastructure file with a timestamped copy before editing it.
 3. Never print, commit or send secrets (`APP_ENCRYPTION_KEY`, `DATABASE_URL`, Wings `token`, API keys, cookies).
    `/opt/calagopus-panel/compose.yml` and `/etc/calagopus-wings/config.yml` hold secrets: read them redacted only.
 4. No privileged credentials in the browser bundle. Privileged work is authorized server-side (core or extension).
 5. Never invent Calagopus endpoints, traits or fields. Verify against the sources below and tag doc claims
    **[Verified: <source>]**, **[Proposed]** or **[Unverified]**.
-6. Reuse Calagopus APIs first; add extension code only when core can't do it. Never modify Calagopus core source.
+6. Reuse Calagopus APIs first; add extension code only when core can't do it. Change Calagopus files in `upstream/`
+   only when there is no other way, and list every such change in [docs/FORK_PATCHES.md](docs/FORK_PATCHES.md).
 7. Reinstalls of multi-instance servers must use `truncate_directory: false` (`true` wipes every instance).
-8. Keep `old.ofekassiag.com` working at all times. Retiring it is the owner's final decision (REBUILD_PLAN §4.5).
+8. Keep `old.ofekassiag.com` working until the fork cutover (plan Phase C3, only with the owner's OK); after it,
+   old. only redirects to panel.
 9. **Git:** the repo is private on GitHub (`ofekassiag/h0rizon-panel`, branch `main`). Commit and push when a task
    is complete (one focused commit, message ends with the Co-Authored-By line from the session). Check the diff
    for secrets first. History is the changelog's backup, not a replacement for it.
-10. Live-site changes go through `deploy/deploy-frontend.sh` only (typecheck, tests, build, atomic swap, smoke
-    test, auto-rollback; `deploy/rollback-frontend.sh` to revert). Never hand-edit `/srv/h0rizon-panel/`.
+10. Live-site changes go through the deploy scripts only (typecheck, tests, build, checks, smoke test,
+    auto-rollback): `deploy/deploy-panel.sh` for the fork image (revert: `deploy/rollback-panel.sh`) from the
+    cutover on, `deploy/deploy-frontend.sh` for the static app files (revert: `deploy/rollback-frontend.sh`) until
+    then. Never hand-edit `/srv/h0rizon-panel/` or `/opt/calagopus-panel/compose.yml`.
 11. When a fact or decision changes, update [docs/SOURCE_OF_TRUTH.md](docs/SOURCE_OF_TRUTH.md) in the same change;
     when behaviour changes, update [docs/FEATURES.md](docs/FEATURES.md), [docs/CHANGELOG.md](docs/CHANGELOG.md)
     and [docs/STATUS.md](docs/STATUS.md) too.
@@ -94,7 +101,8 @@ source of truth** and is never deployed. Only use it to copy proven logic and te
 ## Repository layout
 ```
 design-system/   the UI source of truth (owner's zip)
-web/             the new app (Vite, TanStack Router/Query)   extension/  Rust Calagopus extension (v1.1 installed)
+upstream/        the fork: Calagopus panel 1.2.9 + extension v1.1 compiled in (docs/FORK_PATCHES.md)
+web/             the new app (Vite, TanStack Router/Query)   extension/  extension working copy (v1.2, not compiled in)
 packages/core/   pure logic + typed Calagopus client         deploy/     Caddy copy, deploy scripts, backup, eggs/
 packages/ds/     design system as React components           docs/       everything linked above
 tools/visual/    real-browser screenshots + axe (mocked API) research/   discovery notes

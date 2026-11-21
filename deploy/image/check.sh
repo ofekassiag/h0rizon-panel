@@ -59,6 +59,8 @@ js=$(grep -o '/_h0/[^"]*\.js' "${tmp}/index.html" | head -1 || true)
 if [ -n "${js}" ]; then
   code=$(curl -s -o /dev/null -w '%{http_code}' "${base}${js}" || true)
   [ "${code}" = 200 ] && ok "${js} served" || bad "${js} answered ${code}"
+  mapstart=$(curl -s --max-time 10 -r 0-19 "${base}${js}.map" || true)
+  if printf '%s' "${mapstart}" | grep -q '"version"'; then bad "${js}.map is served (source maps should be stripped)"; else ok "no source map served"; fi
 else
   bad "no /_h0/*.js in index.html"
 fi

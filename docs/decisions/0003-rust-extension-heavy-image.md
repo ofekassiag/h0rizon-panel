@@ -1,5 +1,5 @@
 # ADR 0003: One Rust extension, deployed with calagopus/panel:heavy
-Status: Accepted · Date: 2026-11-09 · **Implemented 2026-11-11**: `calagopus/panel:1.2.9-heavy`, extension v0.1 (Minecraft status + Mojang lookup, no tables). Instances turned out not to need it ([ADR 0007](0007-instances-on-core-files.md)). How it works: [HOW_IT_WORKS.md §6](../HOW_IT_WORKS.md#6-the-h0rizon-extension).
+Status: Accepted · Date: 2026-11-09 · **Implemented 2026-11-11**: `calagopus/panel:1.2.9-heavy`, extension v0.1 (Minecraft status + Mojang lookup, no tables). Instances turned out not to need it ([ADR 0007](0007-instances-on-core-files.md)). How it works: [HOW_IT_WORKS.md §6](../HOW_IT_WORKS.md#6-the-h0rizon-extension). **Superseded in part by [ADR 0009](0009-fork.md) (2026-11-21):** the fork compiles the extension into its own image, so the heavy image is no longer needed after the cutover.
 
 ## Context
 Several features need server-side logic that core lacks:
