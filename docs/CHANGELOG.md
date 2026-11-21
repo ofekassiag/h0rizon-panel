@@ -3,6 +3,15 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: Extensions page fits the fork image
+- Admin › System › Extensions reads `container_type` from `GET /api/admin/system/overview` and offers add, turn
+  on/off, remove, build and restart only in the official heavy image (`official_heavy`, `official_heavy_aio`). Its
+  `extensions/manage/*` routes answer 501 elsewhere [Verified: upstream/shared/src/lib.rs:187-203], and the fork
+  image is `official` (`deploy/image/Dockerfile:54`). There the page lists the extensions and says changes go through
+  a deploy; it makes no `manage/*` request. New test; the owner build test mocks a heavy image.
+- `docs/CLASSIC_PARITY.md`: rows 10–13 (Extensions, System, Database agents, Backup policies) were already built
+  (`6ca8f4d`, `db045bc`, `e116b51`, `8449b73`) and are now marked done; the classic admin is gone since the cutover.
+
 ## 2026-11-21: Extension v1.2.0 compiled in (C5), live
 - Owner OK. `upstream/backend-extensions/com_ofekassiag_h0rizon` is now v1.2.0 (copied from `extension/`), with
   review fixes: file changes skip `.pteroignore`d files; the timed-unban tick tries failing rows last and records

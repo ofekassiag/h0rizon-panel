@@ -53,6 +53,11 @@ interface Status {
 const KEY = ['admin', 'extensions'] as const;
 const H0 = 'com.ofekassiag.h0rizon';
 
+/** Whether the panel runs in an image that can add, build and restart extensions itself. */
+export function isHeavy(containerType: string | undefined) {
+  return containerType === 'official_heavy' || containerType === 'official_heavy_aio';
+}
+
 /** Where a build stands, as the four pipeline steps. */
 export function pipeline(st: Status | undefined, changes: number) {
   const s = st?.supervisor?.state.type ?? 'idle';
@@ -116,7 +121,18 @@ export function Extensions() {
     retry: false,
   });
   const owner = !!me.data?.admin;
-  const manage = owner && q.data?.management_disabled === false;
+  // Managing (manage/*) only works in the official heavy image: every handler calls ensure_extension_management,
+  // which answers 501 otherwise [Verified: upstream/shared/src/lib.rs:187-203]. The H0rizon fork image is
+  // `official` with the extension compiled in (deploy/image/Dockerfile), so changes there go through a deploy.
+  const sys = useQuery({
+    queryKey: ['admin', 'system', 'overview'],
+    queryFn: () =>
+      unwrap(api.GET('/api/admin/system/overview')).then((d) => d as unknown as { container_type?: string }),
+    enabled: owner,
+    retry: false,
+  });
+  const heavy = isHeavy(sys.data?.container_type);
+  const manage = owner && q.data?.management_disabled === false && heavy;
   const st = useQuery({
     queryKey: [...KEY, 'status'],
     queryFn: () => unwrap(api.GET('/api/admin/extensions/manage/status')).then((d) => d as unknown as Status),
@@ -291,6 +307,11 @@ export function Extensions() {
           title={`${failed.length} ${failed.length === 1 ? 'extension' : 'extensions'} failed to load`}
         >
           {failed.map(([k, v]) => `${k}: ${v}`).join(' · ')}
+        </Alert>
+      ) : null}
+      {owner && sys.data && !heavy && !q.data?.management_disabled ? (
+        <Alert tone="neutral" icon="plug" title="Extensions are built into this panel’s image">
+          Adding, updating, turning off or removing one is done with a deploy of the panel, not here.
         </Alert>
       ) : null}
 
@@ -482,9 +503,11 @@ export function Extensions() {
       <span className="hint">
         {q.data?.management_disabled
           ? 'Managing extensions is switched off on this panel (APP_DISABLE_EXTENSION_MANAGEMENT).'
-          : owner
-            ? 'Adding, turning off and removing take effect after a build and a restart. H0rizon’s own extension can’t be turned off or removed here.'
-            : 'Only the owner (a root admin) can add, build or restart extensions.'}
+          : owner && sys.data && !heavy
+            ? 'This list shows what the running panel was built with.'
+            : owner
+              ? 'Adding, turning off and removing take effect after a build and a restart. H0rizon’s own extension can’t be turned off or removed here.'
+              : 'Only the owner (a root admin) can add, build or restart extensions.'}
       </span>
 
       <ConfirmDialog

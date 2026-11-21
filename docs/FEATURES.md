@@ -165,7 +165,8 @@ The full target list, mapped to the design system, is the parity inventory in
   admin, management not switched off) can add an archive (licence shown first), turn one on or off, remove one
   (typed package name, optional table removal), build (pipeline staged → build → ready to restart, Stop build, the
   tailing build log) and restart the panel (typed "restart"). H0rizon's own extension can't be turned off or
-  removed there. Agents still never press these without the owner (CLAUDE.md rule 2). The sidebar header shows the
+  removed there. These controls only appear when the panel runs in the official heavy image; in the H0rizon fork
+  image (extensions compiled in) the page lists what the panel was built with and says changes go through a deploy. Agents still never press these without the owner (CLAUDE.md rule 2). The sidebar header shows the
   H0rizon extension's version.
   Database agents (`/manage/database-agents`, round 4): Hosts (kinds, memory/disk meters, New databases and
   Maintenance switches, a row opens in place with Overview (the machine, its databases, Upgrade), Backups (clear

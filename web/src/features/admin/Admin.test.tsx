@@ -1101,6 +1101,43 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(screen.queryByRole('button', { name: /Rebuild|Restart/ })).not.toBeInTheDocument();
   });
 
+  it('offers no add, build or restart in an image with extensions compiled in', async () => {
+    setup();
+    const manageCalls: string[] = [];
+    msw.use(
+      http.get('*/api/admin/extensions', () =>
+        HttpResponse.json({
+          extensions: [
+            {
+              package_name: 'com.example.tickets',
+              description: 'Tickets',
+              authors: [],
+              version: '1.0.0',
+              metadata_toml: { package_name: 'com.example.tickets', name: 'Tickets', panel_version: '1.2.9' },
+            },
+          ],
+          disabled: [],
+          pending_disabled: [],
+          failed: {},
+          management_disabled: false,
+        }),
+      ),
+      http.get('*/api/admin/system/overview', () => HttpResponse.json({ container_type: 'official' })),
+      http.all('*/api/admin/extensions/manage/*', ({ request }) => {
+        manageCalls.push(request.url);
+        return HttpResponse.json({ errors: ['not available'] }, { status: 501 });
+      }),
+    );
+    renderApp('/manage/extensions');
+    expect(
+      await screen.findByText('Extensions are built into this panel’s image', {}, T),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Tickets', { selector: 'b' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add extension|Rebuild|Restart/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Actions for Tickets' })).not.toBeInTheDocument();
+    expect(manageCalls).toEqual([]);
+  });
+
   it('shows the system check-up, updates and history, and switches debug logging', async () => {
     const calls = setup();
     msw.use(
@@ -1201,6 +1238,7 @@ describe('Admin area', { timeout: 20_000 }, () => {
           management_disabled: false,
         }),
       ),
+      http.get('*/api/admin/system/overview', () => HttpResponse.json({ container_type: 'official_heavy' })),
       http.get('*/api/admin/extensions/manage/status', () =>
         HttpResponse.json({
           is_building: false,

@@ -187,6 +187,7 @@ Not part of this plan's work. Nothing here gets built until the owner plans the 
 - [x] C3 Cutover (2026-11-21, owner OK): web on `h0rizon/panel:1c4f0a0e434c`, Caddy panel. proxies everything (backend CSP), old. 301 to panel. except `/api/remote/*` (Wings). **Left for you:** set app.url to panel.
 - [x] C4 Clean up and docs (2026-11-21): `deploy-frontend.sh`/`rollback-frontend.sh` removed, h0-backup.sh tars the override, `calagopus/panel:latest` deleted, docs. `/srv/h0rizon-panel` kept for the Caddy rollback. Not done (optional): Wings `remote`/`allowed_origins` → panel. only (Wings restart), old. DNS record.
 - [x] C5 Extension v1.2 compiled in (owner OK; live 2026-11-21, `h0rizon/panel:69e8acc7404d`).
+- [x] D Extensions page fits the fork image: no add/build/restart outside the heavy image (2026-11-21).
 
 ---
 

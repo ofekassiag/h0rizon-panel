@@ -13,6 +13,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **Parity Phase A (live, release 20261121-004823):** A1 Mounts/Devices, A2 egg config, A3 captcha providers, A4 schedule conditions,
   A5 nested sign-in role-mapping rules, A6 unlimited swap, A7 assets paging, A9 SQLite viewer and file changes, A10 no classic hand-offs are on main. A8 (dashboard keyboard
   shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (live, release 20261121-092746):** Marketplace Worlds (CurseForge worlds once a key is set). The other Marketplace gap, the Browse genre facet, needs an extension rebuild the owner deferred.
+- **Classic admin parity:** every classic admin area is built (CLASSIC_PARITY rows 8–13). In the fork image the
+  Extensions page lists extensions only; adding or updating one is a deploy (2026-11-21).
 - **Phase C (the fork):** C1–C5 done 2026-11-21 (your OK). Deploys now go through `deploy/deploy-panel.sh` only
   (rollback: `deploy/rollback-panel.sh`; emergency return to the old setup in `deploy/caddy/README.md`).
   **Your step:** set `app.url` to `https://panel.ofekassiag.com` in Admin › Settings (it is still old.; emails work

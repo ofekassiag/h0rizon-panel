@@ -3,19 +3,19 @@
 What the classic admin (old.ofekassiag.com/admin, Calagopus 1.2.9) can do that the new admin (`/manage`) can't yet.
 Built from a diff of every `/api/admin/*` route in the live `openapi.json` against the routes our code calls
 (2026-11-17), checked by hand against the classic frontend (`frontend/src/pages/admin/*`). When a row is done, move
-it to "Done" with the release. Since A10 (2026-11-21) the app has no links to the classic admin; old.ofekassiag.com
-keeps running (CLAUDE.md rule 8) until the fork cutover retires it.
+it to "Done" with the release. Since A10 (2026-11-21) the app has no links to the classic admin, and since the fork cutover (2026-11-21, plan C3)
+old.ofekassiag.com only redirects to panel., so the classic admin is gone.
 
-## Still classic-only (in the order they will be built)
+## Classic admin areas (all built)
 
 | # | Area | What's missing | Routes [Verified: openapi 1.2.9] |
 |---|------|----------------|------|
 | ~~8~~ done | Database hosts | Databases on a host (sizes, delete); server version; host counts; locations' and nodes' hosts | `database-hosts/{h}/{databases*,version}`, `locations/{l}/database-hosts*` |
 | ~~9~~ done | Locations | Nodes in a location; database hosts and agents per location; duplicate | `locations/{l}/{nodes,database-hosts*,database-agent-hosts*}` |
-| 10 | Extensions | Add (upload), rebuild, cancel, restart, remove, build logs and status; switch one on or off | `extensions/manage/*`, `extensions/{e}` (running them restarts the panel: rule 2, owner only) |
-| 11 | System | Health (general, nodes), debug report, telemetry preview, update history, database agent updates | `system/{health/*,debug,telemetry,updates/*}` |
-| 12 | Database agents | Hosts (create, config, token, upgrade, test, capacity, stats, instances, backups) and templates | `database-agent-hosts*`, `database-agent-templates*` |
-| 13 | System backup policies | Policies, their targets (nodes, locations, servers, agents), runs, backups, trigger, cancel | `system-backup-policies*` |
+| ~~10~~ done | Extensions | Built (`6ca8f4d`, `db045bc`). **Fork caveat:** add, remove, build and restart (`extensions/manage/*`) answer 501 outside the official heavy image [Verified: upstream/shared/src/lib.rs:187-203]; our image is `official` with the extension compiled in, so the page shows the list and says changes go through a deploy (2026-11-21) | `extensions/manage/*`, `extensions/{e}` |
+| ~~11~~ done | System | Built (`db045bc`): health, node clocks, updates, history, debug, telemetry | `system/{health/*,debug,telemetry,updates/*}` |
+| ~~12~~ done | Database agents | Built (`e116b51`, `8449b73`) | `database-agent-hosts*`, `database-agent-templates*` |
+| ~~13~~ done | System backup policies | Built (`e116b51`, `8449b73`) | `system-backup-policies*` |
 
 Not planned: `user.route_order` (the classic panel's own sidebar order; H0rizon has its own navigation) and
 `oobe_step` (the classic first-run wizard).
