@@ -12,7 +12,7 @@ import type { AdminNode, AdminUser } from '@h0/core/api/types';
 import { javaOfImage } from '@h0/core/instances';
 import type { PresetCard } from '@h0/core/marketPresets';
 import { isMinecraftEgg } from '@h0/core/minecraft/commands';
-import { Button, Icon, Input, RichDialog, Select, toast } from '@h0/ds';
+import { Button, Icon, Input, RichDialog, Select, ToggleGroup, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
@@ -94,7 +94,9 @@ export function CreateServerDialog({
   const [image, setImage] = useState('');
   const [startup, setStartup] = useState('');
   const [vars, setVars] = useState<Record<string, string>>({});
-  const [limits, setLimits] = useState({ memory: 4096, disk: 20480, cpu: 200, swap: 0 });
+  const [limits, setLimits] = useState({ memory: 4096, disk: 20480, cpu: 200, swap: 1024 });
+  // limits.swap: -1 = unlimited, 0 = off, else MiB (openapi AdminApiServerLimits.swap minimum -1)
+  const [swapMode, setSwapMode] = useState<'off' | 'limit' | 'unlimited'>('off');
   const [features, setFeatures] = useState({ allocations: 1, databases: 0, backups: 3, schedules: 5 });
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<Created | null>(null);
@@ -179,6 +181,7 @@ export function CreateServerDialog({
     setCreated(null);
     setFirst(null);
     setPreset(null);
+    setSwapMode('off');
   };
   const images = Object.values(detail.data?.egg.docker_images ?? {});
   // the egg's image for a Java version (names differ per egg: compare the number)
@@ -237,7 +240,11 @@ export function CreateServerDialog({
             start_on_completion: false,
             skip_installer: false,
             name: name.trim(),
-            limits: { ...limits, memory_overhead: 0 },
+            limits: {
+              ...limits,
+              swap: swapMode === 'off' ? 0 : swapMode === 'unlimited' ? -1 : limits.swap,
+              memory_overhead: 0,
+            },
             pinned_cpus: [],
             startup: startup.trim(),
             image,
@@ -528,12 +535,36 @@ export function CreateServerDialog({
             onChange={(cpu) => setLimits({ ...limits, cpu })}
             hint="100 % is one thread; 0 is no limit."
           />
-          <Num
-            label="Swap"
-            unit="MB"
-            value={limits.swap}
-            onChange={(swap) => setLimits({ ...limits, swap })}
-          />
+          <div className="fl">
+            <span className="lbl" style={{ fontWeight: 600 }}>
+              Swap
+            </span>
+            <ToggleGroup
+              label="Swap"
+              outline
+              small
+              value={swapMode}
+              onChange={setSwapMode}
+              options={[
+                { value: 'off', label: 'Off' },
+                { value: 'limit', label: 'Up to' },
+                { value: 'unlimited', label: 'Unlimited' },
+              ]}
+            />
+            {swapMode === 'limit' ? (
+              <div className="ig2">
+                <input
+                  aria-label="Swap limit"
+                  inputMode="numeric"
+                  value={String(limits.swap)}
+                  onChange={(e) =>
+                    setLimits({ ...limits, swap: Number(e.target.value.replace(/\D/g, '') || 0) })
+                  }
+                />
+                <span>MB</span>
+              </div>
+            ) : null}
+          </div>
           <Num
             label="Backups"
             value={features.backups}

@@ -3,6 +3,17 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-20: unlimited swap (Calagopus parity, plan Phase A6)
+- Admin › a server › Build & limits: Swap is Off / Up to … MiB / Unlimited. Unlimited sends `limits.swap: -1`
+  (openapi `AdminApiServerLimits.swap` minimum -1, the stock form's `min: -1` and "-1 will not set a limit"), Off
+  sends 0 (the stock overview shows 0 as "Disabled"). Read-only admins see "Unlimited", "Off" or the size. It no
+  longer says "-1 for unlimited is set in the classic admin".
+- Up to keeps its own mode while you type (an empty field or a leading 0 no longer flips it to Off) and refuses to
+  save without a size. Switching away and back restores the last size typed. The hint says swap only applies with a
+  Memory limit: Wings ignores it when Memory is 0 (calagopus-wings `server/configuration` memory_swap).
+- Create server › Limits gets the same control; swap starts Off as before.
+- Checks: `Admin.test.tsx` (+1, create-server flow sends `swap: -1`). Not deployed yet.
+
 ## 2026-11-20: nested sign-in role-mapping rules (Calagopus parity, plan Phase A5)
 - Admin › Sign-in providers › a provider › Role mappings › When is now a rule builder for every Calagopus
   `OAuthProviderMappingMatcher`: Everyone, Nobody, All of these / Any of these / Not this groups nested up to three

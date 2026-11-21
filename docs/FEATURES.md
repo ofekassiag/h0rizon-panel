@@ -146,7 +146,7 @@ The full target list, mapped to the design system, is the parity inventory in
   search, Status / Node / Egg filter chips, table with state first, owner, node, egg, address, memory meter, tags,
   row menu (Open, Open in panel, power, Suspend, Transfer, Delete with typed confirm), pager and the
   bulk bar (start, restart, stop, suspend, delete). A server (T2): header with power and Open in panel, live strip,
-  Overview (usage chart, owner / node / egg cards, danger zone, facts), Build & limits (save bar), Startup. Users (T1)
+  Overview (usage chart, owner / node / egg cards, danger zone, facts), Build & limits (save bar; Swap Off / Up to … MiB / Unlimited, which sends -1, also on Create server, A6), Startup. Users (T1)
   and a user (T2: verify email, send password reset, turn off two-step, suspend; owned servers; activity).
   Settings (T3, `/manage/settings/$section`): General, Branding, Accounts & sign-up (with per-account caps), Passkeys,
   Servers (what owners may do, caps, file manager limits), Email (SMTP with Send test), Email templates (edit, preview

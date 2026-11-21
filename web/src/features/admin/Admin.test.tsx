@@ -426,6 +426,36 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(calls[0]?.body).toMatchObject({ limits: { memory: 2048 } });
   });
 
+  it('sets swap to unlimited (-1), off (0) or a limit on a server', async () => {
+    const calls = setup();
+    renderApp('/manage/servers/s1');
+    await userEvent.click(await screen.findByRole('tab', { name: 'Build & limits' }, T));
+    const swap = screen.getByRole('radiogroup', { name: 'Swap' });
+    await userEvent.click(within(swap).getByRole('radio', { name: 'Unlimited' }));
+    expect(screen.queryByRole('textbox', { name: 'Swap limit' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/servers/s1'))).toBe(true), T);
+    expect(calls[0]?.body).toMatchObject({ limits: { swap: -1 } });
+    await userEvent.click(within(swap).getByRole('radio', { name: 'Up to' }));
+    const lim = screen.getByRole('textbox', { name: 'Swap limit' });
+    await userEvent.clear(lim);
+    await userEvent.type(lim, '512');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(calls.length).toBe(2), T);
+    expect(calls[1]?.body).toMatchObject({ limits: { swap: 512 } });
+    // typing never flips the mode; an empty size can't be saved
+    await userEvent.clear(lim);
+    expect(screen.getByRole('textbox', { name: 'Swap limit' })).toBeInTheDocument();
+    expect(screen.getByText('Give swap a size, or pick Off.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await userEvent.type(lim, '0');
+    expect(within(swap).getByRole('radio', { name: 'Up to' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.type(lim, '64');
+    await userEvent.click(within(swap).getByRole('radio', { name: 'Off' }));
+    await userEvent.click(within(swap).getByRole('radio', { name: 'Up to' }));
+    expect(screen.getByRole('textbox', { name: 'Swap limit' })).toHaveValue('064');
+  });
+
   it('turns off a user’s two-step sign-in', async () => {
     const calls = setup();
     renderApp('/manage/users/u-steve');
@@ -641,6 +671,10 @@ describe('Admin area', { timeout: 20_000 }, () => {
       T,
     );
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    // limits: swap is off by default; Unlimited sends -1 like the stock form (min -1)
+    const swap = within(d).getByRole('radiogroup', { name: 'Swap' });
+    expect(within(swap).getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(within(swap).getByRole('radio', { name: 'Unlimited' }));
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
     expect(within(d).getByText(/Skyblock Classic \(preset\) · Paper 1\.21\.4/)).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: 'Create server' }));
@@ -656,6 +690,7 @@ describe('Admin area', { timeout: 20_000 }, () => {
       allocation_uuid: 'a1',
       image: 'ghcr.io/x/java:21',
       variables: [{ env_variable: 'VERSION', value: 'latest' }],
+      limits: { swap: -1 },
     });
     expect(await screen.findByRole('link', { name: 'Open server' }, T)).toBeInTheDocument();
     // after the server's install: the first instance from MCJars, then the preset on it

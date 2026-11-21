@@ -763,6 +763,10 @@ function Usage({ s }: { s: AdminServer }) {
   );
 }
 
+/** Calagopus limits.swap: -1 = unlimited, 0 = off, else MiB (openapi AdminApiServerLimits.swap minimum -1). */
+const swapMode = (v: string) => (v === '-1' ? 'unlimited' : v === '0' ? 'off' : 'limit');
+const swapLabel = (v: string) => (v === '-1' ? 'Unlimited' : v === '0' ? 'Off' : `${v} MiB`);
+
 const Num = ({
   label,
   unit,
@@ -805,6 +809,11 @@ function Build({ s, onSaved }: { s: AdminServer; onSaved: () => unknown }) {
   };
   const [v, setV] = useState(init);
   const [busy, setBusy] = useState(false);
+  // Swap's mode is its own state so typing (an empty field, a leading 0) never flips it; v.swap holds what is sent
+  const initMode = swapMode(init.swap);
+  const [mode, setMode] = useState(initMode);
+  const [lastLimit, setLastLimit] = useState(Number(init.swap) > 0 ? init.swap : '1024');
+  const swapBad = mode === 'limit' && !(Number(v.swap) > 0) ? 'Give swap a size, or pick Off.' : null;
   const changed = (Object.keys(init) as (keyof typeof init)[]).filter((k) => v[k] !== init[k]);
   const set = (k: keyof typeof init) => (x: string) => setV({ ...v, [k]: x });
   const save = async () => {
@@ -859,7 +868,55 @@ function Build({ s, onSaved }: { s: AdminServer; onSaved: () => unknown }) {
         </div>
         {row('CPU', '100 % is one core.', 'cpu', '%')}
         {row('Memory', 'What the server may use.', 'memory', 'MiB')}
-        {row('Swap', '-1 for unlimited is set in the classic admin.', 'swap', 'MiB')}
+        <div className="frow">
+          <div className="fl2">
+            <b>Swap</b>
+            <small>
+              Disk the server may use as extra memory. Off gives it none. It only applies with a Memory limit
+              (Wings ignores swap when Memory is 0).
+            </small>
+            {swapBad && !ro ? (
+              <small className="h0-cb-err" role="alert">
+                {swapBad}
+              </small>
+            ) : null}
+          </div>
+          <div className="ctl" style={{ gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            {ro ? (
+              <span>{swapLabel(v.swap)}</span>
+            ) : (
+              <>
+                <ToggleGroup
+                  label="Swap"
+                  outline
+                  small
+                  value={mode}
+                  onChange={(m) => {
+                    if (m === mode) return;
+                    setMode(m);
+                    set('swap')(m === 'off' ? '0' : m === 'unlimited' ? '-1' : lastLimit);
+                  }}
+                  options={[
+                    { value: 'off', label: 'Off' },
+                    { value: 'limit', label: 'Up to' },
+                    { value: 'unlimited', label: 'Unlimited' },
+                  ]}
+                />
+                {mode === 'limit' ? (
+                  <Num
+                    label="Swap limit"
+                    unit="MiB"
+                    value={v.swap}
+                    onChange={(x) => {
+                      set('swap')(x);
+                      if (Number(x) > 0) setLastLimit(x);
+                    }}
+                  />
+                ) : null}
+              </>
+            )}
+          </div>
+        </div>
         {row('Disk', 'Files, worlds and logs.', 'disk', 'MiB')}
       </div>
       <div className="acard" style={{ marginTop: 16 }}>
@@ -880,10 +937,17 @@ function Build({ s, onSaved }: { s: AdminServer; onSaved: () => unknown }) {
             <span className="dot" />
             Unsaved changes · {changed.length} {changed.length === 1 ? 'field' : 'fields'}
           </span>
-          <Button variant="ghost" onClick={() => setV(init)} disabled={busy}>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setV(init);
+              setMode(initMode);
+            }}
+            disabled={busy}
+          >
             Discard
           </Button>
-          <Button variant="primary" busy={busy} onClick={() => void save()}>
+          <Button variant="primary" busy={busy} disabled={!!swapBad} onClick={() => void save()}>
             Save
           </Button>
         </div>
