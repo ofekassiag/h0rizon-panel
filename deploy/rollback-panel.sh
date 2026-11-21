@@ -47,7 +47,8 @@ case "$target" in
     ;;
 esac
 
-WANT=$( (cd "$COMPOSE_DIR" && sudo docker compose config --images web) || echo "unknown (compose config failed)")
+WANT=$( (cd "$COMPOSE_DIR" && sudo docker compose config --format json) \
+  | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["services"]["web"]["image"])' || echo "unknown (compose config failed)")
 log "switching web: $CURRENT -> $WANT"
 (cd "$COMPOSE_DIR" && sudo docker compose up -d --no-deps web)
 

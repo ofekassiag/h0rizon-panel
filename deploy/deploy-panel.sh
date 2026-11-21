@@ -95,7 +95,10 @@ sudo /usr/local/sbin/h0-backup.sh
 
 # 6. Switch.
 PREV_BAK=""
-web_image() { (cd "$COMPOSE_DIR" && sudo docker compose config --images web) 2>/dev/null || true; }
+web_image() {   # services.web.image only (`config --images web` lists every service's image)
+  (cd "$COMPOSE_DIR" && sudo docker compose config --format json) 2>/dev/null \
+    | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["services"]["web"]["image"])' 2>/dev/null || true
+}
 restore() {   # put the previous override back, recreate web, wait for it (the stock heavy image may recompile)
   if [ -n "$PREV_BAK" ]; then
     sudo cp -a "$PREV_BAK" "$OVERRIDE"
