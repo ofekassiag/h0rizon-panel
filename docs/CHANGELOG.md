@@ -14,7 +14,10 @@ Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-front
   say "Opens the preset": only the Minecraft version is compared.
 - Item pages: "Worlds" in the breadcrumb, a globe for worlds without a picture.
 - Checks: core `marketCompat.test.ts` (+1), `MarketPage.test.tsx` (+4: soon without a key, browse and add, replace
-  with the typed name, wait for a running server). Not tried against a live CurseForge key. Not deployed yet.
+  with the typed name, wait for a running server). Not tried against a live CurseForge key.
+- Deployed 2026-11-21 as release 20261121-092746 (`a384075`, owner-approved): deploy checks lint 136 warnings + 1
+  info, tests 358 + 6 + 315, entry script 124 KB gzip; `/` and `/market?category=world` answer 200 with entry
+  `index-DA9zLieQ.js`. Not clicked through in a browser.
 
 ## 2026-11-21: Phase A deployed (release 20261121-004823)
 - Deployed main at `f6f3bc9` with `deploy/deploy-frontend.sh` (owner-approved): every frontend entry below marked "Not deployed

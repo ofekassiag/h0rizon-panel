@@ -333,7 +333,7 @@ The full target list, mapped to the design system, is the parity inventory in
   (paste or import from GitHub, GitLab or Launchpad; rename, copy fingerprint, remove), API keys (create read-only
   or "everything I can do", allowed IPs; the key is shown once; on/off, new secret, delete). The required two-step
   gate now sets up an app, passkey or email codes in place instead of sending you to the classic panel.
-- **Marketplace Worlds (2026-11-21, Phase B, not deployed yet)**: the Worlds pill opens once a CurseForge API key is
+- **Marketplace Worlds (2026-11-21, Phase B, live)**: the Worlds pill opens once a CurseForge API key is
   set (Admin › Marketplace › Sources); until then it stays "soon" as in the preview. The extension's `categories`
   only list CurseForge for `world` with a key, and that is what the pill reads (`MarketShell.tsx` `useWorldsOn`).
   Its count and the browse rows come from the CurseForge search; no Loader or Platform filters, Minecraft version and

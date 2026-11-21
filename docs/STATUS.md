@@ -14,7 +14,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   running until the fork cutover.
 - **Parity Phase A (live, release 20261121-004823):** A1 Mounts/Devices, A2 egg config, A3 captcha providers, A4 schedule conditions,
   A5 nested sign-in role-mapping rules, A6 unlimited swap, A7 assets paging, A9 SQLite viewer and file changes, A10 no classic hand-offs are on main. A8 (dashboard keyboard
-  shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (not deployed):** Marketplace Worlds (CurseForge worlds once a key is set). The other Marketplace gap, the Browse genre facet, needs an extension rebuild the owner deferred.
+  shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (live, release 20261121-092746):** Marketplace Worlds (CurseForge worlds once a key is set). The other Marketplace gap, the Browse genre facet, needs an extension rebuild the owner deferred.
 - **Extension:** **v1.1 installed** (2026-11-18; migrations `20261119000000_h0_extras` and
   `20261120000000_h0_round4` applied). **v1.2 built, not installed** (brief F): its routes answer 404 and its
   screens fall back until you approve the install (panel restart; see extension/README.md "What v1.2 adds"). Marketplace activity wording also waits for its `h0rizon:market.install` events.
