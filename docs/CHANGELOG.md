@@ -9,7 +9,8 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   whole-server download to 71.6 MB/s on this host (Wings 154% CPU, Caddy 100%); tar is a straight copy. No speed cap
   existed anywhere on the path (Wings `download_limit`/`upload_limit` 0, no Caddy or tc shaping). Single-file
   downloads were never archived and are unchanged. Archives are now `.tar` (bigger than the zip; Windows 10+ and
-  macOS open them).
+  macOS open them). Measured after the deploy, same server, same host: 4.43 GB tar in 26.9 s = 164.8 MB/s (2.3×),
+  Wings 33% CPU; Caddy's TLS (~108%, one core) is now the ceiling.
 
 ## 2026-11-21: Marketplace genre filter (extension v1.3.0)
 - Owner OK. Browse has the design system's CATEGORY column: genres per category (plugins: Admin tools, Economy,
