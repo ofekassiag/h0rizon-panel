@@ -333,6 +333,15 @@ The full target list, mapped to the design system, is the parity inventory in
   (paste or import from GitHub, GitLab or Launchpad; rename, copy fingerprint, remove), API keys (create read-only
   or "everything I can do", allowed IPs; the key is shown once; on/off, new secret, delete). The required two-step
   gate now sets up an app, passkey or email codes in place instead of sending you to the classic panel.
+- **Marketplace Worlds (2026-11-21, Phase B, not deployed yet)**: the Worlds pill opens once a CurseForge API key is
+  set (Admin › Marketplace › Sources); until then it stays "soon" as in the preview. The extension's `categories`
+  only list CurseForge for `world` with a key, and that is what the pill reads (`MarketShell.tsx` `useWorldsOn`).
+  Its count and the browse rows come from the CurseForge search; no Loader or Platform filters, Minecraft version and
+  Only compatible still apply (a world has no loader, so only the version is compared). Installing a world asks
+  **Add as a new world** (an optional folder name, checked like the extension's `valid_world_name`; empty = named
+  after the download; the engine then says to set `level-name`) or **Replace the current world** (the engine takes a
+  backup and keeps the old world in the restore point; the button stays off until the server's name is typed and
+  while the server runs, checking again every 5 s).
 - **Marketplace, 2026-11-17 round** (owner: "same layout as the design system", Spigot, merge cross-platform items):
   category pills with counts, shelf hints and See all, the Server presets shelf and a Presets page (View → New
   instance on the target server with that preset, `/servers/:id/instances?preset=`), Installed badges and Open on

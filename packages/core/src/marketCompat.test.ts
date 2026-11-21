@@ -25,6 +25,18 @@ const t = (o: Partial<EngineTarget> = {}): EngineTarget => ({
 });
 
 describe('quickCompat', () => {
+  it('installs worlds on any software and compares only the Minecraft version', () => {
+    expect(quickCompat(l({ categories: [] }), 'world', t({ software: 'fabric' }))).toMatchObject({
+      tone: 'ok',
+      action: 'install',
+    });
+    expect(quickCompat(l({ categories: [], versions: ['1.20.1'] }), 'world', t())).toMatchObject({
+      tone: 'wn',
+      text: 'Not marked for 1.21.4',
+      action: 'install',
+    });
+    expect(quickCompat(l(), 'preset', t())).toMatchObject({ action: 'none' });
+  });
   it('gives a verdict from loader tags and versions', () => {
     expect(quickCompat(l(), 'plugin', t())).toEqual({
       tone: 'ok',

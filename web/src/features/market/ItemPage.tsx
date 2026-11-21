@@ -47,6 +47,7 @@ const CAT_LABEL: Record<string, string> = {
   modpack: 'Modpacks',
   datapack: 'Datapacks',
   resourcepack: 'Resource packs',
+  world: 'Worlds',
 };
 const PLUGIN_LOADERS = [
   'paper',

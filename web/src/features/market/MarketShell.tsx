@@ -2,11 +2,11 @@
 // Install into, My library and Publish preset stays). A layout route around /market, item and creator pages: the
 // bar and category pills stay mounted, only the content under them changes (with the page fade).
 import type { CategoryId } from '@h0/core/marketCatalog';
-import { compactNumber, searchCatalog } from '@h0/core/marketCatalog';
+import { compactNumber, getCategories, searchCatalog } from '@h0/core/marketCatalog';
 import { softwareName } from '@h0/core/marketCompat';
 import { listPresets } from '@h0/core/marketPresets';
 import { Button, Icon, type IconName, Menu } from '@h0/ds';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link, Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { PublishWizard } from './PublishWizard';
@@ -20,7 +20,7 @@ export const CATS: { id: CategoryId | 'discover'; label: string; icon: IconName;
   { id: 'datapack', label: 'Datapacks', icon: 'file' },
   { id: 'resourcepack', label: 'Resource packs', icon: 'star' },
   { id: 'preset', label: 'Presets', icon: 'layers' },
-  { id: 'world', label: 'Worlds', icon: 'globe', soon: true },
+  { id: 'world', label: 'Worlds', icon: 'globe' },
 ];
 export const TYPE: Record<string, string> = {
   plugin: 'Plugin',
@@ -28,20 +28,47 @@ export const TYPE: Record<string, string> = {
   modpack: 'Modpack',
   datapack: 'Datapack',
   resourcepack: 'Resource pack',
+  world: 'World',
 };
 type Search = { category?: string; q?: string };
-const COUNTED = CATS.filter((c) => c.id !== 'discover' && c.id !== 'world');
+const COUNTED = CATS.filter((c) => c.id !== 'discover');
+
+/**
+ * Whether the panel can list worlds: the extension's categories name a provider for `world` only when CurseForge (its
+ * one world catalog) has an API key (extension routes/client.rs categories). Until then the pill stays "soon", as in
+ * the preview.
+ */
+export function useWorldsOn() {
+  const cats = useQuery({
+    queryKey: ['market', 'categories'],
+    queryFn: ({ signal }) => getCategories(signal),
+    staleTime: 600_000,
+    retry: false,
+  });
+  return !!cats.data?.find((c) => c.id === 'world')?.providers.length;
+}
+
+/** A pill that can't be opened yet (Worlds without a CurseForge key). */
+export const isSoon = (id: string, worlds: boolean) =>
+  id === 'world' ? !worlds : !!CATS.find((c) => c.id === id)?.soon;
 
 /** Pill counts: one tiny search per category (cached for an hour). */
 export function useCatCounts() {
+  const worlds = useWorldsOn();
   const counts = useQueries({
     queries: COUNTED.map((c) => ({
       queryKey: ['market', 'count', c.id],
       queryFn: async () =>
         c.id === 'preset'
           ? ((await listPresets({}))?.total ?? null)
-          : ((await searchCatalog('modrinth', { category: c.id as CategoryId, q: '', offset: 0 }))
-              ?.total_hits ?? null),
+          : ((
+              await searchCatalog(c.id === 'world' ? 'curseforge' : 'modrinth', {
+                category: c.id as CategoryId,
+                q: '',
+                offset: 0,
+              })
+            )?.total_hits ?? null),
+      enabled: c.id !== 'world' || worlds,
       staleTime: 3_600_000,
       retry: false,
     })),
@@ -60,11 +87,10 @@ export function MarketShell() {
   const target = t.target;
   const [pub, setPub] = useState(false);
   const home = loc.pathname === '/market';
+  const worlds = useWorldsOn();
   // on an item page the pill of its category stays lit; the search box starts empty there
-  const cat = (CATS.find((c) => c.id === search.category && !c.soon)?.id ?? (home ? 'discover' : null)) as
-    | CategoryId
-    | 'discover'
-    | null;
+  const cat = (CATS.find((c) => c.id === search.category && !isSoon(c.id, worlds))?.id ??
+    (home ? 'discover' : null)) as CategoryId | 'discover' | null;
   const countOf = useCatCounts();
   const [q, setQ] = useState(home ? (search.q ?? '') : '');
   const box = useRef<HTMLInputElement>(null);
@@ -188,7 +214,7 @@ export function MarketShell() {
             key={c.id}
             type="button"
             aria-pressed={cat === c.id}
-            disabled={c.soon}
+            disabled={isSoon(c.id, worlds)}
             onClick={() => {
               setQ('');
               go(c.id === 'discover' ? undefined : c.id);
@@ -196,7 +222,11 @@ export function MarketShell() {
           >
             <Icon name={c.icon} size={14} />
             {c.label}
-            {c.soon ? <small>soon</small> : countOf(c.id) ? <small>{countOf(c.id)}</small> : null}
+            {isSoon(c.id, worlds) ? (
+              <small>soon</small>
+            ) : countOf(c.id) ? (
+              <small>{countOf(c.id)}</small>
+            ) : null}
           </button>
         ))}
       </nav>

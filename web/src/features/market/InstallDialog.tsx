@@ -1,12 +1,15 @@
 // Install one marketplace item (design system InstallDialog). The verdict is the engine's plan for the chosen
 // target (S/plan: blocked, incompatible, warnings, items with their required_by); Install starts the plan as a job
-// (S/jobs, the engine takes a restore point first) and follows it to the end.
+// (S/jobs, the engine takes a restore point first) and follows it to the end. A world is added as a new folder (its
+// name optional) or replaces the current world: the engine then takes a backup, sets the old world aside in the
+// restore point, and wants the target's name typed and the server stopped (extension engine/service.rs confirm_gate,
+// engine/plan.rs world_ops).
 import type { ProviderId } from '@h0/core/market';
 import type { CategoryId } from '@h0/core/marketCatalog';
 import { compactNumber } from '@h0/core/marketCatalog';
 import { hueOf, type MarketTarget } from '@h0/core/marketCompat';
 import { getJob, isFinal, type Plan, planInstall, startJob } from '@h0/core/marketEngine';
-import { Button, Checkbox, Icon, Menu, RichDialog, toast } from '@h0/ds';
+import { Button, Checkbox, Field, Icon, Input, Menu, RichDialog, ToggleGroup, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { checkKey, rememberCheck } from './checked';
@@ -25,11 +28,33 @@ export interface InstallItem {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** The extension's `valid_world_name` (engine/paths.rs): letters, digits, space, _ - . (at most 64, no leading dot). */
+export const validWorldName = (s: string) =>
+  s.length > 0 && s.length <= 64 && s.trim() === s && !s.startsWith('.') && /^[A-Za-z0-9_. -]+$/.test(s);
+
 export function InstallDialog({ item, onClose }: { item: InstallItem | null; onClose: () => void }) {
   const qc = useQueryClient();
   const t = useMarketTarget();
   const [opt, setOpt] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [wmode, setWmode] = useState<'new' | 'replace'>('new');
+  const [wname, setWname] = useState('');
+  const [typed, setTyped] = useState('');
+  // the plan inspects the world archive: ask again only once the name stops changing
+  const [wnameAsked, setWnameAsked] = useState('');
+  useEffect(() => {
+    const h = setTimeout(() => setWnameAsked(wname), 500);
+    return () => clearTimeout(h);
+  }, [wname]);
+  const world = item?.category === 'world';
+  const nameBad = world && wmode === 'new' && wname !== '' && !validWorldName(wname);
+  const worldOpts = world
+    ? wmode === 'replace'
+      ? { replace_world: true }
+      : validWorldName(wnameAsked)
+        ? { world_name: wnameAsked }
+        : {}
+    : {};
   const target = t.target;
   const plan = useQuery({
     queryKey: [
@@ -41,6 +66,7 @@ export function InstallDialog({ item, onClose }: { item: InstallItem | null; onC
       item?.project_id,
       item?.version_id,
       opt.join(','),
+      JSON.stringify(worldOpts),
     ],
     queryFn: () =>
       planInstall(
@@ -54,16 +80,29 @@ export function InstallDialog({ item, onClose }: { item: InstallItem | null; onC
             version_id: item?.version_id ?? null,
           },
         ],
-        { include_optional: opt },
+        { include_optional: opt, ...worldOpts },
       ),
     enabled: !!item && !!target,
     retry: false,
     staleTime: 30_000,
+    // a running server can't have its world replaced: look again until it's stopped
+    refetchInterval: (q) =>
+      q.state.data?.warnings.some((w) => w.code === 'server_running') && worldOpts.replace_world
+        ? 5000
+        : false,
   });
   const p: Plan | null | undefined = plan.data;
   const main = p?.items.find((i) => i.project_id === item?.project_id) ?? p?.items[0];
   const deps = (p?.items ?? []).filter((i) => i !== main);
-  const verdict = verdictOf(p, plan.error as Error | null, !!target, deps.length);
+  // the engine refuses to swap a world while the server runs (confirm_gate); this dialog has no "apply at restart"
+  const running = !!worldOpts.replace_world && !!p?.warnings.some((w) => w.code === 'server_running');
+  const verdict = running
+    ? {
+        tone: 'bad',
+        title: 'Stop the server first',
+        text: 'The world can only be replaced while the server is stopped. This checks again on its own.',
+      }
+    : verdictOf(p, plan.error as Error | null, !!target, deps.length);
   const ck = item ? checkKey(item.project_id, target) : null;
   // the engine's answer is what the cards show from now on
   useEffect(() => {
@@ -73,13 +112,24 @@ export function InstallDialog({ item, onClose }: { item: InstallItem | null; onC
   }, [p, ck]);
   const close = () => {
     setOpt([]);
+    setWmode('new');
+    setWname('');
+    setWnameAsked('');
+    setTyped('');
     onClose();
   };
+  const targetName = p?.target.name ?? '';
+  const replacing = world && wmode === 'replace';
+  const confirmed = !replacing || (!!targetName && typed.trim() === targetName.trim());
   const install = async () => {
     if (!p || !target) return;
     setBusy(true);
     try {
-      let job = await startJob(target.server, p, { accept_destructive: false });
+      let job = await startJob(
+        target.server,
+        p,
+        replacing ? { accept_destructive: true, typed: typed.trim() } : { accept_destructive: false },
+      );
       if (!job) throw new Error('This server’s marketplace engine is missing.');
       close();
       toast({ title: `Installing ${item?.title}…`, tone: 'working' });
@@ -130,7 +180,7 @@ export function InstallDialog({ item, onClose }: { item: InstallItem | null; onC
           {item?.icon ? (
             <img src={item.icon} alt="" width={24} height={24} style={{ borderRadius: 6 }} />
           ) : (
-            <Icon name="plug" size={18} />
+            <Icon name={world ? 'globe' : 'plug'} size={18} />
           )}
         </span>
       }
@@ -164,10 +214,19 @@ export function InstallDialog({ item, onClose }: { item: InstallItem | null; onC
           <Button
             variant="primary"
             busy={busy}
-            disabled={!p || !!p.blocked || verdict.tone === 'bad' || plan.isFetching}
+            disabled={
+              !p ||
+              !!p.blocked ||
+              verdict.tone === 'bad' ||
+              plan.isFetching ||
+              nameBad ||
+              !confirmed ||
+              running ||
+              (world && wmode === 'new' && wname !== wnameAsked)
+            }
             onClick={() => void install()}
           >
-            {n > 1 ? `Install ${n} items` : 'Install'}
+            {replacing ? 'Replace world' : n > 1 ? `Install ${n} items` : 'Install'}
           </Button>
         </>
       }
@@ -217,6 +276,62 @@ export function InstallDialog({ item, onClose }: { item: InstallItem | null; onC
           ]}
         />
       </div>
+      {world ? (
+        <>
+          <div className="fl">
+            <span className="h0-lbl">World</span>
+            <ToggleGroup
+              label="World"
+              outline
+              small
+              value={wmode}
+              onChange={(v) => {
+                setWmode(v as 'new' | 'replace');
+                setTyped('');
+              }}
+              options={[
+                { value: 'new', label: 'Add as a new world' },
+                { value: 'replace', label: 'Replace the current world' },
+              ]}
+            />
+          </div>
+          {wmode === 'new' ? (
+            <Field
+              label="Folder name"
+              hint="Leave empty to name it after the download."
+              error={nameBad ? 'Use letters, digits, spaces, _ - and . (at most 64).' : undefined}
+            >
+              {({ id, describedBy, invalid }) => (
+                <Input
+                  id={id}
+                  aria-describedby={describedBy}
+                  invalid={invalid}
+                  lead="globe"
+                  placeholder="From the file name"
+                  value={wname}
+                  maxLength={64}
+                  onChange={(e) => setWname(e.target.value)}
+                />
+              )}
+            </Field>
+          ) : (
+            <Field
+              label={targetName ? `Type ${targetName} to confirm` : 'Type the server’s name to confirm'}
+              hint="A backup is taken first and the current world is kept in the restore point."
+            >
+              {({ id, describedBy }) => (
+                <Input
+                  id={id}
+                  aria-describedby={describedBy}
+                  value={typed}
+                  autoComplete="off"
+                  onChange={(e) => setTyped(e.target.value)}
+                />
+              )}
+            </Field>
+          )}
+        </>
+      ) : null}
       <div
         className={`ban ${verdict.tone === 'ok' ? 'ok' : verdict.tone === 'bad' ? 'bad' : 'wn'}`}
         role="status"

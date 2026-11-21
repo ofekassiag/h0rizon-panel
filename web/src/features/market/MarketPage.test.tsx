@@ -55,6 +55,20 @@ function setup() {
         ],
       }),
     ),
+    http.get('*/api/client/h0rizon/market/categories', () =>
+      HttpResponse.json({
+        categories: [
+          {
+            id: 'plugin',
+            label: 'Plugins',
+            description: '',
+            providers: ['modrinth', 'hangar'],
+            install: 'supported',
+          },
+          { id: 'world', label: 'Worlds', description: '', providers: [], install: 'supported' },
+        ],
+      }),
+    ),
     http.get('*/api/client/h0rizon/market/home', () =>
       HttpResponse.json({
         sections: [
@@ -472,5 +486,208 @@ describe('Marketplace', { timeout: 20_000 }, () => {
         }),
       T,
     );
+  });
+  it('keeps Worlds as "soon" while CurseForge has no key', async () => {
+    setup();
+    let cf = 0;
+    msw.use(
+      http.get('*/api/client/h0rizon/market/curseforge/search', () => {
+        cf++;
+        return HttpResponse.json({ error: 'CurseForge is not set up on this panel' }, { status: 409 });
+      }),
+    );
+    renderApp('/market?category=world');
+    const pill = await screen.findByRole('button', { name: /Worlds/ }, T);
+    expect(pill).toBeDisabled();
+    expect(within(pill).getByText('soon')).toBeTruthy();
+    // the address falls back to Discover
+    expect(await screen.findByRole('heading', { name: 'Popular for Paper' }, T)).toBeInTheDocument();
+    // no count or browse search is sent to CurseForge without a key
+    expect(cf).toBe(0);
+  });
+
+  function worlds(server = { running: false }) {
+    const calls = setup();
+    const plan = (body: { options?: { replace_world?: boolean; world_name?: string } }) => ({
+      plan: {
+        sha256: body.options?.replace_world ? 'pr' : 'pn',
+        target: { instance: null, root: '/', name: 'survival-smp' },
+        summary: { download_bytes: 1, adds: 1, replaces: 0, removes: 0, needs_restart: false },
+        restore_point: { kind: body.options?.replace_world ? 'backup' : 'none' },
+        ops: [],
+        items: [
+          {
+            category: 'world',
+            provider: 'curseforge',
+            project_id: '321',
+            version_id: 'f1',
+            version_number: '1.0',
+            title: 'Sky Islands',
+            required_by: [],
+          },
+        ],
+        warnings: body.options?.replace_world
+          ? [
+              {
+                code: 'replace_world',
+                text: 'The current world (world) is set aside in the restore point and replaced.',
+              },
+              ...(server.running
+                ? [
+                    {
+                      code: 'server_running',
+                      text: 'This replaces or removes files, which can’t happen while the server runs: stop it first, or choose "Apply at next restart".',
+                    },
+                  ]
+                : []),
+            ]
+          : [
+              {
+                code: 'world_added',
+                text: `The world is added as ${body.options?.world_name ?? 'SkyIslands'}/. Set level-name in server.properties to play it.`,
+              },
+            ],
+        conflicts: [],
+        blocked: null,
+      },
+    });
+    msw.use(
+      http.get('*/api/client/h0rizon/market/categories', () =>
+        HttpResponse.json({
+          categories: [
+            {
+              id: 'world',
+              label: 'Worlds',
+              description: '',
+              providers: ['curseforge'],
+              install: 'supported',
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/client/h0rizon/market/:provider/search', ({ request, params }) => {
+        if (params.provider !== 'curseforge') {
+          calls.push({
+            method: 'GET',
+            path: new URL(request.url).pathname + new URL(request.url).search,
+            body: null,
+          });
+          return HttpResponse.json({ hits: [], total_hits: 0, offset: 0 });
+        }
+        calls.push({
+          method: 'GET',
+          path: new URL(request.url).pathname + new URL(request.url).search,
+          body: null,
+        });
+        return HttpResponse.json({
+          hits: [
+            {
+              project_id: '321',
+              slug: 'sky-islands',
+              title: 'Sky Islands',
+              description: 'Floating islands.',
+              author: 'mapper',
+              downloads: 5000,
+              categories: [],
+              versions: ['1.21.4'],
+            },
+          ],
+          total_hits: 1200,
+          offset: 0,
+        });
+      }),
+      http.post('*/api/client/servers/:id/h0rizon/market/plan', async ({ request }) => {
+        const body = (await request.json()) as { options?: { replace_world?: boolean; world_name?: string } };
+        calls.push({ method: 'POST', path: '/market/plan', body });
+        return HttpResponse.json(plan(body));
+      }),
+    );
+    return calls;
+  }
+
+  it('browses CurseForge worlds once the key is set and adds one as a new folder', async () => {
+    const calls = worlds();
+    renderApp('/market');
+    const pill = await screen.findByRole('button', { name: /Worlds/ }, T);
+    await waitFor(() => expect(pill).toBeEnabled(), T);
+    expect(await within(pill).findByText('1.2K', {}, T)).toBeTruthy();
+    await userEvent.click(pill);
+    await userEvent.click(await screen.findByRole('button', { name: 'Install Sky Islands' }, T));
+    expect(
+      calls.some((c) => c.path.startsWith('/api/client/h0rizon/market/curseforge/search?category=world')),
+    ).toBe(true);
+    // worlds are never asked of Modrinth or Hangar
+    expect(calls.some((c) => /market\/(modrinth|hangar)\/search\?category=world/.test(c.path))).toBe(false);
+    const dlg = await screen.findByRole('dialog', { name: 'Install Sky Islands' });
+    expect(await within(dlg).findByText(/added as SkyIslands\//, {}, T)).toBeInTheDocument();
+    const name = within(dlg).getByLabelText('Folder name');
+    await userEvent.type(name, '.hidden');
+    expect(within(dlg).getByText(/Use letters, digits/)).toBeInTheDocument();
+    expect(within(dlg).getByRole('button', { name: 'Install' })).toBeDisabled();
+    await userEvent.clear(name);
+    await userEvent.type(name, 'sky');
+    expect(await within(dlg).findByText(/added as sky\//, {}, T)).toBeInTheDocument();
+    await waitFor(() => expect(within(dlg).getByRole('button', { name: 'Install' })).toBeEnabled(), T);
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Install' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/market/jobs'))).toBe(true), T);
+    expect(calls.filter((c) => c.path === '/market/plan').at(-1)?.body).toMatchObject({
+      items: [{ category: 'world', provider: 'curseforge', project_id: '321' }],
+      options: { world_name: 'sky' },
+    });
+    // an invalid name is never sent
+    expect(
+      calls.some(
+        (c) =>
+          c.path === '/market/plan' &&
+          (c.body as { options: { world_name?: string } }).options.world_name === '.hidden',
+      ),
+    ).toBe(false);
+    expect(calls.find((c) => c.path.endsWith('/market/jobs'))?.body).toMatchObject({
+      plan_sha256: 'pn',
+      confirm: { accept_destructive: false },
+    });
+  });
+
+  it('replaces the current world only after the server name is typed', async () => {
+    const calls = worlds();
+    renderApp('/market?category=world');
+    await userEvent.click(await screen.findByRole('button', { name: 'Install Sky Islands' }, T));
+    const dlg = await screen.findByRole('dialog', { name: 'Install Sky Islands' });
+    await userEvent.click(within(dlg).getByRole('radio', { name: 'Replace the current world' }));
+    expect(await within(dlg).findByText(/set aside in the restore point/, {}, T)).toBeInTheDocument();
+    const go = within(dlg).getByRole('button', { name: 'Replace world' });
+    expect(go).toBeDisabled();
+    await userEvent.type(within(dlg).getByLabelText('Type survival-smp to confirm'), 'survival');
+    expect(go).toBeDisabled();
+    await userEvent.type(within(dlg).getByLabelText('Type survival-smp to confirm'), '-smp');
+    await waitFor(() => expect(go).toBeEnabled(), T);
+    await userEvent.click(go);
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/market/jobs'))).toBe(true), T);
+    expect(calls.filter((c) => c.path === '/market/plan').at(-1)?.body).toMatchObject({
+      options: { replace_world: true },
+    });
+    expect(calls.find((c) => c.path.endsWith('/market/jobs'))?.body).toMatchObject({
+      plan_sha256: 'pr',
+      confirm: { accept_destructive: true, typed: 'survival-smp' },
+    });
+  });
+
+  it('waits for the server to stop before a world can be replaced', async () => {
+    const state = { running: true };
+    const calls = worlds(state);
+    renderApp('/market?category=world');
+    await userEvent.click(await screen.findByRole('button', { name: 'Install Sky Islands' }, T));
+    const dlg = await screen.findByRole('dialog', { name: 'Install Sky Islands' });
+    await userEvent.click(within(dlg).getByRole('radio', { name: 'Replace the current world' }));
+    expect(await within(dlg).findByText('Stop the server first', {}, T)).toBeInTheDocument();
+    // the engine's own note offers "Apply at next restart", which this dialog doesn't have
+    expect(within(dlg).queryByText(/Apply at next restart/)).toBeNull();
+    await userEvent.type(within(dlg).getByLabelText('Type survival-smp to confirm'), 'survival-smp');
+    const go = within(dlg).getByRole('button', { name: 'Replace world' });
+    expect(go).toBeDisabled();
+    state.running = false;
+    await waitFor(() => expect(go).toBeEnabled(), { timeout: 9000 });
+    expect(within(dlg).queryByText('Stop the server first')).toBeNull();
+    expect(calls.some((c) => c.path.endsWith('/market/jobs'))).toBe(false);
   });
 });

@@ -42,7 +42,7 @@ import { useMcVersions } from '@/features/instances/mcjarsQueries';
 import { BadgeTags, useHomeLayout } from './Badges';
 import { compat, useChecks } from './checked';
 import { InstallDialog, type InstallItem } from './InstallDialog';
-import { CATS, TYPE } from './MarketShell';
+import { CATS, isSoon, TYPE, useWorldsOn } from './MarketShell';
 import { SpigotInstallDialog, type SpigotItem } from './Spigot';
 import { useMarketTarget } from './target';
 
@@ -92,7 +92,8 @@ export function MarketPage() {
   const navigate = useNavigate();
   const t = useMarketTarget();
   const target = t.target;
-  const cat = (CATS.find((c) => c.id === search.category && !c.soon)?.id ?? 'discover') as
+  const worlds = useWorldsOn();
+  const cat = (CATS.find((c) => c.id === search.category && !isSoon(c.id, worlds))?.id ?? 'discover') as
     | CategoryId
     | 'discover';
   const [install, setInstall] = useState<InstallItem | null>(null);
@@ -614,6 +615,18 @@ function Browse({
         offset: page * PER,
       };
       const filtered = loaders.length ? loaders : undefined;
+      // worlds come from CurseForge only (the extension's one world catalog)
+      if (cat === 'world') {
+        const w = await searchCatalog('curseforge', base, signal);
+        return {
+          hits: fuse([
+            ((w?.hits ?? []) as Listing[]).map((x) => ({ ...x, provider: 'curseforge' as const })),
+          ]),
+          authors: {} as Record<string, number>,
+          total: w?.total_hits ?? 0,
+          platforms: ['curseforge'],
+        };
+      }
       // plugins live on Modrinth, Hangar and SpigotMC: ask the ticked ones, then merge the same project into one row
       const plugins = cat === 'plugin';
       const hangarLoaders = filtered?.filter((x) => HANGAR_LOADERS.includes(x));
@@ -799,7 +812,7 @@ function Browse({
             const v = compat(l, cat, target);
             return (
               <article className="brw" key={l.project_id}>
-                <Cover l={l} icon="plug" />
+                <Cover l={l} icon={cat === 'world' ? 'globe' : 'plug'} />
                 <div className="brw-m">
                   <div className="t">
                     <Link

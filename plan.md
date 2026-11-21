@@ -122,7 +122,7 @@ Stock eggs stay only for non-Minecraft games.
 - [x] [build] Hero "FEATURED PRESET" with install counts.
 - [x] [build] Rich provider descriptions (headings, images, tables) through a safe renderer.
 - [x] [build] Modpack **Set up** (opens the InstanceWizard with the pack).
-- [ ] [build] Worlds pill (a world catalog). Blocked (brief E, 2026-11-19): the only catalog is CurseForge's, which needs the CurseForge API key (STATUS item 17).
+- [x] [build] Worlds pill (a world catalog). Built 2026-11-21 (Phase B): CurseForge worlds, browse and install (new folder or replace); it opens once the CurseForge API key is set (STATUS item 17).
 - [x] [build] Creator page: ⋯ Report (publisher reports in moderation); "On your servers", compatibility line and Install on cards.
 
 ### Schedules
