@@ -1892,6 +1892,79 @@ describe('Admin area', { timeout: 20_000 }, () => {
       T,
     );
   });
+  it('pages through assets past the first 100', async () => {
+    setup();
+    const pages: string[] = [];
+    msw.use(
+      http.get('*/api/admin/assets', ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get('page'));
+        pages.push(String(page));
+        const data = [
+          {
+            name: `file-${page}.png`,
+            url: `/assets/file-${page}.png`,
+            size: 1,
+            is_directory: false,
+            created: '2026-11-01T00:00:00Z',
+          },
+        ];
+        return HttpResponse.json({ assets: { total: 250, per_page: 100, page, data } });
+      }),
+    );
+    renderApp('/manage/assets');
+    expect(await screen.findByText('file-1.png', {}, T)).toBeTruthy();
+    expect(screen.getByText('Showing 1–100 of 250')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Next page' }, T));
+    expect(await screen.findByText('file-3.png', {}, T)).toBeTruthy();
+    expect(screen.getByText('Showing 201–250 of 250')).toBeInTheDocument();
+    expect(screen.getByText('Page 3 of 3')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    expect(pages).toEqual(['1', '2', '3']);
+  });
+  it('goes back a page when the last page of assets empties', async () => {
+    setup();
+    let total = 101;
+    msw.use(
+      http.get('*/api/admin/assets', ({ request }) => {
+        const page = Number(new URL(request.url).searchParams.get('page'));
+        const data =
+          page === 1
+            ? [
+                {
+                  name: 'a.png',
+                  url: '/assets/a.png',
+                  size: 1,
+                  is_directory: false,
+                  created: '2026-11-01T00:00:00Z',
+                },
+              ]
+            : page === 2 && total > 100
+              ? [
+                  {
+                    name: 'z.png',
+                    url: '/assets/z.png',
+                    size: 1,
+                    is_directory: false,
+                    created: '2026-11-01T00:00:00Z',
+                  },
+                ]
+              : [];
+        return HttpResponse.json({ assets: { total, per_page: 100, page, data } });
+      }),
+      http.post('*/api/admin/assets/delete', () => {
+        total = 100;
+        return HttpResponse.json({ deleted: 1 });
+      }),
+    );
+    renderApp('/manage/assets');
+    await userEvent.click(await screen.findByRole('button', { name: 'Next page' }, T));
+    await userEvent.click(await screen.findByRole('button', { name: 'Actions for z.png' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete…' }, T));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete' }, T));
+    expect(await screen.findByText('a.png', {}, T)).toBeTruthy();
+  });
   it('describes egg configuration matchers in words', () => {
     expect(describeMatcher({ type: 'all' })).toBe('All servers');
     expect(describeMatcher({ type: 'eggs', eggs: ['a', 'b'] })).toBe('2 eggs');

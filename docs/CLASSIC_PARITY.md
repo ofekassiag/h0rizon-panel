@@ -35,6 +35,7 @@ already worked (each step's `order` is PATCHed; `steps/order` isn't needed).
 | Schedule conditions besides "server is running" (`ScheduleCondition`: and, or, not, uptime, resource_usage, file_exists, variable_*) | built (2026-11-20, A4) | Schedule editor › Only if › More checks builds and edits all of them, nested three deep, in Wings units. |
 | Nested sign-in role-mapping rules (`OAuthProviderMappingMatcher`: none, never, and, or, not, scopes, field_*) | built (2026-11-20, A5) | Provider › Role mappings › When builds and edits every rule, nested three deep (backend `MAX_NESTING_DEPTH`); rules built in the classic admin open in the builder. |
 | Unlimited swap (`limits.swap` = -1) | built (2026-11-20, A6) | Admin server › Build & limits and Create server › Limits: Swap Off (0) / Up to (MiB) / Unlimited (-1). |
+| Assets past the first 100 (`GET /api/admin/assets` `page`) | built (2026-11-20, A7) | Admin › Assets pages through every folder, 100 per page. |
 | `settings/install/unlock` | not planned | Clears a failed install even when the admin turned off "allow acknowledging installation failure"; the classic UI doesn't offer it either. We use `install/cancel`, which honours the setting. |
 | `account/settings` | not planned | A free-form store for the classic UI's own preferences; H0rizon keeps its own. |
 

@@ -3,6 +3,12 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-20: assets past the first 100 (Calagopus parity, plan Phase A7)
+- Admin › Assets pages through a folder 100 at a time ("Showing 101–200 of 250", Previous / Next), using the
+  `page` of `GET /api/admin/assets`. Opening another folder starts on page 1. It no longer says "The classic admin
+  pages through the rest". When a delete empties the last page, it moves back to the new last page.
+- Checks: `Admin.test.tsx` (+1). Not deployed yet.
+
 ## 2026-11-20: unlimited swap (Calagopus parity, plan Phase A6)
 - Admin › a server › Build & limits: Swap is Off / Up to … MiB / Unlimited. Unlimited sends `limits.swap: -1`
   (openapi `AdminApiServerLimits.swap` minimum -1, the stock form's `min: -1` and "-1 will not set a limit"), Off

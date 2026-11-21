@@ -11,7 +11,7 @@ import { platform } from '@h0/core/platform';
 import { ago } from '@h0/core/time';
 import { Button, ConfirmDialog, EmptyState, Icon, IconButton, Menu, Skeleton, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface Asset {
   name: string;
@@ -51,18 +51,32 @@ async function upload(files: File[], directory: string) {
   }
 }
 
+const PER_PAGE = 100;
+
 export function Assets() {
   const qc = useQueryClient();
-  const [dir, setDir] = useState('');
+  const [dir, setDirRaw] = useState('');
+  const [page, setPage] = useState(1);
+  const setDir = (d: string) => {
+    setDirRaw(d);
+    setPage(1);
+  };
   const q = useQuery({
-    queryKey: [...KEY, dir],
+    queryKey: [...KEY, dir, page],
     queryFn: () =>
       unwrap(
         api.GET('/api/admin/assets', {
-          params: { query: { page: 1, per_page: 100, directory: dir } },
+          params: { query: { page, per_page: PER_PAGE, directory: dir } },
         } as never),
       ).then((d) => (d as { assets: { total: number; data: Asset[] } }).assets),
+    // keep the rows while the next page loads, but not across folders
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[KEY.length] === dir ? prev : undefined),
   });
+  const pages = Math.max(1, Math.ceil((q.data?.total ?? 0) / PER_PAGE));
+  // a delete (here or by another admin) can empty the last page: go back to the new last one
+  useEffect(() => {
+    if (q.data && !q.isPlaceholderData && page > pages) setPage(pages);
+  }, [q.data, q.isPlaceholderData, page, pages]);
   const pick = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [del, setDel] = useState<Asset | null>(null);
@@ -236,12 +250,30 @@ export function Assets() {
             Upload a file to get a link you can use in branding, announcements and emails.
           </EmptyState>
         )}
+        {q.data && (q.data.total > PER_PAGE || page > 1) ? (
+          <div className="pgft">
+            <span>
+              Showing {(page - 1) * PER_PAGE + 1}–{Math.min(q.data.total, page * PER_PAGE)} of {q.data.total}
+            </span>
+            <span className="grow" />
+            <span>
+              Page {page} of {pages}
+            </span>
+            <IconButton
+              icon="arrl"
+              label="Previous page"
+              disabled={page <= 1}
+              onClick={() => setPage(page - 1)}
+            />
+            <IconButton
+              icon="arrr"
+              label="Next page"
+              disabled={page >= pages}
+              onClick={() => setPage(page + 1)}
+            />
+          </div>
+        ) : null}
       </div>
-      {q.data && q.data.total > 100 ? (
-        <span className="hint">
-          Showing the first 100 of {q.data.total}. The classic admin pages through the rest.
-        </span>
-      ) : null}
       <ConfirmDialog
         open={!!del}
         onOpenChange={(o) => !o && setDel(null)}
