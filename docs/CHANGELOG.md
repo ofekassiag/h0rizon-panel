@@ -3,6 +3,12 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: Phase A deployed (release 20261121-004823)
+- Deployed main at `f6f3bc9` with `deploy/deploy-frontend.sh` (owner-approved): every frontend entry below marked "Not deployed
+  yet", including parity A1–A10, is now live. Extension v1.2 (brief F) is still not installed. Checks in the deploy: typecheck, lint (136 warnings, 1 info), tests 357 + 6 + 311, build, entry
+  script 124 KB gzip (budget 150). Smoke: `/` and `/admin/no-such-page` answer 200 and serve entry
+  `index-CjYACmqH.js`. Not clicked through in a browser.
+
 ## 2026-11-21: no more hand-offs to the classic panel (Calagopus parity, plan Phase A10)
 - Removed every link to old.ofekassiag.com: "Open in classic admin" on the admin Overview, servers, users, nodes
   and roles; "Open in classic panel" on a server's More menu; "Classic panel" in the Help menu, the account menu,
