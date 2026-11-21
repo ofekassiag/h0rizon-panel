@@ -14,9 +14,9 @@ pub fn list() -> Vec<ConstructedExtension> {
                 license_text: None,
             },
             package_name: "com.ofekassiag.h0rizon",
-            description: "H0rizon Panel backend: Minecraft status, player history, player lookups, self-serve server creation with quotas, first-run setup retry, marketplace catalog (Modrinth, Hangar, CurseForge: search, project pages, authors, home, featured, security flags) and install engine (plans, dependency resolver, durable jobs with rollback, content manifests, updates, crash detective) and server presets (h0preset/1 manifests, create/replace/update with 3-way merges, save as preset, moderation queue) and community (reviews, reports, publisher profiles, collections) and extras (health score with history, notifications, creator follows, stop when empty, schedule run history, software build checks).",
+            description: com_ofekassiag_h0rizon::DESCRIPTION,
             authors: &["ofekassiag"],
-            version: semver::Version::parse("1.1.0").unwrap(),
+            version: semver::Version::parse(com_ofekassiag_h0rizon::VERSION).unwrap(),
             extension: Arc::new(com_ofekassiag_h0rizon::ExtensionStruct::default()),
         },
     ]

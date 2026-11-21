@@ -69,6 +69,11 @@ mod routes;
 pub mod selfserve;
 pub mod slp;
 
+/// The crate's version and description from Cargo.toml, read by the compiled-in registration
+/// (`upstream/backend-extensions/internal-list/src/lib.rs`) so the panel never reports a stale version.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const DESCRIPTION: &str = env!("CARGO_PKG_DESCRIPTION");
+
 #[derive(Default)]
 pub struct ExtensionStruct;
 

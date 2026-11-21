@@ -3,6 +3,14 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: Extension version reported correctly
+- The admin sidebar showed "H0rizon 1.1.0" while 1.2.0 ran: the compiled-in registration
+  (`upstream/backend-extensions/internal-list/src/lib.rs`) had the version and description as literals from v1.1.
+  The crate now exports `VERSION` and `DESCRIPTION` from Cargo.toml (`env!("CARGO_PKG_*")`) and the registration
+  reads them, so a version bump in Cargo.toml is all it takes. Listed in `docs/FORK_PATCHES.md`.
+  Side effect: Admin › System › Updates › History gains a 1.2.0 entry dated at this deploy (start-up records the
+  reported version, `upstream/shared/src/updates.rs:297-304`); 1.2.0 actually went live earlier the same day (C5).
+
 ## 2026-11-21: Extensions page fits the fork image
 - Admin › System › Extensions reads `container_type` from `GET /api/admin/system/overview` and offers add, turn
   on/off, remove, build and restart only in the official heavy image (`official_heavy`, `official_heavy_aio`). Its
