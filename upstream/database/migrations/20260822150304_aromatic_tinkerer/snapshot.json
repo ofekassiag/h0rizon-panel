@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "43de2a84-6115-48fa-a4dd-500db39dd1dd",
+  "prevIds": [
+    "eacb0cb2-dd00-4c26-80ba-453bc947cc08"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "password_login_disabled"
+      ],
+      "writes": [
+        "s|col|public.users.password_login_disabled",
+        "n|col|public.users.password_login_disabled",
+        "e|col|public.users.password_login_disabled"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "password_login_disabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "29d7391e-9d31-4e6f-bd64-3ca1529f78dc",
+  "prevIds": [
+    "29b7dce4-579d-498a-9209-d8c2422911f7"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_backups",
+        "browsable"
+      ],
+      "writes": [
+        "s|col|public.server_backups.browsable",
+        "n|col|public.server_backups.browsable",
+        "e|col|public.server_backups.browsable"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_backups",
+        "streaming"
+      ],
+      "writes": [
+        "s|col|public.server_backups.streaming",
+        "n|col|public.server_backups.streaming",
+        "e|col|public.server_backups.streaming"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "browsable",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "streaming",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

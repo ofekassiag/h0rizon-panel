@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d9b0d920-4ce5-4853-a7a3-649e5376cb6a",
+  "prevIds": [
+    "e327f7be-5d6f-46d8-a000-a674c2548a58"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_databases",
+        "username"
+      ],
+      "writes": [
+        "s|colprop|public.server_databases.username.type",
+        "s|colprop|public.server_databases.username.default"
+      ],
+      "reads": [
+        "n|tbl|public.server_databases",
+        "n|sch|public",
+        "n|col|public.server_databases.username"
+      ],
+      "sqlHash": "ba047692b27ac9f8"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"server_databases\",\"username\"]",
+      "set": {
+        "type": "varchar(20)"
+      }
+    }
+  ]
+}

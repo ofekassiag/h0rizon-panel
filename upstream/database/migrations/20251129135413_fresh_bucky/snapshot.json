@@ -1,0 +1,101 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "04adef57-905f-4ce1-847a-47073d9e353f",
+  "prevIds": [
+    "5b185052-00a9-47d9-bb02-5c7074bad289"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "egg_repository_eggs",
+        "egg_repository_eggs_egg_repository_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.egg_repository_eggs_egg_repository_uuid_idx",
+        "n|idx|public.egg_repository_eggs_egg_repository_uuid_idx",
+        "e|idx|public.egg_repository_eggs_egg_repository_uuid_idx",
+        "n|rel|public.egg_repository_eggs_egg_repository_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public",
+        "n|col|public.egg_repository_eggs.egg_repository_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "nest_eggs",
+        "eggs_egg_repository_egg_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.eggs_egg_repository_egg_uuid_idx",
+        "n|idx|public.eggs_egg_repository_egg_uuid_idx",
+        "e|idx|public.eggs_egg_repository_egg_uuid_idx",
+        "n|rel|public.eggs_egg_repository_egg_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public",
+        "n|col|public.nest_eggs.egg_repository_egg_uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_repository_eggs",
+        "name": "egg_repository_eggs_egg_repository_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "egg_repository_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_eggs",
+        "name": "eggs_egg_repository_egg_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "egg_repository_egg_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

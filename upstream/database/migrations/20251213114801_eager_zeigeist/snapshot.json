@@ -1,0 +1,113 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "78b2b5d0-2acc-4392-b170-47293c390e6e",
+  "prevIds": [
+    "8f6347ec-359c-40bd-aac2-d13e4b93e7a0"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "user_toast_position"
+      ],
+      "writes": [
+        "s|enum|public.user_toast_position",
+        "n|enum|public.user_toast_position",
+        "e|enum|public.user_toast_position",
+        "n|type|public.user_toast_position"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "toast_position"
+      ],
+      "writes": [
+        "s|col|public.users.toast_position",
+        "n|col|public.users.toast_position",
+        "e|col|public.users.toast_position"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|enum|public.user_toast_position"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "start_on_grouped_servers"
+      ],
+      "writes": [
+        "s|col|public.users.start_on_grouped_servers",
+        "n|col|public.users.start_on_grouped_servers",
+        "e|col|public.users.start_on_grouped_servers"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_toast_position",
+        "values": [
+          "TOP_RIGHT",
+          "BOTTOM_RIGHT",
+          "TOP_LEFT",
+          "BOTTOM_LEFT"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "toast_position",
+        "type": "user_toast_position",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'TOP_RIGHT'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "start_on_grouped_servers",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

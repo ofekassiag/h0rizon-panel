@@ -1,0 +1,601 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "eacb0cb2-dd00-4c26-80ba-453bc947cc08",
+  "prevIds": [
+    "21ddcd16-afa4-4b0f-a448-f2b334250324"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_email_verifications"
+      ],
+      "writes": [
+        "s|tbl|public.user_email_verifications",
+        "n|tbl|public.user_email_verifications",
+        "e|tbl|public.user_email_verifications",
+        "n|rel|public.user_email_verifications",
+        "n|type|public.user_email_verifications",
+        "n|rel|public.user_email_verifications_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_two_factor_codes"
+      ],
+      "writes": [
+        "s|tbl|public.user_two_factor_codes",
+        "n|tbl|public.user_two_factor_codes",
+        "e|tbl|public.user_two_factor_codes",
+        "n|rel|public.user_two_factor_codes",
+        "n|type|public.user_two_factor_codes",
+        "n|rel|public.user_two_factor_codes_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "email_two_factor_enabled"
+      ],
+      "writes": [
+        "s|col|public.users.email_two_factor_enabled",
+        "n|col|public.users.email_two_factor_enabled",
+        "e|col|public.users.email_two_factor_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "email_verified"
+      ],
+      "writes": [
+        "s|col|public.users.email_verified",
+        "n|col|public.users.email_verified",
+        "e|col|public.users.email_verified"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_email_verifications",
+        "user_email_verifications_user_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_email_verifications_user_uuid_idx",
+        "n|idx|public.user_email_verifications_user_uuid_idx",
+        "e|idx|public.user_email_verifications_user_uuid_idx",
+        "n|rel|public.user_email_verifications_user_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_email_verifications",
+        "n|sch|public",
+        "n|col|public.user_email_verifications.user_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_email_verifications",
+        "user_email_verifications_token_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_email_verifications_token_idx",
+        "n|idx|public.user_email_verifications_token_idx",
+        "e|idx|public.user_email_verifications_token_idx",
+        "n|rel|public.user_email_verifications_token_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_email_verifications",
+        "n|sch|public",
+        "n|col|public.user_email_verifications.token"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_email_verifications",
+        "user_email_verifications_token_start_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_email_verifications_token_start_idx",
+        "n|idx|public.user_email_verifications_token_start_idx",
+        "e|idx|public.user_email_verifications_token_start_idx",
+        "n|rel|public.user_email_verifications_token_start_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_email_verifications",
+        "n|sch|public",
+        "n|col|public.user_email_verifications.token_start"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_two_factor_codes",
+        "user_two_factor_codes_user_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_two_factor_codes_user_uuid_idx",
+        "n|idx|public.user_two_factor_codes_user_uuid_idx",
+        "e|idx|public.user_two_factor_codes_user_uuid_idx",
+        "n|rel|public.user_two_factor_codes_user_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_two_factor_codes",
+        "n|sch|public",
+        "n|col|public.user_two_factor_codes.user_uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_email_verifications"
+      ],
+      "writes": [
+        "s|fk|public.user_email_verifications.user_email_verifications_user_uuid_users_uuid_fkey",
+        "n|fk|public.user_email_verifications.user_email_verifications_user_uuid_users_uuid_fkey",
+        "e|fk|public.user_email_verifications.user_email_verifications_user_uuid_users_uuid_fkey",
+        "n|con|public.user_email_verifications.user_email_verifications_user_uuid_users_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.user_email_verifications",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.user_email_verifications.user_uuid",
+        "n|col|public.users.uuid",
+        "e|uniqueness|public.users.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_two_factor_codes"
+      ],
+      "writes": [
+        "s|fk|public.user_two_factor_codes.user_two_factor_codes_user_uuid_users_uuid_fkey",
+        "n|fk|public.user_two_factor_codes.user_two_factor_codes_user_uuid_users_uuid_fkey",
+        "e|fk|public.user_two_factor_codes.user_two_factor_codes_user_uuid_users_uuid_fkey",
+        "n|con|public.user_two_factor_codes.user_two_factor_codes_user_uuid_users_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.user_two_factor_codes",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.user_two_factor_codes.user_uuid",
+        "n|col|public.users.uuid",
+        "e|uniqueness|public.users.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_email_verifications",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_two_factor_codes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_email_verifications",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_email_verifications",
+        "name": "user_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_email_verifications",
+        "name": "email",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_email_verifications",
+        "name": "token_start",
+        "type": "char(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_email_verifications",
+        "name": "token",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_email_verifications",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_two_factor_codes",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_two_factor_codes",
+        "name": "user_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_two_factor_codes",
+        "name": "code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_two_factor_codes",
+        "name": "attempts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_two_factor_codes",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "email_two_factor_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "email_verified",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_email_verifications",
+        "name": "user_email_verifications_user_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_email_verifications",
+        "name": "user_email_verifications_token_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "token",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_email_verifications",
+        "name": "user_email_verifications_token_start_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "token_start",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_two_factor_codes",
+        "name": "user_two_factor_codes_user_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_email_verifications",
+        "name": "user_email_verifications_user_uuid_users_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_two_factor_codes",
+        "name": "user_two_factor_codes_user_uuid_users_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_email_verifications",
+        "name": "user_email_verifications_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_two_factor_codes",
+        "name": "user_two_factor_codes_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

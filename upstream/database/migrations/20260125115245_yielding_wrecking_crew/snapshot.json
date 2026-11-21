@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c1933442-8fa6-4cea-9b89-de5bdf441a30",
+  "prevIds": [
+    "ceda6413-2bd8-4186-9143-f931397853c6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_activities",
+        "schedule_uuid"
+      ],
+      "writes": [
+        "s|col|public.server_activities.schedule_uuid",
+        "n|col|public.server_activities.schedule_uuid",
+        "e|col|public.server_activities.schedule_uuid"
+      ],
+      "reads": [
+        "n|tbl|public.server_activities",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_activities"
+      ],
+      "writes": [
+        "s|fk|public.server_activities.server_activities_schedule_uuid_server_schedules_uuid_fk",
+        "n|fk|public.server_activities.server_activities_schedule_uuid_server_schedules_uuid_fk",
+        "e|fk|public.server_activities.server_activities_schedule_uuid_server_schedules_uuid_fk",
+        "n|con|public.server_activities.server_activities_schedule_uuid_server_schedules_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.server_activities",
+        "n|sch|public",
+        "n|tbl|public.server_schedules",
+        "n|sch|public",
+        "n|col|public.server_activities.schedule_uuid",
+        "n|col|public.server_schedules.uuid",
+        "e|uniqueness|public.server_schedules.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_activities",
+        "name": "schedule_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_activities",
+        "name": "server_activities_schedule_uuid_server_schedules_uuid_fk",
+        "nameExplicit": false,
+        "columns": [
+          "schedule_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "server_schedules",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

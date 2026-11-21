@@ -1,0 +1,97 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "bf482c58-904e-4086-984b-af9338ce26ac",
+  "prevIds": [
+    "f67a417a-de20-49f3-a961-328a1fdebe2a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_databases",
+        "uuid"
+      ],
+      "writes": [
+        "s|col|public.server_databases.uuid",
+        "n|col|public.server_databases.uuid",
+        "e|col|public.server_databases.uuid"
+      ],
+      "reads": [
+        "n|tbl|public.server_databases",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_databases",
+        "id"
+      ],
+      "writes": [
+        "s|col|public.server_databases.id",
+        "n|col|public.server_databases.id",
+        "e|col|public.server_databases.id"
+      ],
+      "reads": [
+        "n|tbl|public.server_databases",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_databases"
+      ],
+      "writes": [
+        "s|pk|public.server_databases"
+      ],
+      "reads": [
+        "n|tbl|public.server_databases",
+        "n|sch|public",
+        "n|col|public.server_databases.uuid"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.server_databases.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_databases",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"server_databases\",\"id\"]"
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"server_databases\",\"server_databases_pkey\"]",
+      "set": {
+        "columns": [
+          "uuid"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c9fbb5ef-850e-44dc-831f-44e859f9315d",
+  "prevIds": [
+    "c405cd87-f415-4133-a14c-2fedbc3dc1fa"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "node_allocations",
+        "allocations_node_uuid_port_idx"
+      ],
+      "writes": [
+        "s|idx|public.allocations_node_uuid_port_idx",
+        "n|idx|public.allocations_node_uuid_port_idx",
+        "e|idx|public.allocations_node_uuid_port_idx",
+        "n|rel|public.allocations_node_uuid_port_idx"
+      ],
+      "reads": [
+        "n|tbl|public.node_allocations",
+        "n|sch|public",
+        "e|col|public.node_allocations.node_uuid",
+        "e|col|public.node_allocations.port"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.node_allocations.node_uuid.port"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "users",
+        "users_external_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.users_external_id_idx",
+        "n|idx|public.users_external_id_idx",
+        "e|idx|public.users_external_id_idx",
+        "n|rel|public.users_external_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.external_id"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "0322af76537fe684"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "users",
+        "users_email_idx"
+      ],
+      "writes": [
+        "s|idx|public.users_email_idx",
+        "n|idx|public.users_email_idx",
+        "e|idx|public.users_email_idx",
+        "n|rel|public.users_email_idx"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.users.email"
+      ],
+      "sqlHash": "d995820a3d47cce8"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "node_allocations",
+        "allocations_node_uuid_ip_port_idx"
+      ],
+      "writes": [
+        "s|idx|public.allocations_node_uuid_ip_port_idx",
+        "n|idx|public.allocations_node_uuid_ip_port_idx",
+        "e|idx|public.allocations_node_uuid_ip_port_idx",
+        "n|rel|public.allocations_node_uuid_ip_port_idx"
+      ],
+      "reads": [
+        "n|tbl|public.node_allocations",
+        "n|sch|public",
+        "n|col|public.node_allocations.node_uuid",
+        "n|col|public.node_allocations.port"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_allocations",
+        "name": "allocations_node_uuid_ip_port_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "node_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "host(\"ip\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "port",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"allocations_node_uuid_port_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"users_external_id_idx\"]",
+      "set": {
+        "isUnique": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"users_email_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "lower(\"email\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

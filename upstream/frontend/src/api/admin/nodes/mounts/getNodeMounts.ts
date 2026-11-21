@@ -1,0 +1,16 @@
+import { z } from 'zod';
+import { axiosInstance } from '@/api/axios.ts';
+import { adminNodeMountSchema } from '@/lib/schemas/admin/nodes.ts';
+import { parsePaginationFromApi } from '@/lib/serialization/api-transform.ts';
+
+export default async (
+  nodeUuid: string,
+  page: number,
+  search?: string,
+  perPage?: number,
+): Promise<Pagination<z.infer<typeof adminNodeMountSchema>>> => {
+  const { data } = await axiosInstance.get(`/api/admin/nodes/${nodeUuid}/mounts`, {
+    params: { page, per_page: perPage, search },
+  });
+  return parsePaginationFromApi(adminNodeMountSchema, data.mounts);
+};

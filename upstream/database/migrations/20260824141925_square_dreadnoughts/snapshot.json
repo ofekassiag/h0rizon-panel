@@ -1,0 +1,78 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "a4cd30cc-bb3b-4e10-a74c-43d89674bc81",
+  "prevIds": [
+    "3d0823c6-d4da-46a0-91be-2b7b5cb66d67"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "toast_position"
+      ],
+      "writes": [
+        "s|col|public.users.toast_position",
+        "n|col|public.users.toast_position",
+        "e|col|public.users.toast_position"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "start_on_grouped_servers"
+      ],
+      "writes": [
+        "s|col|public.users.start_on_grouped_servers",
+        "n|col|public.users.start_on_grouped_servers",
+        "e|col|public.users.start_on_grouped_servers"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "user_toast_position"
+      ],
+      "writes": [
+        "s|enum|public.user_toast_position",
+        "n|enum|public.user_toast_position",
+        "e|enum|public.user_toast_position",
+        "n|type|public.user_toast_position"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"user_toast_position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"toast_position\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"users\",\"start_on_grouped_servers\"]"
+    }
+  ]
+}

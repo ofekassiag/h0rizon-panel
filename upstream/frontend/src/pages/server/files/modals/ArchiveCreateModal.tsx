@@ -1,0 +1,103 @@
+import { ModalProps } from '@mantine/core';
+import { resolve } from 'pathe';
+import { z } from 'zod';
+import compressFiles from '@/api/server/files/compressFiles.ts';
+import Button from '@/elements/buttons/Button.tsx';
+import Select from '@/elements/input/Select.tsx';
+import TextInput from '@/elements/input/TextInput.tsx';
+import Stack from '@/elements/layout/Stack.tsx';
+import FormModal from '@/elements/modals/FormModal.tsx';
+import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import { archiveFormatLabelMapping } from '@/lib/enums.ts';
+import { generateArchiveName } from '@/lib/files/files.ts';
+import {
+  archiveFormat,
+  serverDirectoryEntrySchema,
+  serverFilesArchiveCreateSchema,
+} from '@/lib/schemas/server/files.ts';
+import FilePathPreview from '@/pages/server/files/modals/FilePathPreview.tsx';
+import { useModalForm } from '@/plugins/form/useModalForm.ts';
+import { useFileManager } from '@/providers/contexts/fileManagerContext.ts';
+import { useToast } from '@/providers/ToastProvider.tsx';
+import { useTranslations } from '@/providers/TranslationProvider.tsx';
+import { useServerStore } from '@/stores/server.ts';
+
+type Props = ModalProps & {
+  files: z.infer<typeof serverDirectoryEntrySchema>[];
+};
+
+export default function ArchiveCreateModal({ files, ...props }: Props) {
+  const { t } = useTranslations();
+  const { addToast } = useToast();
+  const server = useServerStore((state) => state.server);
+  const browsingDirectory = useFileManager((state) => state.browsingDirectory);
+  const doSelectFiles = useFileManager((state) => state.doSelectFiles);
+
+  const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<
+    z.infer<typeof serverFilesArchiveCreateSchema>
+  >({
+    initialValues: {
+      name: '',
+      format: 'tar_gz',
+    },
+    schema: serverFilesArchiveCreateSchema,
+    onClose: props.onClose,
+    onSubmit: async (values) => {
+      await compressFiles(server.uuid, {
+        name: values.name
+          ? values.name.concat(archiveFormatLabelMapping[values.format as z.infer<typeof archiveFormat>])
+          : generateArchiveName(archiveFormatLabelMapping[values.format as z.infer<typeof archiveFormat>]),
+        format: values.format,
+        root: browsingDirectory,
+        files: files.map((f) => f.name),
+      });
+      doSelectFiles([]);
+      addToast(t('pages.server.files.toast.archiveCreationStarted', {}), 'success');
+    },
+  });
+
+  return (
+    <FormModal
+      title={t('pages.server.files.modal.createArchive.title', {})}
+      isDirty={isDirty}
+      loading={loading}
+      {...props}
+      onClose={handleClose}
+      onSubmit={handleSubmit}
+    >
+      <Stack>
+        <TextInput label={t('common.form.archiveName', {})} data-autofocus {...form.getInputProps('name')} />
+
+        <Select
+          withAsterisk
+          label={t('pages.server.files.modal.createArchive.form.format', {})}
+          data={Object.entries(archiveFormatLabelMapping).map(([format, extension]) => ({
+            label: extension,
+            value: format,
+          }))}
+          {...form.getInputProps('format')}
+        />
+
+        <FilePathPreview
+          label={t('pages.server.files.modal.createArchive.createdAs', {})}
+          path={resolve(
+            browsingDirectory,
+            form.values.name
+              ? `${form.values.name}${archiveFormatLabelMapping[form.values.format as z.infer<typeof archiveFormat>]}`
+              : generateArchiveName(archiveFormatLabelMapping[form.values.format as z.infer<typeof archiveFormat>]),
+          )}
+          mt={false}
+        />
+
+        <ModalFooter>
+          <Button type='submit' loading={loading}>
+            {t('common.button.create', {})}
+          </Button>
+          <Button variant='default' onClick={handleClose}>
+            {t('common.button.close', {})}
+          </Button>
+        </ModalFooter>
+      </Stack>
+    </FormModal>
+  );
+}

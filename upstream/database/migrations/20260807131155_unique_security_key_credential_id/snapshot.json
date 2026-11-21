@@ -1,0 +1,85 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "af3928e5-abf4-4103-b099-20b4ead7c053",
+  "prevIds": [
+    "74179f5b-1169-4ca3-b678-aa693d9367e0"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_security_keys",
+        "user_security_keys_user_uuid_credential_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_security_keys_user_uuid_credential_id_idx",
+        "n|idx|public.user_security_keys_user_uuid_credential_id_idx",
+        "e|idx|public.user_security_keys_user_uuid_credential_id_idx",
+        "n|rel|public.user_security_keys_user_uuid_credential_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_security_keys",
+        "n|sch|public",
+        "e|col|public.user_security_keys.user_uuid",
+        "e|col|public.user_security_keys.credential_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.user_security_keys.credential_id.user_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_security_keys",
+        "user_security_keys_credential_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_security_keys_credential_id_idx",
+        "n|idx|public.user_security_keys_credential_id_idx",
+        "e|idx|public.user_security_keys_credential_id_idx",
+        "n|rel|public.user_security_keys_credential_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_security_keys",
+        "n|sch|public",
+        "n|col|public.user_security_keys.credential_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "user_security_keys_credential_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "credential_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"user_security_keys_user_uuid_credential_id_idx\"]"
+    }
+  ]
+}

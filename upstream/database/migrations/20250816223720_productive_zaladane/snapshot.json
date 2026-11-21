@@ -1,0 +1,654 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "112f78d6-d290-4b12-a41f-52f4d563aa03",
+  "prevIds": [
+    "bf482c58-904e-4086-984b-af9338ce26ac"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_schedule_steps"
+      ],
+      "writes": [
+        "s|tbl|public.server_schedule_steps",
+        "n|tbl|public.server_schedule_steps",
+        "e|tbl|public.server_schedule_steps",
+        "n|rel|public.server_schedule_steps",
+        "n|type|public.server_schedule_steps",
+        "n|rel|public.server_schedule_steps_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_schedules"
+      ],
+      "writes": [
+        "s|tbl|public.server_schedules",
+        "n|tbl|public.server_schedules",
+        "e|tbl|public.server_schedules",
+        "n|rel|public.server_schedules",
+        "n|type|public.server_schedules",
+        "n|rel|public.server_schedules_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "schedule_limit"
+      ],
+      "writes": [
+        "s|col|public.servers.schedule_limit",
+        "n|col|public.servers.schedule_limit",
+        "e|col|public.servers.schedule_limit"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "allocation_limit"
+      ],
+      "writes": [
+        "s|colprop|public.servers.allocation_limit.default"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.allocation_limit"
+      ],
+      "sqlHash": "65719bb4f44e0513"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "database_limit"
+      ],
+      "writes": [
+        "s|colprop|public.servers.database_limit.default"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.database_limit"
+      ],
+      "sqlHash": "3eee69ec810d82b2"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "backup_limit"
+      ],
+      "writes": [
+        "s|colprop|public.servers.backup_limit.default"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.backup_limit"
+      ],
+      "sqlHash": "811f6b2f98b0fe56"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_schedule_steps",
+        "server_schedule_steps_server_schedule_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_schedule_steps_server_schedule_uuid_idx",
+        "n|idx|public.server_schedule_steps_server_schedule_uuid_idx",
+        "e|idx|public.server_schedule_steps_server_schedule_uuid_idx",
+        "n|rel|public.server_schedule_steps_server_schedule_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_schedule_steps",
+        "n|sch|public",
+        "n|col|public.server_schedule_steps.server_schedule_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_schedules",
+        "server_schedules_server_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_schedules_server_uuid_idx",
+        "n|idx|public.server_schedules_server_uuid_idx",
+        "e|idx|public.server_schedules_server_uuid_idx",
+        "n|rel|public.server_schedules_server_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_schedules",
+        "n|sch|public",
+        "n|col|public.server_schedules.server_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_schedules",
+        "server_schedules_uuid_enabled_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_schedules_uuid_enabled_idx",
+        "n|idx|public.server_schedules_uuid_enabled_idx",
+        "e|idx|public.server_schedules_uuid_enabled_idx",
+        "n|rel|public.server_schedules_uuid_enabled_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_schedules",
+        "n|sch|public",
+        "n|col|public.server_schedules.uuid",
+        "n|col|public.server_schedules.enabled"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_schedule_steps"
+      ],
+      "writes": [
+        "s|fk|public.server_schedule_steps.server_schedule_steps_server_schedule_uuid_server_schedules_uui",
+        "n|fk|public.server_schedule_steps.server_schedule_steps_server_schedule_uuid_server_schedules_uui",
+        "e|fk|public.server_schedule_steps.server_schedule_steps_server_schedule_uuid_server_schedules_uui",
+        "n|con|public.server_schedule_steps.server_schedule_steps_server_schedule_uuid_server_schedules_uui"
+      ],
+      "reads": [
+        "n|tbl|public.server_schedule_steps",
+        "n|sch|public",
+        "n|tbl|public.server_schedules",
+        "n|sch|public",
+        "n|col|public.server_schedule_steps.server_schedule_uuid",
+        "n|col|public.server_schedules.uuid",
+        "e|uniqueness|public.server_schedules.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_schedules"
+      ],
+      "writes": [
+        "s|fk|public.server_schedules.server_schedules_server_uuid_servers_uuid_fk",
+        "n|fk|public.server_schedules.server_schedules_server_uuid_servers_uuid_fk",
+        "e|fk|public.server_schedules.server_schedules_server_uuid_servers_uuid_fk",
+        "n|con|public.server_schedules.server_schedules_server_uuid_servers_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.server_schedules",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.server_schedules.server_uuid",
+        "n|col|public.servers.uuid",
+        "e|uniqueness|public.servers.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_schedule_steps",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_schedules",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedule_steps",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedule_steps",
+        "name": "server_schedule_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedule_steps",
+        "name": "order_",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedule_steps",
+        "name": "error",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedule_steps",
+        "name": "action",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedule_steps",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "server_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "name",
+        "type": "varchar(31)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "triggers",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "condition",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "last_run",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "schedule_limit",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedule_steps",
+        "name": "server_schedule_steps_server_schedule_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "server_schedule_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "server_schedules_server_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "server_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "server_schedules_uuid_enabled_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "enabled",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedule_steps",
+        "name": "server_schedule_steps_server_schedule_uuid_server_schedules_uui",
+        "nameExplicit": false,
+        "columns": [
+          "server_schedule_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "server_schedules",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "server_schedules_server_uuid_servers_uuid_fk",
+        "nameExplicit": false,
+        "columns": [
+          "server_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedule_steps",
+        "name": "server_schedule_steps_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "server_schedules_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"servers\",\"allocation_limit\"]",
+      "set": {
+        "default": "0"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"servers\",\"database_limit\"]",
+      "set": {
+        "default": "0"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"servers\",\"backup_limit\"]",
+      "set": {
+        "default": "0"
+      }
+    }
+  ]
+}

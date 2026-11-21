@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "fc58fc07-f330-40ef-8240-3810a0368474",
+  "prevIds": [
+    "804952da-05b3-44b0-b8ef-97a1e47593fe"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_subusers",
+        "permissions"
+      ],
+      "writes": [
+        "s|colprop|public.server_subusers.permissions.type",
+        "s|colprop|public.server_subusers.permissions.default"
+      ],
+      "reads": [
+        "n|tbl|public.server_subusers",
+        "n|sch|public",
+        "n|col|public.server_subusers.permissions"
+      ],
+      "sqlHash": "67a1cb3d074bdfc9"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"server_subusers\",\"permissions\"]",
+      "set": {
+        "type": "varchar(64)"
+      }
+    }
+  ]
+}

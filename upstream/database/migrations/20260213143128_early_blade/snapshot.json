@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d3957ead-3809-4c90-8eba-183ff6b63f59",
+  "prevIds": [
+    "3ebea551-ebfa-461c-8982-aacc9a5c7275"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "password"
+      ],
+      "writes": [
+        "s|colprop|public.users.password.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.password"
+      ],
+      "sqlHash": "b321939dbd8e3bcf"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"users\",\"password\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

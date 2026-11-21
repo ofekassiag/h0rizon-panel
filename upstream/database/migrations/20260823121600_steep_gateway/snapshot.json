@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "aea39821-fe0e-45cd-839d-2d5447baa694",
+  "prevIds": [
+    "6c3cbf39-bfd7-47ce-9e74-88debc15eb35"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "name_first"
+      ],
+      "writes": [
+        "s|colprop|public.users.name_first.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.name_first"
+      ],
+      "sqlHash": "99357e933808b6b1"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "name_last"
+      ],
+      "writes": [
+        "s|colprop|public.users.name_last.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.name_last"
+      ],
+      "sqlHash": "feb14e96e0fcc876"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"users\",\"name_first\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"users\",\"name_last\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

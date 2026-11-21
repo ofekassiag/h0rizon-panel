@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "6185d003-21a6-4e3d-9893-d34d7a0752c8",
+  "prevIds": [
+    "27b87e1e-188c-4229-995d-ee1b2f0a9cbb"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_schedules",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.server_schedules.name.type",
+        "s|colprop|public.server_schedules.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.server_schedules",
+        "n|sch|public",
+        "n|col|public.server_schedules.name"
+      ],
+      "sqlHash": "2483e21e707f6863"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"server_schedules\",\"name\"]",
+      "set": {
+        "type": "varchar(255)"
+      }
+    }
+  ]
+}

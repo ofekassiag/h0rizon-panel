@@ -1,0 +1,498 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "3ebea551-ebfa-461c-8982-aacc9a5c7275",
+  "prevIds": [
+    "19e25641-7dcd-4a55-9d6e-324d9e7e4acc"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_activities",
+        "user_activities_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_activities_user_id_idx",
+        "n|idx|public.user_activities_user_id_idx",
+        "n|rel|public.user_activities_user_id_idx",
+        "s|idx|public.user_activities_user_uuid_idx",
+        "n|idx|public.user_activities_user_uuid_idx",
+        "n|rel|public.user_activities_user_uuid_idx"
+      ],
+      "reads": [
+        "e|tbl|public.user_activities",
+        "n|sch|public",
+        "e|col|public.user_activities.user_uuid"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_activities",
+        "user_activities_user_id_event_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_activities_user_id_event_idx",
+        "n|idx|public.user_activities_user_id_event_idx",
+        "n|rel|public.user_activities_user_id_event_idx",
+        "s|idx|public.user_activities_user_uuid_event_idx",
+        "n|idx|public.user_activities_user_uuid_event_idx",
+        "n|rel|public.user_activities_user_uuid_event_idx"
+      ],
+      "reads": [
+        "e|tbl|public.user_activities",
+        "n|sch|public",
+        "e|col|public.user_activities.user_uuid",
+        "e|col|public.user_activities.event"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_sessions",
+        "user_sessions_user_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_sessions_user_id_idx",
+        "n|idx|public.user_sessions_user_id_idx",
+        "n|rel|public.user_sessions_user_id_idx",
+        "s|idx|public.user_sessions_user_uuid_idx",
+        "n|idx|public.user_sessions_user_uuid_idx",
+        "n|rel|public.user_sessions_user_uuid_idx"
+      ],
+      "reads": [
+        "e|tbl|public.user_sessions",
+        "n|sch|public",
+        "e|col|public.user_sessions.user_uuid"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admin_activities",
+        "impersonator_uuid"
+      ],
+      "writes": [
+        "s|col|public.admin_activities.impersonator_uuid",
+        "n|col|public.admin_activities.impersonator_uuid",
+        "e|col|public.admin_activities.impersonator_uuid"
+      ],
+      "reads": [
+        "n|tbl|public.admin_activities",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_activities",
+        "impersonator_uuid"
+      ],
+      "writes": [
+        "s|col|public.server_activities.impersonator_uuid",
+        "n|col|public.server_activities.impersonator_uuid",
+        "e|col|public.server_activities.impersonator_uuid"
+      ],
+      "reads": [
+        "n|tbl|public.server_activities",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "memory_overhead"
+      ],
+      "writes": [
+        "s|col|public.servers.memory_overhead",
+        "n|col|public.servers.memory_overhead",
+        "e|col|public.servers.memory_overhead"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_activities",
+        "impersonator_uuid"
+      ],
+      "writes": [
+        "s|col|public.user_activities.impersonator_uuid",
+        "n|col|public.user_activities.impersonator_uuid",
+        "e|col|public.user_activities.impersonator_uuid"
+      ],
+      "reads": [
+        "n|tbl|public.user_activities",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_activities",
+        "user_activities_impersonator_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_activities_impersonator_uuid_idx",
+        "n|idx|public.user_activities_impersonator_uuid_idx",
+        "e|idx|public.user_activities_impersonator_uuid_idx",
+        "n|rel|public.user_activities_impersonator_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_activities",
+        "n|sch|public",
+        "n|col|public.user_activities.impersonator_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "admin_activities",
+        "admin_activities_impersonator_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.admin_activities_impersonator_uuid_idx",
+        "n|idx|public.admin_activities_impersonator_uuid_idx",
+        "e|idx|public.admin_activities_impersonator_uuid_idx",
+        "n|rel|public.admin_activities_impersonator_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.admin_activities",
+        "n|sch|public",
+        "n|col|public.admin_activities.impersonator_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_activities",
+        "server_activities_impersonator_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_activities_impersonator_uuid_idx",
+        "n|idx|public.server_activities_impersonator_uuid_idx",
+        "e|idx|public.server_activities_impersonator_uuid_idx",
+        "n|rel|public.server_activities_impersonator_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_activities",
+        "n|sch|public",
+        "n|col|public.server_activities.impersonator_uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "admin_activities"
+      ],
+      "writes": [
+        "s|fk|public.admin_activities.admin_activities_impersonator_uuid_users_uuid_fkey",
+        "n|fk|public.admin_activities.admin_activities_impersonator_uuid_users_uuid_fkey",
+        "e|fk|public.admin_activities.admin_activities_impersonator_uuid_users_uuid_fkey",
+        "n|con|public.admin_activities.admin_activities_impersonator_uuid_users_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.admin_activities",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.admin_activities.impersonator_uuid",
+        "n|col|public.users.uuid",
+        "e|uniqueness|public.users.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_activities"
+      ],
+      "writes": [
+        "s|fk|public.server_activities.server_activities_impersonator_uuid_users_uuid_fkey",
+        "n|fk|public.server_activities.server_activities_impersonator_uuid_users_uuid_fkey",
+        "e|fk|public.server_activities.server_activities_impersonator_uuid_users_uuid_fkey",
+        "n|con|public.server_activities.server_activities_impersonator_uuid_users_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_activities",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.server_activities.impersonator_uuid",
+        "n|col|public.users.uuid",
+        "e|uniqueness|public.users.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_activities"
+      ],
+      "writes": [
+        "s|fk|public.user_activities.user_activities_impersonator_uuid_users_uuid_fkey",
+        "n|fk|public.user_activities.user_activities_impersonator_uuid_users_uuid_fkey",
+        "e|fk|public.user_activities.user_activities_impersonator_uuid_users_uuid_fkey",
+        "n|con|public.user_activities.user_activities_impersonator_uuid_users_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.user_activities",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.user_activities.impersonator_uuid",
+        "n|col|public.users.uuid",
+        "e|uniqueness|public.users.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"user_activities_user_id_idx\"]",
+      "set": {
+        "name": "user_activities_user_uuid_idx"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"user_activities_user_id_event_idx\"]",
+      "set": {
+        "name": "user_activities_user_uuid_event_idx"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"user_sessions_user_id_idx\"]",
+      "set": {
+        "name": "user_sessions_user_uuid_idx"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_activities",
+        "name": "impersonator_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_activities",
+        "name": "impersonator_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "memory_overhead",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_activities",
+        "name": "impersonator_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_activities",
+        "name": "admin_activities_impersonator_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "impersonator_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_activities",
+        "name": "server_activities_impersonator_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "impersonator_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_activities",
+        "name": "user_activities_impersonator_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "impersonator_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_activities",
+        "name": "admin_activities_impersonator_uuid_users_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "impersonator_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_activities",
+        "name": "server_activities_impersonator_uuid_users_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "impersonator_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_activities",
+        "name": "user_activities_impersonator_uuid_users_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "impersonator_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

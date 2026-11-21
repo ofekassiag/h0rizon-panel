@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "804952da-05b3-44b0-b8ef-97a1e47593fe",
+  "prevIds": [
+    "21facdd6-e340-4704-b447-62dca0f257a0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "system_backup_policies",
+        "triggered"
+      ],
+      "writes": [
+        "s|col|public.system_backup_policies.triggered",
+        "n|col|public.system_backup_policies.triggered",
+        "e|col|public.system_backup_policies.triggered"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policies",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "triggered",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

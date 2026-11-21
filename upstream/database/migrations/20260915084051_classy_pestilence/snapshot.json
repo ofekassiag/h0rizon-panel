@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "cb2c732a-cbc3-4ee1-9a28-3a7f321e6817",
+  "prevIds": [
+    "00e261b7-cf87-4bc3-a633-37f578a42553"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "totp_secret"
+      ],
+      "writes": [
+        "s|colprop|public.users.totp_secret.type",
+        "s|colprop|public.users.totp_secret.default"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.totp_secret"
+      ],
+      "sqlHash": "48fdda864b45492c"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"users\",\"totp_secret\"]",
+      "set": {
+        "type": "bytea"
+      }
+    }
+  ]
+}

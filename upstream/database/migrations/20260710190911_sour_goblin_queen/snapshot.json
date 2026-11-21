@@ -1,0 +1,566 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ce2be12d-b4f3-4ed3-9d92-7a5198de1a97",
+  "prevIds": [
+    "9a5512c0-d3b7-465a-bff6-e412720ed8b6"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_database_instances"
+      ],
+      "writes": [
+        "s|tbl|public.server_database_instances",
+        "n|tbl|public.server_database_instances",
+        "e|tbl|public.server_database_instances",
+        "n|rel|public.server_database_instances",
+        "n|type|public.server_database_instances",
+        "n|rel|public.server_database_instances_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.database_agent_type"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_agent_hosts",
+        "types"
+      ],
+      "writes": [
+        "s|col|public.database_agent_hosts.types",
+        "n|col|public.database_agent_hosts.types",
+        "e|col|public.database_agent_hosts.types"
+      ],
+      "reads": [
+        "n|tbl|public.database_agent_hosts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_database_instances",
+        "server_database_instances_server_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_database_instances_server_uuid_idx",
+        "n|idx|public.server_database_instances_server_uuid_idx",
+        "e|idx|public.server_database_instances_server_uuid_idx",
+        "n|rel|public.server_database_instances_server_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public",
+        "n|col|public.server_database_instances.server_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_database_instances",
+        "server_database_instances_database_agent_host_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_database_instances_database_agent_host_uuid_idx",
+        "n|idx|public.server_database_instances_database_agent_host_uuid_idx",
+        "e|idx|public.server_database_instances_database_agent_host_uuid_idx",
+        "n|rel|public.server_database_instances_database_agent_host_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public",
+        "n|col|public.server_database_instances.database_agent_host_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_database_instances",
+        "server_database_instances_server_uuid_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_database_instances_server_uuid_name_idx",
+        "n|idx|public.server_database_instances_server_uuid_name_idx",
+        "e|idx|public.server_database_instances_server_uuid_name_idx",
+        "n|rel|public.server_database_instances_server_uuid_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public",
+        "n|col|public.server_database_instances.server_uuid",
+        "n|col|public.server_database_instances.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_database_instances"
+      ],
+      "writes": [
+        "s|fk|public.server_database_instances.server_database_instances_server_uuid_servers_uuid_fkey",
+        "n|fk|public.server_database_instances.server_database_instances_server_uuid_servers_uuid_fkey",
+        "e|fk|public.server_database_instances.server_database_instances_server_uuid_servers_uuid_fkey",
+        "n|con|public.server_database_instances.server_database_instances_server_uuid_servers_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.server_database_instances.server_uuid",
+        "n|col|public.servers.uuid",
+        "e|uniqueness|public.servers.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_database_instances"
+      ],
+      "writes": [
+        "s|fk|public.server_database_instances.server_database_instances_Lh0pHy5XWXNR_fkey",
+        "n|fk|public.server_database_instances.server_database_instances_Lh0pHy5XWXNR_fkey",
+        "e|fk|public.server_database_instances.server_database_instances_Lh0pHy5XWXNR_fkey",
+        "n|con|public.server_database_instances.server_database_instances_Lh0pHy5XWXNR_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public",
+        "n|tbl|public.database_agent_hosts",
+        "n|sch|public",
+        "n|col|public.server_database_instances.database_agent_host_uuid",
+        "n|col|public.database_agent_hosts.uuid",
+        "e|uniqueness|public.database_agent_hosts.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_database_instances"
+      ],
+      "writes": [
+        "s|fk|public.server_database_instances.server_database_instances_72i2wDSElEj1_fkey",
+        "n|fk|public.server_database_instances.server_database_instances_72i2wDSElEj1_fkey",
+        "e|fk|public.server_database_instances.server_database_instances_72i2wDSElEj1_fkey",
+        "n|con|public.server_database_instances.server_database_instances_72i2wDSElEj1_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public",
+        "n|tbl|public.database_agent_templates",
+        "n|sch|public",
+        "n|col|public.server_database_instances.database_agent_template_uuid",
+        "n|col|public.database_agent_templates.uuid",
+        "e|uniqueness|public.database_agent_templates.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_database_instances",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "types",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{\"postgres\":{\"enabled\":true,\"public_host\":null,\"public_port\":null},\"mariadb\":{\"enabled\":true,\"public_host\":null,\"public_port\":null},\"mongodb\":{\"enabled\":true,\"public_host\":null,\"public_port\":null},\"redis\":{\"enabled\":true,\"public_host\":null,\"public_port\":null}}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "server_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "database_agent_host_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "database_agent_template_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "type",
+        "type": "database_agent_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "name",
+        "type": "varchar(124)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "locked",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "memory",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "swap",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "disk",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "io_weight",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "cpu",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "server_database_instances_server_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "server_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "server_database_instances_database_agent_host_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "database_agent_host_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "server_database_instances_server_uuid_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "server_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "server_database_instances_server_uuid_servers_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "server_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "server_database_instances_Lh0pHy5XWXNR_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "database_agent_host_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "database_agent_hosts",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "server_database_instances_72i2wDSElEj1_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "database_agent_template_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "database_agent_templates",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "server_database_instances_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

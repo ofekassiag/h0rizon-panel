@@ -1,0 +1,112 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "eadb66f9-5163-4a82-a85c-6ef9a7f2c843",
+  "prevIds": [
+    "93709555-4e92-4161-8ee0-4994f597b744"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "server_autostart_behavior"
+      ],
+      "writes": [
+        "s|enum|public.server_autostart_behavior",
+        "n|enum|public.server_autostart_behavior",
+        "e|enum|public.server_autostart_behavior",
+        "n|type|public.server_autostart_behavior"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_egg_variables",
+        "secret"
+      ],
+      "writes": [
+        "s|col|public.nest_egg_variables.secret",
+        "n|col|public.nest_egg_variables.secret",
+        "e|col|public.nest_egg_variables.secret"
+      ],
+      "reads": [
+        "n|tbl|public.nest_egg_variables",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "autostart_behavior"
+      ],
+      "writes": [
+        "s|col|public.servers.autostart_behavior",
+        "n|col|public.servers.autostart_behavior",
+        "e|col|public.servers.autostart_behavior"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|enum|public.server_autostart_behavior"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_autostart_behavior",
+        "values": [
+          "ALWAYS",
+          "UNLESS_STOPPED",
+          "NEVER"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_egg_variables",
+        "name": "secret",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "autostart_behavior",
+        "type": "server_autostart_behavior",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'UNLESS_STOPPED'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

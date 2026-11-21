@@ -1,0 +1,98 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "93709555-4e92-4161-8ee0-4994f597b744",
+  "prevIds": [
+    "58fcd8d3-cd09-451b-b169-0602dd2d260e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "totp_last_used"
+      ],
+      "writes": [
+        "s|col|public.users.totp_last_used",
+        "n|col|public.users.totp_last_used",
+        "e|col|public.users.totp_last_used"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "toast_position"
+      ],
+      "writes": [
+        "s|colprop|public.users.toast_position.default"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.toast_position",
+        "n|enum|public.user_toast_position"
+      ],
+      "sqlHash": "47f52c40d587238a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "start_on_grouped_servers"
+      ],
+      "writes": [
+        "s|colprop|public.users.start_on_grouped_servers.default"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.start_on_grouped_servers"
+      ],
+      "sqlHash": "f5b7a1526df41dda"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "totp_last_used",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"users\",\"toast_position\"]",
+      "set": {
+        "default": "'BOTTOM_RIGHT'"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"users\",\"start_on_grouped_servers\"]",
+      "set": {
+        "default": "false"
+      }
+    }
+  ]
+}

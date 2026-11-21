@@ -1,0 +1,135 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "fc5c58b1-72fd-4b49-8c60-70b0353f811f",
+  "prevIds": [
+    "16300978-f9ae-477e-aa05-1250e4bc5593"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "servers"
+      ],
+      "writes": [
+        "s|fk|public.servers.servers_destination_allocation_id_server_allocations_uuid_fk",
+        "n|fk|public.servers.servers_destination_allocation_id_server_allocations_uuid_fk",
+        "e|fk|public.servers.servers_destination_allocation_id_server_allocations_uuid_fk",
+        "n|con|public.servers.servers_destination_allocation_id_server_allocations_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "e|col|public.servers.destination_allocation_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "destination_allocation_uuid"
+      ],
+      "writes": [
+        "s|col|public.servers.destination_allocation_uuid",
+        "n|col|public.servers.destination_allocation_uuid",
+        "e|col|public.servers.destination_allocation_uuid"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "destination_allocation_id"
+      ],
+      "writes": [
+        "s|col|public.servers.destination_allocation_id",
+        "n|col|public.servers.destination_allocation_id",
+        "e|col|public.servers.destination_allocation_id"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "servers"
+      ],
+      "writes": [
+        "s|fk|public.servers.servers_destination_allocation_uuid_server_allocations_uuid_fk",
+        "n|fk|public.servers.servers_destination_allocation_uuid_server_allocations_uuid_fk",
+        "e|fk|public.servers.servers_destination_allocation_uuid_server_allocations_uuid_fk",
+        "n|con|public.servers.servers_destination_allocation_uuid_server_allocations_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|tbl|public.server_allocations",
+        "n|sch|public",
+        "n|col|public.servers.destination_allocation_uuid",
+        "n|col|public.server_allocations.uuid",
+        "e|uniqueness|public.server_allocations.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "destination_allocation_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "servers_destination_allocation_uuid_server_allocations_uuid_fk",
+        "nameExplicit": false,
+        "columns": [
+          "destination_allocation_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "server_allocations",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"servers\",\"destination_allocation_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"servers\",\"servers_destination_allocation_id_server_allocations_uuid_fk\"]"
+    }
+  ]
+}

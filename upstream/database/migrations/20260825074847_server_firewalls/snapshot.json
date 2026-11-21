@@ -1,0 +1,129 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "b03bd47e-b152-42f8-b9b6-ea227b9351c5",
+  "prevIds": [
+    "a4cd30cc-bb3b-4e10-a74c-43d89674bc81"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_firewalls"
+      ],
+      "writes": [
+        "s|tbl|public.server_firewalls",
+        "n|tbl|public.server_firewalls",
+        "e|tbl|public.server_firewalls",
+        "n|rel|public.server_firewalls",
+        "n|type|public.server_firewalls",
+        "n|rel|public.server_firewalls_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_firewalls"
+      ],
+      "writes": [
+        "s|fk|public.server_firewalls.server_firewalls_server_uuid_servers_uuid_fkey",
+        "n|fk|public.server_firewalls.server_firewalls_server_uuid_servers_uuid_fkey",
+        "e|fk|public.server_firewalls.server_firewalls_server_uuid_servers_uuid_fkey",
+        "n|con|public.server_firewalls.server_firewalls_server_uuid_servers_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_firewalls",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.server_firewalls.server_uuid",
+        "n|col|public.servers.uuid",
+        "e|uniqueness|public.servers.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_firewalls",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_firewalls",
+        "name": "server_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_firewalls",
+        "name": "rules",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_firewalls",
+        "name": "server_firewalls_server_uuid_servers_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "server_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_firewalls",
+        "name": "server_firewalls_pkey",
+        "columns": [
+          "server_uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

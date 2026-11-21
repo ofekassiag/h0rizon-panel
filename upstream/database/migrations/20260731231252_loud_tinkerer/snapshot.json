@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "753c88ac-3df3-4ff5-9e2d-333689842501",
+  "prevIds": [
+    "d9b0d920-4ce5-4853-a7a3-649e5376cb6a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_repositories",
+        "credentials"
+      ],
+      "writes": [
+        "s|col|public.egg_repositories.credentials",
+        "n|col|public.egg_repositories.credentials",
+        "e|col|public.egg_repositories.credentials"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repositories",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_repositories",
+        "name": "credentials",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{\"type\":\"none\"}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

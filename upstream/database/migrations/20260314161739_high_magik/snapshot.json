@@ -1,0 +1,289 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "33bc8820-cee3-4930-acab-126671a3769c",
+  "prevIds": [
+    "f3b38e19-191b-4779-9d60-c85361f89f2f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_command_snippets"
+      ],
+      "writes": [
+        "s|tbl|public.user_command_snippets",
+        "n|tbl|public.user_command_snippets",
+        "e|tbl|public.user_command_snippets",
+        "n|rel|public.user_command_snippets",
+        "n|type|public.user_command_snippets",
+        "n|rel|public.user_command_snippets_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_command_snippets",
+        "command_snippets_user_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.command_snippets_user_uuid_idx",
+        "n|idx|public.command_snippets_user_uuid_idx",
+        "e|idx|public.command_snippets_user_uuid_idx",
+        "n|rel|public.command_snippets_user_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_command_snippets",
+        "n|sch|public",
+        "n|col|public.user_command_snippets.user_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_command_snippets",
+        "command_snippets_user_uuid_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.command_snippets_user_uuid_name_idx",
+        "n|idx|public.command_snippets_user_uuid_name_idx",
+        "e|idx|public.command_snippets_user_uuid_name_idx",
+        "n|rel|public.command_snippets_user_uuid_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_command_snippets",
+        "n|sch|public",
+        "n|col|public.user_command_snippets.user_uuid",
+        "n|col|public.user_command_snippets.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_command_snippets"
+      ],
+      "writes": [
+        "s|fk|public.user_command_snippets.user_command_snippets_user_uuid_users_uuid_fkey",
+        "n|fk|public.user_command_snippets.user_command_snippets_user_uuid_users_uuid_fkey",
+        "e|fk|public.user_command_snippets.user_command_snippets_user_uuid_users_uuid_fkey",
+        "n|con|public.user_command_snippets.user_command_snippets_user_uuid_users_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.user_command_snippets",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.user_command_snippets.user_uuid",
+        "n|col|public.users.uuid",
+        "e|uniqueness|public.users.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_command_snippets",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_command_snippets",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_command_snippets",
+        "name": "user_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_command_snippets",
+        "name": "name",
+        "type": "varchar(124)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_command_snippets",
+        "name": "eggs",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_command_snippets",
+        "name": "command",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_command_snippets",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_command_snippets",
+        "name": "command_snippets_user_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_command_snippets",
+        "name": "command_snippets_user_uuid_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_command_snippets",
+        "name": "user_command_snippets_user_uuid_users_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_command_snippets",
+        "name": "user_command_snippets_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

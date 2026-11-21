@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "b8217b13-d8a4-4e36-9b87-1117e3ca730e",
+  "prevIds": [
+    "c952210c-8b96-43d1-83ed-6b74e2fdc3d4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "seperate_port"
+      ],
+      "writes": [
+        "s|col|public.nest_eggs.seperate_port",
+        "n|col|public.nest_eggs.seperate_port",
+        "e|col|public.nest_eggs.seperate_port"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_eggs",
+        "name": "seperate_port",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

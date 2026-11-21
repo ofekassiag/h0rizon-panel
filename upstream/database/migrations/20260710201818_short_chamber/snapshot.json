@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1469f946-8ddf-4b76-85ae-e8725f19fe48",
+  "prevIds": [
+    "6280ef91-73d7-4b97-8cd4-475e18da7dd0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_agent_templates",
+        "socket_path"
+      ],
+      "writes": [
+        "s|col|public.database_agent_templates.socket_path",
+        "n|col|public.database_agent_templates.socket_path",
+        "e|col|public.database_agent_templates.socket_path"
+      ],
+      "reads": [
+        "n|tbl|public.database_agent_templates",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "socket_path",
+        "type": "varchar(1020)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

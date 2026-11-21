@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "cddc39f1-0017-42e1-8494-ff44ff9b5c46",
+  "prevIds": [
+    "d66a5219-d2fe-49dd-a247-7cc8309a81d9"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "docker_images"
+      ],
+      "writes": [
+        "s|colprop|public.nest_eggs.docker_images.type",
+        "s|colprop|public.nest_eggs.docker_images.default"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public",
+        "n|col|public.nest_eggs.docker_images"
+      ],
+      "sqlHash": "416b552f4d5aed7a"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nest_eggs\",\"docker_images\"]",
+      "set": {
+        "type": "text"
+      }
+    }
+  ]
+}

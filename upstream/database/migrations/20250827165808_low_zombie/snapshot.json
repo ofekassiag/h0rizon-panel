@@ -1,0 +1,357 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "f6a064c3-d332-4bdf-b4ba-68143098269c",
+  "prevIds": [
+    "62d0e4bb-65ce-4eb2-b769-05717dde0f5c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_security_keys"
+      ],
+      "writes": [
+        "s|tbl|public.user_security_keys",
+        "n|tbl|public.user_security_keys",
+        "e|tbl|public.user_security_keys",
+        "n|rel|public.user_security_keys",
+        "n|type|public.user_security_keys",
+        "n|rel|public.user_security_keys_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_security_keys",
+        "user_security_keys_user_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_security_keys_user_uuid_idx",
+        "n|idx|public.user_security_keys_user_uuid_idx",
+        "e|idx|public.user_security_keys_user_uuid_idx",
+        "n|rel|public.user_security_keys_user_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_security_keys",
+        "n|sch|public",
+        "n|col|public.user_security_keys.user_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_security_keys",
+        "user_security_keys_user_uuid_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_security_keys_user_uuid_name_idx",
+        "n|idx|public.user_security_keys_user_uuid_name_idx",
+        "e|idx|public.user_security_keys_user_uuid_name_idx",
+        "n|rel|public.user_security_keys_user_uuid_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_security_keys",
+        "n|sch|public",
+        "n|col|public.user_security_keys.user_uuid",
+        "n|col|public.user_security_keys.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_security_keys",
+        "user_security_keys_user_uuid_credential_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_security_keys_user_uuid_credential_id_idx",
+        "n|idx|public.user_security_keys_user_uuid_credential_id_idx",
+        "e|idx|public.user_security_keys_user_uuid_credential_id_idx",
+        "n|rel|public.user_security_keys_user_uuid_credential_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_security_keys",
+        "n|sch|public",
+        "n|col|public.user_security_keys.user_uuid",
+        "n|col|public.user_security_keys.credential_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_security_keys"
+      ],
+      "writes": [
+        "s|fk|public.user_security_keys.user_security_keys_user_uuid_users_uuid_fk",
+        "n|fk|public.user_security_keys.user_security_keys_user_uuid_users_uuid_fk",
+        "e|fk|public.user_security_keys.user_security_keys_user_uuid_users_uuid_fk",
+        "n|con|public.user_security_keys.user_security_keys_user_uuid_users_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.user_security_keys",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.user_security_keys.user_uuid",
+        "n|col|public.users.uuid",
+        "e|uniqueness|public.users.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_security_keys",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "user_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "name",
+        "type": "varchar(31)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "credential_id",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "credential",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "last_used",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "user_security_keys_user_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "user_security_keys_user_uuid_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "user_security_keys_user_uuid_credential_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "credential_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "user_security_keys_user_uuid_users_uuid_fk",
+        "nameExplicit": false,
+        "columns": [
+          "user_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "user_security_keys_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

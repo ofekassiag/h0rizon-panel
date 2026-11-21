@@ -1,0 +1,274 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1fdf220a-62bd-4148-9fd8-6f2c592b798d",
+  "prevIds": [
+    "853f3fe1-d70b-42d7-82e8-a7f3ea38e52b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_server_groups"
+      ],
+      "writes": [
+        "s|tbl|public.user_server_groups",
+        "n|tbl|public.user_server_groups",
+        "e|tbl|public.user_server_groups",
+        "n|rel|public.user_server_groups",
+        "n|type|public.user_server_groups",
+        "n|rel|public.user_server_groups_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_groups"
+      ],
+      "writes": [
+        "s|tbl|public.server_groups",
+        "n|tbl|public.server_groups",
+        "e|tbl|public.server_groups",
+        "n|rel|public.server_groups",
+        "n|type|public.server_groups"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_server_groups",
+        "server_groups_user_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_groups_user_uuid_idx",
+        "n|idx|public.server_groups_user_uuid_idx",
+        "e|idx|public.server_groups_user_uuid_idx",
+        "n|rel|public.server_groups_user_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_server_groups",
+        "n|sch|public",
+        "n|col|public.user_server_groups.user_uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_server_groups"
+      ],
+      "writes": [
+        "s|fk|public.user_server_groups.user_server_groups_user_uuid_users_uuid_fk",
+        "n|fk|public.user_server_groups.user_server_groups_user_uuid_users_uuid_fk",
+        "e|fk|public.user_server_groups.user_server_groups_user_uuid_users_uuid_fk",
+        "n|con|public.user_server_groups.user_server_groups_user_uuid_users_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.user_server_groups",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.user_server_groups.user_uuid",
+        "n|col|public.users.uuid",
+        "e|uniqueness|public.users.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_server_groups",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_server_groups",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_server_groups",
+        "name": "user_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_server_groups",
+        "name": "name",
+        "type": "varchar(124)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_server_groups",
+        "name": "order_",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_server_groups",
+        "name": "server_order",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_server_groups",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_server_groups",
+        "name": "user_server_groups_user_uuid_users_uuid_fk",
+        "nameExplicit": false,
+        "columns": [
+          "user_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_server_groups",
+        "name": "user_server_groups_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"server_groups\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"server_groups\",\"uuid\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"server_groups\",\"user_uuid\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"server_groups\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"server_groups\",\"order_\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"server_groups\",\"server_order\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"server_groups\",\"created\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"server_groups\",\"server_groups_user_uuid_users_uuid_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"server_groups\",\"server_groups_pkey\"]"
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"server_groups_user_uuid_idx\"]",
+      "set": {
+        "table": "user_server_groups"
+      }
+    }
+  ]
+}

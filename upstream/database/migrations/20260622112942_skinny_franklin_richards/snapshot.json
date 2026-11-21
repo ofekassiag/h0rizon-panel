@@ -1,0 +1,147 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "454a81e4-fbd5-453d-a176-9e8afc701c55",
+  "prevIds": [
+    "0c0de098-d0b3-423f-8ba4-a824293425a1"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_repository_eggs",
+        "readme"
+      ],
+      "writes": [
+        "s|col|public.egg_repository_eggs.readme",
+        "n|col|public.egg_repository_eggs.readme",
+        "e|col|public.egg_repository_eggs.readme"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_repository_eggs",
+        "updated"
+      ],
+      "writes": [
+        "s|col|public.egg_repository_eggs.updated",
+        "n|col|public.egg_repository_eggs.updated",
+        "e|col|public.egg_repository_eggs.updated"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_repository_eggs",
+        "name"
+      ],
+      "writes": [
+        "s|col|public.egg_repository_eggs.name",
+        "n|col|public.egg_repository_eggs.name",
+        "e|col|public.egg_repository_eggs.name"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_repository_eggs",
+        "description"
+      ],
+      "writes": [
+        "s|col|public.egg_repository_eggs.description",
+        "n|col|public.egg_repository_eggs.description",
+        "e|col|public.egg_repository_eggs.description"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_repository_eggs",
+        "author"
+      ],
+      "writes": [
+        "s|col|public.egg_repository_eggs.author",
+        "n|col|public.egg_repository_eggs.author",
+        "e|col|public.egg_repository_eggs.author"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_repository_eggs",
+        "name": "readme",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_repository_eggs",
+        "name": "updated",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"egg_repository_eggs\",\"name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"egg_repository_eggs\",\"description\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"egg_repository_eggs\",\"author\"]"
+    }
+  ]
+}

@@ -1,0 +1,1258 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "21facdd6-e340-4704-b447-62dca0f257a0",
+  "prevIds": [
+    "568cdd0e-e917-4853-8135-5c5e6fc187ac"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policies"
+      ],
+      "writes": [
+        "s|tbl|public.system_backup_policies",
+        "n|tbl|public.system_backup_policies",
+        "e|tbl|public.system_backup_policies",
+        "n|rel|public.system_backup_policies",
+        "n|type|public.system_backup_policies",
+        "n|rel|public.system_backup_policies_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policy_locations"
+      ],
+      "writes": [
+        "s|tbl|public.system_backup_policy_locations",
+        "n|tbl|public.system_backup_policy_locations",
+        "e|tbl|public.system_backup_policy_locations",
+        "n|rel|public.system_backup_policy_locations",
+        "n|type|public.system_backup_policy_locations",
+        "n|rel|public.system_backup_policy_locations_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policy_nodes"
+      ],
+      "writes": [
+        "s|tbl|public.system_backup_policy_nodes",
+        "n|tbl|public.system_backup_policy_nodes",
+        "e|tbl|public.system_backup_policy_nodes",
+        "n|rel|public.system_backup_policy_nodes",
+        "n|type|public.system_backup_policy_nodes",
+        "n|rel|public.system_backup_policy_nodes_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policy_servers"
+      ],
+      "writes": [
+        "s|tbl|public.system_backup_policy_servers",
+        "n|tbl|public.system_backup_policy_servers",
+        "e|tbl|public.system_backup_policy_servers",
+        "n|rel|public.system_backup_policy_servers",
+        "n|type|public.system_backup_policy_servers",
+        "n|rel|public.system_backup_policy_servers_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_backups",
+        "system_backup_policy_uuid"
+      ],
+      "writes": [
+        "s|col|public.server_backups.system_backup_policy_uuid",
+        "n|col|public.server_backups.system_backup_policy_uuid",
+        "e|col|public.server_backups.system_backup_policy_uuid"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_backups",
+        "server_backups_system_backup_policy_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_backups_system_backup_policy_uuid_idx",
+        "n|idx|public.server_backups_system_backup_policy_uuid_idx",
+        "e|idx|public.server_backups_system_backup_policy_uuid_idx",
+        "n|rel|public.server_backups_system_backup_policy_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "n|col|public.server_backups.system_backup_policy_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "system_backup_policies",
+        "system_backup_policies_backup_configuration_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.system_backup_policies_backup_configuration_uuid_idx",
+        "n|idx|public.system_backup_policies_backup_configuration_uuid_idx",
+        "e|idx|public.system_backup_policies_backup_configuration_uuid_idx",
+        "n|rel|public.system_backup_policies_backup_configuration_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policies",
+        "n|sch|public",
+        "n|col|public.system_backup_policies.backup_configuration_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "system_backup_policies",
+        "system_backup_policies_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.system_backup_policies_name_idx",
+        "n|idx|public.system_backup_policies_name_idx",
+        "e|idx|public.system_backup_policies_name_idx",
+        "n|rel|public.system_backup_policies_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policies",
+        "n|sch|public",
+        "n|col|public.system_backup_policies.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "system_backup_policy_locations",
+        "system_backup_policy_locations_system_backup_policy_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.system_backup_policy_locations_system_backup_policy_uuid_idx",
+        "n|idx|public.system_backup_policy_locations_system_backup_policy_uuid_idx",
+        "e|idx|public.system_backup_policy_locations_system_backup_policy_uuid_idx",
+        "n|rel|public.system_backup_policy_locations_system_backup_policy_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_locations",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_locations.system_backup_policy_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "system_backup_policy_locations",
+        "system_backup_policy_locations_location_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.system_backup_policy_locations_location_uuid_idx",
+        "n|idx|public.system_backup_policy_locations_location_uuid_idx",
+        "e|idx|public.system_backup_policy_locations_location_uuid_idx",
+        "n|rel|public.system_backup_policy_locations_location_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_locations",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_locations.location_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "system_backup_policy_nodes",
+        "system_backup_policy_nodes_system_backup_policy_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.system_backup_policy_nodes_system_backup_policy_uuid_idx",
+        "n|idx|public.system_backup_policy_nodes_system_backup_policy_uuid_idx",
+        "e|idx|public.system_backup_policy_nodes_system_backup_policy_uuid_idx",
+        "n|rel|public.system_backup_policy_nodes_system_backup_policy_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_nodes",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_nodes.system_backup_policy_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "system_backup_policy_nodes",
+        "system_backup_policy_nodes_node_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.system_backup_policy_nodes_node_uuid_idx",
+        "n|idx|public.system_backup_policy_nodes_node_uuid_idx",
+        "e|idx|public.system_backup_policy_nodes_node_uuid_idx",
+        "n|rel|public.system_backup_policy_nodes_node_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_nodes",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_nodes.node_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "system_backup_policy_servers",
+        "system_backup_policy_servers_system_backup_policy_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.system_backup_policy_servers_system_backup_policy_uuid_idx",
+        "n|idx|public.system_backup_policy_servers_system_backup_policy_uuid_idx",
+        "e|idx|public.system_backup_policy_servers_system_backup_policy_uuid_idx",
+        "n|rel|public.system_backup_policy_servers_system_backup_policy_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_servers",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_servers.system_backup_policy_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "system_backup_policy_servers",
+        "system_backup_policy_servers_server_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.system_backup_policy_servers_server_uuid_idx",
+        "n|idx|public.system_backup_policy_servers_server_uuid_idx",
+        "e|idx|public.system_backup_policy_servers_server_uuid_idx",
+        "n|rel|public.system_backup_policy_servers_server_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_servers",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_servers.server_uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_backups"
+      ],
+      "writes": [
+        "s|fk|public.server_backups.server_backups_qw8onmvXouZz_fkey",
+        "n|fk|public.server_backups.server_backups_qw8onmvXouZz_fkey",
+        "e|fk|public.server_backups.server_backups_qw8onmvXouZz_fkey",
+        "n|con|public.server_backups.server_backups_qw8onmvXouZz_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "n|tbl|public.system_backup_policies",
+        "n|sch|public",
+        "n|col|public.server_backups.system_backup_policy_uuid",
+        "n|col|public.system_backup_policies.uuid",
+        "e|uniqueness|public.system_backup_policies.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policies"
+      ],
+      "writes": [
+        "s|fk|public.system_backup_policies.system_backup_policies_am1hHek55NWa_fkey",
+        "n|fk|public.system_backup_policies.system_backup_policies_am1hHek55NWa_fkey",
+        "e|fk|public.system_backup_policies.system_backup_policies_am1hHek55NWa_fkey",
+        "n|con|public.system_backup_policies.system_backup_policies_am1hHek55NWa_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policies",
+        "n|sch|public",
+        "n|tbl|public.backup_configurations",
+        "n|sch|public",
+        "n|col|public.system_backup_policies.backup_configuration_uuid",
+        "n|col|public.backup_configurations.uuid",
+        "e|uniqueness|public.backup_configurations.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policy_locations"
+      ],
+      "writes": [
+        "s|fk|public.system_backup_policy_locations.system_backup_policy_locations_dtv75cUHyG9Y_fkey",
+        "n|fk|public.system_backup_policy_locations.system_backup_policy_locations_dtv75cUHyG9Y_fkey",
+        "e|fk|public.system_backup_policy_locations.system_backup_policy_locations_dtv75cUHyG9Y_fkey",
+        "n|con|public.system_backup_policy_locations.system_backup_policy_locations_dtv75cUHyG9Y_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_locations",
+        "n|sch|public",
+        "n|tbl|public.system_backup_policies",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_locations.system_backup_policy_uuid",
+        "n|col|public.system_backup_policies.uuid",
+        "e|uniqueness|public.system_backup_policies.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policy_locations"
+      ],
+      "writes": [
+        "s|fk|public.system_backup_policy_locations.system_backup_policy_locations_Q3jivLygTyQJ_fkey",
+        "n|fk|public.system_backup_policy_locations.system_backup_policy_locations_Q3jivLygTyQJ_fkey",
+        "e|fk|public.system_backup_policy_locations.system_backup_policy_locations_Q3jivLygTyQJ_fkey",
+        "n|con|public.system_backup_policy_locations.system_backup_policy_locations_Q3jivLygTyQJ_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_locations",
+        "n|sch|public",
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_locations.location_uuid",
+        "n|col|public.locations.uuid",
+        "e|uniqueness|public.locations.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policy_nodes"
+      ],
+      "writes": [
+        "s|fk|public.system_backup_policy_nodes.system_backup_policy_nodes_eeIo1WFYlzef_fkey",
+        "n|fk|public.system_backup_policy_nodes.system_backup_policy_nodes_eeIo1WFYlzef_fkey",
+        "e|fk|public.system_backup_policy_nodes.system_backup_policy_nodes_eeIo1WFYlzef_fkey",
+        "n|con|public.system_backup_policy_nodes.system_backup_policy_nodes_eeIo1WFYlzef_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_nodes",
+        "n|sch|public",
+        "n|tbl|public.system_backup_policies",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_nodes.system_backup_policy_uuid",
+        "n|col|public.system_backup_policies.uuid",
+        "e|uniqueness|public.system_backup_policies.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policy_nodes"
+      ],
+      "writes": [
+        "s|fk|public.system_backup_policy_nodes.system_backup_policy_nodes_node_uuid_nodes_uuid_fkey",
+        "n|fk|public.system_backup_policy_nodes.system_backup_policy_nodes_node_uuid_nodes_uuid_fkey",
+        "e|fk|public.system_backup_policy_nodes.system_backup_policy_nodes_node_uuid_nodes_uuid_fkey",
+        "n|con|public.system_backup_policy_nodes.system_backup_policy_nodes_node_uuid_nodes_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_nodes",
+        "n|sch|public",
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_nodes.node_uuid",
+        "n|col|public.nodes.uuid",
+        "e|uniqueness|public.nodes.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policy_servers"
+      ],
+      "writes": [
+        "s|fk|public.system_backup_policy_servers.system_backup_policy_servers_U8t7K5RE2IEg_fkey",
+        "n|fk|public.system_backup_policy_servers.system_backup_policy_servers_U8t7K5RE2IEg_fkey",
+        "e|fk|public.system_backup_policy_servers.system_backup_policy_servers_U8t7K5RE2IEg_fkey",
+        "n|con|public.system_backup_policy_servers.system_backup_policy_servers_U8t7K5RE2IEg_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_servers",
+        "n|sch|public",
+        "n|tbl|public.system_backup_policies",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_servers.system_backup_policy_uuid",
+        "n|col|public.system_backup_policies.uuid",
+        "e|uniqueness|public.system_backup_policies.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policy_servers"
+      ],
+      "writes": [
+        "s|fk|public.system_backup_policy_servers.system_backup_policy_servers_server_uuid_servers_uuid_fkey",
+        "n|fk|public.system_backup_policy_servers.system_backup_policy_servers_server_uuid_servers_uuid_fkey",
+        "e|fk|public.system_backup_policy_servers.system_backup_policy_servers_server_uuid_servers_uuid_fkey",
+        "n|con|public.system_backup_policy_servers.system_backup_policy_servers_server_uuid_servers_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_servers",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_servers.server_uuid",
+        "n|col|public.servers.uuid",
+        "e|uniqueness|public.servers.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "system_backup_policies",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "system_backup_policy_locations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "system_backup_policy_nodes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "system_backup_policy_servers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "system_backup_policy_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "backup_configuration_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "name",
+        "type": "varchar(1020)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "cron",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "retention_count",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "retention_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "parallelism",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "2",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_locations",
+        "name": "system_backup_policy_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_locations",
+        "name": "location_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_locations",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_nodes",
+        "name": "system_backup_policy_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_nodes",
+        "name": "node_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_nodes",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_servers",
+        "name": "system_backup_policy_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_servers",
+        "name": "server_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_servers",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "server_backups_system_backup_policy_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "system_backup_policy_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "system_backup_policies_backup_configuration_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "backup_configuration_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "system_backup_policies_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_locations",
+        "name": "system_backup_policy_locations_system_backup_policy_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "system_backup_policy_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_locations",
+        "name": "system_backup_policy_locations_location_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_nodes",
+        "name": "system_backup_policy_nodes_system_backup_policy_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "system_backup_policy_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_nodes",
+        "name": "system_backup_policy_nodes_node_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "node_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_servers",
+        "name": "system_backup_policy_servers_system_backup_policy_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "system_backup_policy_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_servers",
+        "name": "system_backup_policy_servers_server_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "server_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "server_backups_qw8onmvXouZz_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "system_backup_policy_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "system_backup_policies",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "system_backup_policies_am1hHek55NWa_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "backup_configuration_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "backup_configurations",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_locations",
+        "name": "system_backup_policy_locations_dtv75cUHyG9Y_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "system_backup_policy_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "system_backup_policies",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_locations",
+        "name": "system_backup_policy_locations_Q3jivLygTyQJ_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "locations",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_nodes",
+        "name": "system_backup_policy_nodes_eeIo1WFYlzef_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "system_backup_policy_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "system_backup_policies",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_nodes",
+        "name": "system_backup_policy_nodes_node_uuid_nodes_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "node_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "nodes",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_servers",
+        "name": "system_backup_policy_servers_U8t7K5RE2IEg_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "system_backup_policy_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "system_backup_policies",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_servers",
+        "name": "system_backup_policy_servers_server_uuid_servers_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "server_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_locations",
+        "name": "system_backup_policy_locations_pk",
+        "columns": [
+          "system_backup_policy_uuid",
+          "location_uuid"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_nodes",
+        "name": "system_backup_policy_nodes_pk",
+        "columns": [
+          "system_backup_policy_uuid",
+          "node_uuid"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_servers",
+        "name": "system_backup_policy_servers_pk",
+        "columns": [
+          "system_backup_policy_uuid",
+          "server_uuid"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "system_backup_policies_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

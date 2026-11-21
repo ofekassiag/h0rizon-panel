@@ -1,0 +1,103 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "9219069f-2c8e-4fb9-a0f1-bd6fc3f0d844",
+  "prevIds": [
+    "23608e2c-6272-4f5c-8d7e-8a186208b700"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "link_viewable"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.link_viewable",
+        "n|col|public.oauth_providers.link_viewable",
+        "e|col|public.oauth_providers.link_viewable"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "user_manageable"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.user_manageable",
+        "n|col|public.oauth_providers.user_manageable",
+        "e|col|public.oauth_providers.user_manageable"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "user_linkable"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.user_linkable",
+        "n|col|public.oauth_providers.user_linkable",
+        "e|col|public.oauth_providers.user_linkable"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "link_viewable",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "user_manageable",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"oauth_providers\",\"user_linkable\"]"
+    }
+  ]
+}

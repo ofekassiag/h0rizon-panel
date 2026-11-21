@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "62d0e4bb-65ce-4eb2-b769-05717dde0f5c",
+  "prevIds": [
+    "b6ce89d0-38fd-4fa9-92e4-3448c49085d7"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_databases",
+        "locked"
+      ],
+      "writes": [
+        "s|col|public.server_databases.locked",
+        "n|col|public.server_databases.locked",
+        "e|col|public.server_databases.locked"
+      ],
+      "reads": [
+        "n|tbl|public.server_databases",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_databases",
+        "name": "locked",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

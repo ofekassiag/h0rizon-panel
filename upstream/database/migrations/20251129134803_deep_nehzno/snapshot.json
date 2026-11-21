@@ -1,0 +1,273 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "e0116016-d04e-4232-83c1-f1b03970d994",
+  "prevIds": [
+    "07d603cf-af60-4b9a-96cf-92d4e18511f8"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "nest_eggs"
+      ],
+      "writes": [
+        "s|fk|public.nest_eggs.nest_eggs_egg_repository_egg_path_egg_repository_eggs_path_fk",
+        "n|fk|public.nest_eggs.nest_eggs_egg_repository_egg_path_egg_repository_eggs_path_fk",
+        "e|fk|public.nest_eggs.nest_eggs_egg_repository_egg_path_egg_repository_eggs_path_fk",
+        "n|con|public.nest_eggs.nest_eggs_egg_repository_egg_path_egg_repository_eggs_path_fk"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public",
+        "e|col|public.nest_eggs.egg_repository_egg_path"
+      ]
+    },
+    {
+      "statementType": "drop_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "egg_repository_eggs"
+      ],
+      "writes": [
+        "s|pk|public.egg_repository_eggs",
+        "n|pk|public.egg_repository_eggs",
+        "e|pk|public.egg_repository_eggs",
+        "n|con|public.egg_repository_eggs.egg_repository_eggs_pk",
+        "n|rel|public.egg_repository_eggs_pk"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public",
+        "e|col|public.egg_repository_eggs.path"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.egg_repository_eggs.path"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_repository_eggs",
+        "uuid"
+      ],
+      "writes": [
+        "s|col|public.egg_repository_eggs.uuid",
+        "n|col|public.egg_repository_eggs.uuid",
+        "e|col|public.egg_repository_eggs.uuid"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "egg_repository_egg_uuid"
+      ],
+      "writes": [
+        "s|col|public.nest_eggs.egg_repository_egg_uuid",
+        "n|col|public.nest_eggs.egg_repository_egg_uuid",
+        "e|col|public.nest_eggs.egg_repository_egg_uuid"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "egg_repository_eggs"
+      ],
+      "writes": [
+        "s|pk|public.egg_repository_eggs",
+        "n|pk|public.egg_repository_eggs",
+        "e|pk|public.egg_repository_eggs",
+        "n|con|public.egg_repository_eggs.egg_repository_eggs_pkey",
+        "n|rel|public.egg_repository_eggs_pkey"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public",
+        "n|col|public.egg_repository_eggs.uuid"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "egg_repository_egg_path"
+      ],
+      "writes": [
+        "s|col|public.nest_eggs.egg_repository_egg_path",
+        "n|col|public.nest_eggs.egg_repository_egg_path",
+        "e|col|public.nest_eggs.egg_repository_egg_path"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "egg_repository_eggs",
+        "egg_repository_eggs_path_idx"
+      ],
+      "writes": [
+        "s|idx|public.egg_repository_eggs_path_idx",
+        "n|idx|public.egg_repository_eggs_path_idx",
+        "e|idx|public.egg_repository_eggs_path_idx",
+        "n|rel|public.egg_repository_eggs_path_idx"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public",
+        "n|col|public.egg_repository_eggs.path"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "nest_eggs"
+      ],
+      "writes": [
+        "s|fk|public.nest_eggs.nest_eggs_egg_repository_egg_uuid_egg_repository_eggs_uuid_fk",
+        "n|fk|public.nest_eggs.nest_eggs_egg_repository_egg_uuid_egg_repository_eggs_uuid_fk",
+        "e|fk|public.nest_eggs.nest_eggs_egg_repository_egg_uuid_egg_repository_eggs_uuid_fk",
+        "n|con|public.nest_eggs.nest_eggs_egg_repository_egg_uuid_egg_repository_eggs_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public",
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public",
+        "n|col|public.nest_eggs.egg_repository_egg_uuid",
+        "n|col|public.egg_repository_eggs.uuid",
+        "e|uniqueness|public.egg_repository_eggs.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_repository_eggs",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_eggs",
+        "name": "egg_repository_egg_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_repository_eggs",
+        "name": "egg_repository_eggs_path_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "path",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_eggs",
+        "name": "nest_eggs_egg_repository_egg_uuid_egg_repository_eggs_uuid_fk",
+        "nameExplicit": false,
+        "columns": [
+          "egg_repository_egg_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "egg_repository_eggs",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_repository_eggs",
+        "name": "egg_repository_eggs_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"nest_eggs\",\"egg_repository_egg_path\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"nest_eggs\",\"nest_eggs_egg_repository_egg_path_egg_repository_eggs_path_fk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"egg_repository_eggs\",\"egg_repository_eggs_pk\"]"
+    }
+  ]
+}

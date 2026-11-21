@@ -1,0 +1,326 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "9036a677-2316-4e38-8abe-2a28fc170342",
+  "prevIds": [
+    "abf539c6-bfd2-4c0a-b1ad-a63be1167522"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "server_backup_kind"
+      ],
+      "writes": [
+        "s|enum|public.server_backup_kind",
+        "n|enum|public.server_backup_kind",
+        "e|enum|public.server_backup_kind",
+        "n|type|public.server_backup_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "server_database_instance_status"
+      ],
+      "writes": [
+        "s|enum|public.server_database_instance_status",
+        "n|enum|public.server_database_instance_status",
+        "e|enum|public.server_database_instance_status",
+        "n|type|public.server_database_instance_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_backups",
+        "database_instance_uuid"
+      ],
+      "writes": [
+        "s|col|public.server_backups.database_instance_uuid",
+        "n|col|public.server_backups.database_instance_uuid",
+        "e|col|public.server_backups.database_instance_uuid"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_backups",
+        "database_engine"
+      ],
+      "writes": [
+        "s|col|public.server_backups.database_engine",
+        "n|col|public.server_backups.database_engine",
+        "e|col|public.server_backups.database_engine"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "n|enum|public.database_agent_type"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_backups",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.server_backups.kind",
+        "n|col|public.server_backups.kind",
+        "e|col|public.server_backups.kind"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "n|enum|public.server_backup_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_database_instances",
+        "status"
+      ],
+      "writes": [
+        "s|col|public.server_database_instances.status",
+        "n|col|public.server_database_instances.status",
+        "e|col|public.server_database_instances.status"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public",
+        "n|enum|public.server_database_instance_status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_backups",
+        "server_backups_database_instance_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_backups_database_instance_uuid_idx",
+        "n|idx|public.server_backups_database_instance_uuid_idx",
+        "e|idx|public.server_backups_database_instance_uuid_idx",
+        "n|rel|public.server_backups_database_instance_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "n|col|public.server_backups.database_instance_uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_backups"
+      ],
+      "writes": [
+        "s|fk|public.server_backups.server_backups_lRVXyMeWYfds_fkey",
+        "n|fk|public.server_backups.server_backups_lRVXyMeWYfds_fkey",
+        "e|fk|public.server_backups.server_backups_lRVXyMeWYfds_fkey",
+        "n|con|public.server_backups.server_backups_lRVXyMeWYfds_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "n|tbl|public.server_database_instances",
+        "n|sch|public",
+        "n|col|public.server_backups.database_instance_uuid",
+        "n|col|public.server_database_instances.uuid",
+        "e|uniqueness|public.server_database_instances.uuid"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_backups"
+      ],
+      "writes": [
+        "s|ck|public.server_backups.server_backups_kind_database_engine_check",
+        "n|ck|public.server_backups.server_backups_kind_database_engine_check",
+        "e|ck|public.server_backups.server_backups_kind_database_engine_check",
+        "n|con|public.server_backups.server_backups_kind_database_engine_check"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "n|col|public.server_backups.kind",
+        "n|col|public.server_backups.database_engine"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_backup_kind",
+        "values": [
+          "SERVER",
+          "DATABASE_INSTANCE"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_database_instance_status",
+        "values": [
+          "RESTORING_BACKUP"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "database_instance_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "database_engine",
+        "type": "database_agent_type",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "kind",
+        "type": "server_backup_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'SERVER'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "status",
+        "type": "server_database_instance_status",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "server_backups_database_instance_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "database_instance_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "server_backups_lRVXyMeWYfds_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "database_instance_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "server_database_instances",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "server_backups_kind_database_engine_check",
+        "value": "(\"kind\" = 'SERVER') = (\"database_engine\" IS NULL)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

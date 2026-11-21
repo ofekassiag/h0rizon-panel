@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c4a682dd-6edf-4622-9fcf-bba36e56477a",
+  "prevIds": [
+    "91fa45f3-a109-4bcd-b363-b65603352c6c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_backups",
+        "deleting"
+      ],
+      "writes": [
+        "s|col|public.server_backups.deleting",
+        "n|col|public.server_backups.deleting",
+        "e|col|public.server_backups.deleting"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_backups",
+        "deletion_retries"
+      ],
+      "writes": [
+        "s|col|public.server_backups.deletion_retries",
+        "n|col|public.server_backups.deletion_retries",
+        "e|col|public.server_backups.deletion_retries"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "deleting",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "deletion_retries",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

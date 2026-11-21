@@ -1,0 +1,65 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "79b89d8a-b1c6-4bf8-966e-6831b7d38c47",
+  "prevIds": [
+    "0542e546-ca4b-49dd-b7a9-1bc42b2e05f7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_oauth_links",
+        "user_oauth_links_oauth_provider_uuid_identifier_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_oauth_links_oauth_provider_uuid_identifier_idx",
+        "n|idx|public.user_oauth_links_oauth_provider_uuid_identifier_idx",
+        "e|idx|public.user_oauth_links_oauth_provider_uuid_identifier_idx",
+        "n|rel|public.user_oauth_links_oauth_provider_uuid_identifier_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_oauth_links",
+        "n|sch|public",
+        "n|col|public.user_oauth_links.oauth_provider_uuid",
+        "n|col|public.user_oauth_links.identifier"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_links",
+        "name": "user_oauth_links_oauth_provider_uuid_identifier_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "oauth_provider_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "identifier",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

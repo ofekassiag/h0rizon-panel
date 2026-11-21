@@ -1,0 +1,94 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "247a394e-92ef-4aad-9034-9df86f760756",
+  "prevIds": [
+    "9036a677-2316-4e38-8abe-2a28fc170342"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_backups",
+        "database_engine"
+      ],
+      "writes": [
+        "s|col|public.server_backups.database_engine",
+        "n|col|public.server_backups.database_engine",
+        "s|col|public.server_backups.database_type",
+        "n|col|public.server_backups.database_type"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_backups"
+      ],
+      "writes": [
+        "s|ck|public.server_backups.server_backups_kind_database_engine_check",
+        "n|ck|public.server_backups.server_backups_kind_database_engine_check",
+        "n|con|public.server_backups.server_backups_kind_database_engine_check",
+        "s|ck|public.server_backups.server_backups_kind_database_type_check",
+        "n|ck|public.server_backups.server_backups_kind_database_type_check",
+        "n|con|public.server_backups.server_backups_kind_database_type_check"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "e|col|public.server_backups.kind",
+        "e|col|public.server_backups.database_type"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_backups"
+      ],
+      "writes": [
+        "s|ck|public.server_backups.server_backups_kind_database_type_check"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "n|col|public.server_backups.kind",
+        "n|col|public.server_backups.database_type",
+        "e|col|public.server_backups.kind"
+      ],
+      "sqlHash": "2af81e1a41a0ae67"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"server_backups\",\"database_engine\"]",
+      "set": {
+        "name": "database_type"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"public\",\"server_backups\",\"server_backups_kind_database_engine_check\"]",
+      "set": {
+        "name": "server_backups_kind_database_type_check"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"server_backups\",\"server_backups_kind_database_type_check\"]",
+      "set": {
+        "value": "(\"kind\" = 'SERVER') = (\"database_type\" IS NULL)"
+      }
+    }
+  ]
+}

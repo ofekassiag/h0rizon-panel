@@ -1,0 +1,268 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "853f3fe1-d70b-42d7-82e8-a7f3ea38e52b",
+  "prevIds": [
+    "b1595ca6-e94f-4ab7-a403-d4805d2244af"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_groups"
+      ],
+      "writes": [
+        "s|tbl|public.server_groups",
+        "n|tbl|public.server_groups",
+        "e|tbl|public.server_groups",
+        "n|rel|public.server_groups",
+        "n|type|public.server_groups",
+        "n|rel|public.server_groups_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_groups",
+        "server_groups_user_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_groups_user_uuid_idx",
+        "n|idx|public.server_groups_user_uuid_idx",
+        "e|idx|public.server_groups_user_uuid_idx",
+        "n|rel|public.server_groups_user_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_groups",
+        "n|sch|public",
+        "n|col|public.server_groups.user_uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_groups"
+      ],
+      "writes": [
+        "s|fk|public.server_groups.server_groups_user_uuid_users_uuid_fk",
+        "n|fk|public.server_groups.server_groups_user_uuid_users_uuid_fk",
+        "e|fk|public.server_groups.server_groups_user_uuid_users_uuid_fk",
+        "n|con|public.server_groups.server_groups_user_uuid_users_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.server_groups",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.server_groups.user_uuid",
+        "n|col|public.users.uuid",
+        "e|uniqueness|public.users.uuid"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "node_allocations"
+      ],
+      "writes": [
+        "s|fk|public.node_allocations.node_allocations_node_uuid_nodes_uuid_fk",
+        "n|fk|public.node_allocations.node_allocations_node_uuid_nodes_uuid_fk",
+        "e|fk|public.node_allocations.node_allocations_node_uuid_nodes_uuid_fk",
+        "n|con|public.node_allocations.node_allocations_node_uuid_nodes_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.node_allocations",
+        "n|sch|public",
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|col|public.node_allocations.node_uuid",
+        "n|col|public.nodes.uuid",
+        "e|uniqueness|public.nodes.uuid"
+      ],
+      "sqlHash": "c6319118c3411378"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_groups",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "user_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "name",
+        "type": "varchar(124)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "order_",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "server_order",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "server_groups_user_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "server_groups_user_uuid_users_uuid_fk",
+        "nameExplicit": false,
+        "columns": [
+          "user_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_groups",
+        "name": "server_groups_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"node_allocations\",\"node_allocations_node_uuid_nodes_uuid_fk\"]",
+      "set": {
+        "onDelete": "CASCADE"
+      }
+    }
+  ]
+}

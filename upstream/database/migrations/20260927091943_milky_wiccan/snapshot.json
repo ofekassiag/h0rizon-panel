@@ -1,0 +1,1070 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ec755362-6186-4f34-b351-eb8a71b0c934",
+  "prevIds": [
+    "08088c95-2963-49b7-9527-d5ce14a0ad6e"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "devices"
+      ],
+      "writes": [
+        "s|tbl|public.devices",
+        "n|tbl|public.devices",
+        "e|tbl|public.devices",
+        "n|rel|public.devices",
+        "n|type|public.devices",
+        "n|rel|public.devices_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "nest_egg_devices"
+      ],
+      "writes": [
+        "s|tbl|public.nest_egg_devices",
+        "n|tbl|public.nest_egg_devices",
+        "e|tbl|public.nest_egg_devices",
+        "n|rel|public.nest_egg_devices",
+        "n|type|public.nest_egg_devices",
+        "n|rel|public.egg_devices_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "node_devices"
+      ],
+      "writes": [
+        "s|tbl|public.node_devices",
+        "n|tbl|public.node_devices",
+        "e|tbl|public.node_devices",
+        "n|rel|public.node_devices",
+        "n|type|public.node_devices",
+        "n|rel|public.node_devices_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_devices"
+      ],
+      "writes": [
+        "s|tbl|public.server_devices",
+        "n|tbl|public.server_devices",
+        "e|tbl|public.server_devices",
+        "n|rel|public.server_devices",
+        "n|type|public.server_devices",
+        "n|rel|public.server_devices_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "devices",
+        "devices_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.devices_name_idx",
+        "n|idx|public.devices_name_idx",
+        "e|idx|public.devices_name_idx",
+        "n|rel|public.devices_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.devices",
+        "n|sch|public",
+        "n|col|public.devices.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "devices",
+        "devices_source_target_idx"
+      ],
+      "writes": [
+        "s|idx|public.devices_source_target_idx",
+        "n|idx|public.devices_source_target_idx",
+        "e|idx|public.devices_source_target_idx",
+        "n|rel|public.devices_source_target_idx"
+      ],
+      "reads": [
+        "n|tbl|public.devices",
+        "n|sch|public",
+        "n|col|public.devices.source",
+        "n|col|public.devices.target"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "nest_egg_devices",
+        "egg_devices_egg_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.egg_devices_egg_uuid_idx",
+        "n|idx|public.egg_devices_egg_uuid_idx",
+        "e|idx|public.egg_devices_egg_uuid_idx",
+        "n|rel|public.egg_devices_egg_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.nest_egg_devices",
+        "n|sch|public",
+        "n|col|public.nest_egg_devices.egg_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "nest_egg_devices",
+        "egg_devices_device_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.egg_devices_device_uuid_idx",
+        "n|idx|public.egg_devices_device_uuid_idx",
+        "e|idx|public.egg_devices_device_uuid_idx",
+        "n|rel|public.egg_devices_device_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.nest_egg_devices",
+        "n|sch|public",
+        "n|col|public.nest_egg_devices.device_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "node_devices",
+        "node_devices_node_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.node_devices_node_uuid_idx",
+        "n|idx|public.node_devices_node_uuid_idx",
+        "e|idx|public.node_devices_node_uuid_idx",
+        "n|rel|public.node_devices_node_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.node_devices",
+        "n|sch|public",
+        "n|col|public.node_devices.node_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "node_devices",
+        "node_devices_device_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.node_devices_device_uuid_idx",
+        "n|idx|public.node_devices_device_uuid_idx",
+        "e|idx|public.node_devices_device_uuid_idx",
+        "n|rel|public.node_devices_device_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.node_devices",
+        "n|sch|public",
+        "n|col|public.node_devices.device_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_devices",
+        "server_devices_server_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_devices_server_uuid_idx",
+        "n|idx|public.server_devices_server_uuid_idx",
+        "e|idx|public.server_devices_server_uuid_idx",
+        "n|rel|public.server_devices_server_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_devices",
+        "n|sch|public",
+        "n|col|public.server_devices.server_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_devices",
+        "server_devices_device_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_devices_device_uuid_idx",
+        "n|idx|public.server_devices_device_uuid_idx",
+        "e|idx|public.server_devices_device_uuid_idx",
+        "n|rel|public.server_devices_device_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_devices",
+        "n|sch|public",
+        "n|col|public.server_devices.device_uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "nest_egg_devices"
+      ],
+      "writes": [
+        "s|fk|public.nest_egg_devices.nest_egg_devices_egg_uuid_nest_eggs_uuid_fkey",
+        "n|fk|public.nest_egg_devices.nest_egg_devices_egg_uuid_nest_eggs_uuid_fkey",
+        "e|fk|public.nest_egg_devices.nest_egg_devices_egg_uuid_nest_eggs_uuid_fkey",
+        "n|con|public.nest_egg_devices.nest_egg_devices_egg_uuid_nest_eggs_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.nest_egg_devices",
+        "n|sch|public",
+        "n|tbl|public.nest_eggs",
+        "n|sch|public",
+        "n|col|public.nest_egg_devices.egg_uuid",
+        "n|col|public.nest_eggs.uuid",
+        "e|uniqueness|public.nest_eggs.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "nest_egg_devices"
+      ],
+      "writes": [
+        "s|fk|public.nest_egg_devices.nest_egg_devices_device_uuid_devices_uuid_fkey",
+        "n|fk|public.nest_egg_devices.nest_egg_devices_device_uuid_devices_uuid_fkey",
+        "e|fk|public.nest_egg_devices.nest_egg_devices_device_uuid_devices_uuid_fkey",
+        "n|con|public.nest_egg_devices.nest_egg_devices_device_uuid_devices_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.nest_egg_devices",
+        "n|sch|public",
+        "n|tbl|public.devices",
+        "n|sch|public",
+        "n|col|public.nest_egg_devices.device_uuid",
+        "n|col|public.devices.uuid",
+        "e|uniqueness|public.devices.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "node_devices"
+      ],
+      "writes": [
+        "s|fk|public.node_devices.node_devices_node_uuid_nodes_uuid_fkey",
+        "n|fk|public.node_devices.node_devices_node_uuid_nodes_uuid_fkey",
+        "e|fk|public.node_devices.node_devices_node_uuid_nodes_uuid_fkey",
+        "n|con|public.node_devices.node_devices_node_uuid_nodes_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.node_devices",
+        "n|sch|public",
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|col|public.node_devices.node_uuid",
+        "n|col|public.nodes.uuid",
+        "e|uniqueness|public.nodes.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "node_devices"
+      ],
+      "writes": [
+        "s|fk|public.node_devices.node_devices_device_uuid_devices_uuid_fkey",
+        "n|fk|public.node_devices.node_devices_device_uuid_devices_uuid_fkey",
+        "e|fk|public.node_devices.node_devices_device_uuid_devices_uuid_fkey",
+        "n|con|public.node_devices.node_devices_device_uuid_devices_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.node_devices",
+        "n|sch|public",
+        "n|tbl|public.devices",
+        "n|sch|public",
+        "n|col|public.node_devices.device_uuid",
+        "n|col|public.devices.uuid",
+        "e|uniqueness|public.devices.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_devices"
+      ],
+      "writes": [
+        "s|fk|public.server_devices.server_devices_server_uuid_servers_uuid_fkey",
+        "n|fk|public.server_devices.server_devices_server_uuid_servers_uuid_fkey",
+        "e|fk|public.server_devices.server_devices_server_uuid_servers_uuid_fkey",
+        "n|con|public.server_devices.server_devices_server_uuid_servers_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_devices",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.server_devices.server_uuid",
+        "n|col|public.servers.uuid",
+        "e|uniqueness|public.servers.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_devices"
+      ],
+      "writes": [
+        "s|fk|public.server_devices.server_devices_device_uuid_devices_uuid_fkey",
+        "n|fk|public.server_devices.server_devices_device_uuid_devices_uuid_fkey",
+        "e|fk|public.server_devices.server_devices_device_uuid_devices_uuid_fkey",
+        "n|con|public.server_devices.server_devices_device_uuid_devices_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_devices",
+        "n|sch|public",
+        "n|tbl|public.devices",
+        "n|sch|public",
+        "n|col|public.server_devices.device_uuid",
+        "n|col|public.devices.uuid",
+        "e|uniqueness|public.devices.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "devices",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "nest_egg_devices",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "node_devices",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_devices",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "name",
+        "type": "varchar(1020)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "source",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "target",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "permissions",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'rwm'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "user_attachable",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_egg_devices",
+        "name": "egg_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_egg_devices",
+        "name": "device_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_egg_devices",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_devices",
+        "name": "node_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_devices",
+        "name": "device_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_devices",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_devices",
+        "name": "server_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_devices",
+        "name": "device_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_devices",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "devices_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "devices_source_target_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "source",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "target",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_egg_devices",
+        "name": "egg_devices_egg_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "egg_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_egg_devices",
+        "name": "egg_devices_device_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "device_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_devices",
+        "name": "node_devices_node_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "node_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_devices",
+        "name": "node_devices_device_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "device_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_devices",
+        "name": "server_devices_server_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "server_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_devices",
+        "name": "server_devices_device_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "device_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_egg_devices",
+        "name": "nest_egg_devices_egg_uuid_nest_eggs_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "egg_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "nest_eggs",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_egg_devices",
+        "name": "nest_egg_devices_device_uuid_devices_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "device_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "devices",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_devices",
+        "name": "node_devices_node_uuid_nodes_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "node_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "nodes",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_devices",
+        "name": "node_devices_device_uuid_devices_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "device_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "devices",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_devices",
+        "name": "server_devices_server_uuid_servers_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "server_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_devices",
+        "name": "server_devices_device_uuid_devices_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "device_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "devices",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_egg_devices",
+        "name": "egg_devices_pk",
+        "columns": [
+          "egg_uuid",
+          "device_uuid"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_devices",
+        "name": "node_devices_pk",
+        "columns": [
+          "node_uuid",
+          "device_uuid"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_devices",
+        "name": "server_devices_pk",
+        "columns": [
+          "server_uuid",
+          "device_uuid"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "devices",
+        "name": "devices_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

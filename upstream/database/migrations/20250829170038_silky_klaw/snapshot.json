@@ -1,0 +1,689 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "93b15ef7-5480-4bbb-a596-4547ad3071b3",
+  "prevIds": [
+    "3f4d3800-8d94-4b4a-a15d-fd5f16d65c91"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_hosts",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.database_hosts.name.type",
+        "s|colprop|public.database_hosts.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public",
+        "n|col|public.database_hosts.name"
+      ],
+      "sqlHash": "42d4de3549207173"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_hosts",
+        "public_host"
+      ],
+      "writes": [
+        "s|colprop|public.database_hosts.public_host.type",
+        "s|colprop|public.database_hosts.public_host.default"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public",
+        "n|col|public.database_hosts.public_host"
+      ],
+      "sqlHash": "35115cfcad1fe368"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_hosts",
+        "host"
+      ],
+      "writes": [
+        "s|colprop|public.database_hosts.host.type",
+        "s|colprop|public.database_hosts.host.default"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public",
+        "n|col|public.database_hosts.host"
+      ],
+      "sqlHash": "053def1ed5275218"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_hosts",
+        "username"
+      ],
+      "writes": [
+        "s|colprop|public.database_hosts.username.type",
+        "s|colprop|public.database_hosts.username.default"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public",
+        "n|col|public.database_hosts.username"
+      ],
+      "sqlHash": "0c4ec0f3fd15aabd"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "locations",
+        "short_name"
+      ],
+      "writes": [
+        "s|colprop|public.locations.short_name.type",
+        "s|colprop|public.locations.short_name.default"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.locations.short_name"
+      ],
+      "sqlHash": "3f6e9cb2f2bd5f03"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "locations",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.locations.name.type",
+        "s|colprop|public.locations.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.locations.name"
+      ],
+      "sqlHash": "7c3562854a825c35"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_egg_variables",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.nest_egg_variables.name.type",
+        "s|colprop|public.nest_egg_variables.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.nest_egg_variables",
+        "n|sch|public",
+        "n|col|public.nest_egg_variables.name"
+      ],
+      "sqlHash": "01f7c96055a00e6b"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_egg_variables",
+        "env_variable"
+      ],
+      "writes": [
+        "s|colprop|public.nest_egg_variables.env_variable.type",
+        "s|colprop|public.nest_egg_variables.env_variable.default"
+      ],
+      "reads": [
+        "n|tbl|public.nest_egg_variables",
+        "n|sch|public",
+        "n|col|public.nest_egg_variables.env_variable"
+      ],
+      "sqlHash": "e06a487a08893829"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "author"
+      ],
+      "writes": [
+        "s|colprop|public.nest_eggs.author.type",
+        "s|colprop|public.nest_eggs.author.default"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public",
+        "n|col|public.nest_eggs.author"
+      ],
+      "sqlHash": "d74cc3ad92f0a091"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.nest_eggs.name.type",
+        "s|colprop|public.nest_eggs.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public",
+        "n|col|public.nest_eggs.name"
+      ],
+      "sqlHash": "0ed04c19bdb181f5"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nests",
+        "author"
+      ],
+      "writes": [
+        "s|colprop|public.nests.author.type",
+        "s|colprop|public.nests.author.default"
+      ],
+      "reads": [
+        "n|tbl|public.nests",
+        "n|sch|public",
+        "n|col|public.nests.author"
+      ],
+      "sqlHash": "ad4392d6f16a4688"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nests",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.nests.name.type",
+        "s|colprop|public.nests.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.nests",
+        "n|sch|public",
+        "n|col|public.nests.name"
+      ],
+      "sqlHash": "bb68202e6a10ed75"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "node_allocations",
+        "ip_alias"
+      ],
+      "writes": [
+        "s|colprop|public.node_allocations.ip_alias.type",
+        "s|colprop|public.node_allocations.ip_alias.default"
+      ],
+      "reads": [
+        "n|tbl|public.node_allocations",
+        "n|sch|public",
+        "n|col|public.node_allocations.ip_alias"
+      ],
+      "sqlHash": "75d3a8053c65e000"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nodes",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.nodes.name.type",
+        "s|colprop|public.nodes.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|col|public.nodes.name"
+      ],
+      "sqlHash": "f0001e25c0c05d86"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nodes",
+        "public_url"
+      ],
+      "writes": [
+        "s|colprop|public.nodes.public_url.type",
+        "s|colprop|public.nodes.public_url.default"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|col|public.nodes.public_url"
+      ],
+      "sqlHash": "7657813f5b3db163"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nodes",
+        "url"
+      ],
+      "writes": [
+        "s|colprop|public.nodes.url.type",
+        "s|colprop|public.nodes.url.default"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|col|public.nodes.url"
+      ],
+      "sqlHash": "6910863d7ca6ce65"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nodes",
+        "sftp_host"
+      ],
+      "writes": [
+        "s|colprop|public.nodes.sftp_host.type",
+        "s|colprop|public.nodes.sftp_host.default"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|col|public.nodes.sftp_host"
+      ],
+      "sqlHash": "afc017e6778f5939"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_backups",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.server_backups.name.type",
+        "s|colprop|public.server_backups.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "n|col|public.server_backups.name"
+      ],
+      "sqlHash": "28c0b44947a1ccd4"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_databases",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.server_databases.name.type",
+        "s|colprop|public.server_databases.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.server_databases",
+        "n|sch|public",
+        "n|col|public.server_databases.name"
+      ],
+      "sqlHash": "09b1be1505a88077"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "external_id"
+      ],
+      "writes": [
+        "s|colprop|public.servers.external_id.type",
+        "s|colprop|public.servers.external_id.default"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.external_id"
+      ],
+      "sqlHash": "dd49e048b581dc21"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.servers.name.type",
+        "s|colprop|public.servers.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.name"
+      ],
+      "sqlHash": "f6506f95b2bf62a8"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_api_keys",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.user_api_keys.name.type",
+        "s|colprop|public.user_api_keys.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.user_api_keys",
+        "n|sch|public",
+        "n|col|public.user_api_keys.name"
+      ],
+      "sqlHash": "401bb68e2d1be9d0"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_ssh_keys",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.user_ssh_keys.name.type",
+        "s|colprop|public.user_ssh_keys.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.user_ssh_keys",
+        "n|sch|public",
+        "n|col|public.user_ssh_keys.name"
+      ],
+      "sqlHash": "dec59191e797f3f7"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "username"
+      ],
+      "writes": [
+        "s|colprop|public.users.username.type",
+        "s|colprop|public.users.username.default"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.username"
+      ],
+      "sqlHash": "678db6f9f5513d37"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_schedules",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.server_schedules.name.type",
+        "s|colprop|public.server_schedules.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.server_schedules",
+        "n|sch|public",
+        "n|col|public.server_schedules.name"
+      ],
+      "sqlHash": "abf40b1bc340e967"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_security_keys",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.user_security_keys.name.type",
+        "s|colprop|public.user_security_keys.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.user_security_keys",
+        "n|sch|public",
+        "n|col|public.user_security_keys.name"
+      ],
+      "sqlHash": "0090f18ac3e76b48"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"database_hosts\",\"name\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"database_hosts\",\"public_host\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"database_hosts\",\"host\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"database_hosts\",\"username\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"locations\",\"short_name\"]",
+      "set": {
+        "type": "varchar(124)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"locations\",\"name\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nest_egg_variables\",\"name\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nest_egg_variables\",\"env_variable\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nest_eggs\",\"author\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nest_eggs\",\"name\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nests\",\"author\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nests\",\"name\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"node_allocations\",\"ip_alias\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nodes\",\"name\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nodes\",\"public_url\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nodes\",\"url\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nodes\",\"sftp_host\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"server_backups\",\"name\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"server_databases\",\"name\"]",
+      "set": {
+        "type": "varchar(124)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"servers\",\"external_id\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"servers\",\"name\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"user_api_keys\",\"name\"]",
+      "set": {
+        "type": "varchar(124)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"user_ssh_keys\",\"name\"]",
+      "set": {
+        "type": "varchar(124)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"users\",\"username\"]",
+      "set": {
+        "type": "varchar(60)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"server_schedules\",\"name\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"user_security_keys\",\"name\"]",
+      "set": {
+        "type": "varchar(124)"
+      }
+    }
+  ]
+}

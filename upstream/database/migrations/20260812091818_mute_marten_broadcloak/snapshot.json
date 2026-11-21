@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "568cdd0e-e917-4853-8135-5c5e6fc187ac",
+  "prevIds": [
+    "af3928e5-abf4-4103-b099-20b4ead7c053"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "server_status"
+      ],
+      "writes": [
+        "s|enum|public.server_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"server_status\"]",
+      "set": {
+        "values": [
+          "INSTALLING",
+          "INSTALL_FAILED",
+          "RESTORING_BACKUP",
+          "BACKUP_RESTORE_FAILED"
+        ]
+      }
+    }
+  ]
+}

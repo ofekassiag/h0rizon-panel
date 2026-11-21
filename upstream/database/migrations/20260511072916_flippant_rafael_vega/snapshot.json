@@ -1,0 +1,129 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "b271c68c-1bb1-4bd7-b208-6cfb4dbdc08f",
+  "prevIds": [
+    "d0dd0219-7936-46ed-ac02-9529e86d6f47"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "version_history"
+      ],
+      "writes": [
+        "s|tbl|public.version_history",
+        "n|tbl|public.version_history",
+        "e|tbl|public.version_history",
+        "n|rel|public.version_history",
+        "n|type|public.version_history",
+        "n|rel|public.version_history_extension_version_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "settings",
+        "key"
+      ],
+      "writes": [
+        "s|colprop|public.settings.key.type",
+        "s|colprop|public.settings.key.default"
+      ],
+      "reads": [
+        "n|tbl|public.settings",
+        "n|sch|public",
+        "n|col|public.settings.key"
+      ],
+      "sqlHash": "f00293efecce97bc"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "version_history",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "version_history",
+        "name": "extension",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "version_history",
+        "name": "version",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "version_history",
+        "name": "installed",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "version_history",
+        "name": "version_history_extension_version_pk",
+        "columns": [
+          "extension",
+          "version"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"settings\",\"key\"]",
+      "set": {
+        "type": "varchar(512)"
+      }
+    }
+  ]
+}

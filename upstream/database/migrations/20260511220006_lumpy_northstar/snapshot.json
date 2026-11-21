@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "fcabbfb3-6e7a-4bf6-9b80-d10582cbd11b",
+  "prevIds": [
+    "2a18adc7-581d-487a-b826-34b5f09f4fba"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "dismissible"
+      ],
+      "writes": [
+        "s|col|public.announcements.dismissible",
+        "n|col|public.announcements.dismissible",
+        "e|col|public.announcements.dismissible"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "dismissible_end"
+      ],
+      "writes": [
+        "s|col|public.announcements.dismissible_end",
+        "n|col|public.announcements.dismissible_end",
+        "e|col|public.announcements.dismissible_end"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "dismissible",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "dismissible_end",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,0 +1,541 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "6f35e916-51b5-4e7d-b181-7d8a458379b9",
+  "prevIds": [
+    "753c88ac-3df3-4ff5-9e2d-333689842501"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "node_database_agent_hosts"
+      ],
+      "writes": [
+        "s|tbl|public.node_database_agent_hosts",
+        "n|tbl|public.node_database_agent_hosts",
+        "e|tbl|public.node_database_agent_hosts",
+        "n|rel|public.node_database_agent_hosts",
+        "n|type|public.node_database_agent_hosts",
+        "n|rel|public.node_database_agent_hosts_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "node_database_hosts"
+      ],
+      "writes": [
+        "s|tbl|public.node_database_hosts",
+        "n|tbl|public.node_database_hosts",
+        "e|tbl|public.node_database_hosts",
+        "n|rel|public.node_database_hosts",
+        "n|type|public.node_database_hosts",
+        "n|rel|public.node_database_hosts_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "node_database_agent_hosts",
+        "node_database_agent_hosts_node_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.node_database_agent_hosts_node_uuid_idx",
+        "n|idx|public.node_database_agent_hosts_node_uuid_idx",
+        "e|idx|public.node_database_agent_hosts_node_uuid_idx",
+        "n|rel|public.node_database_agent_hosts_node_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.node_database_agent_hosts",
+        "n|sch|public",
+        "n|col|public.node_database_agent_hosts.node_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "node_database_agent_hosts",
+        "node_database_agent_hosts_database_agent_host_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.node_database_agent_hosts_database_agent_host_uuid_idx",
+        "n|idx|public.node_database_agent_hosts_database_agent_host_uuid_idx",
+        "e|idx|public.node_database_agent_hosts_database_agent_host_uuid_idx",
+        "n|rel|public.node_database_agent_hosts_database_agent_host_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.node_database_agent_hosts",
+        "n|sch|public",
+        "n|col|public.node_database_agent_hosts.database_agent_host_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "node_database_hosts",
+        "node_database_hosts_node_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.node_database_hosts_node_uuid_idx",
+        "n|idx|public.node_database_hosts_node_uuid_idx",
+        "e|idx|public.node_database_hosts_node_uuid_idx",
+        "n|rel|public.node_database_hosts_node_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.node_database_hosts",
+        "n|sch|public",
+        "n|col|public.node_database_hosts.node_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "node_database_hosts",
+        "node_database_hosts_database_host_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.node_database_hosts_database_host_uuid_idx",
+        "n|idx|public.node_database_hosts_database_host_uuid_idx",
+        "e|idx|public.node_database_hosts_database_host_uuid_idx",
+        "n|rel|public.node_database_hosts_database_host_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.node_database_hosts",
+        "n|sch|public",
+        "n|col|public.node_database_hosts.database_host_uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "node_database_agent_hosts"
+      ],
+      "writes": [
+        "s|fk|public.node_database_agent_hosts.node_database_agent_hosts_node_uuid_nodes_uuid_fkey",
+        "n|fk|public.node_database_agent_hosts.node_database_agent_hosts_node_uuid_nodes_uuid_fkey",
+        "e|fk|public.node_database_agent_hosts.node_database_agent_hosts_node_uuid_nodes_uuid_fkey",
+        "n|con|public.node_database_agent_hosts.node_database_agent_hosts_node_uuid_nodes_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.node_database_agent_hosts",
+        "n|sch|public",
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|col|public.node_database_agent_hosts.node_uuid",
+        "n|col|public.nodes.uuid",
+        "e|uniqueness|public.nodes.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "node_database_agent_hosts"
+      ],
+      "writes": [
+        "s|fk|public.node_database_agent_hosts.node_database_agent_hosts_h5C1pY9CSwTJ_fkey",
+        "n|fk|public.node_database_agent_hosts.node_database_agent_hosts_h5C1pY9CSwTJ_fkey",
+        "e|fk|public.node_database_agent_hosts.node_database_agent_hosts_h5C1pY9CSwTJ_fkey",
+        "n|con|public.node_database_agent_hosts.node_database_agent_hosts_h5C1pY9CSwTJ_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.node_database_agent_hosts",
+        "n|sch|public",
+        "n|tbl|public.database_agent_hosts",
+        "n|sch|public",
+        "n|col|public.node_database_agent_hosts.database_agent_host_uuid",
+        "n|col|public.database_agent_hosts.uuid",
+        "e|uniqueness|public.database_agent_hosts.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "node_database_hosts"
+      ],
+      "writes": [
+        "s|fk|public.node_database_hosts.node_database_hosts_node_uuid_nodes_uuid_fkey",
+        "n|fk|public.node_database_hosts.node_database_hosts_node_uuid_nodes_uuid_fkey",
+        "e|fk|public.node_database_hosts.node_database_hosts_node_uuid_nodes_uuid_fkey",
+        "n|con|public.node_database_hosts.node_database_hosts_node_uuid_nodes_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.node_database_hosts",
+        "n|sch|public",
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|col|public.node_database_hosts.node_uuid",
+        "n|col|public.nodes.uuid",
+        "e|uniqueness|public.nodes.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "node_database_hosts"
+      ],
+      "writes": [
+        "s|fk|public.node_database_hosts.node_database_hosts_database_host_uuid_database_hosts_uuid_fkey",
+        "n|fk|public.node_database_hosts.node_database_hosts_database_host_uuid_database_hosts_uuid_fkey",
+        "e|fk|public.node_database_hosts.node_database_hosts_database_host_uuid_database_hosts_uuid_fkey",
+        "n|con|public.node_database_hosts.node_database_hosts_database_host_uuid_database_hosts_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.node_database_hosts",
+        "n|sch|public",
+        "n|tbl|public.database_hosts",
+        "n|sch|public",
+        "n|col|public.node_database_hosts.database_host_uuid",
+        "n|col|public.database_hosts.uuid",
+        "e|uniqueness|public.database_hosts.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "node_database_agent_hosts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "node_database_hosts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_agent_hosts",
+        "name": "node_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_agent_hosts",
+        "name": "database_agent_host_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_agent_hosts",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_hosts",
+        "name": "node_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_hosts",
+        "name": "database_host_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_hosts",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_agent_hosts",
+        "name": "node_database_agent_hosts_node_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "node_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_agent_hosts",
+        "name": "node_database_agent_hosts_database_agent_host_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "database_agent_host_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_hosts",
+        "name": "node_database_hosts_node_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "node_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_hosts",
+        "name": "node_database_hosts_database_host_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "database_host_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_agent_hosts",
+        "name": "node_database_agent_hosts_node_uuid_nodes_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "node_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "nodes",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_agent_hosts",
+        "name": "node_database_agent_hosts_h5C1pY9CSwTJ_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "database_agent_host_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "database_agent_hosts",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_hosts",
+        "name": "node_database_hosts_node_uuid_nodes_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "node_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "nodes",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_hosts",
+        "name": "node_database_hosts_database_host_uuid_database_hosts_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "database_host_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "database_hosts",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_agent_hosts",
+        "name": "node_database_agent_hosts_pk",
+        "columns": [
+          "node_uuid",
+          "database_agent_host_uuid"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "node_database_hosts",
+        "name": "node_database_hosts_pk",
+        "columns": [
+          "node_uuid",
+          "database_host_uuid"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

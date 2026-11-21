@@ -1,0 +1,712 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "65e8b6b9-0fad-40b0-a421-a80112648fe5",
+  "prevIds": [
+    "46b4763e-09b5-4435-b77d-e6ffe41b06be"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "nodes",
+        "nodes_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.nodes_uuid_idx",
+        "n|idx|public.nodes_uuid_idx",
+        "e|idx|public.nodes_uuid_idx",
+        "n|rel|public.nodes_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "e|col|public.nodes.uuid"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.nodes.uuid"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_backups",
+        "server_backups_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_backups_uuid_idx",
+        "n|idx|public.server_backups_uuid_idx",
+        "e|idx|public.server_backups_uuid_idx",
+        "n|rel|public.server_backups_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "e|col|public.server_backups.uuid"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.server_backups.uuid"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "egg_configurations",
+        "egg_configurations_eggs_idx"
+      ],
+      "writes": [
+        "s|idx|public.egg_configurations_eggs_idx",
+        "n|idx|public.egg_configurations_eggs_idx",
+        "e|idx|public.egg_configurations_eggs_idx",
+        "n|rel|public.egg_configurations_eggs_idx"
+      ],
+      "reads": [
+        "n|tbl|public.egg_configurations",
+        "n|sch|public",
+        "n|col|public.egg_configurations.eggs"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "cde43a4fcdeb5ac6"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "admin_activities",
+        "admin_activities_api_key_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.admin_activities_api_key_uuid_idx",
+        "n|idx|public.admin_activities_api_key_uuid_idx",
+        "e|idx|public.admin_activities_api_key_uuid_idx",
+        "n|rel|public.admin_activities_api_key_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.admin_activities",
+        "n|sch|public",
+        "n|col|public.admin_activities.api_key_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "announcements",
+        "announcements_enabled_idx"
+      ],
+      "writes": [
+        "s|idx|public.announcements_enabled_idx",
+        "n|idx|public.announcements_enabled_idx",
+        "e|idx|public.announcements_enabled_idx",
+        "n|rel|public.announcements_enabled_idx"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|col|public.announcements.enabled"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "announcements",
+        "announcements_enabled_start_idx"
+      ],
+      "writes": [
+        "s|idx|public.announcements_enabled_start_idx",
+        "n|idx|public.announcements_enabled_start_idx",
+        "e|idx|public.announcements_enabled_start_idx",
+        "n|rel|public.announcements_enabled_start_idx"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|col|public.announcements.enabled_start"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "announcements",
+        "announcements_enabled_end_idx"
+      ],
+      "writes": [
+        "s|idx|public.announcements_enabled_end_idx",
+        "n|idx|public.announcements_enabled_end_idx",
+        "e|idx|public.announcements_enabled_end_idx",
+        "n|rel|public.announcements_enabled_end_idx"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|col|public.announcements.enabled_end"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "announcements",
+        "announcements_locations_idx"
+      ],
+      "writes": [
+        "s|idx|public.announcements_locations_idx",
+        "n|idx|public.announcements_locations_idx",
+        "e|idx|public.announcements_locations_idx",
+        "n|rel|public.announcements_locations_idx"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|col|public.announcements.locations"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "announcements",
+        "announcements_nodes_idx"
+      ],
+      "writes": [
+        "s|idx|public.announcements_nodes_idx",
+        "n|idx|public.announcements_nodes_idx",
+        "e|idx|public.announcements_nodes_idx",
+        "n|rel|public.announcements_nodes_idx"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|col|public.announcements.nodes"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "announcements",
+        "announcements_backup_configurations_idx"
+      ],
+      "writes": [
+        "s|idx|public.announcements_backup_configurations_idx",
+        "n|idx|public.announcements_backup_configurations_idx",
+        "e|idx|public.announcements_backup_configurations_idx",
+        "n|rel|public.announcements_backup_configurations_idx"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|col|public.announcements.backup_configurations"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "announcements",
+        "announcements_eggs_idx"
+      ],
+      "writes": [
+        "s|idx|public.announcements_eggs_idx",
+        "n|idx|public.announcements_eggs_idx",
+        "e|idx|public.announcements_eggs_idx",
+        "n|rel|public.announcements_eggs_idx"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public",
+        "n|col|public.announcements.eggs"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_activities",
+        "server_activities_api_key_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_activities_api_key_uuid_idx",
+        "n|idx|public.server_activities_api_key_uuid_idx",
+        "e|idx|public.server_activities_api_key_uuid_idx",
+        "n|rel|public.server_activities_api_key_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_activities",
+        "n|sch|public",
+        "n|col|public.server_activities.api_key_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_activities",
+        "server_activities_schedule_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_activities_schedule_uuid_idx",
+        "n|idx|public.server_activities_schedule_uuid_idx",
+        "e|idx|public.server_activities_schedule_uuid_idx",
+        "n|rel|public.server_activities_schedule_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_activities",
+        "n|sch|public",
+        "n|col|public.server_activities.schedule_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "servers",
+        "servers_destination_node_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.servers_destination_node_uuid_idx",
+        "n|idx|public.servers_destination_node_uuid_idx",
+        "e|idx|public.servers_destination_node_uuid_idx",
+        "n|rel|public.servers_destination_node_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.destination_node_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_activities",
+        "user_activities_api_key_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_activities_api_key_uuid_idx",
+        "n|idx|public.user_activities_api_key_uuid_idx",
+        "e|idx|public.user_activities_api_key_uuid_idx",
+        "n|rel|public.user_activities_api_key_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_activities",
+        "n|sch|public",
+        "n|col|public.user_activities.api_key_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_command_snippets",
+        "command_snippets_eggs_idx"
+      ],
+      "writes": [
+        "s|idx|public.command_snippets_eggs_idx",
+        "n|idx|public.command_snippets_eggs_idx",
+        "e|idx|public.command_snippets_eggs_idx",
+        "n|rel|public.command_snippets_eggs_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_command_snippets",
+        "n|sch|public",
+        "n|col|public.user_command_snippets.eggs"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "users",
+        "users_role_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.users_role_uuid_idx",
+        "n|idx|public.users_role_uuid_idx",
+        "e|idx|public.users_role_uuid_idx",
+        "n|rel|public.users_role_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.role_uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admin_activities",
+        "name": "admin_activities_api_key_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "api_key_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_enabled_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "enabled",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_enabled_start_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "enabled_start",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_enabled_end_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "enabled_end",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_locations_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "locations",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_nodes_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "nodes",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_backup_configurations_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "backup_configurations",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "announcements_eggs_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "eggs",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_activities",
+        "name": "server_activities_api_key_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "api_key_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_activities",
+        "name": "server_activities_schedule_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "schedule_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "servers_destination_node_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "destination_node_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_activities",
+        "name": "user_activities_api_key_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "api_key_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_command_snippets",
+        "name": "command_snippets_eggs_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "eggs",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "users_role_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "role_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"nodes_uuid_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"server_backups_uuid_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"egg_configurations_eggs_idx\"]",
+      "set": {
+        "method": "gin"
+      }
+    }
+  ]
+}

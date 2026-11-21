@@ -1,0 +1,897 @@
+{
+  "items": {
+    "user": {
+      "zero": "{count} Utenti",
+      "one": "{count} Utente",
+      "two": "{count} Utenti",
+      "few": "{count} Utenti",
+      "many": "{count} Utenti",
+      "other": "{count} Utenti"
+    },
+    "file": {
+      "zero": "{count} File",
+      "two": "{count} File",
+      "few": "{count} File",
+      "many": "{count} File",
+      "other": "{count} File"
+    },
+    "directory": {
+      "zero": "{count} Cartelle",
+      "one": "{count} Cartella",
+      "two": "{count} Cartelle",
+      "few": "{count} Cartelle",
+      "many": "{count} Cartelle",
+      "other": "{count} Cartelle"
+    },
+    "server": {
+      "zero": "{count} Server",
+      "two": "{count} Server",
+      "few": "{count} Server",
+      "many": "{count} Server",
+      "other": "{count} Server"
+    },
+    "sshKey": {
+      "zero": "{count} Chiavi SSH",
+      "one": "{count} Chiave SSH",
+      "two": "{count} Chiavi SSH",
+      "few": "{count} Chiavi SSH",
+      "many": "{count} Chiavi SSH",
+      "other": "{count} Chiavi SSH"
+    },
+    "node": {
+      "zero": "{count} Nodi",
+      "one": "{count} Nodo",
+      "two": "{count} Nodi",
+      "few": "{count} Nodi",
+      "many": "{count} Nodi",
+      "other": "{count} Nodi"
+    },
+    "databaseAgentHost": {
+      "zero": "{count} Host Agenti Database",
+      "one": "{count} Host Agente Database",
+      "two": "{count} Host Agenti Database",
+      "few": "{count} Host Agenti Database",
+      "many": "{count} Host Agenti Database",
+      "other": "{count} Host Agenti Database"
+    },
+    "allocation": {
+      "zero": "{count} Allocazioni Nodo",
+      "one": "{count} Allocazione Nodo",
+      "two": "{count} Allocazioni Nodo",
+      "few": "{count} Allocazioni Nodo",
+      "many": "{count} Allocazioni Nodo",
+      "other": "{count} Allocazioni Nodo"
+    },
+    "egg": {
+      "zero": "{count} Uova",
+      "one": "{count} Uovo",
+      "two": "{count} Uova",
+      "few": "{count} Uova",
+      "many": "{count} Uova",
+      "other": "{count} Uova"
+    },
+    "instance": {
+      "zero": "{count} Istanze",
+      "one": "{count} Istanza",
+      "two": "{count} Istanze",
+      "few": "{count} Istanze",
+      "many": "{count} Istanze",
+      "other": "{count} Istanze"
+    },
+    "shortcut": {
+      "zero": "{count} Scorciatoie",
+      "one": "{count} Scorciatoia",
+      "two": "{count} Scorciatoie",
+      "few": "{count} Scorciatoie",
+      "many": "{count} Scorciatoie",
+      "other": "{count} Scorciatoie"
+    },
+    "line": {
+      "zero": "{count} Linee",
+      "one": "{count} Linea",
+      "two": "{count} Linee",
+      "few": "{count} Linee",
+      "many": "{count} Linee",
+      "other": "{count} Linee"
+    },
+    "backup": {
+      "zero": "{count} Backup",
+      "two": "{count} Backup",
+      "few": "{count} Backup",
+      "many": "{count} Backup",
+      "other": "{count} Backup"
+    },
+    "row": {
+      "many": "{count} Righe",
+      "other": "{count} Righe"
+    },
+    "change": {
+      "zero": "{count} Cambiamenti",
+      "one": "{count} Cambiamento",
+      "two": "{count} Cambiamenti",
+      "few": "{count} Cambiamenti",
+      "many": "{count} Cambiamenti",
+      "other": "{count} Cambiamenti"
+    },
+    "session": {
+      "zero": "{count} Sessioni",
+      "one": "{count} Sessione",
+      "two": "{count} Sessioni",
+      "few": "{count} Sessioni",
+      "many": "{count} Sessioni",
+      "other": "{count} Sessioni"
+    }
+  },
+  "translations": {
+    "common": {
+      "button": {
+        "create": "Crea",
+        "add": "Aggiungi",
+        "addDefaultPort": "Aggiungi :{port}",
+        "save": "Salva",
+        "saveAndStay": "Salva e Rimani",
+        "edit": "Modifica",
+        "duplicate": "Duplica",
+        "delete": "Elimina",
+        "remove": "Rimuovi",
+        "enable": "Abilita",
+        "disable": "Disabilita",
+        "disableTwoFactor": "Disabilita autenticazione a due fattori",
+        "verify": "Verifica",
+        "update": "Aggiorna",
+        "close": "Chiudi",
+        "cancel": "Annulla",
+        "continue": "Continua",
+        "skip": "Salta",
+        "okay": "Ok",
+        "back": "Precedente",
+        "next": "Successivo",
+        "install": "Installa",
+        "selectAll": "Seleziona Tutto",
+        "deselectAll": "Deseleziona Tutto",
+        "restore": "Ripristina",
+        "discard": "Scarta",
+        "download": "Scarica",
+        "downloadAs": "Scarica come {format}",
+        "export": "Esporta",
+        "exportAs": "Esporta come {format}",
+        "recreate": "Ricrea",
+        "move": "Sposta",
+        "transfer": "Trasferire",
+        "reattach": "Riaggancia",
+        "detach": "Sgancia",
+        "send": "Invia",
+        "reset": "Reimposta",
+        "view": "Visualizza",
+        "import": "Importa",
+        "details": "Dettagli",
+        "loadLogs": "Carica Log",
+        "sendTestEmail": "Invia email di prova",
+        "setPrimary": "Imposta come primaria",
+        "unsetPrimary": "Rimuovi come primaria",
+        "leavePage": "Esci dalla pagina",
+        "viewDocumentation": "Visualizza documentazione",
+        "undo": "Annulla"
+      },
+      "alert": {
+        "error": "Errore",
+        "warning": "Avviso",
+        "success": "Successo",
+        "clockOffset": "Il tuo orologio di sistema non è sincronizzato con il server per più di 5 secondi. Questo potrebbe causare problemi con l'autenticazione della chiave di accesso e l'autenticazione a due fattori. Sincronizza il tuo orologio se si verificano problemi. Differenza attuale: {offset} secondo(i)."
+      },
+      "divider": {
+        "or": "O"
+      },
+      "input": {
+        "search": "Cerca..."
+      },
+      "elements": {
+        "jsonInput": {
+          "enum": {
+            "type": {
+              "string": "Stringa",
+              "number": "Numero"
+            }
+          }
+        }
+      },
+      "settingScope": {
+        "toast": {
+          "saveFailed": "Impossibile salvare questa impostazione sul tuo account."
+        }
+      },
+      "tooltip": {
+        "resetToDefault": "Reimposta a predefinito",
+        "edit": "Modifica",
+        "delete": "Cancella",
+        "remove": "Rimuovi",
+        "primary": "Primaria",
+        "backupOnDifferentNode": "Questo backup è su un nodo diverso dal server. Non è visualizzabile dall'API del Client."
+      },
+      "form": {
+        "force": "Vuoi eseguire questa eliminazione con forza?",
+        "name": "Nome",
+        "newName": "Nuovo Nome",
+        "description": "Descrizione",
+        "author": "Autore",
+        "type": "Tipo",
+        "username": "Nome utente",
+        "usernameOrEmail": "Nome utente/Email",
+        "path": "Percorso",
+        "port": "Porta",
+        "command": "Comando",
+        "fromAddress": "Dall'indirizzo",
+        "fromName": "Per nome",
+        "siteKey": "Chiave del sito",
+        "secretKey": "Chiave segreta",
+        "apiKey": "Chiave API",
+        "accessKey": "Chiave di accesso",
+        "bucket": "Secchio",
+        "region": "Regione",
+        "publicUrl": "URL pubblico",
+        "firstName": "Nome",
+        "lastName": "Cognome",
+        "language": "Lingua",
+        "identifier": "Identificatore",
+        "enabled": "Abilitato",
+        "disabled": "Disabilitato",
+        "title": "Titolo",
+        "content": "Contenuto",
+        "backupConfiguration": "Configurazione Backup",
+        "sftpPort": "Porta SFTP",
+        "sftpHost": "Host SFTP",
+        "dockerImage": "Immagine Docker",
+        "memory": "Memoria",
+        "disk": "Disco",
+        "serverName": "Nome server",
+        "startupCommand": "Comando di avvio",
+        "databaseHost": "Host database",
+        "timezone": "Fuso orario",
+        "locked": "Bloccato",
+        "currentPassword": "Password attuale",
+        "confirmPassword": "Conferma password",
+        "authenticationCode": "Codice di autenticazione",
+        "ignoredFiles": "File ignorati"
+      },
+      "table": {
+        "pagination": {
+          "results": "Visualizzazione da {start} a {end} di {total} risultati."
+        },
+        "columns": {
+          "name": "Nome",
+          "description": "Descrizione",
+          "username": "Nome utente",
+          "size": "Dimensione",
+          "lastUsed": "Ultimo utilizzo",
+          "created": "Creato",
+          "actor": "Attore",
+          "event": "Evento",
+          "when": "Quando",
+          "notes": "Note"
+        }
+      },
+      "server": {
+        "noAllocation": "Nessuna allocazione",
+        "state": {
+          "suspended": "Sospeso",
+          "restoringBackup": "Ripristino backup",
+          "installing": "Installazione"
+        }
+      },
+      "enum": {
+        "userToastPosition": {
+          "topLeft": "In alto a sinistra",
+          "topCenter": "In alto al centro",
+          "topRight": "In alto a destra",
+          "bottomLeft": "In basso a sinistra",
+          "bottomCenter": "In basso al centro",
+          "bottomRight": "In basso a destra"
+        },
+        "serverPowerAction": {
+          "start": "Avvia",
+          "stop": "Ferma",
+          "restart": "Riavvia",
+          "kill": "Termina"
+        }
+      },
+      "unlimited": "Illimitato",
+      "na": "N/D",
+      "yes": "Sì",
+      "system": "Sistema"
+    },
+    "pages": {
+      "oobe": {
+        "welcome": {
+          "title": "Benvenuto in Calagopus",
+          "subtitle": "Mettiamo in funzione il tuo sistema di gestione dei server di gioco!",
+          "wizardIntro": "Questa procedura guidata ti accompagnerà attraverso:",
+          "steps": {
+            "account": "Creazione del tuo account amministratore",
+            "settings": "Configurazione delle impostazioni essenziali del sistema",
+            "location": "Configurazione della posizione del server",
+            "node": "Aggiunta del tuo primo nodo",
+            "server": "Distribuzione del tuo primo server di gioco"
+          },
+          "button": {
+            "start": "Inizia"
+          }
+        },
+        "register": {
+          "title": "Crea account amministratore",
+          "alert": {
+            "title": "Avviso di sicurezza",
+            "description": "Scegli una password forte. Questo account avrà accesso amministrativo completo a tutti i server e le impostazioni."
+          },
+          "form": {
+            "email": "Indirizzo email",
+            "passwordPlaceholder": "Inserisci una password forte",
+            "confirmPasswordPlaceholder": "Reinserisci la tua password"
+          },
+          "button": {
+            "create": "Crea account e continua"
+          }
+        },
+        "login": {
+          "title": "Accedi nuovamente",
+          "alert": "Sei stato disconnesso durante il processo di configurazione. Accedi nuovamente per continuare da dove hai lasciato.",
+          "form": {
+            "passwordPlaceholder": "Inserisci una password forte"
+          },
+          "button": {
+            "login": "Accedi e continua"
+          }
+        },
+        "location": {
+          "title": "Configurazione posizione",
+          "form": {
+            "locationName": "Nome posizione",
+            "locationNamePlaceholder": "Casa mia",
+            "backupName": "Nome configurazione backup",
+            "backupDisk": "Disco di backup",
+            "backupDiskPlaceholder": "Disco di backup"
+          },
+          "button": {
+            "create": "Crea e continua"
+          }
+        },
+        "node": {
+          "title": "Configurazione nodo",
+          "form": {
+            "namePlaceholder": "Il mio server",
+            "publicUrlDescription": "utilizzato per websocket/download"
+          },
+          "error": {
+            "noLocations": "Qualcosa è andato storto. Nessuna posizione trovata."
+          },
+          "button": {
+            "create": "Crea e continua"
+          }
+        },
+        "configuration": {
+          "title": "Impostazioni applicazione",
+          "form": {
+            "applicationName": "Nome applicazione",
+            "applicationUrl": "URL applicazione",
+            "registration": "Abilita registrazione",
+            "registrationDescription": "Consenti ai nuovi utenti di registrare il proprio account."
+          },
+          "button": {
+            "submit": "Aggiorna impostazioni e continua"
+          }
+        },
+        "finished": {
+          "title": "Configurazione completata!",
+          "subtitle": "Il tuo pannello Calagopus è pronto all'uso",
+          "setupTitle": "Cosa abbiamo configurato",
+          "items": {
+            "account": "Account amministratore",
+            "configuration": {
+              "title": "Configurazione del sistema",
+              "subtitle": "Impostazioni e preferenze del pannello configurate"
+            },
+            "location": "Posizione",
+            "node": "Nodo"
+          },
+          "badge": {
+            "skipped": "Saltato"
+          },
+          "button": "Vai alla dashboard"
+        }
+      },
+      "account": {
+        "home": {
+          "title": "Server",
+          "tooltip": {
+            "removeFromGroup": "Rimuovi dal gruppo",
+            "addToGroup": "Aggiungi al gruppo",
+            "noGroups": "Nessun gruppo disponibile a cui aggiungere il server",
+            "noGroup": "Questo server non è in nessun gruppo"
+          },
+          "tabs": {
+            "groupedServers": {
+              "title": "Server raggruppati",
+              "page": {
+                "button": {
+                  "createGroup": "Crea gruppo"
+                },
+                "modal": {
+                  "createServerGroup": {
+                    "title": "Crea gruppo di server",
+                    "toast": {
+                      "created": "Gruppo di server creato."
+                    }
+                  },
+                  "editServerGroup": {
+                    "title": "Modifica gruppo di server",
+                    "toast": {
+                      "updated": "Gruppo di server aggiornato."
+                    }
+                  },
+                  "deleteServerGroup": {
+                    "title": "Conferma eliminazione gruppo di server",
+                    "content": "Sei sicuro di voler eliminare **{group}** dal tuo account?",
+                    "toast": {
+                      "deleted": "Gruppo di server eliminato."
+                    }
+                  }
+                }
+              }
+            },
+            "allServers": {
+              "title": "Tutti i server",
+              "page": {
+                "input": {
+                  "showOtherUsersServers": "Mostra i server di altri utenti"
+                },
+                "modal": {
+                  "addToServerGroup": {
+                    "title": "Aggiungi {server} al gruppo di server",
+                    "form": {
+                      "serverGroup": "Gruppo di server"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "account": {
+          "alert": {
+            "requireTwoFactor": {
+              "title": "Autenticazione a due fattori richiesta",
+              "description": "L'autenticazione a due fattori è richiesta per il tuo account. Configurala qui sotto per continuare a utilizzare il pannello."
+            }
+          },
+          "containers": {
+            "password": {
+              "toast": {
+                "updated": "Password aggiornata con successo."
+              },
+              "form": {
+                "newPassword": "Nuova password",
+                "confirmNewPassword": "Conferma nuova password"
+              }
+            },
+            "email": {
+              "toast": {
+                "updated": "Email aggiornata con successo."
+              },
+              "form": {
+                "newEmail": "Nuova email"
+              }
+            },
+            "twoFactor": {
+              "title": "Autenticazione a due fattori",
+              "toast": {
+                "disabled": "Autenticazione a due fattori disabilitata con successo."
+              },
+              "modal": {
+                "disableTwoFactor": {
+                  "title": "Disabilita autenticazione a due fattori",
+                  "description": "Disabilitare l'autenticazione a due fattori renderà il tuo account meno sicuro."
+                },
+                "setupTwoFactor": {
+                  "title": "Configura autenticazione a due fattori",
+                  "description": "Aiuta a proteggere il tuo account da accessi non autorizzati. Ti verrà richiesto un codice di verifica ogni volta che accedi.",
+                  "descriptionQR": "Scansiona il codice QR qui sopra utilizzando l'app di autenticazione a due fattori di tua scelta. Quindi, inserisci il codice a 6 cifre generato nel campo sottostante."
+                },
+                "recoveryCodes": {
+                  "title": "Codici di recupero",
+                  "description": "Di seguito sono riportati i tuoi codici di recupero. Conservali in un luogo sicuro. Se perdi l'accesso al tuo dispositivo di autenticazione, puoi utilizzare questi codici per riottenere l'accesso al tuo account."
+                }
+              },
+              "button": {
+                "setupTwoFactor": "Configura autenticazione a due fattori"
+              }
+            },
+            "account": {
+              "title": "Dettagli account",
+              "toast": {
+                "updated": "Dettagli account aggiornati con successo."
+              }
+            },
+            "avatar": {
+              "toast": {
+                "updated": "Avatar aggiornato con successo.",
+                "removed": "Avatar rimosso con successo."
+              }
+            }
+          }
+        },
+        "securityKeys": {
+          "title": "Chiavi di sicurezza",
+          "modal": {
+            "createSecurityKey": {
+              "title": "Crea chiave di sicurezza",
+              "toast": {
+                "created": "Chiave di sicurezza creata con successo.",
+                "aborted": "Creazione chiave di sicurezza annullata."
+              }
+            },
+            "editSecurityKey": {
+              "title": "Modifica chiave di sicurezza",
+              "toast": {
+                "updated": "Chiave di sicurezza aggiornata con successo."
+              }
+            },
+            "deleteSecurityKey": {
+              "title": "Conferma eliminazione chiave di sicurezza",
+              "content": "Sei sicuro di voler eliminare **{key}** dal tuo account?",
+              "toast": {
+                "deleted": "Chiave di sicurezza eliminata con successo."
+              }
+            }
+          }
+        },
+        "sessions": {
+          "title": "Sessioni",
+          "table": {
+            "columns": {
+              "thisDevice": "Questo dispositivo?"
+            }
+          },
+          "modal": {
+            "deleteSession": {
+              "title": "Conferma eliminazione sessione",
+              "content": "Sei sicuro di voler eliminare la sessione **{ip}** dal tuo account?",
+              "toast": {
+                "deleted": "Sessione eliminata."
+              }
+            }
+          }
+        },
+        "sshKeys": {
+          "title": "Chiavi SSH",
+          "table": {
+            "columns": {
+              "fingerprint": "Impronta digitale"
+            }
+          },
+          "modal": {
+            "createSshKey": {
+              "title": "Crea chiave SSH",
+              "toast": {
+                "created": "Chiave SSH creata."
+              },
+              "form": {
+                "publicKey": "Chiave pubblica"
+              }
+            },
+            "editSshKey": {
+              "title": "Modifica chiave SSH",
+              "toast": {
+                "updated": "Chiave SSH aggiornata."
+              }
+            },
+            "importSshKeys": {
+              "title": "Importa chiavi SSH",
+              "toast": {
+                "created": "{sshKeys} create."
+              }
+            },
+            "deleteSshKey": {
+              "title": "Conferma eliminazione chiave SSH",
+              "content": "Sei sicuro di voler eliminare **{name}** dal tuo account?",
+              "toast": {
+                "removed": "Chiave SSH rimossa."
+              }
+            }
+          }
+        },
+        "oauthLinks": {
+          "title": "Collegamenti OAuth",
+          "button": {
+            "connect": "Connetti",
+            "connectTo": "Connetti a {provider}"
+          },
+          "table": {
+            "columns": {
+              "providerName": "Nome provider"
+            }
+          },
+          "modal": {
+            "deleteOAuthLink": {
+              "title": "Conferma eliminazione collegamento OAuth",
+              "content": "Sei sicuro di voler eliminare la connessione **{provider}** dal tuo account?",
+              "toast": {
+                "removed": "Collegamento OAuth rimosso."
+              }
+            }
+          }
+        },
+        "apiKeys": {
+          "title": "Chiavi API",
+          "table": {
+            "columns": {
+              "key": "Chiave",
+              "permissions": "Permessi utente / server / admin",
+              "expires": "Scade"
+            }
+          },
+          "modal": {
+            "createApiKey": {
+              "title": "Crea chiave API",
+              "toast": {
+                "created": "Chiave API creata."
+              }
+            },
+            "updateApiKey": {
+              "title": "Aggiorna chiave API",
+              "toast": {
+                "updated": "Chiave API aggiornata."
+              }
+            },
+            "deleteApiKey": {
+              "title": "Conferma eliminazione chiave API",
+              "content": "Sei sicuro di voler eliminare **{name}** dal tuo account?",
+              "toast": {
+                "removed": "Chiave API rimossa."
+              }
+            }
+          },
+          "form": {
+            "allowedIps": "IP consentiti",
+            "userPermissions": "Permessi utente",
+            "serverPermissions": "Permessi server",
+            "adminPermissions": "Permessi admin"
+          }
+        },
+        "activity": {
+          "title": "Attività"
+        }
+      },
+      "server": {
+        "console": {
+          "input": {
+            "placeholder": "Digita un comando...",
+            "ariaLabel": "Campo di input comandi console."
+          },
+          "message": {
+            "serverMarkedAs": "Server contrassegnato come {state}...",
+            "transferFailed": "Il trasferimento è fallito.",
+            "pullingImage": "Il tuo server sta attualmente scaricando la sua immagine docker. Attendere prego...",
+            "pulling": "Download",
+            "extracting": "Estrazione"
+          },
+          "details": {
+            "address": "Indirizzo",
+            "port": "Porta",
+            "networkIn": "Rete (In)",
+            "networkOut": "Rete (Out)",
+            "normalizeCpuLoad": "Normalizza carico CPU (spostato al massimo 100%)"
+          },
+          "power": {
+            "modal": {
+              "forceStop": {
+                "title": "Termina forzatamente processo",
+                "content": "Terminare forzatamente un server può causare corruzione dei dati."
+              }
+            }
+          }
+        },
+        "databases": {
+          "title": "Database",
+          "subtitle": "{current} di {max} database massimi creati.",
+          "tooltip": {
+            "limitReached": "Questo server è limitato a {max} database."
+          },
+          "table": {
+            "columns": {
+              "locked": "Bloccato?"
+            }
+          },
+          "button": {
+            "rotatePassword": "Ruota password"
+          },
+          "form": {
+            "databaseName": "Nome database"
+          },
+          "modal": {
+            "createDatabase": {
+              "title": "Crea database",
+              "toast": {
+                "created": "Database creato."
+              },
+              "form": {
+                "noHostsFound": "Nessun host trovato"
+              }
+            },
+            "editDatabase": {
+              "title": "Modifica database",
+              "toast": {
+                "updated": "Database aggiornato."
+              }
+            },
+            "databaseDetails": {
+              "title": "Dettagli connessione database",
+              "toast": {
+                "passwordRotated": "La password è stata ruotata."
+              },
+              "form": {
+                "jdbcConnectionString": "Stringa di connessione JDBC"
+              }
+            },
+            "deleteDatabase": {
+              "title": "Conferma eliminazione database",
+              "content": "Eliminare un database è un'azione permanente, non può essere annullata. Questo eliminerà permanentemente il database **{name}** e rimuoverà tutti i dati associati.",
+              "toast": {
+                "deleted": "Database eliminato."
+              }
+            }
+          }
+        },
+        "subusers": {
+          "title": "Sottoutenti",
+          "table": {
+            "columns": {
+              "twoFactorEnabled": "2FA abilitato",
+              "permissions": "Permessi",
+              "ignoredFiles": "File ignorati"
+            }
+          },
+          "modal": {
+            "createSubuser": {
+              "title": "Crea sottoutente",
+              "toast": {
+                "created": "Sottoutente creato."
+              },
+              "form": {
+                "emailPlaceholder": "Inserisci l'email con cui salvare questo sottoutente.",
+                "permissions": "Permessi"
+              }
+            },
+            "updateSubuser": {
+              "title": "Aggiorna sottoutente",
+              "toast": {
+                "updated": "Sottoutente aggiornato."
+              }
+            },
+            "removeSubuser": {
+              "title": "Conferma rimozione sottoutente",
+              "content": "Sei sicuro di voler rimuovere **{username}** da questo server?",
+              "toast": {
+                "removed": "Sottoutente rimosso."
+              }
+            }
+          }
+        },
+        "backups": {
+          "title": "Backup",
+          "subtitle": "{current} di {max} backup massimi creati.",
+          "tooltip": {
+            "limitReached": "Questo server è limitato a {max} backup."
+          },
+          "table": {
+            "columns": {
+              "locked": "Bloccato?"
+            }
+          },
+          "button": {
+            "browse": "Sfoglia"
+          },
+          "toast": {
+            "downloadStarted": "Download avviato.",
+            "restoringBackup": "Ripristino backup..."
+          },
+          "modal": {
+            "createBackup": {
+              "title": "Crea backup",
+              "toast": {
+                "created": "Backup creato."
+              }
+            },
+            "editBackup": {
+              "title": "Modifica backup",
+              "toast": {
+                "updated": "Backup aggiornato."
+              }
+            },
+            "restoreBackup": {
+              "title": "Ripristina backup"
+            },
+            "deleteBackup": {
+              "title": "Conferma eliminazione backup",
+              "content": "Sei sicuro di voler eliminare **{name}** da questo server?",
+              "toast": {
+                "deleted": "Backup eliminato."
+              }
+            }
+          }
+        },
+        "network": {
+          "title": "Rete",
+          "subtitle": "{current} di {max} allocazioni massime assegnate.",
+          "tooltip": {
+            "limitReached": "Questo server è limitato a {max} allocazioni."
+          },
+          "table": {
+            "columns": {
+              "port": "Porta"
+            }
+          },
+          "toast": {
+            "created": "Allocazione creata.",
+            "updated": "Allocazione aggiornata.",
+            "removed": "Allocazione rimossa.",
+            "setPrimary": "Allocazione impostata come primaria.",
+            "unsetPrimary": "Allocazione rimossa come primaria."
+          },
+          "modal": {
+            "removeAllocation": {
+              "title": "Conferma rimozione allocazione",
+              "content": "Sei sicuro di voler rimuovere **{allocation}** da questo server?"
+            }
+          }
+        },
+        "startup": {
+          "title": "Avvio",
+          "variables": "Variabili",
+          "dockerImageDescription": "L'immagine Docker utilizzata per eseguire questo server. Può essere modificata per utilizzare un'immagine diversa.",
+          "dockerImageDescriptionCustom": "L'immagine Docker utilizzata per eseguire questo server. È stata impostata da un amministratore e non può essere modificata.",
+          "toast": {
+            "startupCommandUpdated": "Comando di avvio aggiornato.",
+            "dockerImageUpdated": "Immagine Docker aggiornata.",
+            "variablesUpdated": "Variabili aggiornate."
+          }
+        },
+        "settings": {
+          "title": "Impostazioni",
+          "rename": {
+            "title": "Rinomina server",
+            "toast": {
+              "renamed": "Server rinominato."
+            }
+          },
+          "timezone": {
+            "title": "Fuso orario",
+            "toast": {
+              "updated": "Fuso orario del server aggiornato."
+            }
+          },
+          "autokill": {
+            "form": {
+              "secondsUntilAutoKill": "Secondi prima dell'auto-kill"
+            },
+            "toast": {
+              "updated": "Auto-kill del server aggiornato."
+            }
+          },
+          "reinstall": {
+            "title": "Reinstalla server",
+            "button": "Reinstalla server",
+            "modal": {
+              "title": "Reinstalla server",
+              "button": "Reinstalla",
+              "toast": {
+                "reinstalling": "Reinstallazione server..."
+              }
+            }
+          }
+        },
+        "activity": {
+          "title": "Attività"
+        }
+      }
+    }
+  }
+}

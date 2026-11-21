@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1afad43b-e26b-414f-b6b4-f15ede43a218",
+  "prevIds": [
+    "ae2b4431-bdf0-4655-ab5b-788860438c62"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "totp_last_step"
+      ],
+      "writes": [
+        "s|col|public.users.totp_last_step",
+        "n|col|public.users.totp_last_step",
+        "e|col|public.users.totp_last_step"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "totp_last_step",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

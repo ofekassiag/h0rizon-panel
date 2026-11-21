@@ -1,0 +1,72 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ae2b4431-bdf0-4655-ab5b-788860438c62",
+  "prevIds": [
+    "ec755362-6186-4f34-b351-eb8a71b0c934"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "pkce"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.pkce",
+        "n|col|public.oauth_providers.pkce",
+        "e|col|public.oauth_providers.pkce"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "client_secret"
+      ],
+      "writes": [
+        "s|colprop|public.oauth_providers.client_secret.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public",
+        "n|col|public.oauth_providers.client_secret"
+      ],
+      "sqlHash": "e3186cda44300bfb"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "pkce",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"oauth_providers\",\"client_secret\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

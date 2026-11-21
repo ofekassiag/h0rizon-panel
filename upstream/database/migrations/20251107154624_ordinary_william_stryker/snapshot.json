@@ -1,0 +1,125 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "9ddd19da-49d6-4e6b-a439-1ffd50441319",
+  "prevIds": [
+    "d3f63ad4-19fd-48d1-86ec-1157d7b8f9e5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "name_first_path"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.name_first_path",
+        "n|col|public.oauth_providers.name_first_path",
+        "e|col|public.oauth_providers.name_first_path"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "name_last_path"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.name_last_path",
+        "n|col|public.oauth_providers.name_last_path",
+        "e|col|public.oauth_providers.name_last_path"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "first_name_path"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.first_name_path",
+        "n|col|public.oauth_providers.first_name_path",
+        "e|col|public.oauth_providers.first_name_path"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "last_name_path"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.last_name_path",
+        "n|col|public.oauth_providers.last_name_path",
+        "e|col|public.oauth_providers.last_name_path"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "name_first_path",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "name_last_path",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"oauth_providers\",\"first_name_path\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"oauth_providers\",\"last_name_path\"]"
+    }
+  ]
+}

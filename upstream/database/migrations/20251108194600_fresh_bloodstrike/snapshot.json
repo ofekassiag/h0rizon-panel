@@ -1,0 +1,69 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "b1595ca6-e94f-4ab7-a403-d4805d2244af",
+  "prevIds": [
+    "9219069f-2c8e-4fb9-a0f1-bd6fc3f0d844"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "separate_port"
+      ],
+      "writes": [
+        "s|col|public.nest_eggs.separate_port",
+        "n|col|public.nest_eggs.separate_port",
+        "e|col|public.nest_eggs.separate_port"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "seperate_port"
+      ],
+      "writes": [
+        "s|col|public.nest_eggs.seperate_port",
+        "n|col|public.nest_eggs.seperate_port",
+        "e|col|public.nest_eggs.seperate_port"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_eggs",
+        "name": "separate_port",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"nest_eggs\",\"seperate_port\"]"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ebcce9ed-8128-4244-9887-6cf45666a708",
+  "prevIds": [
+    "87dacdcc-69ee-4a02-abb3-edd7f8badc1b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_repositories",
+        "last_synced"
+      ],
+      "writes": [
+        "s|col|public.egg_repositories.last_synced",
+        "n|col|public.egg_repositories.last_synced",
+        "e|col|public.egg_repositories.last_synced"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repositories",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_repositories",
+        "name": "last_synced",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

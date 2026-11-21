@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "5de7acce-f058-4f6c-83fb-d7c95056a0be",
+  "prevIds": [
+    "3bb5c690-94fb-46ab-8068-2aab354be0b8"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "login_bypass_2fa"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.login_bypass_2fa",
+        "n|col|public.oauth_providers.login_bypass_2fa",
+        "e|col|public.oauth_providers.login_bypass_2fa"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "login_bypass_2fa",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

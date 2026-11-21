@@ -1,0 +1,49 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT server_backups.disk as \"disk: crate::models::server_backup::BackupDisk\", COUNT(*) as count\n            FROM server_backups\n            WHERE server_backups.completed IS NOT NULL AND server_backups.deleted IS NULL\n            GROUP BY server_backups.disk",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "disk: crate::models::server_backup::BackupDisk",
+        "type_info": {
+          "Custom": {
+            "name": "backup_disk",
+            "kind": {
+              "Enum": [
+                "LOCAL",
+                "S3",
+                "DDUP_BAK",
+                "BTRFS",
+                "ZFS",
+                "RESTIC",
+                "PROXMOX_BACKUP_SERVER",
+                "KOPIA"
+              ]
+            }
+          }
+        },
+        "origin": {
+          "Table": {
+            "table": "server_backups",
+            "name": "disk"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "count",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "badf80b08ffd04cf3b95b939e8c0ba6989551e5a79192ac6f7b6a9fd5df1a312"
+}

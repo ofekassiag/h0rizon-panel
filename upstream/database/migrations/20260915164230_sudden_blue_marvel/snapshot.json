@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "85179881-d4d8-4f5f-9dcc-d6ee61e20161",
+  "prevIds": [
+    "cb2c732a-cbc3-4ee1-9a28-3a7f321e6817"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "avatar_url_template"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.avatar_url_template",
+        "n|col|public.oauth_providers.avatar_url_template",
+        "e|col|public.oauth_providers.avatar_url_template"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "avatar_overwrite"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.avatar_overwrite",
+        "n|col|public.oauth_providers.avatar_overwrite",
+        "e|col|public.oauth_providers.avatar_overwrite"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "avatar_url_template",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "avatar_overwrite",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

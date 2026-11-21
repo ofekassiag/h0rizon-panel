@@ -1,0 +1,94 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "478c2686-e6ba-4e03-886d-d0ee1bb0797b",
+  "prevIds": [
+    "c1933442-8fa6-4cea-9b89-de5bdf441a30"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nodes",
+        "maintenance"
+      ],
+      "writes": [
+        "s|col|public.nodes.maintenance",
+        "n|col|public.nodes.maintenance",
+        "e|col|public.nodes.maintenance"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nodes",
+        "maintenance_message"
+      ],
+      "writes": [
+        "s|col|public.nodes.maintenance_message",
+        "n|col|public.nodes.maintenance_message",
+        "e|col|public.nodes.maintenance_message"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nodes",
+        "public"
+      ],
+      "writes": [
+        "s|colprop|public.nodes.public.default"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|col|public.nodes.public"
+      ],
+      "sqlHash": "255c1441fe58b031"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nodes",
+        "name": "maintenance",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"nodes\",\"maintenance_message\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nodes\",\"public\"]",
+      "set": {
+        "default": "false"
+      }
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "8af217aa-330c-4676-9bbe-bcab5220f1fb",
+  "prevIds": [
+    "f6a064c3-d332-4bdf-b4ba-68143098269c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_security_keys",
+        "registration"
+      ],
+      "writes": [
+        "s|col|public.user_security_keys.registration",
+        "n|col|public.user_security_keys.registration",
+        "e|col|public.user_security_keys.registration"
+      ],
+      "reads": [
+        "n|tbl|public.user_security_keys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_security_keys",
+        "credential"
+      ],
+      "writes": [
+        "s|colprop|public.user_security_keys.credential.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.user_security_keys",
+        "n|sch|public",
+        "n|col|public.user_security_keys.credential"
+      ],
+      "sqlHash": "2af17ea0b81bf0e2"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_schedules"
+      ],
+      "writes": [
+        "s|fk|public.server_schedules.server_schedules_server_uuid_servers_uuid_fk",
+        "n|fk|public.server_schedules.server_schedules_server_uuid_servers_uuid_fk",
+        "e|fk|public.server_schedules.server_schedules_server_uuid_servers_uuid_fk",
+        "n|con|public.server_schedules.server_schedules_server_uuid_servers_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.server_schedules",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.server_schedules.server_uuid",
+        "n|col|public.servers.uuid",
+        "e|uniqueness|public.servers.uuid"
+      ],
+      "sqlHash": "2dda082b1298aaea"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_schedule_steps"
+      ],
+      "writes": [
+        "s|fk|public.server_schedule_steps.server_schedule_steps_schedule_uuid_server_schedules_uuid_fk",
+        "n|fk|public.server_schedule_steps.server_schedule_steps_schedule_uuid_server_schedules_uuid_fk",
+        "e|fk|public.server_schedule_steps.server_schedule_steps_schedule_uuid_server_schedules_uuid_fk",
+        "n|con|public.server_schedule_steps.server_schedule_steps_schedule_uuid_server_schedules_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.server_schedule_steps",
+        "n|sch|public",
+        "n|tbl|public.server_schedules",
+        "n|sch|public",
+        "n|col|public.server_schedule_steps.schedule_uuid",
+        "n|col|public.server_schedules.uuid",
+        "e|uniqueness|public.server_schedules.uuid"
+      ],
+      "sqlHash": "0d35c89cd8bd4570"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "registration",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"user_security_keys\",\"credential\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"server_schedules\",\"server_schedules_server_uuid_servers_uuid_fk\"]",
+      "set": {
+        "onDelete": "CASCADE"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"server_schedule_steps\",\"server_schedule_steps_schedule_uuid_server_schedules_uuid_fk\"]",
+      "set": {
+        "onDelete": "CASCADE"
+      }
+    }
+  ]
+}

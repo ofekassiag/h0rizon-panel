@@ -1,0 +1,91 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "21ddcd16-afa4-4b0f-a448-f2b334250324",
+  "prevIds": [
+    "fc58fc07-f330-40ef-8240-3810a0368474"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_password_resets",
+        "token_start"
+      ],
+      "writes": [
+        "s|col|public.user_password_resets.token_start",
+        "n|col|public.user_password_resets.token_start",
+        "e|col|public.user_password_resets.token_start"
+      ],
+      "reads": [
+        "n|tbl|public.user_password_resets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_password_resets",
+        "user_password_resets_token_start_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_password_resets_token_start_idx",
+        "n|idx|public.user_password_resets_token_start_idx",
+        "e|idx|public.user_password_resets_token_start_idx",
+        "n|rel|public.user_password_resets_token_start_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_password_resets",
+        "n|sch|public",
+        "n|col|public.user_password_resets.token_start"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_password_resets",
+        "name": "token_start",
+        "type": "char(16)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_password_resets",
+        "name": "user_password_resets_token_start_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "token_start",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

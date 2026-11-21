@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "0dca447f-1a53-41c6-8d47-d483a6fcf795",
+  "prevIds": [
+    "478c2686-e6ba-4e03-886d-d0ee1bb0797b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "backup_configurations",
+        "maintenance"
+      ],
+      "writes": [
+        "s|col|public.backup_configurations.maintenance",
+        "n|col|public.backup_configurations.maintenance",
+        "e|col|public.backup_configurations.maintenance"
+      ],
+      "reads": [
+        "n|tbl|public.backup_configurations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_hosts",
+        "maintenance"
+      ],
+      "writes": [
+        "s|col|public.database_hosts.maintenance",
+        "n|col|public.database_hosts.maintenance",
+        "e|col|public.database_hosts.maintenance"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_configurations",
+        "name": "maintenance",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_hosts",
+        "name": "maintenance",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

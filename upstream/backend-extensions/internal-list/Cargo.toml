@@ -1,0 +1,9 @@
+[package]
+name = "extension-internal-list"
+version = { workspace = true }
+edition = { workspace = true }
+
+[dependencies]
+shared = { workspace = true }
+semver = { workspace = true }
+com_ofekassiag_h0rizon = { path = "../com_ofekassiag_h0rizon" }

@@ -1,0 +1,73 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d0dd0219-7936-46ed-ac02-9529e86d6f47",
+  "prevIds": [
+    "3f894478-6590-4633-b0ef-b32e68a86ea3"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "announcement_type"
+      ],
+      "writes": [
+        "s|enum|public.announcement_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "announcements",
+        "eggs"
+      ],
+      "writes": [
+        "s|col|public.announcements.eggs",
+        "n|col|public.announcements.eggs",
+        "e|col|public.announcements.eggs"
+      ],
+      "reads": [
+        "n|tbl|public.announcements",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "announcements",
+        "name": "eggs",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"announcement_type\"]",
+      "set": {
+        "values": [
+          "INFO",
+          "SUCCESS",
+          "WARNING",
+          "ERROR"
+        ]
+      }
+    }
+  ]
+}

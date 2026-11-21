@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "37633945-8c3b-482f-ac12-8efeb803c46f",
+  "prevIds": [
+    "b8217b13-d8a4-4e36-9b87-1117e3ca730e"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_activities",
+        "ip"
+      ],
+      "writes": [
+        "s|colprop|public.user_activities.ip.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.user_activities",
+        "n|sch|public",
+        "n|col|public.user_activities.ip"
+      ],
+      "sqlHash": "8f0c34664a7db79d"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"user_activities\",\"ip\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

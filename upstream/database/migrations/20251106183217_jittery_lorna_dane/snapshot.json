@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "fe4f0cfc-ce4f-40e8-a303-0c0d08561927",
+  "prevIds": [
+    "fe48176a-ad1e-4e65-bacc-b0ae5537bc3a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "client_secret"
+      ],
+      "writes": [
+        "s|colprop|public.oauth_providers.client_secret.type",
+        "s|colprop|public.oauth_providers.client_secret.default"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public",
+        "n|col|public.oauth_providers.client_secret"
+      ],
+      "sqlHash": "0e4558ad8c72204d"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"oauth_providers\",\"client_secret\"]",
+      "set": {
+        "type": "bytea"
+      }
+    }
+  ]
+}

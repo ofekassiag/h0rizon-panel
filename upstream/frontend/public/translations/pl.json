@@ -1,0 +1,3678 @@
+{
+  "items": {
+    "byte": {
+      "zero": "{count} Bajtów",
+      "one": "{count} Bajt",
+      "two": "{count} Bajty",
+      "few": "{count} Bajty",
+      "many": "{count} Bajtów",
+      "other": "{count} Bajtów"
+    },
+    "user": {
+      "zero": "{count} użytkowników",
+      "one": "{count} użytkownik",
+      "two": "{count} użytkowników",
+      "few": "{count} użytkowników",
+      "many": "{count} użytkowników",
+      "other": "{count} użytkowników"
+    },
+    "file": {
+      "zero": "{count} plików",
+      "one": "{count} plik",
+      "two": "{count} pliki",
+      "few": "{count} pliki",
+      "many": "{count} plików",
+      "other": "{count} plików"
+    },
+    "server": {
+      "zero": "{count} serwerów",
+      "one": "{count} serwer",
+      "two": "{count} serwery",
+      "few": "{count} serwerów",
+      "many": "{count} serwerów",
+      "other": "{count} serwerów"
+    },
+    "sshKey": {
+      "zero": "{count} kluczy SSH",
+      "one": "{count} klucz SSH",
+      "two": "{count} klucze SSH",
+      "few": "{count} klucze SSH",
+      "many": "{count} kluczy SSH",
+      "other": "{count} kluczy SSH"
+    },
+    "asset": {
+      "zero": "{count} zasobów",
+      "one": "{count} zasób",
+      "two": "{count} zasoby",
+      "few": "{count} zasobów",
+      "many": "{count} zasobów",
+      "other": "{count} zasobów"
+    },
+    "node": {
+      "zero": "{count} węzłów",
+      "one": "{count} węzeł",
+      "two": "{count} węzły",
+      "few": "{count} węzłów",
+      "many": "{count} węzłów",
+      "other": "{count} węzłów"
+    },
+    "allocation": {
+      "zero": "{count} przydziałów węzłów",
+      "one": "{count} przydział węzłów",
+      "two": "{count} przydziały węzłów",
+      "few": "{count} przydziałów węzłów",
+      "many": "{count} przydziałów węzłów",
+      "other": "{count} przydziałów węzłów"
+    },
+    "egg": {
+      "zero": "{count} jajek",
+      "one": "{count} jajko",
+      "two": "{count} jajka",
+      "few": "{count} jajek",
+      "many": "{count} jajek",
+      "other": "{count} jajek"
+    },
+    "instance": {
+      "zero": "{count} instancji",
+      "one": "{count} instancja",
+      "two": "{count} instancje",
+      "few": "{count} instancji",
+      "many": "{count} instancji",
+      "other": "{count} instancji"
+    },
+    "shortcut": {
+      "zero": "{count} skrótów",
+      "one": "{count} skrót",
+      "two": "{count} skróty",
+      "few": "{count} skrótów",
+      "many": "{count} skrótów",
+      "other": "{count} skrótów"
+    },
+    "line": {
+      "zero": "{count} linii",
+      "one": "{count} linia",
+      "two": "{count} linie",
+      "few": "{count} linii",
+      "many": "{count} linii",
+      "other": "{count} linii"
+    },
+    "header": {
+      "zero": "{count} nagłówków",
+      "one": "{count} nagłówek",
+      "two": "{count} nagłówki",
+      "few": "{count} nagłówków",
+      "many": "{count} nagłówków",
+      "other": "{count} nagłówków"
+    },
+    "backup": {
+      "zero": "{count} kopii zapasowych",
+      "one": "{count} kopia zapasowa",
+      "two": "{count} kopie zapasowe",
+      "few": "{count} kopii zapasowych",
+      "many": "{count} kopii zapasowych",
+      "other": "{count} kopii zapasowych"
+    },
+    "row": {
+      "zero": "{count} wierszy",
+      "one": "{count} wiersz",
+      "two": "{count} wiersze",
+      "few": "{count} wierszy",
+      "many": "{count} wierszy",
+      "other": "{count} wierszy"
+    },
+    "change": {
+      "zero": "{count} zmian",
+      "one": "{count} zmiana",
+      "two": "{count} zmiany",
+      "few": "{count} zmian",
+      "many": "{count} zmian",
+      "other": "{count} zmian"
+    }
+  },
+  "translations": {
+    "common": {
+      "button": {
+        "create": "Utwórz",
+        "add": "Dodaj",
+        "addDefaultPort": "Dodaj:{port}",
+        "save": "Zapisz",
+        "saveAndStay": "Zapisz i zostań",
+        "edit": "Edytuj",
+        "duplicate": "Duplikuj",
+        "delete": "Usuń",
+        "remove": "Usuń",
+        "enable": "Włącz",
+        "disable": "Wyłącz",
+        "update": "Zaktualizuj",
+        "close": "Zamknij",
+        "cancel": "Anuluj",
+        "continue": "Kontynuuj",
+        "skip": "Pomiń",
+        "okay": "Ok",
+        "back": "Wstecz",
+        "next": "Dalej",
+        "install": "Zainstaluj",
+        "selectAll": "Zaznacz wszystko",
+        "deselectAll": "Odznacz wszystko",
+        "restore": "Przywróć",
+        "discard": "Odrzuć",
+        "download": "Pobierz",
+        "downloadAs": "Pobierz jako {format}",
+        "export": "Eksportuj",
+        "exportAs": "Eksportuj jako {format}",
+        "recreate": "Odtwórz",
+        "move": "Przenieś",
+        "transfer": "Transferuj",
+        "send": "Wyślij",
+        "reset": "Zresetuj",
+        "view": "Zobacz",
+        "import": "Importuj",
+        "details": "Szczegóły",
+        "loadLogs": "Wczytaj logi",
+        "sendTestEmail": "Wyślij e-mail testowy",
+        "setPrimary": "Ustaw jako główny",
+        "leavePage": "Opuść stronę",
+        "viewDocumentation": "Zobacz dokumentację",
+        "undo": "Cofnij"
+      },
+      "alert": {
+        "error": "Błąd",
+        "warning": "Ostrzeżenie",
+        "success": "Sukces",
+        "clockOffset": "Zegar systemowy rozbiega się z zegarem serwerem o więcej niż 5 sekund. Może to powodować problemy z uwierzytelnianiem hasłem i uwierzytelnianiem dwuskładnikowym. Proszę zsynchronizować zegar, jeśli pojawią się problemy. Aktualne przesunięcie: {offset} sekund(y)."
+      },
+      "divider": {
+        "or": "LUB"
+      },
+      "input": {
+        "search": "Wyszukaj..."
+      },
+      "elements": {
+        "jsonInput": {
+          "enum": {
+            "type": {
+              "string": "Tekst",
+              "number": "Liczba",
+              "object": "Obiekt",
+              "array": "Tabela"
+            }
+          },
+          "textMode": "Tekst",
+          "invalidJson": "Nieprawidłowy JSON"
+        },
+        "tagsInput": {
+          "copyAll": "Kopiuj wszystko",
+          "pasteReplace": "Wklej (Zamień)"
+        },
+        "ignoredFilesInput": {
+          "onePatternPerLine": "Jedna ścieżka na linię.",
+          "countMatches": "Ilość dopasowań",
+          "matches": "dopasowano {count}",
+          "noMatches": "Brak dopasowań",
+          "exception": "Wyjątek",
+          "tooManyPatterns": "Dopasowanie nie jest liczone automatycznie dla więcej niż {max} ścieżek."
+        }
+      },
+      "modal": {
+        "duplicate": {
+          "title": "Duplikuj {resource}"
+        }
+      },
+      "toast": {
+        "duplicated": "Zduplikowano {resource}."
+      },
+      "tooltip": {
+        "resetToDefault": "Przywróć domyślne",
+        "edit": "Edytuj",
+        "delete": "Skasuj",
+        "remove": "Usuń",
+        "primary": "Główne",
+        "backupOnDifferentNode": "Ta kopia zapasowa jest na innym węźle niż serwer. Nie jest widoczna z API klienta."
+      },
+      "form": {
+        "force": "Czy chcesz wymusić usunięcie?",
+        "name": "Nazwa",
+        "newName": "Nowa nazwa",
+        "description": "Opis",
+        "author": "Autor",
+        "type": "Typ",
+        "password": "Hasło",
+        "username": "Nazwa użytkownika",
+        "usernameOrEmail": "Nazwa użytkownika/email",
+        "server": "Serwer",
+        "path": "Ścieżka",
+        "provider": "Dostawca",
+        "command": "Komenda",
+        "siteKey": "Klucz Witryny (Site Key)",
+        "secretKey": "Sekretny Klucz (Secret Key)",
+        "apiKey": "Klucz API",
+        "accessKey": "Klucz Dostępu",
+        "publicUrl": "Publiczny URL",
+        "firstName": "Imię",
+        "lastName": "Nazwisko",
+        "language": "Język",
+        "identifier": "Identyfikator",
+        "enabled": "Włączone",
+        "disabled": "Wyłączone",
+        "title": "Tytuł",
+        "content": "Zawartość",
+        "backupConfiguration": "Konfiguracja kopii zapasowej",
+        "fileName": "Nazwa pliku",
+        "sftpPort": "Port SFTP",
+        "sftpHost": "Host SFTP",
+        "dockerImage": "Obraz Docker",
+        "memory": "Pamięć",
+        "disk": "Dysk",
+        "serverName": "Nazwa serwera",
+        "startupCommand": "Polecenie startowe",
+        "archiveName": "Nazwa archiwum",
+        "archiveFormat": "Format archiwum",
+        "compressionLevel": "Poziom kompresji",
+        "deleteSourceBackups": "Usuń kopie zapasowe źródłowe",
+        "deleteSourceBackupsDescription": "Usuwa przetransferowane kopie zapasowe na źródłowym węźle po zakończeniu transferu.",
+        "node": "Węzeł",
+        "location": "Lokalizacja",
+        "primaryAllocation": "Główny przydział",
+        "additionalAllocations": "Dodatkowe przydziały",
+        "externalId": "Zewnętrzne ID",
+        "lines": "Linie",
+        "databaseHost": "Host baz danych",
+        "timezone": "Strefa czasowa",
+        "protocol": "Protokół",
+        "powerAction": "Akcja zasilania",
+        "destination": "Cel",
+        "destinationDirectory": "Docelowy folder",
+        "directoryName": "Nazwa folderu",
+        "locked": "Zablokowane",
+        "portRanges": "Zakresy portów",
+        "portRangesPlaceholder": "Zakresy portów (np. 3000–4000)",
+        "currentPassword": "Aktualne hasło",
+        "confirmPassword": "Potwierdź hasło",
+        "authenticationCode": "Kod weryfikacyjny",
+        "restoreStartup": "Przywróć polecenie startowe, obraz i zmienne z tej kopii zapasowej.",
+        "lineContains": "Linia zawiera",
+        "filePath": "Ścieżka pliku",
+        "envVariable": "Zmienna środowiskowa",
+        "value": "Wartość",
+        "eggs": "Jajka",
+        "ignoredFiles": "Ignorowane pliki",
+        "previewIgnoredFiles": "Podgląd ignorowanych plików",
+        "yourControlPanelPassword": "Twoje hasło Panelu Zarządzania",
+        "deploymentEnabled": "Wdrożenie włączone",
+        "maintenanceEnabled": "Konserwacja włączona",
+        "truncateDirectory": "Czy chcesz usunąć wszystkie pliki tego serwera przed wykonaniem tej akcji? Tej operacji nie można cofnąć."
+      },
+      "table": {
+        "pagination": {
+          "results": "Wyświetlono {start} do {end} z {total} wyników."
+        },
+        "columns": {
+          "name": "Nazwa",
+          "author": "Autor",
+          "type": "Typ",
+          "title": "Tytuł",
+          "description": "Opis",
+          "username": "Nazwa użytkownika",
+          "size": "Rozmiar",
+          "lastUsed": "Ostatnio używane",
+          "created": "Data utworzenia",
+          "updated": "Zaktualizowano",
+          "event": "Zdarzenie",
+          "when": "Kiedy",
+          "command": "Komenda",
+          "location": "Lokalizacja",
+          "node": "Węzeł",
+          "owner": "Właściciel",
+          "added": "Dodano",
+          "backupConfiguration": "Konfiguracja kopii zapasowej",
+          "allocation": "Przydział",
+          "notes": "Notatki",
+          "source": "Źródło",
+          "target": "Cel",
+          "checksum": "Suma kontrolna",
+          "files": "Pliki",
+          "server": "Serwer",
+          "address": "Adres",
+          "eggs": "Jajka",
+          "template": "Szablon",
+          "version": "Wersja"
+        }
+      },
+      "badge": {
+        "enabled": "Włączone",
+        "disabled": "Wyłączone"
+      },
+      "label": {
+        "page": "Strona {page}",
+        "emptyDirectory": "Ten folder jest pusty"
+      },
+      "server": {
+        "noAllocation": "Brak przydziałów",
+        "state": {
+          "suspended": "Zawieszony",
+          "transferring": "Serwer jest przenoszony",
+          "nodeMaintenance": "Węzeł jest w trakcie konserwacji",
+          "restoringBackup": "Przywracanie kopii zapasowej",
+          "installing": "Instalowanie",
+          "installFailed": "Instalacja nie powiodła się",
+          "backupRestoreFailed": "Nie udało się przywrócić kopii zapasowej"
+        }
+      },
+      "enum": {
+        "userToastPosition": {
+          "topLeft": "Lewy górny róg",
+          "topCenter": "Góra",
+          "topRight": "Prawy górny róg",
+          "bottomLeft": "Lewy dolny róg",
+          "bottomCenter": "Dół",
+          "bottomRight": "Prawy dolny róg"
+        },
+        "serverState": {
+          "unknown": "Nieznany",
+          "running": "Uruchomiony",
+          "starting": "Uruchamianie",
+          "stopping": "Zatrzymywanie"
+        },
+        "serverPowerAction": {
+          "kill": "Zabij"
+        },
+        "serverBackupStatus": {
+          "starting": "Rozpoczynanie",
+          "finished": "Zakończony",
+          "failed": "Nieudany"
+        },
+        "connectionStatus": {
+          "connected": "Połączono"
+        },
+        "serverAutoStartBehavior": {
+          "always": "Zawsze",
+          "unlessStopped": "Gdy nie wyłączono",
+          "never": "Nigdy"
+        },
+        "bulkActionServerAction": {
+          "started": "Uruchomiono",
+          "stopped": "Zatrzymano",
+          "restarted": "Uruchomiono ponownie",
+          "killed": "Zabito"
+        },
+        "compressionLevel": {
+          "bestSpeed": "Najwyższa prędkość",
+          "goodSpeed": "Dobra prędkość",
+          "goodCompression": "Dobra kompresja",
+          "bestCompression": "Najlepsza kompresja"
+        }
+      },
+      "unlimited": "Bez ograniczeń",
+      "na": "Nd.",
+      "never": "Nigdy",
+      "none": "Brak",
+      "unknown": "Nieznane",
+      "yes": "Tak",
+      "no": "Nie",
+      "default": "Domyślnie",
+      "schedule": "Harmonogram",
+      "impersonatedBy": "Podszywany przez {username}"
+    },
+    "elements": {
+      "chartLegend": {
+        "hide": "Ukryj {series}",
+        "show": "Pokaż {series}"
+      },
+      "dragAndDrop": {
+        "item": {
+          "labelled": "{label} (pozycja {position})"
+        },
+        "announcement": {
+          "pickedUp": "Podniesiono {item}.",
+          "dropped": "{item} został upuszczony."
+        }
+      },
+      "routeOrderEditor": {
+        "unnamed": "(bez nazwy)"
+      },
+      "errorBoundary": {
+        "errorMessage": "Komunikat błędu:"
+      },
+      "copyOnClick": {
+        "toast": {
+          "copied": "Skopiowano do schowka.",
+          "failed": "Nie udało się skopiować do schowka.",
+          "copyManual": "Kopiuj do schowka: Ctrl+C lub Command+C, Enter"
+        }
+      },
+      "pasteOnClick": {
+        "toast": {
+          "pasted": "Wklejono ze schowka.",
+          "failed": "Nie udało się wkleić ze schowka.",
+          "pasteManual": "Wklej ze schowka: Ctrl+V lub Command+V, Enter"
+        }
+      },
+      "estimatedTimeArrival": {
+        "tooltip": {
+          "estimating": "Szacowanie czasu ukończenia...",
+          "estimated": "Szacowany czas zakończenia: {time}"
+        },
+        "calculating": "ETA: Obliczanie..."
+      },
+      "container": {
+        "alert": {
+          "impersonating": "Aktualnie podszywasz się pod użytkownika. Pamiętaj, że Twoje działania mogą mieć wpływ na podszywane konto użytkownika. Aby wyjść z trybu podszycia się, kliknij przycisk \"Zatrzymaj podszywanie się\" w lewym dolnym rogu."
+        },
+        "connectedTo": "Połączono z {name}"
+      },
+      "sidebar": {
+        "button": {
+          "logout": "Wyloguj się",
+          "stopImpersonating": "Zatrzymaj podszywanie się",
+          "openInVirtualWindow": "Otwórz w wirtualnym oknie",
+          "openInPopup": "Otwórz w wyskakującym oknie",
+          "openInNewTab": "Otwórz w nowej karcie",
+          "theme": "Motyw",
+          "themeDark": "Ciemny",
+          "themeLight": "Jasny"
+        }
+      },
+      "permissionSelector": {
+        "button": {
+          "copyPermissions": "Skopiuj uprawnienia",
+          "pastePermissions": "Wklej uprawnienia"
+        },
+        "selectedPermissions": "Wybrane uprawnienia ({count})",
+        "noPermissions": "Nie wybrano uprawnień."
+      },
+      "selectInput": {
+        "noResults": "Brak wyników."
+      },
+      "serverSelect": {
+        "showOtherUsersServers": "Pokaż serwery innych użytkowników"
+      },
+      "can": {
+        "tooltip": {
+          "cantSave": "Nie masz uprawnień do zapisu.",
+          "cantDelete": "Nie masz uprawnień do usuwania."
+        }
+      },
+      "resource": {
+        "tooltip": {
+          "created": "Utworzono {resource}.",
+          "updated": "Zaktualizowano {resource}.",
+          "deleted": "Usunięto {resource}."
+        }
+      },
+      "formEngine": {
+        "advancedMode": "Tryb zaawansowany"
+      },
+      "activityInfoButton": {
+        "modal": {
+          "info": {
+            "title": "Szczegóły działania"
+          }
+        }
+      },
+      "screenBlock": {
+        "permissionDenied": {
+          "title": "Brak uprawnień",
+          "content": "Nie masz odpowiednich uprawnień, aby uzyskać dostęp do tej strony."
+        },
+        "notFound": {
+          "title": "Nie znaleziono",
+          "content": "Nie znaleziono strony, której szukasz."
+        },
+        "suspended": {
+          "title": "Konto zawieszone",
+          "content": "Twoje konto zostało zawieszone. Nie możesz wprowadzać zmian na swoim koncie. Aby uzyskać więcej informacji, skontaktuj się z administratorem."
+        },
+        "serverConflict": {
+          "title": "Konflikt stanu serwera",
+          "contentSuspended": "Ten serwer jest zawieszony i nie jest dostępny.",
+          "contentNodeMaintenance": "Ten serwer jest na węźle, który jest obecnie w trakcie konserwacji, więc jest niedostępny.",
+          "contentTransferring": "Ten serwer jest obecnie przenoszony i nie będzie dostępny, dopóki transfer nie zostanie zakończony.",
+          "button": {
+            "viewInstallLogs": "Zobacz dzienniki instalacji",
+            "acknowledgeFailure": "Potwierdź niepowodzenie"
+          },
+          "modal": {
+            "acknowledgeInstallFailure": {
+              "title": "Potwierdzenie niepowodzenia instalacji"
+            }
+          }
+        }
+      },
+      "scheduleDynamicInput": {
+        "none": "Brak",
+        "variable": "Zmienna",
+        "enterVariable": "Odczyt ze zmiennej.",
+        "writeVariable": "Wynik jest przechowywany w tej zmiennej.",
+        "useVariable": "Użyj zmiennej zamiast zwykłego tekstu",
+        "usePlainText": "Użyj zwykłego tekstu zamiast zmiennej",
+        "optionalPlaceholder": "Brak (opcjonalnie)"
+      },
+      "serverWebsocket": {
+        "banner": {
+          "retrying": "Próbowanie ponownie za {countdown}..."
+        },
+        "listener": {
+          "toast": {
+            "backupCompleted": "Kopia zapasowa pomyślnie ukończona.",
+            "backupFailed": "Tworzenie kopii zapasowej nie powiodło się.",
+            "backupDeleteFailed": "Usuwanie kopii zapasowej nie powiodło się.",
+            "backupRestoreCompleted": "Przywracanie kopii zapasowej zakończone pomyślnie.",
+            "backupRestoreFailed": "Przywracanie kopii zapasowej nieudane.",
+            "installCompleted": "Instalacja serwera zakończona pomyślnie.",
+            "installFailed": "Instalacja serwera nie powiodła się.",
+            "operations": {
+              "compressing": {
+                "completed": "Skompresowano {files} do `{path}` w {time}.",
+                "failed": "Nie udało się skompresować {files} do `{path}`:\n{error}"
+              },
+              "decompressing": {
+                "completed": "Zdekompresowano `{path}` do `{destination}` w {time}.",
+                "failed": "Nie udało się zdekompresować `{path}` do `{destination}`:\n{error}"
+              },
+              "pulling": {
+                "completed": "Pobrano `{destination}` w {time}.",
+                "failed": "Nie udało się pobrać `{destination}`:\n{error}"
+              },
+              "copying": {
+                "completed": "Skopiowano `{path}` do `{destination}` w {time}.",
+                "completedMany": "Skopiowano `{path}` do `{destination}` ({files}) w {time}.",
+                "failed": "Nie udało się skopiować `{path}` do `{destination}`:\n{error}"
+              },
+              "copyingMany": {
+                "completed": "Skopiowano {files} w {time}.",
+                "failed": "Nie udało się skopiować {files}:\n{error}"
+              },
+              "copyingRemote": {
+                "completedFrom": "Skopiowano {files} ze zdalnego serwera w {time}.",
+                "completedTo": "Skopiowano {files} do zdalnego serwera w {time}.",
+                "failedFrom": "Nie udało się skopiować {files} ze zdalnego serwera:\n{error}",
+                "failedTo": "Nie udało się skopiować {files} na zdalny serwer:\n{error}"
+              },
+              "exportingBackup": {
+                "completed": "Eksportowano kopię zapasową do `{destination}` w {time}.",
+                "failed": "Nie udało się wyeksportować kopii zapasowej do `{destination}`:\n{error}"
+              }
+            }
+          }
+        }
+      },
+      "fileUpload": {
+        "title": "Przesyłanie {files}",
+        "adminAssets": "Zasoby administracyjne",
+        "waiting": "Oczekiwanie: {file}",
+        "uploading": "Przesyłanie: {file}",
+        "uploadingFolder": "Przesyłanie folderu: {folder} ({files})",
+        "failed": "Niepowodzenie: {file}",
+        "failedFolder": "Przesyłanie nie powiodło się: {folder} ({files})",
+        "paused": "Wstrzymano: {file}",
+        "pause": "Wstrzymaj przesyłanie",
+        "resume": "Wznów przesyłanie",
+        "cancel": "Anuluj przesyłanie",
+        "reselect": "Ponownie wybierz plik do wznowienia",
+        "badge": {
+          "uploading": "Przesyłanie",
+          "waiting": "Oczekiwanie",
+          "paused": "Wstrzymano"
+        },
+        "rateLimited": "Przesyłanie zostało ograniczone. Oczekiwanie...",
+        "modal": {
+          "cancelAllUploads": {
+            "content": "Czy na pewno chcesz anulować wszystkie aktywne przesyły plików? Częściowo przesłane pliki zostaną odrzucone."
+          }
+        },
+        "toast": {
+          "uploading": "Rozpoczęto wysyłanie {files}...",
+          "failed": "Wysyłanie nie powiodło się: {error}",
+          "cancelledFile": "Pomyślnie anulowano wysyłanie `{file}`.",
+          "cancelledFolder": "Pomyślnie anulowano przesłanie `{folder}` ({files}).",
+          "wrongFile": "Wybrany plik nie pasuje do `{file}`; wybierz ten sam plik do wznowienia.",
+          "cancelledAll": "Przesyłanie wszystkich plików zostało anulowane.",
+          "completedServer": "Zakończono przesyłanie {files} do `{server}`.",
+          "completedAssets": "Zakończono wysyłanie {files} do zasobów administracyjnych.",
+          "showFiles": "Pokaż pliki"
+        }
+      }
+    },
+    "pages": {
+      "oobe": {
+        "welcome": {
+          "title": "Witaj w Calagopus",
+          "subtitle": "Ustawmy twój system zarządzania serwerami!",
+          "wizardIntro": "Kreator konfiguracji przeprowadzi Cię przez:",
+          "steps": {
+            "account": "Utworzenie Twojego konta administratora",
+            "settings": "Konfigurację niezbędnych ustawień systemu",
+            "location": "Konfigurację lokalizacji twojego serwera",
+            "node": "Dodanie Twojego pierwszego węzła",
+            "server": "Wdrożenie Twojego pierwszego serwera gry"
+          },
+          "button": {
+            "start": "Rozpocznij"
+          }
+        },
+        "register": {
+          "title": "Utwórz konto administratora",
+          "alert": {
+            "title": "Informacja dotycząca bezpieczeństwa",
+            "description": "Wybierz silne hasło. To konto będzie miało pełny dostęp administracyjny do wszystkich serwerów i ustawień."
+          },
+          "form": {
+            "email": "Adres email",
+            "firstNamePlaceholder": "Jan",
+            "lastNamePlaceholder": "Łukasiewicz",
+            "passwordPlaceholder": "Wprowadź silne hasło",
+            "confirmPasswordPlaceholder": "Wpisz ponownie swoje hasło"
+          },
+          "button": {
+            "create": "Utwórz konto i kontynuuj"
+          }
+        },
+        "login": {
+          "title": "Zaloguj się ponownie",
+          "alert": "Wylogowałeś się podczas procesu konfiguracji. Zaloguj się ponownie, aby kontynuować w miejscu, w którym skończyłeś.",
+          "form": {
+            "passwordPlaceholder": "Wprowadź silne hasło"
+          },
+          "button": {
+            "login": "Zaloguj się i kontynuuj"
+          }
+        },
+        "location": {
+          "title": "Konfiguracja lokalizacji",
+          "form": {
+            "locationName": "Nazwa lokalizacji",
+            "locationNamePlaceholder": "Mój dom",
+            "locationFlag": "Flaga lokalizacji",
+            "locationFlagPlaceholder": "Najlepszy kraj",
+            "backupName": "Nazwa konfiguracji kopii zapasowej",
+            "backupDisk": "Dysk kopii zapasowej",
+            "backupDiskPlaceholder": "Dysk kopii zapasowej"
+          },
+          "button": {
+            "create": "Utwórz i kontynuuj"
+          }
+        },
+        "node": {
+          "title": "Konfiguracja węzła",
+          "allocationsTitle": "Konfiguracja przydziałów",
+          "form": {
+            "namePlaceholder": "Mój serwer",
+            "publicUrlDescription": "używany do websocket/pobierania"
+          },
+          "error": {
+            "noLocations": "Coś poszło nie tak. Nie znaleziono żadnych lokalizacji."
+          },
+          "button": {
+            "create": "Utwórz i kontynuuj"
+          }
+        },
+        "nodeConfiguration": {
+          "title": "Konfiguracja węzła",
+          "error": {
+            "noNodes": "Coś poszło nie tak. Nie znaleziono żadnych węzłów.",
+            "connectionError": "Panel nie może dotrzeć do węzła. Sprawdź, czy wings jest uruchomiony i czy adres URL węzła (w tym port) jest poprawny.",
+            "frontendConnectionError": "Twoja przeglądarka nie może dotrzeć do węzła. Sprawdź (publiczny) adres URL, certyfikat TLS i zaporę. Websocket i pobieranie plików wymagają tego połączenia."
+          },
+          "successMessage": "Połączenie z twoim węzłem zostało pomyślnie zweryfikowane. Możesz teraz kontynuować.",
+          "configurationDescription": "Umieść to w pliku konfiguracyjnym `{file}` oraz uruchom:",
+          "button": {
+            "verify": "Zweryfikuj połączenie"
+          }
+        },
+        "configuration": {
+          "title": "Ustawienia aplikacji",
+          "form": {
+            "applicationName": "Nazwa aplikacji",
+            "applicationUrl": "Adres URL aplikacji",
+            "registration": "Włącz rejestrację",
+            "registrationDescription": "Zezwalaj nowym użytkownikom na rejestrację własnego konta.",
+            "securityKeys": "Włącz klucze bezpieczeństwa",
+            "securityKeysDescription": "Pozwól użytkownikom na zalogowanie się za pomocą haseł i kluczy bezpieczeństwa sprzętowego, które zostały oznaczone jako {rpId}. Możesz to później zmienić w ustawieniach administratora."
+          },
+          "button": {
+            "submit": "Aktualizuj ustawienia i kontynuuj"
+          }
+        },
+        "eggRepositories": {
+          "title": "Repozytoria Jajek",
+          "description": "To są źródłowe repozytoria jajek. Możesz je zmienić w dowolnym momencie.",
+          "repositories": {
+            "pterodactylGame": {
+              "title": "Jajka gier Pterodactyl",
+              "description": "Jajka do gier takich jak Minecraft, Terraria i wiele więcej."
+            },
+            "pterodactylApplication": {
+              "title": "Jajka aplikacji Pterodactyl",
+              "description": "Jaja do zastosowań takich jak Grafana, Meilisesearch i różne bazy danych."
+            },
+            "pterodactylGeneral": {
+              "title": "Ogólne jajka Pterodactyl",
+              "description": "Jaja do stosowania ogólnego, takie jak Node JS, Java i Rust."
+            }
+          }
+        },
+        "server": {
+          "title": "Serwer",
+          "existingServer": "Serwer został już utworzony. Możesz zmienić ustawienia później w menu administratora.",
+          "egg": {
+            "title": "Jajko",
+            "description": "Utwórzmy i wystartujmy Twój pierwszy serwer. Jakiego jajka chcesz użyć?",
+            "nestDescription": "Aby zacząć używać tego jajka, musisz stworzyć gniazdo. Gniazda to kolekcje jajek. Nadaj mu nazwę:"
+          },
+          "server": {
+            "title": "Serwer",
+            "nestDescription": "Aby zacząć używać tego jajka, musisz stworzyć gniazdo. Gniazda to kolekcje jajek. Nadaj mu nazwę:"
+          },
+          "error": {
+            "noNodes": "Coś poszło nie tak. Nie znaleziono żadnych węzłów."
+          },
+          "button": {
+            "create": "Utwórz i kontynuuj"
+          }
+        },
+        "finished": {
+          "title": "Konfiguracja zakończona!",
+          "subtitle": "Twój panel Calagopus jest gotowy do użycia",
+          "setupTitle": "Co utworzyliśmy",
+          "items": {
+            "account": "Konto administratora",
+            "configuration": {
+              "title": "Konfiguracja systemu",
+              "subtitle": "Ustawienia panelu i konfiguracja"
+            },
+            "eggRepositories": {
+              "title": "Repozytoria Jajek",
+              "subtitle": "{count} repozytoriów"
+            },
+            "location": "Lokalizacja",
+            "node": "Węzeł",
+            "server": "Serwer"
+          },
+          "badge": {
+            "skipped": "Pominięto"
+          }
+        }
+      },
+      "auth": {
+        "button": {
+          "login": "Zaloguj się",
+          "loginWith": "Zaloguj się za pomocą {name}"
+        },
+        "alert": {
+          "urlMismatch": "URL aplikacji nie pasuje do aktualnego URL. Oczekiwano: `{appUrl}`, aktualny: `{currentUrl}`."
+        },
+        "login": {
+          "error": {
+            "usernameRequired": "Wpisz nazwę użytkownika",
+            "registrationDisabled": "Nie znaleziono pasującego konta, a rejestracja jest obecnie wyłączona.",
+            "userAlreadyExists": "Konto o tej nazwie użytkownika lub adresie e-mail już istnieje."
+          },
+          "passkey": {
+            "error": {
+              "notSupported": "Twoja przeglądarka nie obsługuje kluczy fizycznych.",
+              "unexpected": "Wystąpił nieoczekiwany błąd podczas próby użycia twojego klucza fizycznego."
+            }
+          },
+          "step": {
+            "username": {
+              "subtitle": "Podaj swoją nazwę użytkownika lub e-mail, aby kontynuować",
+              "form": {
+                "usernameOrEmailPlaceholder": "Twoja nazwa użytkownika albo adres e-mail"
+              },
+              "link": {
+                "forgotPassword": "Zapomniałem hasła",
+                "notRegistered": "Nie masz konta?",
+                "createAccount": "Zarejestruj się"
+              },
+              "button": {
+                "passkeyLogin": "Zaloguj się z użyciem klucza fizycznego",
+                "oauthLogin": "Logowanie OAuth"
+              }
+            },
+            "passkey": {
+              "title": "Uwierzytelnianie z Passkey",
+              "subtitle": "Znaleziono passkey powiązany z {username}",
+              "button": {
+                "usePasskey": "Użyj Passkey",
+                "usePassword": "Użyj hasła"
+              }
+            },
+            "password": {
+              "title": "Wprowadź hasło",
+              "subtitle": "Wprowadź hasło dla {username}",
+              "form": {
+                "passwordPlaceholder": "Wprowadź swoje hasło"
+              },
+              "button": {
+                "signIn": "Zaloguj się",
+                "forgotPassword": "Nie pamiętam hasła"
+              }
+            },
+            "totp": {
+              "title": "Weryfikacja dwuetapowa",
+              "welcomeBack": "Witaj ponownie, {username}!",
+              "enterCode": "Wprowadź 6-cyfrowy kod z aplikacji uwierzytelniającej",
+              "button": {
+                "verify": "Zweryfikuj kod",
+                "useRecoveryCode": "Użyj kodu odzyskiwania",
+                "useTotp": "Użyj TOTP"
+              }
+            },
+            "totpRecovery": {
+              "subtitle": "Wpisz kod odzyskiwania",
+              "form": {
+                "label": "Kod odzyskiwania",
+                "placeholder": "Wpisz kod odzyskiwania"
+              }
+            }
+          }
+        },
+        "register": {
+          "title": "Zarejestruj się",
+          "subtitle": "Wprowadź swoje dane do rejestracji",
+          "button": {
+            "register": "Zarejestruj się"
+          }
+        },
+        "forgotPassword": {
+          "title": "Nie pamiętam hasła",
+          "subtitle": "Wprowadź swój adres e-mail, aby otrzymać instrukcje, w jaki sposób zresetować hasło",
+          "button": {
+            "request": "Poproś o zresetowanie hasła"
+          },
+          "success": "Została wysłana wiadomość e-mail z instrukcjami jak zresetować hasło."
+        },
+        "resetPassword": {
+          "title": "Resetuj hasło",
+          "subtitle": "Wprowadź nowe hasło",
+          "button": {
+            "reset": "Resetuj hasło"
+          },
+          "toast": {
+            "success": "Hasło zostało zresetowane."
+          }
+        },
+        "oauth": {
+          "title": "Uwierzytelnianie za pomocą OAuth",
+          "subtitle": "Wybierz jednego z poniższych dostawców aby się zalogować"
+        }
+      },
+      "account": {
+        "home": {
+          "title": "Serwery",
+          "tooltip": {
+            "removeFromGroup": "Usuń z grupy",
+            "addToGroup": "Dodaj do grupy",
+            "groupActions": "Działania grupowe",
+            "noGroups": "Brak dostępnych grup do dodania serwera",
+            "noGroup": "Ten serwer nie jest w żadnej grupie",
+            "foreign": "Ten serwer jest własnością innego użytkownika, masz do niego dostęp jako podużytkownik lub administrator"
+          },
+          "tabs": {
+            "groupedServers": {
+              "title": "Zgrupowane serwery",
+              "page": {
+                "button": {
+                  "createGroup": "Utwórz Grupę"
+                },
+                "modal": {
+                  "createServerGroup": {
+                    "title": "Utwórz grupę serwerów",
+                    "toast": {
+                      "created": "Grupa serwerów utworzona."
+                    }
+                  },
+                  "editServerGroup": {
+                    "title": "Edytuj grupę serwerów",
+                    "toast": {
+                      "updated": "Grupa serwerów zaktualizowana."
+                    }
+                  },
+                  "deleteServerGroup": {
+                    "title": "Potwierdź usunięcie grupy serwerów",
+                    "content": "Czy na pewno chcesz usunąć **{group}** ze swojego konta?",
+                    "toast": {
+                      "deleted": "Grupa serwerów usunięta."
+                    }
+                  },
+                  "addServerToGroup": {
+                    "noServers": "Wszystkie serwery są już w tej grupie."
+                  },
+                  "removeServerFromGroup": {
+                    "title": "Potwierdź usunięcie serwera",
+                    "content": "Czy na pewno chcesz usunąć **{server}** z **{group}**?",
+                    "toast": {
+                      "removed": "Serwer usunięty z grupy."
+                    }
+                  }
+                }
+              }
+            },
+            "allServers": {
+              "title": "Wszystkie serwery",
+              "page": {
+                "input": {
+                  "showOtherUsersServers": "Pokaż serwery innych użytkowników"
+                },
+                "modal": {
+                  "addToServerGroup": {
+                    "title": "Dodaj {server} do grupy serwerów",
+                    "form": {
+                      "serverGroup": "Grupa serwerów"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "bulkActions": {
+            "selectionMode": "Tryb wyboru",
+            "select": "Zaznacz serwer",
+            "deselect": "Odznacz serwer",
+            "success": "Pomyślnie {action} {servers}.",
+            "groupActions": "Działania grupowe"
+          }
+        },
+        "account": {
+          "title": "Konto",
+          "alert": {
+            "frozen": {
+              "title": "Konto zamrożone",
+              "description": "Twoje konto zostało zamrożone. Nie możesz wprowadzać zmian na swoim koncie, dopóki nie zostanie ono zamrożone. Skontaktuj się z administratorem, aby uzyskać więcej informacji."
+            }
+          },
+          "containers": {
+            "password": {
+              "title": "Hasło",
+              "toast": {
+                "updated": "Hasło zaktualizowane pomyślnie."
+              },
+              "form": {
+                "newPassword": "Nowe Hasło",
+                "confirmNewPassword": "Potwierdź nowe hasło"
+              }
+            },
+            "email": {
+              "toast": {
+                "updated": "E-mail został pomyślnie zaktualizowany."
+              },
+              "form": {
+                "newEmail": "Nowy e-mail"
+              }
+            },
+            "twoFactor": {
+              "title": "Weryfikacja dwuetapowa",
+              "toast": {
+                "disabled": "Pomyślnie wyłączono weryfikację dwuetapową.",
+                "enabled": "Pomyślnie włączono weryfikację dwuetapową. Skopiuj swoje kody odzyskiwania."
+              },
+              "modal": {
+                "disableTwoFactor": {
+                  "title": "Wyłącz weryfikację dwuetapową",
+                  "description": "Wyłącznie weryfikacji dwuetapowej sprawi, że Twoje konto będzie mniej bezpieczne."
+                },
+                "setupTwoFactor": {
+                  "title": "Konfiguracja weryfikacji dwuetapowej",
+                  "description": "Pomóż chronić swoje konto przed nieautoryzowanym dostępem. Przy każdym logowaniu zostaniesz poproszony o podanie kodu weryfikacyjnego.",
+                  "descriptionQR": "Zeskanuj powyższy kod QR używając wybranej przez siebie aplikacji weryfikacji dwuetapowej, następnie wprowadź 6-cyfrowy kod wygenerowany w polu poniżej."
+                },
+                "recoveryCodes": {
+                  "title": "Kody odzyskiwania",
+                  "description": "Poniżej znajdują się kody odzyskiwania. Przechowuj je w bezpiecznym miejscu. Jeśli utracisz dostęp do swojego urządzenia uwierzytelniającego, możesz użyć tych kodów, aby odzyskać dostęp do swojego konta."
+                }
+              },
+              "button": {
+                "setupTwoFactor": "Skonfiguruj weryfikację dwuetapową"
+              },
+              "twoFactorLastUsed": "Ostatnie użycie: {timestamp}"
+            },
+            "account": {
+              "title": "Szczegóły konta",
+              "toast": {
+                "updated": "Pomyślnie zaktualizowano szczegóły konta."
+              }
+            },
+            "avatar": {
+              "title": "Awatar",
+              "toast": {
+                "updated": "Pomyślnie zaktualizowano awatar.",
+                "removed": "Awatar pomyślnie usunięty."
+              },
+              "form": {
+                "avatar": "Awatar"
+              }
+            }
+          }
+        },
+        "securityKeys": {
+          "modal": {
+            "createSecurityKey": {
+              "toast": {
+                "created": "Pomyślnie utworzono klucz bezpieczeństwa.",
+                "aborted": "Przerwano tworzenie klucza bezpieczeństwa."
+              }
+            },
+            "editSecurityKey": {
+              "title": "Edycja klucza bezpieczeństwa",
+              "toast": {
+                "updated": "Pomyślnie zaktualizowano klucz bezpieczeństwa."
+              }
+            },
+            "deleteSecurityKey": {
+              "title": "Potwierdź usunięcie klucza bezpieczeństwa",
+              "content": "Czy na pewno chcesz usunąć **{key}** ze swojego konta?",
+              "toast": {
+                "deleted": "Pomyślnie usunięto klucz bezpieczeństwa."
+              }
+            }
+          }
+        },
+        "sessions": {
+          "title": "Sesje",
+          "table": {
+            "columns": {
+              "thisDevice": "To urządzenie?",
+              "userAgent": "User agent"
+            }
+          },
+          "modal": {
+            "deleteSession": {
+              "title": "Potwierdź usunięcie sesji",
+              "content": "Czy na pewno chcesz usunąć sesję **{ip}** ze swojego konta?",
+              "toast": {
+                "deleted": "Usunięto sesję."
+              }
+            }
+          }
+        },
+        "shortcuts": {
+          "title": "Skróty klawiszowe",
+          "subtitle": "Użyj tych skrótów klawiszowych, żeby efektywniej nawigować w panelu.",
+          "detectedMac": "wykryto macOS",
+          "detectedWindows": "Wykryto Windows/Linux",
+          "label": {
+            "disabled": "Wyłączono",
+            "modified": "Zmodyfikowano",
+            "recording": "Naciśnij klawisze..."
+          },
+          "button": {
+            "resetAll": "Resetuj wszystko",
+            "copy": "Kopiuj wszystko",
+            "paste": "Wklej"
+          },
+          "toast": {
+            "imported": "Zaktualizowano {shortcuts}.",
+            "importedNone": "Nie zmieniono żadnych skrótów.",
+            "resetAll": "Wszystkie skróty zostały zresetowane do domyślnych."
+          },
+          "general": {
+            "title": "Ogólne",
+            "undo": "Cofa ostatnią akcję"
+          },
+          "fileManager": {
+            "title": "Menadżer plików",
+            "selectAll": "Zaznacz wszystkie pliki",
+            "cutFiles": "Wytnij zaznaczone pliki",
+            "copyFiles": "Skopiuj zaznaczone pliki",
+            "duplicateFile": "Duplikuj zaznaczony plik",
+            "pasteFiles": "Wklej pliki",
+            "searchFiles": "Przeszukaj pliki",
+            "renameFile": "Zmień nazwę pliku",
+            "deselectAll": "Odznacz wszystkie pliki",
+            "deleteFiles": "Usuń zaznaczone pliki"
+          },
+          "table": {
+            "previousPage": "Poprzednia strona",
+            "nextPage": "Następna strona",
+            "firstPage": "Pierwsza strona",
+            "lastPage": "Ostatnia strona"
+          },
+          "console": {
+            "title": "Konsola serwera"
+          },
+          "serverList": {
+            "selectServer": "Przytrzymaj S i kliknij aby zaznaczyć/odznaczyć serwer"
+          }
+        },
+        "sshKeys": {
+          "title": "Klucze SSH",
+          "subtitle": "{current} z {max} maksimum utworzonych kluczy ssh.",
+          "tooltip": {
+            "limitReached": "Jesteś ograniczony do {max} kluczy ssh."
+          },
+          "modal": {
+            "createSshKey": {
+              "title": "Utwórz klucz SSH",
+              "toast": {
+                "created": "Utworzono klucz SSH."
+              },
+              "button": {
+                "uploadKeyFile": "Prześlij plik z kluczem"
+              },
+              "form": {
+                "publicKey": "Klucz publiczny"
+              }
+            },
+            "editSshKey": {
+              "title": "Edytuj klucz SSH",
+              "toast": {
+                "updated": "Klucz SSH zaktualizowany."
+              }
+            },
+            "importSshKeys": {
+              "title": "Importuj klucze SSH",
+              "toast": {
+                "created": "Utworzono {sshKeys}."
+              }
+            },
+            "deleteSshKey": {
+              "title": "Potwierdź usunięcie klucza SSH",
+              "content": "Czy na pewno chcesz usunąć **{name}** ze swojego konta?",
+              "toast": {
+                "removed": "Usunięto klucz SSH."
+              }
+            }
+          }
+        },
+        "oauthLinks": {
+          "title": "Połączenia OAuth",
+          "button": {
+            "connect": "Połącz",
+            "connectTo": "Połącz z {provider}"
+          },
+          "table": {
+            "columns": {
+              "providerName": "Nazwa dostawcy"
+            }
+          },
+          "modal": {
+            "deleteOAuthLink": {
+              "title": "Potwierdź usunięcie połączenia OAuth",
+              "content": "Czy na pewno chcesz usunąć połączenie **{provider}** ze swojego konta?",
+              "toast": {
+                "removed": "Usunięto połączenie OAuth."
+              }
+            }
+          }
+        },
+        "apiKeys": {
+          "title": "Klucze API",
+          "subtitle": "{current} z {max} maksimum utworzonych kluczy api.",
+          "button": {
+            "apiDocumentation": "Dokumentacja API"
+          },
+          "tooltip": {
+            "limitReached": "Jesteś ograniczony do {max} kluczy api."
+          },
+          "table": {
+            "columns": {
+              "key": "Klucz",
+              "permissions": "Użytkownik / Serwer / Uprawnienia administracyjne",
+              "expires": "Wygasa"
+            }
+          },
+          "modal": {
+            "createApiKey": {
+              "title": "Utwórz klucz API",
+              "toast": {
+                "created": "Utworzono klucz API."
+              }
+            },
+            "updateApiKey": {
+              "title": "Zaktualizuj klucz API",
+              "toast": {
+                "updated": "Klucz API zaktualizowany."
+              }
+            },
+            "recreateApiKey": {
+              "title": "Odtwórz klucz API",
+              "content": "Odtworzenie klucza API spowoduje wygenerowanie nowego klucza i unieważnienie starego. Czy na pewno chcesz odtworzyć klucz API **{name}**?",
+              "toast": {
+                "recreated": "Odtworzono klucz API."
+              }
+            },
+            "deleteApiKey": {
+              "title": "Potwierdź usunięcie klucza API",
+              "content": "Czy na pewno chcesz usunąć **{name}** ze swojego konta?",
+              "toast": {
+                "removed": "Usunięto klucz API."
+              }
+            },
+            "apiKeyToken": {
+              "titleCreated": "Utworzono klucz API",
+              "titleRecreated": "Odtworzono klucz API",
+              "descriptionCreated": "Twój nowy klucz API został utworzony. Upewnij się, że skopiujesz go teraz, ponieważ nie będzie wyświetlany ponownie.",
+              "descriptionRecreated": "Twój klucz API został odtworzony. Upewnij się, że skopiujesz nowy klucz teraz, ponieważ nie będzie wyświetlany ponownie."
+            }
+          },
+          "form": {
+            "allowedIps": "Dozwolone adresy IP",
+            "userPermissions": "Uprawnienia użytkownika",
+            "serverPermissions": "Uprawnienia Serwera",
+            "adminPermissions": "Uprawnienia administracyjne"
+          },
+          "create": {
+            "title": "Utwórz klucz API",
+            "subtitle": "Aplikacja prosi o utworzenie klucza API dla Twojego konta.",
+            "alert": {
+              "adminPermissions": "Ten klucz API wymaga **uprawnień administratora**. Każdy posiadający ten klucz będzie mógł wykonywać działania administracyjne na tym panelu w Twoim imieniu. Kontynuuj tylko jeśli całkowicie ufasz wnioskującej aplikacji.",
+              "callbackUrl": "Po utworzeniu, nowy klucz API zostanie wysłany na **{url}**."
+            },
+            "noPermissions": "Ten klucz API nie będzie miał żadnych uprawnień.",
+            "keyCreated": "Twój nowy klucz API został utworzony. Upewnij się, że skopiujesz go teraz, ponieważ nie zostanie wyświetlony ponownie.",
+            "button": {
+              "goToApiKeys": "Przejdź do kluczy API"
+            }
+          },
+          "update": {
+            "title": "Zaktualizuj klucz API",
+            "subtitle": "Aplikacja żąda zmian w uprawnieniach jednego z Twoich kluczy API.",
+            "alert": {
+              "replaceMode": "To żądanie **zastępuje** uprawnienia tego klucza API. Uprawnienia oznaczone jako usunięte zostaną odwołane.",
+              "callbackUrl": "Po aktualizacji nastąpi przekierowanie na **{url}**."
+            },
+            "badge": {
+              "added": "Dodano",
+              "existing": "Przyznano"
+            }
+          }
+        },
+        "activity": {
+          "title": "Aktywność"
+        }
+      },
+      "admin": {
+        "categories": {
+          "infrastructure": "Infrastruktura",
+          "eggs": "Gniazda i jajka",
+          "databases": "Bazy danych",
+          "access": "Użytkownicy i dostęp"
+        },
+        "home": {
+          "title": "Strona główna",
+          "alert": {
+            "newPanelVersion": "Nowa wersja jest dostępna dla panelu! Aktualnie jesteś na {current} a najnowsza wersja to {latest}. Rozważ aktualizację. [Kliknij tutaj]({upgradeUrl}), aby zobaczyć instrukcje aktualizacji."
+          },
+          "tabs": {
+            "overview": {
+              "title": "Podsumowanie",
+              "page": {
+                "permissionDenied": "Nie masz uprawnień do odczytu statystyk, które by tutaj były. Na razie ciesz się tym ptakiem.",
+                "card": {
+                  "systemOverview": "Przegląd systemu"
+                },
+                "system": {
+                  "memoryUsage": "Użycie pamięci ({process} używane przez panel)",
+                  "kernelVersion": "Wersja jądra ({architecture})",
+                  "containerType": "Typ kontenera",
+                  "databaseVersion": "Wersja bazy danych ({size})",
+                  "cacheVersion": "Wersja cache"
+                },
+                "stats": {
+                  "users": "Użytkownicy",
+                  "servers": "Serwery",
+                  "locations": "Lokalizacje",
+                  "nodes": "Węzły",
+                  "backupConfigurations": "Konfiguracje kopii zapasowych",
+                  "roles": "Role"
+                }
+              }
+            },
+            "updates": {
+              "title": "Aktualizacje",
+              "page": {
+                "alert": {
+                  "extensionUpdateErrors": "Wystąpił błąd podczas sprawdzania aktualizacji niektórych rozszerzeń."
+                },
+                "card": {
+                  "panelVersion": "Wersja panelu",
+                  "versionHistory": "Historia wersji",
+                  "outdatedExtensions": "Nieaktualne rozszerzenia",
+                  "outdatedNodes": "Nieaktualne węzły"
+                },
+                "panelVersion": "Twój panel jest obecnie w wersji `{current}`. Najnowszą dostępną wersją jest `{latest}`.",
+                "button": {
+                  "recheck": "Sprawdź ponownie dostępność aktualizacji"
+                },
+                "toast": {
+                  "recheckComplete": "Sprawdzanie zakończone."
+                },
+                "selectHistory": "Wybierz historię aktualizacji do wyświetlenia.",
+                "historyExtension": "Rozszerzenie: {name}",
+                "extensionsUpToDate": "Wszystkie rozszerzenia są aktualne.",
+                "extensionsOutdated": "Niektóre rozszerzenia są nieaktualne lub miały błędy podczas sprawdzania aktualizacji.",
+                "noChangelog": "Brak listy zmian",
+                "nodesUpToDate": "Wygląda na to, że wszystkie węzły są aktualne. (nie udało się sprawdzić {failed})",
+                "table": {
+                  "version": "Wersja",
+                  "packageName": "Nazwa pakietu",
+                  "latestVersion": "Najnowsza wersja",
+                  "changes": "Zmiany",
+                  "error": "Błąd"
+                }
+              }
+            },
+            "health": {
+              "title": "Zdrowie",
+              "page": {
+                "card": {
+                  "generalHealth": "Zdrowie ogólne",
+                  "extensionMigrationHealth": "Zdrowie migracji wtyczek",
+                  "debugMode": "Tryb debugowania"
+                },
+                "appliedMigrations": "Zastosowane migracje ({percent}%)",
+                "noExtensions": "Nie znaleziono rozszerzeń.",
+                "nodesSynced": "Wygląda na to, że wszystkie węzły mają zsynchronizowany zegar (w ciągu 5 sekund od zegara panelowego). (nie udało się sprawdzić {failed})",
+                "button": {
+                  "enableDebug": "Włącz tryb diagnostyczny",
+                  "disableDebug": "Wyłącz tryb diagnostyczny"
+                },
+                "toast": {
+                  "debugEnabled": "Tryb diagnostyczny włączony.",
+                  "debugDisabled": "Tryb diagnostyczny wyłączony."
+                }
+              }
+            }
+          }
+        },
+        "settings": {
+          "title": "Ustawienia",
+          "tabs": {
+            "application": {
+              "title": "Aplikacja",
+              "page": {
+                "title": "Ustawienia aplikacji",
+                "form": {
+                  "icon": "Ikona",
+                  "iconLight": "Ikona (tryb jasny)",
+                  "banner": "Baner",
+                  "bannerLight": "Baner (tryb jasny)",
+                  "sessionCookie": "Ciasteczko sesji",
+                  "sessionDurationSeconds": "Czas trwania sesji (w sekundach)",
+                  "twoFactorRequirement": "Wymóg weryfikacji dwuetapowej",
+                  "telemetryEnabled": "Włącz telemetrę",
+                  "telemetryEnabledDescription": "Pozwól Calagopus zbierać ograniczone i anonimowe dane użytkowania, aby pomóc w ulepszeniu aplikacji.",
+                  "registrationEnabled": "Włącz rejestrację"
+                },
+                "enum": {
+                  "twoFactorRequirement": {
+                    "admins": "Administratorzy",
+                    "allUsers": "Wszyscy użytkownicy",
+                    "none": "Nikt"
+                  }
+                },
+                "button": {
+                  "previewTelemetry": "Podgląd telemetrii"
+                },
+                "toast": {
+                  "updated": "Ustawienia aplikacji zaktualizowane."
+                },
+                "modal": {
+                  "disableTelemetry": {
+                    "title": "Potwierdź wyłączenie telemetrii",
+                    "content": "Czy na pewno chcesz wyłączyć telemetrię? Telemetria pomaga nam ulepszyć Calagopus dostarczając anonimowe dane użytkowania. Wyłączenie telemetrii uniemożliwi wysyłanie jakichkolwiek danych."
+                  },
+                  "enableRegistration": {
+                    "title": "Potwierdź włączenie rejestracji",
+                    "content": "Czy na pewno chcesz włączyć rejestrację? Włączenie rejestracji pozwala każdemu utworzyć konto w tym panelu. Jeśli nie masz skonfigurowanej captchy, to może być błąd."
+                  },
+                  "telemetryPreview": {
+                    "title": "Podgląd telemetrii"
+                  }
+                }
+              }
+            },
+            "storage": {
+              "page": {
+                "form": {
+                  "driver": "Sterownik"
+                },
+                "enum": {
+                  "driver": {
+                    "filesystem": "System plików"
+                  }
+                },
+                "toast": {
+                  "updated": "Zaktualizowano ustawienia przechowywania."
+                },
+                "modal": {
+                  "changeStorageType": {
+                    "title": "Potwierdź zmianę metody przechowywania",
+                    "content": "Czy na pewno chcesz zmienić metodę przechowywania? Zmiana tego spowoduje, że aplikacja będzie szukać zasobów (np. zdjęć profilowych) w innej lokalizacji, co może skutkować brakującymi zasobami, jeśli nie zostaną przeniesione do nowej lokalizacji ręcznie."
+                  }
+                },
+                "s3": {
+                  "alert": {
+                    "permissionsTitle": "Informacja o uprawnieniach"
+                  }
+                }
+              }
+            },
+            "mail": {
+              "title": "Wiadomości",
+              "page": {
+                "title": "Ustawienia e-mail",
+                "enum": {
+                  "provider": {
+                    "none": "Brak",
+                    "sendmail": "Komenda sendmail",
+                    "filesystem": "System plików"
+                  },
+                  "tlsMode": {
+                    "none": "Brak",
+                    "implicitTls": "Domniemany TLS"
+                  }
+                },
+                "toast": {
+                  "updated": "Zaktualizowano ustawienia e-mail."
+                },
+                "modal": {
+                  "sendTestEmail": {
+                    "title": "Wyślij e-mail testowy",
+                    "toast": {
+                      "sent": "Testowy email został wysłany pomyślnie."
+                    }
+                  }
+                },
+                "smtp": {
+                  "form": {
+                    "tlsMode": "Tryb TLS",
+                    "skipCertValidation": "Pomiń sprawdzanie certyfikatu"
+                  }
+                }
+              }
+            },
+            "mailTemplates": {
+              "title": "Szablony email",
+              "page": {
+                "sidebar": {
+                  "templates": "Szablony",
+                  "availableVariables": "Dostępne zmienne"
+                },
+                "alert": {
+                  "syntaxBefore": "Szablony używają schematu formatowania",
+                  "syntaxMiddle": ". Zmienne są odnoszone poprzez",
+                  "syntaxAnd": "i struktury kontrolne jak",
+                  "syntaxOr": "oraz",
+                  "syntaxAfter": "są wspierane."
+                },
+                "form": {
+                  "subject": "Temat"
+                },
+                "toast": {
+                  "saved": "Szablon e-mail zapisany.",
+                  "reset": "Zresetowano szablon e-mail do domyślnego."
+                },
+                "modal": {
+                  "reset": {
+                    "title": "Przywróć domyślny"
+                  }
+                }
+              }
+            },
+            "captcha": {
+              "page": {
+                "title": "Ustawienia Captcha",
+                "toast": {
+                  "updated": "Zaktualizowano ustawienia captcha."
+                }
+              }
+            },
+            "webauthn": {
+              "page": {
+                "title": "Ustawienia Webauthn",
+                "form": {
+                  "enabled": "Włącz klucze bezpieczeństwa"
+                },
+                "button": {
+                  "autofill": "Autouzupełnianie"
+                }
+              }
+            },
+            "server": {
+              "title": "Serwer",
+              "page": {
+                "title": "Ustawienia serwera",
+                "form": {
+                  "maxScheduleStepCount": "Maks. ilość kroków harmonogramu",
+                  "maxSubuserCount": "Maksymalna liczba podużytkowników",
+                  "maxBackupGroupCount": "Maksymalna liczba grup kopii zapasowych na serwer",
+                  "maxDatabaseInstanceDatabaseCount": "Maksymalna liczba baz danych na instancję bazy danych",
+                  "maxDatabaseInstanceUserCount": "Maksymalna ilość użytkowników na instancję bazy danych",
+                  "allowOverwritingCustomDockerImage": "Zezwalaj na nadpisywanie niestandardowego obrazu dockera",
+                  "allowOverwritingCustomDockerImageDescription": "Jeśli włączone, użytkownicy będą mogli nadpisać obraz docker określony w konfiguracji serwera za pomocą listy Jajek, nawet jeśli administrator ustawił niestandardowy obraz dockera.",
+                  "allowViewingInstallationLogs": "Zezwalaj na przeglądanie dzienników instalacji",
+                  "allowViewingInstallationLogsDescription": "Jeśli opcja jest włączona, użytkownicy z uprawnieniami do odczytu konsoli będą również mogli przeglądać dzienniki instalacyjne poprzez połączenie websocket. Jeśli wyłączone, dzienniki instalacyjne będą dostępne tylko dla administratorów.",
+                  "allowAcknowledgingInstallationFailure": "Zezwalaj na potwierdzanie awarii instalacji",
+                  "allowAcknowledgingInstallationFailureDescription": "Jeśli opcja jest włączona, użytkownicy będą mogli potwierdzić błędy instalacji serwerów, które są w stanie \"Instalacja nieudana\", pozwalając im na próbę uruchomienia serwera zamiast czekać na administratora. Jeśli wyłączone, tylko administratorzy będą mogli potwierdzić błędy instalacji.",
+                  "allowViewingTransferProgress": "Pozwól na wyświetlanie postępu transferu"
+                }
+              }
+            },
+            "user": {
+              "title": "Użytkownik",
+              "page": {
+                "form": {
+                  "maxApiKeyCount": "Maksymalna ilość kluczy API",
+                  "maxSecurityKeyCount": "Maksymalna liczba kluczy bezpieczeństwa",
+                  "maxSshKeyCount": "Maksymalna liczba kluczy SSH",
+                  "allowChangingLanguage": "Pozwalaj na zmianę języka",
+                  "allowChangingLanguageDescription": "Jeśli włączone, użytkownicy będą mogli zmienić swoje preferencje językowe."
+                }
+              }
+            },
+            "activity": {
+              "title": "Aktywność",
+              "page": {
+                "title": "Ustawienia aktywności"
+              }
+            },
+            "ratelimits": {
+              "title": "Ograniczenia prędkości",
+              "page": {
+                "title": "Ustawienia ograniczeń prędkości",
+                "form": {
+                  "hits": "Liczba żądań",
+                  "hitsDescription": "Maksymalna liczba dozwolonych żądań przez okres",
+                  "windowSeconds": "Okres",
+                  "windowSecondsDescription": "Okres w sekundach."
+                },
+                "toast": {
+                  "updated": "Ustawienia ograniczeń prędkości zaktualizowane."
+                }
+              }
+            }
+          }
+        },
+        "announcements": {
+          "title": "Ogłoszenia",
+          "resourceName": "Ogłoszenie",
+          "tabs": {
+            "general": {
+              "page": {
+                "modal": {
+                  "delete": {
+                    "title": "Potwierdź usunięcie ogłoszenia",
+                    "content": "Czy na pewno chcesz usunąć **{title}**?"
+                  },
+                  "duplicate": {
+                    "content": "Czy na pewno chcesz zduplikować **{title}**?"
+                  }
+                },
+                "form": {
+                  "locations": "Lokalizacje",
+                  "locationsDescription": "Pozostaw puste, aby zastosować dla wszystkich lokalizacji.",
+                  "nodes": "Węzły",
+                  "nodesDescription": "Pozostaw puste, aby zastosować dla wszystkich węzłów.",
+                  "backupConfigurations": "Konfiguracje kopii zapasowych",
+                  "backupConfigurationsDescription": "Pozostaw puste, aby zastosować dla wszystkich konfiguracji kopii zapasowych.",
+                  "eggsPlaceholder": "Wybierz jajka"
+                },
+                "titleCreate": "Utwórz ogłoszenie",
+                "titleUpdate": "Aktualizuj ogłoszenie"
+              }
+            }
+          },
+          "enum": {
+            "announcementType": {
+              "info": "Informacja",
+              "success": "Sukces",
+              "warning": "Ostrzeżenie",
+              "error": "Błąd"
+            }
+          }
+        },
+        "assets": {
+          "title": "Zasoby",
+          "button": {
+            "newDirectory": "Nowy Katalog",
+            "upload": "Prześlij",
+            "copyLink": "Kopiuj link"
+          },
+          "dropzone": {
+            "subtitle": "Puść aby rozpocząć przesyłanie"
+          },
+          "toast": {
+            "assetDeleted": "Zasób usunięty.",
+            "assetsDeleted": "Usunięto {assets}."
+          },
+          "modal": {
+            "createDirectory": {
+              "title": "Nowy Katalog",
+              "createdAs": "Zostanie utworzony w "
+            },
+            "deleteAssets": {
+              "title": "Potwierdź usunięcie zasobów",
+              "content": "Czy na pewno chcesz usunąć `{count}` zasobów?"
+            },
+            "deleteAsset": {
+              "title": "Usuń zasób",
+              "content": "Czy na pewno chcesz usunąć ten zasób? Tej czynności nie można cofnąć."
+            }
+          }
+        },
+        "extensions": {
+          "title": "Rozszerzenia",
+          "unknownExtension": "Nieznane rozszerzenie",
+          "alert": {
+            "heavyImageMissing": "Wygląda na to, że nie używasz ciężkiego obrazu wymaganego do zainstalowania rozszerzeń, przejdź [tutaj]({docsUrl}), żeby zobaczyć, jak na niego przełączyć."
+          },
+          "button": {
+            "viewBuildLogs": "Zobacz logi budowy",
+            "install": "Zainstaluj rozszerzenie",
+            "rebuild": "Przebuduj rozszerzenia",
+            "retryBuild": "Ponów próbę budowy",
+            "cancelBuild": "Anuluj budowę",
+            "configure": "Konfiguruj",
+            "accept": "Akceptuj",
+            "decline": "Odrzuć"
+          },
+          "tooltip": {
+            "removeExtension": "Usuń rozszerzenie"
+          },
+          "phase": {
+            "preparing": "Przygotowywanie…",
+            "clearing": "Czyszczenie rozszerzeń…",
+            "adding": "Dodawanie rozszerzeń ({done}/{total})…",
+            "resync": "Rozwiązywanie zależności…",
+            "compiling": "Kompilowanie…",
+            "verifying": "Weryfikowanie…",
+            "installing": "Instalowanie…",
+            "restarting": "Restartowanie panelu…"
+          },
+          "badge": {
+            "frontendMissing": "Brak frontendu",
+            "backendMissing": "Brak backendu",
+            "pendingBuild": "Oczekuje na kompilację",
+            "pendingRemoval": "Oczekuje na usunięcie"
+          },
+          "card": {
+            "version": "Wersja",
+            "authors": "Autorzy"
+          },
+          "section": {
+            "pendingExtensions": "Oczekujące rozszerzenia",
+            "noPendingExtensions": "Brak oczekujących rozszerzeń."
+          },
+          "dropzone": {
+            "title": "Upuść pliki tutaj, aby zainstalować jako rozszerzenia",
+            "subtitle": "Puść, aby rozpocząć instalację"
+          },
+          "toast": {
+            "buildStarted": "Kompilacja rozszerzenia rozpoczęta pomyślnie.",
+            "buildCompleted": "Kompilacja rozszerzenia zakończona. Prawdopodobnie musisz odświeżyć stronę.",
+            "buildFailed": "Kompilacja rozszerzenia nieudana: {reason}",
+            "cancelRequested": "Zażądano anulowania. Kompilacja zatrzyma się po ukończeniu aktualnego kroku.",
+            "added": "Rozszerzenie `{packageName}` dodane pomyślnie.",
+            "removed": "Rozszerzenie `{packageName}` pomyślnie usunięte."
+          },
+          "notFound": {
+            "title": "Nie znaleziono rozszerzenia",
+            "content": "Rozszerzenie o nazwie paczki \"{packageName}\" nie zostało znalezione."
+          },
+          "configure": {
+            "title": "Skonfiguruj {packageName}",
+            "noConfigurationPage": "To rozszerzenie nie ma strony konfiguracyjnej."
+          },
+          "modal": {
+            "buildLogs": {
+              "title": "Dziennik kompilacji",
+              "empty": "Nie znaleziono logów."
+            },
+            "license": {
+              "title": "Umowa licencyjna",
+              "description": "Rozszerzenie `{packageName}` wymaga zaakceptowania następującej licencji, zanim będzie można ją zainstalować."
+            },
+            "remove": {
+              "title": "Usuń rozszerzenie",
+              "content": "Czy na pewno chcesz usunąć rozszerzenie `{packageName}`? Tej akcji nie można cofnąć.",
+              "form": {
+                "removeMigrations": "Czy chcesz usunąć i cofnąć migracje bazy danych tego rozszerzenia?"
+              }
+            }
+          }
+        },
+        "users": {
+          "title": "Użytkownicy",
+          "resourceName": "Użytkownik",
+          "externalIdLookup": {
+            "button": "Szukaj według zewnętrznego ID",
+            "modal": {
+              "title": "Znajdź według zewnętrznego ID",
+              "form": {
+                "externalIdPlaceholder": "np. moj-użytkownik 001",
+                "search": "Wyszukaj"
+              },
+              "result": {
+                "title": "Znaleziono użytkownika",
+                "username": "Nazwa użytkownika",
+                "role": "Rola",
+                "viewUser": "Zobacz użytkownika"
+              },
+              "notFound": "Nie znaleziono użytkownika z tym zewnętrznym ID."
+            }
+          },
+          "tooltip": {
+            "twoFactorEnabled": "2FA włączone",
+            "twoFactorDisabled": "2FA wyłączone"
+          },
+          "table": {
+            "columns": {
+              "role": "Rola"
+            }
+          },
+          "tabs": {
+            "general": {
+              "page": {
+                "tooltip": {
+                  "cannotImpersonateSelf": "Nie możesz podszywać się pod siebie."
+                },
+                "button": {
+                  "sendPasswordResetEmail": "Wyślij e-mail resetowania hasła",
+                  "impersonate": "Podszyj się"
+                },
+                "form": {
+                  "adminDescription": "Użytkownicy administracyjni mają pełny, nieograniczony dostęp do wszystkiego w panelu.",
+                  "frozen": "Zamrożony",
+                  "frozenDescription": "Zamrożeni użytkownicy nie mogą dokonywać zmian w danych swojego konta.",
+                  "suspended": "Zawieszony",
+                  "suspendedDescription": "Zawieszeni użytkownicy nie mogą uzyskać dostępu do panelu.",
+                  "role": "Rola"
+                },
+                "modal": {
+                  "delete": {
+                    "title": "Potwierdź usunięcie użytkownika",
+                    "content": "Czy na pewno chcesz usunąć **{username}**?"
+                  },
+                  "disableTwoFactor": {
+                    "title": "Wyłącz weryfikację dwuetapową użytkownika",
+                    "content": "Czy na pewno chcesz usunąć weryfikację dwuetapową **{username}**?",
+                    "toast": {
+                      "disabled": "Wyłączono weryfikację dwuetapową użytkownika."
+                    }
+                  },
+                  "sendPasswordResetEmail": {
+                    "title": "Wyślij e-mail resetowania hasła",
+                    "content": "Czy na pewno chcesz wysłać e-mail z resetem hasła do **{email}**?",
+                    "toast": {
+                      "sent": "E-mail do resetu hasła wysłany."
+                    }
+                  }
+                },
+                "titleCreate": "Utwórz użytkownika",
+                "titleUpdate": "Zaktualizuj użytkownika"
+              }
+            },
+            "servers": {
+              "title": "Serwery",
+              "page": {
+                "title": "Serwery użytkownika",
+                "showOwnedOnly": "Pokaż tylko serwery należące do użytkowników"
+              }
+            },
+            "oauthLinks": {
+              "title": "Linki OAuth"
+            },
+            "activity": {
+              "title": "Aktywność",
+              "page": {
+                "title": "Aktywność użytkownika"
+              }
+            }
+          }
+        },
+        "locations": {
+          "title": "Lokalizacje",
+          "resourceName": "Lokalizacja",
+          "tabs": {
+            "general": {
+              "page": {
+                "form": {
+                  "flag": "Flaga"
+                },
+                "modal": {
+                  "delete": {
+                    "title": "Potwierdź usunięcie lokalizacji"
+                  }
+                },
+                "titleCreate": "Utwórz lokalizację",
+                "titleUpdate": "Zaktualizuj lokalizację"
+              }
+            },
+            "databaseHosts": {
+              "title": "Hosty bazy danych",
+              "page": {
+                "title": "Hosty bazy danych lokalizacji",
+                "toast": {
+                  "created": "Host bazy danych lokalizacji utworzony.",
+                  "deleted": "Host bazy danych lokalizacji usunięty."
+                }
+              }
+            },
+            "nodes": {
+              "title": "Węzły",
+              "page": {
+                "title": "Węzły lokalizacji"
+              }
+            }
+          }
+        },
+        "nodes": {
+          "title": "Węzły",
+          "resourceName": "Węzeł",
+          "tabs": {
+            "overview": {
+              "title": "Podsumowanie",
+              "page": {
+                "title": "Podsumowanie węzła",
+                "card": {
+                  "nodeDetails": "Szczegóły węzła",
+                  "systemInfo": "Informacje systemowe"
+                },
+                "label": {
+                  "url": "Wewnętrzny URL",
+                  "sftpAddress": "Adres SFTP",
+                  "createdAt": "Data utworzenia",
+                  "inheritedFromLocation": "Dziedziczone z lokalizacji",
+                  "none": "Brak",
+                  "wingsVersion": "Wersja Wings",
+                  "memory": "Pamięć",
+                  "servers": "Serwery",
+                  "architecture": "Architektura",
+                  "kernelVersion": "Wersja jądra",
+                  "unavailable": "Niedostępny"
+                },
+                "badge": {
+                  "updateAvailable": "Dostępna aktualizacja"
+                }
+              }
+            },
+            "general": {
+              "page": {
+                "tooltip": {
+                  "allInOneNode": "Węzeł wszystko-w-jednym",
+                  "errorWhileFetchingVersion": "Błąd podczas pobierania wersji",
+                  "updateAvailable": "{version} (Dostępna aktualizacja)"
+                },
+                "form": {
+                  "urlDescription": "Używany do wewnętrznej komunikacji z węzłem.",
+                  "publicUrlDescription": "Używane do połączeń websocket i pobierania danych.",
+                  "backupConfigurationPlaceholder": "Dziedzicz z lokalizacji",
+                  "memoryDescription": "Całkowita pamięć dostępna dla serwerów w tym węźle.",
+                  "diskDescription": "Całkowity dysk dostępny dla serwerów w tym węźle.",
+                  "unlimitedTooltip": "0 nie ustawi limitu."
+                },
+                "section": {
+                  "connection": "Połączenie",
+                  "options": "Opcje"
+                },
+                "button": {
+                  "resetToken": "Resetuj token",
+                  "updateConfig": "Aktualizuj konfigurację"
+                },
+                "toast": {
+                  "tokenReset": "Zresetowano token węzła."
+                },
+                "alert": {
+                  "noLocations": "Musisz utworzyć co najmniej jedną lokalizację, zanim będziesz mógł tworzyć węzły. Lokalizacje pomagają zorganizować węzły pod względem geograficznym lub logicznym.",
+                  "urlMissingPort": "Nie określono portu. Panel połączy się z tym węzłem w porcie {port}. Wings domyślnie słuchają portu {wingsPort}, więc dodaj go do adresu URL, chyba że odwrotne proxy na porcie {port} przekierowuje do Wings."
+                },
+                "titleCreate": "Utwórz węzeł",
+                "titleUpdate": "Aktualizuj węzeł"
+              }
+            },
+            "configuration": {
+              "title": "Konfiguracja",
+              "page": {
+                "title": "Konfiguracja",
+                "section": {
+                  "initialSetup": "Konfiguracja wstępna",
+                  "liveConfiguration": "Konfiguracja na żywo"
+                },
+                "step": {
+                  "settings": "Ustawienia",
+                  "install": "Zastosuj konfigurację",
+                  "verify": "Zweryfikuj połączenie"
+                },
+                "description": {
+                  "placeFile": "Umieść to w pliku konfiguracyjnym `/etc/pterodactyl/config.yml` lub uruchom",
+                  "settings": "Te wartości są używane do wygenerowania konfiguracji Wings poniżej.",
+                  "verify": "Sprawdza, czy zarówno panel (backend), jak i przeglądarka (frontend) mogą dotrzeć do Wings."
+                },
+                "tooltip": {
+                  "copyCommand": "Kopiuj komendę"
+                },
+                "form": {
+                  "panelUrl": "URL Panelu",
+                  "panelUrlDescription": "URL, którego używa Wings, żeby osiągnąć ten panel.",
+                  "apiPort": "Port API",
+                  "apiPortDescription": "Port, na którym nasłuchuje Wings.",
+                  "sftpPortDescription": "Port, na którym nasłuchuje Wings dla SFTP."
+                },
+                "button": {
+                  "save": "Zapisz konfigurację",
+                  "reveal": "Wyświetl konfigurację",
+                  "verify": "Zweryfikuj połączenie"
+                },
+                "alert": {
+                  "couldNotReach": "Nie można dotrzeć do węzła: {error}",
+                  "tokenWarning": "Poniższa konfiguracja zawiera token węzła. Pokazuj go tylko wtedy, gdy jest to konieczne.",
+                  "verifySuccess": "Połączenie nawiązane. Wings {version} odpowiedziały.",
+                  "verifyFailed": "Panel nie mógł dotrzeć do węzła: {error}",
+                  "verifyFrontendFailed": "Twoja przeglądarka nie może dotrzeć do węzła: {error}. Konsola, pobieranie i wysyłanie zależą od tego połączenia. Sprawdź (publiczny) adres URL, certyfikat TLS i zaporę."
+                },
+                "toast": {
+                  "applied": "Konfiguracja zastosowana pomyślnie.",
+                  "submittedNotApplied": "Konfiguracja została przesłana, ale nie została zastosowana.",
+                  "invalidYaml": "Nieprawidłowy YAML: {error}"
+                }
+              }
+            },
+            "statistics": {
+              "title": "Statystyki",
+              "page": {
+                "title": "Statystyki węzła",
+                "card": {
+                  "graphs": "Wykresy"
+                },
+                "toast": {
+                  "connectionLost": "Utracono połączenie ze strumieniem statystyk węzła."
+                },
+                "label": {
+                  "memory": "Pamięć",
+                  "disk": "Dysk",
+                  "cpuThreads": "{model} ({threads} wątków)",
+                  "usedByWings": "{size} używany przez wings",
+                  "networkIn": "We: {in}",
+                  "networkOut": "Wy: {out}"
+                },
+                "chart": {
+                  "diskIo": "I/O Dysku",
+                  "networkTraffic": "Ruch sieciowy",
+                  "diskRead": "Odczyt dysku",
+                  "diskWrite": "Zapis dysku",
+                  "networkInLabel": "Sieć przychodząca",
+                  "networkOutLabel": "Sieć wychodząca"
+                }
+              }
+            },
+            "capacity": {
+              "page": {
+                "card": {
+                  "resources": "Alokowane zasoby"
+                },
+                "status": {
+                  "deploymentEnabled": "Wdrożenie włączone",
+                  "deploymentDisabled": "Wdrożenie wyłączone",
+                  "maintenanceEnabled": "W trakcie przerwy technicznej",
+                  "maintenanceDisabled": "Nie w trakcie konserwacji"
+                },
+                "label": {
+                  "memory": "Pamięć",
+                  "disk": "Dysk",
+                  "servers": "Serwery",
+                  "free": "{size} wolne",
+                  "cores": "{cores} przydzielonych rdzeni"
+                }
+              }
+            },
+            "logs": {
+              "title": "Logi",
+              "page": {
+                "title": "Logi węzła",
+                "form": {
+                  "logFile": "Plik logów"
+                },
+                "button": {
+                  "download": "Pobierz pełny log"
+                }
+              }
+            },
+            "allocations": {
+              "title": "Przydziały",
+              "page": {
+                "title": "Przydziały węzłów",
+                "tooltip": {
+                  "clearSelection": "Wyczyść zaznaczenie"
+                },
+                "form": {
+                  "ipAlias": "Alias IP"
+                },
+                "table": {
+                  "columns": {
+                    "ipAlias": "Alias IP"
+                  }
+                },
+                "modal": {
+                  "create": {
+                    "title": "Utwórz przydziały węzła",
+                    "button": {
+                      "create": "Utwórz {count}"
+                    },
+                    "toast": {
+                      "created": "Utworzono {allocations}."
+                    }
+                  },
+                  "update": {
+                    "title": "Utwórz przydziały węzła",
+                    "toast": {
+                      "updated": "Zaktualizowano {allocations}."
+                    }
+                  },
+                  "delete": {
+                    "title": "Potwierdź usunięcie przydziału węzła",
+                    "toast": {
+                      "deleted": "Usunięto {allocations}."
+                    }
+                  }
+                }
+              }
+            },
+            "backups": {
+              "title": "Kopie zapasowe"
+            },
+            "servers": {
+              "title": "Serwery",
+              "page": {
+                "title": "Serwery węzła"
+              }
+            },
+            "transfers": {
+              "page": {
+                "table": {
+                  "columns": {
+                    "progress": "Postęp"
+                  }
+                }
+              }
+            }
+          },
+          "modal": {
+            "bulkConfig": {
+              "error": {
+                "invalidYaml": "Nieprawidłowy YAML: {error}"
+              }
+            }
+          }
+        },
+        "servers": {
+          "title": "Serwery",
+          "resourceName": "Serwer",
+          "externalIdLookup": {
+            "button": "Szukaj według zewnętrznego ID",
+            "modal": {
+              "title": "Znajdź według zewnętrznego ID",
+              "form": {
+                "externalIdPlaceholder": "np. moj-serwer-001",
+                "search": "Wyszukaj"
+              },
+              "result": {
+                "title": "Znaleziono serwer",
+                "name": "Nazwa",
+                "owner": "Właściciel",
+                "node": "Węzeł",
+                "viewServer": "Zobacz serwer"
+              },
+              "notFound": "Nie znaleziono serwera z tym zewnętrznym ID."
+            }
+          },
+          "tabs": {
+            "overview": {
+              "title": "Podsumowanie",
+              "page": {
+                "title": "Podsumowanie serwera",
+                "card": {
+                  "owner": "Właściciel",
+                  "nodeAndLocation": "Węzeł i lokalizacja",
+                  "serverDetails": "Szczegóły serwera",
+                  "resourceLimits": "Limity zasobów",
+                  "featureLimits": "Limity funkcji"
+                },
+                "label": {
+                  "user": "Użytkownik",
+                  "createdAt": "Data utworzenia",
+                  "node": "Węzeł",
+                  "memoryLimit": "Limit pamięci",
+                  "diskLimit": "Limit dysku",
+                  "sftpAddress": "Adres SFTP",
+                  "memory": "Pamięć",
+                  "disk": "Dysk",
+                  "databases": "Bazy danych",
+                  "backups": "Kopie zapasowe",
+                  "schedules": "Harmonogramy",
+                  "unlimited": "Bez ograniczeń",
+                  "autoKillDisabled": "Wyłączono"
+                },
+                "badge": {
+                  "suspended": "Zawieszony"
+                }
+              }
+            },
+            "general": {
+              "page": {
+                "titleCreate": "Stwórz serwer",
+                "titleUpdate": "Zaktualizuj Serwer",
+                "card": {
+                  "basicInformation": "Podstawowe informacje",
+                  "serverAssignment": "Przypisanie serwera",
+                  "resourceLimits": "Limity zasobów",
+                  "serverConfiguration": "Konfiguracja serwera",
+                  "featureLimits": "Limity funkcji",
+                  "allocations": "Przydziały",
+                  "variables": "Zmienne"
+                },
+                "alert": {
+                  "suspended": "Ten serwer jest zawieszony.",
+                  "selectEggForVariables": "Proszę wybrać jajko przed skonfigurowaniem zmiennych."
+                },
+                "badge": {
+                  "serverSuspended": "Serwer zawieszony"
+                },
+                "form": {
+                  "serverNamePlaceholder": "Mój serwer gry",
+                  "externalIdPlaceholder": "Opcjonalny zewnętrzny identyfikator",
+                  "descriptionPlaceholder": "Opis serwera",
+                  "owner": "Właściciel",
+                  "egg": "Jajko",
+                  "backupConfigurationPlaceholder": "Dziedzicz z lokalizacji",
+                  "cpuLimit": "Limit CPU (%)",
+                  "cpuLimitDescription": "Limit CPU w %, z którego może korzystać serwer.",
+                  "cpuLimitTooltip": "1 wątek = 100%. 0 nie ustawi limitu.",
+                  "swapDescription": "Ilość pamięci swap dla tego serwera.",
+                  "swapTooltip": "-1 nie ustawi limitu.",
+                  "memoryDescription": "Limit pamięci kontenera serwera.",
+                  "memoryTooltip": "0 nie ustawi limitu.",
+                  "diskSpace": "Przestrzeń dyskowa",
+                  "diskSpaceDescription": "Limit dysku serwera.",
+                  "diskSpaceTooltip": "0 nie ustawi limitu. Jest to ograniczenie miękkie, chyba że ogranicznik dysku jest skonfigurowany w Wings.",
+                  "ioWeight": "Waga IO",
+                  "ioWeightDescription": "Względna waga IO kontenera serwera w porównaniu z innymi kontenerami.",
+                  "ioWeightTooltip": "0-1000. Może nie działać we wszystkich systemach.",
+                  "pinnedCpus": "Przypięte rdzenie",
+                  "pinnedCpusDescription": "Rdzenie, do których jest przypięty ten serwer.",
+                  "pinnedCpusTooltip": "Według indeksu, np. 0, 1, 2. Pozostaw puste, aby serwer mógł używać wszystkich rdzeni.",
+                  "predefinedDockerImages": "Wstępnie zdefiniowane obrazy dockera",
+                  "predefinedDockerImagesPlaceholder": "Nie wybrano predefiniowanego obrazu",
+                  "startupCommandCustom": "Własne",
+                  "predefinedStartupCommands": "Predefiniowane polecenia startowe",
+                  "startOnCompletion": "Rozpocznij po zakończeniu",
+                  "startOnCompletionDescription": "Uruchom serwer po zakończeniu instalacji.",
+                  "skipInstaller": "Pomiń instalator",
+                  "skipInstallerDescription": "Pomiń uruchomienie skryptu instalacyjnego.",
+                  "allocationsLimit": "Przydziały",
+                  "databasesLimit": "Bazy danych",
+                  "backupsLimit": "Kopie zapasowe",
+                  "schedulesLimit": "Harmonogramy"
+                },
+                "modal": {
+                  "confirmNoAllocation": {
+                    "button": {
+                      "confirm": "Utwórz mimo to"
+                    }
+                  }
+                }
+              }
+            },
+            "allocations": {
+              "title": "Przydziały",
+              "page": {
+                "table": {
+                  "columns": {
+                    "ipAlias": "Alias IP"
+                  }
+                },
+                "form": {
+                  "notesPlaceholder": "Notatki"
+                },
+                "toast": {
+                  "updated": "Przydział zaktualizowany.",
+                  "setPrimary": "Przydział ustawiony jako główny.",
+                  "removed": "Przydział usunięty.",
+                  "added": "Dodano {count} przydziałów."
+                },
+                "modal": {
+                  "add": {
+                    "form": {
+                      "allocations": "Przydziały"
+                    },
+                    "button": {
+                      "add": "Dodaj {count}"
+                    }
+                  },
+                  "remove": {
+                    "title": "Potwierdź usunięcie przydziału",
+                    "content": "Czy na pewno chcesz usunąć **{allocation}**?"
+                  }
+                }
+              }
+            },
+            "variables": {
+              "title": "Zmienne",
+              "page": {
+                "title": "Zmienne serwera",
+                "toast": {
+                  "updated": "Zaktualizowano zmienne serwera."
+                }
+              }
+            },
+            "backups": {
+              "title": "Kopie zapasowe",
+              "page": {
+                "title": "Kopie zapasowe serwera"
+              }
+            },
+            "databases": {
+              "title": "Bazy danych",
+              "page": {
+                "databases": {
+                  "title": "Klasyczne bazy danych"
+                },
+                "instances": {
+                  "title": "Zarządzane bazy danych"
+                }
+              }
+            },
+            "logs": {
+              "title": "Logi",
+              "page": {
+                "title": "Dziennik zdarzeń serwera",
+                "form": {
+                  "logType": "Typ zdarzenia"
+                },
+                "enum": {
+                  "logType": {
+                    "console": "Konsola",
+                    "install": "Instalacja"
+                  }
+                }
+              }
+            },
+            "management": {
+              "title": "Zarządzanie",
+              "page": {
+                "title": "Zarządzanie serwerem",
+                "transfer": {
+                  "content": "Przenieś ten serwer i dane do innego węzła w tym systemie.",
+                  "toast": {
+                    "started": "Transfer serwera rozpoczęty."
+                  },
+                  "modal": {
+                    "title": "Transfer serwera",
+                    "form": {
+                      "backupsToTransfer": "Kopie zapasowe do przeniesienia"
+                    },
+                    "tooltip": {
+                      "aioNotSupported": "Transfery do węzła All-In-One nie są obsługiwane."
+                    },
+                    "confirm": {
+                      "title": "Potwierdź transfer serwera",
+                      "content": "Czy na pewno chcesz przenieść **{name}** z **{from}** do **{to}**?"
+                    }
+                  }
+                },
+                "suspend": {
+                  "title": "Zawieś",
+                  "content": "Spowoduje to zawieszenie serwera, zatrzymanie wszystkich uruchomionych procesów i natychmiastowe zablokowanie użytkownikowi możliwości dostępu do swoich plików lub innego zarządzania serwerem poprzez panel lub API.",
+                  "button": "Zawieś",
+                  "toast": {
+                    "suspended": "Serwer zawieszony."
+                  },
+                  "modal": {
+                    "title": "Potwierdź zawieszenie serwera",
+                    "content": "Czy na pewno chcesz zawiesić **{name}**? To zatrzyma serwer i zapobiegnie jego uruchomieniu. Wszystkie uruchomione procesy zostaną zatrzymane i użytkownik nie będzie mógł uzyskać dostępu do swoich plików lub w inny sposób zarządzać serwerem za pośrednictwem panelu lub API."
+                  }
+                },
+                "unsuspend": {
+                  "title": "Odwieś",
+                  "content": "Spowoduje to cofnięcie zawieszenia serwera, umożliwiając jego ponowne uruchomienie. Użytkownik będzie mógł uzyskać dostęp do swoich plików i w inny sposób zarządzać serwerem za pośrednictwem panelu lub API.",
+                  "button": "Odwieś",
+                  "toast": {
+                    "unsuspended": "Serwer odwieszony."
+                  },
+                  "modal": {
+                    "title": "Potwierdź odwieszenie serwera",
+                    "content": "Czy na pewno chcesz odwiesić **{name}**? Pozwoli to na ponowne uruchomienie serwera. Użytkownik będzie mógł uzyskać dostęp do swoich plików i w inny sposób zarządzać serwerem za pośrednictwem panelu lub API."
+                  }
+                },
+                "clearState": {
+                  "title": "Wyczyść Stan",
+                  "content": "Spowoduje to wyczyszczenie stanu serwera znanego przez panel.",
+                  "button": "Wyczyść Stan",
+                  "toast": {
+                    "cleared": "Stan serwera wyczyszczony."
+                  },
+                  "modal": {
+                    "title": "Potwierdź wyczyszczenie stanu serwera",
+                    "content": "Czy na pewno chcesz wyczyścić stan **{name}**? Spowoduje to wyczyszczenie wszystkich oczekujących płatności i błędów statusu, upewnij się, że jest to bezpieczne przed kliknięciem bez powodu."
+                  }
+                },
+                "delete": {
+                  "title": "Usuń",
+                  "content": "Spowoduje to usunięcie serwera i wszystkich jego danych. Tej czynności nie można cofnąć.",
+                  "toast": {
+                    "deleted": "Serwer usunięty."
+                  },
+                  "modal": {
+                    "title": "Potwierdź usunięcie serwera",
+                    "description": "Czy na pewno usunąć **{name}**?",
+                    "form": {
+                      "deleteBackups": "Czy chcesz usunąć kopie zapasowe tego serwera?",
+                      "confirmServerName": "Potwierdź nazwę serwera"
+                    },
+                    "alert": {
+                      "forceWarning": "Wymuszone usunięcie pomija normalną sekwencję wyłączenia. Pliki serwera w węźle mogą nie być w pełni oczyszczone, pozostawiając osierocone dane."
+                    }
+                  }
+                }
+              }
+            },
+            "viewClient": {
+              "title": "Zobacz w obszarze klienta"
+            }
+          }
+        },
+        "nests": {
+          "title": "Gniazda",
+          "resourceName": "Gniazdo",
+          "tabs": {
+            "general": {
+              "page": {
+                "titleCreate": "Utwórz gniazdo",
+                "titleUpdate": "Aktualizuj gniazdo",
+                "modal": {
+                  "delete": {
+                    "title": "Potwierdź usunięcie gniazda",
+                    "form": {
+                      "deleteEggs": "Czy na pewno chcesz usunąć wszystkie jajka z tego gniazda?"
+                    }
+                  }
+                }
+              }
+            },
+            "eggs": {
+              "title": "Jajka",
+              "page": {
+                "title": "Jajka",
+                "resourceName": "Jajko",
+                "dropzone": {
+                  "title": "Upuść pliki tutaj, aby zaimportować je jako Jajka",
+                  "subtitle": "Upuść, aby rozpocząć importowanie"
+                },
+                "button": {
+                  "updateFromRepository": "Zaktualizuj z repozytorium"
+                },
+                "toast": {
+                  "imported": "Egg zaimportowany.",
+                  "moved": "Egg przeniesiony.",
+                  "movedBulk": "{eggs} przeniesiono.",
+                  "deletedBulk": "{eggs} usunięto."
+                },
+                "modal": {
+                  "move": {
+                    "title": "Przenieś jajko"
+                  },
+                  "moveBulk": {
+                    "title": "Przenieś jajka",
+                    "confirm": "Przenieś {eggs}"
+                  },
+                  "deleteBulk": {
+                    "title": "Potwierdź usunięcie jajka",
+                    "content": "Czy na pewno chcesz usunąć `{count}` jajek?"
+                  }
+                },
+                "tabs": {
+                  "general": {
+                    "page": {
+                      "titleCreate": "Utwórz jajko",
+                      "titleUpdate": "Zaktualizuj jajko",
+                      "form": {
+                        "stripAnsi": "Usuń ANSI z wiadomości startowych",
+                        "stripAnsiDescription": "Usuwa znaki kontrolne ANSI z wyjścia konsoli przed dopasowaniem do zakończenia uruchamiania.",
+                        "stopType": "Typ zatrzymania",
+                        "stopCommand": "Komenda zatrzymania",
+                        "stopSignal": "Sygnał zatrzymania",
+                        "dockerImages": "Obrazy dockera"
+                      },
+                      "enum": {
+                        "stopType": {
+                          "command": "Wyślij komendę",
+                          "signal": "Wyślij sygnał"
+                        }
+                      },
+                      "emptyConfigFiles": "Brak zdefiniowanych plików konfiguracyjnych.",
+                      "emptyReplacements": "Nie zdefiniowano zamienników."
+                    }
+                  },
+                  "variables": {
+                    "page": {
+                      "form": {
+                        "defaultValue": "Domyślna wartość"
+                      }
+                    }
+                  },
+                  "servers": {
+                    "title": "Serwery",
+                    "page": {
+                      "title": "Serwery jajek"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "eggConfigurations": {
+          "title": "Konfiguracje jajek",
+          "tabs": {
+            "general": {
+              "page": {
+                "enum": {
+                  "deploymentType": {
+                    "random": "Losowe",
+                    "range": "Zakres portów"
+                  }
+                },
+                "allocation": {
+                  "form": {
+                    "dedicatedIp": "Dedykowane IP",
+                    "dedicatedIpDescription": "Przypisz dedykowany adres IP dla serwerów używających tej konfiguracji jajka.",
+                    "assignToVariablePlaceholder": "np. SERVER_PORT"
+                  },
+                  "additionalPorts": {
+                    "title": "Dodatkowe porty"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "eggRepositories": {
+          "tabs": {
+            "general": {
+              "page": {
+                "enum": {
+                  "credentialType": {
+                    "none": "Brak"
+                  }
+                }
+              }
+            },
+            "eggs": {
+              "page": {
+                "table": {
+                  "columns": {
+                    "path": "Ścieżka"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "databaseAgentHosts": {
+          "tabs": {
+            "configuration": {
+              "title": "Konfiguracja",
+              "page": {
+                "title": "Konfiguracja",
+                "section": {
+                  "initialSetup": "Konfiguracja wstępna",
+                  "liveConfiguration": "Konfiguracja na żywo"
+                },
+                "step": {
+                  "settings": "Ustawienia",
+                  "install": "Zastosuj konfigurację",
+                  "verify": "Zweryfikuj połączenie"
+                },
+                "description": {
+                  "placeFile": "Umieść to w pliku konfiguracyjnym `/etc/calagopus-db-agent/config.yml` lub wykonaj"
+                },
+                "tooltip": {
+                  "copyCommand": "Kopiuj komendę"
+                },
+                "form": {
+                  "apiPort": "Port API"
+                },
+                "button": {
+                  "save": "Zapisz konfigurację",
+                  "reveal": "Wyświetl konfigurację",
+                  "verify": "Zweryfikuj połączenie"
+                },
+                "alert": {
+                  "verifyNotTested": "Jeszcze nie przetestowano."
+                },
+                "toast": {
+                  "invalidYaml": "Nieprawidłowy YAML: {error}"
+                }
+              }
+            },
+            "overview": {
+              "page": {
+                "label": {
+                  "createdAt": "Data utworzenia",
+                  "version": "Wersja",
+                  "memory": "Pamięć",
+                  "disk": "Dysk",
+                  "instances": "Instancje",
+                  "kernelVersion": "Wersja jądra",
+                  "architecture": "Architektura",
+                  "free": "{size} wolne",
+                  "cores": "{cores} przydzielonych rdzeni"
+                },
+                "badge": {
+                  "updateAvailable": "Dostępna aktualizacja"
+                }
+              }
+            },
+            "statistics": {
+              "title": "Statystyki",
+              "page": {
+                "card": {
+                  "graphs": "Wykresy"
+                },
+                "label": {
+                  "cpuThreads": "{model} ({threads} wątków)",
+                  "memory": "Pamięć",
+                  "usedByAgent": "{size} używane przez agenta",
+                  "disk": "Dysk",
+                  "networkIn": "We: {in}",
+                  "networkOut": "Wy: {out}"
+                },
+                "chart": {
+                  "diskIo": "I/O Dysku",
+                  "diskRead": "Odczyt dysku",
+                  "diskWrite": "Zapis dysku",
+                  "networkTraffic": "Ruch sieciowy",
+                  "inbound": "Przychodzące"
+                }
+              }
+            }
+          }
+        },
+        "databaseAgentTemplates": {
+          "tabs": {
+            "general": {
+              "page": {
+                "form": {
+                  "swapDescription": "Ilość pamięci swap dla tej bazy danych.",
+                  "swapTooltip": "-1 nie ustawi limitu.",
+                  "diskDescription": "Limit dysku bazy danych.",
+                  "diskTooltip": "0 nie ustawi limitu. Jest to ograniczenie miękkie, chyba że ogranicznik dysku jest skonfigurowany w Wings.",
+                  "cpu": "Limit CPU (%)",
+                  "cpuDescription": "Limit CPU w %, z którego może korzystać baza danych.",
+                  "cpuTooltip": "1 wątek = 100%. 0 nie ustawi limitu.",
+                  "ioWeight": "Waga IO",
+                  "ioWeightDescription": "Względna waga IO kontenera bazy danych w porównaniu z innymi kontenerami.",
+                  "ioWeightTooltip": "0-1000. Może nie działać we wszystkich systemach."
+                }
+              }
+            },
+            "instances": {
+              "title": "Instancje",
+              "page": {
+                "title": "Instancje"
+              }
+            }
+          }
+        },
+        "oAuthProviders": {
+          "tabs": {
+            "mappings": {
+              "page": {
+                "form": {
+                  "role": "Rola",
+                  "permissions": "Uprawnienia"
+                }
+              }
+            },
+            "users": {
+              "title": "Użytkownicy",
+              "identifierLookup": {
+                "modal": {
+                  "form": {
+                    "identifier": "Identyfikator",
+                    "identifierPlaceholder": "np. e-mail lub nazwa użytkownika",
+                    "search": "Wyszukaj"
+                  },
+                  "result": {
+                    "title": "Znaleziono użytkownika",
+                    "username": "Nazwa użytkownika",
+                    "identifier": "Identyfikator",
+                    "viewUser": "Zobacz użytkownika"
+                  },
+                  "notFound": "Nie znaleziono użytkownika z tym identyfikatorem."
+                }
+              },
+              "page": {
+                "table": {
+                  "columns": {
+                    "user": "Użytkownik"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "backupConfigurations": {
+          "title": "Konfiguracje kopii zapasowych",
+          "table": {
+            "columns": {
+              "disk": "Dysk"
+            }
+          },
+          "tabs": {
+            "general": {
+              "page": {
+                "restic": {
+                  "form": {
+                    "nodesPlaceholder": "Wybierz węzły"
+                  }
+                }
+              }
+            },
+            "backups": {
+              "page": {
+                "toast": {
+                  "downloadStarted": "Rozpoczęto pobieranie."
+                }
+              }
+            },
+            "locations": {
+              "title": "Lokalizacje"
+            }
+          }
+        },
+        "systemBackupPolicies": {
+          "form": {
+            "cron": "Harmonogram",
+            "cronDescription": "Wyrażenie Cron (w sekundach), które określa kiedy wykonywane są kopie zapasowe, w UTC.",
+            "parallelism": "Równoległość"
+          },
+          "tabs": {
+            "general": {
+              "page": {
+                "button": {
+                  "runNow": "Uruchom teraz"
+                },
+                "toast": {
+                  "triggered": "Zarządzono uruchomienie. Kopie zapasowe zostaną wkrótce wykonane."
+                },
+                "modal": {
+                  "trigger": {
+                    "title": "Potwierdź ręczne uruchomienie"
+                  }
+                }
+              }
+            },
+            "backups": {
+              "title": "Kopie zapasowe",
+              "page": {
+                "toast": {
+                  "downloadStarted": "Rozpoczęto pobieranie."
+                }
+              }
+            },
+            "locations": {
+              "title": "Lokalizacje",
+              "page": {
+                "toast": {
+                  "added": "Dodano lokalizację.",
+                  "removed": "Usunięto lokalizację."
+                },
+                "modal": {
+                  "add": {
+                    "title": "Dodaj lokalizację"
+                  },
+                  "remove": {
+                    "title": "Potwierdź usunięcie lokalizacji",
+                    "content": "Czy na pewno chcesz usunąć **{name}** z **{policy}**?"
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "title": "Węzły",
+              "page": {
+                "toast": {
+                  "added": "Węzeł dodany.",
+                  "removed": "Węzeł usunięty."
+                },
+                "modal": {
+                  "add": {
+                    "title": "Dodaj węzeł"
+                  },
+                  "remove": {
+                    "title": "Potwierdź usunięcie węzła"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "mounts": {
+          "tabs": {
+            "eggs": {
+              "title": "Jajka",
+              "page": {
+                "modal": {
+                  "add": {
+                    "form": {
+                      "egg": "Jajko"
+                    }
+                  }
+                }
+              }
+            },
+            "nodes": {
+              "title": "Węzły"
+            },
+            "servers": {
+              "title": "Serwery"
+            }
+          }
+        },
+        "roles": {
+          "title": "Role",
+          "resourceName": "Rola",
+          "table": {
+            "columns": {
+              "serverPermissions": "Uprawnienia serwera",
+              "adminPermissions": "Uprawnienia administracyjne"
+            }
+          },
+          "tabs": {
+            "general": {
+              "page": {
+                "titleCreate": "Utwórz rolę",
+                "titleUpdate": "Aktualizuj rolę",
+                "alert": {
+                  "impersonate": "Ta rola ma uprawnienie `users.impersonate`, które pozwala użytkownikom z tą rolą podszywać się pod innych użytkowników, w tym administratorów. Zachowaj ostrożność podczas przypisywania tego uprawnienia do ról z mniej zaufanymi użytkownikami."
+                },
+                "form": {
+                  "requireTwoFactor": "Wymagaj weryfikacji dwuetapowej",
+                  "requireTwoFactorDescription": "Wymagaj od użytkowników z tą rolą, aby używali weryfikacji dwuetapowej.",
+                  "serverPermissions": "Uprawnienia serwera",
+                  "adminPermissions": "Uprawnienia administracyjne"
+                },
+                "modal": {
+                  "delete": {
+                    "title": "Potwierdź usunięcie roli"
+                  }
+                }
+              }
+            },
+            "users": {
+              "title": "Użytkownicy"
+            }
+          }
+        },
+        "activity": {
+          "title": "Aktywność"
+        }
+      },
+      "server": {
+        "viewAdmin": {
+          "title": "Wyświetl w obszarze administracyjnym"
+        },
+        "selector": {
+          "title": "Wybierz serwer",
+          "description": "Wybierz serwer, do którego chcesz przejść."
+        },
+        "console": {
+          "title": "Konsola",
+          "input": {
+            "placeholder": "Wpisz komendę...",
+            "ariaLabel": "Wprowadzanie komendy do konsoli."
+          },
+          "toast": {
+            "installCancelled": "Instalacja serwera anulowana.",
+            "transferCancelled": "Transfer serwera anulowany."
+          },
+          "modal": {
+            "sshDetails": {
+              "title": "Dane SSH",
+              "form": {
+                "command": "Komenda SSH"
+              },
+              "launch": "Uruchom"
+            }
+          },
+          "notification": {
+            "suspended": "Twój serwer jest obecnie zawieszony. Nie mogą być wykonane żadne działania do czasu zniesienia zawieszenia.",
+            "suspendedAdmin": "Ten serwer jest obecnie zawieszony. Ponieważ jesteś administratorem, nadal możesz uzyskać dostęp do serwera, ale akcje są ograniczone.",
+            "nodeMaintenance": "Twój serwer jest w węźle, który jest aktualnie w trakcie konserwacji."
+          },
+          "message": {
+            "pulling": "Ściąganie",
+            "extracting": "Wypakowywanie"
+          },
+          "tooltip": {
+            "search": "Wyszukaj",
+            "sshDetails": "Dane SSH",
+            "commandHistory": "Historia komend",
+            "decreaseFontSize": "Zmniejsz rozmiar czcionki",
+            "increaseFontSize": "Zwiększ rozmiar czcionki",
+            "copySelection": "Kopiuj zaznaczenie"
+          },
+          "drawer": {
+            "commandHistory": {
+              "title": "Historia komend",
+              "detailTitle": "Szczegóły komendy",
+              "noCommands": "Nie znaleziono komend.",
+              "copyButton": "Kopiuj komendę",
+              "sendButton": "Wyślij komendę",
+              "commandSent": "Komenda wysłana pomyślnie."
+            }
+          },
+          "feature": {
+            "eula": {
+              "title": "Umowa EULA Minecraft",
+              "content": "Serwer Minecraft wymaga zaakceptowania [Umowy licencyjnej użytkownika Minecrafta](https://minecraft.net/eula) zanim będzie mógł się uruchomić.",
+              "contentDetails": "Klikając przycisk \"Akceptuj EULA\", zgadzasz się na warunki EULA Minecraft, a plik **eula.txt** zostanie zaktualizowany na **eula=true**.",
+              "toast": {
+                "accepted": "Umowa EULA została zaakceptowana."
+              },
+              "button": {
+                "accept": "Akceptuj EULA"
+              }
+            },
+            "javaVersion": {
+              "title": "Nieobsługiwana wersja Java",
+              "content": "Serwer działa w niewspieranej wersji Java i nie można go uruchomić.",
+              "button": {
+                "update": "Aktualizuj obraz dockera"
+              }
+            }
+          },
+          "details": {
+            "address": "Adres",
+            "normalizeCpuLoad": "Normalizuj obciążenie procesora (przeniesione do maks. 100%)"
+          },
+          "stats": {
+            "offline": "Serwer jest wyłączony"
+          },
+          "socketConnected": "Połączono ({ping}ms ping)",
+          "socketDisconnected": "Rozłączono"
+        },
+        "files": {
+          "title": "Pliki",
+          "titleEditorNew": "Nowy plik",
+          "button": {
+            "permissions": "Uprawnienia",
+            "extract": "Wypakuj",
+            "archive": "Archiwizuj",
+            "more": "Więcej",
+            "search": "Wyszukaj",
+            "directory": "Katalog",
+            "viewDiff": "Pokaż różnice",
+            "loadDisk": "Wczytaj wersję z dysku",
+            "keepEditor": "Zachowaj wersję z edytora"
+          },
+          "actionBar": {
+            "copyHere": "Skopiuj {files} tutaj",
+            "moveHere": "Przenieś {files} tutaj"
+          },
+          "searchBanner": {
+            "resultsTitle": "Wyniki wyszukiwania (znaleziono {files})",
+            "query": "Zapytanie:",
+            "excluded": "Wykluczono:",
+            "content": "Zawartość:",
+            "size": "Rozmiar:"
+          },
+          "operations": {
+            "compressing": "Kompresowanie {files} z {path}",
+            "decompressing": "Dekompresowanie {path}",
+            "pulling": "Ściąganie {destination}",
+            "copying": "Kopiowanie {path} do {destination}",
+            "copyingMany": "Kopiowanie {files}",
+            "receivingRemote": "Odbieranie {files} ze zdalnego serwera",
+            "sendingRemote": "Wysyłanie {files} do zdalnego serwera",
+            "exportingBackup": "Eksportowanie kopii zapasowej do {destination}"
+          },
+          "dropzone": {
+            "subtitle": "Puść aby rozpocząć przesyłanie"
+          },
+          "settings": {
+            "clickOnce": "Kliknij raz, aby otworzyć plik lub folder",
+            "preferPhysicalSize": "Pokaż rozmiar fizyczny zamiast rozmiaru logicznego",
+            "editorMinimap": "Pokaż minimapę pliku",
+            "editorLineOverflow": "Zawijaj linie",
+            "editorFontSize": "Rozmiar czcionki edytora",
+            "vscodeUriScheme": "Schemat URI VS Code",
+            "imageViewerSmoothing": "Wygładzanie obrazu (antyaliasing)"
+          },
+          "alert": {
+            "collabConflictChanged": "Ten plik został zmieniony na dysku poza edytorem (np. poprzez SFTP).",
+            "collabConflictDeleted": "Ten plik został usunięty na dysku poza edytorem."
+          },
+          "toast": {
+            "operationCancelled": "Operacja anulowana",
+            "allOperationsCancelled": "Anulowano wszystkie operacje.",
+            "copyingStarted": "Rozpoczęto kopiowanie {files}.",
+            "filesCouldNotBeMoved": "Nie można było przenieść plików.",
+            "filesMoved": "Przeniesiono {files}.",
+            "moveUndone": "Cofnięto przeniesienie {files}.",
+            "moveCouldNotBeUndone": "Przenoszenie nie mogło zostać cofnięte.",
+            "downloadStarted": "Rozpoczęto pobieranie.",
+            "filesDeleted": "Usunięto pliki.",
+            "archiveCreationStarted": "Rozpoczęto tworzenie archiwum.",
+            "decompressionStarted": "Rozpoczęto ekstrakcję archiwum.",
+            "fileCopyingStarted": "Rozpoczęto kopiowanie plików.",
+            "fileInfoRetrieved": "Pomyślnie pobrano informacje o pliku.",
+            "filePullingStarted": "Rozpoczęto pobieranie plików.",
+            "fileRenamed": "Zmieniono nazwę pliku.",
+            "fileCouldNotBeRenamed": "Nie można było zmienić nazwy pliku."
+          },
+          "tooltip": {
+            "play": "Odtwórz"
+          },
+          "modal": {
+            "createArchive": {
+              "title": "Utwórz archiwum",
+              "createdAs": "To archiwum zostanie utworzone jako "
+            },
+            "createDirectory": {
+              "title": "Utwórz katalog",
+              "createdAs": "Ten katalog zostanie utworzony jako "
+            },
+            "copyFile": {
+              "title": "Kopiuj plik",
+              "createdAs": "Ten plik zostanie utworzony jako ",
+              "conflict": "Plik o takiej nazwie już istnieje w miejscu docelowym."
+            },
+            "copyConflict": {
+              "title": "Rozwiąż konflikty kopiowania",
+              "description": "Poniższe {files} już istnieje w miejscu docelowym.",
+              "source": "Źródło",
+              "destination": "Cel",
+              "skip": "Pomiń",
+              "overwrite": "Zastąp",
+              "rename": "Zmień nazwę",
+              "skipAll": "Pomiń wszystkie",
+              "overwriteAll": "Zastąp wszystko",
+              "confirm": "Kopiuj {files}"
+            },
+            "fileFingerprints": {
+              "form": {
+                "algorithm": "Algorytm"
+              }
+            },
+            "deleteFile": {
+              "title": "Usuń Plik",
+              "multipleFilesWarning": "Nie będziesz w stanie odzyskać zawartości następujących plików po usunięciu."
+            },
+            "createFile": {
+              "title": "Utwórz plik"
+            },
+            "details": {
+              "title": "Szczegóły pliku",
+              "path": "Ścieżka",
+              "mode": "Tryb",
+              "logicalSize": "Rozmiar logiczny",
+              "physicalSize": "Rozmiar fizyczny",
+              "mimeType": "Typ MIME",
+              "lastModifiedAt": "Ostatnia modyfikacja",
+              "createdAt": "Data utworzenia"
+            },
+            "massRename": {
+              "preview": {
+                "unchanged": "Bez zmian",
+                "conflict": "Nazwa już w użyciu",
+                "duplicate": "Duplikat celu",
+                "invalid": "Nieprawidłowa nazwa",
+                "empty": "Brak wybranych plików."
+              }
+            },
+            "largestDirectories": {
+              "title": "Największe katalogi"
+            },
+            "searchFiles": {
+              "title": "Przeszukaj pliki",
+              "placeholder": "Szukaj plików...",
+              "advancedFilters": "Filtry zaawansowane",
+              "include": "Uwzględnij",
+              "exclude": "Wyklucz",
+              "fileContent": "Zawartość pliku",
+              "maxFileSize": "Maksymalny rozmiar pliku",
+              "includeOversized": "Uwzględnij nadwymiarowe pliki",
+              "includeOversizedDescription": "Uwzględnia pliki, które pasują do innych filtrów, ale są zbyt duże, aby je przeszukać.",
+              "fileSize": "Rozmiar pliku",
+              "maximum": "Maksimum"
+            },
+            "pullFile": {
+              "title": "Pobierz Plik",
+              "form": {
+                "fileUrl": "Adres URL pliku"
+              },
+              "createdAs": "Ten plik zostanie utworzony jako ",
+              "pull": "Ściągnij"
+            },
+            "sftpDetails": {
+              "title": "Dane SFTP",
+              "launch": "Uruchom"
+            }
+          }
+        },
+        "databases": {
+          "title": "Bazy danych",
+          "tooltip": {
+            "limitReached": "Ten serwer jest ograniczony do {max} baz danych."
+          },
+          "table": {
+            "columns": {
+              "locked": "Zablokowane?"
+            }
+          },
+          "button": {
+            "rotatePassword": "Obróć hasło"
+          },
+          "form": {
+            "databaseName": "Nazwa bazy danych"
+          },
+          "explorer": {
+            "button": {
+              "open": "Przeglądaj dane",
+              "run": "Uruchom",
+              "hideTables": "Ukryj tabele",
+              "showTables": "Pokaż tabele",
+              "save": "Zapisz {changes}",
+              "newRow": "Nowy wiersz",
+              "deleteRows": "Usuń {rows}",
+              "newTable": "Nowa Tabela",
+              "addColumn": "Dodaj kolumnę",
+              "rename": "Zmień nazwę"
+            },
+            "rows": {
+              "saved": "Zastosowano zmiany w {rows}."
+            },
+            "filter": {
+              "add": "Filtr",
+              "column": "Kolumna",
+              "value": "Wartość",
+              "apply": "Zastosuj"
+            },
+            "badge": {
+              "generated": "Generowane",
+              "binary": "Plik binarny"
+            },
+            "query": {
+              "placeholder": "Uruchom instrukcję, aby zobaczyć tutaj jej wyniki.",
+              "statement": "Instrukcja {index}",
+              "form": {
+                "rowLimit": "Limit wierszy"
+              }
+            },
+            "result": {
+              "rowsAffected": "Zmieniono {rows}.",
+              "truncated": "Ten zestaw wyników został skrócony. Wciśnij instrukcję lub zmniejsz limit wierszy, aby zobaczyć wszystko."
+            },
+            "cell": {
+              "setNull": "Ustaw na NULL"
+            }
+          },
+          "instance": {
+            "title": "Zarządzane bazy danych",
+            "updateAvailable": "Dostępna aktualizacja",
+            "button": {
+              "applyUpdate": "Zastosuj aktualizację"
+            },
+            "tooltip": {
+              "limitReached": "Ten serwer jest ograniczony do {max} zarządzanych baz danych."
+            },
+            "view": {
+              "tabs": {
+                "databases": "Bazy danych",
+                "users": "Użytkownicy",
+                "logs": "Logi"
+              }
+            },
+            "databases": {
+              "table": {
+                "columns": {
+                  "database": "Baza danych"
+                }
+              },
+              "toast": {
+                "created": "Utworzono bazę danych.",
+                "deleted": "Usunięto bazę danych.",
+                "imported": "Import bazy danych zakończony.",
+                "remoteImportStarted": "Zdalny import rozpoczęty.",
+                "passwordRotated": "Hasło zostało obrócone.",
+                "recreated": "Odtworzono bazę danych."
+              }
+            },
+            "users": {
+              "title": "Użytkownicy",
+              "subtitle": "{current} z {max} maksimum utworzonych użytkowników.",
+              "tooltip": {
+                "limitReached": "Ta instancja jest ograniczona do {max} użytkowników."
+              },
+              "modal": {
+                "createUser": {
+                  "title": "Utwórz użytkownika"
+                }
+              },
+              "toast": {
+                "created": "Utworzono użytkownika.",
+                "deleted": "Usunięto użytkownika."
+              }
+            },
+            "message": {
+              "pulling": "Ściąganie",
+              "extracting": "Wypakowywanie"
+            },
+            "operations": {
+              "remoteImport": "Importowanie {database} z {source}"
+            },
+            "toast": {
+              "operationCancelled": "Operacja anulowana",
+              "allOperationsCancelled": "Anulowano wszystkie operacje."
+            },
+            "modal": {
+              "createDatabaseInstance": {
+                "form": {
+                  "template": "Szablon",
+                  "noTemplatesFound": "Brak dostępnych szablonów"
+                }
+              },
+              "editDatabaseInstance": {
+                "title": "Edytuj zarządzaną bazę danych",
+                "toast": {
+                  "updated": "Zaktualizowano zarządzaną bazę danych."
+                }
+              }
+            }
+          }
+        },
+        "schedules": {
+          "table": {
+            "columns": {
+              "lastRun": "Ostatni Start",
+              "lastFailure": "Ostatnie niepowodzenie"
+            }
+          },
+          "button": {
+            "runNow": "Uruchom teraz",
+            "runNowWithConditions": "Uruchom teraz (najpierw sprawdź warunki)",
+            "runNowIgnoreConditions": "Uruchom teraz (ignoruj warunki)",
+            "addTrigger": "Dodaj wyzwalacz",
+            "addCondition": "Dodaj warunek",
+            "addStep": "Dodaj krok",
+            "addFile": "Dodaj plik",
+            "addHeader": "Dodaj nagłówek",
+            "viewCalendar": "Pokaż Kalendarz"
+          },
+          "toast": {
+            "imported": "Harmonogram zaimportowany.",
+            "created": "Harmonogram utworzony.",
+            "updated": "Harmonogram zaktualizowany.",
+            "duplicated": "Harmonogram zduplikowany.",
+            "deleted": "Harmonogram usunięty.",
+            "triggered": "Harmonogram uruchomiony.",
+            "exported": "Harmonogram wyeksportowany."
+          },
+          "enum": {
+            "scheduleConditionType": {
+              "serverState": "Status serwera",
+              "resourceUsage": "Zużycie zasobów",
+              "fileExists": "Plik istnieje",
+              "variableExists": "Zmienna istnieje",
+              "variableContains": "Zmienna zawiera",
+              "variableEquals": "Zmienna jest równa",
+              "variableStartsWith": "Zmienna zaczyna się od",
+              "variableEndsWith": "Zmienna kończy się"
+            },
+            "scheduleResourceMetric": {
+              "cpu": "Użycie procesora"
+            },
+            "scheduleComparator": {
+              "smallerThan": "Mniejsze niż",
+              "smallerThanOrEqual": "Mniejsze lub równe"
+            }
+          },
+          "modal": {
+            "unsavedChanges": {
+              "title": "Niezapisane zmiany",
+              "content": "Masz niezapisane zmiany warunków harmonogramu. Czy na pewno chcesz opuścić tę stronę? Jeśli wyjdziesz, zmiany zostaną utracone."
+            }
+          },
+          "view": {
+            "badge": {
+              "running": "Pracuje"
+            },
+            "tooltip": {
+              "cannotRun": "Nie można uruchomić wyłączonego harmonogramu"
+            },
+            "tabs": {
+              "actions": "Akcje",
+              "conditions": "Warunki",
+              "triggers": "Wyzwalacze"
+            }
+          },
+          "form": {
+            "ignoreFailure": "Ignoruj błędy"
+          },
+          "condition": {
+            "variable": "Zmienna",
+            "equals": "Równa się",
+            "contains": "Zawiera",
+            "startsWith": "Zaczyna się od",
+            "endsWith": "Kończy się na",
+            "allMustBeTrue": "Wszystkie warunki muszą być prawdą:",
+            "anyMustBeTrue": "Jakikolwiek warunek musi być prawdą:",
+            "mustNotBeTrue": "Warunek nie może być prawdą:",
+            "renderer": {
+              "empty": "Brak dodanych warunków.",
+              "serverState": "Stan serwera to {state}",
+              "uptime": "Czas pracy {comparator} {value}",
+              "fileExists": "Plik {file} istnieje",
+              "variableExists": "Zmienna {variable} jest ustawiona",
+              "equals": "Zmienna {variable} równa się {value}",
+              "contains": "Zmienna {variable} zawiera {value}",
+              "startsWith": "Zmienna {variable} zaczyna się od {value}",
+              "endsWith": "Zmienna {variable} kończy się {value}"
+            }
+          },
+          "preCondition": {
+            "valueSeconds": "Wartość (sekundy)",
+            "value": "Wartość"
+          },
+          "triggers": {
+            "cron": {
+              "form": {
+                "cronSchedule": "Harmonogram crona",
+                "intervalMinutes": "Co (minut)",
+                "intervalHours": "Co (godzin)",
+                "advanced": "Edytuj jako wyrażenie cron"
+              },
+              "frequency": {
+                "everyMinutes": "Co kilka minut",
+                "everyHours": "Co kilka godzin",
+                "daily": "Codziennie",
+                "weekly": "Cotygodniowo",
+                "monthly": "Co miesiąc"
+              },
+              "timezoneHint": "Czasy używają strefy czasowej serwera ({timezone}).",
+              "invalidCron": "Nieprawidłowe wyrażenie cron"
+            },
+            "powerAction": {
+              "title": "Akcja zasilania"
+            },
+            "serverState": {
+              "title": "Status serwera"
+            },
+            "backupStatus": {
+              "title": "Status kopii zapasowej",
+              "form": {
+                "backupStatus": "Status kopii zapasowej"
+              },
+              "card": {
+                "content": "Kiedy kopia zapasowa osiągnie status `{status}`."
+              }
+            },
+            "scheduleCompletion": {
+              "form": {
+                "schedule": "Harmonogram",
+                "completionStatus": "Status ukończenia"
+              },
+              "card": {
+                "content": "Gdy harmonogram `{schedule}` kończy się ze statusem `{status}`."
+              }
+            },
+            "resourceUsage": {
+              "title": "Zużycie zasobów",
+              "form": {
+                "forSeconds": "Przez (sekundy)"
+              }
+            },
+            "consoleLine": {
+              "title": "Linia konsoli",
+              "card": {
+                "content": "Kiedy wyjście konsoli osiągnie linię zawierającą `{contains}`"
+              }
+            },
+            "crash": {
+              "title": "Awaria",
+              "card": {
+                "content": "Podczas awarii serwera."
+              }
+            }
+          },
+          "steps": {
+            "groups": {
+              "server": "Serwer",
+              "backups": "Kopie zapasowe",
+              "files": "Pliki",
+              "startup": "Ustawienia uruchamiania",
+              "advanced": "Zaawansowana logika"
+            },
+            "sleep": {
+              "title": "Uśpij",
+              "description": "Poczekaj przez określoną ilość czasu przed kontynuowaniem następnej czynności.",
+              "form": {
+                "duration": "Czas trwania (milisekundy)"
+              },
+              "renderer": {
+                "compact": "Uśpij na {duration}"
+              }
+            },
+            "matchRegex": {
+              "form": {
+                "regex": "Wyrażenie regularne (regex)"
+              }
+            },
+            "sendPower": {
+              "title": "Wyślij sygnał zasilania",
+              "description": "Uruchom, uruchom ponownie, zatrzymaj lub zabij serwer.",
+              "renderer": {
+                "compact": "Wykonaj {action}",
+                "detail": {
+                  "powerAction": "Akcja zasilania: {action}"
+                }
+              }
+            },
+            "createBackup": {
+              "title": "Utwórz kopię zapasową",
+              "description": "Utwórz kopię zapasową plików serwera.",
+              "form": {
+                "backupName": "Nazwa kopii zapasowej"
+              },
+              "renderer": {
+                "compact": "Utwórz {name}",
+                "compactAuto": "Utwórz kopię zapasową z automatycznie wygenerowaną nazwą",
+                "detail": {
+                  "backupName": "Nazwa kopii zapasowej: {name}",
+                  "ignoredFiles": "Ignorowane pliki: {files}"
+                }
+              }
+            },
+            "restoreBackup": {
+              "title": "Przywróć kopię zapasową",
+              "description": "Zatrzymaj serwer i przywróć kopię zapasową plików serwera.",
+              "form": {
+                "backupSelector": "Kopia zapasowa do przywrócenia",
+                "selector": {
+                  "latest": "Ostatnia kopia zapasowa",
+                  "oldest": "Najstarsza kopia zapasowa",
+                  "uuid": "Konkretna kopia zapasowa (UUID)",
+                  "name": "Według nazwy"
+                },
+                "backupUuid": "UUID kopii zapasowej",
+                "backupName": "Nazwa kopii zapasowej",
+                "truncateDirectory": "Usuń wszystkie pliki przed przywróceniem",
+                "restoreStartup": "Przywróć ustawienia startu"
+              },
+              "renderer": {
+                "detail": {
+                  "backupLatest": "Kopia zapasowa: Ostatnia udana kopia zapasowa",
+                  "backupOldest": "Kopia zapasowa: najstarsza udana kopia zapasowa",
+                  "backupUuid": "UUID kopii zapasowej: {uuid}",
+                  "backupName": "Nazwa kopii zapasowej: {name}",
+                  "truncateDirectory": "Usuń najpierw wszystkie pliki: {value}",
+                  "restoreStartup": "Przywróć ustawienia startu: {value}"
+                }
+              }
+            },
+            "deleteBackup": {
+              "title": "Usuń kopię zapasową",
+              "description": "Usuń kopię zapasową wybraną przez selektor kopii zapasowej.",
+              "form": {
+                "backupSelector": "Kopia zapasowa do usunięcia"
+              }
+            },
+            "moveBackup": {
+              "title": "Przenieś kopię zapasową",
+              "description": "Przenieś kopię zapasową wybraną przez selektor kopii zapasowej do grupy kopii zapasowej.",
+              "form": {
+                "backupSelector": "Kopia zapasowa do przeniesienia",
+                "targetGroup": "Docelowa grupa kopii zapasowych"
+              },
+              "renderer": {
+                "detail": {
+                  "targetGroup": "Docelowa grupa: {uuid}",
+                  "targetGroupNone": "Grupa docelowa: Brak (bez grupy)"
+                }
+              }
+            },
+            "createDirectory": {
+              "title": "Utwórz katalog",
+              "description": "Utwórz nowy folder w plikach serwera.",
+              "renderer": {
+                "compact": "Utwórz {name} w {root}",
+                "detail": {
+                  "directory": "Katalog: {name}"
+                }
+              }
+            },
+            "writeFile": {
+              "title": "Napisz plik",
+              "description": "Utwórz lub dodaj tekst do pliku.",
+              "form": {
+                "appendToFile": "Dopisz do pliku"
+              },
+              "renderer": {
+                "compact": "Dopisz do {file}",
+                "detail": {
+                  "file": "Plik: {file}",
+                  "append": "Dopisz: {value}"
+                }
+              }
+            },
+            "copyFile": {
+              "title": "Kopiuj plik",
+              "description": "Skopiuj plik do nowej lokalizacji.",
+              "form": {
+                "sourceFile": "Plik źródłowy"
+              },
+              "renderer": {
+                "compact": "Kopiuj {file} do {destination}",
+                "detail": {
+                  "from": "Z: {file}",
+                  "to": "Do: {destination}"
+                }
+              }
+            },
+            "deleteFiles": {
+              "title": "Usuń pliki",
+              "description": "Usuń pliki lub foldery.",
+              "form": {
+                "filesToDelete": "Pliki do usunięcia"
+              },
+              "renderer": {
+                "compact": "Usuń {files}",
+                "detail": {
+                  "files": "Pliki: {files}"
+                }
+              }
+            },
+            "renameFiles": {
+              "title": "Zmień nazwę plików",
+              "description": "Zmień nazwę lub przenieś pliki.",
+              "form": {
+                "files": "Pliki",
+                "from": "z",
+                "to": "do"
+              },
+              "renderer": {
+                "compact": "Zmień nazwę {files}",
+                "detail": {
+                  "files": "Pliki: {files}"
+                }
+              }
+            },
+            "compressFiles": {
+              "title": "Kompresuj pliki",
+              "description": "Skompresuj pliki do archiwum.",
+              "form": {
+                "filesToCompress": "Pliki do skompresowania"
+              }
+            },
+            "httpRequest": {
+              "title": "Żądanie HTTP",
+              "description": "Wyślij żądanie HTTP, na przykład do webhooka.",
+              "form": {
+                "method": "Metoda",
+                "headers": "Nagłówki",
+                "headerName": "Nazwa nagłówka",
+                "headerValue": "Wartość nagłówka",
+                "body": "Treść",
+                "timeout": "Limit czasu (milisekundy)"
+              },
+              "renderer": {
+                "detail": {
+                  "body": "Treść: {body}",
+                  "timeout": "Limit czasu: {timeout}",
+                  "ignoreErrorStatus": "Ignoruj kody statusu błędu: {value}"
+                }
+              }
+            }
+          }
+        },
+        "subusers": {
+          "title": "Podużytkownicy",
+          "tooltip": {
+            "limitReached": "Ten serwer jest ograniczony do {max} podużytkowników."
+          },
+          "table": {
+            "columns": {
+              "twoFactorEnabled": "2FA włączone",
+              "permissions": "Uprawnienia",
+              "ignoredFiles": "Ignorowane pliki"
+            }
+          },
+          "modal": {
+            "createSubuser": {
+              "title": "Utwórz podużytkownika",
+              "toast": {
+                "created": "Podużytkownik utworzony."
+              },
+              "form": {
+                "permissions": "Uprawnienia"
+              }
+            }
+          }
+        },
+        "backups": {
+          "title": "Kopie zapasowe",
+          "table": {
+            "columns": {
+              "locked": "Zablokowane?"
+            }
+          },
+          "badge": {
+            "deleting": "Usuwanie…",
+            "deleteFailed": "Usuwanie nie powiodło się"
+          },
+          "button": {
+            "browse": "Przeglądaj",
+            "createBackup": "Utwórz kopię zapasową",
+            "createGroup": "Utwórz grupę kopii zapasowych"
+          },
+          "toast": {
+            "downloadStarted": "Rozpoczęto pobieranie.",
+            "restoringBackup": "Przywracanie kopii zapasowej...",
+            "exportStarted": "Rozpoczęto eksport kopii zapasowej."
+          },
+          "modal": {
+            "createBackup": {
+              "title": "Utwórz kopię zapasową",
+              "noGroup": "Brak grupy",
+              "toast": {
+                "created": "Utworzono kopię zapasową."
+              }
+            },
+            "editBackup": {
+              "title": "Edytuj kopię zapasową"
+            }
+          }
+        },
+        "backupGroups": {
+          "modal": {
+            "updateGroup": {
+              "title": "Edytuj grupę kopii zapasowych"
+            },
+            "deleteGroup": {
+              "title": "Potwierdź usunięcie grupy kopii zapasowych",
+              "content": "Czy na pewno chcesz usunąć **{name}**? {backups} w tej grupie zostanie rozgrupowany i będzie przestrzegał standardowej rotacji.",
+              "lockBackups": "Zablokuj kopie zapasowe",
+              "lockBackupsDescription": "Blokuje wszystkie kopie zapasowe w tej grupie przed usunięciem, więc nie mogą być automatycznie obracane."
+            }
+          },
+          "toast": {
+            "created": "Grupa kopii zapasowych utworzona.",
+            "updated": "Grupa kopii zapasowych zaktualizowana.",
+            "deleted": "Grupa kopii zapasowych usunięta."
+          }
+        },
+        "network": {
+          "title": "Sieć",
+          "table": {
+            "columns": {
+              "hostname": "Nazwa hosta"
+            }
+          }
+        },
+        "startup": {
+          "title": "Uruchamianie",
+          "variables": "Zmienne",
+          "modal": {
+            "unsavedChanges": {
+              "title": "Niezapisane zmiany",
+              "content": "Masz niezapisane zmiany zmiennych startowych. Czy na pewno chcesz opuścić tę stronę? Jeśli wyjdziesz, zmiany zostaną utracone."
+            }
+          },
+          "predefinedStartupCommands": "Predefiniowane polecenia startowe"
+        },
+        "settings": {
+          "title": "Ustawienia",
+          "debugInformation": {
+            "title": "Informacje diagnostyczne",
+            "form": {
+              "nodeName": "Węzeł (UUID)",
+              "locationName": "Lokalizacja (UUID)",
+              "serverUuid": "UUID serwera"
+            }
+          },
+          "rename": {
+            "title": "Zmień nazwę serwera",
+            "toast": {
+              "renamed": "Zmieniono nazwę serwera."
+            }
+          },
+          "timezone": {
+            "title": "Strefa czasowa",
+            "toast": {
+              "updated": "Strefa czasowa serwera zaktualizowana."
+            }
+          },
+          "autokill": {
+            "title": "Auto-zabijanie"
+          },
+          "autostart": {
+            "title": "Autouruchamianie",
+            "form": {
+              "behavior": "Zachowanie"
+            },
+            "toast": {
+              "updated": "Zaktualizowano zachowanie automatycznego uruchamiania serwera."
+            }
+          },
+          "reinstall": {
+            "title": "Zainstaluj serwer ponownie",
+            "button": "Zainstaluj serwer ponownie",
+            "content": "Ponowna instalacja serwera zatrzyma go, a następnie uruchom skrypt instalacyjny, który początkowo go utworzył. **Niektóre pliki mogą zostać usunięte lub zmodyfikowane podczas tego procesu, wykonaj kopię zapasową swoich danych przed kontynuowaniem.**",
+            "modal": {
+              "title": "Zainstaluj serwer ponownie",
+              "button": "Zainstaluj ponownie",
+              "toast": {
+                "reinstalling": "Ponowna instalacja serwera..."
+              }
+            }
+          }
+        },
+        "activity": {
+          "title": "Aktywność"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "19e25641-7dcd-4a55-9d6e-324d9e7e4acc",
+  "prevIds": [
+    "0dca447f-1a53-41c6-8d47-d483a6fcf795"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_hosts",
+        "public"
+      ],
+      "writes": [
+        "s|col|public.database_hosts.public",
+        "n|col|public.database_hosts.public",
+        "s|col|public.database_hosts.deployment_enabled",
+        "n|col|public.database_hosts.deployment_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_hosts",
+        "maintenance"
+      ],
+      "writes": [
+        "s|col|public.database_hosts.maintenance",
+        "n|col|public.database_hosts.maintenance",
+        "s|col|public.database_hosts.maintenance_enabled",
+        "n|col|public.database_hosts.maintenance_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nodes",
+        "public"
+      ],
+      "writes": [
+        "s|col|public.nodes.public",
+        "n|col|public.nodes.public",
+        "s|col|public.nodes.deployment_enabled",
+        "n|col|public.nodes.deployment_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nodes",
+        "maintenance"
+      ],
+      "writes": [
+        "s|col|public.nodes.maintenance",
+        "n|col|public.nodes.maintenance",
+        "s|col|public.nodes.maintenance_enabled",
+        "n|col|public.nodes.maintenance_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "backup_configurations",
+        "maintenance"
+      ],
+      "writes": [
+        "s|col|public.backup_configurations.maintenance",
+        "n|col|public.backup_configurations.maintenance",
+        "s|col|public.backup_configurations.maintenance_enabled",
+        "n|col|public.backup_configurations.maintenance_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.backup_configurations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "kvm_passthrough_enabled"
+      ],
+      "writes": [
+        "s|col|public.servers.kvm_passthrough_enabled",
+        "n|col|public.servers.kvm_passthrough_enabled",
+        "e|col|public.servers.kvm_passthrough_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"backup_configurations\",\"maintenance\"]",
+      "set": {
+        "name": "maintenance_enabled"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"database_hosts\",\"public\"]",
+      "set": {
+        "name": "deployment_enabled"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"database_hosts\",\"maintenance\"]",
+      "set": {
+        "name": "maintenance_enabled"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"nodes\",\"public\"]",
+      "set": {
+        "name": "deployment_enabled"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"nodes\",\"maintenance\"]",
+      "set": {
+        "name": "maintenance_enabled"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "kvm_passthrough_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

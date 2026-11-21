@@ -3,6 +3,25 @@
 Everything is deployed to https://panel.ofekassiag.com with `deploy/deploy-frontend.sh`. Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-21: Fork, step C1: the H0rizon panel image (Calagopus parity plan, Phase C)
+- `upstream/` holds Calagopus panel release-1.2.9 (tag commit `550027d`, MIT, copied with `git archive`). The
+  H0rizon extension is compiled in from `upstream/backend-extensions/com_ofekassiag_h0rizon`. It is v1.1.0, byte-identical
+  to the installed zip. The only upstream changes are its registration, as the extension CLI would write them
+  (`docs/FORK_PATCHES.md`).
+- `deploy/image/Dockerfile` builds one image: the app (`web/dist`) embedded as the panel's frontend, with the stock
+  translations kept for the language list, the extension migrations embedded, and `panel-rs` built with the same
+  `heavy-release` profile the live heavy image uses. `deploy/image/build.sh` tags it `h0rizon/panel:<sha>` and uses
+  2 compile jobs. The first build took 1760 s, and the image is 323 MB.
+- `deploy/image/check.sh <image>` runs the image against its own throwaway Postgres and Valkey and then removes
+  them. Its first run PASSED:
+  - `/` and the classic email links get the app with the backend CSP, and `/_h0/` assets are served.
+  - `/api/settings` answers and `/api/languages` lists `en`.
+  - The image has 558 API paths (72 `/h0rizon`), the same set as the live panel.
+  - Extension routes answer 401 without a session.
+  - 28 `h0_*` tables are created, the same count as live.
+- Nothing live changed: the live panel still runs `calagopus/panel:1.2.9-heavy`, and old.ofekassiag.com still
+  works. Not deployed yet.
+
 ## 2026-11-21: Marketplace Worlds (Calagopus parity plan, Phase B)
 - The Worlds pill opens when the extension lists a world catalog, which is CurseForge with its API key (Admin ›
   Marketplace › Sources); without a key it stays "soon" and nothing is asked of CurseForge. Browse Worlds searches

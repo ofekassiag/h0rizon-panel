@@ -1,0 +1,1882 @@
+{
+  "items": {
+    "byte": {
+      "one": "{count} Bytes"
+    },
+    "user": {
+      "zero": "{count} Användare",
+      "one": "{count} Användare",
+      "two": "{count} Användare",
+      "few": "{count} Användare",
+      "many": "{count} Användare",
+      "other": "{count} Användare"
+    },
+    "file": {
+      "zero": "{count} Filer",
+      "one": "{count} Fil",
+      "two": "{count} Filer",
+      "few": "{count} Filer",
+      "many": "{count} Filer",
+      "other": "{count} Filer"
+    },
+    "server": {
+      "zero": "{count} Servrar",
+      "two": "{count} Servrar",
+      "few": "{count} Servrar",
+      "many": "{count} Servrar",
+      "other": "{count} Servrar"
+    },
+    "sshKey": {
+      "zero": "{count} SSH-nycklar",
+      "one": "{count} SSH-nyckel",
+      "two": "{count} SSH-nycklar",
+      "few": "{count} SSH-nycklar",
+      "many": "{count} SSH-nycklar",
+      "other": "{count} SSH-nycklar"
+    },
+    "asset": {
+      "zero": "{count} Resurser",
+      "one": "{count} Resurs",
+      "two": "{count} Resurser",
+      "few": "{count} Resurser",
+      "many": "{count} Resurser",
+      "other": "{count} Resurser"
+    },
+    "node": {
+      "zero": "{count} Noder",
+      "one": "{count} Noder",
+      "two": "{count} Noder",
+      "few": "{count} Noder",
+      "many": "{count} Noder",
+      "other": "{count} Noder"
+    },
+    "allocation": {
+      "zero": "{count} Nod tilldelningar",
+      "one": "{count} Nod tilldelning",
+      "two": "{count} Nod tilldelningar",
+      "few": "{count} Nod tilldelningar",
+      "many": "{count} Nod tilldelningar",
+      "other": "{count} Nod tilldelningar"
+    },
+    "egg": {
+      "zero": "{count} Ägg",
+      "one": "{count} Ägg",
+      "two": "{count} Ägg",
+      "few": "{count} Ägg",
+      "many": "{count} Ägg",
+      "other": "{count} Ägg"
+    },
+    "instance": {
+      "zero": "{count} Instanser",
+      "one": "{count} Instans",
+      "two": "{count} Instanser",
+      "few": "{count} Instanser",
+      "many": "{count} Instanser",
+      "other": "{count} Instanser"
+    },
+    "shortcut": {
+      "zero": "{count} Genvägar",
+      "one": "{count} Genväg",
+      "two": "{count} Genvägar",
+      "few": "{count} Genvägar",
+      "many": "{count} Genvägar",
+      "other": "{count} Genvägar"
+    },
+    "line": {
+      "zero": "{count} Linjer"
+    }
+  },
+  "translations": {
+    "common": {
+      "button": {
+        "create": "Skapa",
+        "add": "Lägg till",
+        "save": "Spara",
+        "saveAndStay": "Spara & Stanna",
+        "edit": "Redigera",
+        "delete": "Ta bort",
+        "remove": "Ta bort",
+        "enable": "Aktivera",
+        "disable": "Inaktivera",
+        "update": "Uppdatera",
+        "close": "Stäng",
+        "cancel": "Avbryt",
+        "continue": "Fortsätt",
+        "skip": "Hoppa över",
+        "okay": "Okej",
+        "back": "Tillbaka",
+        "next": "Nästa",
+        "install": "Installera",
+        "selectAll": "Välj alla",
+        "deselectAll": "Avvälj alla",
+        "restore": "Återställ",
+        "download": "Ladda ner",
+        "downloadAs": "Ladda ner som {format}",
+        "exportAs": "Exportera som {format}",
+        "recreate": "Skapa om",
+        "import": "Importera",
+        "details": "Detaljer",
+        "setPrimary": "Ange som Primär",
+        "unsetPrimary": "Avlägsna Primär Status",
+        "leavePage": "Lämna sidan"
+      },
+      "alert": {
+        "error": "Fel",
+        "warning": "Varning",
+        "success": "Succé",
+        "clockOffset": "Din systemklocka är mer än 5 sekunder osynkroniserad med servern. Detta kan orsaka problem med nyckelautentisering och tvåfaktorsautentisering. Synkronisera din klocka om problem uppstår. Nuvarande förskjutning: {offset} sekund(er)."
+      },
+      "divider": {
+        "or": "ELLER"
+      },
+      "input": {
+        "search": "Sök..."
+      },
+      "tooltip": {
+        "resetToDefault": "Återställ till standard",
+        "edit": "Redigera",
+        "delete": "Ta bort",
+        "primary": "Primär"
+      },
+      "form": {
+        "name": "Namn",
+        "description": "Beskrivning",
+        "password": "Lösenord",
+        "host": "Värd",
+        "username": "Användarnamn",
+        "email": "E-post",
+        "command": "Kommando",
+        "firstName": "Förnamn",
+        "lastName": "Efternamn",
+        "language": "Språk",
+        "enabled": "Aktiverad",
+        "fileName": "Filnamn",
+        "memory": "Minne",
+        "serverName": "Servernamn",
+        "startupCommand": "Startkommando",
+        "archiveName": "Arkivnamn",
+        "archiveFormat": "Arkivformat",
+        "databaseHost": "Databas Host",
+        "timezone": "Tidszon",
+        "protocol": "Protokoll",
+        "powerAction": "Strömmåtgärd",
+        "directoryName": "Katalognamn",
+        "locked": "Låst",
+        "portRanges": "Port Avstånd",
+        "portRangesPlaceholder": "Port Avstånd (eg. 3000-4000)",
+        "currentPassword": "Nuvarande Lösenord",
+        "confirmPassword": "Bekräfta Lösenord",
+        "authenticationCode": "Autentiseringskod",
+        "lineContains": "Linje innehåller",
+        "ignoredFiles": "Ignorerade Filer",
+        "yourControlPanelPassword": "Ditt Control Panel Lösenord",
+        "truncateDirectory": "Vill du ta bort alla filer på denna server innan du utför denna åtgärd? Detta kan inte ångras."
+      },
+      "table": {
+        "pagination": {
+          "results": "Visar {start} till {end} av {total} resultat."
+        },
+        "columns": {
+          "name": "Namn",
+          "description": "Beskrivning",
+          "username": "Användarnamn",
+          "size": "Storlek",
+          "lastUsed": "Senast Använd",
+          "created": "Skapad",
+          "actor": "Aktör",
+          "event": "Händelse",
+          "when": "När",
+          "command": "Kommando",
+          "notes": "Anteckningar"
+        }
+      },
+      "badge": {
+        "active": "Aktiv",
+        "inactive": "Inaktiv",
+        "enabled": "Aktiverad",
+        "disabled": "Inaktiverad",
+        "successful": "Lyckad",
+        "failed": "Misslyckad",
+        "installed": "Installerad"
+      },
+      "server": {
+        "noAllocation": "Ingen Allokering",
+        "state": {
+          "suspended": "Suspenderad",
+          "transferring": "Servern överförs",
+          "nodeMaintenance": "Noden är under underhåll",
+          "restoringBackup": "Återställer Backup",
+          "installing": "Installerar",
+          "installFailed": "Installationen misslyckades"
+        }
+      },
+      "enum": {
+        "userToastPosition": {
+          "topLeft": "Överst till vänster",
+          "topCenter": "Övre Mitten",
+          "topRight": "Överst till höger",
+          "bottomLeft": "Nederst till vänster",
+          "bottomCenter": "Nederst till mitten",
+          "bottomRight": "Nederst till höger"
+        },
+        "serverState": {
+          "unknown": "Okänd",
+          "running": "Kör",
+          "starting": "Startar",
+          "stopping": "Stoppas"
+        },
+        "serverPowerAction": {
+          "start": "Starta",
+          "stop": "Stoppa",
+          "restart": "Starta om",
+          "kill": "Döda"
+        },
+        "serverBackupStatus": {
+          "starting": "Startar",
+          "finished": "Avslutad",
+          "failed": "Misslyckad"
+        },
+        "connectionStatus": {
+          "connected": "Ansluten"
+        },
+        "serverAutoStartBehavior": {
+          "always": "Alltid",
+          "unlessStopped": "Om Inte Stoppad",
+          "never": "Aldrig"
+        },
+        "bulkActionServerAction": {
+          "started": "Startad",
+          "stopped": "Stoppad",
+          "restarted": "Omstartad",
+          "killed": "Dödad"
+        }
+      },
+      "unlimited": "Obegränsad",
+      "never": "Aldrig",
+      "yes": "Ja",
+      "no": "Nej",
+      "web": "Webb",
+      "schedule": "Schema",
+      "impersonatedBy": "Imiterad av {username}"
+    },
+    "elements": {
+      "errorBoundary": {
+        "message": "Ett oväntat fel uppstod när sidan renderades. Försök att uppdatera. Om problemet kvarstår kontaktar du systemadministratören.",
+        "hideDetails": "Dölj Detaljer",
+        "showDetails": "Visa Detaljer",
+        "errorMessage": "Felmeddelande:"
+      },
+      "copyOnClick": {
+        "toast": {
+          "copied": "Kopierad till urklipp.",
+          "failed": "Misslyckades att kopiera till urklipp.",
+          "copyManual": "Kopiera till urklipp: Ctrl+C eller Command+C, Enter"
+        }
+      },
+      "estimatedTimeArrival": {
+        "tooltip": {
+          "estimating": "Uppskattar färdigställandetid...",
+          "estimated": "Beräknad slutförandetid: {time}"
+        }
+      },
+      "container": {
+        "alert": {
+          "impersonating": "Du utger dig för att vara en annan användare. Observera att dina handlingar kan påverka den utgivna användarens konto. För att avsluta utgivandeläget klickar du på knappen \"Sluta utge dig\" i det nedre vänstra hörnet."
+        }
+      },
+      "sidebar": {
+        "button": {
+          "logout": "Logga ut",
+          "stopImpersonating": "Sluta utge dig",
+          "openInVirtualWindow": "Öppna i Virtuellt Fönster",
+          "openInPopup": "Öppna i Popup",
+          "openInNewTab": "Öppna i Ny Flik"
+        }
+      },
+      "permissionSelector": {
+        "selectedPermissions": "Valda behörigheter ({count})",
+        "noPermissions": "Inga behörigheter valda."
+      },
+      "selectInput": {
+        "noResults": "Inga resultat hittades."
+      },
+      "can": {
+        "tooltip": {
+          "cantSave": "Du har inte behörighet att spara.",
+          "cantDelete": "Du har inte behörighet att ta bort."
+        }
+      },
+      "activityInfoButton": {
+        "modal": {
+          "info": {
+            "title": "Aktivitetsinformation"
+          }
+        }
+      },
+      "screenBlock": {
+        "permissionDenied": {
+          "title": "Tillgång nekad",
+          "content": "Du har inte behörighet att komma åt den här sidan."
+        },
+        "notFound": {
+          "title": "Hittades inte",
+          "content": "Sidan du letar efter kunde inte hittas."
+        },
+        "serverConflict": {
+          "title": "Servertillstånd i konflikt",
+          "contentSuspended": "Den här servern är pausad och kan inte nås.",
+          "contentNodeMaintenance": "Den här servern är på en nod som för närvarande är under underhåll och kan inte nås.",
+          "contentTransferring": "Den här servern överförs för närvarande och kan inte nås förrän överföringen är klar.",
+          "contentInstallFailed": "Den här servern misslyckades att installeras och kan inte nås tills den har bekräftats.",
+          "contentInstalling": "Den här servern är för närvarande installation och kan inte nås tills den är slutförd.",
+          "contentRestoringBackup": "Den här servern är för närvarande återställning från en backup och kan inte nås tills den är slutförd.",
+          "button": {
+            "viewInstallLogs": "Visa installationsloggar",
+            "acknowledgeFailure": "Erkänn misslyckandet"
+          }
+        }
+      },
+      "scheduleDynamicInput": {
+        "none": "Ingen",
+        "variable": "Variabel",
+        "enterVariable": "Ange variabelnamnet för utvärdering."
+      },
+      "serverWebsocket": {
+        "error": {
+          "connectionFailed": "Det gick inte att ansluta efter flera försök. Uppdatera sidan.",
+          "connectionClosed": "Anslutningen till servern stängdes. Försöker återansluta...",
+          "connectionRetry": "Anslutningen bruten. Försöker igen (försök {attempt})...",
+          "authFailed": "Autentiseringen misslyckades. Försöker uppdatera inloggningsuppgifterna... ({error})",
+          "authRefreshFailed": "Det gick inte att uppdatera inloggningsuppgifterna. Uppdatera sidan för att försöka igen.",
+          "permissionRevoked": "Anslutningen stängd: din åtkomst till den här servern har återkallats.",
+          "tokenRefreshLoop": "Autentiseringsslinga upptäckt. Uppdatera sidan för att försöka igen."
+        },
+        "banner": {
+          "retrying": "Försöker igen om {countdown}..."
+        },
+        "listener": {
+          "toast": {
+            "backupCompleted": "Säkerhetskopieringen har slutförts.",
+            "backupFailed": "Säkerhetskopieringen misslyckades.",
+            "backupRestoreCompleted": "Återställning av säkerhetskopia har slutförts.",
+            "installCompleted": "Serverinstallationen är slutförd.",
+            "installFailed": "Serverinstallationen misslyckades.",
+            "operations": {
+              "compressing": {
+                "completed": "Komprimerade {files} till `{path}` på {time}.",
+                "failed": "Det gick inte att komprimera {files} till `{path}`:\n{error}"
+              },
+              "decompressing": {
+                "completed": "Dekomprimerade `{path}` till `{destination}` på {time}.",
+                "failed": "Det gick inte att dekomprimera `{path}` till `{destination}`:\n{error}"
+              },
+              "pulling": {
+                "completed": "Hämtade `{destination}` på {time}.",
+                "failed": "Det gick inte att hämta `{destination}`:\n{error}"
+              },
+              "copying": {
+                "completed": "Kopierade `{path}` till `{destination}` på {time}.",
+                "failed": "Det gick inte att kopiera `{path}` till `{destination}`:\n{error}"
+              },
+              "copyingMany": {
+                "completed": "Kopierade {files} på {time}.",
+                "failed": "Det gick inte att kopiera {files}:\n{error}"
+              },
+              "copyingRemote": {
+                "completedFrom": "Kopierade {files} från fjärrserver på {time}.",
+                "completedTo": "Kopierade {files} till fjärrserver på {time}.",
+                "failedFrom": "Det gick inte att kopiera {files} från fjärrserver:\n{error}",
+                "failedTo": "Det gick inte att kopiera {files} till fjärrserver:\n{error}"
+              }
+            }
+          }
+        }
+      },
+      "fileUpload": {
+        "waiting": "Väntar: {file}",
+        "uploading": "Laddar upp: {file}",
+        "uploadingFolder": "Laddar upp mapp: {folder} ({files})",
+        "toast": {
+          "uploading": "Började ladda upp {files}...",
+          "cancelledFile": "Uppladdningen avbröts `{file}`.",
+          "cancelledFolder": "Uppladdningen av `{folder}` ({files}) har avbrutits."
+        }
+      }
+    },
+    "pages": {
+      "oobe": {
+        "welcome": {
+          "title": "Välkommen till Calagopus",
+          "subtitle": "Låt oss få igång ditt spelserverhanteringssystem!",
+          "wizardIntro": "Den här installationsguiden guidar dig genom:",
+          "steps": {
+            "account": "Skapa ditt administratörskonto",
+            "settings": "Konfigurera grundläggande systeminställningar",
+            "location": "Ställ in din serverplats",
+            "node": "Lägg till din första nod",
+            "server": "Distribuera din första spelserver"
+          },
+          "button": {
+            "start": "Kom igång"
+          }
+        },
+        "register": {
+          "title": "Skapa administratörskonto",
+          "alert": {
+            "title": "Säkerhetsmeddelande",
+            "description": "Välj ett starkt lösenord. Detta konto kommer att ha fullständig administrativ åtkomst till alla servrar och inställningar."
+          },
+          "form": {
+            "email": "E-postadress",
+            "passwordPlaceholder": "Ange ett starkt lösenord",
+            "confirmPasswordPlaceholder": "Ange lösenordet igen"
+          },
+          "button": {
+            "create": "Skapa konto & fortsätt"
+          }
+        },
+        "login": {
+          "title": "Logga in igen",
+          "alert": "Du blev utloggad under installationsprocessen. Vänligen logga in igen för att fortsätta där du lämnade av.",
+          "form": {
+            "passwordPlaceholder": "Ange ett starkt lösenord"
+          },
+          "button": {
+            "login": "Logga in & fortsätt"
+          }
+        },
+        "location": {
+          "title": "Platskonfiguration",
+          "form": {
+            "locationName": "Platsnamn",
+            "locationNamePlaceholder": "Mitt hem",
+            "backupName": "Säkerhetskopieringskonfigurationsnamn",
+            "backupDisk": "Säkerhetskopieringsskiva",
+            "backupDiskPlaceholder": "Säkerhetskopieringsskiva"
+          },
+          "button": {
+            "create": "Skapa & fortsätt"
+          }
+        },
+        "node": {
+          "title": "Nodkonfiguration",
+          "allocationsTitle": "Allokationskonfiguration",
+          "form": {
+            "namePlaceholder": "Min server",
+            "publicUrlDescription": "används för websocket/nedladdningar"
+          },
+          "error": {
+            "noLocations": "Något gick fel. Inga platser hittades."
+          },
+          "button": {
+            "create": "Skapa & fortsätt"
+          }
+        },
+        "nodeConfiguration": {
+          "title": "Nodkonfiguration",
+          "error": {
+            "noNodes": "Något gick fel. Inga noder hittades.",
+            "connectionError": "Något gick fel. Anslutningsfel."
+          },
+          "successMessage": "Anslutningen till din nod har verifierats. Du kan nu fortsätta.",
+          "configurationDescription": "Placera detta i konfigurationsfilen på `{file}` eller kör:",
+          "button": {
+            "verify": "Verifiera Anslutning"
+          }
+        },
+        "configuration": {
+          "title": "Applikationsinställningar",
+          "form": {
+            "applicationName": "Applikationsnamn",
+            "applicationUrl": "Applikations-URL",
+            "registration": "Aktivera registrering",
+            "registrationDescription": "Tillåt nya användare att registrera sina egna konton."
+          },
+          "button": {
+            "submit": "Uppdatera inställningar och fortsätt"
+          }
+        },
+        "eggRepositories": {
+          "title": "Egg Förråd",
+          "description": "Dessa är källförråden för dina ägg. Du kan ändra dessa Förråd när som helst.",
+          "repositories": {
+            "pterodactylGame": {
+              "title": "Pterodactyl Spel Egg",
+              "description": "Ägg till spel som Minecraft, Terraria och mycket mer."
+            },
+            "pterodactylApplication": {
+              "title": "Pterodactyl Applikations Egg",
+              "description": "Ägg för applikationer som Grafana, Meilisearch och flertalet databaser."
+            },
+            "pterodactylGeneral": {
+              "title": "Pterodactyl Generella Egg",
+              "description": "Ägg för generiska applikationskörningar som Node JS, Java och Rust."
+            }
+          }
+        },
+        "server": {
+          "existingServer": "En server har redan skapats. Du kan ändra inställningarna senare i administratörsmenyn.",
+          "egg": {
+            "description": "Nu får vi igång din första server. Vilket ägg vill du använda?",
+            "nestDescription": "För att börja använda detta ägg måste du skapa ett nest, nest är samlingar av ägg. Ge det ett namn:"
+          },
+          "server": {
+            "nestDescription": "För att börja använda detta ägg måste du skapa ett nest, nest är samlingar av ägg. Ge det ett namn:"
+          },
+          "error": {
+            "noNodes": "Något gick fel. Inga noder hittades."
+          },
+          "button": {
+            "create": "Skapa & fortsätt"
+          }
+        },
+        "finished": {
+          "title": "Installationen är klar!",
+          "subtitle": "Din Calagopus panel är redo att användas",
+          "setupTitle": "Vad vi har satt upp",
+          "items": {
+            "account": "Administratörskonto",
+            "configuration": {
+              "title": "Systemkonfiguration",
+              "subtitle": "Panelinställningar och konfigurerade preferenser"
+            },
+            "eggRepositories": {
+              "title": "Egg Förråd",
+              "subtitle": "{count} förråd"
+            },
+            "location": "Plats"
+          },
+          "badge": {
+            "skipped": "Hoppade över"
+          },
+          "button": "Gå till Dashboard"
+        }
+      },
+      "auth": {
+        "button": {
+          "login": "Logga in",
+          "loginWith": "Logga in med {name}"
+        },
+        "login": {
+          "error": {
+            "usernameRequired": "Vänligen ange ett användarnamn",
+            "registrationDisabled": "Inget matchande konto kunde hittas och registreringen är för närvarande inaktiverad.",
+            "userAlreadyExists": "Ett konto med detta användarnamn eller denna e-postadress finns redan."
+          },
+          "passkey": {
+            "error": {
+              "notSupported": "Din webbläsare stöder inte passnycklar.",
+              "unexpected": "Ett oväntat fel uppstod när du använde din passnyckel.",
+              "cancelled": "Passnyckelförfrågan avbröts.",
+              "dismissed": "Du avvisade eller interagerade inte med passnyckeln. Den använda nyckeln kan också inte vara registrerad.",
+              "invalidState": "Denna passnyckel är inte tillgänglig eller redan registrerad.",
+              "notSupportedType": "Din webbläsare eller enhet stöder inte denna typ av passnyckel.",
+              "securityError": "Passnycklar kan endast användas via HTTPS och med en giltig domän.",
+              "authenticatorError": "Något gick fel med autentiseraren.",
+              "constraintError": "Autentiseraren kunde inte uppfylla de obligatoriska begränsningarna."
+            }
+          },
+          "step": {
+            "username": {
+              "title": "Logga in",
+              "link": {
+                "forgotPassword": "Glömt lösenord",
+                "notRegistered": "Inte registrerad?",
+                "createAccount": "Skapa konto"
+              },
+              "button": {
+                "oauthLogin": "OAuth-inloggning"
+              }
+            },
+            "passkey": {
+              "title": "Autentisera med Passkey",
+              "subtitle": "Vi hittade en passnyckel kopplad till {username}",
+              "button": {
+                "usePasskey": "Använd Passkey",
+                "usePassword": "Använd Lösenord"
+              }
+            },
+            "password": {
+              "title": "Ange Lösenord",
+              "subtitle": "Ange ditt lösenord för {username}",
+              "form": {
+                "passwordPlaceholder": "Ange ditt lösenord"
+              },
+              "button": {
+                "signIn": "Logga in",
+                "forgotPassword": "Glömt lösenord"
+              }
+            },
+            "totp": {
+              "title": "Tvåfaktorsautentisering",
+              "welcomeBack": "Välkommen tillbaka {username}!",
+              "enterCode": "Ange den 6-siffriga koden från din autentiseringsapp",
+              "button": {
+                "verify": "Verifiera koden",
+                "useRecoveryCode": "Använd återställningskod",
+                "useTotp": "Använd TOTP"
+              }
+            },
+            "totpRecovery": {
+              "subtitle": "Ange en återställningskod",
+              "form": {
+                "label": "Återställningskod",
+                "placeholder": "Ange en återställningskod"
+              }
+            }
+          }
+        },
+        "register": {
+          "title": "Registrera",
+          "subtitle": "Ange dina uppgifter för att registrera dig",
+          "button": {
+            "register": "Registrera"
+          }
+        },
+        "forgotPassword": {
+          "title": "Glömt lösenord",
+          "subtitle": "Ange din e-postadress för att få instruktioner om hur du resetar ditt lösenord",
+          "button": {
+            "request": "Begär lösenordsåterställning"
+          },
+          "success": "Ett e-postmeddelande har skickats till dig med instruktioner om hur du resetar ditt lösenord."
+        },
+        "resetPassword": {
+          "title": "Återställ lösenord",
+          "subtitle": "Ange ditt nya lösenord",
+          "button": {
+            "reset": "Återställ Lösenord"
+          },
+          "toast": {
+            "success": "Lösenordet har återställts."
+          }
+        },
+        "oauth": {
+          "title": "Autentisera med OAuth",
+          "subtitle": "Välj någon av leverantörerna nedan för att logga in"
+        }
+      },
+      "account": {
+        "home": {
+          "title": "Servrar",
+          "tooltip": {
+            "removeFromGroup": "Ta bort från gruppen",
+            "addToGroup": "Lägg till i grupp",
+            "groupActions": "Gruppadministrering",
+            "noGroups": "Inga grupper tillgängliga att lägga till server i",
+            "noGroup": "Denna server är inte i någon grupp"
+          },
+          "tabs": {
+            "groupedServers": {
+              "title": "Grupperade servrar",
+              "page": {
+                "button": {
+                  "createGroup": "Skapa grupp"
+                },
+                "modal": {
+                  "createServerGroup": {
+                    "title": "Skapa servergrupp",
+                    "toast": {
+                      "created": "Servergrupp skapad."
+                    }
+                  },
+                  "editServerGroup": {
+                    "title": "Redigera servergrupp",
+                    "toast": {
+                      "updated": "Servergrupp uppdaterad."
+                    }
+                  },
+                  "deleteServerGroup": {
+                    "title": "Bekräfta borttagning av servergrupp",
+                    "content": "Är du säker på att du vill ta bort **{group}** från ditt konto?",
+                    "toast": {
+                      "deleted": "Servergrupp borttagen."
+                    }
+                  },
+                  "addServerToGroup": {
+                    "noServers": "Alla servrar finns redan i den här gruppen."
+                  }
+                }
+              }
+            },
+            "allServers": {
+              "title": "Alla servrar",
+              "page": {
+                "input": {
+                  "showOtherUsersServers": "Visa andra användares servrar"
+                },
+                "modal": {
+                  "addToServerGroup": {
+                    "title": "Lägg till {server} i servergrupp",
+                    "form": {
+                      "serverGroup": "Servergrupp"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "bulkActions": {
+            "selectionMode": "Valläge",
+            "select": "Välj server",
+            "deselect": "Avmarkera server",
+            "success": "Lyckades {action} {servers}.",
+            "partial": "Lyckades {action} {successfulServers}. {failedServers} misslyckades.",
+            "groupActions": "Gruppåtgärder"
+          }
+        },
+        "account": {
+          "title": "Konto",
+          "alert": {
+            "requireTwoFactor": {
+              "title": "Tvåfaktorsautentisering krävs",
+              "description": "Tvåfaktorsautentisering krävs på ditt konto. Vänligen konfigurera det nedan för att fortsätta använda panelen."
+            }
+          },
+          "containers": {
+            "password": {
+              "title": "Lösenord",
+              "toast": {
+                "updated": "Lösenord uppdaterat framgångsrikt."
+              },
+              "form": {
+                "newPassword": "Nytt Lösenord",
+                "confirmNewPassword": "Bekräfta Nytt Lösenord"
+              }
+            },
+            "email": {
+              "title": "E-post",
+              "toast": {
+                "updated": "E-post uppdaterat framgångsrikt."
+              },
+              "form": {
+                "newEmail": "Ny E-post"
+              }
+            },
+            "twoFactor": {
+              "title": "Tvåfaktorsautentisering",
+              "toast": {
+                "disabled": "Tvåfaktorsautentisering inaktiverad framgångsrikt.",
+                "enabled": "Tvåfaktorsautentisering aktiverad framgångsrikt. Vänligen kopiera dina återställningskoder."
+              },
+              "modal": {
+                "disableTwoFactor": {
+                  "title": "Inaktivera Tvåfaktorsautentisering",
+                  "description": "Att inaktivera tvåfaktorsautentisering kommer att göra ditt konto mindre säkert."
+                },
+                "setupTwoFactor": {
+                  "title": "Konfigurera tvåfaktorsautentisering",
+                  "description": "Skydda ditt konto från obehörig åtkomst. Du kommer att bli ombedd att ange en verifieringskod varje gång du loggar in.",
+                  "descriptionQR": "Skanna QR-koden ovan med valfri tvåfaktorsautentiseringsapp. Ange sedan den genererade 6-siffriga koden i fältet nedan."
+                },
+                "recoveryCodes": {
+                  "title": "Återställningskoder",
+                  "description": "Nedan följer dina återställningskoder. Förvara dessa på ett säkert ställe. Om du förlorar åtkomst till din autentiseringsenhet kan du använda dessa koder för att återfå åtkomst till ditt konto."
+                }
+              },
+              "button": {
+                "setupTwoFactor": "Konfigurera Tvåfaktorsautentisering"
+              },
+              "twoFactorLastUsed": "Senast använd: {timestamp}"
+            },
+            "account": {
+              "title": "Kontodetaljer",
+              "toast": {
+                "updated": "Kontodetaljer uppdaterade framgångsrikt."
+              }
+            },
+            "avatar": {
+              "toast": {
+                "updated": "Avataren har uppdaterats.",
+                "removed": "Avatar borttagen framgångsrikt."
+              }
+            }
+          }
+        },
+        "securityKeys": {
+          "title": "Säkerhetsnycklar",
+          "table": {
+            "columns": {
+              "credentialId": "Autentiserings-ID"
+            }
+          },
+          "tooltip": {
+            "secureContextRequired": "Ett säkert sammanhang (HTTPS) krävs för att använda säkerhetsnycklar."
+          },
+          "modal": {
+            "createSecurityKey": {
+              "title": "Skapa Säkerhetsnyckel",
+              "toast": {
+                "created": "Säkerhetsnyckel skapad framgångsrikt.",
+                "aborted": "Skapande av säkerhetsnyckel avbrutet."
+              }
+            },
+            "editSecurityKey": {
+              "title": "Redigera Säkerhetsnyckel",
+              "toast": {
+                "updated": "Säkerhetsnyckel uppdaterad framgångsrikt."
+              }
+            },
+            "deleteSecurityKey": {
+              "title": "Bekräfta borttagning av säkerhetsnyckel",
+              "content": "Är du säker på att du vill ta bort **{key}** från ditt konto?",
+              "toast": {
+                "deleted": "Säkerhetsnyckel borttagen framgångsrikt."
+              }
+            }
+          }
+        },
+        "sessions": {
+          "title": "Sessioner",
+          "table": {
+            "columns": {
+              "thisDevice": "Denna Enhet?"
+            }
+          },
+          "modal": {
+            "deleteSession": {
+              "title": "Bekräfta borttagning av session",
+              "content": "Är du säker på att du vill ta bort sessionen **{ip}** från ditt konto?",
+              "toast": {
+                "deleted": "Session borttagen framgångsrikt."
+              }
+            }
+          }
+        },
+        "shortcuts": {
+          "title": "Kortkommandon",
+          "subtitle": "Använd dessa kortkommandon för att navigera och interagera med panelen mer effektivt.",
+          "detectedMac": "macOS upptäckt",
+          "detectedWindows": "Windows/Linux upptäckt",
+          "fileManager": {
+            "title": "Filhanteraren",
+            "selectAll": "Välj alla filer",
+            "cutFiles": "Klipp ut valda filer",
+            "copyFiles": "Kopiera valda filer",
+            "duplicateFile": "Duplicera vald fil",
+            "pasteFiles": "Klistra in filer",
+            "searchFiles": "Sök efter filer",
+            "moveUpDirectory": "Flytta upp en katalog",
+            "moveUpSelection": "Flytta upp vald fil",
+            "moveDownSelection": "Flytta ner vald fil",
+            "renameFile": "Döp om fil",
+            "deselectAll": "Avmarkera alla filer",
+            "deleteFiles": "Ta bort valda filer"
+          },
+          "table": {
+            "title": "Tabellnavigering",
+            "previousPage": "Föregående sida",
+            "nextPage": "Nästa sida",
+            "firstPage": "örsta sida",
+            "lastPage": "Sista sida"
+          },
+          "console": {
+            "title": "Serverkonsol",
+            "searchContent": "Sök i konsolens utdata",
+            "previousCommand": "Föregående kommando i historik",
+            "nextCommand": "Nästa kommando i historik"
+          },
+          "serverList": {
+            "selectServer": "Håll S nedtryckt och klicka för att välja/avmarkera server"
+          }
+        },
+        "sshKeys": {
+          "title": "SSH-nycklar",
+          "table": {
+            "columns": {
+              "fingerprint": "Fingeravtryck"
+            }
+          },
+          "modal": {
+            "createSshKey": {
+              "title": "Skapa SSH-nyckel",
+              "toast": {
+                "created": "SSH-nyckel skapad."
+              },
+              "button": {
+                "uploadKeyFile": "Ladda upp nyckelfil"
+              },
+              "form": {
+                "publicKey": "Offentlig nyckel"
+              }
+            },
+            "editSshKey": {
+              "title": "Redigera SSH-nyckel",
+              "toast": {
+                "updated": "SSH-nyckel uppdaterad."
+              }
+            },
+            "importSshKeys": {
+              "title": "Importera SSH-nycklar",
+              "toast": {
+                "created": "{sshKeys} skapade."
+              }
+            },
+            "deleteSshKey": {
+              "title": "Bekräfta borttagning av SSH-nyckel",
+              "content": "Är du säker på att du vill ta bort **{name}** från ditt konto?",
+              "toast": {
+                "removed": "SSH-nyckel borttagen."
+              }
+            }
+          }
+        },
+        "commandSnippets": {
+          "title": "Kommandosnuttar",
+          "modal": {
+            "createCommandSnippet": {
+              "title": "Skapa kommandosnutt",
+              "toast": {
+                "created": "Kommandosnutt skapad."
+              }
+            },
+            "editCommandSnippet": {
+              "title": "Redigera kommandosnutt",
+              "toast": {
+                "updated": "Kommandosnutt uppdaterad."
+              }
+            },
+            "deleteCommandSnippet": {
+              "title": "Bekräfta borttagning av kommandosnutt",
+              "content": "Är du säker på att du vill ta bort **{name}** från ditt konto?",
+              "toast": {
+                "removed": "Kommandosnutt borttagen."
+              }
+            }
+          }
+        },
+        "oauthLinks": {
+          "title": "OAuth-länkar",
+          "button": {
+            "connect": "Ansluta",
+            "connectTo": "Anslut till {provider}"
+          },
+          "table": {
+            "columns": {
+              "providerName": "Leverantörens namn"
+            }
+          },
+          "modal": {
+            "deleteOAuthLink": {
+              "title": "Bekräfta borttagning av OAuth-länk",
+              "content": "Är du säker på att du vill ta bort **{provider}**-anslutningen från ditt konto?",
+              "toast": {
+                "removed": "OAuth-länk borttagen."
+              }
+            }
+          }
+        },
+        "apiKeys": {
+          "title": "API-nycklar",
+          "button": {
+            "apiDocumentation": "API dokumentation"
+          },
+          "table": {
+            "columns": {
+              "key": "Nyckel",
+              "permissions": "Användar-/Server-/Admin-behörigheter",
+              "expires": "Upphör att gälla"
+            }
+          },
+          "modal": {
+            "createApiKey": {
+              "title": "Skapa API-nyckel",
+              "toast": {
+                "created": "API-nyckel skapad."
+              }
+            },
+            "updateApiKey": {
+              "title": "Uppdatera API-nyckel",
+              "toast": {
+                "updated": "API-nyckel uppdaterad."
+              }
+            },
+            "recreateApiKey": {
+              "title": "Återskapa API-nyckel",
+              "content": "Återskapandet av en API-nyckel kommer att generera en ny nyckel och ogiltigförklara den gamla. Är du säker på att du vill återskapa API-nyckeln **{name}**?",
+              "toast": {
+                "recreated": "API-nyckel återskapad."
+              }
+            },
+            "deleteApiKey": {
+              "title": "Bekräfta borttagning av API-nyckel",
+              "content": "Är du säker på att du vill ta bort **{name}** från ditt konto?",
+              "toast": {
+                "removed": "API-nyckel borttagen."
+              }
+            }
+          },
+          "form": {
+            "allowedIps": "Tillåtna IP-adresser",
+            "userPermissions": "Användarbehörigheter",
+            "serverPermissions": "Serverbehörigheter",
+            "adminPermissions": "Adminbehörigheter"
+          }
+        },
+        "activity": {
+          "title": "Aktivitetslogg"
+        }
+      },
+      "server": {
+        "viewAdmin": {
+          "title": "Visa admin"
+        },
+        "console": {
+          "title": "Konsol",
+          "input": {
+            "placeholder": "Skriv ett kommando...",
+            "ariaLabel": "Ingång för konsolkommando."
+          },
+          "toast": {
+            "installCancelled": "Serverinstallationen avbröts.",
+            "transferCancelled": "Serveröverföring avbruten."
+          },
+          "modal": {
+            "sshDetails": {
+              "title": "SSH Detaljer",
+              "form": {
+                "command": "SSH kommando"
+              },
+              "launch": "Lansera"
+            }
+          },
+          "notification": {
+            "suspended": "Din server är för närvarande avstängd. Inga åtgärder kan utföras förrän avstängningen har upphävts.",
+            "suspendedAdmin": "Den här servern är för närvarande avstängd. Eftersom du är administratör kan du fortfarande komma åt servern, men åtgärderna är begränsade.",
+            "nodeMaintenance": "Din server finns på en nod som för närvarande är under underhåll.",
+            "transferring": "Din server överförs för närvarande till en annan node..",
+            "restoringBackup": "Din server återställer för närvarande från en säkerhetskopia. Vänligen vänta...",
+            "installing": "Din server installeras för närvarande. Vänligen vänta..."
+          },
+          "message": {
+            "serverMarkedAs": "Server markerad som {state}...",
+            "installFailed": "Installationen misslyckades.",
+            "installCompleted": "Installationen har slutförts.",
+            "transferFailed": "Överföringen misslyckades.",
+            "transferCompleted": "Överföringen har slutförts. Återansluter till servern...",
+            "pullingImage": "Din server drar nu ner sin docker-bild. Vänligen vänta...",
+            "pulling": "Drar ner",
+            "extracting": "Extraherar"
+          },
+          "tooltip": {
+            "search": "Sök",
+            "sshDetails": "SSH Detaljer",
+            "commandHistory": "Kommandohistorik",
+            "decreaseFontSize": "Minska teckenstorleken",
+            "increaseFontSize": "Öka teckenstorleken"
+          },
+          "drawer": {
+            "commandHistory": {
+              "title": "Kommandohistorik",
+              "detailTitle": "Kommandodetaljer",
+              "noCommands": "Inga kommandon hittades.",
+              "copyButton": "Kopiera kommando",
+              "sendButton": "Skicka kommando",
+              "commandSent": "Kommando skickat."
+            }
+          },
+          "feature": {
+            "eula": {
+              "title": "Minecraft EULA-avtal",
+              "content": "Minecraft-servern kräver att du godkänner [Minecrafts slutanvändarlicensavtal](https://www.minecraft.net/sv-se/eula) innan den kan starta.",
+              "contentDetails": "Genom att klicka på \"Acceptera EULA\" godkänner du villkoren i Minecraft EULA och filen **eula.txt** kommer att uppdateras till **eula=true**.",
+              "toast": {
+                "accepted": "EULA har godkänts."
+              },
+              "button": {
+                "accept": "Acceptera EULA"
+              }
+            }
+          },
+          "details": {
+            "address": "Adress",
+            "networkIn": "Nätverk (in)",
+            "networkOut": "Nätverk (ut)",
+            "normalizeCpuLoad": "Normalisera CPU-belastning (skiftad till max 100%)"
+          },
+          "power": {
+            "modal": {
+              "forceStop": {
+                "title": "Tvångsstoppa processen",
+                "content": "Att tvångsstoppa en server kan leda till datakorruption."
+              }
+            }
+          },
+          "socketConnected": "Ansluten ({ping}ms ping)",
+          "socketDisconnected": "Frånkopplad"
+        },
+        "files": {
+          "title": "Filer",
+          "titleEditorViewing": "Visa {file}",
+          "titleEditorEditing": "Redigera {file}",
+          "titleEditorNew": "Ny fil",
+          "table": {
+            "columns": {
+              "modified": "Ändrad"
+            }
+          },
+          "button": {
+            "new": "Ny",
+            "rename": "Döp om",
+            "copy": "Kopiera",
+            "fingerprint": "Fingeravtryck",
+            "permissions": "Behörigheter",
+            "archive": "Komprimera",
+            "more": "Mer",
+            "remoteCopy": "Kopiera från remote",
+            "search": "Sök",
+            "exitBackup": "Avsluta Backup",
+            "fileFromEditor": "Fil från Editor",
+            "directory": "Katalog",
+            "fileFromPull": "Fil från Pull",
+            "fileFromUpload": "Fil från Upload",
+            "directoryFromUpload": "Katalog från Upload"
+          },
+          "actionBar": {
+            "copyHere": "Kopiera {files} hit",
+            "moveHere": "Flytta {files} hit"
+          },
+          "searchBanner": {
+            "resultsTitle": "Sökresultat ({files} hittade)",
+            "query": "Fråga:",
+            "excluded": "Utesluten:",
+            "content": "Innehåll:",
+            "size": "Storlek:"
+          },
+          "operations": {
+            "compressing": "Komprimerar {files} från {path}",
+            "decompressing": "Avkomprimerar {path}",
+            "pulling": "Hämtar {destination}",
+            "copying": "Kopierar {path} till {destination}",
+            "copyingMany": "Kopierar {files}",
+            "receivingRemote": "Tar emot {files} från remote server",
+            "sendingRemote": "Skickar {files} till remote server"
+          },
+          "dropzone": {
+            "subtitle": "Släpp för att börja ladda upp"
+          },
+          "settings": {
+            "clickOnce": "Klicka en gång för att öppna filen eller mappen",
+            "preferPhysicalSize": "Visa fysisk storlek istället för logisk storlek",
+            "editorMinimap": "Visa filminikarta",
+            "editorLineOverflow": "Överfylld radbrytning",
+            "imageViewerSmoothing": "Jämna ut bilden (antialiasing)"
+          },
+          "toast": {
+            "operationCancelled": "Åtgärden avbröts",
+            "copyingStarted": "{files} har börjat kopieras.",
+            "filesCouldNotBeMoved": "Filer kunde inte flyttas.",
+            "filesMoved": "{files} har flyttats.",
+            "downloadStarted": "Nedladdning har börjat.",
+            "filesDeleted": "Filer har tagits bort.",
+            "archiveCreationStarted": "Arkivering har börjat.",
+            "fileCopyingStarted": "Filkopiering har börjat.",
+            "fileInfoRetrieved": "Filinformation har hämtats.",
+            "filePullingStarted": "Filkopiering har börjat.",
+            "fileRenamed": "Filen har döpts om.",
+            "fileCouldNotBeRenamed": "Filen kunde inte döpas om.",
+            "permissionsUpdated": "Behörigheter har uppdaterats.",
+            "fileSaved": "Filen har sparats."
+          },
+          "modal": {
+            "unsavedChanges": {
+              "title": "Osparade ändringar",
+              "content": "Du har osparade ändringar i filredigeringen. Är du säker på att du vill lämna den här sidan? Om du lämnar sidan kommer dina ändringar att förloras."
+            },
+            "createArchive": {
+              "title": "Skapa arkiv",
+              "createdAs": "Detta arkiv kommer att skapas som "
+            },
+            "createDirectory": {
+              "title": "Skapa katalog",
+              "createdAs": "Denna katalog kommer att skapas som "
+            },
+            "copyFile": {
+              "title": "Kopiera fil",
+              "createdAs": "Denna fil kommer att skapas som "
+            },
+            "copyRemote": {
+              "title": "Fjärrkopiera filer"
+            },
+            "fileFingerprints": {
+              "title": "Fil Fingeravtryck",
+              "form": {
+                "algorithm": "Algoritm",
+                "fingerprint": "Fingeravtryck"
+              },
+              "button": {
+                "calculate": "Beräkna fingeravtryck"
+              }
+            },
+            "deleteFile": {
+              "title": "Ta bort fil",
+              "multipleFilesWarning": "Du kommer inte att kunna återställa innehållet i följande filer efter borttagning."
+            },
+            "createFile": {
+              "title": "Skapa fil"
+            },
+            "details": {
+              "title": "Fildetaljer",
+              "path": "Väg",
+              "mode": "Läge",
+              "logicalSize": "Logisk storlek",
+              "physicalSize": "Fysisk storlek",
+              "mimeType": "MIME Typ",
+              "lastModifiedAt": "Senast ändrad",
+              "createdAt": "Skapad"
+            },
+            "filePermissions": {
+              "title": "Filbehörigheter",
+              "symbolic": "Symbolisk:",
+              "owner": "Ägare",
+              "group": "Grupp",
+              "other": "Övriga",
+              "breakdown": "Tillståndsfördelning",
+              "readPermission": "Läsbehörighet (4)",
+              "writePermission": "Skrivbehörighet (2)",
+              "executePermission": "Körbehörighet (1)"
+            },
+            "renameFile": {
+              "title": "Byt namn på fil"
+            },
+            "searchFiles": {
+              "title": "Sök efter filer",
+              "placeholder": "Sök efter filer...",
+              "advancedFilters": "Avancerade filter",
+              "pathPatterns": "Sökvägsmönster",
+              "include": "Inkludera",
+              "exclude": "Exkludera",
+              "fileContent": "Filinnehåll",
+              "searchText": "Söktext",
+              "maxFileSize": "Max filstorlek",
+              "includeOversized": "Inkludera oversized filer",
+              "includeOversizedDescription": "Inkluderar filer som matchar andra filter men är för stora för att sökas igenom.",
+              "fileSize": "Filstorlek"
+            },
+            "pullFile": {
+              "title": "Pull Fil",
+              "form": {
+                "fileUrl": "Fil URL"
+              },
+              "createdAs": "Denna fil kommer att skapas som "
+            },
+            "sftpDetails": {
+              "title": "SFTP-detaljer",
+              "launch": "Starta"
+            }
+          }
+        },
+        "databases": {
+          "title": "Databaser",
+          "subtitle": "{current} av maximalt {max} databaser skapade.",
+          "tooltip": {
+            "limitReached": "Denna server är begränsad till {max} databaser."
+          },
+          "table": {
+            "columns": {
+              "locked": "Låst?"
+            }
+          },
+          "button": {
+            "rotatePassword": "Rotera lösenord"
+          },
+          "form": {
+            "databaseName": "Databasnamn"
+          },
+          "modal": {
+            "createDatabase": {
+              "title": "Skapa databas",
+              "toast": {
+                "created": "Databas skapad."
+              },
+              "form": {
+                "noHostsFound": "Inga värdar hittades"
+              }
+            },
+            "editDatabase": {
+              "title": "Redigera databas",
+              "toast": {
+                "updated": "Databas uppdaterad."
+              }
+            },
+            "databaseDetails": {
+              "title": "Databasanslutningsdetaljer",
+              "toast": {
+                "passwordRotated": "Lösenordet har blivit rotat."
+              },
+              "form": {
+                "jdbcConnectionString": "JDBC-anslutningssträng"
+              }
+            },
+            "recreateDatabase": {
+              "title": "Bekräfta databasåterskapande",
+              "content": "Om du återskapar en databas raderas all data i databasen **{name}** permanent och en ny skapas med samma anslutningsuppgifter.",
+              "toast": {
+                "recreated": "Databas återskapad."
+              }
+            },
+            "deleteDatabase": {
+              "title": "Bekräfta databasborttagning",
+              "content": "Att ta bort en databas är en permanent åtgärd, den kan inte ångras. Detta kommer att permanent ta bort databasen **{name}** och ta bort all associerad data.",
+              "toast": {
+                "deleted": "Databas borttagen."
+              }
+            }
+          }
+        },
+        "schedules": {
+          "title": "Scheman",
+          "subtitle": "{current} av {max} maximala scheman skapade.",
+          "dropzone": {
+            "title": "Släpp några filer här för att importera dem som scheman",
+            "subtitle": "Släpp för att börja importera"
+          },
+          "tooltip": {
+            "limitReached": "Den här servern är begränsad till {max} scheman."
+          },
+          "table": {
+            "columns": {
+              "lastRun": "Senaste körning",
+              "lastFailure": "Senaste fel"
+            }
+          },
+          "button": {
+            "addTrigger": "Lägg till utlösare",
+            "addCondition": "Lägg till villkor",
+            "addStep": "Lägg till steg",
+            "createFirstStep": "Skapa första steget",
+            "addOutput": "Lägg till utdata",
+            "addFile": "Lägg till fil"
+          },
+          "toast": {
+            "imported": "Schema importerat.",
+            "created": "Schema skapat.",
+            "updated": "Schema uppdaterat.",
+            "deleted": "Schema borttaget.",
+            "triggered": "Schema utlöst.",
+            "exported": "Schema exporterat.",
+            "parseError": "Det gick inte att parsa schemat: {error}",
+            "step": {
+              "created": "Schema steg skapat.",
+              "updated": "Schema steg uppdaterat.",
+              "deleted": "Schema steg borttaget."
+            }
+          },
+          "enum": {
+            "scheduleConditionType": {
+              "none": "Ingen",
+              "and": "OCH (Allt måste vara sant)",
+              "or": "ELLER (Vilken som helst måste vara sant)",
+              "not": "INTE (Måste inte vara sant)",
+              "variableExists": "Variabeln finns",
+              "variableContains": "Variabeln innehåller",
+              "variableEquals": "Variabeln är lika med",
+              "variableStartsWith": "Variabeln börjar med",
+              "variableEndsWith": "Variabeln slutar med"
+            },
+            "scheduleComparator": {
+              "smallerThan": "Mindre än",
+              "smallerThanOrEqual": "Mindre än eller lika med",
+              "equal": "Likamed",
+              "greaterThanOrEqual": "Större än eller lika med",
+              "greaterThan": "Större än"
+            }
+          },
+          "modal": {
+            "createSchedule": {
+              "title": "Skapa schema"
+            },
+            "updateSchedule": {
+              "title": "Uppdatera schema"
+            },
+            "deleteSchedule": {
+              "title": "Bekräfta borttagning av schema"
+            },
+            "createStep": {
+              "title": "Skapa schema steg"
+            },
+            "editStep": {
+              "title": "Redigera schema steg"
+            },
+            "deleteStep": {
+              "title": "Bekräfta borttagning av schema steg"
+            }
+          },
+          "view": {
+            "tabs": {
+              "actions": "Åtgärder",
+              "conditions": "Villkor",
+              "triggers": "Utlösare"
+            },
+            "sections": {
+              "actions": "Schemaåtgärder",
+              "preConditions": "Schema Pre-Conditions",
+              "triggers": "Schema Utlösare"
+            }
+          },
+          "form": {
+            "scheduleName": "Schema Name",
+            "triggersList": "Utlösare",
+            "triggerNumber": "Utlösare {number}",
+            "actionType": "Åtgärdstyp",
+            "conditionType": "Skick Typ",
+            "serverState": "Serverstatus",
+            "comparator": "Komparator",
+            "rootPath": "Rotväg",
+            "outputInto": "Utgång i",
+            "ignoreFailure": "Ignorera misslyckande"
+          },
+          "condition": {
+            "variable": "Variabel",
+            "equals": "Lika med",
+            "contains": "Innehåller",
+            "startsWith": "Börjar med",
+            "endsWith": "Slutar med",
+            "allMustBeTrue": "Alla villkor måste vara sanna:",
+            "anyMustBeTrue": "Något villkor måste vara sann:",
+            "mustNotBeTrue": "Villkor får inte vara sant:"
+          },
+          "preCondition": {
+            "valueSeconds": "Värde (sekunder)",
+            "value": "Värde"
+          },
+          "triggers": {
+            "cron": {
+              "title": "Cron",
+              "form": {
+                "cronSchedule": "Cron Schema"
+              },
+              "card": {
+                "content": "På Cron-intervallet {schedule} är nästa körning {timestamp} - Senaste körningen var {lastTimestamp}."
+              }
+            },
+            "powerAction": {
+              "card": {
+                "content": "När Power Action `{action}` begärs."
+              }
+            },
+            "serverState": {
+              "title": "Serverstatus",
+              "card": {
+                "content": "När Server Status `{state}` är nådd."
+              }
+            },
+            "backupStatus": {
+              "card": {
+                "content": "När Backup nås Status `{status}`."
+              }
+            },
+            "consoleLine": {
+              "title": "Konsollinje",
+              "card": {
+                "content": "När konsollutmatningen når en linje som innehåller `{contains}`"
+              }
+            },
+            "crash": {
+              "title": "krasch",
+              "card": {
+                "content": "När Server kraschar."
+              }
+            }
+          },
+          "renderer": {
+            "noActionSelected": "Välj en åtgärdstyp att konfigurera",
+            "noActionDetails": "Åtgärdsinformation inte tillgänglig",
+            "ignoreFailure": "Ignorera fel: {value}"
+          },
+          "steps": {
+            "empty": {
+              "title": "Inga steg konfigurerade",
+              "description": "Det här schemat har inga steg ännu. Lägg till några åtgärder för att komma igång."
+            },
+            "sleep": {
+              "title": "Sov",
+              "form": {
+                "duration": "Varaktighet (millisekunder)"
+              }
+            },
+            "ensure": {
+              "title": "Säkerställ",
+              "renderer": {
+                "compact": "Säkerställ att ett villkor matchar"
+              }
+            },
+            "format": {
+              "form": {
+                "formatString": "Formatera sträng",
+                "formatStringDescription": "Formatsträngen. Variabler kan inkluderas genom att omsluta dem i {wrapper}."
+              },
+              "renderer": {
+                "compact": "Formatera en sträng till {outputInto}"
+              }
+            },
+            "matchRegex": {
+              "title": "Matcha Regex",
+              "form": {
+                "outputs": "Utgångar",
+                "outputNumber": "Utgångar {number}"
+              },
+              "renderer": {
+                "compact": "Matcha {input} med regex {regex}"
+              }
+            },
+            "waitForConsoleLine": {
+              "title": "Vänta på Konsollinje",
+              "form": {
+                "timeout": "Timeout (millisekunder)"
+              },
+              "renderer": {
+                "compact": "Vänta {timeout} på konsolraden som innehåller {contains}",
+                "detail": {
+                  "lineContains": "Raden måste innehålla: {contains}",
+                  "caseInsensitive": "Skiftlägesokänslig: {value}"
+                }
+              }
+            },
+            "sendCommand": {
+              "title": "Skicka Kommando",
+              "renderer": {
+                "compact": "Kör {command}",
+                "detail": {
+                  "command": "Kommando: {command}"
+                }
+              }
+            },
+            "sendPower": {
+              "title": "Skicka Strömsignal",
+              "renderer": {
+                "compact": "Gör {action}",
+                "detail": {
+                  "powerAction": "Strömmåtgärd: {action}"
+                }
+              }
+            },
+            "createBackup": {
+              "title": "Skapa säkerhetskopia",
+              "form": {
+                "backupName": "Säkerhetskopieringsnamn"
+              },
+              "renderer": {
+                "compact": "Skapa {name}",
+                "detail": {
+                  "backupName": "Säkerhetskopieringsnamn: {name}",
+                  "ignoredFiles": "Ignorerade filer: {files}"
+                }
+              }
+            },
+            "createDirectory": {
+              "title": "Skapa Katalog",
+              "renderer": {
+                "compact": "Skapa {name} i {root}",
+                "detail": {
+                  "directory": "Katalog: {name}",
+                  "root": "Rot: {root}"
+                }
+              }
+            },
+            "writeFile": {
+              "title": "Skriv Fil",
+              "form": {
+                "appendToFile": "Lägg till i fil"
+              },
+              "renderer": {
+                "compact": "Skriv till {file}",
+                "detail": {
+                  "file": "Fil: {file}",
+                  "append": "Lägg till: {value}"
+                }
+              }
+            },
+            "copyFile": {
+              "title": "Kopiera Fil",
+              "form": {
+                "sourceFile": "Källfil"
+              },
+              "renderer": {
+                "compact": "Kopiera {file} till {destination}",
+                "detail": {
+                  "from": "Från: {file}",
+                  "to": "Till: {destination}"
+                }
+              }
+            },
+            "deleteFiles": {
+              "title": "Ta Bort Filer",
+              "form": {
+                "filesToDelete": "Filer att Ta Bort"
+              },
+              "renderer": {
+                "compact": "Ta Bort {files}",
+                "detail": {
+                  "files": "Filer: {files}"
+                }
+              }
+            },
+            "renameFiles": {
+              "title": "Döp om Filer",
+              "form": {
+                "files": "Filer",
+                "from": "från",
+                "to": "till"
+              },
+              "renderer": {
+                "compact": "Döp om {files}",
+                "detail": {
+                  "files": "Filer: {files}"
+                }
+              }
+            },
+            "compressFiles": {
+              "title": "Komprimera Filer",
+              "form": {
+                "filesToCompress": "Filer att komprimera"
+              },
+              "renderer": {
+                "compact": "Komprimera {files} i {root} till {name}",
+                "detail": {
+                  "output": "Produktion: {name}",
+                  "files": "Filer: {files}"
+                }
+              }
+            },
+            "decompressFile": {
+              "title": "Dekomprimera Fil",
+              "form": {
+                "file": "Fil"
+              },
+              "renderer": {
+                "compact": "Dekomprimera {file} till {root}",
+                "detail": {
+                  "file": "Fil: {file}"
+                }
+              }
+            },
+            "updateStartupVariable": {
+              "title": "Uppdatera Startvariabel",
+              "renderer": {
+                "compact": "Sätt {variable} till {value}",
+                "detail": {
+                  "value": "Värde: {value}"
+                }
+              }
+            },
+            "updateStartupCommand": {
+              "title": "Uppdatera startkommando",
+              "renderer": {
+                "compact": "Sätt till {command}",
+                "detail": {
+                  "command": "Kommando: {command}"
+                }
+              }
+            },
+            "updateStartupDockerImage": {
+              "title": "Uppdatera Docker Image",
+              "renderer": {
+                "compact": "Sätt till {image}"
+              }
+            }
+          }
+        },
+        "subusers": {
+          "title": "Underanvändare",
+          "table": {
+            "columns": {
+              "twoFactorEnabled": "2FA aktiverad",
+              "permissions": "Behörigheter",
+              "ignoredFiles": "Ignorerade filer"
+            }
+          },
+          "modal": {
+            "createSubuser": {
+              "title": "Skapa Underanvändare",
+              "toast": {
+                "created": "Underanvändare skapad."
+              },
+              "form": {
+                "emailPlaceholder": "Ange den e-postadress som denna underanvändare ska sparas som.",
+                "permissions": "Behörigheter"
+              }
+            },
+            "updateSubuser": {
+              "title": "Uppdatera Underanvändare",
+              "toast": {
+                "updated": "Underanvändare uppdaterad."
+              }
+            },
+            "removeSubuser": {
+              "title": "Bekräfta Borttagning av Underanvändare",
+              "content": "Är du säker på att du vill ta bort **{username}** från den här servern?",
+              "toast": {
+                "removed": "Underanvändare borttagen."
+              }
+            }
+          }
+        },
+        "backups": {
+          "title": "Säkerhetskopieringar",
+          "subtitle": "{current} av maximalt {max} säkerhetskopior skapade.",
+          "tooltip": {
+            "limitReached": "Den här servern är begränsad till {max} säkerhetskopior."
+          },
+          "table": {
+            "columns": {
+              "locked": "Låst?"
+            }
+          },
+          "button": {
+            "browse": "Bläddra"
+          },
+          "toast": {
+            "downloadStarted": "Nedladdningen startade.",
+            "restoringBackup": "Återställer säkerhetskopia..."
+          },
+          "modal": {
+            "createBackup": {
+              "title": "Skapa Säkerhetskopia",
+              "toast": {
+                "created": "Säkerhetskopia skapad."
+              }
+            },
+            "editBackup": {
+              "title": "Redigera Säkerhetskopia",
+              "toast": {
+                "updated": "Säkerhetskopia uppdaterad."
+              }
+            },
+            "restoreBackup": {
+              "title": "Återställ Säkerhetskopia"
+            },
+            "deleteBackup": {
+              "title": "Bekräfta Borttagning av Säkerhetskopia",
+              "content": "Är du säker på att du vill ta bort **{name}** från den här servern?",
+              "toast": {
+                "deleted": "Säkerhetskopia borttagen."
+              }
+            }
+          }
+        },
+        "network": {
+          "title": "Nätverk",
+          "subtitle": "{current} av {max} maximala allokeringar tilldelade.",
+          "tooltip": {
+            "limitReached": "Den här servern är begränsad till {max} allokeringar."
+          },
+          "table": {
+            "columns": {
+              "hostname": "Värdnamn"
+            }
+          },
+          "toast": {
+            "created": "Tilldelning skapad.",
+            "updated": "Tilldelning uppdaterad.",
+            "removed": "Tilldelning borttagen.",
+            "setPrimary": "Tilldelning angiven som primär.",
+            "unsetPrimary": "Tilldelning avlägsnad som primär."
+          },
+          "modal": {
+            "removeAllocation": {
+              "title": "Bekräfta Borttagning av Tilldelning",
+              "content": "Är du säker på att du vill ta bort **{allocation}** från den här servern?"
+            }
+          }
+        },
+        "startup": {
+          "title": "Uppstart",
+          "variables": "Variabler",
+          "dockerImageDescription": "Docker-avbildningen som används för att köra den här servern. Denna kan ändras för att använda en annan avbildning.",
+          "dockerImageDescriptionCustom": "Docker-avbildningen som används för att köra den här servern. Denna har ställts in av en administratör och kan inte ändras.",
+          "toast": {
+            "startupCommandUpdated": "Startkommandot uppdaterat.",
+            "dockerImageUpdated": "Docker-bilden uppdaterad.",
+            "variablesUpdated": "Variablerna uppdaterade."
+          },
+          "modal": {
+            "unsavedChanges": {
+              "title": "Osparade ändringar",
+              "content": "Du har osparade ändringar i dina startvariabler. Är du säker på att du vill lämna den här sidan? Om du lämnar sidan kommer dina ändringar att gå förlorade."
+            }
+          }
+        },
+        "mounts": {
+          "table": {
+            "columns": {
+              "mounted": "Monterad"
+            }
+          },
+          "button": {
+            "attach": "Bifoga",
+            "detach": "Lösgör"
+          },
+          "modal": {
+            "attachMount": {
+              "title": "Bifoga Mount",
+              "content": "Vill du bifoga **{name}** till `{target}`?",
+              "toast": {
+                "attached": "{name} har blivit monterad på din server."
+              }
+            },
+            "detachMount": {
+              "title": "Lösgör Mount",
+              "content": "Vill du lösgöra **{name}** från `{target}`?",
+              "toast": {
+                "detached": "{name} har blivit borttagen från din server."
+              }
+            }
+          }
+        },
+        "settings": {
+          "title": "Inställningar",
+          "debugInformation": {
+            "title": "Felsökningsinformation",
+            "form": {
+              "locationName": "Plats (UUID)"
+            }
+          },
+          "rename": {
+            "title": "Döp om Server",
+            "toast": {
+              "renamed": "Server har döpts om."
+            }
+          },
+          "timezone": {
+            "title": "Tidszon",
+            "toast": {
+              "updated": "Serverns tidszon uppdaterad."
+            }
+          },
+          "autokill": {
+            "form": {
+              "secondsUntilAutoKill": "Sekunder tills auto-kill"
+            },
+            "toast": {
+              "updated": "Serverns auto-kill uppdaterad."
+            }
+          },
+          "autostart": {
+            "form": {
+              "behavior": "Beteende"
+            },
+            "toast": {
+              "updated": "Serverns auto-start beteende uppdaterat."
+            }
+          },
+          "reinstall": {
+            "title": "Installera om servern",
+            "button": "Installera om servern",
+            "content": "Om du installerar om servern stoppas den och installationsskriptet som ursprungligen installerade den körs igen. **Vissa filer kan raderas eller ändras under processen. Säkerhetskopiera dina data innan du fortsätter.**",
+            "modal": {
+              "title": "Installera om servern",
+              "button": "Installera om",
+              "toast": {
+                "reinstalling": "Installerar om servern..."
+              }
+            }
+          }
+        },
+        "activity": {
+          "title": "Aktivitet"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,248 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "21a39f32-e9eb-4fe8-ad6c-b8ef7ebd6f64",
+  "prevIds": [
+    "247a394e-92ef-4aad-9034-9df86f760756"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_tunnel_connections"
+      ],
+      "writes": [
+        "s|fk|public.server_tunnel_connections.server_tunnel_connections_v9hmsXmNskSA_fkey",
+        "n|fk|public.server_tunnel_connections.server_tunnel_connections_v9hmsXmNskSA_fkey",
+        "e|fk|public.server_tunnel_connections.server_tunnel_connections_v9hmsXmNskSA_fkey",
+        "n|con|public.server_tunnel_connections.server_tunnel_connections_v9hmsXmNskSA_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_tunnel_connections",
+        "n|sch|public",
+        "e|col|public.server_tunnel_connections.dst_server_uuid"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_tunnels",
+        "server_tunnels_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_tunnels_name_idx",
+        "n|idx|public.server_tunnels_name_idx",
+        "e|idx|public.server_tunnels_name_idx",
+        "n|rel|public.server_tunnels_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_tunnels",
+        "n|sch|public",
+        "e|col|public.server_tunnels.name"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.server_tunnels.name"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_tunnel_connections",
+        "dst_name"
+      ],
+      "writes": [
+        "s|col|public.server_tunnel_connections.dst_name",
+        "n|col|public.server_tunnel_connections.dst_name",
+        "e|col|public.server_tunnel_connections.dst_name"
+      ],
+      "reads": [
+        "n|tbl|public.server_tunnel_connections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_tunnel_connections",
+        "server_tunnel_connections_src_server_uuid_dst_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_tunnel_connections_src_server_uuid_dst_name_idx",
+        "n|idx|public.server_tunnel_connections_src_server_uuid_dst_name_idx",
+        "e|idx|public.server_tunnel_connections_src_server_uuid_dst_name_idx",
+        "n|rel|public.server_tunnel_connections_src_server_uuid_dst_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_tunnel_connections",
+        "n|sch|public",
+        "n|col|public.server_tunnel_connections.src_server_uuid",
+        "n|col|public.server_tunnel_connections.dst_name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_tunnels",
+        "server_tunnels_server_uuid_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_tunnels_server_uuid_name_idx",
+        "n|idx|public.server_tunnels_server_uuid_name_idx",
+        "e|idx|public.server_tunnels_server_uuid_name_idx",
+        "n|rel|public.server_tunnels_server_uuid_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_tunnels",
+        "n|sch|public",
+        "n|col|public.server_tunnels.server_uuid",
+        "n|col|public.server_tunnels.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_tunnel_connections"
+      ],
+      "writes": [
+        "s|fk|public.server_tunnel_connections.server_tunnel_connections_t52XsvHd0oYa_fkey",
+        "n|fk|public.server_tunnel_connections.server_tunnel_connections_t52XsvHd0oYa_fkey",
+        "e|fk|public.server_tunnel_connections.server_tunnel_connections_t52XsvHd0oYa_fkey",
+        "n|con|public.server_tunnel_connections.server_tunnel_connections_t52XsvHd0oYa_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_tunnel_connections",
+        "n|sch|public",
+        "n|tbl|public.server_tunnels",
+        "n|sch|public",
+        "n|col|public.server_tunnel_connections.dst_server_uuid",
+        "n|col|public.server_tunnel_connections.dst_name",
+        "n|col|public.server_tunnels.server_uuid",
+        "n|col|public.server_tunnels.name",
+        "e|uniqueness|public.server_tunnels.name.server_uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_tunnel_connections",
+        "name": "dst_name",
+        "type": "varchar(63)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_tunnel_connections",
+        "name": "server_tunnel_connections_src_server_uuid_dst_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "src_server_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "dst_name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_tunnels",
+        "name": "server_tunnels_server_uuid_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "server_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_tunnel_connections",
+        "name": "server_tunnel_connections_t52XsvHd0oYa_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "dst_server_uuid",
+          "dst_name"
+        ],
+        "schemaTo": "public",
+        "tableTo": "server_tunnels",
+        "columnsTo": [
+          "server_uuid",
+          "name"
+        ],
+        "onUpdate": "CASCADE",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"server_tunnels_name_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"server_tunnel_connections\",\"server_tunnel_connections_v9hmsXmNskSA_fkey\"]"
+    }
+  ]
+}

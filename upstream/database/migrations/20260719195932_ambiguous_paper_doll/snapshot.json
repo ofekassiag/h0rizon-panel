@@ -1,0 +1,249 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "211a5f7f-95ae-44ae-a4c9-5ab5ffefee22",
+  "prevIds": [
+    "c4a682dd-6edf-4622-9fcf-bba36e56477a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_agent_templates",
+        "version"
+      ],
+      "writes": [
+        "s|col|public.database_agent_templates.version",
+        "n|col|public.database_agent_templates.version",
+        "e|col|public.database_agent_templates.version"
+      ],
+      "reads": [
+        "n|tbl|public.database_agent_templates",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_database_instances",
+        "template_version"
+      ],
+      "writes": [
+        "s|col|public.server_database_instances.template_version",
+        "n|col|public.server_database_instances.template_version",
+        "e|col|public.server_database_instances.template_version"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_database_instances",
+        "image"
+      ],
+      "writes": [
+        "s|col|public.server_database_instances.image",
+        "n|col|public.server_database_instances.image",
+        "e|col|public.server_database_instances.image"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_database_instances",
+        "env"
+      ],
+      "writes": [
+        "s|col|public.server_database_instances.env",
+        "n|col|public.server_database_instances.env",
+        "e|col|public.server_database_instances.env"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_database_instances",
+        "memory"
+      ],
+      "writes": [
+        "s|colprop|public.server_database_instances.memory.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public",
+        "n|col|public.server_database_instances.memory"
+      ],
+      "sqlHash": "cbfa965dc2c7b75d"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_database_instances",
+        "swap"
+      ],
+      "writes": [
+        "s|colprop|public.server_database_instances.swap.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public",
+        "n|col|public.server_database_instances.swap"
+      ],
+      "sqlHash": "c04ca3ea14e37590"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_database_instances",
+        "disk"
+      ],
+      "writes": [
+        "s|colprop|public.server_database_instances.disk.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public",
+        "n|col|public.server_database_instances.disk"
+      ],
+      "sqlHash": "88c7c7ad3cc8d122"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_database_instances",
+        "cpu"
+      ],
+      "writes": [
+        "s|colprop|public.server_database_instances.cpu.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.server_database_instances",
+        "n|sch|public",
+        "n|col|public.server_database_instances.cpu"
+      ],
+      "sqlHash": "d55f312a3b289fa2"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "template_version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "image",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_database_instances",
+        "name": "env",
+        "type": "json",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"server_database_instances\",\"memory\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"server_database_instances\",\"swap\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"server_database_instances\",\"disk\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"server_database_instances\",\"cpu\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

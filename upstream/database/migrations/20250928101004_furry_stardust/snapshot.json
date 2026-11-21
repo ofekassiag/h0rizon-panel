@@ -1,0 +1,125 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c1e4d3f2-9c40-431f-8f0f-fe7677c08240",
+  "prevIds": [
+    "35c588cc-6a0a-466c-b7b3-86d03a5bd9b6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "server_permissions"
+      ],
+      "writes": [
+        "s|col|public.roles.server_permissions",
+        "n|col|public.roles.server_permissions",
+        "e|col|public.roles.server_permissions"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_api_keys",
+        "server_permissions"
+      ],
+      "writes": [
+        "s|col|public.user_api_keys.server_permissions",
+        "n|col|public.user_api_keys.server_permissions",
+        "e|col|public.user_api_keys.server_permissions"
+      ],
+      "reads": [
+        "n|tbl|public.user_api_keys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "permissions"
+      ],
+      "writes": [
+        "s|col|public.roles.permissions",
+        "n|col|public.roles.permissions",
+        "e|col|public.roles.permissions"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_api_keys",
+        "permissions"
+      ],
+      "writes": [
+        "s|col|public.user_api_keys.permissions",
+        "n|col|public.user_api_keys.permissions",
+        "e|col|public.user_api_keys.permissions"
+      ],
+      "reads": [
+        "n|tbl|public.user_api_keys",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roles",
+        "name": "server_permissions",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_api_keys",
+        "name": "server_permissions",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"user_api_keys\",\"permissions\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"roles\",\"permissions\"]"
+    }
+  ]
+}

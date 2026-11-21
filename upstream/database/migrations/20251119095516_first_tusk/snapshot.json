@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "142c3638-d118-4666-8d2f-217d918fba99",
+  "prevIds": [
+    "d7afaf9d-3104-4717-967f-3f792461afb1"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "server_status"
+      ],
+      "writes": [
+        "s|enum|public.server_status",
+        "n|enum|public.server_status",
+        "e|enum|public.server_status",
+        "n|type|public.server_status",
+        "s|colprop|public.servers.status.type",
+        "s|colprop|public.servers.status.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.status"
+      ],
+      "sqlHash": "cc013ce79f8ff94b"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"server_status\"]",
+      "set": {
+        "values": [
+          "INSTALLING",
+          "INSTALL_FAILED",
+          "RESTORING_BACKUP"
+        ]
+      }
+    }
+  ]
+}

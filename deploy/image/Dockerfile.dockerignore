@@ -1,0 +1,15 @@
+# Build context filter for deploy/image/Dockerfile (BuildKit reads <Dockerfile>.dockerignore).
+**/node_modules
+**/dist
+**/.vite
+**/coverage
+upstream/target
+upstream/frontend/node_modules
+.git
+.claude
+design-system
+docs
+research
+extension
+tools
+deploy

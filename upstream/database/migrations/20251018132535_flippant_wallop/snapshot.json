@@ -1,0 +1,62 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "86468046-8f29-4991-a11d-ffb77ad94064",
+  "prevIds": [
+    "29d7391e-9d31-4e6f-bd64-3ca1529f78dc"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "locations",
+        "locations_short_idx"
+      ],
+      "writes": [
+        "s|idx|public.locations_short_idx",
+        "n|idx|public.locations_short_idx",
+        "e|idx|public.locations_short_idx",
+        "n|rel|public.locations_short_idx"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "e|col|public.locations.short_name"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.locations.short_name"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "locations",
+        "short_name"
+      ],
+      "writes": [
+        "s|col|public.locations.short_name",
+        "n|col|public.locations.short_name",
+        "e|col|public.locations.short_name"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"locations\",\"short_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"locations_short_idx\"]"
+    }
+  ]
+}

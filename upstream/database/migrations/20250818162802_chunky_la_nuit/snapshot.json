@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "a790e757-ef20-495b-9392-196ccd9eb0bd",
+  "prevIds": [
+    "112f78d6-d290-4b12-a41f-52f4d563aa03"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_schedules",
+        "last_failure"
+      ],
+      "writes": [
+        "s|col|public.server_schedules.last_failure",
+        "n|col|public.server_schedules.last_failure",
+        "e|col|public.server_schedules.last_failure"
+      ],
+      "reads": [
+        "n|tbl|public.server_schedules",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "last_failure",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

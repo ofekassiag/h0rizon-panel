@@ -1,0 +1,201 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "8243b8be-6204-406a-9e3b-372012c27818",
+  "prevIds": [
+    "c9fbb5ef-850e-44dc-831f-44e859f9315d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "user_permissions"
+      ],
+      "writes": [
+        "s|col|public.roles.user_permissions",
+        "n|col|public.roles.user_permissions",
+        "e|col|public.roles.user_permissions"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "admin_permissions"
+      ],
+      "writes": [
+        "s|col|public.roles.admin_permissions",
+        "n|col|public.roles.admin_permissions",
+        "e|col|public.roles.admin_permissions"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_api_keys",
+        "user_permissions"
+      ],
+      "writes": [
+        "s|col|public.user_api_keys.user_permissions",
+        "n|col|public.user_api_keys.user_permissions",
+        "e|col|public.user_api_keys.user_permissions"
+      ],
+      "reads": [
+        "n|tbl|public.user_api_keys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_api_keys",
+        "admin_permissions"
+      ],
+      "writes": [
+        "s|col|public.user_api_keys.admin_permissions",
+        "n|col|public.user_api_keys.admin_permissions",
+        "e|col|public.user_api_keys.admin_permissions"
+      ],
+      "reads": [
+        "n|tbl|public.user_api_keys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_api_keys",
+        "permissions"
+      ],
+      "writes": [
+        "s|colprop|public.user_api_keys.permissions.type",
+        "s|colprop|public.user_api_keys.permissions.default"
+      ],
+      "reads": [
+        "n|tbl|public.user_api_keys",
+        "n|sch|public",
+        "n|col|public.user_api_keys.permissions"
+      ],
+      "sqlHash": "8df0cf95436e5e21"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "permissions"
+      ],
+      "writes": [
+        "s|colprop|public.roles.permissions.type",
+        "s|colprop|public.roles.permissions.default"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public",
+        "n|col|public.roles.permissions"
+      ],
+      "sqlHash": "ecf15c3389bb34b9"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roles",
+        "name": "user_permissions",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roles",
+        "name": "admin_permissions",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_api_keys",
+        "name": "user_permissions",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_api_keys",
+        "name": "admin_permissions",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"user_api_keys\",\"permissions\"]",
+      "set": {
+        "type": "varchar(64)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"roles\",\"permissions\"]",
+      "set": {
+        "type": "varchar(64)"
+      }
+    }
+  ]
+}

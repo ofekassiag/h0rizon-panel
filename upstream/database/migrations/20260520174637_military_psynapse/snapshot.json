@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1a3a3ccd-359c-4581-9258-8cf0dd29e674",
+  "prevIds": [
+    "3296268a-8e68-4101-a04f-6235318d3295"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_templates",
+        "enabled"
+      ],
+      "writes": [
+        "s|col|public.email_templates.enabled",
+        "n|col|public.email_templates.enabled",
+        "e|col|public.email_templates.enabled"
+      ],
+      "reads": [
+        "n|tbl|public.email_templates",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_templates",
+        "subject"
+      ],
+      "writes": [
+        "s|col|public.email_templates.subject",
+        "n|col|public.email_templates.subject",
+        "e|col|public.email_templates.subject"
+      ],
+      "reads": [
+        "n|tbl|public.email_templates",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_templates",
+        "name": "enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_templates",
+        "name": "subject",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

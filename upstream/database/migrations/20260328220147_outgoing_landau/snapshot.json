@@ -1,0 +1,41 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "f02500cb-4a31-421f-8bb1-821a294bba12",
+  "prevIds": [
+    "03777214-fe02-4502-a12f-08935d285d65"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "nest_egg_configurations"
+      ],
+      "writes": [
+        "s|tbl|public.nest_egg_configurations",
+        "n|tbl|public.nest_egg_configurations",
+        "n|rel|public.nest_egg_configurations",
+        "n|type|public.nest_egg_configurations",
+        "s|tbl|public.egg_configurations",
+        "n|tbl|public.egg_configurations",
+        "n|rel|public.egg_configurations",
+        "n|type|public.egg_configurations"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"public\",\"nest_egg_configurations\"]",
+      "set": {
+        "name": "egg_configurations"
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "c952210c-8b96-43d1-83ed-6b74e2fdc3d4",
+  "prevIds": [
+    "86468046-8f29-4991-a11d-ffb77ad94064"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "users",
+        "users_username_idx"
+      ],
+      "writes": [
+        "s|idx|public.users_username_idx",
+        "n|idx|public.users_username_idx",
+        "e|idx|public.users_username_idx",
+        "n|rel|public.users_username_idx"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.users.username"
+      ],
+      "sqlHash": "82a1aea6aeeb03d4"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"users_username_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "lower(\"username\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "3f894478-6590-4633-b0ef-b32e68a86ea3",
+  "prevIds": [
+    "4e638eb6-bbb5-4475-af46-ac7e59e71c64"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "nest_egg_variables",
+        "egg_variables_egg_uuid_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.egg_variables_egg_uuid_name_idx",
+        "n|idx|public.egg_variables_egg_uuid_name_idx",
+        "e|idx|public.egg_variables_egg_uuid_name_idx",
+        "n|rel|public.egg_variables_egg_uuid_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.nest_egg_variables",
+        "n|sch|public",
+        "e|col|public.nest_egg_variables.egg_uuid",
+        "e|col|public.nest_egg_variables.name"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.nest_egg_variables.egg_uuid.name"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_egg_variables",
+        "name_translations"
+      ],
+      "writes": [
+        "s|col|public.nest_egg_variables.name_translations",
+        "n|col|public.nest_egg_variables.name_translations",
+        "e|col|public.nest_egg_variables.name_translations"
+      ],
+      "reads": [
+        "n|tbl|public.nest_egg_variables",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_egg_variables",
+        "name": "name_translations",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"egg_variables_egg_uuid_name_idx\"]"
+    }
+  ]
+}

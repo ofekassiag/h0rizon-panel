@@ -1,0 +1,81 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "2a18adc7-581d-487a-b826-34b5f09f4fba",
+  "prevIds": [
+    "b271c68c-1bb1-4bd7-b208-6cfb4dbdc08f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "backup_configurations",
+        "shared"
+      ],
+      "writes": [
+        "s|col|public.backup_configurations.shared",
+        "n|col|public.backup_configurations.shared",
+        "e|col|public.backup_configurations.shared"
+      ],
+      "reads": [
+        "n|tbl|public.backup_configurations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_backups",
+        "shared"
+      ],
+      "writes": [
+        "s|col|public.server_backups.shared",
+        "n|col|public.server_backups.shared",
+        "e|col|public.server_backups.shared"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_configurations",
+        "name": "shared",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "shared",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "03777214-fe02-4502-a12f-08935d285d65",
+  "prevIds": [
+    "19143e2e-42bd-414d-aa77-de671afb9506"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_egg_configurations",
+        "order_"
+      ],
+      "writes": [
+        "s|col|public.nest_egg_configurations.order_",
+        "n|col|public.nest_egg_configurations.order_",
+        "e|col|public.nest_egg_configurations.order_"
+      ],
+      "reads": [
+        "n|tbl|public.nest_egg_configurations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "docker_images"
+      ],
+      "writes": [
+        "s|colprop|public.nest_eggs.docker_images.type",
+        "s|colprop|public.nest_eggs.docker_images.default"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public",
+        "n|col|public.nest_eggs.docker_images"
+      ],
+      "sqlHash": "c274bc89f552d51a"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_repository_eggs",
+        "exported_egg"
+      ],
+      "writes": [
+        "s|colprop|public.egg_repository_eggs.exported_egg.type",
+        "s|colprop|public.egg_repository_eggs.exported_egg.default"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public",
+        "n|col|public.egg_repository_eggs.exported_egg"
+      ],
+      "sqlHash": "111e385afd5b9e9a"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_egg_configurations",
+        "name": "order_",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nest_eggs\",\"docker_images\"]",
+      "set": {
+        "type": "json"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"egg_repository_eggs\",\"exported_egg\"]",
+      "set": {
+        "type": "json"
+      }
+    }
+  ]
+}

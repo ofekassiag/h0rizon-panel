@@ -1,0 +1,1508 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "fe48176a-ad1e-4e65-bacc-b0ae5537bc3a",
+  "prevIds": [
+    "37633945-8c3b-482f-ac12-8efeb803c46f"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "oauth_providers"
+      ],
+      "writes": [
+        "s|tbl|public.oauth_providers",
+        "n|tbl|public.oauth_providers",
+        "e|tbl|public.oauth_providers",
+        "n|rel|public.oauth_providers",
+        "n|type|public.oauth_providers",
+        "n|rel|public.oauth_providers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_oauth_connections"
+      ],
+      "writes": [
+        "s|tbl|public.user_oauth_connections",
+        "n|tbl|public.user_oauth_connections",
+        "e|tbl|public.user_oauth_connections",
+        "n|rel|public.user_oauth_connections",
+        "n|type|public.user_oauth_connections",
+        "n|rel|public.user_oauth_connections_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_schedules",
+        "server_schedules_uuid_enabled_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_schedules_uuid_enabled_idx",
+        "n|idx|public.server_schedules_uuid_enabled_idx",
+        "e|idx|public.server_schedules_uuid_enabled_idx",
+        "n|rel|public.server_schedules_uuid_enabled_idx"
+      ],
+      "reads": [
+        "e|tbl|public.server_schedules",
+        "n|sch|public",
+        "e|col|public.server_schedules.uuid",
+        "e|col|public.server_schedules.enabled"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_recovery_codes",
+        "user_recovery_codes_user_uuid_code_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_recovery_codes_user_uuid_code_idx",
+        "n|idx|public.user_recovery_codes_user_uuid_code_idx",
+        "e|idx|public.user_recovery_codes_user_uuid_code_idx",
+        "n|rel|public.user_recovery_codes_user_uuid_code_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_recovery_codes",
+        "n|sch|public",
+        "e|col|public.user_recovery_codes.user_uuid",
+        "e|col|public.user_recovery_codes.code"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.user_recovery_codes.code.user_uuid"
+      ]
+    },
+    {
+      "statementType": "add_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_recovery_codes"
+      ],
+      "writes": [
+        "s|pk|public.user_recovery_codes",
+        "n|pk|public.user_recovery_codes",
+        "e|pk|public.user_recovery_codes",
+        "n|con|public.user_recovery_codes.user_recovery_codes_user_uuid_code_idx",
+        "n|rel|public.user_recovery_codes_user_uuid_code_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_recovery_codes",
+        "n|sch|public",
+        "n|col|public.user_recovery_codes.user_uuid",
+        "n|col|public.user_recovery_codes.code"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mounts",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.mounts.name.type",
+        "s|colprop|public.mounts.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.mounts",
+        "n|sch|public",
+        "n|col|public.mounts.name"
+      ],
+      "sqlHash": "aa309aa711886e2f"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "node_allocations",
+        "ip_alias"
+      ],
+      "writes": [
+        "s|colprop|public.node_allocations.ip_alias.type",
+        "s|colprop|public.node_allocations.ip_alias.default"
+      ],
+      "reads": [
+        "n|tbl|public.node_allocations",
+        "n|sch|public",
+        "n|col|public.node_allocations.ip_alias"
+      ],
+      "sqlHash": "b2cc60683482cdb7"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_databases",
+        "username"
+      ],
+      "writes": [
+        "s|colprop|public.server_databases.username.type",
+        "s|colprop|public.server_databases.username.default"
+      ],
+      "reads": [
+        "n|tbl|public.server_databases",
+        "n|sch|public",
+        "n|col|public.server_databases.username"
+      ],
+      "sqlHash": "1a37d20f5692cb2c"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_recovery_codes",
+        "code"
+      ],
+      "writes": [
+        "s|colprop|public.user_recovery_codes.code.type",
+        "s|colprop|public.user_recovery_codes.code.default"
+      ],
+      "reads": [
+        "n|tbl|public.user_recovery_codes",
+        "n|sch|public",
+        "n|col|public.user_recovery_codes.code"
+      ],
+      "sqlHash": "38b3c808786b2c9d"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "name"
+      ],
+      "writes": [
+        "s|colprop|public.roles.name.type",
+        "s|colprop|public.roles.name.default"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public",
+        "n|col|public.roles.name"
+      ],
+      "sqlHash": "8fa43162b66c7f60"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "location_database_hosts",
+        "location_database_hosts_location_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.location_database_hosts_location_uuid_idx",
+        "n|idx|public.location_database_hosts_location_uuid_idx",
+        "e|idx|public.location_database_hosts_location_uuid_idx",
+        "n|rel|public.location_database_hosts_location_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.location_database_hosts",
+        "n|sch|public",
+        "n|col|public.location_database_hosts.location_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "location_database_hosts",
+        "location_database_hosts_database_host_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.location_database_hosts_database_host_uuid_idx",
+        "n|idx|public.location_database_hosts_database_host_uuid_idx",
+        "e|idx|public.location_database_hosts_database_host_uuid_idx",
+        "n|rel|public.location_database_hosts_database_host_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.location_database_hosts",
+        "n|sch|public",
+        "n|col|public.location_database_hosts.database_host_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "locations",
+        "locations_backup_configuration_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.locations_backup_configuration_uuid_idx",
+        "n|idx|public.locations_backup_configuration_uuid_idx",
+        "e|idx|public.locations_backup_configuration_uuid_idx",
+        "n|rel|public.locations_backup_configuration_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.locations.backup_configuration_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "nodes",
+        "nodes_location_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.nodes_location_uuid_idx",
+        "n|idx|public.nodes_location_uuid_idx",
+        "e|idx|public.nodes_location_uuid_idx",
+        "n|rel|public.nodes_location_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|col|public.nodes.location_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "nodes",
+        "nodes_backup_configuration_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.nodes_backup_configuration_uuid_idx",
+        "n|idx|public.nodes_backup_configuration_uuid_idx",
+        "e|idx|public.nodes_backup_configuration_uuid_idx",
+        "n|rel|public.nodes_backup_configuration_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|col|public.nodes.backup_configuration_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "oauth_providers",
+        "oauth_providers_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.oauth_providers_name_idx",
+        "n|idx|public.oauth_providers_name_idx",
+        "e|idx|public.oauth_providers_name_idx",
+        "n|rel|public.oauth_providers_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public",
+        "n|col|public.oauth_providers.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_backups",
+        "server_backups_node_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_backups_node_uuid_idx",
+        "n|idx|public.server_backups_node_uuid_idx",
+        "e|idx|public.server_backups_node_uuid_idx",
+        "n|rel|public.server_backups_node_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "n|col|public.server_backups.node_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_backups",
+        "server_backups_backup_configuration_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_backups_backup_configuration_uuid_idx",
+        "n|idx|public.server_backups_backup_configuration_uuid_idx",
+        "e|idx|public.server_backups_backup_configuration_uuid_idx",
+        "n|rel|public.server_backups_backup_configuration_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "n|col|public.server_backups.backup_configuration_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_backups",
+        "server_backups_successful_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_backups_successful_idx",
+        "n|idx|public.server_backups_successful_idx",
+        "e|idx|public.server_backups_successful_idx",
+        "n|rel|public.server_backups_successful_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_backups",
+        "n|sch|public",
+        "n|col|public.server_backups.successful"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_databases",
+        "server_databases_database_host_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_databases_database_host_uuid_idx",
+        "n|idx|public.server_databases_database_host_uuid_idx",
+        "e|idx|public.server_databases_database_host_uuid_idx",
+        "n|rel|public.server_databases_database_host_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_databases",
+        "n|sch|public",
+        "n|col|public.server_databases.database_host_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_schedules",
+        "server_schedules_enabled_idx"
+      ],
+      "writes": [
+        "s|idx|public.server_schedules_enabled_idx",
+        "n|idx|public.server_schedules_enabled_idx",
+        "e|idx|public.server_schedules_enabled_idx",
+        "n|rel|public.server_schedules_enabled_idx"
+      ],
+      "reads": [
+        "n|tbl|public.server_schedules",
+        "n|sch|public",
+        "n|col|public.server_schedules.enabled"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "servers",
+        "servers_allocation_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.servers_allocation_uuid_idx",
+        "n|idx|public.servers_allocation_uuid_idx",
+        "e|idx|public.servers_allocation_uuid_idx",
+        "n|rel|public.servers_allocation_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.allocation_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "servers",
+        "servers_egg_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.servers_egg_uuid_idx",
+        "n|idx|public.servers_egg_uuid_idx",
+        "e|idx|public.servers_egg_uuid_idx",
+        "n|rel|public.servers_egg_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.egg_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "servers",
+        "servers_backup_configuration_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.servers_backup_configuration_uuid_idx",
+        "n|idx|public.servers_backup_configuration_uuid_idx",
+        "e|idx|public.servers_backup_configuration_uuid_idx",
+        "n|rel|public.servers_backup_configuration_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.backup_configuration_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_oauth_connections",
+        "user_oauth_connections_user_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_oauth_connections_user_uuid_idx",
+        "n|idx|public.user_oauth_connections_user_uuid_idx",
+        "e|idx|public.user_oauth_connections_user_uuid_idx",
+        "n|rel|public.user_oauth_connections_user_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_oauth_connections",
+        "n|sch|public",
+        "n|col|public.user_oauth_connections.user_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_oauth_connections",
+        "user_oauth_connections_oauth_provider_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_oauth_connections_oauth_provider_uuid_idx",
+        "n|idx|public.user_oauth_connections_oauth_provider_uuid_idx",
+        "e|idx|public.user_oauth_connections_oauth_provider_uuid_idx",
+        "n|rel|public.user_oauth_connections_oauth_provider_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_oauth_connections",
+        "n|sch|public",
+        "n|col|public.user_oauth_connections.oauth_provider_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "user_oauth_connections",
+        "user_oauth_connections_user_uuid_oauth_provider_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.user_oauth_connections_user_uuid_oauth_provider_uuid_idx",
+        "n|idx|public.user_oauth_connections_user_uuid_oauth_provider_uuid_idx",
+        "e|idx|public.user_oauth_connections_user_uuid_oauth_provider_uuid_idx",
+        "n|rel|public.user_oauth_connections_user_uuid_oauth_provider_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.user_oauth_connections",
+        "n|sch|public",
+        "n|col|public.user_oauth_connections.user_uuid",
+        "n|col|public.user_oauth_connections.oauth_provider_uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_oauth_connections"
+      ],
+      "writes": [
+        "s|fk|public.user_oauth_connections.user_oauth_connections_user_uuid_users_uuid_fk",
+        "n|fk|public.user_oauth_connections.user_oauth_connections_user_uuid_users_uuid_fk",
+        "e|fk|public.user_oauth_connections.user_oauth_connections_user_uuid_users_uuid_fk",
+        "n|con|public.user_oauth_connections.user_oauth_connections_user_uuid_users_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.user_oauth_connections",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.user_oauth_connections.user_uuid",
+        "n|col|public.users.uuid",
+        "e|uniqueness|public.users.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_oauth_connections"
+      ],
+      "writes": [
+        "s|fk|public.user_oauth_connections.user_oauth_connections_oauth_provider_uuid_oauth_providers_uuid",
+        "n|fk|public.user_oauth_connections.user_oauth_connections_oauth_provider_uuid_oauth_providers_uuid",
+        "e|fk|public.user_oauth_connections.user_oauth_connections_oauth_provider_uuid_oauth_providers_uuid",
+        "n|con|public.user_oauth_connections.user_oauth_connections_oauth_provider_uuid_oauth_providers_uuid"
+      ],
+      "reads": [
+        "n|tbl|public.user_oauth_connections",
+        "n|sch|public",
+        "n|tbl|public.oauth_providers",
+        "n|sch|public",
+        "n|col|public.user_oauth_connections.oauth_provider_uuid",
+        "n|col|public.oauth_providers.uuid",
+        "e|uniqueness|public.oauth_providers.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "oauth_providers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "user_oauth_connections",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "name",
+        "type": "varchar(1020)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "client_id",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "client_secret",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "auth_url",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "token_url",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "scopes",
+        "type": "varchar(64)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "identifier_path",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "username_path",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "first_name_path",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "last_name_path",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "login_only",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "user_linkable",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_connections",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_connections",
+        "name": "user_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_connections",
+        "name": "oauth_provider_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_connections",
+        "name": "identifier",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_connections",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_connections",
+        "name": "last_used",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "location_database_hosts",
+        "name": "location_database_hosts_location_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "location_database_hosts",
+        "name": "location_database_hosts_database_host_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "database_host_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "locations_backup_configuration_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "backup_configuration_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nodes",
+        "name": "nodes_location_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nodes",
+        "name": "nodes_backup_configuration_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "backup_configuration_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "oauth_providers_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "server_backups_node_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "node_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "server_backups_backup_configuration_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "backup_configuration_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backups",
+        "name": "server_backups_successful_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "successful",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_databases",
+        "name": "server_databases_database_host_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "database_host_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_schedules",
+        "name": "server_schedules_enabled_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "enabled",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "servers_allocation_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "allocation_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "servers_egg_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "egg_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "servers_backup_configuration_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "backup_configuration_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_connections",
+        "name": "user_oauth_connections_user_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_connections",
+        "name": "user_oauth_connections_oauth_provider_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "oauth_provider_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_connections",
+        "name": "user_oauth_connections_user_uuid_oauth_provider_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "oauth_provider_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_connections",
+        "name": "user_oauth_connections_user_uuid_users_uuid_fk",
+        "nameExplicit": false,
+        "columns": [
+          "user_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_connections",
+        "name": "user_oauth_connections_oauth_provider_uuid_oauth_providers_uuid",
+        "nameExplicit": false,
+        "columns": [
+          "oauth_provider_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "oauth_providers",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "oauth_providers_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_oauth_connections",
+        "name": "user_oauth_connections_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_recovery_codes",
+        "name": "user_recovery_codes_user_uuid_code_idx",
+        "columns": [
+          "user_uuid",
+          "code"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"user_recovery_codes_user_uuid_code_idx\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"server_schedules_uuid_enabled_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"mounts\",\"name\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"node_allocations\",\"ip_alias\"]",
+      "set": {
+        "type": "varchar(255)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"server_databases\",\"username\"]",
+      "set": {
+        "type": "char(20)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"user_recovery_codes\",\"code\"]",
+      "set": {
+        "type": "char(10)"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"roles\",\"name\"]",
+      "set": {
+        "type": "varchar(1020)"
+      }
+    }
+  ]
+}

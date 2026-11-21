@@ -1,0 +1,44 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d66a5219-d2fe-49dd-a247-7cc8309a81d9",
+  "prevIds": [
+    "04adef57-905f-4ce1-847a-47073d9e353f"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "nest_eggs"
+      ],
+      "writes": [
+        "s|fk|public.nest_eggs.nest_eggs_egg_repository_egg_uuid_egg_repository_eggs_uuid_fk",
+        "n|fk|public.nest_eggs.nest_eggs_egg_repository_egg_uuid_egg_repository_eggs_uuid_fk",
+        "e|fk|public.nest_eggs.nest_eggs_egg_repository_egg_uuid_egg_repository_eggs_uuid_fk",
+        "n|con|public.nest_eggs.nest_eggs_egg_repository_egg_uuid_egg_repository_eggs_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public",
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public",
+        "n|col|public.nest_eggs.egg_repository_egg_uuid",
+        "n|col|public.egg_repository_eggs.uuid",
+        "e|uniqueness|public.egg_repository_eggs.uuid"
+      ],
+      "sqlHash": "1885254b80df8a47"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"nest_eggs\",\"nest_eggs_egg_repository_egg_uuid_egg_repository_eggs_uuid_fk\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    }
+  ]
+}

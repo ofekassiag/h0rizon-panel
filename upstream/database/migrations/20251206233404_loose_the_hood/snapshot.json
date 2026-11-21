@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "8f6347ec-359c-40bd-aac2-d13e4b93e7a0",
+  "prevIds": [
+    "cddc39f1-0017-42e1-8494-ff44ff9b5c46"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "language"
+      ],
+      "writes": [
+        "s|col|public.users.language",
+        "n|col|public.users.language",
+        "e|col|public.users.language"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "users",
+        "name": "language",
+        "type": "varchar(15)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'en-US'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

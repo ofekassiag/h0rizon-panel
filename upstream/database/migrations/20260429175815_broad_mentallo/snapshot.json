@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1782aa36-206b-426d-956b-8964b719ed27",
+  "prevIds": [
+    "e0abfbbd-4fa6-48c3-ae11-0f0afaddb3e4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_configurations",
+        "config_startup"
+      ],
+      "writes": [
+        "s|col|public.egg_configurations.config_startup",
+        "n|col|public.egg_configurations.config_startup",
+        "e|col|public.egg_configurations.config_startup"
+      ],
+      "reads": [
+        "n|tbl|public.egg_configurations",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_configurations",
+        "name": "config_startup",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

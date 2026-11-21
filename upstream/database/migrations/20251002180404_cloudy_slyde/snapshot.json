@@ -1,0 +1,470 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "e841abfd-f6a2-4ca7-afdf-9c8edffd2290",
+  "prevIds": [
+    "c1e4d3f2-9c40-431f-8f0f-fe7677c08240"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "backup_configurations"
+      ],
+      "writes": [
+        "s|tbl|public.backup_configurations",
+        "n|tbl|public.backup_configurations",
+        "e|tbl|public.backup_configurations",
+        "n|rel|public.backup_configurations",
+        "n|type|public.backup_configurations",
+        "n|rel|public.backup_configurations_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.backup_disk"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "locations",
+        "backup_configuration_uuid"
+      ],
+      "writes": [
+        "s|col|public.locations.backup_configuration_uuid",
+        "n|col|public.locations.backup_configuration_uuid",
+        "e|col|public.locations.backup_configuration_uuid"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nodes",
+        "backup_configuration_uuid"
+      ],
+      "writes": [
+        "s|col|public.nodes.backup_configuration_uuid",
+        "n|col|public.nodes.backup_configuration_uuid",
+        "e|col|public.nodes.backup_configuration_uuid"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "backup_configuration_uuid"
+      ],
+      "writes": [
+        "s|col|public.servers.backup_configuration_uuid",
+        "n|col|public.servers.backup_configuration_uuid",
+        "e|col|public.servers.backup_configuration_uuid"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "locations",
+        "backup_disk"
+      ],
+      "writes": [
+        "s|col|public.locations.backup_disk",
+        "n|col|public.locations.backup_disk",
+        "e|col|public.locations.backup_disk"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "locations",
+        "backup_configs"
+      ],
+      "writes": [
+        "s|col|public.locations.backup_configs",
+        "n|col|public.locations.backup_configs",
+        "e|col|public.locations.backup_configs"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "backup_configurations",
+        "backup_configurations_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.backup_configurations_name_idx",
+        "n|idx|public.backup_configurations_name_idx",
+        "e|idx|public.backup_configurations_name_idx",
+        "n|rel|public.backup_configurations_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.backup_configurations",
+        "n|sch|public",
+        "n|col|public.backup_configurations.name"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "locations"
+      ],
+      "writes": [
+        "s|fk|public.locations.locations_backup_configuration_uuid_backup_configurations_uuid_",
+        "n|fk|public.locations.locations_backup_configuration_uuid_backup_configurations_uuid_",
+        "e|fk|public.locations.locations_backup_configuration_uuid_backup_configurations_uuid_",
+        "n|con|public.locations.locations_backup_configuration_uuid_backup_configurations_uuid_"
+      ],
+      "reads": [
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|tbl|public.backup_configurations",
+        "n|sch|public",
+        "n|col|public.locations.backup_configuration_uuid",
+        "n|col|public.backup_configurations.uuid",
+        "e|uniqueness|public.backup_configurations.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "nodes"
+      ],
+      "writes": [
+        "s|fk|public.nodes.nodes_backup_configuration_uuid_backup_configurations_uuid_fk",
+        "n|fk|public.nodes.nodes_backup_configuration_uuid_backup_configurations_uuid_fk",
+        "e|fk|public.nodes.nodes_backup_configuration_uuid_backup_configurations_uuid_fk",
+        "n|con|public.nodes.nodes_backup_configuration_uuid_backup_configurations_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.nodes",
+        "n|sch|public",
+        "n|tbl|public.backup_configurations",
+        "n|sch|public",
+        "n|col|public.nodes.backup_configuration_uuid",
+        "n|col|public.backup_configurations.uuid",
+        "e|uniqueness|public.backup_configurations.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "servers"
+      ],
+      "writes": [
+        "s|fk|public.servers.servers_backup_configuration_uuid_backup_configurations_uuid_fk",
+        "n|fk|public.servers.servers_backup_configuration_uuid_backup_configurations_uuid_fk",
+        "e|fk|public.servers.servers_backup_configuration_uuid_backup_configurations_uuid_fk",
+        "n|con|public.servers.servers_backup_configuration_uuid_backup_configurations_uuid_fk"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|tbl|public.backup_configurations",
+        "n|sch|public",
+        "n|col|public.servers.backup_configuration_uuid",
+        "n|col|public.backup_configurations.uuid",
+        "e|uniqueness|public.backup_configurations.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "backup_configurations",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_configurations",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_configurations",
+        "name": "name",
+        "type": "varchar(1020)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_configurations",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_configurations",
+        "name": "backup_disk",
+        "type": "backup_disk",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'LOCAL'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_configurations",
+        "name": "backup_configs",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_configurations",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "backup_configuration_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nodes",
+        "name": "backup_configuration_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "backup_configuration_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_configurations",
+        "name": "backup_configurations_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "locations",
+        "name": "locations_backup_configuration_uuid_backup_configurations_uuid_",
+        "nameExplicit": false,
+        "columns": [
+          "backup_configuration_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "backup_configurations",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nodes",
+        "name": "nodes_backup_configuration_uuid_backup_configurations_uuid_fk",
+        "nameExplicit": false,
+        "columns": [
+          "backup_configuration_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "backup_configurations",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "servers_backup_configuration_uuid_backup_configurations_uuid_fk",
+        "nameExplicit": false,
+        "columns": [
+          "backup_configuration_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "backup_configurations",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "backup_configurations",
+        "name": "backup_configurations_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"locations\",\"backup_disk\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"locations\",\"backup_configs\"]"
+    }
+  ]
+}

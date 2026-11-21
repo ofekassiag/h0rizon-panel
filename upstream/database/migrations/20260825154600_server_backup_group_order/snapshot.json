@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "1a032a5c-c55f-4f2e-947f-2e07269dfe1f",
+  "prevIds": [
+    "b03bd47e-b152-42f8-b9b6-ea227b9351c5"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_backup_groups",
+        "order_"
+      ],
+      "writes": [
+        "s|col|public.server_backup_groups.order_",
+        "n|col|public.server_backup_groups.order_",
+        "e|col|public.server_backup_groups.order_"
+      ],
+      "reads": [
+        "n|tbl|public.server_backup_groups",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_backup_groups",
+        "name": "order_",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

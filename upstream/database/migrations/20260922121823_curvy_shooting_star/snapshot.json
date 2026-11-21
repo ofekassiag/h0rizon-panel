@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "08088c95-2963-49b7-9527-d5ce14a0ad6e",
+  "prevIds": [
+    "d7a719ee-5223-413c-828d-ac3640e7f2a5"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_templates",
+        "content"
+      ],
+      "writes": [
+        "s|colprop|public.email_templates.content.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.email_templates",
+        "n|sch|public",
+        "n|col|public.email_templates.content"
+      ],
+      "sqlHash": "5e70acba4dc77bc2"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_templates",
+        "subject"
+      ],
+      "writes": [
+        "s|colprop|public.email_templates.subject.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.email_templates",
+        "n|sch|public",
+        "n|col|public.email_templates.subject"
+      ],
+      "sqlHash": "c20214d674234c09"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"email_templates\",\"content\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"email_templates\",\"subject\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

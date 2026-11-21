@@ -1,0 +1,112 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "07d603cf-af60-4b9a-96cf-92d4e18511f8",
+  "prevIds": [
+    "ebcce9ed-8128-4244-9887-6cf45666a708"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "egg_repository_egg_path"
+      ],
+      "writes": [
+        "s|col|public.nest_eggs.egg_repository_egg_path",
+        "n|col|public.nest_eggs.egg_repository_egg_path",
+        "e|col|public.nest_eggs.egg_repository_egg_path"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_repository_eggs",
+        "created"
+      ],
+      "writes": [
+        "s|col|public.egg_repository_eggs.created",
+        "n|col|public.egg_repository_eggs.created",
+        "e|col|public.egg_repository_eggs.created"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "nest_eggs"
+      ],
+      "writes": [
+        "s|fk|public.nest_eggs.nest_eggs_egg_repository_egg_path_egg_repository_eggs_path_fk",
+        "n|fk|public.nest_eggs.nest_eggs_egg_repository_egg_path_egg_repository_eggs_path_fk",
+        "e|fk|public.nest_eggs.nest_eggs_egg_repository_egg_path_egg_repository_eggs_path_fk",
+        "n|con|public.nest_eggs.nest_eggs_egg_repository_egg_path_egg_repository_eggs_path_fk"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public",
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public",
+        "n|col|public.nest_eggs.egg_repository_egg_path",
+        "n|col|public.egg_repository_eggs.path",
+        "e|uniqueness|public.egg_repository_eggs.path"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_eggs",
+        "name": "egg_repository_egg_path",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "nest_eggs",
+        "name": "nest_eggs_egg_repository_egg_path_egg_repository_eggs_path_fk",
+        "nameExplicit": false,
+        "columns": [
+          "egg_repository_egg_path"
+        ],
+        "schemaTo": "public",
+        "tableTo": "egg_repository_eggs",
+        "columnsTo": [
+          "path"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"egg_repository_eggs\",\"created\"]"
+    }
+  ]
+}

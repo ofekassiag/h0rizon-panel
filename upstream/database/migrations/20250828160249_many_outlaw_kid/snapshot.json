@@ -1,0 +1,69 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "3f4d3800-8d94-4b4a-a15d-fd5f16d65c91",
+  "prevIds": [
+    "8af217aa-330c-4676-9bbe-bcab5220f1fb"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_security_keys",
+        "passkey"
+      ],
+      "writes": [
+        "s|col|public.user_security_keys.passkey",
+        "n|col|public.user_security_keys.passkey",
+        "e|col|public.user_security_keys.passkey"
+      ],
+      "reads": [
+        "n|tbl|public.user_security_keys",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_security_keys",
+        "credential"
+      ],
+      "writes": [
+        "s|col|public.user_security_keys.credential",
+        "n|col|public.user_security_keys.credential",
+        "e|col|public.user_security_keys.credential"
+      ],
+      "reads": [
+        "n|tbl|public.user_security_keys",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "user_security_keys",
+        "name": "passkey",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"user_security_keys\",\"credential\"]"
+    }
+  ]
+}

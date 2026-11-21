@@ -1,0 +1,128 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "231a3884-1007-45cd-890c-d3f96310ff72",
+  "prevIds": [
+    "ea29e00f-68e8-4bcb-ba70-2525e5595b26"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "egg_configurations",
+        "egg_configurations_eggs_idx"
+      ],
+      "writes": [
+        "s|idx|public.egg_configurations_eggs_idx",
+        "n|idx|public.egg_configurations_eggs_idx",
+        "e|idx|public.egg_configurations_eggs_idx",
+        "n|rel|public.egg_configurations_eggs_idx"
+      ],
+      "reads": [
+        "e|tbl|public.egg_configurations",
+        "n|sch|public",
+        "e|col|public.egg_configurations.eggs"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_configurations",
+        "matcher"
+      ],
+      "writes": [
+        "s|col|public.egg_configurations.matcher",
+        "n|col|public.egg_configurations.matcher",
+        "e|col|public.egg_configurations.matcher"
+      ],
+      "reads": [
+        "n|tbl|public.egg_configurations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_configurations",
+        "config_features"
+      ],
+      "writes": [
+        "s|col|public.egg_configurations.config_features",
+        "n|col|public.egg_configurations.config_features",
+        "e|col|public.egg_configurations.config_features"
+      ],
+      "reads": [
+        "n|tbl|public.egg_configurations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_configurations",
+        "eggs"
+      ],
+      "writes": [
+        "s|col|public.egg_configurations.eggs",
+        "n|col|public.egg_configurations.eggs",
+        "e|col|public.egg_configurations.eggs"
+      ],
+      "reads": [
+        "n|tbl|public.egg_configurations",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_configurations",
+        "name": "matcher",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_configurations",
+        "name": "config_features",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"egg_configurations\",\"eggs\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"egg_configurations_eggs_idx\"]"
+    }
+  ]
+}

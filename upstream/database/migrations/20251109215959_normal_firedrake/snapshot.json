@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "d7afaf9d-3104-4717-967f-3f792461afb1",
+  "prevIds": [
+    "1fdf220a-62bd-4148-9fd8-6f2c592b798d"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_server_groups",
+        "uuid"
+      ],
+      "writes": [
+        "s|colprop|public.user_server_groups.uuid.default"
+      ],
+      "reads": [
+        "n|tbl|public.user_server_groups",
+        "n|sch|public",
+        "n|col|public.user_server_groups.uuid"
+      ],
+      "sqlHash": "50dfd6bd4552f9f5"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"user_server_groups\",\"uuid\"]",
+      "set": {
+        "default": "gen_random_uuid()"
+      }
+    }
+  ]
+}

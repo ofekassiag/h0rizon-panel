@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ac14893e-0ec0-4da7-96a5-dc50026da984",
+  "prevIds": [
+    "2ef1457b-cafc-4d72-9a1d-170b95bcc373"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "egg_repository_eggs",
+        "banner"
+      ],
+      "writes": [
+        "s|col|public.egg_repository_eggs.banner",
+        "n|col|public.egg_repository_eggs.banner",
+        "e|col|public.egg_repository_eggs.banner"
+      ],
+      "reads": [
+        "n|tbl|public.egg_repository_eggs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "egg_repository_eggs",
+        "name": "banner",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

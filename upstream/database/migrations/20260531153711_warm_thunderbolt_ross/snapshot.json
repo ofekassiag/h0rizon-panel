@@ -1,0 +1,221 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "b85f9a0e-8678-403f-96f2-2bd98712e5dc",
+  "prevIds": [
+    "1a3a3ccd-359c-4581-9258-8cf0dd29e674"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "oauth_provider_mappings"
+      ],
+      "writes": [
+        "s|tbl|public.oauth_provider_mappings",
+        "n|tbl|public.oauth_provider_mappings",
+        "e|tbl|public.oauth_provider_mappings",
+        "n|rel|public.oauth_provider_mappings",
+        "n|type|public.oauth_provider_mappings",
+        "n|rel|public.oauth_provider_mappings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "oauth_provider_mappings",
+        "oauth_provider_mappings_oauth_provider_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.oauth_provider_mappings_oauth_provider_uuid_idx",
+        "n|idx|public.oauth_provider_mappings_oauth_provider_uuid_idx",
+        "e|idx|public.oauth_provider_mappings_oauth_provider_uuid_idx",
+        "n|rel|public.oauth_provider_mappings_oauth_provider_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_provider_mappings",
+        "n|sch|public",
+        "n|col|public.oauth_provider_mappings.oauth_provider_uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "oauth_provider_mappings"
+      ],
+      "writes": [
+        "s|fk|public.oauth_provider_mappings.oauth_provider_mappings_k0PKNzI1DJWO_fkey",
+        "n|fk|public.oauth_provider_mappings.oauth_provider_mappings_k0PKNzI1DJWO_fkey",
+        "e|fk|public.oauth_provider_mappings.oauth_provider_mappings_k0PKNzI1DJWO_fkey",
+        "n|con|public.oauth_provider_mappings.oauth_provider_mappings_k0PKNzI1DJWO_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_provider_mappings",
+        "n|sch|public",
+        "n|tbl|public.oauth_providers",
+        "n|sch|public",
+        "n|col|public.oauth_provider_mappings.oauth_provider_uuid",
+        "n|col|public.oauth_providers.uuid",
+        "e|uniqueness|public.oauth_providers.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "oauth_provider_mappings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_provider_mappings",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_provider_mappings",
+        "name": "oauth_provider_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_provider_mappings",
+        "name": "scopes",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_provider_mappings",
+        "name": "mapping",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_provider_mappings",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_provider_mappings",
+        "name": "oauth_provider_mappings_oauth_provider_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "oauth_provider_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_provider_mappings",
+        "name": "oauth_provider_mappings_k0PKNzI1DJWO_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "oauth_provider_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "oauth_providers",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_provider_mappings",
+        "name": "oauth_provider_mappings_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

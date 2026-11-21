@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "f3b38e19-191b-4779-9d60-c85361f89f2f",
+  "prevIds": [
+    "d3957ead-3809-4c90-8eba-183ff6b63f59"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "users",
+        "language"
+      ],
+      "writes": [
+        "s|colprop|public.users.language.default"
+      ],
+      "reads": [
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.users.language"
+      ],
+      "sqlHash": "812d39396b8d85a5"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"users\",\"language\"]",
+      "set": {
+        "default": "'en'"
+      }
+    }
+  ]
+}

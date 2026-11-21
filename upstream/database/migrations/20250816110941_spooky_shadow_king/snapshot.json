@@ -1,0 +1,62 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "16300978-f9ae-477e-aa05-1250e4bc5593",
+  "prevIds": [
+    "fab13934-963c-4de8-b1e1-bcb421167d24"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "user_recovery_codes"
+      ],
+      "writes": [
+        "s|pk|public.user_recovery_codes",
+        "n|pk|public.user_recovery_codes",
+        "e|pk|public.user_recovery_codes",
+        "n|con|public.user_recovery_codes.user_recovery_codes_pkey",
+        "n|rel|public.user_recovery_codes_pkey"
+      ],
+      "reads": [
+        "n|tbl|public.user_recovery_codes",
+        "n|sch|public",
+        "e|col|public.user_recovery_codes.uuid"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.user_recovery_codes.uuid"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "user_recovery_codes",
+        "uuid"
+      ],
+      "writes": [
+        "s|col|public.user_recovery_codes.uuid",
+        "n|col|public.user_recovery_codes.uuid",
+        "e|col|public.user_recovery_codes.uuid"
+      ],
+      "reads": [
+        "n|tbl|public.user_recovery_codes",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"user_recovery_codes\",\"uuid\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"user_recovery_codes\",\"user_recovery_codes_pkey\"]"
+    }
+  ]
+}

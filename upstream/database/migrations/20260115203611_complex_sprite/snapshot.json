@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "ceda6413-2bd8-4186-9143-f931397853c6",
+  "prevIds": [
+    "d7565c11-b67a-45d4-bf0d-1c24623c243a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "hugepages_passthrough_enabled"
+      ],
+      "writes": [
+        "s|col|public.servers.hugepages_passthrough_enabled",
+        "n|col|public.servers.hugepages_passthrough_enabled",
+        "e|col|public.servers.hugepages_passthrough_enabled"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "servers",
+        "name": "hugepages_passthrough_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

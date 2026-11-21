@@ -1,0 +1,40 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "38be4b23-c81f-4497-a25c-feab98f50742",
+  "prevIds": [
+    "142c3638-d118-4666-8d2f-217d918fba99"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "settings",
+        "settings_key_idx"
+      ],
+      "writes": [
+        "s|idx|public.settings_key_idx",
+        "n|idx|public.settings_key_idx",
+        "e|idx|public.settings_key_idx",
+        "n|rel|public.settings_key_idx"
+      ],
+      "reads": [
+        "n|tbl|public.settings",
+        "n|sch|public",
+        "e|col|public.settings.key"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.settings.key"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"settings_key_idx\"]"
+    }
+  ]
+}

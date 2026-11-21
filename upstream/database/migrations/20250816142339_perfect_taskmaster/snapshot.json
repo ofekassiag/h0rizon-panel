@@ -1,0 +1,65 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "f67a417a-de20-49f3-a961-328a1fdebe2a",
+  "prevIds": [
+    "fc5c58b1-72fd-4b49-8c60-70b0353f811f"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "startup"
+      ],
+      "writes": [
+        "s|colprop|public.nest_eggs.startup.type",
+        "s|colprop|public.nest_eggs.startup.default"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public",
+        "n|col|public.nest_eggs.startup"
+      ],
+      "sqlHash": "7f64a6d07b105e2b"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "servers",
+        "startup"
+      ],
+      "writes": [
+        "s|colprop|public.servers.startup.type",
+        "s|colprop|public.servers.startup.default"
+      ],
+      "reads": [
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.servers.startup"
+      ],
+      "sqlHash": "3045931e088608d6"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nest_eggs\",\"startup\"]",
+      "set": {
+        "type": "text"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"servers\",\"startup\"]",
+      "set": {
+        "type": "text"
+      }
+    }
+  ]
+}

@@ -1,0 +1,955 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "9a5512c0-d3b7-465a-bff6-e412720ed8b6",
+  "prevIds": [
+    "14a45be4-22a7-49ca-acb4-2e6aa22f165b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "database_agent_type"
+      ],
+      "writes": [
+        "s|enum|public.database_agent_type",
+        "n|enum|public.database_agent_type",
+        "e|enum|public.database_agent_type",
+        "n|type|public.database_agent_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "database_agent_hosts"
+      ],
+      "writes": [
+        "s|tbl|public.database_agent_hosts",
+        "n|tbl|public.database_agent_hosts",
+        "e|tbl|public.database_agent_hosts",
+        "n|rel|public.database_agent_hosts",
+        "n|type|public.database_agent_hosts",
+        "n|rel|public.database_agent_hosts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "database_agent_templates"
+      ],
+      "writes": [
+        "s|tbl|public.database_agent_templates",
+        "n|tbl|public.database_agent_templates",
+        "e|tbl|public.database_agent_templates",
+        "n|rel|public.database_agent_templates",
+        "n|type|public.database_agent_templates",
+        "n|rel|public.database_agent_templates_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.database_agent_type"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "location_database_agent_hosts"
+      ],
+      "writes": [
+        "s|tbl|public.location_database_agent_hosts",
+        "n|tbl|public.location_database_agent_hosts",
+        "e|tbl|public.location_database_agent_hosts",
+        "n|rel|public.location_database_agent_hosts",
+        "n|type|public.location_database_agent_hosts",
+        "n|rel|public.location_database_agent_hosts_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "database_agent_hosts",
+        "database_agent_hosts_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.database_agent_hosts_name_idx",
+        "n|idx|public.database_agent_hosts_name_idx",
+        "e|idx|public.database_agent_hosts_name_idx",
+        "n|rel|public.database_agent_hosts_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.database_agent_hosts",
+        "n|sch|public",
+        "n|col|public.database_agent_hosts.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "database_agent_hosts",
+        "database_agent_hosts_token_idx"
+      ],
+      "writes": [
+        "s|idx|public.database_agent_hosts_token_idx",
+        "n|idx|public.database_agent_hosts_token_idx",
+        "e|idx|public.database_agent_hosts_token_idx",
+        "n|rel|public.database_agent_hosts_token_idx"
+      ],
+      "reads": [
+        "n|tbl|public.database_agent_hosts",
+        "n|sch|public",
+        "n|col|public.database_agent_hosts.token"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "database_agent_templates",
+        "database_agent_templates_name_idx"
+      ],
+      "writes": [
+        "s|idx|public.database_agent_templates_name_idx",
+        "n|idx|public.database_agent_templates_name_idx",
+        "e|idx|public.database_agent_templates_name_idx",
+        "n|rel|public.database_agent_templates_name_idx"
+      ],
+      "reads": [
+        "n|tbl|public.database_agent_templates",
+        "n|sch|public",
+        "n|col|public.database_agent_templates.name"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "location_database_agent_hosts",
+        "location_database_agent_hosts_location_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.location_database_agent_hosts_location_uuid_idx",
+        "n|idx|public.location_database_agent_hosts_location_uuid_idx",
+        "e|idx|public.location_database_agent_hosts_location_uuid_idx",
+        "n|rel|public.location_database_agent_hosts_location_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.location_database_agent_hosts",
+        "n|sch|public",
+        "n|col|public.location_database_agent_hosts.location_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "location_database_agent_hosts",
+        "location_database_agent_hosts_database_agent_host_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.location_database_agent_hosts_database_agent_host_uuid_idx",
+        "n|idx|public.location_database_agent_hosts_database_agent_host_uuid_idx",
+        "e|idx|public.location_database_agent_hosts_database_agent_host_uuid_idx",
+        "n|rel|public.location_database_agent_hosts_database_agent_host_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.location_database_agent_hosts",
+        "n|sch|public",
+        "n|col|public.location_database_agent_hosts.database_agent_host_uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "location_database_agent_hosts"
+      ],
+      "writes": [
+        "s|fk|public.location_database_agent_hosts.location_database_agent_hosts_location_uuid_locations_uuid_fkey",
+        "n|fk|public.location_database_agent_hosts.location_database_agent_hosts_location_uuid_locations_uuid_fkey",
+        "e|fk|public.location_database_agent_hosts.location_database_agent_hosts_location_uuid_locations_uuid_fkey",
+        "n|con|public.location_database_agent_hosts.location_database_agent_hosts_location_uuid_locations_uuid_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.location_database_agent_hosts",
+        "n|sch|public",
+        "n|tbl|public.locations",
+        "n|sch|public",
+        "n|col|public.location_database_agent_hosts.location_uuid",
+        "n|col|public.locations.uuid",
+        "e|uniqueness|public.locations.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "location_database_agent_hosts"
+      ],
+      "writes": [
+        "s|fk|public.location_database_agent_hosts.location_database_agent_hosts_cIKhOHNACVbM_fkey",
+        "n|fk|public.location_database_agent_hosts.location_database_agent_hosts_cIKhOHNACVbM_fkey",
+        "e|fk|public.location_database_agent_hosts.location_database_agent_hosts_cIKhOHNACVbM_fkey",
+        "n|con|public.location_database_agent_hosts.location_database_agent_hosts_cIKhOHNACVbM_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.location_database_agent_hosts",
+        "n|sch|public",
+        "n|tbl|public.database_agent_hosts",
+        "n|sch|public",
+        "n|col|public.location_database_agent_hosts.database_agent_host_uuid",
+        "n|col|public.database_agent_hosts.uuid",
+        "e|uniqueness|public.database_agent_hosts.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "database_agent_hosts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "database_agent_templates",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "location_database_agent_hosts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "database_agent_type",
+        "values": [
+          "POSTGRES",
+          "MARIADB",
+          "MONGODB",
+          "REDIS"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "name",
+        "type": "varchar(1020)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "deployment_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "maintenance_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "url",
+        "type": "varchar(1020)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "memory",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "disk",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "token",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "name",
+        "type": "varchar(1020)",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "type",
+        "type": "database_agent_type",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "deployment_enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "docker_images",
+        "type": "json",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "env",
+        "type": "json",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "image_uid",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "image_gid",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "cmd",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "volumes",
+        "type": "json",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "memory",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "swap",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "disk",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "io_weight",
+        "type": "smallint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "cpu",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "location_database_agent_hosts",
+        "name": "location_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "location_database_agent_hosts",
+        "name": "database_agent_host_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "location_database_agent_hosts",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "database_agent_hosts_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "database_agent_hosts_token_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "token",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "database_agent_templates_name_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "name",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "location_database_agent_hosts",
+        "name": "location_database_agent_hosts_location_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "location_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "location_database_agent_hosts",
+        "name": "location_database_agent_hosts_database_agent_host_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "database_agent_host_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "location_database_agent_hosts",
+        "name": "location_database_agent_hosts_location_uuid_locations_uuid_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "location_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "locations",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "location_database_agent_hosts",
+        "name": "location_database_agent_hosts_cIKhOHNACVbM_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "database_agent_host_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "database_agent_hosts",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "location_database_agent_hosts",
+        "name": "location_database_agent_hosts_pk",
+        "columns": [
+          "location_uuid",
+          "database_agent_host_uuid"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_hosts",
+        "name": "database_agent_hosts_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_agent_templates",
+        "name": "database_agent_templates_pkey",
+        "columns": [
+          "uuid"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

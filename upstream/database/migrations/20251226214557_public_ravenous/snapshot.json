@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "80a3d3a3-9440-4d9c-9da9-920ed58e2bc3",
+  "prevIds": [
+    "659e68ce-6287-4eac-8199-6b8dc3f3ce8a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "require_two_factor"
+      ],
+      "writes": [
+        "s|col|public.roles.require_two_factor",
+        "n|col|public.roles.require_two_factor",
+        "e|col|public.roles.require_two_factor"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roles",
+        "name": "require_two_factor",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

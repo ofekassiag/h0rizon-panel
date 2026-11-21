@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "112259b1-830e-4e72-8e10-e8cfb0147e33",
+  "prevIds": [
+    "79b89d8a-b1c6-4bf8-966e-6831b7d38c47"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "email_path"
+      ],
+      "writes": [
+        "s|col|public.oauth_providers.email_path",
+        "n|col|public.oauth_providers.email_path",
+        "e|col|public.oauth_providers.email_path"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "oauth_providers",
+        "name": "email_path",
+        "type": "varchar(255)",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

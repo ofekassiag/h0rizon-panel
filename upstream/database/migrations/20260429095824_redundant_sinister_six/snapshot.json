@@ -1,0 +1,65 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "e0abfbbd-4fa6-48c3-ae11-0f0afaddb3e4",
+  "prevIds": [
+    "1133f317-5c47-4c22-afcc-a3ade2c46f4e"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "startup"
+      ],
+      "writes": [
+        "s|col|public.nest_eggs.startup",
+        "n|col|public.nest_eggs.startup",
+        "s|col|public.nest_eggs.startup_commands",
+        "n|col|public.nest_eggs.startup_commands"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "nest_eggs",
+        "startup_commands"
+      ],
+      "writes": [
+        "s|colprop|public.nest_eggs.startup_commands.type",
+        "s|colprop|public.nest_eggs.startup_commands.default"
+      ],
+      "reads": [
+        "n|tbl|public.nest_eggs",
+        "n|sch|public",
+        "n|col|public.nest_eggs.startup_commands"
+      ],
+      "sqlHash": "2bbf1563571c4c0d"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"nest_eggs\",\"startup\"]",
+      "set": {
+        "name": "startup_commands"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"nest_eggs\",\"startup_commands\"]",
+      "set": {
+        "type": "json"
+      }
+    }
+  ]
+}

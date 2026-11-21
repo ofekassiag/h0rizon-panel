@@ -1,0 +1,312 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "00e261b7-cf87-4bc3-a633-37f578a42553",
+  "prevIds": [
+    "609c01b8-97f7-4071-bbab-2b7460882f6d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policy_database_agent_hosts"
+      ],
+      "writes": [
+        "s|tbl|public.system_backup_policy_database_agent_hosts",
+        "n|tbl|public.system_backup_policy_database_agent_hosts",
+        "e|tbl|public.system_backup_policy_database_agent_hosts",
+        "n|rel|public.system_backup_policy_database_agent_hosts",
+        "n|type|public.system_backup_policy_database_agent_hosts",
+        "n|rel|public.system_backup_policy_database_agent_hosts_pk"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "system_backup_policies",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.system_backup_policies.kind",
+        "n|col|public.system_backup_policies.kind",
+        "e|col|public.system_backup_policies.kind"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policies",
+        "n|sch|public",
+        "n|enum|public.server_backup_kind"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "system_backup_policy_database_agent_hosts",
+        "system_backup_policy_database_agent_hosts_system_backup_policy_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.system_backup_policy_database_agent_hosts_system_backup_policy_uuid_idx",
+        "n|idx|public.system_backup_policy_database_agent_hosts_system_backup_policy_uuid_idx",
+        "e|idx|public.system_backup_policy_database_agent_hosts_system_backup_policy_uuid_idx",
+        "n|rel|public.system_backup_policy_database_agent_hosts_system_backup_policy_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_database_agent_hosts",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_database_agent_hosts.system_backup_policy_uuid"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "system_backup_policy_database_agent_hosts",
+        "system_backup_policy_database_agent_hosts_database_agent_host_uuid_idx"
+      ],
+      "writes": [
+        "s|idx|public.system_backup_policy_database_agent_hosts_database_agent_host_uuid_idx",
+        "n|idx|public.system_backup_policy_database_agent_hosts_database_agent_host_uuid_idx",
+        "e|idx|public.system_backup_policy_database_agent_hosts_database_agent_host_uuid_idx",
+        "n|rel|public.system_backup_policy_database_agent_hosts_database_agent_host_uuid_idx"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_database_agent_hosts",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_database_agent_hosts.database_agent_host_uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policy_database_agent_hosts"
+      ],
+      "writes": [
+        "s|fk|public.system_backup_policy_database_agent_hosts.system_backup_policy_database_agent_hosts_7OZ84OhrveX7_fkey",
+        "n|fk|public.system_backup_policy_database_agent_hosts.system_backup_policy_database_agent_hosts_7OZ84OhrveX7_fkey",
+        "e|fk|public.system_backup_policy_database_agent_hosts.system_backup_policy_database_agent_hosts_7OZ84OhrveX7_fkey",
+        "n|con|public.system_backup_policy_database_agent_hosts.system_backup_policy_database_agent_hosts_7OZ84OhrveX7_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_database_agent_hosts",
+        "n|sch|public",
+        "n|tbl|public.system_backup_policies",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_database_agent_hosts.system_backup_policy_uuid",
+        "n|col|public.system_backup_policies.uuid",
+        "e|uniqueness|public.system_backup_policies.uuid"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "system_backup_policy_database_agent_hosts"
+      ],
+      "writes": [
+        "s|fk|public.system_backup_policy_database_agent_hosts.system_backup_policy_database_agent_hosts_FW1iFSlWwxb4_fkey",
+        "n|fk|public.system_backup_policy_database_agent_hosts.system_backup_policy_database_agent_hosts_FW1iFSlWwxb4_fkey",
+        "e|fk|public.system_backup_policy_database_agent_hosts.system_backup_policy_database_agent_hosts_FW1iFSlWwxb4_fkey",
+        "n|con|public.system_backup_policy_database_agent_hosts.system_backup_policy_database_agent_hosts_FW1iFSlWwxb4_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.system_backup_policy_database_agent_hosts",
+        "n|sch|public",
+        "n|tbl|public.database_agent_hosts",
+        "n|sch|public",
+        "n|col|public.system_backup_policy_database_agent_hosts.database_agent_host_uuid",
+        "n|col|public.database_agent_hosts.uuid",
+        "e|uniqueness|public.database_agent_hosts.uuid"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "system_backup_policy_database_agent_hosts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policies",
+        "name": "kind",
+        "type": "server_backup_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'SERVER'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_database_agent_hosts",
+        "name": "system_backup_policy_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_database_agent_hosts",
+        "name": "database_agent_host_uuid",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_database_agent_hosts",
+        "name": "created",
+        "type": "timestamp",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_database_agent_hosts",
+        "name": "system_backup_policy_database_agent_hosts_system_backup_policy_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "system_backup_policy_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_database_agent_hosts",
+        "name": "system_backup_policy_database_agent_hosts_database_agent_host_uuid_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "database_agent_host_uuid",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "concurrently": false,
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_database_agent_hosts",
+        "name": "system_backup_policy_database_agent_hosts_7OZ84OhrveX7_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "system_backup_policy_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "system_backup_policies",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_database_agent_hosts",
+        "name": "system_backup_policy_database_agent_hosts_FW1iFSlWwxb4_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "database_agent_host_uuid"
+        ],
+        "schemaTo": "public",
+        "tableTo": "database_agent_hosts",
+        "columnsTo": [
+          "uuid"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "system_backup_policy_database_agent_hosts",
+        "name": "system_backup_policy_database_agent_hosts_pk",
+        "columns": [
+          "system_backup_policy_uuid",
+          "database_agent_host_uuid"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

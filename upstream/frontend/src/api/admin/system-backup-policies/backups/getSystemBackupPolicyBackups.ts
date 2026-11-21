@@ -1,0 +1,24 @@
+import { z } from 'zod';
+import { axiosInstance } from '@/api/axios.ts';
+import { adminNodeServerBackupSchema } from '@/lib/schemas/admin/nodes.ts';
+import { parsePaginationFromApi } from '@/lib/serialization/api-transform.ts';
+
+export default async (
+  policyUuid: string,
+  page: number,
+  search?: string,
+  perPage?: number,
+): Promise<{
+  backups: Pagination<z.infer<typeof adminNodeServerBackupSchema>>;
+  failed: number;
+  failedDeletions: number;
+}> => {
+  const { data } = await axiosInstance.get(`/api/admin/system-backup-policies/${policyUuid}/backups`, {
+    params: { page, per_page: perPage, search },
+  });
+  return {
+    backups: parsePaginationFromApi(adminNodeServerBackupSchema, data.backups),
+    failed: data.failed,
+    failedDeletions: data.failed_deletions,
+  };
+};

@@ -1,0 +1,188 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "3bb5c690-94fb-46ab-8068-2aab354be0b8",
+  "prevIds": [
+    "e80dfe3a-56f0-4411-adb5-4085c88e1a2f"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "database_type"
+      ],
+      "writes": [
+        "s|enum|public.database_type"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "database_hosts",
+        "database_hosts_host_port_idx"
+      ],
+      "writes": [
+        "s|idx|public.database_hosts_host_port_idx",
+        "n|idx|public.database_hosts_host_port_idx",
+        "e|idx|public.database_hosts_host_port_idx",
+        "n|rel|public.database_hosts_host_port_idx"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public",
+        "e|col|public.database_hosts.host",
+        "e|col|public.database_hosts.port"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.database_hosts.host.port"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_hosts",
+        "credentials"
+      ],
+      "writes": [
+        "s|col|public.database_hosts.credentials",
+        "n|col|public.database_hosts.credentials",
+        "e|col|public.database_hosts.credentials"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_hosts",
+        "host"
+      ],
+      "writes": [
+        "s|col|public.database_hosts.host",
+        "n|col|public.database_hosts.host",
+        "e|col|public.database_hosts.host"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_hosts",
+        "port"
+      ],
+      "writes": [
+        "s|col|public.database_hosts.port",
+        "n|col|public.database_hosts.port",
+        "e|col|public.database_hosts.port"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_hosts",
+        "username"
+      ],
+      "writes": [
+        "s|col|public.database_hosts.username",
+        "n|col|public.database_hosts.username",
+        "e|col|public.database_hosts.username"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "database_hosts",
+        "password"
+      ],
+      "writes": [
+        "s|col|public.database_hosts.password",
+        "n|col|public.database_hosts.password",
+        "e|col|public.database_hosts.password"
+      ],
+      "reads": [
+        "n|tbl|public.database_hosts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "database_hosts",
+        "name": "credentials",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"database_hosts\",\"host\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"database_hosts\",\"port\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"database_hosts\",\"username\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"database_hosts\",\"password\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"database_hosts_host_port_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"database_type\"]",
+      "set": {
+        "values": [
+          "MYSQL",
+          "POSTGRES",
+          "MONGODB"
+        ]
+      }
+    }
+  ]
+}

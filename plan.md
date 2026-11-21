@@ -181,6 +181,15 @@ Not part of this plan's work. Nothing here gets built until the owner plans the 
 
 ---
 
+## 5b. Phase C: the fork (plan approved 2026-11-21)
+- [x] C1 Fork source in `upstream/` (1.2.9), extension v1.1 compiled in, image build and throwaway check (2026-11-21).
+- [ ] C2 `deploy/deploy-panel.sh` and `rollback-panel.sh` (backup, compose image swap, smoke, auto-rollback).
+- [ ] C3 Cutover (your OK at the time): web on our image, Caddy panel. proxies everything (backend CSP), old. 301 to panel., you set app.url.
+- [ ] C4 Clean up and docs (ADR 0009, CLAUDE.md rules 6/8/10 with your OK, retire deploy-frontend).
+- [ ] C5 Extension v1.2 compiled in (your OK).
+
+---
+
 ## 6. Milestones not started (`REBUILD_PLAN.md`)
 - [ ] **M8 Hebrew**: full Hebrew copy, RTL checks on every page; you sign off the copy.
 - [ ] **M9 Cut-over**: hand-off table empty, full visual + axe matrix green, two-week soak; you say "cut over".

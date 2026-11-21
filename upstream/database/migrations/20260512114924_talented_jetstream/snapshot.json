@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "eb945cdb-3c31-4a99-93f0-215164e8df12",
+  "prevIds": [
+    "fcabbfb3-6e7a-4bf6-9b80-d10582cbd11b"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "oauth_providers",
+        "info_url"
+      ],
+      "writes": [
+        "s|colprop|public.oauth_providers.info_url.type",
+        "s|colprop|public.oauth_providers.info_url.default"
+      ],
+      "reads": [
+        "n|tbl|public.oauth_providers",
+        "n|sch|public",
+        "n|col|public.oauth_providers.info_url"
+      ],
+      "sqlHash": "d465b96cef415ac0"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"oauth_providers\",\"info_url\"]",
+      "set": {
+        "type": "varchar(255)"
+      }
+    }
+  ]
+}

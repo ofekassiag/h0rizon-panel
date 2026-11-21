@@ -1,0 +1,97 @@
+import { ModalProps } from '@mantine/core';
+import { useQueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
+import createDatabase from '@/api/server/databases/createDatabase.ts';
+import getDatabaseHosts from '@/api/server/databases/getDatabaseHosts.ts';
+import Button from '@/elements/buttons/Button.tsx';
+import Select from '@/elements/input/Select.tsx';
+import TextInput from '@/elements/input/TextInput.tsx';
+import Stack from '@/elements/layout/Stack.tsx';
+import FormModal from '@/elements/modals/FormModal.tsx';
+import { ModalFooter } from '@/elements/modals/Modal.tsx';
+import { groupDatabaseHostsByType } from '@/lib/domain/database.ts';
+import { queryKeys } from '@/lib/queryKeys.ts';
+import { serverDatabaseCreateSchema } from '@/lib/schemas/server/databases.ts';
+import { useModalForm } from '@/plugins/form/useModalForm.ts';
+import { useResource } from '@/plugins/resource/useResource.ts';
+import { useToast } from '@/providers/ToastProvider.tsx';
+import { useTranslations } from '@/providers/TranslationProvider.tsx';
+import { useServerStore } from '@/stores/server.ts';
+
+export default function DatabaseCreateModal({ ...props }: ModalProps) {
+  const { t } = useTranslations();
+  const { addToast } = useToast();
+  const server = useServerStore((state) => state.server);
+  const queryClient = useQueryClient();
+
+  const { data: databaseHosts = [] } = useResource({
+    queryKey: queryKeys.server(server.uuid).databases.hosts(),
+    queryFn: () => getDatabaseHosts(server.uuid),
+    enabled: props.opened,
+  });
+
+  const { form, handleClose, handleSubmit, loading, isDirty } = useModalForm<
+    z.infer<typeof serverDatabaseCreateSchema>
+  >({
+    initialValues: { name: '', databaseHostUuid: '' },
+    schema: serverDatabaseCreateSchema,
+    onClose: props.onClose,
+    onSubmit: async (values) => {
+      await createDatabase(server.uuid, values);
+      addToast(t('pages.server.databases.modal.createDatabase.toast.created', {}), 'success');
+      queryClient.invalidateQueries({ queryKey: queryKeys.server(server.uuid).databases.all() });
+    },
+  });
+
+  const selectedHost = databaseHosts.find((host) => host.uuid === form.getValues().databaseHostUuid);
+
+  return (
+    <FormModal
+      title={t('pages.server.databases.modal.createDatabase.title', {})}
+      isDirty={isDirty}
+      loading={loading}
+      {...props}
+      onClose={handleClose}
+      onSubmit={handleSubmit}
+    >
+      <Stack>
+        <TextInput
+          withAsterisk
+          label={t('pages.server.databases.form.databaseName', {})}
+          description={t('common.form.rule.databaseName', {})}
+          {...form.getInputProps('name')}
+        />
+
+        <Select
+          withAsterisk
+          label={t('common.form.databaseHost', {})}
+          searchable
+          nothingFoundMessage={t('pages.server.databases.modal.createDatabase.form.noHostsFound', {})}
+          data={Object.values(
+            groupDatabaseHostsByType(databaseHosts, ({ uuid, name, maintenanceEnabled }) => ({
+              value: uuid,
+              label: maintenanceEnabled
+                ? `${name} (${t('pages.server.databases.modal.createDatabase.form.hostInMaintenance', {})})`
+                : name,
+              disabled: maintenanceEnabled,
+            })),
+          )}
+          {...form.getInputProps('databaseHostUuid')}
+        />
+
+        <ModalFooter>
+          <Button
+            type='submit'
+            loading={loading}
+            disabled={!form.isValid() || Boolean(selectedHost?.maintenanceEnabled)}
+          >
+            {t('common.button.create', {})}
+          </Button>
+          <Button variant='default' onClick={handleClose}>
+            {t('common.button.close', {})}
+          </Button>
+        </ModalFooter>
+      </Stack>
+    </FormModal>
+  );
+}

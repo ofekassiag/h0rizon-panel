@@ -1,0 +1,35 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "35c588cc-6a0a-466c-b7b3-86d03a5bd9b6",
+  "prevIds": [
+    "8243b8be-6204-406a-9e3b-372012c27818"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "user_permissions"
+      ],
+      "writes": [
+        "s|col|public.roles.user_permissions",
+        "n|col|public.roles.user_permissions",
+        "e|col|public.roles.user_permissions"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"roles\",\"user_permissions\"]"
+    }
+  ]
+}
