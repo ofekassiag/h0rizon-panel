@@ -4,6 +4,8 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-22: Admin › All servers redesigned ("Triage"); admin sidebar fills the window
+- Deployed 2026-11-22 as `h0rizon/panel:0b42cebebd06` (was `ab5145dc7bed`; backup 20261122-002652; smoke test
+  passed). It also ships the row-menu fix below (ab9608f).
 - **All servers** (`/manage/servers`, owner-led redesign, D-037): a **health bar** (running / stopped / needs you,
   as one stacked bar) whose legend filters the list; a **Needs you** card listing every server in a condition
   (install or restore failed, suspended, transferring, installing) with the one fix each needs (Unsuspend, See the
@@ -28,7 +30,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   the one lint error, which also stopped `deploy-panel.sh`); it now sits at module scope, same assertions.
 
 ## 2026-11-21: Row menus' Delete (and other items) work again
-- Not deployed yet. In lists whose rows open on click (Manage → Eggs and others), choosing a ⋯ menu item such as
+- Deployed 2026-11-22 with the All servers redesign (`h0rizon/panel:0b42cebebd06`). In lists whose rows open on click (Manage → Eggs and others), choosing a ⋯ menu item such as
   **Delete…** also "clicked" the row: React bubbles events from a portal up the component tree, so the row opened the
   egg page and the dialog the item had just opened was unmounted. The design system's Menu, ContextMenu, Select,
   Popover and dialogs (`packages/ds/src/components/overlays.tsx`) now stop clicks from leaving them. Regression test
