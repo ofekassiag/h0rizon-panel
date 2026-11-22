@@ -99,30 +99,31 @@ describe('Gallery accessibility', () => {
   });
 });
 
+function ClickableRow({ onRow }: { onRow: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: test fixture
+    <div onClick={onRow}>
+      <Menu
+        trigger={<button type="button">Actions</button>}
+        items={[{ label: 'Delete…', danger: true, onSelect: () => setOpen(true) }]}
+      />
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        tone="bad"
+        title="Delete it?"
+        confirmLabel="Delete"
+        onConfirm={() => {}}
+      />
+    </div>
+  );
+}
+
 describe('Menu inside a clickable row', () => {
   it('opens the dialog an item asks for without clicking the row (portal events bubble in React)', async () => {
     const row = vi.fn();
-    function Row() {
-      const [open, setOpen] = useState(false);
-      return (
-        // biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: test fixture
-        <div onClick={row}>
-          <Menu
-            trigger={<button type="button">Actions</button>}
-            items={[{ label: 'Delete…', danger: true, onSelect: () => setOpen(true) }]}
-          />
-          <ConfirmDialog
-            open={open}
-            onOpenChange={setOpen}
-            tone="bad"
-            title="Delete it?"
-            confirmLabel="Delete"
-            onConfirm={() => {}}
-          />
-        </div>
-      );
-    }
-    render(<Row />);
+    render(<ClickableRow onRow={row} />);
     await userEvent.click(screen.getByRole('button', { name: 'Actions' }));
     row.mockClear();
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete…' }));

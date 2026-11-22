@@ -298,6 +298,11 @@ The full target list, mapped to the design system, is the parity inventory in
   bandwidth, what is given to servers, facts), Allocations (all/free, add ports and ranges, edit IP/alias in bulk,
   remove free ones), Backups, Databases, Logs, Settings (with the private network and its metrics) and
   Configuration (config.yml, new token).
+  All servers (2026-11-22, D-037): a health bar (running / stopped / needs you) whose legend filters the list; a
+  Needs you card with each problem server's reason and one fix (Unsuspend, See the log, Open; "N more" past five);
+  the toolbar's search, filter chips (`?state=`, node, egg), Group by (status, node, location, egg, owner: folding
+  group rows, select a whole group) and Sort (name, memory use, status); 25 rows a page; the server's name truncates
+  with the full name in its title. The admin sidebar runs the full window height with the account at the bottom.
   Bulk actions on the server list run in the progress tray (one row per server with its result; minimise, close when
   done). A server's Owner card has Change owner (user picker; `PATCH owner_uuid`).
   Create server (AdminCreateServer, D2; Servers › Create server): Start from (eggs, the H0rizon multi-instance egg

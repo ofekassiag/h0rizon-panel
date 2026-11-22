@@ -725,6 +725,51 @@ describe('Admin area', { timeout: 20_000 }, () => {
     ).toBeInTheDocument();
   });
 
+  it('All servers: the health bar legend filters and Needs you lists each problem with its fix', async () => {
+    setup();
+    renderApp('/manage/servers');
+    const need = await screen.findByRole('region', { name: 'Needs you' }, T);
+    expect(within(need).getByRole('link', { name: 'lobby' })).toBeInTheDocument();
+    expect(within(need).getByRole('button', { name: 'See the log' })).toBeInTheDocument();
+    expect(within(need).getByText(/The install script failed on node2/)).toBeInTheDocument();
+    const legend = screen.getByRole('radiogroup', { name: 'Show' });
+    await userEvent.click(within(legend).getByRole('radio', { name: /Needs you/ }));
+    expect(within(legend).getByRole('radio', { name: /Needs you/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'survival' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'lobby' })).toBeInTheDocument();
+    await userEvent.click(within(legend).getByRole('radio', { name: /^All/ }));
+    expect(await screen.findByRole('link', { name: 'survival' }, T)).toBeInTheDocument();
+  });
+
+  it('All servers: groups by node, folds a group and selects a whole group', async () => {
+    setup();
+    renderApp('/manage/servers');
+    await screen.findByRole('checkbox', { name: 'Select survival' }, T);
+    // Radix Select by keyboard (jsdom has no pointer capture): open on the selected item (None), down to Node
+    screen.getByRole('combobox', { name: 'Group by' }).focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await screen.findByRole('option', { name: 'Node' }, T);
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+    const g1 = await screen.findByRole('button', { name: /^node1/ }, T);
+    expect(g1).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /^node2/ })).toBeInTheDocument();
+    expect(screen.getByText(/in 2 groups/)).toBeInTheDocument();
+    await userEvent.click(g1);
+    expect(g1).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select every server in node1' }));
+    expect(screen.getByRole('toolbar', { name: '2 selected' })).toBeInTheDocument();
+  });
+
+  it('All servers: an empty panel says so instead of blaming the filters', async () => {
+    setup();
+    msw.use(http.get('*/api/admin/servers', () => HttpResponse.json(page('servers', []))));
+    renderApp('/manage/servers');
+    expect(await screen.findByText('No servers yet', {}, T)).toBeInTheDocument();
+    expect(screen.queryByText(/No results for these filters/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument();
+  });
+
   it('runs bulk power in the progress tray, one row per server', async () => {
     const calls = setup();
     renderApp('/manage/servers');

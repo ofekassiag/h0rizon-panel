@@ -3,6 +3,30 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-22: Admin › All servers redesigned ("Triage"); admin sidebar fills the window
+- **All servers** (`/manage/servers`, owner-led redesign, D-037): a **health bar** (running / stopped / needs you,
+  as one stacked bar) whose legend filters the list; a **Needs you** card listing every server in a condition
+  (install or restore failed, suspended, transferring, installing) with the one fix each needs (Unsuspend, See the
+  log, Open); **Group by** (status, node, location, egg, owner; folding group rows with a select-the-group checkbox)
+  and **Sort** (name, memory use, status) in the toolbar. Kept: `?state=` filters and chips (the sidebar's Install
+  failed / Suspended / Transfers links), + Filter (status, node, egg), Import (disabled), the pager, the bulk bar
+  with Move to H0rizon. Code: `features/admin/ServerList.tsx` (page), `serverFleet.tsx` (data and actions).
+- Motion (CSS only): the bar's segments slide to new shares on refresh, the Needs you card eases in, groups fold,
+  legend and group headers answer a press; filtering, search, sort and paging stay instant. Reduced motion keeps
+  only fades.
+- Worst-case data pass (`tools/visual/servers.mjs`: demo, worst, empty, one, 1,000 servers, API error; 1440, 1024,
+  720, 390 and 320 px, light, RTL): long names no longer run into the Owner column (they truncate, full name in the
+  title); Address steps aside below 1280 px so the header doesn't collide; tile initials work in any script
+  (王秀英… → 王秀, not "?"); an empty panel says "No servers yet" rather than "No results for these filters"; an API
+  failure shows "—" instead of a false 0; "1 groups" → "1 group"; Needs you reasons wrap to two lines on phones.
+- **Admin sidebar** (every admin page, desktop): it now runs from the toolbar to the bottom of the window with the
+  account pinned at the bottom. Before, it was only as tall as its contents: a gap under it on tall windows, and
+  on short ones (720 px) the account button was cut off and unreachable. Its nav scrolls on its own when short.
+- Tests: three new admin tests (legend filter + Needs you, group by node + fold + select group, empty panel); the
+  existing list tests pass unchanged.
+- Lint: the previous entry's regression test defined its component inside the test (`noComponentHookFactories`,
+  the one lint error, which also stopped `deploy-panel.sh`); it now sits at module scope, same assertions.
+
 ## 2026-11-21: Row menus' Delete (and other items) work again
 - Not deployed yet. In lists whose rows open on click (Manage → Eggs and others), choosing a ⋯ menu item such as
   **Delete…** also "clicked" the row: React bubbles events from a portal up the component tree, so the row opened the

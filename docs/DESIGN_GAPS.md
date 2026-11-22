@@ -302,6 +302,13 @@ Places where the app intentionally differs from a preview because the preview ha
   not per night. Players online sums at most 40 servers' extension history. The toolbar keeps the panel's File /
   View / Help menus (no Edit or Profiles menus exist yet). The sidebar version label reads "H0rizon <version>" from the
   extensions list (just "H0rizon" without extensions.read). Marketplace's Featured, Flags and Sources are T1 lists (no DS screen of their own).
+- AdminServerList (redesigned with the owner 2026-11-21, D-037; the preview is the base, not one-to-one): the
+  header's description line stays, then a health bar with a filtering legend and a "Needs you" card come before the
+  toolbar (not in the preview); the toolbar adds Group and Sort Selects on the right instead of the view Select
+  (no card view); Node and egg share one column; Address hides between 861 and 1279 px wide. Kept from the preview:
+  header with count, Import (disabled) and the one white Create server, `.atool` search + `.fchip` chips + "+ Filter",
+  the `.acard.atb` table with status first, the `.pgft` pager and the `.selpop` bulk bar. Deliberate fixes: long
+  names truncate with a title instead of running into Owner; initials use letters of any script.
 - AdminServerList: Import is shown disabled with the reason (Calagopus 1.2.9 has no server import route; the classic
   admin has none either). No card view, no "Open as owner". Transfer offers the archive format, compression level and
   parallel streams (Calagopus' defaults preselected).

@@ -146,7 +146,7 @@ motion; pages stop at 1440px and centre on wide screens.
 |---|---|---|
 | AdminOverview | Admin shell + Overview dashboard | `features/admin/AdminShell.tsx`, `Overview.tsx` |
 | AdminSidebar | The admin navigation (`.asb`) | `features/admin/AdminSidebar.tsx` |
-| AdminServerList | T1 list page (servers; also users, nodes, eggs…) | `features/admin/ServerList.tsx`, `Users.tsx`, `Nodes.tsx` (NodeList), `Mounts.tsx` (MountList, DatabaseHosts), `Devices.tsx`, `EggRepos.tsx`, `EggConfigs.tsx`, `Assets.tsx` |
+| AdminServerList | T1 list page (servers; also users, nodes, eggs…) | `features/admin/ServerList.tsx` (redesigned, D-037: health bar `.h0-sl-hb`, Needs you `.h0-sl-need`, group rows `.h0-sl-grp`; data in `serverFleet.tsx`), `Users.tsx`, `Nodes.tsx` (NodeList), `Mounts.tsx` (MountList, DatabaseHosts), `Devices.tsx`, `EggRepos.tsx`, `EggConfigs.tsx`, `Assets.tsx` |
 | AdminServerDetail | T2 detail page (`.ahd .astrip .tline .danger .kvl`) | `features/admin/ServerDetail.tsx`, `Users.tsx` (UserDetail), `Nodes.tsx` (NodeDetail) |
 | AdminSettings | T3 settings page (`.frow`, secrets, cron, save bar) | `features/admin/Settings.tsx` (sections, write-only `Secret`, save bar), `AdminAnnouncements.tsx` (editor + preview), `Roles.tsx` (fields); no cron field yet |
 | AdminStates | Empty, filtered empty, error, no permission, stale, loading | `@h0/ds EmptyState`; `.stale` markup in `admin/Overview.tsx` |
