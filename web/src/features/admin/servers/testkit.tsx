@@ -17,7 +17,8 @@ import type { Row } from '../serverFleet';
 let n = 0;
 export function server(name: string, over: Record<string, unknown> = {}): AdminServer {
   n += 1;
-  const node = (over.node as string | undefined) ?? 'node1';
+  const { node: nodeName, ...rest } = over;
+  const node = (nodeName as string | undefined) ?? 'node1';
   return {
     uuid: `${name}-uuid`,
     uuid_short: `${name}-s`,
@@ -32,7 +33,7 @@ export function server(name: string, over: Record<string, unknown> = {}): AdminS
     allocation: { ip: '10.0.1.4', ip_alias: null, port: 25564 + n },
     limits: { memory: 4096, disk: 20480, cpu: 200 },
     external_id: null,
-    ...over,
+    ...rest,
   } as unknown as AdminServer;
 }
 

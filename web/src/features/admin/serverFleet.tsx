@@ -316,3 +316,52 @@ export function useServerActions(
     },
   };
 }
+
+/** The one thing to do about a server that needs you (Needs you rows and the Focus sheet's fix block). */
+export function fixFor(r: Row, a: Pick<ReturnType<typeof useServerActions>, 'open' | 'unsuspend'>) {
+  const s = r.s;
+  switch (r.st.key) {
+    case 'install_failed':
+      return {
+        title: `${s.name} didn’t install.`,
+        why: `The install script failed on ${s.node.name}.`,
+        label: 'See the log',
+        on: () => a.open(s),
+      };
+    case 'restore_failed':
+      return {
+        title: `${s.name}’s restore didn’t finish.`,
+        why: 'A backup restore didn’t finish.',
+        label: 'Open',
+        on: () => a.open(s),
+      };
+    case 'suspended':
+      return canAdmin('servers.update')
+        ? {
+            title: `${s.name} is suspended.`,
+            why: `${s.owner.username} can’t open or start it.`,
+            label: 'Unsuspend',
+            on: () => a.unsuspend(s),
+          }
+        : {
+            title: `${s.name} is suspended.`,
+            why: `${s.owner.username} can’t open or start it.`,
+            label: 'Open',
+            on: () => a.open(s),
+          };
+    case 'transferring':
+      return {
+        title: `${s.name} is moving.`,
+        why: `Moving off ${s.node.name}. It stays offline until it lands.`,
+        label: 'Open',
+        on: () => a.open(s),
+      };
+    default:
+      return {
+        title: `${s.name} is installing.`,
+        why: `Installing on ${s.node.name}.`,
+        label: 'Open',
+        on: () => a.open(s),
+      };
+  }
+}

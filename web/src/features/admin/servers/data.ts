@@ -102,7 +102,11 @@ export function useSavedViews() {
 export const MAX_SAMPLES = 60;
 
 /** The open server's CPU (%) and memory (bytes) every 10 s, newest last, at most 10 minutes. */
-export function useSamples(uuidShort: string | null): { cpu: number[]; mem: number[] } {
+export function useSamples(uuidShort: string | null): {
+  cpu: number[];
+  mem: number[];
+  last: ResourceUsage | null;
+} {
   const buf = useRef<{ id: string | null; cpu: number[]; mem: number[]; at: number }>({
     id: null,
     cpu: [],
@@ -128,7 +132,7 @@ export function useSamples(uuidShort: string | null): { cpu: number[]; mem: numb
     cur.cpu = [...cur.cpu, q.data.cpu_absolute].slice(-MAX_SAMPLES);
     cur.mem = [...cur.mem, q.data.memory_bytes].slice(-MAX_SAMPLES);
   }
-  return { cpu: cur.cpu, mem: cur.mem };
+  return { cpu: cur.cpu, mem: cur.mem, last: q.data ?? null };
 }
 
 /** "Paper 1.21.4" and "Build 233" for a multi-instance server's active instance; nulls otherwise. */

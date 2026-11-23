@@ -15,6 +15,7 @@ import { cannotMove } from './move';
 import {
   ATTENTION,
   address,
+  fixFor,
   ini,
   matches,
   memText,
@@ -71,31 +72,6 @@ const inState = (r: Row, f: string[]) =>
   (f.includes('offline') && (r.st.key === 'stopping' || r.st.label === 'Unknown'));
 
 /** What an admin does about each condition, in one line, with its one button. */
-function fix(r: Row, a: ReturnType<typeof useServerActions>) {
-  const s = r.s;
-  switch (r.st.key) {
-    case 'install_failed':
-      return {
-        why: `The install script failed on ${s.node.name}.`,
-        label: 'See the log',
-        on: () => a.open(s),
-      };
-    case 'restore_failed':
-      return { why: 'A backup restore didn’t finish.', label: 'Open', on: () => a.open(s) };
-    case 'suspended':
-      return canAdmin('servers.update')
-        ? { why: `${s.owner.username} can’t open or start it.`, label: 'Unsuspend', on: () => a.unsuspend(s) }
-        : { why: `${s.owner.username} can’t open or start it.`, label: 'Open', on: () => a.open(s) };
-    case 'transferring':
-      return {
-        why: `Moving off ${s.node.name}. It stays offline until it lands.`,
-        label: 'Open',
-        on: () => a.open(s),
-      };
-    default:
-      return { why: `Installing on ${s.node.name}.`, label: 'Open', on: () => a.open(s) };
-  }
-}
 
 export function ServerList() {
   const search = useSearch({ strict: false }) as { state?: string; create?: string };
@@ -373,7 +349,7 @@ export function ServerList() {
             </Button>
           </div>
           {issues.slice(0, 5).map((r) => {
-            const f = fix(r, a);
+            const f = fixFor(r, a);
             return (
               <div className="h0-sl-nr" key={r.s.uuid}>
                 <span className={`dot ${r.st.dot}`} />
