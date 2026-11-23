@@ -18,7 +18,7 @@ import { adminState } from './Overview';
 import { TransferDialog } from './Transfer';
 import { runInTray } from './Tray';
 
-type Power = 'start' | 'stop' | 'restart' | 'kill';
+export type Power = 'start' | 'stop' | 'restart' | 'kill';
 
 /** Power for several servers: one call per node (Calagopus takes a node's servers together). */
 export function power(list: AdminServer[], action: Power) {
@@ -122,7 +122,12 @@ export const matches = (s: AdminServer, n: string) =>
 type Confirm = { kind: 'delete' | 'suspend' | 'kill'; list: AdminServer[] };
 
 /** Row menu, bulk actions and the dialogs they open. `then` runs once a confirmed action starts (clears selection). */
-export function useServerActions(creating: boolean, setCreating: (o: boolean) => void) {
+export function useServerActions(
+  creating: boolean,
+  setCreating: (o: boolean) => void,
+  /** power for these servers; the Focus view passes one that also shows "Restarting…" right away */
+  powerFn: (list: AdminServer[], action: Power) => Promise<unknown> = power,
+) {
   const nav = useNavigate();
   const qc = useQueryClient();
   const [moving, setMoving] = useState<AdminServer[] | null>(null);
@@ -179,14 +184,18 @@ export function useServerActions(creating: boolean, setCreating: (o: boolean) =>
     {
       label: 'Start',
       icon: 'play',
-      onSelect: () => void run(`Starting ${s.name}`, () => power([s], 'start')),
+      onSelect: () => void run(`Starting ${s.name}`, () => powerFn([s], 'start')),
     },
     {
       label: 'Restart',
       icon: 'refresh',
-      onSelect: () => void run(`Restarting ${s.name}`, () => power([s], 'restart')),
+      onSelect: () => void run(`Restarting ${s.name}`, () => powerFn([s], 'restart')),
     },
-    { label: 'Stop', icon: 'stop', onSelect: () => void run(`Stopping ${s.name}`, () => power([s], 'stop')) },
+    {
+      label: 'Stop',
+      icon: 'stop',
+      onSelect: () => void run(`Stopping ${s.name}`, () => powerFn([s], 'stop')),
+    },
     { label: 'Kill', icon: 'x', onSelect: () => ask('kill', [s]) },
     ...(canAdmin('servers.update')
       ? ([
@@ -219,7 +228,7 @@ export function useServerActions(creating: boolean, setCreating: (o: boolean) =>
       icon,
       onSelect: () => {
         clear();
-        void bulk(`${verb} ${picked.length} servers`, picked, (x) => power([x], action));
+        void bulk(`${verb} ${picked.length} servers`, picked, (x) => powerFn([x], action));
       },
     })),
     { kind: 'separator' },
@@ -270,19 +279,29 @@ export function useServerActions(creating: boolean, setCreating: (o: boolean) =>
           const l = confirm.list;
           if (l.length > 1) {
             if (k === 'delete') void bulk(`Deleting ${l.length} servers`, l, deleteServer);
-            else if (k === 'kill') void bulk(`Killing ${l.length} servers`, l, (x) => power([x], 'kill'));
+            else if (k === 'kill') void bulk(`Killing ${l.length} servers`, l, (x) => powerFn([x], 'kill'));
             else void bulk(`Suspending ${l.length} servers`, l, (x) => setSuspended(x, true));
           } else if (k === 'delete')
             void run(`${l[0]?.name} deleted`, () => Promise.all(l.map(deleteServer)));
-          else if (k === 'kill') void run('Killed', () => power(l, 'kill'));
+          else if (k === 'kill') void run('Killed', () => powerFn(l, 'kill'));
           else void run('Suspended', () => Promise.all(l.map((s) => setSuspended(s, true))));
         }}
       />
     </>
   );
+  const POWER_VERB: Record<Power, string> = {
+    start: 'Starting',
+    restart: 'Restarting',
+    stop: 'Stopping',
+    kill: 'Killing',
+  };
+  /** Start, restart or stop one server with the usual toast (kill still asks first: `ask('kill', …)`). */
+  const doPower = (s: AdminServer, action: Exclude<Power, 'kill'>) =>
+    void run(`${POWER_VERB[action]} ${s.name}`, () => powerFn([s], action));
   return {
     menu,
     bulkPower,
+    doPower,
     dialogs,
     open,
     unsuspend,

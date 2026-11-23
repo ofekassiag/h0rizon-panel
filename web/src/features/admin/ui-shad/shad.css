@@ -184,3 +184,22 @@
     animation-name: h0-fade;
   }
 }
+
+/* Admin › All servers (Focus view): the running dot's slow pulse and the row flash when a server changes state. */
+@keyframes h0-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--success) 0%, transparent);
+  }
+}
+@keyframes h0-flash {
+  from {
+    background-color: color-mix(in oklab, var(--foreground) 9%, transparent);
+  }
+  to {
+    background-color: transparent;
+  }
+}
