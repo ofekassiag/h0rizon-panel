@@ -16,7 +16,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **All servers redesign (2026-11-22, D-037):** Admin › All servers is the Triage page (health bar, Needs you,
   Group by, Sort) and the admin sidebar fills the window; tested with worst-case data. Next for this page: its
   dialogs and wizards (create-server stepper, Transfer, confirms, progress tray).
-- **Create server wizard (2026-11-22, D-038, not deployed):** the Focus wizard on shadcn + ReUI replaces the old
+- **Create server wizard (2026-11-22, D-038, deployed 2026-11-23 as e61ab64aac83):** the Focus wizard on shadcn + ReUI replaces the old
   stepper; software step in Sentence / Map / Catalog (Admin › Settings › Wizards, extension 1.3 + migration); a
   proxy is wired to its servers on Create. Next: deploy (your OK), then a first real proxy test.
 - **Downloads (2026-11-21, your OK):** folder and multi-file downloads come as uncompressed `.tar`, not zip, so
@@ -50,7 +50,6 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 ## Waiting on you
 | # | What | Why it matters | Where |
 |---|---|---|---|
-| — | **Approve the deploy** of the Create-server wizard (extension 1.3 with the wizard-style migration; the deploy restarts the panel) | the new wizard and its Settings › Wizards choice go live | say "deploy" in a session |
 | — | After that: create one test proxy (Velocity) wired to a test server, not Halevi | first live check of the proxy wiring (velocity.toml, paper-global.yml, restarts) | Admin › All servers › Create server |
 | — | Review the open questions in REBUILD_PLAN §9 | they change later milestones | REBUILD_PLAN.md |
 | — | Optional: set the session length to 30 days (classic admin → Settings → session duration 2592000) | then the sign-in checkbox can say "Remember me for 30 days" as the design does | classic admin |

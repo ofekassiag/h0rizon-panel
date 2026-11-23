@@ -4,7 +4,8 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
 ## 2026-11-22: Create server is the "Focus" wizard (shadcn + ReUI), with real proxy wiring
-- **Not deployed** (needs your OK: it includes an extension change, so the deploy restarts the panel).
+- **Deployed 2026-11-23** as `h0rizon/panel:e61ab64aac83` (was `0b42cebebd06`), owner-approved; migration
+  `20261122000000_h0_wizard_style` applied, `/api/admin/h0rizon/settings/wizard` live (579 API paths).
 - **Admin › Create server** (D-038, owner-picked from prototypes, deliberately outside the design system): one
   question per screen (name, game, owner, node and address, software, size, review) with a segmented progress bar;
   picking moves on, Enter continues. Code: `web/src/features/admin/create/` (`CreateWizard.tsx`; shadcn/ReUI parts in
