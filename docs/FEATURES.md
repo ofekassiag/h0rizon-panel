@@ -298,11 +298,19 @@ The full target list, mapped to the design system, is the parity inventory in
   bandwidth, what is given to servers, facts), Allocations (all/free, add ports and ranges, edit IP/alias in bulk,
   remove free ones), Backups, Databases, Logs, Settings (with the private network and its metrics) and
   Configuration (config.yml, new token).
-  All servers (2026-11-22, D-037): a health bar (running / stopped / needs you) whose legend filters the list; a
-  Needs you card with each problem server's reason and one fix (Unsuspend, See the log, Open; "N more" past five);
+  All servers (2026-11-22, D-037; Files-style layout 2026-11-23, D-039): a header with the fleet in one line
+  (servers, running, RAM allocated of the nodes' total, nodes); tabs All / Running / Stopped / Needs you with counts;
   the toolbar's search, filter chips (`?state=`, node, egg), Group by (status, node, location, egg, owner: folding
   group rows, select a whole group) and Sort (name, memory use, status); 25 rows a page; the server's name truncates
-  with the full name in its title. The admin sidebar runs the full window height with the account at the bottom.
+  with the full name in its title. The side column: **Fleet status** (donut; a slice or legend row filters),
+  **Needs you** (each problem server's reason and one fix: Unsuspend, See the log, Open; "N more" past five; hidden
+  while filtering), **Memory by node** (in use / allocated / free per node; a click filters by node), **Top
+  consumers** (5 highest memory use) and **Live** (fleet memory and average node CPU, one sample per 60s poll since the
+  page opened). Selecting servers opens the floating **Action Bar** (Power, Suspend, Transfer, Move to H0rizon,
+  Delete; Esc clears).
+  Admin shell (D-039): a top bar with the page's breadcrumb, a search field (Ctrl/⌘ K, the admin palette), alerts,
+  help and Back to panel; the sidebar has Jump to…, a node health card, the groups with folding sections, the account
+  at the bottom, and folds to an icon rail with tooltips (Ctrl/⌘ B, remembered per browser).
   Bulk actions on the server list run in the progress tray (one row per server with its result; minimise, close when
   done). A server's Owner card has Change owner (user picker; `PATCH owner_uuid`).
   Create server (Servers › Create server; the owner's "Focus" wizard on shadcn + ReUI, D-038, 2026-11-22): one

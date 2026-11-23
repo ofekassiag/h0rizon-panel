@@ -3,6 +3,23 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-23: All servers gets the Files layout, charts and an Action Bar; new admin top bar and sidebar
+- **Not deployed** (branch `claude/admin-servers-redesign-20bc0e`); tests, typecheck, lint and build pass, screenshots
+  with worst-case data in `tools/visual/servers.mjs` (now also `demo-selection`, `demo-rail`, `demo-light-sheet`).
+- **Admin › All servers** (D-039, owner: outside the design system): header with a one-line fleet summary, sliding
+  tabs with counts (HextaUI toggle-group), then the Files page's two columns. Side column (`ServerSide.tsx`, ReUI
+  Frame + recharts): Fleet status donut, Needs you (moved from above the table), Memory by node, Top consumers, Live
+  trend. The health bar is gone. Selecting rows opens the floating **Action Bar** (`ui/action-bar.tsx`) in place of
+  `.selpop`.
+- **Admin shell**: `AdminTopBar.tsx` replaces TitleStrip under `/manage` (breadcrumb, search, alerts, help, Back to
+  panel); `AdminSidebar.tsx` restyled with a Jump to… search, a node health card, animated folding sections and an
+  icon-rail mode (`chrome.ts`, Ctrl/⌘ B, `h0:admin-sidebar`). The user panel is unchanged.
+- shadcn/ReUI parts moved from `features/admin/create/ui/` to `features/admin/ui/` (wizard imports updated);
+  `web/components.json` is back so the shadcn CLI installs there; new: chart, tooltip, dropdown-menu, separator, kbd,
+  breadcrumb (shadcn), frame (ReUI), toggle-group (HextaUI, vendored in `ui/hexta/`). New dep: recharts. Sidebar,
+  chart and focus-ring tokens added to `ui/shad.css`, and the `--color-*` names are re-pointed inside `.h0-shad`
+  (they resolved to the design system's colours at `:root`).
+
 ## 2026-11-22: Create server is the "Focus" wizard (shadcn + ReUI), with real proxy wiring
 - **Deployed 2026-11-23** as `h0rizon/panel:e61ab64aac83` (was `0b42cebebd06`), owner-approved; migration
   `20261122000000_h0_wizard_style` applied, `/api/admin/h0rizon/settings/wizard` live (579 API paths).

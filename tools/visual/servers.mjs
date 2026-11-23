@@ -1,4 +1,4 @@
-// Admin › All servers (Triage + Health bar) under realistic worst-case data (break-ui). The data enters where the
+// Admin › All servers (Triage, Files-style layout with the side column, D-039) under realistic worst-case data (break-ui). The data enters where the
 // real data does: the mocked /api. States: demo, worst, empty, one, huge (1,000 servers), error.
 // Usage: ./run.sh servers.mjs out/servers/ [path]   (path defaults to /manage/servers)
 import { mkdir } from 'node:fs/promises';
@@ -108,14 +108,14 @@ const shot = async (name, d, { theme = 'dark', w = 1440, h = 900, lang, zoom, er
   await serve(o.page, routes(d, error));
   const t0 = Date.now();
   await o.page.goto(`${ORIGIN}${path}`);
-  await o.page.locator('.h0-sl-hb, .erow').first().waitFor({ timeout: 20000 });
+  await o.page.locator('.h0-ss, .erow').first().waitFor({ timeout: 20000 });
   await o.page.waitForTimeout(700);
   const ms = Date.now() - t0;
   if (zoom) await o.page.evaluate((z) => { document.documentElement.style.zoom = String(z); }, zoom);
   if (act) await act(o.page);
   await o.page.waitForTimeout(250);
   await o.page.screenshot({ path: `${out}/${name}.png` });
-  const hs = await o.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1 || [...document.querySelectorAll('.atb .r, .h0-sl-nr, .h0-sl-grp')].some((r) => r.scrollWidth > r.clientWidth + 1));
+  const hs = await o.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1 || [...document.querySelectorAll('.atb .r, .h0-sl-grp')].some((r) => r.scrollWidth > r.clientWidth + 1));
   const rows = await o.page.locator('.atb .r:not(.h)').count();
   const a = name.startsWith('worst-desktop') || name === 'empty' ? await axe(o.page) : [];
   console.log(`${name}: ${ms}ms rows=${rows} overflow=${hs} errors=${JSON.stringify(o.errors)}${a.length ? ` axe=${JSON.stringify(a)}` : ''}`);
@@ -135,7 +135,12 @@ await shot('worst-group-node', W, { act: async (p) => {
   await p.getByRole('combobox', { name: 'Group by' }).click(); await p.getByRole('option', { name: 'Node' }).click();
   await p.locator('.h0-sl-tool').scrollIntoViewIfNeeded();
 } });
-await shot('worst-needs', W, { act: (p) => p.getByRole('radio', { name: /Needs you/ }).click() });
+await shot('worst-needs', W, { act: (p) => p.getByRole('group', { name: 'Show' }).getByRole('button', { name: /Needs you/ }).click() });
+await shot('demo-selection', demo(), { act: async (p) => {
+  await p.getByRole('checkbox', { name: 'Select survival-smp' }).check(); await p.getByRole('checkbox', { name: 'Select skyblock' }).check();
+} });
+await shot('demo-rail', demo(), { act: async (p) => { await p.keyboard.press('Control+b'); await p.waitForTimeout(300); await p.getByRole('link', { name: 'Manage' }).first().hover().catch(() => {}); } });
+await shot('demo-light-sheet', demo(), { theme: 'light', w: 390, h: 844, act: (p) => p.getByRole('button', { name: /All servers/ }).first().click() });
 await shot('empty', { list: [], nodes: [node(1)], live: {} });
 await shot('one', one());
 await shot('one-group-status', one(), { act: async (p) => { await p.getByRole('combobox', { name: 'Group by' }).click(); await p.getByRole('option', { name: 'Status' }).click(); } });

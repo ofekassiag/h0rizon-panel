@@ -2,12 +2,12 @@
 // "add a server" picker and the outside-address field. The styles differ in layout and interaction, not in these.
 import { AlertTriangle, Box, Check, Globe, Home, Layers, Plug, Plus, Store, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { Button } from '../ui/button';
+import { cn } from '../ui/cn';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command';
+import { Input } from '../ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { CAPS, type NetServer, type Sw, type SwSet, type SwType, useSw } from './model';
-import { Button } from './ui/button';
-import { cn } from './ui/cn';
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
-import { Input } from './ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 
 export const TINT: Record<SwType | 'preset', string> = {
   plugins: 'bg-sky-500/15 text-sky-300',

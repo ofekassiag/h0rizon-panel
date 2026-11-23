@@ -16,6 +16,11 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **All servers redesign (2026-11-22, D-037):** Admin › All servers is the Triage page (health bar, Needs you,
   Group by, Sort) and the admin sidebar fills the window; tested with worst-case data. Next for this page: its
   dialogs and wizards (create-server stepper, Transfer, confirms, progress tray).
+- **All servers + admin shell on shadcn (2026-11-23, D-039, branch `claude/admin-servers-redesign-20bc0e`, not
+  deployed):** Files-style layout with a side column of charts (status donut, memory by node, top consumers, live
+  trend), Needs you moved to the side, the floating Action Bar, a new admin top bar and a sidebar that folds to an
+  icon rail. Next: the owner looks at it; then deploy with approval. The Files page's side containers are a later
+  task (owner).
 - **Create server wizard (2026-11-22, D-038, deployed 2026-11-23 as e61ab64aac83):** the Focus wizard on shadcn + ReUI replaces the old
   stepper; software step in Sentence / Map / Catalog (Admin › Settings › Wizards, extension 1.3 + migration); a
   proxy is wired to its servers on Create. Next: deploy (your OK), then a first real proxy test.

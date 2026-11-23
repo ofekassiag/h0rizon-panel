@@ -401,8 +401,8 @@ describe('Admin area', { timeout: 20_000 }, () => {
   it('filters servers by state and suspends one', async () => {
     const calls = setup();
     renderApp('/manage/servers?state=install_failed');
-    expect(await screen.findByRole('link', { name: 'lobby' }, T)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'survival' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('checkbox', { name: 'Select lobby' }, T)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Select survival' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Remove status filter' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Actions for skyblock' }, T));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Suspend…' }));
@@ -725,21 +725,26 @@ describe('Admin area', { timeout: 20_000 }, () => {
     ).toBeInTheDocument();
   });
 
-  it('All servers: the health bar legend filters and Needs you lists each problem with its fix', async () => {
+  it('All servers: the tabs and the status chart filter, and Needs you lists each problem with its fix', async () => {
     setup();
     renderApp('/manage/servers');
     const need = await screen.findByRole('region', { name: 'Needs you' }, T);
     expect(within(need).getByRole('link', { name: 'lobby' })).toBeInTheDocument();
     expect(within(need).getByRole('button', { name: 'See the log' })).toBeInTheDocument();
     expect(within(need).getByText(/The install script failed on node2/)).toBeInTheDocument();
-    const legend = screen.getByRole('radiogroup', { name: 'Show' });
-    await userEvent.click(within(legend).getByRole('radio', { name: /Needs you/ }));
-    expect(within(legend).getByRole('radio', { name: /Needs you/ })).toHaveAttribute('aria-checked', 'true');
+    const tabs = screen.getByRole('group', { name: 'Show' });
+    await userEvent.click(within(tabs).getByRole('button', { name: /Needs you/ }));
+    expect(within(tabs).getByRole('button', { name: /Needs you/ })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'survival' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'lobby' })).toBeInTheDocument();
-    await userEvent.click(within(legend).getByRole('radio', { name: /^All/ }));
-    expect(await screen.findByRole('link', { name: 'survival' }, T)).toBeInTheDocument();
+    // the table rows (the side column's Top consumers still names survival)
+    expect(screen.queryByRole('checkbox', { name: 'Select survival' })).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Select lobby' })).toBeInTheDocument();
+    await userEvent.click(within(tabs).getByRole('button', { name: /^All/ }));
+    expect(await screen.findByRole('checkbox', { name: 'Select survival' }, T)).toBeInTheDocument();
+    // the status chart's legend filters the same way
+    const status = screen.getByRole('region', { name: 'Fleet status' });
+    await userEvent.click(within(status).getByRole('button', { name: /Running/ }));
+    expect(within(tabs).getByRole('button', { name: /Running/ })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('All servers: groups by node, folds a group and selects a whole group', async () => {
@@ -751,9 +756,9 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.keyboard('{ArrowDown}');
     await screen.findByRole('option', { name: 'Node' }, T);
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
-    const g1 = await screen.findByRole('button', { name: /^node1/ }, T);
-    expect(g1).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: /^node2/ })).toBeInTheDocument();
+    // group rows fold (aria-expanded); the side column's Memory by node buttons share the node names
+    const g1 = await screen.findByRole('button', { name: /^node1/, expanded: true }, T);
+    expect(screen.getByRole('button', { name: /^node2/, expanded: true })).toBeInTheDocument();
     expect(screen.getByText(/in 2 groups/)).toBeInTheDocument();
     await userEvent.click(g1);
     expect(g1).toHaveAttribute('aria-expanded', 'false');

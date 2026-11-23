@@ -539,9 +539,9 @@ export function AppShell() {
   if (loc.pathname === '/manage' || loc.pathname.startsWith('/manage/'))
     return (
       <AdminContent
-        toolbar={
-          <TitleStrip onSearch={() => setPalette(true)} onHelp={() => setHelp(true)} bell={<AlertsBell />} />
-        }
+        onSearch={() => setPalette(true)}
+        onHelp={() => setHelp(true)}
+        bell={<AlertsBell />}
         extras={
           <>
             <RouteAnnouncer />

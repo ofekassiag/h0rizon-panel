@@ -2,6 +2,9 @@
 // right, snapshots past the line in amber) that you click or walk with ← →. A proxy is a diagram: the proxy on top,
 // your servers on an arc below; click one to wire it in, the numbers are the try order and the house is the lobby.
 import { Globe, Home, Loader2, Plus } from 'lucide-react';
+import { cn } from '../../ui/cn';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select';
+import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group';
 import { AddServer, CapIcon, capsFor, Glyph, OutsideAddress, useNet } from '../bits';
 import {
   autoSetup,
@@ -13,9 +16,6 @@ import {
   useSw,
   type Ver,
 } from '../model';
-import { cn } from '../ui/cn';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 
 /** The newest `n` versions, plus the chosen one when it is older, so the timeline stays readable. */
 const windowOf = (list: Ver[], value: string, n: number) => {

@@ -1,17 +1,30 @@
-// Admin › Servers (design system AdminServerList, T1, redesigned with the owner 2026-11-21 as "Triage"): header with
-// the count, a health bar whose legend filters (running, stopped, needs you), a "Needs you" card with the one fix each
-// problem server needs, then the toolbar (search, filter chips, + Filter, Group, Sort), the `.acard.atb` table with
-// optional group rows, the pager and the floating `.selpop` bulk bar. Create opens the create-server stepper.
-// Import is shown as the preview has it but disabled: Calagopus has no server import. Data and actions:
-// serverFleet.tsx. Motion and layout: the "Admin › All servers" section of index.css.
+// Admin › Servers ("Triage", 2026-11-21; Files-style layout 2026-11-23, D-039, outside the design system with the
+// owner's OK): a header with the fleet in one line, sliding tabs (All / Running / Stopped / Needs you), then the Files
+// page's two columns: the toolbar (search, filter chips, + Filter, Group, Sort) and the `.acard.atb` table on the left,
+// the side column (ServerSide.tsx: status donut, Needs you, memory by node, top consumers, live trend) on the right.
+// A selection opens the floating Action Bar. Create opens the create-server stepper; Import is disabled (Calagopus has
+// no server import). Data and actions: serverFleet.tsx. Layout: the "Admin › All servers" section of index.css.
 
+import { bytes } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
 import { canAdmin } from '@h0/core/permissions';
-import { Button, Checkbox, Icon, IconButton, Kbd, Menu, Select } from '@h0/ds';
+import { Button, Checkbox, Icon, IconButton, Menu, Select } from '@h0/ds';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import {
+  ArrowRightLeft,
+  ChevronDown,
+  Layers,
+  Lock,
+  Plus,
+  Power,
+  Server as ServerIcon,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
-import { adminKey } from './api';
+import { adminKey, useNodesLive } from './api';
 import { cannotMove } from './move';
+import { BUCKET_LABEL, type Bucket, ServerSide } from './ServerSide';
 import {
   ATTENTION,
   address,
@@ -23,6 +36,16 @@ import {
   useFleet,
   useServerActions,
 } from './serverFleet';
+import { ActionBar, ActionBarSeparator } from './ui/action-bar';
+import { Button as SButton } from './ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu';
+import { ToggleGroup, ToggleGroupItem } from './ui/hexta/toggle-group';
 
 export { deleteServer, power, setSuspended } from './serverFleet';
 export { adminKey };
@@ -39,15 +62,9 @@ const STATES: [string, string][] = [
 ];
 const stateLabel = (k: string) => STATES.find(([x]) => x === k)?.[1] ?? k;
 
-type Bucket = 'running' | 'offline' | 'attention';
 type GroupBy = 'none' | 'status' | 'node' | 'location' | 'egg' | 'owner';
 type SortBy = 'name' | 'memory' | 'status';
 const BUCKETS: Bucket[] = ['running', 'offline', 'attention'];
-const BUCKET_LABEL: Record<Bucket, string> = {
-  running: 'Running',
-  offline: 'Stopped',
-  attention: 'Needs you',
-};
 const STATUS_ORDER: Bucket[] = ['attention', 'running', 'offline'];
 const bucketOf = (r: Row): Bucket => (ATTENTION.has(r.st.key) ? 'attention' : r.live ? 'running' : 'offline');
 const groupKey = (r: Row, g: GroupBy) =>
@@ -109,6 +126,7 @@ export function ServerList() {
       void nav({ to: '/manage/servers', search: (search.state ? { state: search.state } : {}) as never });
   };
   const { q, rows } = useFleet();
+  const nl = useNodesLive();
   const a = useServerActions(creating, setCreating);
   const fState = search.state ? search.state.split(',') : [];
   const setState = (v: string[]) =>
@@ -292,402 +310,404 @@ export function ServerList() {
     </div>
   );
 
+  const allocated = rows.reduce((t, r) => t + r.limit, 0);
+  const nodeTotal = (nl.data ?? []).reduce((t, x) => t + (x.stats?.memory.total ?? 0), 0);
+  const counts = { running: count('running'), offline: count('offline'), attention: count('attention') };
+
   return (
     <div className="adm2 h0-sl">
-      <nav className="crumb" aria-label="Breadcrumb">
-        <Link className="cr" to="/manage/servers">
-          Servers
-        </Link>
-        <Icon name="chevr" size={14} />
-        <span>{fState.length === 1 ? stateLabel(fState[0] as string) : 'All servers'}</span>
-      </nav>
-      <div className="scr-h">
-        <div className="grow">
-          <h2>
-            Servers <small>{ready ? rows.length : '—'}</small>
-          </h2>
-          <p>What needs you first, then every server on every node.</p>
+      <header className="h0-shad h0-sl-head">
+        <div className="min-w-[min(100%,300px)] flex-1">
+          <h2 className="text-[22px] font-semibold tracking-tight">Servers</h2>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <ServerIcon className="size-3.5" />
+              {ready ? plural(rows.length, 'server', 'servers') : '—'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="size-2 rounded-full bg-[var(--chart-1)]" />
+              {ready ? counts.running : '—'} running
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              {bytes(allocated, 0)}
+              {nodeTotal ? ` of ${bytes(nodeTotal, 0)}` : ''} RAM allocated
+            </span>
+            {nl.data ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{plural(nl.data.length, 'node', 'nodes')}</span>
+              </>
+            ) : null}
+          </p>
         </div>
         {canAdmin('servers.create') ? (
-          <>
-            <Button
+          <div className="flex shrink-0 items-center gap-2">
+            <SButton
               variant="outline"
-              icon="upload"
               disabled
               title="Calagopus has no server import; create the server and upload its files, or transfer it from another node."
             >
+              <Upload />
               Import
-            </Button>
-            <Button variant="primary" icon="plus" onClick={() => setCreating(true)}>
+            </SButton>
+            <SButton onClick={() => setCreating(true)}>
+              <Plus />
               Create server
-            </Button>
-          </>
+            </SButton>
+          </div>
         ) : null}
-      </div>
+      </header>
 
-      <div className="h0-sl-hb" data-filtered={bucket ? '' : undefined}>
-        <div className="h0-sl-bar" aria-hidden="true">
-          {ready
-            ? BUCKETS.map((b) =>
-                count(b) ? (
-                  <i
-                    key={b}
-                    className={`h0-sl-${b}${dotFor(b) === 'prog' ? ' prog' : ''}`}
-                    data-on={bucket === b ? '' : undefined}
-                    style={{ flexGrow: count(b) }}
-                  />
-                ) : null,
-              )
-            : null}
-        </div>
-        <div className="h0-sl-legend" role="radiogroup" aria-label="Show">
-          {([null, ...BUCKETS] as (Bucket | null)[]).map((b) => (
-            <button
-              key={b ?? 'all'}
-              type="button"
-              role="radio"
-              aria-checked={bucket === b}
-              data-on={bucket === b ? '' : undefined}
-              disabled={!ready}
-              onClick={() => pick(bucket === b ? null : b)}
-            >
-              {b ? <span className={`dot ${dotFor(b)}`} /> : null}
-              {b ? BUCKET_LABEL[b] : 'All'}
-              <b>{ready ? (b ? count(b) : rows.length) : '—'}</b>
-              {b && ready && rows.length ? (
-                <small>{Math.round((count(b) / rows.length) * 100)}%</small>
+      <div className="h0-shad h0-sl-tabs">
+        <ToggleGroup
+          aria-label="Show"
+          value={[bucket ?? 'all']}
+          onValueChange={(v: string[]) => {
+            const b = v[0];
+            if (b) pick(b === 'all' ? null : (b as Bucket));
+          }}
+          spacing={1}
+          size="sm"
+          className="flex-nowrap"
+        >
+          {(['all', ...BUCKETS] as const).map((b) => (
+            <ToggleGroupItem key={b} value={b} disabled={!ready} className="gap-2 px-3">
+              {b !== 'all' ? (
+                <span
+                  className="size-2 rounded-full"
+                  style={{ background: `var(--chart-${b === 'running' ? 1 : b === 'offline' ? 2 : 3})` }}
+                />
               ) : null}
-            </button>
+              {b === 'all' ? 'All' : BUCKET_LABEL[b]}
+              <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">
+                {ready ? (b === 'all' ? rows.length : counts[b]) : '—'}
+              </span>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       </div>
 
-      {!filtered && issues.length ? (
-        <section className="acard h0-sl-need" aria-labelledby="h0-sl-need-h">
-          <div className="acard-h">
-            <h3 id="h0-sl-need-h">Needs you</h3>
-            <small>{issues.length}</small>
-            <span className="grow" />
-            <Button variant="ghost" size="sm" onClick={() => pick('attention')}>
-              Show only these
-            </Button>
-          </div>
-          {issues.slice(0, 5).map((r) => {
-            const f = fix(r, a);
-            return (
-              <div className="h0-sl-nr" key={r.s.uuid}>
-                <span className={`dot ${r.st.dot}`} />
-                <span className="h0-sl-nt">
-                  <Link
-                    to="/manage/servers/$id"
-                    params={{ id: r.s.uuid }}
-                    className="h0-plain"
-                    title={r.s.name}
-                  >
-                    <b dir="auto">{r.s.name}</b>
-                  </Link>
-                  <span title={`${r.st.label} · ${f.why}`}>
-                    {r.st.label} · {f.why}
-                  </span>
-                </span>
-                <Button variant="outline" size="sm" onClick={f.on}>
-                  {f.label}
-                </Button>
-                <Menu
-                  trigger={<IconButton icon="dots" label={`Actions for ${r.s.name}`} />}
-                  items={a.menu(r.s)}
-                />
-              </div>
-            );
-          })}
-          {issues.length > 5 ? (
-            <button type="button" className="h0-sl-more" onClick={() => pick('attention')}>
-              {issues.length - 5} more
-              <Icon name="chevr" size={14} />
-            </button>
-          ) : null}
-        </section>
-      ) : null}
-
-      <div className="atool h0-sl-tool">
-        <div className="spill" style={{ width: 280 }}>
-          <Icon name="search" size={14} />
-          <input
-            placeholder="Name, id, owner, node, egg or IP"
-            aria-label="Search servers"
-            value={find}
-            onChange={(e) => {
-              setFind(e.target.value);
-              setPage(0);
-            }}
-          />
-        </div>
-        {chips
-          .filter(([, v]) => v.length)
-          .map(([k, v, clearChip]) => (
-            <span className="fchip" key={k}>
-              <span className="fk">{k}</span>
-              {v.join(', ')}
-              <button type="button" aria-label={`Remove ${k.toLowerCase()} filter`} onClick={clearChip}>
-                <Icon name="x" size={12} />
-              </button>
-            </span>
-          ))}
-        <Menu
-          trigger={
-            <button type="button" className="fchip add">
-              <Icon name="plus" size={12} />
-              Filter
-            </button>
-          }
-          items={[
-            { kind: 'label', label: 'Status' },
-            ...STATES.map(([k, l]) => ({
-              kind: 'check' as const,
-              label: l,
-              checked: fState.includes(k),
-              onCheckedChange: (c: boolean) => setState(c ? [...fState, k] : fState.filter((x) => x !== k)),
-            })),
-            { kind: 'separator' },
-            { kind: 'label', label: 'Node' },
-            ...facet(nodeNames, fNode, setFNode),
-            ...(eggNames.length > 1
-              ? ([
-                  { kind: 'separator' },
-                  { kind: 'label', label: 'Egg' },
-                  ...facet(eggNames, fEgg, setFEgg),
-                ] as never[])
-              : []),
-          ]}
-        />
-        {filtered ? (
-          <Button variant="ghost" size="sm" onClick={clearAll}>
-            Clear
-          </Button>
-        ) : null}
-        <span className="grow" />
-        <span className="h0-sl-ctl">
-          <span>Group</span>
-          <Select
-            label="Group by"
-            value={group}
-            onChange={(v) => {
-              setGroup(v as GroupBy);
-              setShut(new Set());
-              setPage(0);
-            }}
-            options={[
-              { value: 'none', label: 'None' },
-              { value: 'status', label: 'Status' },
-              { value: 'node', label: 'Node' },
-              { value: 'location', label: 'Location' },
-              { value: 'egg', label: 'Egg' },
-              { value: 'owner', label: 'Owner' },
-            ]}
-          />
-        </span>
-        <span className="h0-sl-ctl">
-          <span>Sort</span>
-          <Select
-            label="Sort by"
-            value={sort}
-            onChange={(v) => setSort(v as SortBy)}
-            options={[
-              { value: 'name', label: 'Name' },
-              { value: 'memory', label: 'Memory use' },
-              { value: 'status', label: 'Status' },
-            ]}
-          />
-        </span>
-      </div>
-
-      <div className="acard atb h0-sl-tb">
-        <div className="r h">
-          <Checkbox label="Select all" checked={tri(slice)} onChange={() => toggleSel(slice)} />
-          <span>Status</span>
-          <span>{sort === 'name' ? 'Name ↑' : 'Name'}</span>
-          <span className="x">Owner</span>
-          <span className="x">Node · egg</span>
-          <span className="x h0-sl-addr">Address</span>
-          <span className="x">{sort === 'memory' ? 'Memory ↓' : 'Memory'}</span>
-          <span />
-        </div>
-        {q.isPending ? (
-          [0, 1, 2].map((k) => (
-            <div className="r skr" key={k} aria-hidden="true">
-              <span className="skel" style={{ width: 16, height: 16, borderRadius: 4 }} />
-              <span className="skel" style={{ width: '70%' }} />
-              <span className="skel" style={{ width: '60%' }} />
+      <div className="h0-sl-grid">
+        <div className="h0-sl-main">
+          <div className="atool h0-sl-tool">
+            <div className="spill" style={{ width: 280 }}>
+              <Icon name="search" size={14} />
+              <input
+                placeholder="Name, id, owner, node, egg or IP"
+                aria-label="Search servers"
+                value={find}
+                onChange={(e) => {
+                  setFind(e.target.value);
+                  setPage(0);
+                }}
+              />
             </div>
-          ))
-        ) : q.isError ? (
-          <div className="erow">
-            <b>The server list isn’t available</b>
-            {(q.error as Error).message}
-          </div>
-        ) : !rows.length ? (
-          <div className="erow">
-            <b>No servers yet</b>
-            {canAdmin('servers.create')
-              ? 'Create one to get started.'
-              : 'Servers appear here once they’re created.'}
-          </div>
-        ) : !list.length ? (
-          <div className="erow">
-            <b>{bucket === 'attention' && !n ? 'Nothing needs you' : 'No results for these filters'}</b>
-            {bucket === 'attention' && !n
-              ? 'Every server is running or stopped normally.'
-              : 'Clear the filters to see every server.'}
-          </div>
-        ) : group === 'none' ? (
-          slice.map(row)
-        ) : (
-          groups.map(([k, rs]) => (
-            <Fragment key={k}>
-              <div className="h0-sl-grp">
-                <Checkbox
-                  label={`Select every server in ${groupTitle(k, group)}`}
-                  checked={tri(rs)}
-                  onChange={() => toggleSel(rs)}
-                />
-                <button
-                  type="button"
-                  className="h0-sl-gt"
-                  aria-expanded={!shut.has(k)}
-                  onClick={() => {
-                    const s2 = new Set(shut);
-                    if (s2.has(k)) s2.delete(k);
-                    else s2.add(k);
-                    setShut(s2);
-                  }}
-                >
-                  <Icon name="chev" size={14} />
-                  {group === 'status' ? <span className={`dot ${dotFor(k as Bucket)}`} /> : null}
-                  <b className="h0-ell" dir="auto">
-                    {groupTitle(k, group)}
-                  </b>
-                  <small>{rs.length}</small>
+            {chips
+              .filter(([, v]) => v.length)
+              .map(([k, v, clearChip]) => (
+                <span className="fchip" key={k}>
+                  <span className="fk">{k}</span>
+                  {v.join(', ')}
+                  <button type="button" aria-label={`Remove ${k.toLowerCase()} filter`} onClick={clearChip}>
+                    <Icon name="x" size={12} />
+                  </button>
+                </span>
+              ))}
+            <Menu
+              trigger={
+                <button type="button" className="fchip add">
+                  <Icon name="plus" size={12} />
+                  Filter
                 </button>
-                {group !== 'status' ? (
-                  <small className="h0-sl-mute">{rs.filter((r) => r.live).length} running</small>
-                ) : null}
-                {group === 'node' && rs[0] ? (
-                  <Link className="lnk h0-sl-gl" to="/manage/nodes/$id" params={{ id: rs[0].s.node.uuid }}>
-                    Node page
-                  </Link>
-                ) : null}
-              </div>
-              <div className="h0-sl-gb" data-open={shut.has(k) ? undefined : ''}>
-                <div>{rs.map(row)}</div>
-              </div>
-            </Fragment>
-          ))
-        )}
-        {ready && list.length ? (
-          <div className="pgft">
-            <span>
-              Showing {pg * per + 1}–{Math.min(list.length, pg * per + per)} of {list.length}
-              {groupCount ? ` in ${plural(groupCount, 'group', 'groups')}` : ''}
-            </span>
+              }
+              items={[
+                { kind: 'label', label: 'Status' },
+                ...STATES.map(([k, l]) => ({
+                  kind: 'check' as const,
+                  label: l,
+                  checked: fState.includes(k),
+                  onCheckedChange: (c: boolean) =>
+                    setState(c ? [...fState, k] : fState.filter((x) => x !== k)),
+                })),
+                { kind: 'separator' },
+                { kind: 'label', label: 'Node' },
+                ...facet(nodeNames, fNode, setFNode),
+                ...(eggNames.length > 1
+                  ? ([
+                      { kind: 'separator' },
+                      { kind: 'label', label: 'Egg' },
+                      ...facet(eggNames, fEgg, setFEgg),
+                    ] as never[])
+                  : []),
+              ]}
+            />
+            {filtered ? (
+              <Button variant="ghost" size="sm" onClick={clearAll}>
+                Clear
+              </Button>
+            ) : null}
             <span className="grow" />
-            <span className="x">Rows per page</span>
-            <Select
-              label="Rows per page"
-              value={String(per)}
-              onChange={(x) => {
-                setPer(Number(x));
-                setPage(0);
-              }}
-              options={['10', '25', '50', '100'].map((x) => ({ value: x, label: x }))}
-            />
-            <span>
-              Page {pg + 1} of {pages}
+            <span className="h0-sl-ctl">
+              <span>Group</span>
+              <Select
+                label="Group by"
+                value={group}
+                onChange={(v) => {
+                  setGroup(v as GroupBy);
+                  setShut(new Set());
+                  setPage(0);
+                }}
+                options={[
+                  { value: 'none', label: 'None' },
+                  { value: 'status', label: 'Status' },
+                  { value: 'node', label: 'Node' },
+                  { value: 'location', label: 'Location' },
+                  { value: 'egg', label: 'Egg' },
+                  { value: 'owner', label: 'Owner' },
+                ]}
+              />
             </span>
-            <IconButton icon="back" label="First page" disabled={pg === 0} onClick={() => setPage(0)} />
-            <IconButton
-              icon="arrl"
-              label="Previous page"
-              disabled={pg === 0}
-              onClick={() => setPage(pg - 1)}
-            />
-            <IconButton
-              icon="arrr"
-              label="Next page"
-              disabled={pg >= pages - 1}
-              onClick={() => setPage(pg + 1)}
-            />
-            <IconButton
-              icon="chevr"
-              label="Last page"
-              disabled={pg >= pages - 1}
-              onClick={() => setPage(pages - 1)}
-            />
+            <span className="h0-sl-ctl">
+              <span>Sort</span>
+              <Select
+                label="Sort by"
+                value={sort}
+                onChange={(v) => setSort(v as SortBy)}
+                options={[
+                  { value: 'name', label: 'Name' },
+                  { value: 'memory', label: 'Memory use' },
+                  { value: 'status', label: 'Status' },
+                ]}
+              />
+            </span>
           </div>
-        ) : null}
+
+          <div className="acard atb h0-sl-tb">
+            <div className="r h">
+              <Checkbox label="Select all" checked={tri(slice)} onChange={() => toggleSel(slice)} />
+              <span>Status</span>
+              <span>{sort === 'name' ? 'Name ↑' : 'Name'}</span>
+              <span className="x">Owner</span>
+              <span className="x">Node · egg</span>
+              <span className="x h0-sl-addr">Address</span>
+              <span className="x">{sort === 'memory' ? 'Memory ↓' : 'Memory'}</span>
+              <span />
+            </div>
+            {q.isPending ? (
+              [0, 1, 2].map((k) => (
+                <div className="r skr" key={k} aria-hidden="true">
+                  <span className="skel" style={{ width: 16, height: 16, borderRadius: 4 }} />
+                  <span className="skel" style={{ width: '70%' }} />
+                  <span className="skel" style={{ width: '60%' }} />
+                </div>
+              ))
+            ) : q.isError ? (
+              <div className="erow">
+                <b>The server list isn’t available</b>
+                {(q.error as Error).message}
+              </div>
+            ) : !rows.length ? (
+              <div className="erow">
+                <b>No servers yet</b>
+                {canAdmin('servers.create')
+                  ? 'Create one to get started.'
+                  : 'Servers appear here once they’re created.'}
+              </div>
+            ) : !list.length ? (
+              <div className="erow">
+                <b>{bucket === 'attention' && !n ? 'Nothing needs you' : 'No results for these filters'}</b>
+                {bucket === 'attention' && !n
+                  ? 'Every server is running or stopped normally.'
+                  : 'Clear the filters to see every server.'}
+              </div>
+            ) : group === 'none' ? (
+              slice.map(row)
+            ) : (
+              groups.map(([k, rs]) => (
+                <Fragment key={k}>
+                  <div className="h0-sl-grp">
+                    <Checkbox
+                      label={`Select every server in ${groupTitle(k, group)}`}
+                      checked={tri(rs)}
+                      onChange={() => toggleSel(rs)}
+                    />
+                    <button
+                      type="button"
+                      className="h0-sl-gt"
+                      aria-expanded={!shut.has(k)}
+                      onClick={() => {
+                        const s2 = new Set(shut);
+                        if (s2.has(k)) s2.delete(k);
+                        else s2.add(k);
+                        setShut(s2);
+                      }}
+                    >
+                      <Icon name="chev" size={14} />
+                      {group === 'status' ? <span className={`dot ${dotFor(k as Bucket)}`} /> : null}
+                      <b className="h0-ell" dir="auto">
+                        {groupTitle(k, group)}
+                      </b>
+                      <small>{rs.length}</small>
+                    </button>
+                    {group !== 'status' ? (
+                      <small className="h0-sl-mute">{rs.filter((r) => r.live).length} running</small>
+                    ) : null}
+                    {group === 'node' && rs[0] ? (
+                      <Link
+                        className="lnk h0-sl-gl"
+                        to="/manage/nodes/$id"
+                        params={{ id: rs[0].s.node.uuid }}
+                      >
+                        Node page
+                      </Link>
+                    ) : null}
+                  </div>
+                  <div className="h0-sl-gb" data-open={shut.has(k) ? undefined : ''}>
+                    <div>{rs.map(row)}</div>
+                  </div>
+                </Fragment>
+              ))
+            )}
+            {ready && list.length ? (
+              <div className="pgft">
+                <span>
+                  Showing {pg * per + 1}–{Math.min(list.length, pg * per + per)} of {list.length}
+                  {groupCount ? ` in ${plural(groupCount, 'group', 'groups')}` : ''}
+                </span>
+                <span className="grow" />
+                <span className="x">Rows per page</span>
+                <Select
+                  label="Rows per page"
+                  value={String(per)}
+                  onChange={(x) => {
+                    setPer(Number(x));
+                    setPage(0);
+                  }}
+                  options={['10', '25', '50', '100'].map((x) => ({ value: x, label: x }))}
+                />
+                <span>
+                  Page {pg + 1} of {pages}
+                </span>
+                <IconButton icon="back" label="First page" disabled={pg === 0} onClick={() => setPage(0)} />
+                <IconButton
+                  icon="arrl"
+                  label="Previous page"
+                  disabled={pg === 0}
+                  onClick={() => setPage(pg - 1)}
+                />
+                <IconButton
+                  icon="arrr"
+                  label="Next page"
+                  disabled={pg >= pages - 1}
+                  onClick={() => setPage(pg + 1)}
+                />
+                <IconButton
+                  icon="chevr"
+                  label="Last page"
+                  disabled={pg >= pages - 1}
+                  onClick={() => setPage(pages - 1)}
+                />
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <ServerSide
+          rows={rows}
+          ready={ready}
+          counts={counts}
+          bucket={bucket}
+          onPick={pick}
+          issues={issues}
+          showIssues={!filtered}
+          fix={(r) => fix(r, a)}
+          menu={a.menu}
+          fNode={fNode}
+          onNode={(name) => {
+            setFNode(fNode.includes(name) ? fNode.filter((x) => x !== name) : [...fNode, name]);
+            setPage(0);
+          }}
+          onSortMemory={() => setSort('memory')}
+        />
       </div>
 
       {picked.length ? (
-        <div className="selpop" role="toolbar" aria-label={`${picked.length} selected`}>
-          <span className="cnt">
-            {picked.length} selected
-            <IconButton icon="x" label="Clear selection" onClick={clear} />
-          </span>
-          <span className="sep" />
-          <Menu
-            trigger={
-              <Button aria-label="Power" variant="ghost" icon="play">
-                <span className="lbl">Power</span>
-                <Icon name="chev" size={12} />
-              </Button>
-            }
-            items={a.bulkPower(picked, clear)}
-          />
+        <ActionBar count={picked.length} onClear={clear}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <SButton variant="ghost" size="sm" aria-label="Power">
+                <Power />
+                <span className="max-sm:hidden">Power</span>
+                <ChevronDown className="opacity-60" />
+              </SButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="h0-shad min-w-40" side="top" align="start">
+              {a.bulkPower(picked, clear).map((m, i) =>
+                m.kind === 'separator' ? (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: static menu
+                  <DropdownMenuSeparator key={i} />
+                ) : 'onSelect' in m && m.kind !== 'me' && m.kind !== 'radio' ? (
+                  <DropdownMenuItem
+                    key={m.label}
+                    variant={'danger' in m && m.danger ? 'destructive' : 'default'}
+                    onSelect={m.onSelect}
+                  >
+                    {m.label}
+                  </DropdownMenuItem>
+                ) : null,
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
           {canAdmin('servers.update') ? (
             <>
-              <Button
-                aria-label="Suspend"
+              <SButton
                 variant="ghost"
-                icon="lock"
+                size="sm"
+                aria-label="Suspend"
                 onClick={() => a.ask('suspend', picked, clear)}
               >
-                <span className="lbl">Suspend</span>
-              </Button>
-              <Button
-                aria-label="Transfer"
+                <Lock />
+                <span className="max-sm:hidden">Suspend</span>
+              </SButton>
+              <SButton
                 variant="ghost"
-                icon="arrr"
+                size="sm"
+                aria-label="Transfer"
                 onClick={() => a.transfer(picked, clear)}
               >
-                <span className="lbl">Transfer</span>
-              </Button>
+                <ArrowRightLeft />
+                <span className="max-sm:hidden">Transfer</span>
+              </SButton>
               {picked.some((x) => !cannotMove(x)) ? (
-                <Button
-                  aria-label="Move to H0rizon"
+                <SButton
                   variant="ghost"
-                  icon="layers"
+                  size="sm"
+                  aria-label="Move to H0rizon"
                   onClick={() => a.moveToH0(picked, clear)}
                 >
-                  <span className="lbl">Move to H0rizon</span>
-                </Button>
+                  <Layers />
+                  <span className="max-sm:hidden">Move to H0rizon</span>
+                </SButton>
               ) : null}
             </>
           ) : null}
           {canAdmin('servers.delete') ? (
             <>
-              <span className="sep" />
-              <button
-                type="button"
-                className="pbtn gh dng"
+              <ActionBarSeparator />
+              <SButton
+                variant="ghost"
+                size="sm"
                 aria-label="Delete"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                 onClick={() => a.ask('delete', picked, clear)}
               >
-                <Icon name="trash" size={14} />
-                <span className="lbl">Delete</span>
-              </button>
+                <Trash2 />
+                <span className="max-sm:hidden">Delete</span>
+              </SButton>
             </>
           ) : null}
-          <Kbd keys={['Esc']} />
-        </div>
+        </ActionBar>
       ) : null}
       {a.dialogs}
     </div>

@@ -30,20 +30,14 @@ import {
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { type FirstSetup, runFirstInstall } from '@/features/instances/firstSetup';
 import { adminKey, all, type NodeLive, useNodesLive } from '../api';
-import { useSwLists } from './lists';
-import { defaultSw, type Sw, SwCtx, type SwLists, swLabel, swValid } from './model';
-import { type WireStep, wireProxy } from './proxyWiring';
-import { Catalog } from './sw/Catalog';
-import { MapStep } from './sw/Map';
-import { Sentence } from './sw/Sentence';
-import { Avatar, AvatarFallback } from './ui/avatar';
-import { Badge } from './ui/badge';
-import { Button } from './ui/button';
-import { cn } from './ui/cn';
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog';
-import { Input } from './ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { Slider } from './ui/slider';
+import { Avatar, AvatarFallback } from '../ui/avatar';
+import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
+import { cn } from '../ui/cn';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog';
+import { Input } from '../ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
+import { Slider } from '../ui/slider';
 import {
   Stepper,
   StepperDescription,
@@ -53,8 +47,14 @@ import {
   StepperSeparator,
   StepperTitle,
   StepperTrigger,
-} from './ui/stepper';
-import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group';
+} from '../ui/stepper';
+import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
+import { useSwLists } from './lists';
+import { defaultSw, type Sw, SwCtx, type SwLists, swLabel, swValid } from './model';
+import { type WireStep, wireProxy } from './proxyWiring';
+import { Catalog } from './sw/Catalog';
+import { MapStep } from './sw/Map';
+import { Sentence } from './sw/Sentence';
 import { useWizardStyle, type WizardStyle } from './wizardStyle';
 
 const H0_EGG = /h0rizon/i;

@@ -3,16 +3,16 @@
 // detail is an ordered list of the servers it joins (first = lobby), reordered with the arrows on each row.
 import { ArrowDown, ArrowUp, ChevronDown, Home, Loader2, Plus, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { Badge } from '../../ui/badge';
+import { Button } from '../../ui/button';
+import { Checkbox } from '../../ui/checkbox';
+import { cn } from '../../ui/cn';
+import { Command, CommandGroup, CommandItem, CommandList } from '../../ui/command';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select';
+import { Switch } from '../../ui/switch';
+import { ToggleGroup, ToggleGroupItem } from '../../ui/toggle-group';
 import { AddServer, CapIcon, capsFor, Glyph, OutsideAddress, useNet } from '../bits';
 import { autoSetup, pickTile, type SoftwareProps, type Sw, type SwLists, type SwType, useSw } from '../model';
-import { Badge } from '../ui/badge';
-import { Button } from '../ui/button';
-import { Checkbox } from '../ui/checkbox';
-import { cn } from '../ui/cn';
-import { Command, CommandGroup, CommandItem, CommandList } from '../ui/command';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { Switch } from '../ui/switch';
-import { ToggleGroup, ToggleGroupItem } from '../ui/toggle-group';
 
 type Kind = 'all' | SwType | 'packs';
 const CHIPS: [Kind, string][] = [

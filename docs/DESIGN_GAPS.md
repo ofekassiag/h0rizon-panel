@@ -320,16 +320,19 @@ Places where the app intentionally differs from a preview because the preview ha
 
 ## Admin area (M6, partial)
 - AdminOverview: Backup runs shows three bars (8–30 days ago, 2–7 days ago, today; disjoint, so heights compare): Calagopus keeps backup totals per period,
-  not per night. Players online sums at most 40 servers' extension history. The toolbar keeps the panel's File /
-  View / Help menus (no Edit or Profiles menus exist yet). The sidebar version label reads "H0rizon <version>" from the
+  not per night. Players online sums at most 40 servers' extension history. The toolbar is AdminTopBar since D-039 (no menus). The sidebar version label reads "H0rizon <version>" from the
   extensions list (just "H0rizon" without extensions.read). Marketplace's Featured, Flags and Sources are T1 lists (no DS screen of their own).
-- AdminServerList (redesigned with the owner 2026-11-21, D-037; the preview is the base, not one-to-one): the
-  header's description line stays, then a health bar with a filtering legend and a "Needs you" card come before the
-  toolbar (not in the preview); the toolbar adds Group and Sort Selects on the right instead of the view Select
-  (no card view); Node and egg share one column; Address hides between 861 and 1279 px wide. Kept from the preview:
-  header with count, Import (disabled) and the one white Create server, `.atool` search + `.fchip` chips + "+ Filter",
-  the `.acard.atb` table with status first, the `.pgft` pager and the `.selpop` bulk bar. Deliberate fixes: long
-  names truncate with a title instead of running into Owner; initials use letters of any script.
+- AdminServerList (D-037 Triage, then D-039 on 2026-11-23, outside the design system with the owner's OK): the
+  preview is no longer the target. Header (title, a one-line fleet summary, Import disabled, Create server) and
+  sliding tabs (All / Running / Stopped / Needs you, HextaUI toggle-group) are shadcn; the Files page's two columns
+  follow: the DS `.atool` toolbar and `.acard.atb` table on the left (unchanged markup; Address now hides up to
+  1599px because the side column takes 320px), a shadcn + ReUI Frame side column on the right (Fleet status donut on
+  recharts, Needs you, Memory by node, Top consumers, Live trend that resets on reload). The health bar and the
+  `.selpop` bulk bar are gone; the floating Action Bar replaces the bulk bar. Below 1100px the side column moves
+  under the table as a grid of cards.
+- Admin shell (D-039): the admin area no longer uses TitleStrip (no File/Edit/View/Profiles/Help menus there; Help
+  is the "?" button, File › New server is Create server on the page). AdminTopBar and AdminSidebar are shadcn-styled;
+  the sidebar can fold to an icon rail where a section's icon opens its first page.
 - AdminServerList: Import is shown disabled with the reason (Calagopus 1.2.9 has no server import route; the classic
   admin has none either). No card view, no "Open as owner". Transfer offers the archive format, compression level and
   parallel streams (Calagopus' defaults preselected).

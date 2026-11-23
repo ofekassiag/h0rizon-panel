@@ -1,5 +1,6 @@
-// The admin area's shell (design system AdminOverview "Shell"): the panel toolbar on top, AdminSidebar as the one
-// navigation, the page beside it. Under 860px the sidebar hides and `.anav-sel` opens the same tree in a sheet.
+// The admin area's shell: AdminTopBar on top (D-039; the user panel keeps TitleStrip), AdminSidebar as the one
+// navigation (full or an icon rail), the page beside it. Under 860px the sidebar hides and `.anav-sel` opens the same
+// tree in a sheet.
 
 import { hasAdmin } from '@h0/core/permissions';
 import { EmptyState, Icon, RichDialog } from '@h0/ds';
@@ -7,6 +8,8 @@ import { Outlet, useLocation } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useHideOnScroll } from '@/shell/useHideOnScroll';
 import { AdminSidebar } from './AdminSidebar';
+import { AdminTopBar } from './AdminTopBar';
+import { useAdminChrome } from './chrome';
 import { ProgressTray } from './Tray';
 
 const NAMES: [RegExp, string][] = [
@@ -48,7 +51,18 @@ const NAMES: [RegExp, string][] = [
   [/^\/manage\/announcements/, 'Settings › Announcements'],
 ];
 
-export function AdminContent({ toolbar, extras }: { toolbar: ReactNode; extras?: ReactNode }) {
+export function AdminContent({
+  onSearch,
+  onHelp,
+  bell,
+  extras,
+}: {
+  onSearch: () => void;
+  onHelp: () => void;
+  bell?: ReactNode;
+  extras?: ReactNode;
+}) {
+  const rail = useAdminChrome((x) => x.rail);
   const loc = useLocation();
   const [sheet, setSheet] = useState(false);
   // the sheet closes once a page is picked
@@ -58,9 +72,9 @@ export function AdminContent({ toolbar, extras }: { toolbar: ReactNode; extras?:
   const shell = useRef<HTMLDivElement>(null);
   useHideOnScroll(shell);
   return (
-    <div className="dk dks h0-dk h0-adm" ref={shell}>
-      {toolbar}
-      <AdminSidebar />
+    <div className="dk dks h0-dk h0-adm" data-rail={rail ? '' : undefined} ref={shell}>
+      <AdminTopBar crumbs={name.split(' › ')} onSearch={onSearch} onHelp={onHelp} bell={bell} />
+      <AdminSidebar onSearch={onSearch} />
       <main
         key={loc.pathname}
         id="main"
@@ -89,7 +103,7 @@ export function AdminContent({ toolbar, extras }: { toolbar: ReactNode; extras?:
       </main>
       <RichDialog open={sheet} onOpenChange={setSheet} title="Admin" size="sm" bodyClass="h0-p0">
         <div className="h0-asheet">
-          <AdminSidebar />
+          <AdminSidebar onSearch={onSearch} sheet />
         </div>
       </RichDialog>
       {extras}

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/features/admin/ui/shad.css",
+    "baseColor": "zinc",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "iconLibrary": "lucide",
+  "aliases": {
+    "components": "@/features/admin",
+    "ui": "@/features/admin/ui",
+    "utils": "@/features/admin/ui/cn",
+    "lib": "@/features/admin/ui/lib",
+    "hooks": "@/features/admin/ui/hooks"
+  },
+  "registries": {
+    "@reui": "https://reui.io/r/styles/radix-nova/{name}.json"
+  }
+}

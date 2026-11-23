@@ -41,7 +41,7 @@
   },
   "overrides": [
     {
-      "includes": ["web/src/features/admin/create/ui/**", "web/src/features/admin/create/shad.css"],
+      "includes": ["web/src/features/admin/ui/**"],
       "linter": {
         "rules": {
           "correctness": { "useExhaustiveDependencies": "off" },

@@ -5,7 +5,7 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "@h0/ds/styles.css" layer(components);
 @import "tw-animate-css";
-@import "./features/admin/create/shad.css";
+@import "./features/admin/ui/shad.css";
 
 /* DS tokens as Tailwind theme values, so utilities use the same colours, radii and spacing. */
 @theme inline {
@@ -4204,8 +4204,267 @@ button.h0-bare {
   font-size: 12.5px;
 }
 
+/* ---- Admin shell: AdminTopBar + AdminSidebar (D-039, shadcn look inside `.h0-shad`, owner 2026-11-23) ----
+   The DS grid stays (`.dk.dks`: toolbar row, sidebar column, page); the sidebar column folds to a 60px icon rail. */
+.dk.dks.h0-adm {
+  grid-template-rows: 48px minmax(0, 1fr);
+}
+@media (min-width: 861px) {
+  .dk.dks.h0-adm {
+    transition: grid-template-columns 220ms var(--h0-ease-out, ease);
+  }
+  .dk.dks.h0-adm[data-rail] {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+  .h0-adm > .asb.h0-asb2 {
+    height: calc(100dvh - 48px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk.dks.h0-adm {
+    transition: none;
+  }
+}
+.h0-atop.dk-top {
+  gap: 6px;
+  padding: 0 12px 0 14px;
+  background: var(--sidebar);
+  box-shadow: inset 0 -1px var(--sidebar-border);
+}
+.h0-atop-logo {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-inline-end: 4px;
+}
+.h0-atop-search {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  width: min(440px, 38vw);
+  height: 32px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--border) !important;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--muted) 45%, transparent) !important;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+.h0-atop-search:hover {
+  background: var(--muted) !important;
+}
+.h0-atop-search:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+.h0-atop-bell {
+  display: contents;
+}
+/* the DS AlertsBell sits inside `.h0-shad`, whose reset makes a button inline-block: give it back its DS box */
+.h0-atop .h0-atop-bell .ib {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  width: 32px;
+  height: 32px;
+  color: var(--muted-foreground);
+}
+.h0-atop .h0-atop-bell .ib:hover {
+  background: var(--accent);
+  color: var(--foreground);
+}
+@media (max-width: 860px) {
+  .h0-atop-fold,
+  .h0-atop-sep,
+  .h0-atop-crumb,
+  .h0-atop-back {
+    display: none !important;
+  }
+  .h0-atop-search {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .h0-atop-help {
+    display: none !important;
+  }
+  .h0-atop > .grow {
+    display: none;
+  }
+}
+
+.asb.h0-asb2 {
+  width: 100%;
+  padding: 0;
+  gap: 4px;
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
+  box-shadow: inset -1px 0 var(--sidebar-border);
+  overflow: hidden;
+}
+.h0-asb2-jump {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 6px 0 9px;
+  border: 1px solid var(--sidebar-border) !important;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--sidebar-accent) 50%, transparent) !important;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  transition: background-color 150ms ease;
+}
+.h0-asb2-jump:hover {
+  background: var(--sidebar-accent) !important;
+  color: var(--sidebar-foreground);
+}
+.h0-asb2-health {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid var(--sidebar-border);
+  border-radius: 10px;
+  background: var(--card);
+  transition: border-color 150ms ease;
+}
+.h0-asb2-health:hover {
+  border-color: color-mix(in oklab, var(--sidebar-foreground) 22%, transparent);
+}
+.h0-asb2-nav {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 8px 8px;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.h0-asb2-lb {
+  padding: 4px 8px 4px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
+.h0-asb2-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-inline-start: auto;
+  border-radius: 50%;
+}
+.h0-asb2 .asb-it > .i:first-child {
+  flex: none;
+  opacity: 0.75;
+}
+.h0-asb2 .asb-it[aria-current="page"] > .i:first-child {
+  opacity: 1;
+}
+/* a section's pages fold open (the accordion case: grid rows), with the DS's inset line, in shadcn colours */
+.h0-asb2-sub {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 200ms var(--h0-ease-out, ease);
+}
+.h0-asb2-sub[data-open] {
+  grid-template-rows: 1fr;
+}
+.h0-asb2-sub > .asb-sub {
+  min-height: 0;
+  overflow: hidden;
+  margin: 0;
+  margin-inline-start: 17px;
+  padding-inline-start: 9px;
+  box-shadow: inset 1px 0 var(--sidebar-border);
+}
+.h0-asb2-sub[data-open] > .asb-sub {
+  margin: 2px 0 6px;
+  margin-inline-start: 17px;
+}
+.h0-asb2 .asb-sub a {
+  height: 28px;
+  gap: 8px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.h0-asb2 .asb-sub a:hover {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-foreground);
+}
+.h0-asb2 .asb-sub a[aria-current="page"] {
+  background: var(--sidebar-accent);
+  color: var(--sidebar-foreground);
+  font-weight: 500;
+}
+.h0-asb2 .asb-sub a small {
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+}
+.h0-asb2-acc {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% - 16px);
+  margin: auto 8px 8px;
+  padding: 7px;
+  border-radius: 10px;
+  transition: background-color 150ms ease;
+}
+.h0-asb2-acc:hover,
+.h0-asb2-acc[aria-expanded="true"] {
+  background: var(--sidebar-accent) !important;
+}
+/* the icon rail */
+.h0-asb2[data-rail] .h0-asb2-txt,
+.h0-asb2[data-rail] .h0-asb2-lb {
+  display: none !important;
+}
+.h0-asb2[data-rail] .h0-asb2-nav > div + div {
+  padding-top: 10px;
+  box-shadow: inset 0 1px var(--sidebar-border);
+}
+.h0-asb2[data-rail] .asb-it,
+.h0-asb2[data-rail] .h0-asb2-jump {
+  justify-content: center;
+  padding: 0;
+}
+.h0-asb2[data-rail] .h0-asb2-health {
+  padding: 8px 6px;
+}
+.h0-asb2[data-rail] .asb-it .h0-asb2-dot {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+}
+.h0-asb2[data-rail] .h0-asb2-acc {
+  justify-content: center;
+  padding: 6px 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-asb2-sub {
+    transition: none;
+  }
+}
+/* the phone sheet shows the same tree, full width */
+.h0-asheet .asb.h0-asb2 {
+  box-shadow: none;
+}
+
 /* ---- Admin › All servers (ServerList.tsx, "Triage", owner 2026-11-21) ----
-   Health bar + legend filter, "Needs you" card, Group/Sort toolbar, group rows, and the table's responsive columns.
+   Files-style layout (D-039), Group/Sort toolbar, group rows, and the table's responsive columns.
    Design-system tokens only. The two curves have no DS token (the DS has durations only), so they live here. */
 :root {
   --h0-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -4215,133 +4474,47 @@ button.h0-bare {
   color: var(--mute);
 }
 
-/* Health bar: one stacked bar, a legend underneath that filters */
-.h0-sl-hb {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-.h0-sl-bar {
-  display: flex;
-  gap: 3px;
-  height: 8px;
-}
-.h0-sl-bar i {
-  flex-basis: 0;
-  min-width: 6px;
-  border-radius: var(--radius-full, 999px);
-}
-.h0-sl-running {
-  background: var(--ok);
-}
-.h0-sl-offline {
-  background: color-mix(in srgb, var(--mute) 55%, transparent);
-}
-.h0-sl-attention {
-  background: var(--bad);
-}
-.h0-sl-attention.prog {
-  background: var(--accent);
-}
-.h0-sl-hb[data-filtered] .h0-sl-bar i:not([data-on]) {
-  opacity: 0.25;
-}
-.h0-sl-legend {
+/* Layout (D-039): the Files page's two columns (FilesPage.tsx `.ov-g`), a header and tabs above them. The header,
+   tabs and side column are shadcn inside `.h0-shad`; the toolbar and table stay design-system markup. */
+.h0-sl-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 6px;
-  margin-inline-start: -8px;
+  align-items: flex-end;
+  gap: 12px 16px;
+  background: transparent;
 }
-.h0-sl-legend button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 8px;
-  border-radius: 8px;
-  color: var(--mute);
-  font-size: 13px;
-  white-space: nowrap;
-}
-.h0-sl-legend b {
-  color: var(--text);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.h0-sl-legend small {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.h0-sl-legend button[data-on] {
-  background: var(--w1);
-  color: var(--text);
-}
-@media (hover: hover) and (pointer: fine) {
-  .h0-sl-legend button:not([data-on]):not(:disabled):hover {
-    color: var(--text);
-  }
-}
-.h0-sl-legend button:focus-visible {
-  outline: 2px solid var(--accent);
-}
-
-/* Needs you: one row per problem server, its reason (two lines at most, full text in the title) and its fix */
-.h0-sl-need {
-  margin-bottom: 16px;
-}
-.h0-sl-nr {
+.h0-sl-tabs {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
+  background: transparent;
+  border-bottom: 1px solid var(--w1);
+  padding-bottom: 10px;
+  overflow-x: auto;
 }
-.h0-sl-nr + .h0-sl-nr {
-  box-shadow: inset 0 1px var(--w1);
+.h0-sl-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
 }
-.h0-sl-nr > .dot,
-.h0-sl-nr > button,
-.h0-sl-nr > .pbtn {
-  flex-shrink: 0;
-}
-.h0-sl-nt {
-  flex: 1;
-  min-width: 0;
+.h0-sl-main {
   display: flex;
   flex-direction: column;
-}
-.h0-sl-nt a {
+  gap: 12px;
   min-width: 0;
 }
-.h0-sl-nt b {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.h0-ss {
+  background: transparent;
+  position: sticky;
+  top: 12px;
 }
-.h0-sl-nt > span {
-  color: var(--mute);
-  font-size: 13px;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.h0-sl-more {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  padding: 10px 16px;
-  color: var(--mute);
-  font-size: 13px;
-  box-shadow: inset 0 1px var(--w1);
-}
-@media (hover: hover) and (pointer: fine) {
-  .h0-sl-more:hover {
-    color: var(--text);
+@media (max-width: 1099px) {
+  .h0-sl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .h0-ss {
+    position: static;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   }
 }
 
@@ -4371,11 +4544,12 @@ button.h0-bare {
 .h0-sl-tb {
   --cols: 28px 112px minmax(160px, 1.6fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 150px) 120px 32px;
 }
-@media (min-width: 861px) and (max-width: 1279px) {
+/* the side column (320px) takes room the table had: Address steps out up to 1599px wide (D-039) */
+@media (min-width: 861px) and (max-width: 1599px) {
   .h0-sl-tb {
     --cols: 28px 112px minmax(140px, 1.6fr) minmax(0, 1fr) minmax(0, 0.9fr) 112px 32px;
   }
-  .h0-sl-tb .h0-sl-addr {
+  .h0-sl .h0-sl-tb .h0-sl-addr {
     display: none;
   }
 }
@@ -4468,35 +4642,14 @@ button.h0-bare {
 
 /* Motion. Not animated on purpose: filtering, search, sorting and paging (tens of times a day, on data being
    read) and the bar's first paint (data doesn't move for show). */
-/* the bar's segments slide to a new share when a refresh changes the counts; flex-grow on three children of an
-   8px bar with nothing laid out against them */
-.h0-sl-bar i {
-  transition:
-    flex-grow 250ms var(--h0-ease-in-out),
-    opacity var(--dur-fast, 150ms) ease;
-}
-.h0-sl-legend button,
 .h0-sl-gt {
   transition:
     background-color var(--dur-fast, 150ms) ease,
     color var(--dur-fast, 150ms) ease,
     transform 160ms var(--h0-ease-out);
 }
-.h0-sl-legend button:active:not(:disabled),
 .h0-sl-gt:active {
   transform: scale(0.97);
-}
-/* the Needs you card eases in when a filter is cleared instead of shoving the table down in one frame */
-.h0-sl-need {
-  transition:
-    opacity 200ms var(--h0-ease-out),
-    transform 200ms var(--h0-ease-out);
-}
-@starting-style {
-  .h0-sl-need {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
 }
 /* group fold: the accordion case (grid rows), rows fade with it, the chevron turns */
 .h0-sl-gb {
@@ -4508,31 +4661,17 @@ button.h0-bare {
 .h0-sl-gt > svg {
   transition: transform 200ms var(--h0-ease-out);
 }
-.h0-sl .atb .dot,
-.h0-sl-nr .dot {
+.h0-sl .atb .dot {
   transition: background-color var(--dur-fast, 150ms) ease;
 }
 @media (prefers-reduced-motion: reduce) {
-  .h0-sl-bar i {
-    transition: opacity var(--dur-fast, 150ms) ease;
-  }
-  .h0-sl-legend button,
   .h0-sl-gt {
     transition:
       background-color var(--dur-fast, 150ms) ease,
       color var(--dur-fast, 150ms) ease;
   }
-  .h0-sl-legend button:active:not(:disabled),
   .h0-sl-gt:active {
     transform: none;
-  }
-  .h0-sl-need {
-    transition: opacity 200ms var(--h0-ease-out);
-  }
-  @starting-style {
-    .h0-sl-need {
-      transform: none;
-    }
   }
   .h0-sl-gb,
   .h0-sl-gt > svg {
