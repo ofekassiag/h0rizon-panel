@@ -273,10 +273,10 @@ function ShareButton({
                 onChange={(e) => setName(e.target.value)}
               />
             </Field>
-            <label className="flex items-center justify-between gap-3 text-sm">
+            <div className="flex items-center justify-between gap-3 text-sm">
               <span id="h0-share-admins">Share with admins</span>
               <Switch aria-labelledby="h0-share-admins" checked={shared} onCheckedChange={setShared} />
-            </label>
+            </div>
             <Button type="submit" size="sm" disabled={!name.trim() || busy}>
               Save view
             </Button>
