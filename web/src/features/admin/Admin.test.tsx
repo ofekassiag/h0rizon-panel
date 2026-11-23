@@ -231,6 +231,11 @@ function setup() {
     ),
     http.get('*/api/admin/stats/backups', () => HttpResponse.json({ errors: ['x'] }, { status: 500 })),
     http.get('*/api/admin/servers', () => HttpResponse.json(page('servers', SERVERS))),
+    http.get('*/api/admin/h0rizon/servers/status', () =>
+      HttpResponse.json({ errors: ['x'] }, { status: 404 }),
+    ),
+    http.get('*/api/admin/h0rizon/views', () => HttpResponse.json({ errors: ['x'] }, { status: 404 })),
+    http.get('*/mcjars.app/api/v2/types', () => HttpResponse.json({ success: true, types: {} })),
     http.get('*/api/admin/servers/:id', () => HttpResponse.json({ server: SERVERS[0] })),
     http.get('*/api/admin/nodes', () => HttpResponse.json(page('nodes', [node(1), node(2)]))),
     http.get('*/api/admin/nodes/n1/system/stats', () =>
@@ -401,10 +406,10 @@ describe('Admin area', { timeout: 20_000 }, () => {
   it('filters servers by state and suspends one', async () => {
     const calls = setup();
     renderApp('/manage/servers?state=install_failed');
-    expect(await screen.findByRole('link', { name: 'lobby' }, T)).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'survival' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /lobby/ }, T)).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /survival/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Remove status filter' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Actions for skyblock' }, T));
+    await userEvent.click(await screen.findByRole('button', { name: 'More for skyblock' }, T));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Suspend…' }));
     const d = await screen.findByRole('dialog', { name: 'Suspend skyblock?' });
     await userEvent.click(within(d).getByRole('button', { name: 'Suspend' }));
@@ -725,21 +730,26 @@ describe('Admin area', { timeout: 20_000 }, () => {
     ).toBeInTheDocument();
   });
 
-  it('All servers: the health bar legend filters and Needs you lists each problem with its fix', async () => {
+  it('All servers: the sentence filters, and a server that needs you opens with its one fix', async () => {
     setup();
     renderApp('/manage/servers');
-    const need = await screen.findByRole('region', { name: 'Needs you' }, T);
-    expect(within(need).getByRole('link', { name: 'lobby' })).toBeInTheDocument();
-    expect(within(need).getByRole('button', { name: 'See the log' })).toBeInTheDocument();
-    expect(within(need).getByText(/The install script failed on node2/)).toBeInTheDocument();
-    const legend = screen.getByRole('radiogroup', { name: 'Show' });
-    await userEvent.click(within(legend).getByRole('radio', { name: /Needs you/ }));
-    expect(within(legend).getByRole('radio', { name: /Needs you/ })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'survival' })).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'lobby' })).toBeInTheDocument();
-    await userEvent.click(within(legend).getByRole('radio', { name: /^All/ }));
-    expect(await screen.findByRole('link', { name: 'survival' }, T)).toBeInTheDocument();
+    const sentence = await screen.findByTestId('fleet-sentence', {}, T);
+    expect(sentence.textContent?.replace(/\s+/g, ' ')).toContain(
+      '3 servers on 2 nodes. 1 is running, 1 is stopped and 1 needs you.',
+    );
+    await userEvent.click(within(sentence).getByRole('button', { name: /1 needs you/ }));
+    expect(within(sentence).getByRole('button', { name: /1 needs you/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.queryByRole('row', { name: /survival/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('row', { name: /lobby/ }));
+    const sheet = await screen.findByRole('complementary', { name: 'lobby' }, T);
+    expect(within(sheet).getByText('lobby didn’t install.')).toBeInTheDocument();
+    expect(within(sheet).getByText(/The install script failed on node2/)).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: 'See the log' })).toBeInTheDocument();
+    await userEvent.click(within(sentence).getByRole('button', { name: /3 servers/ }));
+    expect(await screen.findByRole('row', { name: /survival/ }, T)).toBeInTheDocument();
   });
 
   it('All servers: groups by node, folds a group and selects a whole group', async () => {
@@ -754,20 +764,57 @@ describe('Admin area', { timeout: 20_000 }, () => {
     const g1 = await screen.findByRole('button', { name: /^node1/ }, T);
     expect(g1).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: /^node2/ })).toBeInTheDocument();
-    expect(screen.getByText(/in 2 groups/)).toBeInTheDocument();
     await userEvent.click(g1);
     expect(g1).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Select every server in node1' }));
-    expect(screen.getByRole('toolbar', { name: '2 selected' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select node1' }));
+    const bar = screen.getByRole('toolbar', { name: 'Selected servers' });
+    expect(within(bar).getByText('2 selected')).toBeInTheDocument();
+  });
+
+  it('All servers: Enter on a row opens that row, not the server in the open sheet', async () => {
+    setup();
+    const { router } = renderApp('/manage/servers');
+    await userEvent.click(await screen.findByRole('row', { name: /survival/ }, T));
+    await screen.findByRole('complementary', { name: 'survival' }, T);
+    screen.getByRole('row', { name: /skyblock/ }).focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/manage/servers/s2'));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(router.state.location.pathname).toBe('/manage/servers/s2');
+  });
+
+  it('All servers: the segment bar follows the filter, so every segment opens its server', async () => {
+    setup();
+    renderApp('/manage/servers');
+    const sentence = await screen.findByTestId('fleet-sentence', {}, T);
+    await userEvent.click(within(sentence).getByRole('button', { name: /1 needs you/ }));
+    const bar = screen.getByRole('group', { name: 'Every server by state' });
+    expect(within(bar).queryByRole('button', { name: /survival/ })).toBeNull();
+    await userEvent.click(within(bar).getByRole('button', { name: /lobby/ }));
+    expect(await screen.findByRole('complementary', { name: 'lobby' }, T)).toBeInTheDocument();
+  });
+
+  it('All servers: changing the filter drops selected servers it hides', async () => {
+    setup();
+    renderApp('/manage/servers');
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Select survival' }, T));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select lobby' }));
+    expect(
+      within(screen.getByRole('toolbar', { name: 'Selected servers' })).getByText('2 selected'),
+    ).toBeInTheDocument();
+    const sentence = screen.getByTestId('fleet-sentence');
+    await userEvent.click(within(sentence).getByRole('button', { name: /1 needs you/ }));
+    expect(
+      within(screen.getByRole('toolbar', { name: 'Selected servers' })).getByText('1 selected'),
+    ).toBeInTheDocument();
   });
 
   it('All servers: an empty panel says so instead of blaming the filters', async () => {
     setup();
     msw.use(http.get('*/api/admin/servers', () => HttpResponse.json(page('servers', []))));
     renderApp('/manage/servers');
-    expect(await screen.findByText('No servers yet', {}, T)).toBeInTheDocument();
-    expect(screen.queryByText(/No results for these filters/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: 'Needs you' })).not.toBeInTheDocument();
+    expect(await screen.findByText('No servers yet.', {}, T)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
   });
 
   it('runs bulk power in the progress tray, one row per server', async () => {
@@ -775,8 +822,8 @@ describe('Admin area', { timeout: 20_000 }, () => {
     renderApp('/manage/servers');
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Select survival' }, T));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select lobby' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Power' }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Start' }, T));
+    const bar = screen.getByRole('toolbar', { name: 'Selected servers' });
+    await userEvent.click(within(bar).getByRole('button', { name: 'Start' }));
     const tray = await screen.findByRole('status', { name: 'Starting 2 servers' }, T);
     await waitFor(() => expect(within(tray).getByText(/2 of 2 · done/)).toBeInTheDocument(), T);
     expect(within(tray).getByText('survival')).toBeInTheDocument();
@@ -790,7 +837,9 @@ describe('Admin area', { timeout: 20_000 }, () => {
     renderApp('/manage/servers');
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Select survival' }, T));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select lobby' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Move to H0rizon' }));
+    const bar = screen.getByRole('toolbar', { name: 'Selected servers' });
+    await userEvent.click(within(bar).getByRole('button', { name: 'More' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Move to H0rizon…' }, T));
     const d = await screen.findByRole('dialog', { name: 'Move 2 servers to H0rizon' });
     expect(await within(d).findByText('The H0rizon egg isn’t imported yet', {}, T)).toBeInTheDocument();
     expect(within(d).getByRole('button', { name: 'Move 2 servers' })).toBeDisabled();

@@ -76,7 +76,11 @@ export function FocusSheet({
         e.preventDefault();
         nav.current.go(e.key === 'ArrowDown' ? 1 : -1);
       } else if (e.key === 'Escape') nav.current.close();
-      else if (e.key === 'Enter' && (e.target as HTMLElement | null)?.tagName !== 'BUTTON')
+      // Enter opens the sheet's server only when focus isn't on something that has its own Enter (a row, a link)
+      else if (
+        e.key === 'Enter' &&
+        !(e.target as HTMLElement | null)?.closest?.('button,a,tr,[role=menuitem]')
+      )
         nav.current.open();
     };
     window.addEventListener('keydown', onKey);

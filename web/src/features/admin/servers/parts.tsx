@@ -74,7 +74,7 @@ export function OwnerCard({ owner, count }: { owner: AdminServer['owner']; count
           className="inline-flex max-w-full items-center gap-2 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Avatar className="size-5">
-            <AvatarFallback className="text-[9.5px]">{ini(owner.username)}</AvatarFallback>
+            <AvatarFallback className="text-[9.5px] text-foreground/80">{ini(owner.username)}</AvatarFallback>
           </Avatar>
           <span className="truncate">{owner.username}</span>
         </button>
@@ -82,7 +82,7 @@ export function OwnerCard({ owner, count }: { owner: AdminServer['owner']; count
       <HoverCardContent className="w-64">
         <div className="flex items-center gap-3">
           <Avatar className="size-9">
-            <AvatarFallback>{ini(owner.username)}</AvatarFallback>
+            <AvatarFallback className="text-foreground/80">{ini(owner.username)}</AvatarFallback>
           </Avatar>
           <div className="min-w-0">
             <p className="truncate font-semibold">{owner.username}</p>

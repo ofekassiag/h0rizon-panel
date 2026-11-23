@@ -76,13 +76,14 @@
   --muted-foreground: oklch(0.552 0.016 285.938);
   --accent: oklch(0.967 0.001 286.375);
   --accent-foreground: oklch(0.21 0.006 285.885);
-  --destructive: oklch(0.577 0.245 27.325);
+  --destructive: oklch(0.52 0.22 27.325);
   --border: oklch(0.92 0.004 286.32);
   --input: oklch(0.92 0.004 286.32);
   --ring: oklch(0.705 0.015 286.067);
-  --success: oklch(0.6 0.15 155);
-  --warning: oklch(0.72 0.16 70);
-  --brand: oklch(0.62 0.17 250);
+  /* darker than the dark theme's so text in a tinted badge passes 4.5:1 on white (axe, 2026-11-23) */
+  --success: oklch(0.5 0.13 155);
+  --warning: oklch(0.5 0.13 60);
+  --brand: oklch(0.52 0.17 250);
   color-scheme: light;
 }
 

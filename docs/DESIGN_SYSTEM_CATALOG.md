@@ -160,3 +160,10 @@ motion; pages stop at 1440px and centre on wide screens.
 | PermissionMatrix | Groups of permissions with select-all and filter | `@h0/ds PermissionMatrix` (used in Settings › Users › Custom and admin Roles, `admin/Roles.tsx`) |
 
 Keep this file current: when a component gets a React version or a first screen, update its row in the same change.
+
+## Outside the design system: shared shadcn + ReUI parts (D-038, D-039)
+`web/src/features/admin/ui-shad/` holds the shadcn/ReUI components (badge with success/warning/info variants,
+button, checkbox, context-menu, dialog, dropdown-menu, hover-card, input, popover, select, sheet, slider, stepper,
+switch, tabs, toggle, tooltip, avatar, command) and `shad.css` (tokens under `.h0-shad`). Used only by Admin ›
+Create server (`create/`) and Admin › All servers (`ServerList.tsx`, `servers/`). Every other screen uses the
+design system.

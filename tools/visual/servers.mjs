@@ -1,5 +1,6 @@
-// Admin › All servers (Triage + Health bar) under realistic worst-case data (break-ui). The data enters where the
-// real data does: the mocked /api. States: demo, worst, empty, one, huge (1,000 servers), error.
+// Admin › All servers (Focus: sentence, segment bar, table, Focus sheet, pill bar) under realistic worst-case data (break-ui). The data enters where the
+// real data does: the mocked /api, including the extension 1.4 routes. States: demo (+ sheet, + 3 selected), worst,
+// empty, one, huge (1,000 servers), error, no-extension.
 // Usage: ./run.sh servers.mjs out/servers/ [path]   (path defaults to /manage/servers)
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -87,7 +88,7 @@ function huge() {
   return { list, nodes, live };
 }
 
-function routes(d, error = false) {
+function routes(d, error = false, ext = true) {
   const nstats = { stats: { cpu: { used: 34, threads: 8, model: 'x' }, memory: { used: 48e9, used_process: 0, total: 68719476736 }, disk: { used: 4e11, total: 1099511627776 }, network: {} } };
   return [
     [/^\/api\/settings$/, settings],
@@ -98,31 +99,41 @@ function routes(d, error = false) {
     }],
     [/^\/api\/admin\/nodes$/, { nodes: { total: d.nodes.length, per_page: 100, page: 1, data: d.nodes } }],
     [/^\/api\/admin\/nodes\/[^/]+\/system\/stats$/, nstats],
+    [/^\/api\/admin\/h0rizon\/servers\/status$/, ext ? { servers: d.list.filter((s) => Object.values(d.live).some((m) => m[s.uuid]?.state === 'running')).map((s, k) => ({ uuid: s.uuid, reachable: true, players_online: (k * 7) % 41, players_max: 40, version: `${s.egg.name} 1.21.4`, has_icon: false, checked_at: 1 })) } : { status: 404, body: { errors: ['not found'] } }],
+    [/^\/api\/admin\/h0rizon\/views$/, ext ? { views: [{ id: 'v1', name: 'node2 Paper', query: { search: '', bucket: null, states: [], nodes: ['node2'], eggs: ['Paper'], group: 'none', sort: 'name' }, shared: false, mine: true, owner_username: 'steve' }, { id: 'v2', name: 'Big ones', query: { search: '', bucket: null, states: [], nodes: [], eggs: [], group: 'none', sort: 'memory' }, shared: true, mine: false, owner_username: 'mia' }] } : { status: 404, body: { errors: ['not found'] } }],
+    [/^\/api\/client\/servers\/[^/]+\/resources$/, { resources: res('running', 2.2 * GiB) }],
     [/^\/api\/admin\/nodes\/[^/]+\/servers\/resources$/, (req) => ({ resources: d.live[new URL(req.url()).pathname.split('/')[4]] ?? {} })],
   ];
 }
 
 const browser = await chromium.launch();
-const shot = async (name, d, { theme = 'dark', w = 1440, h = 900, lang, zoom, error, wait = 'All', act } = {}) => {
+const shot = async (name, d, { theme = 'dark', w = 1440, h = 900, lang, zoom, error, ext = true, act } = {}) => {
   const o = await open(browser, { theme, width: w, height: h, lang });
-  await serve(o.page, routes(d, error));
+  await serve(o.page, routes(d, error, ext));
+  await o.page.route('https://mcjars.app/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"types":{}}' }));
   const t0 = Date.now();
   await o.page.goto(`${ORIGIN}${path}`);
-  await o.page.locator('.h0-sl-hb, .erow').first().waitFor({ timeout: 20000 });
+  await o.page.locator('[data-testid=fleet-sentence], [role=alert]').first().waitFor({ timeout: 20000 });
   await o.page.waitForTimeout(700);
   const ms = Date.now() - t0;
   if (zoom) await o.page.evaluate((z) => { document.documentElement.style.zoom = String(z); }, zoom);
   if (act) await act(o.page);
   await o.page.waitForTimeout(250);
   await o.page.screenshot({ path: `${out}/${name}.png` });
-  const hs = await o.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1 || [...document.querySelectorAll('.atb .r, .h0-sl-nr, .h0-sl-grp')].some((r) => r.scrollWidth > r.clientWidth + 1));
-  const rows = await o.page.locator('.atb .r:not(.h)').count();
-  const a = name.startsWith('worst-desktop') || name === 'empty' ? await axe(o.page) : [];
+  const hs = await o.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1 || [...document.querySelectorAll('.h0-fleet table')].some((t) => t.scrollWidth > t.parentElement.clientWidth + 1));
+  const rows = await o.page.locator('.h0-fleet tbody tr[tabindex]').count();
+  const a = /^(worst-desktop|empty|demo|worst-light|worst-phone)/.test(name) ? await axe(o.page) : [];
   console.log(`${name}: ${ms}ms rows=${rows} overflow=${hs} errors=${JSON.stringify(o.errors)}${a.length ? ` axe=${JSON.stringify(a)}` : ''}`);
   await o.ctx.close();
 };
 const W = worst();
 await shot('demo', demo());
+const sel3 = async (p) => { for (const n of ['survival-smp', 'skyblock', 'creative']) await p.getByRole('checkbox', { name: `Select ${n}` }).check(); };
+await shot('demo-sheet', demo(), { act: (p) => p.getByRole('row', { name: /survival-smp/ }).click() });
+await shot('demo-selected', demo(), { act: sel3 });
+await shot('demo-phone-sheet', demo(), { w: 390, h: 844, act: (p) => p.getByRole('row', { name: /lobby-2/ }).click() });
+await shot('demo-1024-sheet', demo(), { w: 1024, h: 768, act: (p) => p.getByRole('row', { name: /survival-smp/ }).click() });
+await shot('no-extension', demo(), { ext: false });
 await shot('worst-desktop', W);
 await shot('worst-1024', W, { w: 1024, h: 768 });
 await shot('worst-phone', W, { w: 390, h: 844 });
@@ -133,9 +144,8 @@ await shot('worst-light', W, { theme: 'light' });
 await shot('worst-rtl', W, { lang: 'he' });
 await shot('worst-group-node', W, { act: async (p) => {
   await p.getByRole('combobox', { name: 'Group by' }).click(); await p.getByRole('option', { name: 'Node' }).click();
-  await p.locator('.h0-sl-tool').scrollIntoViewIfNeeded();
 } });
-await shot('worst-needs', W, { act: (p) => p.getByRole('radio', { name: /Needs you/ }).click() });
+await shot('worst-needs', W, { act: (p) => p.getByTestId('fleet-sentence').getByRole('button', { name: /need/ }).click() });
 await shot('empty', { list: [], nodes: [node(1)], live: {} });
 await shot('one', one());
 await shot('one-group-status', one(), { act: async (p) => { await p.getByRole('combobox', { name: 'Group by' }).click(); await p.getByRole('option', { name: 'Status' }).click(); } });

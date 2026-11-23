@@ -65,7 +65,7 @@ const PillButton = ({
   const button = (
     <button
       type="button"
-      aria-label={count ? `${label} (${count})` : label}
+      aria-label={count ? undefined : label}
       onClick={onClick}
       className={cn(
         'relative flex size-10 items-center justify-center rounded-full text-foreground/90 outline-none transition-colors hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring',
@@ -74,14 +74,14 @@ const PillButton = ({
       {...rest}
     >
       <I className="size-5" aria-hidden />
+      {/* with a count the name comes from the content, "Needs you (3)", so the visible number is part of it */}
+      {count ? <span className="sr-only">{label} (</span> : null}
       {count ? (
-        <span
-          aria-hidden
-          className="absolute top-0.5 right-px flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-foreground px-[5px] font-bold text-[11.5px] text-background tabular-nums shadow-[0_0_0_2px_#161618]"
-        >
+        <span className="absolute top-0.5 right-px flex h-[19px] min-w-[19px] items-center justify-center rounded-full bg-foreground px-[5px] font-bold text-[11.5px] text-background tabular-nums shadow-[0_0_0_2px_#161618]">
           {count > 99 ? '99+' : count}
         </span>
       ) : null}
+      {count ? <span className="sr-only">)</span> : null}
     </button>
   );
   if (asTrigger) return button;
@@ -139,7 +139,9 @@ export function PillBar({
             <BulkMode selected={selected} onClear={onClear} actions={actions} />
           ) : (
             <>
-              <PillButton label="Create server" icon={Plus} onClick={onCreate} />
+              {canAdmin('servers.create') ? (
+                <PillButton label="Create server" icon={Plus} onClick={onCreate} />
+              ) : null}
               <PillButton label="Search" hint="/" icon={Search} onClick={onSearch} />
               <ShareButton onSaveView={onSaveView} viewsAvailable={viewsAvailable} onCopyLink={onCopyLink} />
               <PillButton label="Needs you" icon={Bell} count={attention} onClick={onShowAttention} />

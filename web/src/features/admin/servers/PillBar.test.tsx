@@ -59,6 +59,16 @@ describe('PillBar', () => {
     expect(within(bar).getByRole('button', { name: 'Needs you (2)' })).toBeInTheDocument();
   });
 
+  it('offers Create server only to admins who may create servers', async () => {
+    setAccountPermissions({
+      admin: false,
+      role: { admin_permissions: ['servers.read', 'servers.update', 'servers.delete'] },
+    });
+    renderInRouter(() => <Harness selected={[]} />);
+    const bar = await screen.findByRole('toolbar', { name: 'Page actions' }, T);
+    expect(within(bar).queryByRole('button', { name: 'Create server' })).toBeNull();
+  });
+
   it('drops the count when nothing needs you', async () => {
     renderInRouter(() => <Harness selected={[]} attention={0} />);
     const bar = await screen.findByRole('toolbar', { name: 'Page actions' }, T);

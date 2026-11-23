@@ -3,6 +3,20 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-23: Admin › All servers is the "Focus" page; extension 1.4
+- **Admin › All servers** (D-039, owner-picked from mockups, on shadcn + ReUI under `.h0-shad`): sentence header
+  whose phrases filter, segmented bar, restyled table (server logos, jar icons, new badges, Players column, owner
+  hover card, right-click menu, instant power feedback, Update and Instances badges), the Focus sheet beside the
+  table (sparklines, the one fix, power), a pill action bar with page and bulk modes, saved views, and filters in
+  the URL. Phones keep Server and Status in the table; the sheet opens full screen. Code: `ServerList.tsx`,
+  `features/admin/servers/`; shadcn parts moved from `create/ui/` to `features/admin/ui-shad/`. Old Triage CSS gone.
+- **Extension 1.4:** `GET /api/admin/h0rizon/servers/status` (players, version, icon known; cached pings, nodes
+  asked in parallel with a 2 s timeout, a 4 s batch deadline), `GET …/servers/{server}/icon` (last favicon, PNG,
+  ≤ 64 KiB), `GET|POST /api/admin/h0rizon/views` and `PATCH|DELETE …/views/{view}` (saved views, 50 per admin,
+  shared ones visible to all admins; migration `20261123000000_h0_server_views`).
+- Light theme of the shadcn pages: success, warning, brand and destructive are darker so tinted badges pass axe.
+- Not deployed yet at the time of this entry.
+
 ## 2026-11-22: Create server is the "Focus" wizard (shadcn + ReUI), with real proxy wiring
 - **Deployed 2026-11-23** as `h0rizon/panel:e61ab64aac83` (was `0b42cebebd06`), owner-approved; migration
   `20261122000000_h0_wizard_style` applied, `/api/admin/h0rizon/settings/wizard` live (579 API paths).

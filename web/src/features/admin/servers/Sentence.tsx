@@ -30,6 +30,7 @@ export function Sentence({
   views,
   viewsAvailable,
   onApplyView,
+  onManage,
 }: {
   rows: Row[];
   query: ViewQuery;
@@ -37,6 +38,8 @@ export function Sentence({
   views: SavedView[];
   viewsAvailable: boolean;
   onApplyView: (v: SavedView) => void;
+  /** opens Manage views (rename, share, delete, copy) */
+  onManage?: () => void;
 }) {
   const s = summary(rows);
   const [servers, nodes, running, stopped, attention] = sentenceParts(s);
@@ -155,6 +158,14 @@ export function Sentence({
                   ) : null}
                 </DropdownMenuContent>
               </DropdownMenu>
+            </>
+          ) : null}
+          {onManage ? (
+            <>
+              {' · '}
+              <button type="button" className="hover:text-foreground" onClick={onManage}>
+                Manage
+              </button>
             </>
           ) : null}
         </p>

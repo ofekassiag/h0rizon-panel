@@ -259,7 +259,7 @@ The owner asked for the dialogs and wizards to be remade **without the design sy
 picked the Focus prototype. So Admin › Create server does not follow AdminCreateServer (D2) at all; this is
 deliberate, not a gap to close. What it means in code and what it leaves out:
 - **Scope:** only `web/src/features/admin/create/` (the wizard, its three software-step styles and its own copies of
-  the shadcn/ReUI parts in `create/ui/`). Its styles live under `.h0-shad` (`create/shad.css`): shadcn's zinc
+  the shadcn/ReUI parts, since 2026-11-23 shared in `features/admin/ui-shad/`). Its styles live under `.h0-shad` (`ui-shad/shad.css`): shadcn's zinc
   tokens, a scoped preflight (the app keeps Tailwind's preflight off for the design system) and the step motion.
   Dark is the default; `[data-theme='light']` switches it; Charcoal shows the dark set. The panel font is not used
   (system UI stack). The Settings card that picks the style is ordinary design-system UI.
@@ -274,6 +274,25 @@ deliberate, not a gap to close. What it means in code and what it leaves out:
 - **Proxy:** the "server ports closed to the internet" step from the prototype is not built (firewall changes need
   separate owner approval). Servers a proxy can join are the owner's other Minecraft servers, never Halevi. Fabric,
   Forge, Vanilla and other software that can't read forwarding by itself is listed but left alone and reported.
+
+## Admin › All servers: "Focus" on shadcn + ReUI (owner, 2026-11-23, D-039)
+The owner asked for a full redesign of Admin › All servers and picked the "Focus sheet" direction with the sentence
+header, so the page no longer follows AdminServerList (T1) or the Triage page (D-037). Deliberate, not a gap to close.
+- **Scope:** `web/src/features/admin/ServerList.tsx` and `features/admin/servers/`, on the shared shadcn/ReUI parts
+  in `features/admin/ui-shad/` under `.h0-shad`. Server detail, Transfer, confirms and the progress tray are unchanged.
+- **Left out vs the spec's ideas:** stars/favourites, MOTD, console, activity, the sheet in the URL, keyboard j/k
+  between rows, phone long-press (not picked by the owner). "Stopped N ago" and last-backup lines in the sheet are
+  left out: neither is in the list data and one request per row is too many.
+- **Needs the extension (1.4):** players, version, server icons and saved views. Without it the Players column shows
+  "—", logos fall back to initials, and Share offers only Copy link.
+- **Update badge and Instances badge** show only for H0rizon multi-instance servers (they read the active
+  instance's `.h0` meta); other servers never get them.
+- **Phones (< 640 px):** the table keeps Server, Status and the row menu; Software, Players and Memory are in the
+  Focus sheet, which opens full screen. Owner and Address need 1280 px and a closed sheet; with the sheet open the
+  Players column goes (the sheet shows it) and Software narrows.
+- **Light theme:** `--success`, `--warning`, `--brand` and `--destructive` are darker in `ui-shad/shad.css`'s light
+  set than shadcn's so tinted badges pass 4.5:1 (axe); this also darkens them in the Create wizard's light mode.
+- The old Triage CSS ("Admin › All servers" in `index.css`) is removed.
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
 - LoginPage footer "Old panel" (2026-11-21, A10): left out here and on the public pages; the owner decided the app

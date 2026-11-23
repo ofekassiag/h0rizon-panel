@@ -3,6 +3,7 @@
 // software with its jar icon, Update and Instances badges, the owner hover card, a right-click menu, instant power
 // feedback and empty states written as sentences. Owner and Address hide while the sheet is open.
 import type { AdminServer } from '@h0/core/api/types';
+import { canAdmin } from '@h0/core/permissions';
 import { Link } from '@tanstack/react-router';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Ellipsis } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -32,7 +33,10 @@ import { SoftwareBadge, StatusBadge } from './badges';
 import { type FleetStatus, useServerSoftware } from './data';
 import { EMPTY_QUERY, emptySentence, groupRows, type ViewQuery } from './fleetView';
 import { jarIcon, MenuItems, OwnerCard, ServerLogo, softwareLabel } from './parts';
+import { useMedia } from './useMedia';
 import { type PendingPower, useChangedRows } from './usePendingPower';
+
+const hasMatchMedia = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function';
 
 type Actions = ReturnType<typeof useServerActions>;
 export const PAGE_SIZES = [10, 25, 50, 100];
@@ -107,8 +111,13 @@ export function FleetTable({
   const pageIds = slice.map((r) => r.s.uuid);
   const allOn = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
   const someOn = pageIds.some((id) => selected.has(id));
-  const wide = !sheetOpen;
-  const cols = wide ? 9 : 7;
+  // phones keep name, status and actions; Owner and Address need 1280 px and a closed sheet
+  const phone = useMedia('(max-width: 639px)');
+  const roomy = useMedia('(min-width: 1280px)') || !hasMatchMedia();
+  const wide = !sheetOpen && roomy;
+  // with the sheet open its server's players are in the sheet, so the column goes and Software narrows
+  const players = !phone && !sheetOpen;
+  const cols = (wide ? 9 : 7) - (phone ? 3 : 0) - (!phone && sheetOpen ? 1 : 0);
 
   if (!rows.length) {
     const none = fleetSize === 0;
@@ -116,9 +125,11 @@ export function FleetTable({
       <div className="flex flex-col items-start gap-3 border-t py-14">
         <p className="text-[15px]">{none ? 'No servers yet.' : emptySentence(query)}</p>
         {none ? (
-          <Button size="sm" onClick={onCreate}>
-            Create server
-          </Button>
+          canAdmin('servers.create') ? (
+            <Button size="sm" onClick={onCreate}>
+              Create server
+            </Button>
+          ) : null
         ) : (
           <Button
             size="sm"
@@ -139,11 +150,11 @@ export function FleetTable({
           <col className="w-9" />
           <col />
           <col className="w-[132px]" />
-          <col className="w-[200px]" />
-          <col className="w-[84px]" />
+          {phone ? null : <col className={sheetOpen ? 'w-[150px]' : 'w-[200px]'} />}
+          {players ? <col className="w-[84px]" /> : null}
           {wide ? <col className="w-[150px]" /> : null}
           {wide ? <col className="w-[150px]" /> : null}
-          <col className="w-[140px]" />
+          {phone ? null : <col className="w-[160px]" />}
           <col className="w-10" />
         </colgroup>
         <thead>
@@ -157,11 +168,11 @@ export function FleetTable({
             </th>
             <th className="px-2 py-2 font-normal">Server</th>
             <th className="px-2 py-2 font-normal">Status</th>
-            <th className="px-2 py-2 font-normal">Software</th>
-            <th className="px-2 py-2 font-normal">Players</th>
+            {phone ? null : <th className="px-2 py-2 font-normal">Software</th>}
+            {players ? <th className="px-2 py-2 font-normal">Players</th> : null}
             {wide ? <th className="px-2 py-2 font-normal">Owner</th> : null}
             {wide ? <th className="px-2 py-2 font-normal">Address</th> : null}
-            <th className="px-2 py-2 font-normal">Memory</th>
+            {phone ? null : <th className="px-2 py-2 font-normal">Memory</th>}
             <th className="px-2 py-2 font-normal">
               <span className="sr-only">Actions</span>
             </th>
@@ -209,6 +220,8 @@ export function FleetTable({
                         key={r.s.uuid}
                         r={r}
                         wide={wide}
+                        phone={phone}
+                        showPlayers={players}
                         deep={deep.has(r.s.uuid)}
                         open={openId === r.s.uuid}
                         selected={selected.has(r.s.uuid)}
@@ -245,6 +258,8 @@ export function FleetTable({
 function FleetRow({
   r,
   wide,
+  phone,
+  showPlayers,
   deep,
   open,
   selected,
@@ -259,6 +274,8 @@ function FleetRow({
 }: {
   r: Row;
   wide: boolean;
+  phone: boolean;
+  showPlayers: boolean;
   deep: boolean;
   open: boolean;
   selected: boolean;
@@ -296,8 +313,11 @@ function FleetRow({
           onDoubleClick={() => actions.open(s)}
           onKeyDown={(e) => {
             if (e.target !== e.currentTarget) return;
-            if (e.key === 'Enter') actions.open(s);
-            else if (e.key === ' ') {
+            if (e.key === 'Enter') {
+              // handled here, so the open sheet's own Enter (open its server) doesn't also fire
+              e.preventDefault();
+              actions.open(s);
+            } else if (e.key === ' ') {
               e.preventDefault();
               onOpen();
             }
@@ -330,33 +350,43 @@ function FleetRow({
           <td className="px-2 py-2">
             <StatusBadge row={r} pending={pending} />
           </td>
-          <td className="px-2 py-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-1">
-              <SoftwareBadge label={label} icon={jarIcon(label, types)} />
-              {sw.update ? (
-                <Badge variant="outline" className="border-brand/40 text-brand" title={`${sw.update} is out`}>
-                  Update
-                </Badge>
+          {phone ? null : (
+            <>
+              <td className="px-2 py-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-1">
+                  <SoftwareBadge label={label} icon={jarIcon(label, types)} />
+                  {sw.update ? (
+                    <Badge
+                      variant="outline"
+                      className="border-brand/40 text-brand"
+                      title={`${sw.update} is out`}
+                    >
+                      Update
+                    </Badge>
+                  ) : null}
+                  {sw.instances && sw.instances > 1 ? (
+                    <Badge variant="outline" asChild>
+                      <Link
+                        to="/servers/$id/instances"
+                        params={{ id: s.uuid_short }}
+                        onClick={(e: React.MouseEvent) => e.stopPropagation()}
+                      >
+                        {sw.instances} instances
+                      </Link>
+                    </Badge>
+                  ) : null}
+                </div>
+              </td>
+              {showPlayers ? (
+                <td
+                  className={cn('px-2 py-2 tabular-nums', players === '—' && 'text-muted-foreground')}
+                  data-col="players"
+                >
+                  {players}
+                </td>
               ) : null}
-              {sw.instances && sw.instances > 1 ? (
-                <Badge variant="outline" asChild>
-                  <Link
-                    to="/servers/$id/instances"
-                    params={{ id: s.uuid_short }}
-                    onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                  >
-                    {sw.instances} instances
-                  </Link>
-                </Badge>
-              ) : null}
-            </div>
-          </td>
-          <td
-            className={cn('px-2 py-2 tabular-nums', players === '—' && 'text-muted-foreground')}
-            data-col="players"
-          >
-            {players}
-          </td>
+            </>
+          )}
           {wide ? (
             <td
               className="px-2 py-2"
@@ -367,9 +397,11 @@ function FleetRow({
             </td>
           ) : null}
           {wide ? <td className="truncate px-2 py-2 font-mono text-[12px]">{address(s)}</td> : null}
-          <td className="px-2 py-2">
-            <Meter r={r} />
-          </td>
+          {phone ? null : (
+            <td className="px-2 py-2">
+              <Meter r={r} />
+            </td>
+          )}
           <td
             className="px-1 py-2"
             onClick={(e) => e.stopPropagation()}

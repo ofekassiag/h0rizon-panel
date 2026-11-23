@@ -48,6 +48,13 @@ function setup(props: Partial<Parameters<typeof Sentence>[0]> = {}) {
 }
 
 describe('Sentence', () => {
+  it('opens Manage views from the views line', async () => {
+    const onManage = vi.fn();
+    setup({ views: [view(1)], viewsAvailable: true, onManage });
+    await userEvent.click(within(screen.getByTestId('fleet-views')).getByRole('button', { name: 'Manage' }));
+    expect(onManage).toHaveBeenCalled();
+  });
+
   it('reads the fleet as a sentence', () => {
     setup();
     const p = screen.getByTestId('fleet-sentence');

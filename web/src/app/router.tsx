@@ -228,9 +228,16 @@ const manageActivity = createRoute({
 const manageServers = createRoute({
   getParentRoute: () => manage,
   path: '/servers',
-  validateSearch: (s: Record<string, unknown>): { state?: string; create?: string } => ({
+  // view: the All-servers filters as JSON (fleetView.validateQuery checks it), so a copied link brings them back
+  validateSearch: (s: Record<string, unknown>): { state?: string; create?: string; view?: string } => ({
     state: typeof s.state === 'string' ? s.state : undefined,
     create: s.create === '1' || s.create === 1 ? '1' : undefined,
+    view:
+      typeof s.view === 'string'
+        ? s.view
+        : s.view && typeof s.view === 'object'
+          ? JSON.stringify(s.view)
+          : undefined,
   }),
   component: AdminServers,
 });
