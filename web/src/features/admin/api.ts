@@ -211,8 +211,22 @@ export interface MarketQueue {
 export const marketAdmin = <T>(method: 'GET' | 'POST', path: string, body?: unknown) =>
   h0json<T>(method, `/api/admin/h0rizon/market/${path}`, body);
 
-/** A JSON call to an extension route, with core's `{errors}` turned into an Error. */
-export async function h0json<T>(method: 'GET' | 'POST' | 'PUT', url: string, body?: unknown): Promise<T> {
+/** An extension call that failed: the message from core's `{errors}`, and the HTTP status. */
+export class H0Error extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+/** A JSON call to an extension route, with core's `{errors}` turned into an H0Error. */
+export async function h0json<T>(
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  url: string,
+  body?: unknown,
+): Promise<T> {
   const auth = platform().auth();
   const r = await globalThis.fetch(
     new Request(new URL(url, platform().apiBase()), {
@@ -227,7 +241,7 @@ export async function h0json<T>(method: 'GET' | 'POST' | 'PUT', url: string, bod
     }),
   );
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error((data as { errors?: string[] }).errors?.[0] ?? `HTTP ${r.status}`);
+  if (!r.ok) throw new H0Error((data as { errors?: string[] }).errors?.[0] ?? `HTTP ${r.status}`, r.status);
   return data as T;
 }
 
