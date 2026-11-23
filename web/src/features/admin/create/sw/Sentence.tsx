@@ -3,6 +3,12 @@
 // its options. A proxy reads "in front of survival and creative, players land on survival", with the route drawn below.
 import { ArrowRight, Check, ChevronDown, Home, Loader2, MoreHorizontal, Plus, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { Badge } from '../../ui-shad/badge';
+import { Button } from '../../ui-shad/button';
+import { Checkbox } from '../../ui-shad/checkbox';
+import { cn } from '../../ui-shad/cn';
+import { Popover, PopoverContent, PopoverTrigger } from '../../ui-shad/popover';
+import { Tabs, TabsList, TabsTrigger } from '../../ui-shad/tabs';
 import { AddServer, CapIcon, capsFor, Glyph, OutsideAddress, useNet } from '../bits';
 import {
   autoSetup,
@@ -14,12 +20,6 @@ import {
   useSw,
   versionsFor,
 } from '../model';
-import { Badge } from '../ui/badge';
-import { Button } from '../ui/button';
-import { Checkbox } from '../ui/checkbox';
-import { cn } from '../ui/cn';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
-import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 
 /** A word in the sentence that opens its options. */
 /** `after` (punctuation) stays on the word's line instead of wrapping on its own. */
