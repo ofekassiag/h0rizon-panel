@@ -153,6 +153,12 @@ Modrinth `/v2/tag/category`; Hangar `/v3/api-docs` Category schema and counts]. 
 genre answers an empty page instead of an unfiltered one. Tests: `categories::tests::genres`,
 `market::tests::v13_genre_search_urls`.
 
+Later the same version (2026-11-22, not deployed yet) adds the Create-server wizard style: migration
+`20261122000000_h0_wizard_style` (`h0_settings.create_wizard_style text NOT NULL DEFAULT 'sentence'`, CHECK in
+sentence/map/catalog) and `GET|PUT /api/admin/h0rizon/settings/wizard` (`{"software_style": …}`; GET needs
+`servers.read`, PUT `settings.update`, logs `h0rizon:wizard.update`). Code: `routes/admin.rs` `mod wizard`.
+`cargo check --locked -p com_ofekassiag_h0rizon` passes in `upstream/`; the SQL has not run against a database.
+
 ## What v1.2 adds (built 2026-11-18; compiled in and deployed 2026-11-21)
 Review fixes (2026-11-21, opus review: no must-fix): `files/changes` hides paths in a subuser's ignored files; timed
 unbans that fail (setter lost access, server offline or node unreachable) get `last_error` and sort after the rest,

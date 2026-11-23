@@ -3,6 +3,36 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-22: Create server is the "Focus" wizard (shadcn + ReUI), with real proxy wiring
+- **Not deployed** (needs your OK: it includes an extension change, so the deploy restarts the panel).
+- **Admin › Create server** (D-038, owner-picked from prototypes, deliberately outside the design system): one
+  question per screen (name, game, owner, node and address, software, size, review) with a segmented progress bar;
+  picking moves on, Enter continues. Code: `web/src/features/admin/create/` (`CreateWizard.tsx`; shadcn/ReUI parts in
+  `create/ui/`, styles scoped under `.h0-shad` in `create/shad.css`, so no other page changes). The old
+  `CreateServer.tsx` is gone; its node row moved to `NodeRow.tsx` for Transfer.
+- **Software step in three styles**, Sentence, Map and Catalog, on live MCJars versions/builds and marketplace
+  presets. Which one shows is panel-wide: Admin › Settings › **Wizards** (extension: `h0_settings.create_wizard_style`,
+  `GET|PUT /api/admin/h0rizon/settings/wizard`, migration `20261122000000_h0_wizard_style`). Until deployed: Sentence.
+- **Proxy wired for real** (`create/proxyWiring.ts`, `proxyConfig.ts`): after the first instance installs, a forwarding
+  secret, `velocity.toml` / BungeeCord `config.yml` with the picked servers (lobby first), forwarding on in each
+  server (`config/paper-global.yml` or `spigot.yml`, `online-mode=false`), running servers restarted one at a time,
+  a row per server. Software that can't read forwarding is skipped and reported; Halevi is never touched. No
+  firewall step. [Unverified on a live proxy.]
+  Safeguards (review): each restart waits for the server to go down before waiting for it to come back; a config
+  file that exists but can't be read is left alone (only a real 404 is written from scratch); Paper before 1.19
+  (forwarding in `paper.yml`) is skipped and reported; changing the owner clears the picked servers.
+- **Motion**: the Sentence kind switch has a sliding pill, a pick's check mark pops in before the wizard moves on,
+  progress segments and install steps fade to their new colour, wiring rows ease in, the Map version line grows by
+  transform. The Catalog detail pane switches instantly (arrow-key list). All of it falls back to a fade under
+  reduced motion.
+- Prototype surface deleted (`web/prototype-dialogs.html`, `web/src/prototypes/`, `tools/visual/proto-stages.mjs`,
+  `web/components.json`); unused `next-themes` and `sonner` removed. New deps: radix-ui, @base-ui/react (ReUI stepper),
+  cmdk, lucide-react, class-variance-authority, clsx, tailwind-merge, tw-animate-css.
+- Checks: typecheck clean; biome errors 0 (vendored `create/ui/` has relaxed rules in `biome.json`); tests: 12
+  proxy-config + 2 wiring (msw file tree) + the rewritten Create-server test; `cargo check` of the extension exit 0.
+  Browser: `tools/visual/create.mjs` walks all three styles incl. a proxy (desktop, phone, light): axe 0 serious,
+  no console errors, no overflow.
+
 ## 2026-11-22: Admin › All servers redesigned ("Triage"); admin sidebar fills the window
 - Deployed 2026-11-22 as `h0rizon/panel:0b42cebebd06` (was `ab5145dc7bed`; backup 20261122-002652; smoke test
   passed). It also ships the row-menu fix below (ab9608f).

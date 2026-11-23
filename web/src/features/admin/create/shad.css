@@ -1,0 +1,186 @@
+/* Admin › Create server only: shadcn + ReUI, deliberately outside the design system (owner, 2026-11-22;
+   docs/DESIGN_GAPS.md "Create server wizard"). Everything is scoped to `.h0-shad` (the wizard root and each of its
+   portaled pop-ups), so no other page changes. The app keeps Tailwind's preflight off, so the reset it needs is
+   scoped here too, in the components layer with a class selector so it beats the design system's bare `button`. */
+
+/* shadcn's colour names as Tailwind theme values. The app's own names (card, accent, radius-*) already map to
+   variables, which `.h0-shad` redefines below, so `bg-card` and `bg-accent` follow shadcn inside the wizard. */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-brand: var(--brand);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Dark is the panel's default theme (Dark and Charcoal); Light below. */
+.h0-shad {
+  --radius: 0.625rem;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --background: oklch(0.141 0.005 285.823);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.18 0.006 285.885);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.21 0.006 285.885);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.92 0.004 286.32);
+  --primary-foreground: oklch(0.21 0.006 285.885);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.274 0.006 286.033);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  --accent: oklch(0.274 0.006 286.033);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.552 0.016 285.938);
+  --success: oklch(0.72 0.16 155);
+  --warning: oklch(0.8 0.15 75);
+  --brand: oklch(0.7 0.15 250);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  color-scheme: dark;
+}
+[data-theme="light"] .h0-shad {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.141 0.005 285.823);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.141 0.005 285.823);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.141 0.005 285.823);
+  --primary: oklch(0.21 0.006 285.885);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.21 0.006 285.885);
+  --muted: oklch(0.967 0.001 286.375);
+  --muted-foreground: oklch(0.552 0.016 285.938);
+  --accent: oklch(0.967 0.001 286.375);
+  --accent-foreground: oklch(0.21 0.006 285.885);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.92 0.004 286.32);
+  --input: oklch(0.92 0.004 286.32);
+  --ring: oklch(0.705 0.015 286.067);
+  --success: oklch(0.6 0.15 155);
+  --warning: oklch(0.72 0.16 70);
+  --brand: oklch(0.62 0.17 250);
+  color-scheme: light;
+}
+
+@layer components {
+  /* Tailwind's preflight, inside the wizard only. */
+  .h0-shad,
+  .h0-shad *,
+  .h0-shad ::before,
+  .h0-shad ::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--border);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+  .h0-shad {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    color: var(--foreground);
+  }
+  .h0-shad :where(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+  }
+  .h0-shad :where(ol, ul, menu) {
+    list-style: none;
+  }
+  .h0-shad :where(img, svg, video, canvas) {
+    display: block;
+    vertical-align: middle;
+  }
+  .h0-shad :where(button, input, select, optgroup, textarea) {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    background-color: transparent;
+    border-radius: 0;
+    opacity: 1;
+  }
+  /* The design system makes every button inline-flex; inside the wizard a button is a plain inline block. */
+  .h0-shad button {
+    display: inline-block;
+    align-items: normal;
+    cursor: pointer;
+  }
+  .h0-shad :where(button:disabled) {
+    cursor: default;
+  }
+  .h0-shad ::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+  .h0-shad [hidden]:where(:not([hidden="until-found"])) {
+    display: none !important;
+  }
+}
+
+/* A step's body enters with a short rise and fade, so a new step reads as moving forward, not a cut. */
+@keyframes h0-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes h0-step-in-x {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from-x, 12px));
+  }
+}
+@keyframes h0-fade {
+  from {
+    opacity: 0;
+  }
+}
+.h0-shad .anim-step {
+  animation: h0-step-in 220ms var(--ease-out) both;
+}
+.h0-shad .anim-step-x {
+  animation: h0-step-in-x 240ms var(--ease-out) both;
+}
+/* A pick's check mark pops in, so the answer registers before the wizard moves on (the move waits 220ms). */
+@keyframes h0-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.h0-shad .anim-pop {
+  animation: h0-pop 160ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-shad .anim-step,
+  .h0-shad .anim-step-x,
+  .h0-shad .anim-pop {
+    animation-name: h0-fade;
+  }
+}

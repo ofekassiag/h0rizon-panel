@@ -186,6 +186,65 @@ mod player_history {
     }
 }
 
+mod wizard {
+    use axum::http::StatusCode;
+    use serde::{Deserialize, Serialize};
+    use shared::{
+        ApiError, GetState,
+        models::{admin_activity::GetAdminActivityLogger, user::GetPermissionManager},
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use sqlx::Row;
+    use utoipa::ToSchema;
+
+    const STYLES: [&str; 3] = ["sentence", "map", "catalog"];
+
+    #[derive(ToSchema, Serialize, Deserialize)]
+    pub struct Settings {
+        /// The Create-server wizard's software step: `sentence`, `map` or `catalog`.
+        software_style: String,
+    }
+
+    #[utoipa::path(get, path = "/", responses(
+        (status = OK, body = inline(Settings)),
+        (status = FORBIDDEN, body = ApiError),
+    ))]
+    pub async fn get(state: GetState, permissions: GetPermissionManager) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.read")?;
+        let row = sqlx::query("SELECT create_wizard_style FROM h0_settings WHERE id")
+            .fetch_one(state.database.read())
+            .await?;
+        ApiResponse::new_serialized(Settings { software_style: row.try_get("create_wizard_style")? }).ok()
+    }
+
+    #[utoipa::path(put, path = "/", responses(
+        (status = OK, body = inline(Settings)),
+        (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
+    ), request_body = inline(Settings))]
+    pub async fn put(
+        state: GetState,
+        permissions: GetPermissionManager,
+        activity_logger: GetAdminActivityLogger,
+        shared::Payload(data): shared::Payload<Settings>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("settings.update")?;
+        if !STYLES.contains(&data.software_style.as_str()) {
+            return ApiResponse::error("software_style must be sentence, map or catalog")
+                .with_status(StatusCode::BAD_REQUEST)
+                .ok();
+        }
+        sqlx::query("UPDATE h0_settings SET create_wizard_style = $1, updated = now() WHERE id")
+            .bind(&data.software_style)
+            .execute(state.database.write())
+            .await?;
+        activity_logger
+            .log("h0rizon:wizard.update", serde_json::json!({ "software_style": data.software_style }))
+            .await;
+        ApiResponse::new_serialized(data).ok()
+    }
+}
+
 mod curseforge {
     use axum::http::StatusCode;
     use serde::{Deserialize, Serialize};
@@ -380,6 +439,10 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .nest(
             "/player-history",
             OpenApiRouter::new().routes(routes!(player_history::get, player_history::put)).with_state(state.clone()),
+        )
+        .nest(
+            "/settings/wizard",
+            OpenApiRouter::new().routes(routes!(wizard::get, wizard::put)).with_state(state.clone()),
         )
         .nest(
             "/market/curseforge",

@@ -4,6 +4,8 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 @import "@h0/ds/styles.css" layer(components);
+@import "tw-animate-css";
+@import "./features/admin/create/shad.css";
 
 /* DS tokens as Tailwind theme values, so utilities use the same colours, radii and spacing. */
 @theme inline {

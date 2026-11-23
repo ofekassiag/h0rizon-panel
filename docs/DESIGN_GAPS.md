@@ -254,6 +254,27 @@ No design-system preview covers database servers, private links or backup folder
 | Backup folder order (drag) | later | `backups/groups/order` exists; folders show in the server's order. |
 | Database instance backups in the Backups tab | later | The tab lists `kind: server` only. |
 
+## Create server wizard: "Focus" on shadcn + ReUI (owner, 2026-11-22, D-038)
+The owner asked for the dialogs and wizards to be remade **without the design system**, on shadcn and ReUI, and
+picked the Focus prototype. So Admin › Create server does not follow AdminCreateServer (D2) at all; this is
+deliberate, not a gap to close. What it means in code and what it leaves out:
+- **Scope:** only `web/src/features/admin/create/` (the wizard, its three software-step styles and its own copies of
+  the shadcn/ReUI parts in `create/ui/`). Its styles live under `.h0-shad` (`create/shad.css`): shadcn's zinc
+  tokens, a scoped preflight (the app keeps Tailwind's preflight off for the design system) and the step motion.
+  Dark is the default; `[data-theme='light']` switches it; Charcoal shows the dark set. The panel font is not used
+  (system UI stack). The Settings card that picks the style is ordinary design-system UI.
+- **Left out vs the old stepper:** extra allocations (one address; add more on the server's page), swap (always
+  off; change it in Build & limits), the raw startup command (the egg's first one is used), schedules (5).
+  Non-H0rizon eggs show their editable variables on the software step; H0rizon servers keep the egg's defaults.
+- **Software step:** modpacks and import are not offered (the prototype's "Packs & import"): neither has a create-time
+  path in the app; presets are. The Map timeline shows the newest 8 releases and 3 snapshots, with every version in
+  "All versions"; Catalog shows a dozen version chips plus "All N".
+- **After Create:** the first instance, preset and proxy wiring run from the browser, so the dialog says to keep it
+  open until they finish (closing stops them, as with the old stepper).
+- **Proxy:** the "server ports closed to the internet" step from the prototype is not built (firewall changes need
+  separate owner approval). Servers a proxy can join are the owner's other Minecraft servers, never Halevi. Fabric,
+  Forge, Vanilla and other software that can't read forwarding by itself is listed but left alone and reported.
+
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
 - LoginPage footer "Old panel" (2026-11-21, A10): left out here and on the public pages; the owner decided the app
   hands nothing off to the classic panel (D-034). With password sign-in off, the box keeps only the passkey row (with
@@ -371,9 +392,7 @@ Places where the app intentionally differs from a preview because the preview ha
   exists only after the extension creates the server. No Upgrade button (plans aren't sold here). The chosen
   software waits in this browser until the setup finishes (opening the server elsewhere first means adding it from
   Instances).
-- AdminCreateServer: node rows say how many servers run there but not the Wings version (that needs a call per
-  node to the updates route). Software (H0rizon egg) is the shared step, so presets are offered there too. No backup-configuration or self-serve plan prefill; limits start at 4 GB
-  memory, 20 GB disk, 200 % CPU.
+- AdminCreateServer: replaced by the Focus wizard (2026-11-22, see "Create server wizard" above).
 - AdminModeration: tabs are Queue and Reports (the extension has no Flagged or Decided lists); no Rules button
   (no auto-approve rules exist). KPIs: "Decided this week" is replaced by "Oldest waiting" (no decision history
   route); average wait is of what is waiting now. Publisher record shows published presets, installs and reports

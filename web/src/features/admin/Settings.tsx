@@ -25,6 +25,7 @@ import { Link, useParams } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 import { useAccount } from '@/api/queries';
 import { adminKey, useAdminSettings } from './api';
+import { WizardStyleCard } from './create/WizardStyleCard';
 import { EmailTemplates } from './EmailTemplates';
 import { PlayerHistoryCard } from './SelfServe';
 
@@ -582,6 +583,11 @@ export const SETTINGS_SECTIONS: Section[] = [
     label: 'Player history',
     cards: [],
   },
+  {
+    id: 'wizards',
+    label: 'Wizards',
+    cards: [],
+  },
 ];
 
 const get = (o: Obj | undefined, path: string): unknown =>
@@ -686,6 +692,8 @@ function Editor({ sec, saved }: { sec: Section; saved: Obj }) {
             <StorageCard saved={saved.storage_driver as Obj} draft={storage} onChange={setStorage} ro={ro} />
           ) : sec.id === 'players' ? (
             <PlayerHistoryCard />
+          ) : sec.id === 'wizards' ? (
+            <WizardStyleCard />
           ) : sec.id === 'captcha' ? (
             <CaptchaCard
               saved={saved.captcha_provider as Obj}

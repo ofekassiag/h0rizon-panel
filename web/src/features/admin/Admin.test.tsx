@@ -565,6 +565,9 @@ describe('Admin area', { timeout: 20_000 }, () => {
           ],
         }),
       ),
+      http.get('*/api/admin/h0rizon/settings/wizard', () =>
+        HttpResponse.json({ software_style: 'sentence' }),
+      ),
       http.get('*/api/admin/nodes/n1/allocations/available', () =>
         HttpResponse.json(page('allocations', [{ uuid: 'a1', ip: '10.0.0.1', port: 25565, created: '' }])),
       ),
@@ -646,37 +649,33 @@ describe('Admin area', { timeout: 20_000 }, () => {
     );
     renderApp('/manage/servers');
     await userEvent.click(await screen.findByRole('button', { name: 'Create server' }, T));
-    const d = await screen.findByRole('dialog', { name: 'Create server' });
+    // the Focus wizard (shadcn): one question per screen, the software step in the panel's chosen style
+    const d = await screen.findByRole('dialog', { name: 'What should it be called?' });
     await userEvent.type(within(d).getByLabelText('Name'), 'newbie');
+    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
     // every Minecraft server uses the H0rizon egg: it is picked already, listed first (plan 1.2)
     const h0 = await within(d).findByRole('radio', { name: /H0rizon multi-instance/ }, T);
     await waitFor(() => expect(h0).toHaveAttribute('aria-checked', 'true'), T);
     expect(within(d).getAllByRole('radio')[0]).toBe(h0);
-    expect(within(d).getByRole('radio', { name: /Paper/ })).toHaveTextContent(/use the H0rizon egg instead/);
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    // picking an answer moves on by itself
     await userEvent.click(await within(d).findByRole('radio', { name: /steve/ }, T));
-    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
     await userEvent.click(await within(d).findByRole('radio', { name: /node1/ }, T));
-    (await within(d).findByRole('combobox', { name: 'Primary allocation' }, T)).focus();
-    await userEvent.keyboard('{Enter}');
-    await userEvent.click(await screen.findByRole('option', { name: '10.0.0.1:25565' }, T));
-    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
-    expect(await within(d).findByDisplayValue('java -jar server.jar', {}, T)).toBeInTheDocument();
-    // the raw image and startup sit under Advanced; the shared software step: "A preset", then the preset
-    expect(within(d).getByText(/Advanced: image, startup command/)).toBeInTheDocument();
-    await userEvent.click(within(d).getByRole('radio', { name: /A preset/ }));
-    await userEvent.click(await within(d).findByRole('radio', { name: /Skyblock Classic/ }, T));
+    // the node's first free address is preselected
     await waitFor(
-      () => expect(within(d).getByRole('combobox', { name: 'Build' })).toHaveTextContent('#232'),
+      () => expect(within(d).getByRole('combobox', { name: 'Address' })).toHaveTextContent('10.0.0.1:25565'),
       T,
     );
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
-    // limits: swap is off by default; Unlimited sends -1 like the stock form (min -1)
-    const swap = within(d).getByRole('radiogroup', { name: 'Swap' });
-    expect(within(swap).getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true');
-    await userEvent.click(within(swap).getByRole('radio', { name: 'Unlimited' }));
+    // Sentence (the default style): "Other ways to start" → a preset
+    await userEvent.click(await within(d).findByRole('button', { name: 'Other ways to start' }, T));
+    await userEvent.click(await screen.findByRole('button', { name: /A preset/ }, T));
+    expect(await within(d).findByRole('button', { name: 'Preset' }, T)).toHaveTextContent('Skyblock Classic');
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
-    expect(within(d).getByText(/Skyblock Classic \(preset\) · Paper 1\.21\.4/)).toBeInTheDocument();
+    // size: Medium unless changed
+    expect(within(d).getByRole('radio', { name: /Medium/ })).toHaveAttribute('aria-checked', 'true');
+    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    expect(within(d).getByText(/Skyblock Classic \(preset\)/)).toBeInTheDocument();
     await userEvent.click(within(d).getByRole('button', { name: 'Create server' }));
     await waitFor(
       () => expect(calls.some((c) => c.method === 'POST' && c.path === '/api/admin/servers')).toBe(true),
@@ -689,12 +688,13 @@ describe('Admin area', { timeout: 20_000 }, () => {
       node_uuid: 'n1',
       allocation_uuid: 'a1',
       image: 'ghcr.io/x/java:21',
+      startup: 'java -jar server.jar',
       variables: [{ env_variable: 'VERSION', value: 'latest' }],
-      limits: { swap: -1 },
+      limits: { memory: 4096, disk: 20480, cpu: 200, swap: 0 },
     });
     expect(await screen.findByRole('link', { name: 'Open server' }, T)).toBeInTheDocument();
     // after the server's install: the first instance from MCJars, then the preset on it
-    expect(await screen.findByText('Skyblock Classic added', {}, T)).toBeInTheDocument();
+    await waitFor(() => expect(calls.some((c) => c.path === '/presets/plan')).toBe(true), T);
     expect(calls.find((c) => c.path === '/files/pull')?.body).toMatchObject({
       root: '/instances/skyblock-classic',
     });

@@ -13,7 +13,7 @@ import { Button, CheckField, Field, Input, RichDialog, Segmented, Select, toast 
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNodesLive } from './api';
-import { NodeRow } from './CreateServer';
+import { NodeRow } from './NodeRow';
 import { runInTray } from './Tray';
 
 type Ports = 'preserve_ports' | 'random_all';

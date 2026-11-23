@@ -11,7 +11,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useAdminServers, useNodesLive } from './api';
-import { CreateServerDialog } from './CreateServer';
+import { CreateWizard } from './create/CreateWizard';
 import { MoveDialog } from './MoveToH0rizon';
 import { cannotMove } from './move';
 import { adminState } from './Overview';
@@ -228,7 +228,7 @@ export function useServerActions(creating: boolean, setCreating: (o: boolean) =>
   const k = confirm?.kind;
   const dialogs = (
     <>
-      {canAdmin('servers.create') ? <CreateServerDialog open={creating} onOpenChange={setCreating} /> : null}
+      {canAdmin('servers.create') ? <CreateWizard open={creating} onOpenChange={setCreating} /> : null}
       <MoveDialog
         servers={toH0 ?? []}
         open={!!toH0}

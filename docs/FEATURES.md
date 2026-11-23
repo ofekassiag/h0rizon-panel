@@ -305,15 +305,22 @@ The full target list, mapped to the design system, is the parity inventory in
   with the full name in its title. The admin sidebar runs the full window height with the account at the bottom.
   Bulk actions on the server list run in the progress tray (one row per server with its result; minimise, close when
   done). A server's Owner card has Change owner (user picker; `PATCH owner_uuid`).
-  Create server (AdminCreateServer, D2; Servers › Create server): Start from (eggs, the H0rizon multi-instance egg
-  first) and name, Owner (search), Placement (location, nodes with free memory/disk meters; maintenance, deployment
-  off and unreachable nodes can't be picked; primary and extra addresses from the node's free allocations), Software
-  (2026-11-17, H0rizon egg: the SoftwarePicker on MCJars or a marketplace preset; the image follows the version's
-  Java; raw image, startup and variables under Advanced. After the server's install the progress dialog installs the
-  first instance from MCJars and applies the preset, with a row each)
-  (image, startup command, the egg's variables with their defaults), Limits, Review (each step editable), then
-  install progress and Open server. `POST /api/admin/servers` with `start_on_completion: false` [Verified:
-  openapi 1.2.9].
+  Create server (Servers › Create server; the owner's "Focus" wizard on shadcn + ReUI, D-038, 2026-11-22): one
+  question per screen with a segmented progress bar: name; game (eggs, the H0rizon egg first and preselected);
+  owner (search); node and address (location, nodes with free memory, maintenance/deployment-off/unreachable can't
+  be picked, the first free address preselected); software; size (Small, Medium, Large or Custom sliders, backups,
+  databases); review (each line jumps back; image picker when the egg has several). Picking moves on by itself,
+  Enter continues, Back steps back. Software (H0rizon egg) comes in three styles chosen panel-wide in Admin ›
+  Settings › Wizards: **Sentence** (the choice as a sentence, each word opens its options), **Map** (type cards,
+  versions on a timeline, a proxy as a network diagram) and **Catalog** (one search over every software and preset,
+  with a detail pane). Each offers Plugins, Modded, Vanilla, Proxy (MCJars versions and builds) and marketplace
+  presets; the image follows the version's Java. Other eggs show their editable variables instead. A **proxy**
+  (Velocity or BungeeCord) picks the owner's other servers in try order (first = lobby), outside addresses and
+  modern/legacy forwarding; on Create, after the first instance installs, the panel writes the forwarding secret and
+  `velocity.toml` / `config.yml`, turns forwarding on in each server (`paper-global.yml` or `spigot.yml`,
+  `online-mode=false`) and restarts the running ones one by one, with a row per server. `POST /api/admin/servers`
+  with `start_on_completion: false` [Verified: openapi 1.2.9]. Admin › Settings › **Wizards** holds the style
+  (extension 1.3; Sentence until it is deployed).
   Marketplace moderation (`/manage/market`, sidebar H0rizon › Marketplace with the waiting count): the queue
   page (waiting, reports open, oldest and average wait; Queue and Reports tabs; Find) and the review dialog
   (card as it will look, gallery, checks, what changed since the published version, changelog, publisher card with

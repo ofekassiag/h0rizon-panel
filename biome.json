@@ -41,6 +41,17 @@
   },
   "overrides": [
     {
+      "includes": ["web/src/features/admin/create/ui/**", "web/src/features/admin/create/shad.css"],
+      "linter": {
+        "rules": {
+          "correctness": { "useExhaustiveDependencies": "off" },
+          "style": { "noNonNullAssertion": "off" },
+          "suspicious": { "noArrayIndexKey": "off" },
+          "complexity": { "noImportantStyles": "off" }
+        }
+      }
+    },
+    {
       "includes": ["packages/ds/src/styles/**"],
       "linter": {
         "rules": {
