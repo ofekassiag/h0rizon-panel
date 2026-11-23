@@ -65,12 +65,14 @@ use shared::{
 };
 
 pub mod extras;
+pub mod fleet;
 pub mod market;
 pub mod mcstatus;
 pub mod playerhistory;
 mod routes;
 pub mod selfserve;
 pub mod slp;
+pub mod views;
 
 /// The crate's version and description from Cargo.toml, read by the compiled-in registration
 /// (`upstream/backend-extensions/internal-list/src/lib.rs`) so the panel never reports a stale version.

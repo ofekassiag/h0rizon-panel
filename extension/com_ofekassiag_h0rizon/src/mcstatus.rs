@@ -80,6 +80,22 @@ pub fn from_json(v: &serde_json::Value, latency_ms: u64) -> StatusResponse {
     }
 }
 
+/// Largest server icon kept (Minecraft's own is a 64×64 PNG, a few KiB).
+pub const MAX_ICON_BYTES: usize = 65_536;
+
+/// The status answer's `favicon` as PNG bytes: only `data:image/png;base64,`, at most `MAX_ICON_BYTES`, with the
+/// PNG signature. Anything else (another type, bad base64, too big, not a PNG) is `None`.
+pub fn favicon_png(v: &serde_json::Value) -> Option<Vec<u8>> {
+    use base64::Engine;
+    let b64 = v["favicon"].as_str()?.strip_prefix("data:image/png;base64,")?;
+    // base64 grows 4/3: refuse before decoding anything that can't fit
+    if b64.len() > MAX_ICON_BYTES.div_ceil(3) * 4 + 4 {
+        return None;
+    }
+    let bytes = base64::engine::general_purpose::STANDARD.decode(b64.trim()).ok()?;
+    (bytes.len() <= MAX_ICON_BYTES && bytes.starts_with(b"\x89PNG\r\n\x1a\n")).then_some(bytes)
+}
+
 /// Ping one server. Never fails: a stopped or slow server is an `unreachable` response.
 pub async fn ping(
     client: &wings_api::client::WingsClient,
@@ -88,6 +104,17 @@ pub async fn ping(
     port: u16,
     timeout: Duration,
 ) -> StatusResponse {
+    ping_with_icon(client, server_uuid, host, port, timeout).await.0
+}
+
+/// `ping`, plus the server icon from the same answer (see `favicon_png`).
+pub async fn ping_with_icon(
+    client: &wings_api::client::WingsClient,
+    server_uuid: uuid::Uuid,
+    host: &str,
+    port: u16,
+    timeout: Duration,
+) -> (StatusResponse, Option<Vec<u8>>) {
     let started = Instant::now();
     let result = tokio::time::timeout(timeout, async {
         let mut tunnel = client
@@ -101,17 +128,27 @@ pub async fn ping(
     })
     .await;
     match result {
-        Err(_) => StatusResponse::unreachable("timed out"),
+        Err(_) => (StatusResponse::unreachable("timed out"), None),
         Ok(Err(err)) => {
             tracing::debug!(server = %server_uuid, "minecraft status failed: {err}");
-            StatusResponse::unreachable("not answering")
+            (StatusResponse::unreachable("not answering"), None)
         }
-        Ok(Ok(v)) => from_json(&v, started.elapsed().as_millis() as u64),
+        Ok(Ok(v)) => (from_json(&v, started.elapsed().as_millis() as u64), favicon_png(&v)),
     }
 }
 
 pub fn cache_key(server: uuid::Uuid) -> String {
     format!("h0rizon::mc-status::{server}")
+}
+
+/// Admin › All servers' fleet entry for one server (`fleet::FleetEntry`, 120 s).
+pub fn fleet_key(server: uuid::Uuid) -> String {
+    format!("h0rizon::fleet-status::{server}")
+}
+
+/// The last server icon seen for one server (PNG bytes, 24 h).
+pub fn icon_key(server: uuid::Uuid) -> String {
+    format!("h0rizon::server-icon::{server}")
 }
 
 #[cfg(test)]
@@ -139,5 +176,47 @@ mod tests {
         assert!(r.reachable);
         assert_eq!(r.players_online, Some(3));
         assert_eq!(r.sample.len(), 1);
+    }
+
+    fn png(len: usize) -> Vec<u8> {
+        let mut v = b"\x89PNG\r\n\x1a\n".to_vec();
+        v.resize(len, 0);
+        v
+    }
+
+    fn favicon_json(bytes: &[u8], prefix: &str) -> serde_json::Value {
+        use base64::Engine;
+        serde_json::json!({ "favicon": format!("{prefix}{}", base64::engine::general_purpose::STANDARD.encode(bytes)) })
+    }
+
+    #[test]
+    fn favicon_ok() {
+        let v = favicon_json(&png(1000), "data:image/png;base64,");
+        assert_eq!(favicon_png(&v).map(|b| b.len()), Some(1000));
+    }
+
+    #[test]
+    fn favicon_rejects_jpeg_prefix() {
+        assert!(favicon_png(&favicon_json(&png(100), "data:image/jpeg;base64,")).is_none());
+    }
+
+    #[test]
+    fn favicon_rejects_oversize() {
+        assert!(favicon_png(&favicon_json(&png(MAX_ICON_BYTES + 1), "data:image/png;base64,")).is_none());
+        assert!(favicon_png(&favicon_json(&png(MAX_ICON_BYTES), "data:image/png;base64,")).is_some());
+    }
+
+    #[test]
+    fn favicon_rejects_non_png_magic() {
+        assert!(favicon_png(&favicon_json(&[0u8; 100], "data:image/png;base64,")).is_none());
+        assert!(favicon_png(&serde_json::json!({ "favicon": "data:image/png;base64,!!notbase64" })).is_none());
+        assert!(favicon_png(&serde_json::json!({})).is_none());
+    }
+
+    #[test]
+    fn fleet_and_icon_keys() {
+        let id = uuid::Uuid::nil();
+        assert_eq!(fleet_key(id), "h0rizon::fleet-status::00000000-0000-0000-0000-000000000000");
+        assert_eq!(icon_key(id), "h0rizon::server-icon::00000000-0000-0000-0000-000000000000");
     }
 }

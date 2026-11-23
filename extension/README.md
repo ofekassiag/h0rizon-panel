@@ -159,6 +159,24 @@ sentence/map/catalog) and `GET|PUT /api/admin/h0rizon/settings/wizard` (`{"softw
 `servers.read`, PUT `settings.update`, logs `h0rizon:wizard.update`). Code: `routes/admin.rs` `mod wizard`.
 `cargo check --locked -p com_ofekassiag_h0rizon` passes in `upstream/`; the SQL has not run against a database.
 
+## What v1.4 adds (built 2026-11-23, for Admin › All servers "Focus" view)
+- `GET /api/admin/h0rizon/servers/status` (`servers.read`): `{servers: [{uuid, reachable, players_online,
+  players_max, version, has_icon, checked_at}]}` for every pingable server (the player-history targets). Each server
+  has a fleet cache entry (`h0rizon::fleet-status::<uuid>`, 120 s); entries under 60 s old are reused, older ones are
+  pinged again (8 at a time, 3 s timeout) only when the node's `/api/servers/utilization` says running or starting.
+  Code: `src/fleet.rs`, `routes/admin.rs` `mod fleet` (registered flat, because v12 already serves
+  `/servers/{server}/backup-quota`).
+- `GET /api/admin/h0rizon/servers/{uuid}/icon` (`servers.read`): the last Minecraft favicon as `image/png`
+  (`Cache-Control: private, max-age=300`), 404 when none. `mcstatus::favicon_png` keeps only
+  `data:image/png;base64,` with the PNG signature, ≤ 64 KiB; stored apart (`h0rizon::server-icon::<uuid>`, 24 h),
+  so the per-server status route and `StatusResponse` are unchanged.
+- Saved views: migration `20261123000000_h0_server_views` (`h0_server_views`: id, user_uuid → users ON DELETE
+  CASCADE, name 1–60, query jsonb, shared, created). `GET /api/admin/h0rizon/views` (own + shared), `POST` (≤ 50 per
+  admin; query an object of ≤ 4 KiB with only search, bucket, states, nodes, eggs, group, sort), `PATCH /{view}` and
+  `DELETE /{view}` (creator only, else 404); all `servers.read`; activity `h0rizon:views.create|update|delete`.
+  Code: `src/views.rs`, `routes/admin.rs` `mod views`. New dependency: `base64` (workspace, already in Cargo.lock).
+- `SQLX_OFFLINE=true cargo test -j 3 -p com_ofekassiag_h0rizon --lib` in `upstream/` → 159 passed, 1 ignored.
+
 ## What v1.2 adds (built 2026-11-18; compiled in and deployed 2026-11-21)
 Review fixes (2026-11-21, opus review: no must-fix): `files/changes` hides paths in a subuser's ignored files; timed
 unbans that fail (setter lost access, server offline or node unreachable) get `last_error` and sort after the rest,

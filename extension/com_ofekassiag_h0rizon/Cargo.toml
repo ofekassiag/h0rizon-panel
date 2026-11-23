@@ -2,7 +2,7 @@
 name = "com_ofekassiag_h0rizon"
 description = "H0rizon Panel backend: Minecraft status, player history, player lookups, self-serve server creation with quotas, first-run setup retry, marketplace catalog (Modrinth, Hangar, CurseForge: search, project pages, authors, home, featured, security flags) and install engine (plans, dependency resolver, durable jobs with rollback, content manifests, updates, crash detective) and server presets (h0preset/1 manifests, create/replace/update with 3-way merges, save as preset, moderation queue) and community (reviews, reports, publisher profiles, collections) and extras (health score with history, notifications, creator follows, stop when empty, schedule run history, software build checks)."
 authors = ["ofekassiag"]
-version = "1.3.0"
+version = "1.4.0"
 edition = { workspace = true }
 
 [dependencies]
@@ -24,6 +24,7 @@ sqlx = { workspace = true }
 chrono = { workspace = true }
 sha2 = { workspace = true }
 hex = { workspace = true }
+base64 = { workspace = true }
 tempfile = { workspace = true }
 futures-util = { workspace = true }
 regex = { workspace = true }

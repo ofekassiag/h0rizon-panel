@@ -245,6 +245,258 @@ mod wizard {
     }
 }
 
+mod fleet {
+    use axum::{extract::Path, http::StatusCode};
+    use serde::Serialize;
+    use shared::{
+        ApiError, GetState,
+        models::user::GetPermissionManager,
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use utoipa::ToSchema;
+
+    use crate::fleet::FleetServer;
+
+    #[derive(ToSchema, Serialize)]
+    pub struct Response {
+        servers: Vec<FleetServer>,
+    }
+
+    /// Players, game version and whether an icon is known, for every server that can answer a ping.
+    #[utoipa::path(get, path = "/servers/status", responses(
+        (status = OK, body = inline(Response)),
+        (status = FORBIDDEN, body = ApiError),
+    ))]
+    pub async fn status(state: GetState, permissions: GetPermissionManager) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.read")?;
+        let servers = crate::fleet::status(&state).await?;
+        ApiResponse::new_serialized(Response { servers }).ok()
+    }
+
+    /// The server's Minecraft icon (server-icon.png, as the game sent it in its last status answer).
+    #[utoipa::path(get, path = "/servers/{server}/icon", responses(
+        (status = OK, content_type = "image/png", body = Vec<u8>),
+        (status = FORBIDDEN, body = ApiError),
+        (status = NOT_FOUND, body = ApiError),
+    ), params(
+        ("server" = uuid::Uuid, description = "The server ID"),
+    ))]
+    pub async fn icon(state: GetState, permissions: GetPermissionManager, Path(server): Path<uuid::Uuid>) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.read")?;
+        match crate::fleet::icon(&state, server).await? {
+            Some(png) => ApiResponse::new(axum::body::Body::from(png))
+                .with_header("Content-Type", "image/png")
+                .with_header("Cache-Control", "private, max-age=300")
+                .ok(),
+            None => ApiResponse::error("no icon").with_status(StatusCode::NOT_FOUND).ok(),
+        }
+    }
+}
+
+mod views {
+    use axum::{extract::Path, http::StatusCode};
+    use serde::{Deserialize, Serialize};
+    use shared::{
+        ApiError, GetState,
+        models::{
+            admin_activity::GetAdminActivityLogger,
+            user::{GetPermissionManager, GetUser},
+        },
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use sqlx::Row;
+    use utoipa::ToSchema;
+
+    use crate::views::{MAX_VIEWS_PER_USER, name_ok, validate_query};
+
+    #[derive(ToSchema, Serialize)]
+    pub struct View {
+        id: uuid::Uuid,
+        name: String,
+        #[schema(value_type = Object)]
+        query: serde_json::Value,
+        shared: bool,
+        /// true when the caller made it (only then can they rename, share or delete it)
+        mine: bool,
+        owner_username: String,
+    }
+
+    #[derive(ToSchema, Serialize)]
+    pub struct ListResponse {
+        views: Vec<View>,
+    }
+
+    #[derive(ToSchema, Deserialize)]
+    pub struct Create {
+        name: String,
+        #[schema(value_type = Object)]
+        query: serde_json::Value,
+        #[serde(default)]
+        shared: bool,
+    }
+
+    #[derive(ToSchema, Deserialize)]
+    pub struct Update {
+        name: Option<String>,
+        shared: Option<bool>,
+    }
+
+    macro_rules! select {
+        () => {
+            "SELECT v.id, v.name, v.query, v.shared, v.user_uuid, u.username \
+             FROM h0_server_views v JOIN users u ON u.uuid = v.user_uuid"
+        };
+    }
+
+    fn view(r: &sqlx::postgres::PgRow, me: uuid::Uuid) -> Result<View, sqlx::Error> {
+        let owner: uuid::Uuid = r.try_get("user_uuid")?;
+        Ok(View {
+            id: r.try_get("id")?,
+            name: r.try_get("name")?,
+            query: r.try_get("query")?,
+            shared: r.try_get("shared")?,
+            mine: owner == me,
+            owner_username: r.try_get::<String, _>("username")?,
+        })
+    }
+
+    fn bad(msg: &str) -> ApiResponseResult {
+        ApiResponse::error(msg).with_status(StatusCode::BAD_REQUEST).ok()
+    }
+
+    #[utoipa::path(get, path = "/", responses(
+        (status = OK, body = inline(ListResponse)),
+        (status = FORBIDDEN, body = ApiError),
+    ))]
+    pub async fn list(state: GetState, permissions: GetPermissionManager, user: GetUser) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.read")?;
+        let rows = sqlx::query(concat!(select!(), " WHERE v.user_uuid = $1 OR v.shared ORDER BY v.name, v.created"))
+            .bind(user.uuid)
+            .fetch_all(state.database.read())
+            .await?;
+        let views = rows.iter().map(|r| view(r, user.uuid)).collect::<Result<Vec<_>, _>>()?;
+        ApiResponse::new_serialized(ListResponse { views }).ok()
+    }
+
+    #[utoipa::path(post, path = "/", responses(
+        (status = OK, body = inline(View)),
+        (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
+    ), request_body = inline(Create))]
+    pub async fn create(
+        state: GetState,
+        permissions: GetPermissionManager,
+        user: GetUser,
+        activity_logger: GetAdminActivityLogger,
+        shared::Payload(data): shared::Payload<Create>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.read")?;
+        let name = data.name.trim().to_string();
+        if !name_ok(&name) {
+            return bad("name must be 1 to 60 characters");
+        }
+        if let Err(msg) = validate_query(&data.query) {
+            return bad(msg);
+        }
+        // count and insert in one transaction under a per-user lock, so two quick saves can't pass 50 together
+        let mut tx = state.database.write().begin().await?;
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 7392))")
+            .bind(user.uuid)
+            .execute(&mut *tx)
+            .await?;
+        let count: i64 = sqlx::query("SELECT count(*) AS n FROM h0_server_views WHERE user_uuid = $1")
+            .bind(user.uuid)
+            .fetch_one(&mut *tx)
+            .await?
+            .try_get("n")?;
+        if count >= MAX_VIEWS_PER_USER {
+            return bad("you already have 50 saved views");
+        }
+        let id: uuid::Uuid = sqlx::query(
+            "INSERT INTO h0_server_views (user_uuid, name, query, shared) VALUES ($1, $2, $3, $4) RETURNING id",
+        )
+        .bind(user.uuid)
+        .bind(&name)
+        .bind(&data.query)
+        .bind(data.shared)
+        .fetch_one(&mut *tx)
+        .await?
+        .try_get("id")?;
+        tx.commit().await?;
+        activity_logger.log("h0rizon:views.create", serde_json::json!({ "id": id, "name": name })).await;
+        let row = sqlx::query(concat!(select!(), " WHERE v.id = $1"))
+            .bind(id)
+            .fetch_one(state.database.write())
+            .await?;
+        ApiResponse::new_serialized(view(&row, user.uuid)?).ok()
+    }
+
+    #[utoipa::path(patch, path = "/{view}", responses(
+        (status = OK, body = inline(View)),
+        (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
+        (status = NOT_FOUND, body = ApiError),
+    ), params(("view" = uuid::Uuid, description = "The view ID")), request_body = inline(Update))]
+    pub async fn update(
+        state: GetState,
+        permissions: GetPermissionManager,
+        user: GetUser,
+        activity_logger: GetAdminActivityLogger,
+        Path(id): Path<uuid::Uuid>,
+        shared::Payload(data): shared::Payload<Update>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.read")?;
+        let name = data.name.map(|n| n.trim().to_string());
+        if name.as_deref().is_some_and(|n| !name_ok(n)) {
+            return bad("name must be 1 to 60 characters");
+        }
+        let done = sqlx::query(
+            "UPDATE h0_server_views SET name = COALESCE($3, name), shared = COALESCE($4, shared) \
+             WHERE id = $1 AND user_uuid = $2",
+        )
+        .bind(id)
+        .bind(user.uuid)
+        .bind(&name)
+        .bind(data.shared)
+        .execute(state.database.write())
+        .await?;
+        if done.rows_affected() == 0 {
+            return ApiResponse::error("view not found").with_status(StatusCode::NOT_FOUND).ok();
+        }
+        activity_logger.log("h0rizon:views.update", serde_json::json!({ "id": id })).await;
+        let row = sqlx::query(concat!(select!(), " WHERE v.id = $1"))
+            .bind(id)
+            .fetch_one(state.database.write())
+            .await?;
+        ApiResponse::new_serialized(view(&row, user.uuid)?).ok()
+    }
+
+    #[utoipa::path(delete, path = "/{view}", responses(
+        (status = OK, body = inline(serde_json::Value)),
+        (status = FORBIDDEN, body = ApiError),
+        (status = NOT_FOUND, body = ApiError),
+    ), params(("view" = uuid::Uuid, description = "The view ID")))]
+    pub async fn delete(
+        state: GetState,
+        permissions: GetPermissionManager,
+        user: GetUser,
+        activity_logger: GetAdminActivityLogger,
+        Path(id): Path<uuid::Uuid>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.read")?;
+        let done = sqlx::query("DELETE FROM h0_server_views WHERE id = $1 AND user_uuid = $2")
+            .bind(id)
+            .bind(user.uuid)
+            .execute(state.database.write())
+            .await?;
+        if done.rows_affected() == 0 {
+            return ApiResponse::error("view not found").with_status(StatusCode::NOT_FOUND).ok();
+        }
+        activity_logger.log("h0rizon:views.delete", serde_json::json!({ "id": id })).await;
+        ApiResponse::new_serialized(serde_json::json!({})).ok()
+    }
+}
+
 mod curseforge {
     use axum::http::StatusCode;
     use serde::{Deserialize, Serialize};
@@ -440,6 +692,15 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
             "/player-history",
             OpenApiRouter::new().routes(routes!(player_history::get, player_history::put)).with_state(state.clone()),
         )
+        .nest(
+            "/views",
+            OpenApiRouter::new()
+                .routes(routes!(views::list, views::create))
+                .routes(routes!(views::update, views::delete))
+                .with_state(state.clone()),
+        )
+        // flat, not nested: v12 already serves /servers/{server}/backup-quota
+        .merge(OpenApiRouter::new().routes(routes!(fleet::status)).routes(routes!(fleet::icon)).with_state(state.clone()))
         .nest(
             "/settings/wizard",
             OpenApiRouter::new().routes(routes!(wizard::get, wizard::put)).with_state(state.clone()),

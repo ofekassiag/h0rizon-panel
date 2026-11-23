@@ -148,15 +148,15 @@ pub async fn prune(db: &shared::database::Database, now: i64) -> Result<u64, any
     Ok(sqlx::query("DELETE FROM h0_player_samples WHERE bucket < $1").bind(cutoff).execute(db.write()).await?.rows_affected())
 }
 
-struct Target {
-    server: uuid::Uuid,
-    node: uuid::Uuid,
-    host: String,
-    port: u16,
+pub(crate) struct Target {
+    pub(crate) server: uuid::Uuid,
+    pub(crate) node: uuid::Uuid,
+    pub(crate) host: String,
+    pub(crate) port: u16,
 }
 
 /// Servers that can answer a ping: not suspended, not installing/restoring, not moving, with a primary allocation.
-async fn targets(db: &shared::database::Database) -> Result<Vec<Target>, sqlx::Error> {
+pub(crate) async fn targets(db: &shared::database::Database) -> Result<Vec<Target>, sqlx::Error> {
     let rows = sqlx::query(
         "SELECT s.uuid, s.node_uuid, COALESCE(na.ip_alias, host(na.ip)) AS host, na.port \
          FROM servers s \
