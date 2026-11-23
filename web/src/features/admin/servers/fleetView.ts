@@ -144,13 +144,11 @@ export function groupRows(rows: Row[], g: GroupBy): Group[] {
     if (list) list.push(r);
     else by.set(key, [r]);
   }
-  return [...by.keys()]
-    .sort(groupOrder(g))
-    .map((key) => ({
-      key,
-      label: g === 'status' ? BUCKET_LABEL[key as Bucket] : key,
-      rows: by.get(key) ?? [],
-    }));
+  return [...by.keys()].sort(groupOrder(g)).map((key) => ({
+    key,
+    label: g === 'status' ? BUCKET_LABEL[key as Bucket] : key,
+    rows: by.get(key) ?? [],
+  }));
 }
 
 const list = (xs: string[]) =>
