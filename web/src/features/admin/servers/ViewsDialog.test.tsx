@@ -27,6 +27,7 @@ function setup() {
     share: vi.fn(async () => {}),
     remove: vi.fn(async () => {}),
     create: vi.fn(async () => {}),
+    onSaveCurrent: vi.fn(async () => {}),
   };
   render(<ViewsDialog open onOpenChange={() => {}} views={[mine, theirs]} {...api} />);
   return api;
@@ -55,5 +56,16 @@ describe('ViewsDialog', () => {
     expect(within(row).getByText(/mia/)).toBeInTheDocument();
     await userEvent.click(within(row).getByRole('button', { name: 'Copy to my views' }));
     expect(api.create).toHaveBeenCalledWith('Big ones', theirs.query, false);
+  });
+
+  it('saves the current filters as a new view, shared when asked', async () => {
+    const api = setup();
+    const save = screen.getByRole('button', { name: 'Save view' });
+    expect(save).toBeDisabled();
+    await userEvent.type(screen.getByRole('textbox', { name: 'View name' }), '  Survival  ');
+    await userEvent.click(screen.getByRole('switch', { name: 'Share with admins' }));
+    await userEvent.click(save);
+    expect(api.onSaveCurrent).toHaveBeenCalledWith('Survival', true);
+    expect(screen.getByRole('textbox', { name: 'View name' })).toHaveValue('');
   });
 });

@@ -1,4 +1,5 @@
-// Manage saved views (spec goal 7): rename, share or delete your own; copy one another admin shared into yours.
+// Saved views (spec goal 7): save the current filters as a view, rename, share or delete your own, and copy one another
+// admin shared into yours.
 import { Copy, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../ui-shad/button';
@@ -19,8 +20,15 @@ export function ViewsDialog({
   open,
   onOpenChange,
   views,
+  onSaveCurrent,
   ...api
-}: { open: boolean; onOpenChange: (o: boolean) => void; views: SavedView[] } & Api) {
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  views: SavedView[];
+  /** saves the page's current filters under this name (rejects when it fails; the page shows the toast) */
+  onSaveCurrent: (name: string, shared: boolean) => Promise<void>;
+} & Api) {
   const mine = views.filter((v) => v.mine);
   const theirs = views.filter((v) => !v.mine);
   return (
@@ -28,8 +36,11 @@ export function ViewsDialog({
       <DialogContent className="h0-shad sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Saved views</DialogTitle>
-          <DialogDescription>Rename, share or delete yours; copy one another admin shared.</DialogDescription>
+          <DialogDescription>
+            Save the current filters, rename, share or delete yours; copy one another admin shared.
+          </DialogDescription>
         </DialogHeader>
+        <SaveCurrent onSave={onSaveCurrent} />
         {mine.length ? (
           <ul className="flex flex-col gap-2">
             {mine.map((v) => (
@@ -37,9 +48,7 @@ export function ViewsDialog({
             ))}
           </ul>
         ) : (
-          <p className="text-muted-foreground text-sm">
-            You have no saved views yet. Share › Save view adds one.
-          </p>
+          <p className="text-muted-foreground text-sm">You have no saved views yet.</p>
         )}
         {theirs.length ? (
           <>
@@ -107,5 +116,48 @@ function MineRow({ v, api }: { v: SavedView; api: Api }) {
         <Trash2 aria-hidden className="text-destructive" />
       </Button>
     </li>
+  );
+}
+
+function SaveCurrent({ onSave }: { onSave: (name: string, shared: boolean) => Promise<void> }) {
+  const [name, setName] = useState('');
+  const [shared, setShared] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const n = name.trim();
+  return (
+    <form
+      className="flex flex-col gap-2 rounded-md border p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!n || busy) return;
+        setBusy(true);
+        onSave(n, shared)
+          .then(() => {
+            setName('');
+            setShared(false);
+          })
+          .catch(() => {})
+          .finally(() => setBusy(false));
+      }}
+    >
+      <span className="font-semibold text-sm">Save the current filters</span>
+      <div className="flex items-center gap-2">
+        <Input
+          aria-label="View name"
+          placeholder="e.g. node2 Paper"
+          maxLength={60}
+          value={name}
+          className="h-8 min-w-0 flex-1"
+          onChange={(e) => setName(e.target.value)}
+        />
+        <Button type="submit" size="sm" className="h-8" disabled={!n || busy}>
+          Save view
+        </Button>
+      </div>
+      <div className="flex items-center justify-between gap-3 text-muted-foreground text-sm">
+        <span id="h0-save-share">Share with admins</span>
+        <Switch aria-labelledby="h0-save-share" checked={shared} onCheckedChange={setShared} />
+      </div>
+    </form>
   );
 }

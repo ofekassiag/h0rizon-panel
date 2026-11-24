@@ -794,14 +794,15 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(await screen.findByRole('complementary', { name: 'lobby' }, T)).toBeInTheDocument();
   });
 
-  it('shows the action bar only while servers are selected; Create server sits in the header', async () => {
+  it('shows the action bar only while servers are selected; Create server sits in the header, Share is gone', async () => {
     setup();
     renderApp('/manage/servers');
     const head = (await screen.findByRole('heading', { name: 'Servers', level: 2 }, T)).closest(
       'header',
     ) as HTMLElement;
     expect(within(head).getByRole('button', { name: 'Create server' })).toBeInTheDocument();
-    expect(await within(head).findByRole('button', { name: 'Share' }, T)).toBeInTheDocument();
+    await screen.findByTestId('fleet-sentence', {}, T);
+    expect(within(head).queryByRole('button', { name: 'Share' })).toBeNull();
     expect(screen.queryByRole('toolbar')).toBeNull();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select survival' }));
     const bar = screen.getByRole('toolbar', { name: 'Selected servers' });

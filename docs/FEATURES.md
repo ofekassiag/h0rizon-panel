@@ -305,11 +305,13 @@ The full target list, mapped to the design system, is the parity inventory in
   search (`/`), + Filter (status, node, egg) with chips, Group by (status, node, location, egg, owner: folding group
   rows, select a whole group) and Sort (name, memory, status); filters live in the URL (`?view=`, old `?state=`
   links still work). Rows show the server logo (its favicon, else initials), status badge (with "Restarting…" etc.
-  the moment a power action is sent), software with its jar icon, Update and Instances badges, players, owner (hover
+  the moment a power action is sent), software (its bundled logo, vanilla's for a bare Minecraft version, the name in the Minecraft-style
+  Monocraft font), Update and Instances badges, players, owner (hover
   card with their server count), address and memory; right-click or ⋯ opens the row menu. Clicking a row opens the
   Focus sheet beside the table: a sentence about the server, its one fix if it needs you, CPU and memory sparklines
-  (last 10 minutes), details and power buttons; ↑↓ move, Esc closes. Create server and Share (save the filters as a
-  view, optionally shared with admins, or copy the link) sit in the header. The pill bar appears only while rows are
+  (last 10 minutes), details and power buttons; ↑↓ move, Esc closes. Create server sits in the header; the views line
+  under the sentence opens Saved views, where the current filters are saved as a view (optionally shared with
+  admins) and views are renamed, shared, deleted or copied. The page uses the design system's Open Sans. The pill bar appears only while rows are
   selected: it rises from the bottom and sinks away when the selection clears (a fade under reduced motion), with
   the bulk actions (Start, Restart, Stop, Suspend, Transfer, Delete, Kill, Move to H0rizon, Clear) and a rolling
   count. Players, versions, icons and views need extension 1.4; without it they degrade quietly.

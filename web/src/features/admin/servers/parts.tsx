@@ -2,6 +2,7 @@
 // hover card and a DS MenuEntry list drawn as shadcn menu items.
 import type { AdminServer } from '@h0/core/api/types';
 import { hue } from '@h0/core/hue';
+import { softwareLogo } from '@h0/core/logos';
 import type { McType } from '@h0/core/mcjars';
 import { serverTypeLabel } from '@h0/core/minecraft/software';
 import type { IconName, MenuEntry } from '@h0/ds';
@@ -57,11 +58,18 @@ export function softwareLabel(s: AdminServer, st: FleetStatus | undefined): stri
   return st?.reachable && st.version ? st.version : serverTypeLabel(s.egg.name);
 }
 
-/** The MCJars jar icon whose type name or slug is the label's first word ("Paper 1.21.4" → paper.png). */
+/**
+ * The software's logo for a label ("Paper 1.21.4" → /logos/paper.png), bundled with the app so no request leaves the
+ * panel. A bare Minecraft version ("1.21.4", what vanilla answers a ping with) or the plain Minecraft server type
+ * gets the vanilla logo; a name we don't bundle falls back to the MCJars type's icon, else none.
+ */
 export function jarIcon(label: string, types: McType[] | undefined): string | null {
-  const w = label.split(/\s+/)[0]?.toLowerCase() ?? '';
-  if (!w || !types) return null;
-  const t = types.find((x) => x.slug === w || x.name.toLowerCase() === w);
+  const w = label.trim().split(/\s+/)[0]?.toLowerCase() ?? '';
+  if (!w) return null;
+  const bundled = softwareLogo(w);
+  if (bundled) return bundled;
+  if (/^\d+\.\d+/.test(w)) return softwareLogo('vanilla');
+  const t = types?.find((x) => x.slug === w || x.name.toLowerCase() === w);
   return t?.icon ?? null;
 }
 

@@ -72,8 +72,8 @@ export function StatusBadge({ row, pending }: { row: Row; pending?: Power }) {
 export function SoftwareBadge({ label, icon }: { label: string; icon: string | null }) {
   return (
     <Badge variant="secondary" className="max-w-full">
-      {icon ? <img src={icon} alt="" className="size-3.5 rounded-[3px]" /> : null}
-      <span className="truncate">{label}</span>
+      {icon ? <img src={icon} alt="" className="size-3.5 shrink-0 rounded-[3px]" /> : null}
+      <span className="h0-mc truncate">{label}</span>
     </Badge>
   );
 }

@@ -38,7 +38,7 @@ export function Sentence({
   views: SavedView[];
   viewsAvailable: boolean;
   onApplyView: (v: SavedView) => void;
-  /** opens Manage views (rename, share, delete, copy) */
+  /** opens Saved views (save the current filters, rename, share, delete, copy) */
   onManage?: () => void;
 }) {
   const s = summary(rows);
@@ -115,9 +115,9 @@ export function Sentence({
         )}
         .
       </p>
-      {viewsAvailable && views.length > 0 ? (
+      {viewsAvailable && (views.length > 0 || onManage) ? (
         <p data-testid="fleet-views" className="text-[14px] text-muted-foreground leading-[1.75]">
-          Views:{' '}
+          Views: {views.length ? null : 'none saved'}
           {inline.map((v, i) => (
             <Sep key={v.id} last={i === inline.length - 1}>
               <button
@@ -164,7 +164,7 @@ export function Sentence({
             <>
               {' · '}
               <button type="button" className="hover:text-foreground" onClick={onManage}>
-                Manage
+                {views.length ? 'Save or manage' : 'Save the current filters'}
               </button>
             </>
           ) : null}

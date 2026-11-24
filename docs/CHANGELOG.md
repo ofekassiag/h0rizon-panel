@@ -3,6 +3,18 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-24: All servers: design-system font, no Share, software logos in a Minecraft font
+- The All servers page (and everything else under `.h0-shad`) now uses the design system's Open Sans instead of
+  the system UI font (owner: "the font isn't right").
+- **Share is gone** from the header (owner). Saving the current filters as a view moved into the Saved views
+  dialog, reached from the views line under the sentence ("Save or manage", or "Save the current filters" when
+  there are none yet). Copy link went with it: the address bar already holds the filters.
+- Every software badge has a logo: the app's bundled `/logos` (no request to MCJars), vanilla's for a bare
+  version ("1.21.4") or the plain Minecraft type. Software names are in Monocraft (OFL-1.1, Minecraft-style),
+  a 6.8 KB Latin subset served from the panel itself (CSP `font-src 'self'`).
+- The break-ui fixture (`tools/visual/servers.mjs`) gained realistic version strings, a no-views state and the
+  Saved views dialog. Not deployed yet at the time of this entry.
+
 ## 2026-11-24: All servers: the action bar shows only with a selection
 - The pill bar on Admin › All servers appears only while servers are selected (owner). It rises from the bottom edge
   (280 ms) and sinks back when the selection clears (200 ms), with CSS transitions so quick select/clear turns it

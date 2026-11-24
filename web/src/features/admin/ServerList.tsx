@@ -2,7 +2,7 @@
 // D-039). Built on shadcn + ReUI under `.h0-shad`, outside the design system by owner decision. One sentence says the
 // state of the fleet and filters by its phrases; the segmented bar under it has one segment per server; the toolbar
 // (search, filters, group, sort) and the table follow; clicking a row opens the Focus sheet beside the table. Create
-// server and Share sit in the header; the pill at the bottom appears only while rows are selected (bulk actions). Data and actions: serverFleet.tsx,
+// server sits in the header; the pill at the bottom appears only while rows are selected (bulk actions). Data and actions: serverFleet.tsx,
 // servers/data.ts (extension 1.4 routes, each optional).
 
 import { canAdmin } from '@h0/core/permissions';
@@ -19,7 +19,6 @@ import { applyQuery, EMPTY_QUERY, type ViewQuery, validateQuery } from './server
 import { PillBar } from './servers/PillBar';
 import { SegmentBar } from './servers/SegmentBar';
 import { Sentence } from './servers/Sentence';
-import { ShareMenu } from './servers/ShareMenu';
 import { Toolbar } from './servers/Toolbar';
 import { usePendingPower } from './servers/usePendingPower';
 import { ViewsDialog } from './servers/ViewsDialog';
@@ -131,14 +130,6 @@ export function ServerList() {
       throw e;
     }
   };
-  const copyLink = () => {
-    void navigator.clipboard?.writeText(window.location.href).then(
-      () => toast({ title: 'Link copied', tone: 'ok' }),
-      () =>
-        toast({ title: 'That didn’t work', description: 'The browser didn’t allow copying.', tone: 'error' }),
-    );
-  };
-
   return (
     <div className="h0-shad h0-fleet adm2 flex min-h-full flex-col">
       <nav className="crumb max-sm:hidden" aria-label="Breadcrumb">
@@ -153,9 +144,6 @@ export function ServerList() {
       <header className="flex flex-col gap-3 pt-2 pb-1">
         <div className="flex items-center gap-2">
           <h2 className="mr-auto font-semibold text-[22px] tracking-[-.01em]">Servers</h2>
-          {q.isSuccess ? (
-            <ShareMenu onSaveView={saveView} viewsAvailable={views.available} onCopyLink={copyLink} />
-          ) : null}
           {canAdmin('servers.create') ? (
             <Button
               size="sm"
@@ -246,6 +234,7 @@ export function ServerList() {
           share={views.share}
           remove={views.remove}
           create={views.create}
+          onSaveCurrent={saveView}
         />
       ) : null}
     </div>

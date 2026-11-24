@@ -1,6 +1,6 @@
 // Admin › All servers (Focus: sentence, segment bar, table, Focus sheet, pill bar) under realistic worst-case data (break-ui). The data enters where the
 // real data does: the mocked /api, including the extension 1.4 routes. States: demo (+ sheet, + 3 selected), worst,
-// empty, one, huge (1,000 servers), error, no-extension.
+// empty, one, huge (1,000 servers), error, no-extension, no saved views, the Saved views dialog.
 // Usage: ./run.sh servers.mjs out/servers/ [path]   (path defaults to /manage/servers)
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
@@ -62,6 +62,7 @@ function worst() {
     srv('pixelmon', fra, owner('alex'), 'Forge', { status: 'installing' }),
     srv('restoring-now', fra, owner('alex'), 'Paper', { status: 'restoring_backup' }),
     srv('skyblock', fra, owner('alex'), 'Purpur'),
+    srv('h0rizon-egg-server', hel, owner('jo'), 'H0rizon Minecraft (multi-instance)'), // the plain "Minecraft" type, offline
   ];
   const at = (k) => list[k].uuid;
   const live = {
@@ -69,7 +70,17 @@ function worst() {
     n2: { [at(1)]: res('running', 0.2 * GiB), [at(3)]: res('offline', 0), [at(6)]: res('running', 4.0 * GiB) },
     n3: { [at(8)]: res('running', 9.6 * GiB), [at(4)]: res('running', 1.1 * GiB) },
   };
-  return { list, nodes: [fra, hel, tiny], live };
+  // what the game answers a ping with: vanilla says only the number, proxies add build tags, plugins rewrite the
+  // version to colour-coded text, and some networks put their own name there
+  const versions = {
+    [at(0)]: 'Forge 1.20.1-47.3.12 (NeoForge compatible, 214 mods)',
+    [at(1)]: '1.21.4',
+    [at(2)]: 'Velocity 3.4.0-SNAPSHOT (git-4b1c9a72-b465)',
+    [at(6)]: '§c§lMAINTENANCE §7- back soon',
+    [at(7)]: '狐狸网络 1.8-1.21',
+    [at(9)]: 'Paper 1.21.4',
+  };
+  return { list, nodes: [fra, hel, tiny], live, versions };
 }
 
 function one() {
@@ -88,7 +99,7 @@ function huge() {
   return { list, nodes, live };
 }
 
-function routes(d, error = false, ext = true) {
+function routes(d, error = false, ext = true, noViews = false) {
   const nstats = { stats: { cpu: { used: 34, threads: 8, model: 'x' }, memory: { used: 48e9, used_process: 0, total: 68719476736 }, disk: { used: 4e11, total: 1099511627776 }, network: {} } };
   return [
     [/^\/api\/settings$/, settings],
@@ -99,17 +110,17 @@ function routes(d, error = false, ext = true) {
     }],
     [/^\/api\/admin\/nodes$/, { nodes: { total: d.nodes.length, per_page: 100, page: 1, data: d.nodes } }],
     [/^\/api\/admin\/nodes\/[^/]+\/system\/stats$/, nstats],
-    [/^\/api\/admin\/h0rizon\/servers\/status$/, ext ? { servers: d.list.filter((s) => Object.values(d.live).some((m) => m[s.uuid]?.state === 'running')).map((s, k) => ({ uuid: s.uuid, reachable: true, players_online: (k * 7) % 41, players_max: 40, version: `${s.egg.name} 1.21.4`, has_icon: false, checked_at: 1 })) } : { status: 404, body: { errors: ['not found'] } }],
-    [/^\/api\/admin\/h0rizon\/views$/, ext ? { views: [{ id: 'v1', name: 'node2 Paper', query: { search: '', bucket: null, states: [], nodes: ['node2'], eggs: ['Paper'], group: 'none', sort: 'name' }, shared: false, mine: true, owner_username: 'steve' }, { id: 'v2', name: 'Big ones', query: { search: '', bucket: null, states: [], nodes: [], eggs: [], group: 'none', sort: 'memory' }, shared: true, mine: false, owner_username: 'mia' }] } : { status: 404, body: { errors: ['not found'] } }],
+    [/^\/api\/admin\/h0rizon\/servers\/status$/, ext ? { servers: d.list.filter((s) => Object.values(d.live).some((m) => m[s.uuid]?.state === 'running')).map((s, k) => ({ uuid: s.uuid, reachable: true, players_online: (k * 7) % 41, players_max: 40, version: d.versions?.[s.uuid] ?? `${s.egg.name} 1.21.4`, has_icon: false, checked_at: 1 })) } : { status: 404, body: { errors: ['not found'] } }],
+    [/^\/api\/admin\/h0rizon\/views$/, ext && noViews ? { views: [] } : ext ? { views: [{ id: 'v1', name: 'node2 Paper', query: { search: '', bucket: null, states: [], nodes: ['node2'], eggs: ['Paper'], group: 'none', sort: 'name' }, shared: false, mine: true, owner_username: 'steve' }, { id: 'v2', name: 'Big ones', query: { search: '', bucket: null, states: [], nodes: [], eggs: [], group: 'none', sort: 'memory' }, shared: true, mine: false, owner_username: 'mia' }] } : { status: 404, body: { errors: ['not found'] } }],
     [/^\/api\/client\/servers\/[^/]+\/resources$/, { resources: res('running', 2.2 * GiB) }],
     [/^\/api\/admin\/nodes\/[^/]+\/servers\/resources$/, (req) => ({ resources: d.live[new URL(req.url()).pathname.split('/')[4]] ?? {} })],
   ];
 }
 
 const browser = await chromium.launch();
-const shot = async (name, d, { theme = 'dark', w = 1440, h = 900, lang, zoom, error, ext = true, act } = {}) => {
+const shot = async (name, d, { theme = 'dark', w = 1440, h = 900, lang, zoom, error, ext = true, noViews = false, act } = {}) => {
   const o = await open(browser, { theme, width: w, height: h, lang });
-  await serve(o.page, routes(d, error, ext));
+  await serve(o.page, routes(d, error, ext, noViews));
   await o.page.route('https://mcjars.app/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"types":{}}' }));
   const t0 = Date.now();
   await o.page.goto(`${ORIGIN}${path}`);
@@ -122,7 +133,7 @@ const shot = async (name, d, { theme = 'dark', w = 1440, h = 900, lang, zoom, er
   await o.page.screenshot({ path: `${out}/${name}.png` });
   const hs = await o.page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1 || [...document.querySelectorAll('.h0-fleet table')].some((t) => t.scrollWidth > t.parentElement.clientWidth + 1));
   const rows = await o.page.locator('.h0-fleet tbody tr[tabindex]').count();
-  const a = /^(worst-desktop|empty|demo|worst-light|worst-phone)/.test(name) ? await axe(o.page) : [];
+  const a = /^(worst-desktop|empty|demo|worst-light|worst-phone|views-dialog|no-views)/.test(name) ? await axe(o.page) : [];
   console.log(`${name}: ${ms}ms rows=${rows} overflow=${hs} errors=${JSON.stringify(o.errors)}${a.length ? ` axe=${JSON.stringify(a)}` : ''}`);
   await o.ctx.close();
 };
@@ -146,6 +157,11 @@ await shot('worst-group-node', W, { act: async (p) => {
   await p.getByRole('combobox', { name: 'Group by' }).click(); await p.getByRole('option', { name: 'Node' }).click();
 } });
 await shot('worst-needs', W, { act: (p) => p.getByTestId('fleet-sentence').getByRole('button', { name: /need/ }).click() });
+await shot('worst-sheet', W, { act: (p) => p.getByRole('row', { name: /Survival SMP/ }).click() });
+await shot('worst-phone-sheet', W, { w: 390, h: 844, act: (p) => p.getByRole('row', { name: /^.*mc\b/ }).first().click() });
+await shot('no-views', demo(), { noViews: true });
+await shot('views-dialog', demo(), { act: (p) => p.getByTestId('fleet-views').getByRole('button', { name: 'Save or manage' }).click() });
+await shot('views-dialog-phone', demo(), { w: 320, h: 700, noViews: true, act: (p) => p.getByTestId('fleet-views').getByRole('button', { name: 'Save the current filters' }).click() });
 await shot('empty', { list: [], nodes: [node(1)], live: {} });
 await shot('one', one());
 await shot('one-group-status', one(), { act: async (p) => { await p.getByRole('combobox', { name: 'Group by' }).click(); await p.getByRole('option', { name: 'Status' }).click(); } });

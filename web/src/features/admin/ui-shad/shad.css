@@ -5,6 +5,16 @@
 
 /* shadcn's colour names as Tailwind theme values. The app's own names (card, accent, radius-*) already map to
    variables, which `.h0-shad` redefines below, so `bg-card` and `bg-accent` follow shadcn inside the wizard. */
+/* Minecraft-style pixel face for software names (owner, 2026-11-24): Monocraft 4.2.1 (OFL-1.1, fonts/Monocraft-OFL.txt),
+   Latin subset, self-hosted because the CSP allows fonts only from this origin. */
+@font-face {
+  font-family: "Monocraft";
+  src: url("../../../fonts/monocraft.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -57,7 +67,8 @@
   --brand: oklch(0.7 0.15 250);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* the design system's face (tokens.css --font-sans), so these pages read like the rest of the app */
+  --font-sans: "Open Sans", "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
   color-scheme: dark;
 }
@@ -205,6 +216,14 @@
   .h0-shad .h0-pill {
     transform: none;
   }
+}
+
+/* Software names in the Minecraft face; Monocraft is drawn on a pixel grid, so it sits a step smaller than the text
+   around it and keeps its letters apart as the game does. */
+.h0-shad .h0-mc {
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0;
 }
 
 /* Admin › All servers (Focus view): the running dot's slow pulse and the row flash when a server changes state. */

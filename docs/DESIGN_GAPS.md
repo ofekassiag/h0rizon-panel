@@ -284,7 +284,10 @@ header, so the page no longer follows AdminServerList (T1) or the Triage page (D
   between rows, phone long-press (not picked by the owner). "Stopped N ago" and last-backup lines in the sheet are
   left out: neither is in the list data and one request per row is too many.
 - **Needs the extension (1.4):** players, version, server icons and saved views. Without it the Players column shows
-  "—", logos fall back to initials, and Share offers only Copy link.
+  "—", logos fall back to initials, and the views line and Saved views are hidden.
+- **Fonts (owner, 2026-11-24):** the page uses the design system's Open Sans; software names use Monocraft 4.2.1
+  (OFL-1.1, a Minecraft-style face, Latin subset self-hosted at `web/src/fonts/`), which the design system doesn't
+  have.
 - **Update badge and Instances badge** show only for H0rizon multi-instance servers (they read the active
   instance's `.h0` meta); other servers never get them.
 - **Phones (< 640 px):** the table keeps Server, Status and the row menu; Software, Players and Memory are in the

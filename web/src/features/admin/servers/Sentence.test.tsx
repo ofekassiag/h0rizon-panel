@@ -51,7 +51,18 @@ describe('Sentence', () => {
   it('opens Manage views from the views line', async () => {
     const onManage = vi.fn();
     setup({ views: [view(1)], viewsAvailable: true, onManage });
-    await userEvent.click(within(screen.getByTestId('fleet-views')).getByRole('button', { name: 'Manage' }));
+    await userEvent.click(
+      within(screen.getByTestId('fleet-views')).getByRole('button', { name: 'Save or manage' }),
+    );
+    expect(onManage).toHaveBeenCalled();
+  });
+
+  it('offers to save the first view when there are none yet', async () => {
+    const onManage = vi.fn();
+    setup({ views: [], viewsAvailable: true, onManage });
+    const line = screen.getByTestId('fleet-views');
+    expect(line).toHaveTextContent('none saved');
+    await userEvent.click(within(line).getByRole('button', { name: 'Save the current filters' }));
     expect(onManage).toHaveBeenCalled();
   });
 
