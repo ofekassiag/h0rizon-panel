@@ -198,19 +198,22 @@
   flex: none;
 }
 
-/* ---- Context strip, tabs, body, footer: the shared 20px side padding ---- */
-.h0d .h0d-ctx {
+/* ---- Context strip, tabs, body, footer: the shared 20px side padding ----
+   `:where(.h0d)` adds no specificity: each rule ties the DS rule it replaces (`.rdlg-ctx`, `.rtabs`, `.rdlg-body`,
+   `.rdlg-ft` at 0,1,0; `.pbox.rdlg .tline` at 0,3,0) and wins by order, while a body or box class's own DS rule
+   (`.hsd .hsd-g` padding, ds.css 2332/2343) still beats it, as it did before the shell. */
+:where(.h0d) .h0d-ctx {
   margin: 10px 20px 0;
 }
-.h0d .rtabs,
-.pbox.rdlg.h0d .tline {
+:where(.h0d) .rtabs,
+.pbox.rdlg:where(.h0d) .tline {
   margin-inline: 20px;
 }
-.h0d .rdlg-body {
+:where(.h0d) .rdlg-body {
   padding: 18px 20px 20px;
 }
 /* no footer band: no rule, no fill; 22px under the body (its 20px + 2px) */
-.h0d .h0d-ft {
+:where(.h0d) .h0d-ft {
   padding: 2px 20px 20px;
   border-top: 0;
   background: none;
