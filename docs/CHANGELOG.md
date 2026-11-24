@@ -15,7 +15,8 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
 - The break-ui fixture (`tools/visual/servers.mjs`) gained realistic version strings, a no-views state and the
   Saved views dialog. Its three finds are fixed: § colour codes a plugin writes into the version
   ("§c§lMAINTENANCE") are dropped from the label; a software name the badge cuts off shows in full on hover; the
-  views line never ends a line on a lone "·" at 320 px. Not deployed yet at the time of this entry.
+  views line never ends a line on a lone "·" at 320 px. **Deployed 2026-11-24** as `h0rizon/panel:544c145a69ab`
+  (owner OK "Yes, deploy"); smoke test passed, the panel and the 6.8 KB font answer 200.
 
 ## 2026-11-24: All servers: the action bar shows only with a selection
 - The pill bar on Admin › All servers appears only while servers are selected (owner). It rises from the bottom edge
@@ -23,7 +24,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   around mid-way; reduced motion fades it only. The count rolls; its buttons give press feedback.
 - **Create server** (a primary button) and **Share** (save view, copy link) moved to the page header; Share is
   icon-only under 400 px. Search stays on `/` and the toolbar; Needs you stays a phrase in the sentence.
-- Not deployed yet at the time of this entry.
+- Deployed with the entry above (`544c145a69ab`).
 
 ## 2026-11-23: Admin › All servers is the "Focus" page; extension 1.4
 - **Admin › All servers** (D-039, owner-picked from mockups, on shadcn + ReUI under `.h0-shad`): sentence header

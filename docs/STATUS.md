@@ -15,7 +15,9 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (live, release 20261121-092746):** Marketplace Worlds (CurseForge worlds once a key is set). The Browse genre facet (CATEGORY) came with extension v1.3.0 (2026-11-21).
 - **All servers "Focus" (2026-11-23, D-039):** Admin › All servers rebuilt on shadcn + ReUI: sentence header,
   segmented bar, restyled table, Focus sheet, pill action bar, saved views; extension 1.4 (fleet status, icons,
-  views). Tested with worst-case data, phone to 1440 px, light and RTL, axe clean. Deployed 2026-11-24 as `cb7ec9e990d1`.
+  views). Tested with worst-case data, phone to 1440 px, light and RTL, axe clean. Deployed 2026-11-24 as `cb7ec9e990d1`; the
+  selection-only action bar, Create server in the header, no Share, Open Sans and Monocraft software names with
+  logos as `544c145a69ab` (same day).
 - **Create server wizard (2026-11-22, D-038, deployed 2026-11-23 as e61ab64aac83):** the Focus wizard on shadcn + ReUI replaces the old
   stepper; software step in Sentence / Map / Catalog (Admin › Settings › Wizards, extension 1.3 + migration); a
   proxy is wired to its servers on Create. Next: deploy (your OK), then a first real proxy test.
