@@ -17,11 +17,13 @@ function Harness({
   query = EMPTY_QUERY,
   onQuery = () => {},
   fleetSize,
+  openId = null,
 }: {
   rows: Row[];
   query?: ViewQuery;
   onQuery?: (q: ViewQuery) => void;
   fleetSize?: number;
+  openId?: string | null;
 }) {
   const pending = usePendingPower(rows);
   const actions = useServerActions(false, () => {}, pending.run);
@@ -50,7 +52,7 @@ function Harness({
         onQuery={onQuery}
         selected={sel}
         onSelect={setSel}
-        openId={null}
+        openId={openId}
         onOpen={() => {}}
         sheetOpen={false}
         status={status}
@@ -64,6 +66,17 @@ function Harness({
 }
 
 describe('FleetTable', () => {
+  it('turns to the page of the open server (the sheet stepped past this page)', async () => {
+    const many = Array.from({ length: 30 }, (_, k) => row(server(`srv-${String(k + 1).padStart(2, '0')}`)));
+    const { rerender } = renderInRouter(() => <Harness rows={many} openId={null} />);
+    await screen.findByTestId('harness', {}, T);
+    expect(screen.queryByRole('row', { name: /srv-27/ })).toBeNull();
+    rerender(<></>);
+    const r2 = renderInRouter(() => <Harness rows={many} openId={many[26]?.s.uuid ?? null} />);
+    await r2.findByTestId('harness', {}, T);
+    expect(await screen.findByRole('row', { name: /srv-27/ }, T)).toBeInTheDocument();
+  });
+
   beforeEach(() => {
     msw.use(
       http.get('*/mcjars.app/api/v2/types', () => HttpResponse.json({ success: true, types: {} })),

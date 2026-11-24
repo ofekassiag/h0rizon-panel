@@ -31,7 +31,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui-shad/select';
 import { SoftwareBadge, StatusBadge } from './badges';
 import { type FleetStatus, useServerSoftware } from './data';
-import { EMPTY_QUERY, emptySentence, groupRows, type ViewQuery } from './fleetView';
+import { EMPTY_QUERY, emptySentence, groupKey, groupRows, type ViewQuery } from './fleetView';
 import { jarIcon, MenuItems, OwnerCard, ServerLogo, softwareLabel } from './parts';
 import { useMedia } from './useMedia';
 import { type PendingPower, useChangedRows } from './usePendingPower';
@@ -94,6 +94,23 @@ export function FleetTable({
   const pages = Math.max(1, Math.ceil(rows.length / per));
   const pg = Math.min(page, pages - 1);
   useEffect(() => setPage((p) => Math.min(p, pages - 1)), [pages]);
+  // the sheet's ↑/↓ walk the whole filtered list: turn to the open server's page and unfold its group
+  useEffect(() => {
+    if (!openId) return;
+    const i = rows.findIndex((r) => r.s.uuid === openId);
+    if (i < 0) return;
+    setPage(Math.floor(i / per));
+    const r = rows[i];
+    if (r && query.group !== 'none') {
+      const k = groupKey(r, query.group);
+      setShut((sh) => {
+        if (!sh.has(k)) return sh;
+        const n = new Set(sh);
+        n.delete(k);
+        return n;
+      });
+    }
+  }, [openId, rows, per, query.group]);
   const slice = rows.slice(pg * per, pg * per + per);
   const groups = groupRows(slice, query.group);
   const deep = new Set(

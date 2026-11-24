@@ -11,7 +11,11 @@ use shared::{
     State,
     models::{ByUuid, node::Node},
 };
-use std::{collections::HashMap, sync::Arc, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{Arc, LazyLock, Mutex},
+    time::Duration,
+};
 use tokio::sync::Semaphore;
 use utoipa::ToSchema;
 
@@ -25,6 +29,31 @@ const PING_TIMEOUT: Duration = Duration::from_secs(3);
 const NODE_TIMEOUT: Duration = Duration::from_secs(2);
 /// The whole batch of pings stops waiting here; late pings still finish in the background and fill the cache.
 const BATCH_DEADLINE: Duration = Duration::from_secs(4);
+
+/// One limit for the whole panel, not per request: pings past the batch deadline keep running, and several pages
+/// polling at once must not stack more than `CONCURRENCY` of them.
+static PERMITS: LazyLock<Arc<Semaphore>> = LazyLock::new(|| Arc::new(Semaphore::new(CONCURRENCY)));
+/// Servers whose ping is running now; another request skips them and shows the last known entry.
+static IN_FLIGHT: LazyLock<Mutex<HashSet<uuid::Uuid>>> = LazyLock::new(|| Mutex::new(HashSet::new()));
+
+/// Held while a server is being pinged; dropping it frees the server for the next request.
+struct Claim(uuid::Uuid);
+
+impl Drop for Claim {
+    fn drop(&mut self) {
+        if let Ok(mut s) = IN_FLIGHT.lock() {
+            s.remove(&self.0);
+        }
+    }
+}
+
+/// The server's claim, or `None` when another request is already pinging it.
+fn claim(server: uuid::Uuid) -> Option<Claim> {
+    let mut s = IN_FLIGHT.lock().ok()?;
+    // not `then_some(Claim(..))`: that builds the Claim even when the insert fails, and its drop would re-lock
+    // IN_FLIGHT while `s` holds it (a deadlock) and release the other request's claim
+    if s.insert(server) { Some(Claim(server)) } else { None }
+}
 
 #[derive(Serialize, Deserialize, Clone)]
 pub struct FleetEntry {
@@ -86,7 +115,6 @@ pub async fn status(state: &State) -> Result<Vec<FleetServer>, anyhow::Error> {
     let nodes: HashMap<uuid::Uuid, (Option<Arc<wings_api::client::WingsClient>>, Option<HashMap<uuid::Uuid, bool>>)> =
         asked.into_iter().collect();
 
-    let permits = Arc::new(Semaphore::new(CONCURRENCY));
     let mut pending: Vec<(uuid::Uuid, Option<FleetEntry>)> = Vec::new();
     let mut handles = Vec::new();
     let mut out = Vec::with_capacity(targets.len());
@@ -106,11 +134,20 @@ pub async fn status(state: &State) -> Result<Vec<FleetServer>, anyhow::Error> {
             out.push(row(state, t.server, &e).await);
             continue;
         };
+        let Some(held) = claim(t.server) else {
+            // another request is pinging it right now: the last known entry, or "not answered yet"
+            let e = cached.unwrap_or(FleetEntry {
+                status: StatusResponse::unreachable("no answer yet"),
+                checked_at: now,
+            });
+            out.push(row(state, t.server, &e).await);
+            continue;
+        };
         pending.push((t.server, cached));
         let state = state.clone();
-        let permits = permits.clone();
         handles.push(tokio::spawn(async move {
-            let _permit = permits.acquire_owned().await.ok()?;
+            let _held = held;
+            let _permit = PERMITS.clone().acquire_owned().await.ok()?;
             let (status, icon) = mcstatus::ping_with_icon(&client, t.server, &t.host, t.port, PING_TIMEOUT).await;
             if let Some(icon) = icon
                 && let Err(err) = state.cache.set(&mcstatus::icon_key(t.server), ICON_TTL_SECS, &icon).await
@@ -158,4 +195,19 @@ async fn row(state: &State, server: uuid::Uuid, e: &FleetEntry) -> FleetServer {
 /// The last favicon seen for this server, if any.
 pub async fn icon(state: &State, server: uuid::Uuid) -> Result<Option<Vec<u8>>, anyhow::Error> {
     state.cache.get::<Vec<u8>>(&mcstatus::icon_key(server)).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_server_is_pinged_by_one_request_at_a_time() {
+        let id = uuid::Uuid::new_v4();
+        let first = claim(id).expect("free at first");
+        assert!(claim(id).is_none(), "a second request must skip a server whose ping is running");
+        assert!(claim(uuid::Uuid::new_v4()).is_some(), "other servers stay free");
+        drop(first);
+        assert!(claim(id).is_some(), "free again once the ping finishes");
+    }
 }
