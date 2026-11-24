@@ -40,6 +40,7 @@ import { type ExtAttention, useAttention, useSharedOwners } from '@/api/extras';
 import { type MinecraftStatus, useSelfServeQuota } from '@/api/h0rizon';
 import { qk, useAccount, usePower, useServers } from '@/api/queries';
 import { Announcements } from '@/shell/Announcements';
+import { ServerIcon } from '@/shell/ServerIcon';
 import { useBootLine, useMaxPlayers } from './cardFacts';
 import { GroupDialogs, GroupMenu, sections, useGroupActions, useGroups } from './groups';
 import {
@@ -146,6 +147,7 @@ export function PowerButton({ s, r }: { s: ApiServer; r: Res }) {
           onOpenChange={setConfirmStop}
           tone="warn"
           icon="stop"
+          tile={<ServerIcon id={s.uuid_short} name={s.name} />}
           title={`Stop ${s.name}?`}
           description="Players are disconnected. The world is saved first."
           confirmLabel="Stop server"

@@ -578,7 +578,6 @@ function Review({
       open
       onOpenChange={(o) => !o && onClose()}
       size="xl"
-      tile={<Tile p={p} className="h0-mtile" />}
       title={`${p.name} ${it.version}`}
       description={`${KIND[p.kind]} by ${p.publisher.name} · submitted ${ago(it.submitted_at)} · ${isUpdate(it) ? 'an update' : 'new'}`}
       meta={

@@ -421,14 +421,6 @@ export function Editor({
         onOpenChange={(o) => !o && onClose()}
         title={f ? `Edit ${f.s.name}` : 'New schedule'}
         description={`Runs on ${s.name}. Changes apply from the next run.`}
-        tile={
-          <span
-            className={`dic c${slot}`}
-            style={{ background: 'color-mix(in srgb,var(--cc) 22%,transparent)', color: 'var(--text)' }}
-          >
-            <Icon name="calendar" size={18} />
-          </span>
-        }
         meta={
           f?.s.last_run || ran ? (
             <>

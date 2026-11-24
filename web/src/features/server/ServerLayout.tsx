@@ -11,14 +11,25 @@ import { at } from '@h0/core/minecraft/gameRoot';
 import { serverTypeLabel } from '@h0/core/minecraft/software';
 import { can } from '@h0/core/permissions';
 import { lockProgress, lockReason } from '@h0/core/status';
-import { Alert, Button, ConfirmDialog, Icon, RichDialog, Ring, Select, toast } from '@h0/ds';
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  DialogTileProvider,
+  Icon,
+  RichDialog,
+  Ring,
+  Select,
+  toast,
+} from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
 import { Outlet, useParams } from '@tanstack/react-router';
-import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { StoreApi } from 'zustand';
 import { retrySetup, useSetupState } from '@/api/h0rizon';
 import { useAccount, usePublicSettings } from '@/api/queries';
 import { forgetFirst, pendingFirst, runFirstInstall } from '@/features/instances/firstSetup';
+import { ServerIcon } from '@/shell/ServerIcon';
 import { openConsolePopout } from './console/popout';
 import { useGameRoot, useServer, writeText } from './queries';
 import { type ConsoleState, useConsole, useServerSocket } from './socket';
@@ -43,9 +54,11 @@ function ServerScope({ id }: { id: string }) {
   const store = useServerSocket(id, !!s && !s.is_suspended);
   return (
     <Ctx.Provider value={store}>
-      {s ? <SetupDialog s={s} store={store} /> : null}
-      {s ? <FirstInstance s={s} /> : null}
-      <Outlet />
+      <DialogTileProvider tile={s ? <ServerIcon id={s.uuid_short} name={s.name} /> : null}>
+        {s ? <SetupDialog s={s} store={store} /> : null}
+        {s ? <FirstInstance s={s} /> : null}
+        <Outlet />
+      </DialogTileProvider>
     </Ctx.Provider>
   );
 }
@@ -369,29 +382,6 @@ function leftWords(sec: number): string {
   return `About ${Math.round(sec / 60)} minutes left`;
 }
 
-function tileFor(name: string, hue: number): ReactNode {
-  return (
-    <span
-      className="tile"
-      aria-hidden="true"
-      style={{
-        background: `hsl(${hue} 50% 50%/.22)`,
-        width: 44,
-        height: 44,
-        borderRadius: 12,
-        display: 'grid',
-        placeItems: 'center',
-        fontWeight: 600,
-      }}
-    >
-      {name
-        .replace(/[^A-Za-z0-9]/g, '')
-        .slice(0, 2)
-        .toUpperCase() || '?'}
-    </span>
-  );
-}
-
 /**
  * A self-serve server's first install (extension v0.4 setup route, ADR 0006) as the design system's SetupProgress:
  * a locked dialog with the steps, the installer's progress and output, Open console and, after a failure, Try again.
@@ -443,7 +433,6 @@ function SetupDialog({ s, store }: { s: ApiServer; store: StoreApi<ConsoleState>
     }
   };
   const isErr = (t: string) => /error|fail|exception|denied|timed out/i.test(t);
-  const hue = [...s.name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
   return (
     <RichDialog
       open
@@ -451,8 +440,6 @@ function SetupDialog({ s, store }: { s: ApiServer; store: StoreApi<ConsoleState>
       size="sm"
       bodyClass="sp2"
       locked="Locked"
-      tile={failed ? <Icon name="x" size={20} /> : tileFor(s.name, hue)}
-      iconTone={failed ? 'bad' : 'neutral'}
       title={failed ? 'Setup stopped at step 2' : `Setting up ${s.name}`}
       description={
         failed

@@ -64,7 +64,6 @@ export function ChangeOwnerDialog({
       open={open}
       onOpenChange={onOpenChange}
       size="sm"
-      tile={<Icon name="at" size={20} />}
       title="Change owner"
       description={`${server.name} moves to the person you pick.`}
       footerStart={

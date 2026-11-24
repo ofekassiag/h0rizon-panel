@@ -11,6 +11,7 @@ import {
   Alert,
   Button,
   ConfirmDialog,
+  DialogTileProvider,
   EmptyState,
   Icon,
   IconButton,
@@ -27,6 +28,7 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { axisLabels, type HistPoint } from '@/features/server/history';
 import { historyQuery } from '@/features/server/queries';
+import { ServerIcon } from '@/shell/ServerIcon';
 import { useNodesLive } from './api';
 import { MoveRow } from './MoveToH0rizon';
 import { adminState } from './Overview';
@@ -145,489 +147,494 @@ function Detail({ s }: { s: AdminServer }) {
   const diskV = r ? pct(r.disk_bytes, L.disk * MB) : 0;
   const addr = s.allocation ? `${s.allocation.ip_alias ?? s.allocation.ip}:${s.allocation.port}` : null;
   return (
-    <div className="adm2">
-      <nav className="crumb" aria-label="Breadcrumb">
-        <Link className="cr" to="/manage/servers">
-          Servers
-        </Link>
-        <Icon name="chevr" size={14} />
-        <span>{s.name}</span>
-      </nav>
-      <div className="ahd">
-        <span className="tile" style={{ background: `hsl(${hue(s.name)} 50% 50% / .22)` }}>
-          {ini(s.name)}
-        </span>
-        <div className="grow">
-          <h2>
-            {s.name}
-            <span className="chip">
-              <span className={`dot ${st.dot}`} />
-              {st.label}
-            </span>
-            {/h0rizon/i.test(s.egg.name) ? (
-              <span className="atag">
-                <Icon name="layers" size={12} />
-                Instances
+    <DialogTileProvider tile={<ServerIcon id={s.uuid} name={s.name} />}>
+      <div className="adm2">
+        <nav className="crumb" aria-label="Breadcrumb">
+          <Link className="cr" to="/manage/servers">
+            Servers
+          </Link>
+          <Icon name="chevr" size={14} />
+          <span>{s.name}</span>
+        </nav>
+        <div className="ahd">
+          <span className="tile" style={{ background: `hsl(${hue(s.name)} 50% 50% / .22)` }}>
+            {ini(s.name)}
+          </span>
+          <div className="grow">
+            <h2>
+              {s.name}
+              <span className="chip">
+                <span className={`dot ${st.dot}`} />
+                {st.label}
               </span>
-            ) : null}
-          </h2>
-          <div className="meta">
-            <span className="mono">{s.uuid_short}</span>
-            <span className="who">
-              <Icon name="at" size={13} />
-              {s.owner.username}
-            </span>
-            <span>
-              <Icon name="panel" size={13} />
-              {s.node.name} · {s.node.location.name}
-            </span>
-            {addr ? <span className="mono">{addr}</span> : null}
+              {/h0rizon/i.test(s.egg.name) ? (
+                <span className="atag">
+                  <Icon name="layers" size={12} />
+                  Instances
+                </span>
+              ) : null}
+            </h2>
+            <div className="meta">
+              <span className="mono">{s.uuid_short}</span>
+              <span className="who">
+                <Icon name="at" size={13} />
+                {s.owner.username}
+              </span>
+              <span>
+                <Icon name="panel" size={13} />
+                {s.node.name} · {s.node.location.name}
+              </span>
+              {addr ? <span className="mono">{addr}</span> : null}
+            </div>
           </div>
-        </div>
-        <div className="acts">
-          <span className="bgrp ol">
-            {running ? (
-              <>
+          <div className="acts">
+            <span className="bgrp ol">
+              {running ? (
+                <>
+                  <button
+                    type="button"
+                    className="pbtn"
+                    onClick={() => void act('Restarting', () => power([s], 'restart'))}
+                  >
+                    <Icon name="refresh" size={14} />
+                    Restart
+                  </button>
+                  <button
+                    type="button"
+                    className="pbtn"
+                    onClick={() => void act('Stopping', () => power([s], 'stop'))}
+                  >
+                    <Icon name="stop" size={14} />
+                    Stop
+                  </button>
+                </>
+              ) : (
                 <button
                   type="button"
                   className="pbtn"
-                  onClick={() => void act('Restarting', () => power([s], 'restart'))}
+                  onClick={() => void act('Starting', () => power([s], 'start'))}
                 >
-                  <Icon name="refresh" size={14} />
-                  Restart
+                  <Icon name="play" size={14} />
+                  Start
                 </button>
-                <button
-                  type="button"
-                  className="pbtn"
-                  onClick={() => void act('Stopping', () => power([s], 'stop'))}
-                >
-                  <Icon name="stop" size={14} />
-                  Stop
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className="pbtn"
-                onClick={() => void act('Starting', () => power([s], 'start'))}
-              >
-                <Icon name="play" size={14} />
-                Start
-              </button>
-            )}
+              )}
+              <Menu
+                trigger={
+                  <button
+                    type="button"
+                    className="pbtn"
+                    aria-label="More power actions"
+                    style={{ padding: '0 8px' }}
+                  >
+                    <Icon name="chev" size={14} />
+                  </button>
+                }
+                items={[
+                  {
+                    label: 'Start',
+                    icon: 'play',
+                    onSelect: () => void act('Starting', () => power([s], 'start')),
+                  },
+                  {
+                    label: 'Restart',
+                    icon: 'refresh',
+                    onSelect: () => void act('Restarting', () => power([s], 'restart')),
+                  },
+                  {
+                    label: 'Stop',
+                    icon: 'stop',
+                    onSelect: () => void act('Stopping', () => power([s], 'stop')),
+                  },
+                  { kind: 'separator' },
+                  { label: 'Kill', icon: 'x', danger: true, onSelect: () => setConfirm('kill') },
+                ]}
+              />
+            </span>
+            <Link className="pbtn ol" to="/servers/$id" params={{ id: s.uuid_short }}>
+              <Icon name="out" size={14} />
+              Open in panel
+            </Link>
             <Menu
-              trigger={
-                <button
-                  type="button"
-                  className="pbtn"
-                  aria-label="More power actions"
-                  style={{ padding: '0 8px' }}
-                >
-                  <Icon name="chev" size={14} />
-                </button>
-              }
+              trigger={<IconButton icon="dots" label="More" />}
               items={[
                 {
-                  label: 'Start',
-                  icon: 'play',
-                  onSelect: () => void act('Starting', () => power([s], 'start')),
+                  label: 'Copy UUID',
+                  icon: 'copy',
+                  onSelect: () => void navigator.clipboard?.writeText(s.uuid),
                 },
-                {
-                  label: 'Restart',
-                  icon: 'refresh',
-                  onSelect: () => void act('Restarting', () => power([s], 'restart')),
-                },
-                {
-                  label: 'Stop',
-                  icon: 'stop',
-                  onSelect: () => void act('Stopping', () => power([s], 'stop')),
-                },
-                { kind: 'separator' },
-                { label: 'Kill', icon: 'x', danger: true, onSelect: () => setConfirm('kill') },
               ]}
             />
-          </span>
-          <Link className="pbtn ol" to="/servers/$id" params={{ id: s.uuid_short }}>
-            <Icon name="out" size={14} />
-            Open in panel
-          </Link>
-          <Menu
-            trigger={<IconButton icon="dots" label="More" />}
-            items={[
-              {
-                label: 'Copy UUID',
-                icon: 'copy',
-                onSelect: () => void navigator.clipboard?.writeText(s.uuid),
-              },
-            ]}
-          />
+          </div>
         </div>
-      </div>
-      {offline ? (
-        <Alert tone="warn" icon="panel" title={`${s.node.name} isn’t answering`}>
-          Live values are missing until it’s back.
-        </Alert>
-      ) : null}
-      <div className="astrip">
-        <div>
-          <small>CPU</small>
-          <b>
-            {r && running ? `${Math.round(r.cpu_absolute)} %` : '—'}{' '}
-            <span>of {L.cpu ? `${L.cpu} %` : 'no limit'}</span>
-          </b>
-          <span className={mtr(cpuV)} style={{ ['--v' as string]: `${cpuV}%` }}>
-            <i />
-          </span>
+        {offline ? (
+          <Alert tone="warn" icon="panel" title={`${s.node.name} isn’t answering`}>
+            Live values are missing until it’s back.
+          </Alert>
+        ) : null}
+        <div className="astrip">
+          <div>
+            <small>CPU</small>
+            <b>
+              {r && running ? `${Math.round(r.cpu_absolute)} %` : '—'}{' '}
+              <span>of {L.cpu ? `${L.cpu} %` : 'no limit'}</span>
+            </b>
+            <span className={mtr(cpuV)} style={{ ['--v' as string]: `${cpuV}%` }}>
+              <i />
+            </span>
+          </div>
+          <div>
+            <small>Memory</small>
+            <b>
+              {r && running ? bytes(r.memory_bytes) : '—'}{' '}
+              <span>of {L.memory ? bytes(L.memory * MB, 0) : 'no limit'}</span>
+            </b>
+            <span className={mtr(memV)} style={{ ['--v' as string]: `${memV}%` }}>
+              <i />
+            </span>
+          </div>
+          <div>
+            <small>Disk</small>
+            <b>
+              {r ? bytes(r.disk_bytes) : '—'} <span>of {L.disk ? bytes(L.disk * MB, 0) : 'no limit'}</span>
+            </b>
+            <span className={mtr(diskV)} style={{ ['--v' as string]: `${diskV}%` }}>
+              <i />
+            </span>
+          </div>
+          <div>
+            <small>Network</small>
+            <b>
+              {r ? bytes(r.network.rx_bytes) : '—'} <span>in</span>
+            </b>
+            <small className="mute">{r ? `${bytes(r.network.tx_bytes)} out` : ' '}</small>
+          </div>
+          <div>
+            <small>Uptime</small>
+            <b>{r && running ? dur(r.uptime) : '—'}</b>
+            <span className="stale">
+              <Icon name="refresh" size={12} />
+              live
+            </span>
+          </div>
         </div>
-        <div>
-          <small>Memory</small>
-          <b>
-            {r && running ? bytes(r.memory_bytes) : '—'}{' '}
-            <span>of {L.memory ? bytes(L.memory * MB, 0) : 'no limit'}</span>
-          </b>
-          <span className={mtr(memV)} style={{ ['--v' as string]: `${memV}%` }}>
-            <i />
-          </span>
-        </div>
-        <div>
-          <small>Disk</small>
-          <b>
-            {r ? bytes(r.disk_bytes) : '—'} <span>of {L.disk ? bytes(L.disk * MB, 0) : 'no limit'}</span>
-          </b>
-          <span className={mtr(diskV)} style={{ ['--v' as string]: `${diskV}%` }}>
-            <i />
-          </span>
-        </div>
-        <div>
-          <small>Network</small>
-          <b>
-            {r ? bytes(r.network.rx_bytes) : '—'} <span>in</span>
-          </b>
-          <small className="mute">{r ? `${bytes(r.network.tx_bytes)} out` : ' '}</small>
-        </div>
-        <div>
-          <small>Uptime</small>
-          <b>{r && running ? dur(r.uptime) : '—'}</b>
-          <span className="stale">
-            <Icon name="refresh" size={12} />
-            live
-          </span>
-        </div>
-      </div>
-      <Tabs
-        label="Server sections"
-        value={tab}
-        onChange={setTab}
-        items={[
-          { value: 'overview', label: 'Overview' },
-          { value: 'build', label: 'Build & limits' },
-          { value: 'startup', label: 'Startup' },
-          { value: 'network', label: 'Network' },
-          { value: 'backups', label: 'Backups' },
-          ...(/h0rizon/i.test(s.egg.name) ? [{ value: 'instances' as const, label: 'Instances' }] : []),
-          { value: 'content', label: 'Content' },
-          { value: 'preset', label: 'Preset' },
-        ]}
-        more={[
-          { value: 'databases', label: 'Databases' },
-          { value: 'egg', label: 'Egg' },
-          { value: 'mounts', label: 'Mounts & devices' },
-          { value: 'players', label: 'Players' },
-          { value: 'log', label: 'Install log' },
-          { value: 'activity', label: 'Activity' },
-        ]}
-      >
-        <TabPanel value="overview">
-          <div className="ag2" style={{ gridTemplateColumns: 'minmax(0,1fr) 300px' }}>
-            <div className="acol">
-              <Usage s={s} />
-              <div className="ag3">
-                <div className="acard acard-b">
-                  <small className="cap">Owner</small>
-                  <div className="who" style={{ marginTop: 6 }}>
-                    <span className="ava">{ini(s.owner.username)}</span>
-                    <Link to="/manage/users/$id" params={{ id: s.owner.uuid }} className="h0-plain">
-                      <b>{s.owner.username}</b>
-                    </Link>
+        <Tabs
+          label="Server sections"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: 'overview', label: 'Overview' },
+            { value: 'build', label: 'Build & limits' },
+            { value: 'startup', label: 'Startup' },
+            { value: 'network', label: 'Network' },
+            { value: 'backups', label: 'Backups' },
+            ...(/h0rizon/i.test(s.egg.name) ? [{ value: 'instances' as const, label: 'Instances' }] : []),
+            { value: 'content', label: 'Content' },
+            { value: 'preset', label: 'Preset' },
+          ]}
+          more={[
+            { value: 'databases', label: 'Databases' },
+            { value: 'egg', label: 'Egg' },
+            { value: 'mounts', label: 'Mounts & devices' },
+            { value: 'players', label: 'Players' },
+            { value: 'log', label: 'Install log' },
+            { value: 'activity', label: 'Activity' },
+          ]}
+        >
+          <TabPanel value="overview">
+            <div className="ag2" style={{ gridTemplateColumns: 'minmax(0,1fr) 300px' }}>
+              <div className="acol">
+                <Usage s={s} />
+                <div className="ag3">
+                  <div className="acard acard-b">
+                    <small className="cap">Owner</small>
+                    <div className="who" style={{ marginTop: 6 }}>
+                      <span className="ava">{ini(s.owner.username)}</span>
+                      <Link to="/manage/users/$id" params={{ id: s.owner.uuid }} className="h0-plain">
+                        <b>{s.owner.username}</b>
+                      </Link>
+                    </div>
+                    <small className="cap">
+                      {s.owner.email} · 2FA {s.owner.totp_enabled ? 'on' : 'off'}
+                    </small>
+                    {canAdmin('servers.update') ? (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          style={{ alignSelf: 'flex-start', marginTop: 6 }}
+                          onClick={() => setOwnerOpen(true)}
+                        >
+                          Change owner
+                        </Button>
+                        <ChangeOwnerDialog server={s} open={ownerOpen} onOpenChange={setOwnerOpen} />
+                        <TransferDialog servers={[s]} open={moving} onOpenChange={setMoving} />
+                      </>
+                    ) : null}
                   </div>
-                  <small className="cap">
-                    {s.owner.email} · 2FA {s.owner.totp_enabled ? 'on' : 'off'}
-                  </small>
-                  {canAdmin('servers.update') ? (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        style={{ alignSelf: 'flex-start', marginTop: 6 }}
-                        onClick={() => setOwnerOpen(true)}
+                  <div className="acard acard-b">
+                    <small className="cap">Node</small>
+                    <div style={{ marginTop: 6 }}>
+                      <b>{s.node.name}</b>
+                    </div>
+                    {node?.stats ? (
+                      <span
+                        className={mtr(pct(node.stats.memory.used, node.stats.memory.total))}
+                        style={{
+                          ['--v' as string]: `${pct(node.stats.memory.used, node.stats.memory.total)}%`,
+                        }}
                       >
-                        Change owner
+                        <i />
+                        {bytes(node.stats.memory.used, 0)} / {bytes(node.stats.memory.total, 0)} used
+                      </span>
+                    ) : (
+                      <small className="cap">{node ? 'Not answering' : '…'}</small>
+                    )}
+                  </div>
+                  <div className="acard acard-b">
+                    <small className="cap">Egg</small>
+                    <div style={{ marginTop: 6 }}>
+                      <b>{s.egg.name}</b>
+                    </div>
+                    <small className="cap">
+                      Nest {s.nest.name} · {s.image.split('/').pop()}
+                    </small>
+                    {canAdmin('servers.update') ? <MoveRow s={s} /> : null}
+                  </div>
+                </div>
+                <div className="danger">
+                  <div className="dh">
+                    <Icon name="shield" size={16} />
+                    Danger zone
+                  </div>
+                  {canAdmin('servers.update') ? (
+                    <div className="arow">
+                      <div className="grow">
+                        <b>{s.is_suspended ? 'Unsuspend' : 'Suspend'}</b>
+                        <small>
+                          {s.is_suspended
+                            ? 'Owners and users can open and start it again.'
+                            : 'Stops it and locks owners and users out until you unsuspend it.'}
+                        </small>
+                      </div>
+                      <Button
+                        variant="danger-outline"
+                        size="sm"
+                        onClick={() =>
+                          s.is_suspended
+                            ? void act('Unsuspended', () => setSuspended(s, false))
+                            : setConfirm('suspend')
+                        }
+                      >
+                        {s.is_suspended ? 'Unsuspend' : 'Suspend…'}
                       </Button>
-                      <ChangeOwnerDialog server={s} open={ownerOpen} onOpenChange={setOwnerOpen} />
-                      <TransferDialog servers={[s]} open={moving} onOpenChange={setMoving} />
-                    </>
+                    </div>
+                  ) : null}
+                  {s.is_transferring ? (
+                    <div className="arow">
+                      <div className="grow">
+                        <b>Transfer in progress</b>
+                        <small>Cancel it and the server stays on {s.node.name}.</small>
+                      </div>
+                      <Button variant="danger-outline" size="sm" onClick={() => setConfirm('cancel')}>
+                        Cancel transfer…
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="arow">
+                      <div className="grow">
+                        <b>Transfer to another node</b>
+                        <small>The server can’t run while its files move.</small>
+                      </div>
+                      <Button variant="outline" size="sm" icon="arrr" onClick={() => setMoving(true)}>
+                        Transfer…
+                      </Button>
+                    </div>
+                  )}
+                  {canAdmin('servers.update') ? (
+                    <div className="arow">
+                      <div className="grow">
+                        <b>Clear state</b>
+                        <small>
+                          Unsticks a server left installing, restoring or mid-transfer, so it can be used
+                          again.
+                        </small>
+                      </div>
+                      <Button variant="danger-outline" size="sm" onClick={() => setConfirm('clear')}>
+                        Clear state…
+                      </Button>
+                    </div>
+                  ) : null}
+                  {canAdmin('servers.delete') ? (
+                    <div className="arow">
+                      <div className="grow">
+                        <b>Delete server</b>
+                        <small>Removes its files and allocations for good. Backups stay.</small>
+                      </div>
+                      <Button variant="danger-outline" size="sm" onClick={() => setConfirm('delete')}>
+                        Delete…
+                      </Button>
+                    </div>
                   ) : null}
                 </div>
-                <div className="acard acard-b">
-                  <small className="cap">Node</small>
-                  <div style={{ marginTop: 6 }}>
-                    <b>{s.node.name}</b>
-                  </div>
-                  {node?.stats ? (
-                    <span
-                      className={mtr(pct(node.stats.memory.used, node.stats.memory.total))}
-                      style={{
-                        ['--v' as string]: `${pct(node.stats.memory.used, node.stats.memory.total)}%`,
-                      }}
-                    >
-                      <i />
-                      {bytes(node.stats.memory.used, 0)} / {bytes(node.stats.memory.total, 0)} used
-                    </span>
-                  ) : (
-                    <small className="cap">{node ? 'Not answering' : '…'}</small>
-                  )}
+              </div>
+              <dl className="kvl" style={{ margin: 0 }}>
+                <div>
+                  <dt>UUID</dt>
+                  <dd className="mono" style={{ fontSize: 12 }} title={s.uuid}>
+                    {s.uuid.slice(0, 18)}…
+                  </dd>
                 </div>
-                <div className="acard acard-b">
-                  <small className="cap">Egg</small>
-                  <div style={{ marginTop: 6 }}>
-                    <b>{s.egg.name}</b>
-                  </div>
-                  <small className="cap">
-                    Nest {s.nest.name} · {s.image.split('/').pop()}
+                <div>
+                  <dt>External id</dt>
+                  <dd className={s.external_id ? undefined : 'mute'}>{s.external_id ?? 'None'}</dd>
+                </div>
+                <div>
+                  <dt>Created</dt>
+                  <dd>
+                    {new Date(s.created).toLocaleDateString(undefined, {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Backups</dt>
+                  <dd>
+                    {s.backup_configuration?.name ?? s.node.backup_configuration?.name ?? 'Node default'}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Feature limits</dt>
+                  <dd>
+                    {(s.feature_limits as { backups: number }).backups} backups ·{' '}
+                    {(s.feature_limits as { databases: number }).databases} DBs
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </TabPanel>
+          <TabPanel value="build">
+            <Build s={s} onSaved={refresh} />
+          </TabPanel>
+          <TabPanel value="startup">
+            <div className="acard">
+              <div className="acard-h">
+                <div className="grow">
+                  <h3>Startup</h3>
+                  <small>
+                    The command and image this server runs with. Edit variables in the panel’s Settings.
                   </small>
-                  {canAdmin('servers.update') ? <MoveRow s={s} /> : null}
+                </div>
+                <Link
+                  className="pbtn ol btn-sm"
+                  to="/servers/$id/settings"
+                  params={{ id: s.uuid_short }}
+                  hash="set-startup"
+                >
+                  Open settings
+                </Link>
+              </div>
+              <div className="frow">
+                <div className="fl2">
+                  <b>Command</b>
+                </div>
+                <div className="ctl">
+                  <code className="mono" style={{ fontSize: 12, wordBreak: 'break-all' }}>
+                    {s.startup}
+                  </code>
                 </div>
               </div>
-              <div className="danger">
-                <div className="dh">
-                  <Icon name="shield" size={16} />
-                  Danger zone
+              <div className="frow">
+                <div className="fl2">
+                  <b>Image</b>
                 </div>
-                {canAdmin('servers.update') ? (
-                  <div className="arow">
-                    <div className="grow">
-                      <b>{s.is_suspended ? 'Unsuspend' : 'Suspend'}</b>
-                      <small>
-                        {s.is_suspended
-                          ? 'Owners and users can open and start it again.'
-                          : 'Stops it and locks owners and users out until you unsuspend it.'}
-                      </small>
-                    </div>
-                    <Button
-                      variant="danger-outline"
-                      size="sm"
-                      onClick={() =>
-                        s.is_suspended
-                          ? void act('Unsuspended', () => setSuspended(s, false))
-                          : setConfirm('suspend')
-                      }
-                    >
-                      {s.is_suspended ? 'Unsuspend' : 'Suspend…'}
-                    </Button>
-                  </div>
-                ) : null}
-                {s.is_transferring ? (
-                  <div className="arow">
-                    <div className="grow">
-                      <b>Transfer in progress</b>
-                      <small>Cancel it and the server stays on {s.node.name}.</small>
-                    </div>
-                    <Button variant="danger-outline" size="sm" onClick={() => setConfirm('cancel')}>
-                      Cancel transfer…
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="arow">
-                    <div className="grow">
-                      <b>Transfer to another node</b>
-                      <small>The server can’t run while its files move.</small>
-                    </div>
-                    <Button variant="outline" size="sm" icon="arrr" onClick={() => setMoving(true)}>
-                      Transfer…
-                    </Button>
-                  </div>
-                )}
-                {canAdmin('servers.update') ? (
-                  <div className="arow">
-                    <div className="grow">
-                      <b>Clear state</b>
-                      <small>
-                        Unsticks a server left installing, restoring or mid-transfer, so it can be used again.
-                      </small>
-                    </div>
-                    <Button variant="danger-outline" size="sm" onClick={() => setConfirm('clear')}>
-                      Clear state…
-                    </Button>
-                  </div>
-                ) : null}
-                {canAdmin('servers.delete') ? (
-                  <div className="arow">
-                    <div className="grow">
-                      <b>Delete server</b>
-                      <small>Removes its files and allocations for good. Backups stay.</small>
-                    </div>
-                    <Button variant="danger-outline" size="sm" onClick={() => setConfirm('delete')}>
-                      Delete…
-                    </Button>
-                  </div>
-                ) : null}
+                <div className="ctl">
+                  <code className="mono" style={{ fontSize: 12 }}>
+                    {s.image}
+                  </code>
+                </div>
+              </div>
+              <div className="frow">
+                <div className="fl2">
+                  <b>Time zone</b>
+                </div>
+                <div className="ctl">{s.timezone ?? 'Panel default'}</div>
               </div>
             </div>
-            <dl className="kvl" style={{ margin: 0 }}>
-              <div>
-                <dt>UUID</dt>
-                <dd className="mono" style={{ fontSize: 12 }} title={s.uuid}>
-                  {s.uuid.slice(0, 18)}…
-                </dd>
-              </div>
-              <div>
-                <dt>External id</dt>
-                <dd className={s.external_id ? undefined : 'mute'}>{s.external_id ?? 'None'}</dd>
-              </div>
-              <div>
-                <dt>Created</dt>
-                <dd>
-                  {new Date(s.created).toLocaleDateString(undefined, {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })}
-                </dd>
-              </div>
-              <div>
-                <dt>Backups</dt>
-                <dd>{s.backup_configuration?.name ?? s.node.backup_configuration?.name ?? 'Node default'}</dd>
-              </div>
-              <div>
-                <dt>Feature limits</dt>
-                <dd>
-                  {(s.feature_limits as { backups: number }).backups} backups ·{' '}
-                  {(s.feature_limits as { databases: number }).databases} DBs
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </TabPanel>
-        <TabPanel value="build">
-          <Build s={s} onSaved={refresh} />
-        </TabPanel>
-        <TabPanel value="startup">
-          <div className="acard">
-            <div className="acard-h">
-              <div className="grow">
-                <h3>Startup</h3>
-                <small>
-                  The command and image this server runs with. Edit variables in the panel’s Settings.
-                </small>
-              </div>
-              <Link
-                className="pbtn ol btn-sm"
-                to="/servers/$id/settings"
-                params={{ id: s.uuid_short }}
-                hash="set-startup"
-              >
-                Open settings
-              </Link>
-            </div>
-            <div className="frow">
-              <div className="fl2">
-                <b>Command</b>
-              </div>
-              <div className="ctl">
-                <code className="mono" style={{ fontSize: 12, wordBreak: 'break-all' }}>
-                  {s.startup}
-                </code>
-              </div>
-            </div>
-            <div className="frow">
-              <div className="fl2">
-                <b>Image</b>
-              </div>
-              <div className="ctl">
-                <code className="mono" style={{ fontSize: 12 }}>
-                  {s.image}
-                </code>
-              </div>
-            </div>
-            <div className="frow">
-              <div className="fl2">
-                <b>Time zone</b>
-              </div>
-              <div className="ctl">{s.timezone ?? 'Panel default'}</div>
-            </div>
-          </div>
-        </TabPanel>
-        <TabPanel value="network">
-          <ServerNetwork server={s.uuid} node={s.node.uuid} limit={s.feature_limits.allocations} />
-        </TabPanel>
-        <TabPanel value="databases">
-          <ServerDatabases server={s.uuid} limit={s.feature_limits.databases} />
-        </TabPanel>
-        <TabPanel value="backups">
-          <ServerBackups server={s.uuid} limit={s.feature_limits.backups} />
-        </TabPanel>
-        <TabPanel value="mounts">
-          <ServerMountsDevices server={s.uuid} />
-        </TabPanel>
-        <TabPanel value="log">
-          <ServerInstallLog server={s.uuid} />
-        </TabPanel>
-        <TabPanel value="instances">
-          <ServerInstances s={s} />
-        </TabPanel>
-        <TabPanel value="content">
-          <ServerContent s={s} />
-        </TabPanel>
-        <TabPanel value="preset">
-          <ServerPreset s={s} />
-        </TabPanel>
-        <TabPanel value="egg">
-          <ServerEgg s={s} />
-        </TabPanel>
-        <TabPanel value="players">
-          <ServerPlayers s={s} />
-        </TabPanel>
-        <TabPanel value="activity">
-          <ServerActivity s={s} />
-        </TabPanel>
-      </Tabs>
-      <ConfirmDialog
-        open={!!confirm}
-        onOpenChange={(o) => !o && setConfirm(null)}
-        tone={confirm === 'delete' ? 'bad' : 'warn'}
-        icon={confirm ? CONFIRM[confirm].icon : 'lock'}
-        title={confirm ? `${CONFIRM[confirm].verb} ${s.name}?` : ''}
-        description={confirm ? CONFIRM[confirm].text : ''}
-        typeToConfirm={confirm === 'delete' ? s.name : undefined}
-        confirmLabel={confirm ? CONFIRM[confirm].label : ''}
-        busy={busy}
-        onConfirm={() => {
-          if (confirm === 'delete')
-            void act(`${s.name} deleted`, async () => {
-              await deleteServer(s);
-              await nav({ to: '/manage/servers' });
-            });
-          else if (confirm === 'kill') void act('Killed', () => power([s], 'kill'));
-          else if (confirm === 'clear')
-            void act('State cleared', () =>
-              unwrap(
-                api.POST('/api/admin/servers/{server}/clear-state', {
-                  params: { path: { server: s.uuid } },
-                } as never),
-              ),
-            );
-          else if (confirm === 'cancel')
-            void act('Transfer cancelled', () =>
-              unwrap(
-                api.POST('/api/admin/servers/{server}/transfer/cancel', {
-                  params: { path: { server: s.uuid } },
-                } as never),
-              ),
-            );
-          else void act('Suspended', () => setSuspended(s, true));
-        }}
-      />
-    </div>
+          </TabPanel>
+          <TabPanel value="network">
+            <ServerNetwork server={s.uuid} node={s.node.uuid} limit={s.feature_limits.allocations} />
+          </TabPanel>
+          <TabPanel value="databases">
+            <ServerDatabases server={s.uuid} limit={s.feature_limits.databases} />
+          </TabPanel>
+          <TabPanel value="backups">
+            <ServerBackups server={s.uuid} limit={s.feature_limits.backups} />
+          </TabPanel>
+          <TabPanel value="mounts">
+            <ServerMountsDevices server={s.uuid} />
+          </TabPanel>
+          <TabPanel value="log">
+            <ServerInstallLog server={s.uuid} />
+          </TabPanel>
+          <TabPanel value="instances">
+            <ServerInstances s={s} />
+          </TabPanel>
+          <TabPanel value="content">
+            <ServerContent s={s} />
+          </TabPanel>
+          <TabPanel value="preset">
+            <ServerPreset s={s} />
+          </TabPanel>
+          <TabPanel value="egg">
+            <ServerEgg s={s} />
+          </TabPanel>
+          <TabPanel value="players">
+            <ServerPlayers s={s} />
+          </TabPanel>
+          <TabPanel value="activity">
+            <ServerActivity s={s} />
+          </TabPanel>
+        </Tabs>
+        <ConfirmDialog
+          open={!!confirm}
+          onOpenChange={(o) => !o && setConfirm(null)}
+          tone={confirm === 'delete' ? 'bad' : 'warn'}
+          icon={confirm ? CONFIRM[confirm].icon : 'lock'}
+          title={confirm ? `${CONFIRM[confirm].verb} ${s.name}?` : ''}
+          description={confirm ? CONFIRM[confirm].text : ''}
+          typeToConfirm={confirm === 'delete' ? s.name : undefined}
+          confirmLabel={confirm ? CONFIRM[confirm].label : ''}
+          busy={busy}
+          onConfirm={() => {
+            if (confirm === 'delete')
+              void act(`${s.name} deleted`, async () => {
+                await deleteServer(s);
+                await nav({ to: '/manage/servers' });
+              });
+            else if (confirm === 'kill') void act('Killed', () => power([s], 'kill'));
+            else if (confirm === 'clear')
+              void act('State cleared', () =>
+                unwrap(
+                  api.POST('/api/admin/servers/{server}/clear-state', {
+                    params: { path: { server: s.uuid } },
+                  } as never),
+                ),
+              );
+            else if (confirm === 'cancel')
+              void act('Transfer cancelled', () =>
+                unwrap(
+                  api.POST('/api/admin/servers/{server}/transfer/cancel', {
+                    params: { path: { server: s.uuid } },
+                  } as never),
+                ),
+              );
+            else void act('Suspended', () => setSuspended(s, true));
+          }}
+        />
+      </div>
+    </DialogTileProvider>
   );
 }
 

@@ -7,7 +7,7 @@
 import type { ProviderId } from '@h0/core/market';
 import type { CategoryId } from '@h0/core/marketCatalog';
 import { compactNumber } from '@h0/core/marketCatalog';
-import { hueOf, type MarketTarget } from '@h0/core/marketCompat';
+import type { MarketTarget } from '@h0/core/marketCompat';
 import { getJob, isFinal, type Plan, planInstall, startJob } from '@h0/core/marketEngine';
 import { Button, Checkbox, Field, Icon, Input, Menu, RichDialog, ToggleGroup, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -169,21 +169,6 @@ export function InstallDialog({ item, onClose }: { item: InstallItem | null; onC
       ]
         .filter(Boolean)
         .join(' · ')}
-      tile={
-        <span
-          className="dic"
-          style={{
-            background: `linear-gradient(135deg,hsl(${hueOf(item?.title ?? '')} 55% 45%/.45),hsl(${(hueOf(item?.title ?? '') + 60) % 360} 55% 35%/.2))`,
-            color: 'var(--text)',
-          }}
-        >
-          {item?.icon ? (
-            <img src={item.icon} alt="" width={24} height={24} style={{ borderRadius: 6 }} />
-          ) : (
-            <Icon name={world ? 'globe' : 'plug'} size={18} />
-          )}
-        </span>
-      }
       meta={
         <>
           {item?.downloads != null ? (

@@ -70,6 +70,7 @@ export function CopyToServersDialog({
       open={open}
       onOpenChange={(o) => !o && close()}
       size="sm"
+      tile={false}
       icon="copy"
       title={`Copy ${names.length === 1 ? names[0] : `${names.length} items`} to other servers`}
       description="The originals stay here."

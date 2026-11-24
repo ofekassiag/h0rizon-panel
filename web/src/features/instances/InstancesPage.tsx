@@ -806,7 +806,6 @@ function SwitchDialog({
           ? `${nameOf(active)} stops and ${target ? nameOf(target) : ''} starts in its place.`
           : 'It starts as the server’s instance.'
       }
-      tile={target ? <Art slug={target.slug} size={20} software={target.meta?.software} /> : undefined}
       meta={
         <>
           <span>
