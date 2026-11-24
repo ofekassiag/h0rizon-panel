@@ -50,8 +50,7 @@ export const deleteServer = (s: AdminServer) =>
     }),
   );
 
-/** Two letters for a tile or avatar, from letters and digits in any script ("王秀英…" → 王秀, "🦊 Fox" → FO). */
-export const ini = (n: string) => (n.match(/[\p{L}\p{N}]/gu) ?? []).slice(0, 2).join('').toUpperCase() || '?';
+export { ini } from '../../shell/initials';
 
 /** Conditions that need an admin: they lead the page ("Needs you") and count apart in the health bar. */
 export const ATTENTION = new Set([

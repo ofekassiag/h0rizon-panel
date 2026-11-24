@@ -2,7 +2,7 @@
 // (404 no icon, 409 installing/suspended) fires the img's error event, which switches to the initials for good.
 import { hue } from '@h0/core/hue';
 import { useEffect, useState } from 'react';
-import { ini } from '../features/admin/serverFleet';
+import { ini } from './initials';
 
 /** Coloured initials in a rounded square; the fallback for every server picture. */
 export function Initials({ name, size }: { name: string; size: number }) {
