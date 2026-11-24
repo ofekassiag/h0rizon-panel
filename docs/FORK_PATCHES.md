@@ -7,7 +7,7 @@ what the upstream extension CLI itself would write.
 
 | File in `upstream/` | Change | Why | Upstream equivalent |
 |---|---|---|---|
-| `backend-extensions/com_ofekassiag_h0rizon/` | added | the H0rizon extension, compiled in: a copy of `extension/com_ofekassiag_h0rizon/` (v1.4.0 since 2026-11-23, v1.3.0 2026-11-22, v1.2.0 2026-11-21; v1.1.0 before, byte-identical to the old installed zip) | `panel-rs extensions add <zip>` unpacks it here |
+| `backend-extensions/com_ofekassiag_h0rizon/` | added | the H0rizon extension, compiled in: a copy of `extension/com_ofekassiag_h0rizon/` (v1.5.0 since 2026-11-24, v1.4.0 2026-11-23, v1.3.0 2026-11-22, v1.2.0 2026-11-21; v1.1.0 before, byte-identical to the old installed zip) | `panel-rs extensions add <zip>` unpacks it here |
 | `backend-extensions/internal-list/Cargo.toml` | one dependency line for the extension | registers the crate | `extensions resync` (`shared/src/extensions/distr.rs:935-1061`) |
 | `backend-extensions/internal-list/src/lib.rs` | one `ConstructedExtension` entry; its `version` and `description` read `com_ofekassiag_h0rizon::VERSION` / `DESCRIPTION` (`env!("CARGO_PKG_*")` in the crate) instead of literals, so bumping `Cargo.toml` is enough (2026-11-21; it showed 1.1.0 while 1.2.0 ran). If `extensions resync` ever regenerates this file, it writes literals again: put the constants back | registers the extension at start-up | same generator |
 | `Cargo.lock` | the `com_ofekassiag_h0rizon` package entry (and its name in the list's dependencies) | `--locked` builds | written by cargo on the first resolve |

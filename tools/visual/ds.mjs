@@ -25,18 +25,29 @@ for (const theme of THEMES) {
     await ctx.close();
   }
 }
-// Dialogs are portalled: open one and check it too (dark + light).
-for (const theme of ['dark', 'light']) {
-  const { ctx, page, errors } = await open(b, { theme, width: 1440, height: 900 });
-  await serve(page);
-  await page.goto(`${ORIGIN}/ds`, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'Delete…' }).click();
-  await page.waitForSelector('[role=dialog]');
-  await page.screenshot({ path: `${out}/ds-${theme}-dialog.png` });
-  const v = await axe(page);
-  if (v.length || errors.length) bad++;
-  console.log(theme.padEnd(8), 'dialog ', v.length ? `axe: ${v.join(' ; ')}` : 'axe ok', errors.length ? `| ${errors.join(' || ')}` : '');
-  await ctx.close();
+// Dialogs are portalled: open both gallery dialogs (the ConfirmDialog behind "Delete…" and the RichDialog behind
+// "Create backup") in every theme at desktop and phone width; check axe, the title font, and that Esc closes them.
+for (const theme of THEMES) {
+  for (const [width, height, tag] of SIZES) {
+    for (const [name, button] of [['dialog', 'Delete…'], ['rich', 'Create backup']]) {
+      const { ctx, page, errors } = await open(b, { theme, width, height });
+      await serve(page);
+      await page.goto(`${ORIGIN}/ds`, { waitUntil: 'networkidle' });
+      await page.getByRole('button', { name: button }).first().click();
+      await page.waitForSelector('[role=dialog], [role=alertdialog]');
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${out}/ds-${theme}-${tag}-${name}.png` });
+      const v = await axe(page);
+      const font = await page.evaluate(() => getComputedStyle(document.querySelector('.h0d-title')).fontFamily.split(',')[0]);
+      if (!/Fraunces/.test(font)) errors.push(`title font ${font}`);
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(400);
+      if (await page.locator('.h0d').count()) errors.push('Esc did not close');
+      if (v.length || errors.length) bad++;
+      console.log(theme.padEnd(8), tag.padEnd(7), name.padEnd(6), v.length ? `axe: ${v.join(' ; ')}` : 'axe ok', errors.length ? `| ${errors.join(' || ')}` : '');
+      await ctx.close();
+    }
+  }
 }
 await b.close();
 process.exit(bad ? 1 : 0);

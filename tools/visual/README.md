@@ -6,8 +6,9 @@ Every `/api` call is mocked; nothing reaches Calagopus, and the owner's account 
 ```bash
 ./setup.sh                 # once: Playwright + Chromium libraries in .cache (no sudo)
 npm run build              # from the repo root
-./run.sh ds.mjs out/       # design-system gallery: 3 themes x desktop/phone + a dialog; screenshots + axe
+./run.sh ds.mjs out/       # design-system gallery: 3 themes x desktop/phone, both gallery dialogs in each; screenshots + axe
 ./run.sh app.mjs out/      # the app's pages with mocked API: 3 themes x desktop/phone; screenshots + axe
+ONLY=instwizard,r4-health THEME=light ./run.sh app.mjs out/   # only the named checks, in another theme
 ./run.sh ref.mjs out/ref/ HomeOverview LoginPage   # the design system's own previews with their scripts and Open Sans (network blocked)
 ```
 

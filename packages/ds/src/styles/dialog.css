@@ -232,6 +232,12 @@
   filter: brightness(0.9);
 }
 
+/* ---- Error notes: amber icon and edge, the title in the normal text colour (spec: "icons only; text stays the
+   normal colours"). Amber title text on the raised fill is 4.48:1 in light, under axe's 4.5 (visual check 2026-11-24). */
+.h0d .alert.err .at {
+  color: var(--text);
+}
+
 /* ---- Phones: keep the bottom sheet (mirrors glue.css 98-124 at this file's specificity) ---- */
 @media (max-width: 859.98px) {
   .h0-dlgwrap > .pbox.rdlg.h0d {

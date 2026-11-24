@@ -61,14 +61,14 @@ motion; pages stop at 1440px and centre on wide screens.
 ## Overlays
 | Component | Use it for | Key classes | Code |
 |---|---|---|---|
-| RichDialog | Every pick-and-do flow (title, tabs, body, divider footer) | `.pbox.rdlg .rdlg-hd .rdlg-body .rdlg-ft` | `@h0/ds RichDialog` (size sm/md/lg/xl, icon, tile, meta, tabs, footerStart, bodyClass, className) |
-| Dialog | Confirms and one-question prompts (icon tile, typed confirm) | `.dd-hd .dic .cfm` | `@h0/ds ConfirmDialog` (`typeToConfirm` for deletes) |
+| RichDialog | Every pick-and-do flow (title, tabs, body, footer). **Wears the dialog shell (D-040), not the preview:** no icon tile, no footer band, Fraunces title, amber not red | `.pbox.rdlg.h0d .h0d-hd .rdlg-body .h0d-ft` (`packages/ds/src/styles/dialog.css`) | `@h0/ds RichDialog` (size sm/md/lg/xl, tile, meta, tabs, footerStart, bodyClass, className; `icon`/`iconTone` accepted, not drawn). On a server's pages `DialogTileProvider` puts the server's icon in the tile (`web/src/shell/ServerIcon.tsx`) |
+| Dialog | Confirms and one-question prompts (typed confirm). **Dialog shell (D-040):** no icon tile; a danger confirm's button looks like the Mono primary, focus starts on Cancel | `.pbox.rdlg.h0d .cfm` | `@h0/ds ConfirmDialog` (`typeToConfirm` for deletes; `tile` like RichDialog) |
 | DetailDialog | Detail of a modpack, preset, world or plugin | `.dd-hd .art .shots` | — (marketplace uses ItemPage) |
 | Menu | Every menu: actions, context, account, menubar, Select lists | `.pop .r .k .ml .ck .cb .r.dgr .r.me` | `@h0/ds Menu` (entries: item with icon/shortcut/value/end, separator, label, check, radio, me) |
 | Popover | Small floating panel with a few quick fields | `.popv .pd` | — (the `Popover` React wrapper in `packages/ds` anchors `.pop` panels such as SoftwarePicker; bottom sheet under 860px) |
 | CommandPalette | Ctrl K Search all: scope tabs, servers, actions, players, files, marketplace, pages, quick look (`.cp2-p`), `>` `@` `/` | `.cp2` | `shell/CommandPalette.tsx` |
 | NotificationCenter | The bell's panel | `.pop.ntf .ng .ni` | `shell/NotificationCenter.tsx` (title strip; items are `.ni.h0-nbtn` buttons with `.na` actions under them; the gear swaps in `.swr` switches; full-height sheet on phones) |
-| HealthScoreDialog | Health score large + what to do | `.rdlg-lg.hsd` | `features/server/HealthDialog.tsx` (`RichDialog className="hsd" bodyClass="hsd-g"`) |
+| HealthScoreDialog | Health score large + what to do (in the dialog shell, D-040) | `.rdlg-lg.hsd` | `features/server/HealthDialog.tsx` (`RichDialog className="hsd" bodyClass="hsd-g"`) |
 | ServerDialogs | Reinstall, transfer, delete and other big server actions | Dialog parts | `features/settings/sectionsBehaviour.tsx` (Danger zone) |
 | Wizard | Multi-step task with a step rail | `.rdlg-lg .wz` | — (InstanceWizard uses its own type filter) |
 
@@ -166,4 +166,5 @@ Keep this file current: when a component gets a React version or a first screen,
 button, checkbox, context-menu, dialog, drawer (shadcn.io, on Base UI; the All servers Focus sheet), dropdown-menu, hover-card, input, popover, select, sheet, slider, stepper,
 switch, tabs, toggle, tooltip, avatar, command) and `shad.css` (tokens under `.h0-shad`). Used only by Admin ›
 Create server (`create/`) and Admin › All servers (`ServerList.tsx`, `servers/`). Every other screen uses the
-design system.
+design system. The two shadcn dialogs (Create wizard, Saved views) wear the dialog shell (D-040) through
+`.h0-shad.h0d-surface` in `shad.css`, where `--destructive` becomes the shell's amber.

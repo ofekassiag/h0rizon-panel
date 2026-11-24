@@ -18,6 +18,10 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   views). Tested with worst-case data, phone to 1440 px, light and RTL, axe clean. Deployed 2026-11-24 as `cb7ec9e990d1`; the
   selection-only action bar, Create server in the header, no Share, Open Sans and Monocraft software names with
   logos as `544c145a69ab` (same day).
+- **Dialog shell (2026-11-24, D-040, not deployed yet):** every dialog has the look you picked in the prototype
+  (Glow surface, Fraunces titles, Mono primary, no red), and dialogs about one server show its icon (extension 1.5,
+  initials until it is deployed). Checked in a real browser in all three themes and on phones; waits for your
+  deploy OK.
 - **Create server wizard (2026-11-22, D-038, deployed 2026-11-23 as e61ab64aac83):** the Focus wizard on shadcn + ReUI replaces the old
   stepper; software step in Sentence / Map / Catalog (Admin › Settings › Wizards, extension 1.3 + migration); a
   proxy is wired to its servers on Create. Next: deploy (your OK), then a first real proxy test.
@@ -52,6 +56,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 ## Waiting on you
 | # | What | Why it matters | Where |
 |---|---|---|---|
+| — | Deploy the dialog shell and extension 1.5 (`deploy/deploy-panel.sh`) | every dialog gets the new look; server icons in dialogs need 1.5 | say "deploy" |
 | — | After that: create one test proxy (Velocity) wired to a test server, not Halevi | first live check of the proxy wiring (velocity.toml, paper-global.yml, restarts) | Admin › All servers › Create server |
 | — | Review the open questions in REBUILD_PLAN §9 | they change later milestones | REBUILD_PLAN.md |
 | — | Optional: set the session length to 30 days (classic admin → Settings → session duration 2592000) | then the sign-in checkbox can say "Remember me for 30 days" as the design does | classic admin |

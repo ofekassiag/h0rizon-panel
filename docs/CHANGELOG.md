@@ -3,6 +3,26 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-24: Every dialog wears the owner's dialog shell; extension 1.5
+- **Dialogs** (D-040, owner-picked in `tools/prototypes/dialogs.html`: A · Plain, Neutral, Mono, Fraunces titles,
+  Glow): `RichDialog` and `ConfirmDialog` render a new shell (`packages/ds/src/styles/dialog.css`), so all ~115
+  dialogs change at once with no call-site change. Flat charcoal surface `#1a1c1e` (light `#f9f9fa`) with a faint
+  lift at the bottom, radius 12, Fraunces title (self-hosted, latin), no icon tile, no footer band, one white
+  primary. Phones keep the bottom sheet; reduced motion only fades.
+- **No red in a dialog:** `--bad` is amber inside the shell, danger buttons look like the primary (focus still on
+  Cancel, typed confirm unchanged), an error note's title keeps the text colour. The shadcn Create wizard and
+  Saved views get the same surface and title, with `--destructive` turned amber.
+- **Server icon:** dialogs on a server's pages (and Admin › a server) show the server's Minecraft icon, or coloured
+  initials (`web/src/shell/ServerIcon.tsx`, `DialogTileProvider`); Copy to servers opts out.
+- **Extension 1.5:** `GET /api/client/servers/{server}/h0rizon/minecraft/icon` (cached icon or 404, never pings,
+  no new permission); the per-server status route and the player-history task now fill the icon cache.
+- **Visual check** (real Chromium, mocked API): `tools/visual/ds.mjs` now opens both gallery dialogs in all three
+  themes at desktop and phone width (axe, Fraunces title, Esc closes); `app.mjs` takes `THEME=` to re-run its
+  dark-only dialog checks in light and charcoal. One fix from it: an error note's amber title failed axe in light
+  (4.48:1), so it is in the text colour (as the spec says). Axe 0 serious/critical inside the dialogs in all three
+  themes.
+- **Not deployed yet** (needs your OK: it is a new image with extension 1.5).
+
 ## 2026-11-24: All servers: the Focus sheet is a drawer
 - Clicking a server on Admin › All servers now opens the Focus sheet as a drawer that slides over the page from the
   right (owner: "it should be like a side-over/Drawer"), over a dimmed, blurred backdrop: 26rem wide, full width on

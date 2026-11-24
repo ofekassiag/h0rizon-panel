@@ -297,6 +297,27 @@ header, so the page no longer follows AdminServerList (T1) or the Triage page (D
   set than shadcn's so tinted badges pass 4.5:1 (axe); this also darkens them in the Create wizard's light mode.
 - The old Triage CSS ("Admin › All servers" in `index.css`) is removed.
 
+## Dialogs: the owner's dialog shell (owner, 2026-11-24, D-040)
+The owner found the design system's dialogs generic (blue-tinted surfaces, red icon tiles and Delete buttons) and
+picked a new look in `tools/prototypes/dialogs.html` (A · Plain, Neutral, Mono, Fraunces titles, Glow). So every
+dialog **no longer matches the Dialog, RichDialog and ConfirmDialog previews**. Deliberate, not a gap to close.
+Spec: `docs/superpowers/specs/2026-11-24-dialog-shell-design.md`.
+- **Scope:** the shell of `RichDialog` and `ConfirmDialog` (`packages/ds/src/components/overlays.tsx`,
+  `packages/ds/src/styles/dialog.css`) and the two shadcn dialogs (Create wizard, Saved views). What is inside a
+  dialog (fields, lists, tabs, alerts) keeps its design-system components; only red turns amber.
+- **Left out vs the previews:** the icon tile / icon disc (`icon`, `iconTone` are accepted but not drawn), the footer
+  band and its divider, the red Delete fill. A server's own icon (or its initials) takes the tile's place on dialogs
+  about one server.
+- **Left out vs the prototype:** dialog body text stays Open Sans (owner); body content keeps the design system's
+  filled inputs and boxed alerts rather than the prototype's outline inputs and plain notes.
+- **No red:** inside the shell `--bad` is amber (`#d97706`, light `#b45309`). An error note's title keeps the normal
+  text colour (amber title text on the raised fill is 4.48:1 in light, under axe's 4.5; spec: "icons only").
+- **Phones (< 860 px):** bottom sheet and stacked buttons as before; every dialog's footer start is hidden, including
+  the New instance / New server wizards' "Step 1 of 3 · Enter Continue" (before the shell their unlayered `:has(.keys)`
+  rule showed it). The step rail at the top of those wizards still shows the step.
+- **Phone wizards (`nw h0-p0`):** the type row sits right under the header with no gap and its tiles are clipped at
+  the bottom; this was the same before the shell (compared against a `main` build, 2026-11-24).
+
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
 - LoginPage footer "Old panel" (2026-11-21, A10): left out here and on the public pages; the owner decided the app
   hands nothing off to the classic panel (D-034). With password sign-in off, the box keeps only the passkey row (with

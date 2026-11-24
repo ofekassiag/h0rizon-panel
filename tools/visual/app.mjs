@@ -297,6 +297,8 @@ const b = await chromium.launch();
 let bad = 0;
 async function check(name, routes, path, theme, [width, height, tag], act) {
   if (process.env.ONLY && !process.env.ONLY.split(',').includes(name)) return;
+  // THEME=light|charcoal re-runs the chosen checks in another theme (with ONLY: e.g. the dark-only dialog checks)
+  if (process.env.THEME) theme = process.env.THEME;
   const { ctx, page, errors } = await open(b, { theme, width, height });
   await serve(page, routes);
   if (routes.some((r) => String(r[0]).includes('websocket'))) await fakeWings(page);

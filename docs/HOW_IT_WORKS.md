@@ -182,6 +182,7 @@ Two read-only routes, both for Minecraft. Core Calagopus can't do either.
 |---|---|---|
 | `GET /api/client/servers/{server}/h0rizon/minecraft/status` | Ask the running game for its status (MOTD, version, players online/max, a sample of player names, latency) | signed-in user with access to the server and `control.read-console` |
 | `GET /api/client/h0rizon/minecraft/profiles/{name}` | Turn a Minecraft name into its account UUID | any signed-in user |
+| `GET /api/client/servers/{server}/h0rizon/minecraft/icon` (v1.5, not deployed yet) | The server's cached Minecraft icon (PNG) for the dialog tile, or 404; never pings (the status route and the player-history task fill the cache) | signed-in user with access to the server |
 
 **1. Minecraft status (Server List Ping).** This is what the Minecraft client does to show a server in its
 multiplayer list.

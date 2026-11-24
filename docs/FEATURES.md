@@ -480,6 +480,23 @@ The full target list, mapped to the design system, is the parity inventory in
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
 
+### Added 2026-11-24 (not deployed yet): the dialog shell (D-040)
+- Every dialog (RichDialog, ConfirmDialog, and the shadcn Create wizard and Saved views) has the owner's look: flat
+  charcoal "Glow" surface (light: near-white), radius 12, title in Fraunces, description and meta under it, the ×
+  on the right, no icon tile and no footer band; Cancel and one white (light: near-black) primary on the right,
+  key hints or the step count on the left (hidden on phones). Phones keep the bottom sheet with stacked buttons.
+  Opening scales in from 96 % (250 ms); reduced motion only fades.
+- **No red in a dialog:** danger confirms keep the verb in the label, focus on Cancel and the typed name, but the
+  button looks like the normal primary; red icons and edges inside a dialog turn amber; an error note's title is
+  in the normal text colour.
+- **The server's icon:** a dialog on a server's pages (and on Admin › Servers › a server) shows that server's
+  Minecraft icon left of the title, or its coloured initials when there is none. Copy to other servers shows none.
+  The icon comes from extension 1.5's `GET /api/client/servers/{server}/h0rizon/minecraft/icon` (cached icon or
+  404; the status route fills the cache), so until 1.5 is deployed every dialog shows initials.
+- Checks (2026-11-24): `tools/visual/ds.mjs` opens both gallery dialogs in Dark, Light and Charcoal at desktop and
+  phone width (axe, Fraunces title, Esc closes); `app.mjs` with `THEME=` re-runs its dialog checks in light and
+  charcoal; axe 0 serious/critical inside the dialogs [Verified: real Chromium, mocked API].
+
 ### Added 2026-11-18 (night, not deployed): Home, shell and Server overview (brief C)
 - Title strip: **Edit** (Undo/Redo disabled, Copy address, Find in console, Rename server; items that don't apply
   are disabled) and **Profiles** (you, checked; Shared with me; Add account; Sign out). Ctrl K's search also lists
@@ -572,6 +589,8 @@ The full target list, mapped to the design system, is the parity inventory in
 These work today and the new app will use them. Routes are in the live `/openapi.json` [Verified 2026-11-15].
 - **Minecraft status** (`GET /api/client/servers/{server}/h0rizon/minecraft/status`): MOTD, version, players, ping
   through the Wings tunnel. Needs `control.read-console`.
+- **Server icon** (`GET /api/client/servers/{server}/h0rizon/minecraft/icon`, extension 1.5, not deployed yet): the
+  cached Minecraft icon as PNG or 404; never pings; the server's access is enough (no extra permission).
 - **Mojang profile lookup** (`GET /api/client/h0rizon/minecraft/profiles/{name}`): name → UUID, for whitelist/ops
   while a server is stopped. The probe `profiles/_` answers 400 when the extension is installed, 404 when not.
 - **Self-serve servers** (`/api/client/h0rizon/servers*`, `/api/admin/h0rizon/selfserve`, quotas): off until an
