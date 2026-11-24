@@ -3,7 +3,18 @@ import userEvent from '@testing-library/user-event';
 import axe from 'axe-core';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { Button, ConfirmDialog, Field, Gallery, Input, Menu, Segmented, useTheme } from './index';
+import {
+  Button,
+  ConfirmDialog,
+  DialogTileProvider,
+  Field,
+  Gallery,
+  Input,
+  Menu,
+  RichDialog,
+  Segmented,
+  useTheme,
+} from './index';
 
 describe('Button', () => {
   it('maps variants to the artifact classes and shows busy state', () => {
@@ -76,9 +87,66 @@ describe('ConfirmDialog', () => {
     );
     const primary = screen.getByRole('button', { name: 'Delete server' });
     expect(primary).toBeDisabled();
-    expect(primary).toHaveClass('dfill');
     await userEvent.type(screen.getByLabelText(/to confirm/), 'x');
     expect(primary).toBeEnabled();
+  });
+});
+
+describe('dialog shell', () => {
+  it('draws no icon tile, only a tile that is passed', () => {
+    render(<RichDialog open onOpenChange={() => {}} title="Rename file" icon="edit" iconTone="bad" />);
+    const dlg = screen.getByRole('dialog');
+    expect(dlg).toHaveClass('h0d');
+    expect(dlg.querySelector('.dic, .rdlg-ic, .h0d-tile')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Rename file' })).toHaveClass('h0d-title');
+  });
+  it('shows a passed tile beside the title', () => {
+    render(
+      <RichDialog
+        open
+        onOpenChange={() => {}}
+        title="Kill survival-smp?"
+        tile={<img alt="survival-smp icon" />}
+      />,
+    );
+    expect(screen.getByRole('img', { name: 'survival-smp icon' }).closest('.h0d-tile')).not.toBeNull();
+  });
+  it('a destructive confirm uses the normal primary, focuses Cancel, and passes its tile', async () => {
+    render(
+      <ConfirmDialog
+        open
+        onOpenChange={() => {}}
+        title="Delete forge-test?"
+        tone="bad"
+        confirmLabel="Delete server"
+        typeToConfirm="forge-test"
+        onConfirm={() => {}}
+        tile={<span data-testid="t" />}
+      />,
+    );
+    const del = screen.getByRole('button', { name: 'Delete server' });
+    expect(del).not.toHaveClass('dfill');
+    expect(del).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    expect(screen.getByTestId('t').closest('.h0d-tile')).not.toBeNull();
+  });
+  it('takes the tile from the page context unless the dialog opts out', () => {
+    render(
+      <DialogTileProvider tile={<img alt="survival-smp icon" />}>
+        <RichDialog open onOpenChange={() => {}} title="Restore backup?" />
+        <RichDialog open onOpenChange={() => {}} title="Copy to servers" tile={false} />
+      </DialogTileProvider>,
+    );
+    // two modal dialogs open at once hide each other from the a11y tree (Radix hideOthers), hence `hidden`
+    const [a, b] = screen.getAllByRole('dialog', { hidden: true });
+    expect(a?.querySelector('.h0d-tile img')).not.toBeNull();
+    expect(b).toBeDefined();
+    expect(b?.querySelector('.h0d-tile')).toBeNull();
+  });
+  it('a locked dialog has no close button', () => {
+    render(<RichDialog open onOpenChange={() => {}} title="Setting up" locked="Locked" />);
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    expect(screen.getByText('Locked')).toBeInTheDocument();
   });
 });
 

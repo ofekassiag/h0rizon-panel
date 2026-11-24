@@ -1,7 +1,8 @@
 /* Design system entry: self-hosted Open Sans (CSP font-src 'self'), generated tokens, the artifact's components,
-   and a little glue for portals and phones. Import once from the app. */
+   a little glue for portals and phones, and the dialog shell (dialog.css, with its Fraunces latin face). Import once from the app. */
 @import "@fontsource/open-sans/400.css";
 @import "@fontsource/open-sans/600.css";
 @import "../generated/tokens.css";
 @import "../generated/ds.css";
 @import "./glue.css";
+@import "./dialog.css";

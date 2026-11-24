@@ -1,7 +1,15 @@
-// Overlays on Radix primitives with the artifact's classes: RichDialog (every pick-and-do flow), ConfirmDialog
-// (Dialog .rdlg-sm with the icon tile), Menu (.pop/.r), Select (.strig + .pop.slist).
+// Overlays on Radix primitives with the artifact's classes: RichDialog (every pick-and-do flow, the `.h0d` shell),
+// ConfirmDialog (RichDialog .rdlg-sm), Menu (.pop/.r), Select (.strig + .pop.slist).
 import { ContextMenu as C, Dialog as D, DropdownMenu as M, Popover as Po, Select as S } from 'radix-ui';
-import { type ReactNode, type SyntheticEvent, useState } from 'react';
+import {
+  type Context,
+  createContext,
+  type JSX,
+  type ReactNode,
+  type SyntheticEvent,
+  useContext,
+  useState,
+} from 'react';
 import { cn } from '../cn';
 import { Button, Icon, type IconName, Kbd } from './basics';
 
@@ -17,9 +25,11 @@ export interface RichDialogProps {
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
   description?: ReactNode;
-  /** Icon disc in a header bar (bigger flows), or an icon tile with a meta row (confirm style). */
+  /** Accepted for source compatibility and ignored: the shell draws no icon disc or tile (owner, 2026-11-24). */
   icon?: IconName;
+  /** Accepted and ignored, like `icon`. */
   iconTone?: 'neutral' | 'bad' | 'warn' | 'acc';
+  /** A muted row under the title and description (facts about the thing the dialog acts on). */
   meta?: ReactNode;
   /** Context strip under the header (a path, server or node). */
   context?: ReactNode;
@@ -31,8 +41,11 @@ export interface RichDialogProps {
   /** Footer actions, right side: outline Cancel/Back and exactly one primary. */
   footer?: ReactNode;
   children?: ReactNode;
-  /** Replaces the icon in the header tile (e.g. the server's own monogram tile, SetupProgress). */
-  tile?: ReactNode;
+  /**
+   * The 36px tile beside the title (the server's own icon, an item's art). Left out, the page's `DialogTileProvider`
+   * supplies it; `false` draws none even inside a provider (a dialog about several servers).
+   */
+  tile?: ReactNode | false;
   /** A locked dialog (SetupProgress): this chip sits where the X would be, and Esc / outside clicks don't close it. */
   locked?: ReactNode;
   /** Extra class on the body (e.g. `sp2` for SetupProgress). */
@@ -46,10 +59,23 @@ export interface RichDialogProps {
   modal?: boolean;
 }
 
-/** The standard dialog. Header and footer stay put; the body scrolls. On phones it is a bottom sheet (CSS). */
+/** The header tile for dialogs opened inside a page about one thing (a server page provides its server's icon). */
+export const DialogTile: Context<ReactNode> = createContext<ReactNode>(null);
+
+/** Dialogs rendered inside show `tile` beside their title unless they pass their own `tile` (or `false`). */
+export function DialogTileProvider(p: { tile: ReactNode; children: ReactNode }): JSX.Element {
+  return <DialogTile.Provider value={p.tile}>{p.children}</DialogTile.Provider>;
+}
+
+/**
+ * The standard dialog (`.h0d`, packages/ds/src/styles/dialog.css): title, description and meta in the header, an
+ * optional tile, no icon disc, no footer band. Header and footer stay put; the body scrolls. On phones it is a
+ * bottom sheet (CSS).
+ */
 export function RichDialog(p: RichDialogProps) {
   const size = p.size ?? 'md';
-  const tileHeader = Boolean(p.iconTone || p.meta || p.tile);
+  const pageTile = useContext(DialogTile);
+  const tile = p.tile === false ? null : (p.tile ?? pageTile);
   const modal = p.modal ?? true;
   const prevent = (e: Event) => e.preventDefault();
   const block = p.locked ? prevent : undefined;
@@ -66,7 +92,7 @@ export function RichDialog(p: RichDialogProps) {
         <div className="h0-dlgwrap" onClick={keepClick}>
           <D.Content
             className={cn(
-              'pbox rdlg',
+              'pbox rdlg h0d',
               size === 'sm' && 'rdlg-sm',
               size === 'lg' && 'rdlg-lg',
               size === 'xl' && 'rdlg-xl',
@@ -77,73 +103,35 @@ export function RichDialog(p: RichDialogProps) {
             onPointerDownOutside={modal ? block : prevent}
             onInteractOutside={modal ? block : prevent}
           >
-            {tileHeader ? (
-              <div className="dd-hd">
-                {p.tile ? (
-                  <span className={cn('dic', p.iconTone && p.iconTone !== 'neutral' && p.iconTone)}>
-                    {p.tile}
-                  </span>
-                ) : p.icon ? (
-                  <span className={cn('dic', p.iconTone && p.iconTone !== 'neutral' && p.iconTone)}>
-                    <Icon name={p.icon} size={20} />
-                  </span>
+            <div className="h0d-hd">
+              {tile != null && tile !== false ? <span className="h0d-tile">{tile}</span> : null}
+              <div className="h0d-ti">
+                <D.Title asChild>
+                  <h2 className="h0d-title">{p.title}</h2>
+                </D.Title>
+                {p.description ? (
+                  <D.Description asChild>
+                    <p className="h0d-desc">{p.description}</p>
+                  </D.Description>
                 ) : null}
-                <div className="rdlg-ti">
-                  <D.Title asChild>
-                    <h2>{p.title}</h2>
-                  </D.Title>
-                  {p.description ? (
-                    <D.Description asChild>
-                      <p>{p.description}</p>
-                    </D.Description>
-                  ) : null}
-                  {p.meta ? <div className="meta">{p.meta}</div> : null}
-                </div>
-                {p.locked ? (
-                  <span className="chip">
-                    <Icon name="lock" size={13} />
-                    {p.locked}
-                  </span>
-                ) : (
-                  <D.Close className="rdlg-x" aria-label="Close">
-                    <Icon name="x" size={16} />
-                  </D.Close>
-                )}
+                {p.meta ? <div className="h0d-meta">{p.meta}</div> : null}
               </div>
-            ) : (
-              <div className={cn('rdlg-hd', p.icon && 'rdlg-hd-bar')}>
-                {p.icon ? (
-                  <span className="rdlg-ic">
-                    <Icon name={p.icon} size={16} />
-                  </span>
-                ) : null}
-                <div className="rdlg-ti">
-                  <D.Title asChild>
-                    <h2>{p.title}</h2>
-                  </D.Title>
-                  {p.description && !p.icon ? (
-                    <D.Description asChild>
-                      <p>{p.description}</p>
-                    </D.Description>
-                  ) : null}
-                </div>
-                <D.Close className="rdlg-x" aria-label="Close">
+              {p.locked ? (
+                <span className="chip h0d-lock">
+                  <Icon name="lock" size={13} />
+                  {p.locked}
+                </span>
+              ) : (
+                <D.Close className="h0d-x" aria-label="Close">
                   <Icon name="x" size={16} />
                 </D.Close>
-              </div>
-            )}
-            {p.context ? <div className="rdlg-ctx">{p.context}</div> : null}
-            {p.tabs}
-            <div className={cn('rdlg-body', p.bodyClass)}>
-              {p.description && p.icon && !tileHeader ? (
-                <D.Description asChild>
-                  <p className="mute">{p.description}</p>
-                </D.Description>
-              ) : null}
-              {p.children}
+              )}
             </div>
+            {p.context ? <div className="rdlg-ctx h0d-ctx">{p.context}</div> : null}
+            {p.tabs}
+            <div className={cn('rdlg-body', p.bodyClass)}>{p.children}</div>
             {p.footer || p.footerStart ? (
-              <div className="rdlg-ft">
+              <div className="rdlg-ft h0d-ft">
                 {p.footerStart ? <span className="rdlg-ft-start">{p.footerStart}</span> : null}
                 {p.footer}
               </div>
@@ -160,6 +148,7 @@ export interface ConfirmDialogProps {
   onOpenChange: (open: boolean) => void;
   title: string;
   description?: ReactNode;
+  /** Accepted for source compatibility and ignored (the shell draws no icon). */
   icon?: IconName;
   tone?: 'neutral' | 'bad' | 'warn';
   meta?: ReactNode;
@@ -170,9 +159,14 @@ export interface ConfirmDialogProps {
   typeToConfirm?: string;
   busy?: boolean;
   onConfirm: () => void;
+  /** Passed to RichDialog: a tile beside the title, or `false` for none (overrides the page's DialogTileProvider). */
+  tile?: ReactNode | false;
 }
 
-/** Confirm dialog. Destructive confirms use the `danger` fill and start focus on Cancel. */
+/**
+ * Confirm dialog. Every tone uses the normal primary (no red, owner 2026-11-24); destructive confirms (`bad`,
+ * `warn`) start focus on Cancel.
+ */
 export function ConfirmDialog(p: ConfirmDialogProps) {
   const [typed, setTyped] = useState('');
   const danger = p.tone === 'bad' || p.tone === 'warn';
@@ -187,9 +181,8 @@ export function ConfirmDialog(p: ConfirmDialogProps) {
       size="sm"
       title={p.title}
       description={p.description}
-      icon={p.icon ?? (p.tone === 'bad' ? 'trash' : p.tone === 'warn' ? 'stop' : 'help')}
-      iconTone={p.tone ?? 'neutral'}
       meta={p.meta}
+      tile={p.tile}
       footerStart={
         <span className="keys">
           <Kbd keys="Esc" />
@@ -203,13 +196,7 @@ export function ConfirmDialog(p: ConfirmDialogProps) {
               Cancel
             </Button>
           </D.Close>
-          <Button
-            variant={danger ? 'danger' : 'primary'}
-            size="lg"
-            disabled={blocked}
-            busy={p.busy}
-            onClick={p.onConfirm}
-          >
+          <Button variant="primary" size="lg" disabled={blocked} busy={p.busy} onClick={p.onConfirm}>
             {p.confirmLabel}
           </Button>
         </>

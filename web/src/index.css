@@ -1131,6 +1131,13 @@ main:focus {
   align-items: center;
   gap: 12px;
 }
+/* Phones hide the footer start (glue.css, dialog.css). Those rules sit in the components layer, which the unlayered
+   rule above beats, so the phone rule is repeated here. */
+@media (max-width: 859.98px) {
+  .h0-dlgwrap .rdlg-ft-start:has(.keys) {
+    display: none;
+  }
+}
 /* InstanceWizard: the preview's version list shows about four rows and scrolls */
 .nw .sws-vp .swp-v {
   max-height: 172px;
@@ -1381,7 +1388,7 @@ button.h0-plainbtn {
 
 /* AdminModeration: the review dialog's header tile is the item's gradient (or cover) with its icon; the body has no
    padding of its own (the preview's `.rdlg-body` style="padding:0"). */
-.dd-hd .dic:has(> .h0-mtile) {
+.h0d-tile:has(> .h0-mtile) {
   position: relative;
   overflow: hidden;
 }

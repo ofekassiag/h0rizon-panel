@@ -1,0 +1,257 @@
+/* The dialog shell (owner, 2026-11-24): A · Plain, Neutral, Mono, Fraunces titles, Glow surface, no red.
+   Reference: tools/prototypes/dialogs.html, its [data-dir="a"], [data-color="glow"] and [data-tfont="fraunces"] rules;
+   spec docs/superpowers/specs/2026-11-24-dialog-shell-design.md. RichDialog / ConfirmDialog render `.pbox.rdlg.h0d`
+   (packages/ds/src/components/overlays.tsx); `.h0d-surface` gives another surface the same colours.
+   Selectors are scoped under `.h0d` with enough specificity to win over the DS's `.pbox.rdlg …` rules (ds.css 202-221,
+   676-678, 715-719, 971-980) without !important. Tokens only, logical properties only (RTL). */
+
+/* Fraunces, latin subset only (CSP font-src 'self'). The opsz file carries both the wght and opsz axes the title uses. */
+@font-face {
+  font-family: "Fraunces Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2") format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---- Glow surface: dark and charcoal (and the default theme, which is dark) ---- */
+.h0d,
+.h0d-surface {
+  --h0d-bg: #1a1c1e;
+  --h0d-lift: linear-gradient(0deg, rgb(48 52 66 / 0.28) 0, rgb(40 44 58 / 0.1) 16px, transparent 56px);
+  --h0d-edge: rgb(255 255 255 / 0.06);
+  --h0d-dim: #7d8086;
+  --h0d-shadow: 0 16px 48px -12px rgb(0 0 0 / 0.45);
+  --surf: #1a1c1e;
+  --card: #222427;
+  --line: #2a2c30;
+  --mute: #a9abb0;
+  /* no red in a dialog: "bad" is the one amber, and a danger fill reads as the Mono primary */
+  --bad: #d97706;
+  --on-bad: var(--bg);
+}
+[data-theme="light"] .h0d,
+[data-theme="light"] .h0d-surface {
+  --h0d-bg: #f9f9fa;
+  --h0d-lift: linear-gradient(
+    0deg,
+    rgb(199 204 222 / 0.25) 0,
+    rgb(214 218 232 / 0.08) 16px,
+    transparent 56px
+  );
+  --h0d-edge: rgb(0 0 0 / 0.07);
+  /* the prototype's light dim (#a3a3a3) is under 3:1; this one passes for icons (3.8:1 on #f9f9fa) */
+  --h0d-dim: #7d8086;
+  --h0d-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -12px rgb(0 0 0 / 0.12);
+  --surf: #f9f9fa;
+  --card: #f1f2f4;
+  --line: #e4e5e8;
+  /* the DS light mute (#5b6472, 5.7:1 on #f9f9fa); the prototype's #525252 is close and darker */
+  --mute: #5b6472;
+  --bad: #b45309;
+}
+
+.h0d-surface {
+  background-color: var(--h0d-bg);
+  background-image: var(--h0d-lift);
+  border-color: var(--h0d-edge);
+}
+
+/* ---- Frame: radius 12, one 20px padding shared by header, body and footer ---- */
+.pbox.rdlg.h0d {
+  background-color: var(--h0d-bg);
+  background-image: var(--h0d-lift);
+  border: 1px solid var(--h0d-edge);
+  border-radius: 12px;
+  box-shadow: var(--h0d-shadow);
+  animation: h0d-in 250ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@keyframes h0d-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes h0d-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- Header: [tile] title / description / meta, then the X (or the locked chip) ---- */
+.h0d-hd {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 20px 0;
+}
+.h0d-ti {
+  flex: 1;
+  min-width: 0;
+}
+.h0d-title,
+.pbox.rdlg .h0d-title {
+  margin: 0;
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  font-variation-settings: "opsz" 40;
+  color: var(--text);
+}
+.h0d .h0d-desc {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--mute);
+}
+/* ported from `.dd-hd .meta` / `.dd-hd .meta span` (ds.css 718-719) */
+.h0d .h0d-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 8px;
+  color: var(--mute);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.h0d .h0d-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+/* ported from ds.css 1412 (`[dir=rtl] … .meta>span …`) */
+[dir="rtl"] .h0d-meta > span {
+  unicode-bidi: plaintext;
+}
+
+/* The tile: 36px rounded square (a server's icon, an item's art). Ported from `.dd-hd .dic` / `.dd-hd .dic .tile`
+   (ds.css 971, 975): what a call site puts inside fills the tile. */
+.h0d-tile {
+  flex: none;
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--card);
+  color: var(--text);
+}
+.h0d-tile > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.h0d-tile > .dic,
+.h0d-tile > .tile,
+.h0d-tile > .art {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: inherit;
+  display: grid;
+  place-items: center;
+}
+.h0d-tile > .dic > .tile {
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: inherit;
+}
+
+.h0d .h0d-x {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-block-start: -4px;
+  margin-inline-end: -6px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: var(--h0d-dim);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+.h0d .h0d-x:hover {
+  background: var(--card);
+  color: var(--text);
+}
+.h0d .h0d-lock {
+  flex: none;
+}
+
+/* ---- Context strip, tabs, body, footer: the shared 20px side padding ---- */
+.h0d .h0d-ctx {
+  margin: 10px 20px 0;
+}
+.h0d .rtabs,
+.pbox.rdlg.h0d .tline {
+  margin-inline: 20px;
+}
+.h0d .rdlg-body {
+  padding: 18px 20px 20px;
+}
+/* no footer band: no rule, no fill; 22px under the body (its 20px + 2px) */
+.h0d .h0d-ft {
+  padding: 2px 20px 20px;
+  border-top: 0;
+  background: none;
+}
+
+/* ---- Buttons: no red. A danger fill looks like the Mono primary (`.pbtn.wh`, ds.css 32) ---- */
+.h0d .pbtn.dfill {
+  background: var(--text);
+  color: var(--bg);
+}
+.h0d .pbtn.dfill:hover {
+  background: var(--text);
+  filter: brightness(0.9);
+}
+
+/* ---- Phones: keep the bottom sheet (mirrors glue.css 98-124 at this file's specificity) ---- */
+@media (max-width: 859.98px) {
+  .h0-dlgwrap > .pbox.rdlg.h0d {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    border-start-start-radius: 24px;
+    border-start-end-radius: 24px;
+    animation: sheetup 220ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  }
+  .h0-dlgwrap .h0d-ft {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .h0-dlgwrap .h0d-ft .pbtn {
+    height: 44px;
+    justify-content: center;
+  }
+  .h0-dlgwrap .h0d-ft .rdlg-ft-start {
+    display: none;
+  }
+}
+
+/* ---- Reduced motion: no movement, a plain fade ---- */
+@media (prefers-reduced-motion: reduce) {
+  .pbox.rdlg.h0d,
+  .h0-dlgwrap > .pbox.rdlg.h0d {
+    animation: h0d-fade 150ms ease-out both;
+  }
+}
