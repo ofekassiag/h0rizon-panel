@@ -73,7 +73,9 @@ export function SoftwareBadge({ label, icon }: { label: string; icon: string | n
   return (
     <Badge variant="secondary" className="max-w-full">
       {icon ? <img src={icon} alt="" className="size-3.5 shrink-0 rounded-[3px]" /> : null}
-      <span className="h0-mc truncate">{label}</span>
+      <span className="h0-mc truncate" title={label}>
+        {label}
+      </span>
     </Badge>
   );
 }

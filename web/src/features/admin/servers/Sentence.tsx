@@ -131,41 +131,51 @@ export function Sentence({
           ))}
           {more.length || theirs.length ? (
             <>
-              {inline.length ? ' · ' : null}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" className="inline-flex items-center gap-0.5 hover:text-foreground">
-                    more <ChevronDown className="size-3.5" aria-hidden />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  {more.map((v) => (
-                    <DropdownMenuItem key={v.id} onSelect={() => onApplyView(v)}>
-                      {v.name}
-                    </DropdownMenuItem>
-                  ))}
-                  {theirs.length ? (
-                    <>
-                      {more.length ? <DropdownMenuSeparator /> : null}
-                      <DropdownMenuLabel>Shared by admins</DropdownMenuLabel>
-                      {theirs.map((v) => (
-                        <DropdownMenuItem key={v.id} onSelect={() => onApplyView(v)}>
-                          {v.name}
-                          <span className="ml-auto text-muted-foreground text-xs">{v.owner_username}</span>
-                        </DropdownMenuItem>
-                      ))}
-                    </>
-                  ) : null}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {/* each dot sits in one no-wrap span with the link after it, so a narrow line never ends on "·" (a
+                  no-break space alone doesn't do it: a line may still break before an inline-block button) */}{' '}
+              <span className="whitespace-nowrap">
+                {inline.length ? '· ' : null}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-0.5 whitespace-nowrap hover:text-foreground"
+                    >
+                      more <ChevronDown className="size-3.5" aria-hidden />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    {more.map((v) => (
+                      <DropdownMenuItem key={v.id} onSelect={() => onApplyView(v)}>
+                        {v.name}
+                      </DropdownMenuItem>
+                    ))}
+                    {theirs.length ? (
+                      <>
+                        {more.length ? <DropdownMenuSeparator /> : null}
+                        <DropdownMenuLabel>Shared by admins</DropdownMenuLabel>
+                        {theirs.map((v) => (
+                          <DropdownMenuItem key={v.id} onSelect={() => onApplyView(v)}>
+                            {v.name}
+                            <span className="ml-auto text-muted-foreground text-xs">{v.owner_username}</span>
+                          </DropdownMenuItem>
+                        ))}
+                      </>
+                    ) : null}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </span>
             </>
           ) : null}
           {onManage ? (
             <>
-              {' · '}
-              <button type="button" className="hover:text-foreground" onClick={onManage}>
-                {views.length ? 'Save or manage' : 'Save the current filters'}
-              </button>
+              {' '}
+              <span className="whitespace-nowrap">
+                ·{' '}
+                <button type="button" className="hover:text-foreground" onClick={onManage}>
+                  {views.length ? 'Save or manage' : 'Save the current filters'}
+                </button>
+              </span>
             </>
           ) : null}
         </p>

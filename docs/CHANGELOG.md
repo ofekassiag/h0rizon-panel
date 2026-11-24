@@ -13,7 +13,9 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   version ("1.21.4") or the plain Minecraft type. Software names are in Monocraft (OFL-1.1, Minecraft-style),
   a 6.8 KB Latin subset served from the panel itself (CSP `font-src 'self'`).
 - The break-ui fixture (`tools/visual/servers.mjs`) gained realistic version strings, a no-views state and the
-  Saved views dialog. Not deployed yet at the time of this entry.
+  Saved views dialog. Its three finds are fixed: § colour codes a plugin writes into the version
+  ("§c§lMAINTENANCE") are dropped from the label; a software name the badge cuts off shows in full on hover; the
+  views line never ends a line on a lone "·" at 320 px. Not deployed yet at the time of this entry.
 
 ## 2026-11-24: All servers: the action bar shows only with a selection
 - The pill bar on Admin › All servers appears only while servers are selected (owner). It rises from the bottom edge

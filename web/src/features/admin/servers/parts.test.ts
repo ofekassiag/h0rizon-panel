@@ -1,4 +1,4 @@
-import { jarIcon } from './parts';
+import { jarIcon, softwareLabel } from './parts';
 
 describe('jarIcon', () => {
   it('uses the bundled logo for the software the label names', () => {
@@ -16,5 +16,19 @@ describe('jarIcon', () => {
   it('has no logo for software it does not know', () => {
     expect(jarIcon('Rust', undefined)).toBeNull();
     expect(jarIcon('', undefined)).toBeNull();
+  });
+});
+
+describe('softwareLabel', () => {
+  const s = { egg: { name: 'Paper' } } as unknown as Parameters<typeof softwareLabel>[0];
+  const st = (version: string) => ({ reachable: true, version }) as Parameters<typeof softwareLabel>[1];
+
+  it('drops Minecraft colour and style codes from the version the game reports', () => {
+    expect(softwareLabel(s, st('§c§lMAINTENANCE §7- back soon'))).toBe('MAINTENANCE - back soon');
+    expect(softwareLabel(s, st('§x§f§f§0§0§0§0Paper 1.21.4'))).toBe('Paper 1.21.4');
+  });
+
+  it('falls back to the server type when nothing is left', () => {
+    expect(softwareLabel(s, st('§r§l  '))).toBe('Paper');
   });
 });

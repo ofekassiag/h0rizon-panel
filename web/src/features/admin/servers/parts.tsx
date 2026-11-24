@@ -55,7 +55,17 @@ export function ServerLogo({ s, hasIcon, size = 32 }: { s: AdminServer; hasIcon:
 
 /** "Paper 1.21.4" from the game's own answer when running, else the egg's name ("Paper", "Minecraft"). */
 export function softwareLabel(s: AdminServer, st: FleetStatus | undefined): string {
-  return st?.reachable && st.version ? st.version : serverTypeLabel(s.egg.name);
+  const v = st?.reachable && st.version ? plain(st.version) : '';
+  return v || serverTypeLabel(s.egg.name);
+}
+
+/** The game's text without its § colour and style codes ("§c§lMAINTENANCE" → "MAINTENANCE"; the hex form §x§r§r§g§g§b§b
+ * is a run of the same codes), spaces collapsed. Plugins rewrite the version to such text; the panel passes it through. */
+function plain(t: string): string {
+  return t
+    .replace(/§[0-9a-fk-orx]/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /**
