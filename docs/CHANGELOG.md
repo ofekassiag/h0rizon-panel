@@ -15,7 +15,10 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   ≤ 64 KiB), `GET|POST /api/admin/h0rizon/views` and `PATCH|DELETE …/views/{view}` (saved views, 50 per admin,
   shared ones visible to all admins; migration `20261123000000_h0_server_views`).
 - Light theme of the shadcn pages: success, warning, brand and destructive are darker so tinted badges pass axe.
-- Not deployed yet at the time of this entry.
+- **Deployed 2026-11-24** as `h0rizon/panel:cb7ec9e990d1` (was `e61ab64aac83`; rollback `deploy/rollback-panel.sh`):
+  smoke test passed, 583 API paths (4 new), 39 `h0_*` tables. Final review fixes: the table turns to the page of
+  the server the sheet shows; status pings share one panel-wide limit and skip a server already being pinged.
+  The temporary `ofekassiag.com` mockup block was removed from Caddy.
 
 ## 2026-11-22: Create server is the "Focus" wizard (shadcn + ReUI), with real proxy wiring
 - **Deployed 2026-11-23** as `h0rizon/panel:e61ab64aac83` (was `0b42cebebd06`), owner-approved; migration

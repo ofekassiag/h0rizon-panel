@@ -1216,6 +1216,70 @@ export interface paths {
         patch: operations["patch_api_admin_extensions_extension"];
         trace?: never;
     };
+    "/api/admin/h0rizon/backup-quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_admin_h0rizon_backup-quota"];
+        put: operations["put_api_admin_h0rizon_backup-quota"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/h0rizon/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_admin_h0rizon_maintenance"];
+        put?: never;
+        post: operations["post_api_admin_h0rizon_maintenance"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/h0rizon/maintenance/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_api_admin_h0rizon_maintenance_id"];
+        post?: never;
+        delete: operations["delete_api_admin_h0rizon_maintenance_id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/h0rizon/market/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_admin_h0rizon_market_badges"];
+        put: operations["put_api_admin_h0rizon_market_badges"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/h0rizon/market/curseforge": {
         parameters: {
             query?: never;
@@ -1257,6 +1321,22 @@ export interface paths {
         };
         get: operations["get_api_admin_h0rizon_market_flags"];
         put: operations["put_api_admin_h0rizon_market_flags"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/h0rizon/market/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_admin_h0rizon_market_layout"];
+        put: operations["put_api_admin_h0rizon_market_layout"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1407,6 +1487,104 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/admin/h0rizon/servers/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Players, game version and whether an icon is known, for every server that can answer a ping. */
+        get: operations["get_api_admin_h0rizon_servers_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/h0rizon/servers/{server}/backup-quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_admin_h0rizon_servers_server_backup-quota"];
+        put: operations["put_api_admin_h0rizon_servers_server_backup-quota"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/h0rizon/servers/{server}/icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The server's Minecraft icon (server-icon.png, as the game sent it in its last status answer). */
+        get: operations["get_api_admin_h0rizon_servers_server_icon"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/h0rizon/settings/wizard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_admin_h0rizon_settings_wizard"];
+        put: operations["put_api_admin_h0rizon_settings_wizard"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/h0rizon/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_admin_h0rizon_views"];
+        put?: never;
+        post: operations["post_api_admin_h0rizon_views"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/h0rizon/views/{view}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete_api_admin_h0rizon_views_view"];
+        options?: never;
+        head?: never;
+        patch: operations["patch_api_admin_h0rizon_views_view"];
         trace?: never;
     };
     "/api/admin/locations": {
@@ -4289,6 +4467,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/h0rizon/nodes/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_auth_h0rizon_nodes_online"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -4929,6 +5123,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/client/h0rizon/attention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_h0rizon_attention"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/h0rizon/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_h0rizon_maintenance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/h0rizon/market/badges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_h0rizon_market_badges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/client/h0rizon/market/categories": {
         parameters: {
             query?: never;
@@ -5010,6 +5252,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/client/h0rizon/market/follows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_h0rizon_market_follows"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/client/h0rizon/market/home": {
         parameters: {
             query?: never;
@@ -5018,6 +5276,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_api_client_h0rizon_market_home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/h0rizon/market/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_h0rizon_market_layout"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5266,6 +5540,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/client/h0rizon/market/{provider}/authors/{author}/follow": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_h0rizon_market_provider_authors_author_follow"];
+        put: operations["put_api_client_h0rizon_market_provider_authors_author_follow"];
+        post?: never;
+        delete: operations["delete_api_client_h0rizon_market_provider_authors_author_follow"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/client/h0rizon/market/{provider}/projects/{project}": {
         parameters: {
             query?: never;
@@ -5362,6 +5652,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/client/h0rizon/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_h0rizon_notifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/h0rizon/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["post_api_client_h0rizon_notifications_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/client/h0rizon/servers": {
         parameters: {
             query?: never;
@@ -5430,6 +5752,22 @@ export interface paths {
          *     stays false (CLAUDE.md rule 7).
          */
         post: operations["post_api_client_h0rizon_servers_server_setup_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/h0rizon/shared/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_h0rizon_shared_owners"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7340,6 +7678,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/client/servers/{server}/h0rizon/automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_servers_server_h0rizon_automation"];
+        put: operations["put_api_client_servers_server_h0rizon_automation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/backups/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_servers_server_h0rizon_backups_storage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/backups/{backup}/failure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_servers_server_h0rizon_backups_backup_failure"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/bans/timed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_servers_server_h0rizon_bans_timed"];
+        put?: never;
+        post: operations["post_api_client_servers_server_h0rizon_bans_timed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/bans/timed/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete_api_client_servers_server_h0rizon_bans_timed_id"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/files/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_servers_server_h0rizon_files_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/firewall/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_servers_server_h0rizon_firewall_notes"];
+        put: operations["put_api_client_servers_server_h0rizon_firewall_notes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_servers_server_h0rizon_health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/client/servers/{server}/h0rizon/market/diagnose": {
         parameters: {
             query?: never;
@@ -7620,6 +8086,118 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_api_client_servers_server_h0rizon_minecraft_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/schedules/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_servers_server_h0rizon_schedules_extras"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/schedules/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_servers_server_h0rizon_schedules_runs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/schedules/{schedule}/once": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_api_client_servers_server_h0rizon_schedules_schedule_once"];
+        post?: never;
+        delete: operations["delete_api_client_servers_server_h0rizon_schedules_schedule_once"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/schedules/{schedule}/players-condition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_api_client_servers_server_h0rizon_schedules_schedule_players-condition"];
+        post?: never;
+        delete: operations["delete_api_client_servers_server_h0rizon_schedules_schedule_players-condition"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/schedules/{schedule}/tell": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["put_api_client_servers_server_h0rizon_schedules_schedule_tell"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/setup/notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_servers_server_h0rizon_setup_notify"];
+        put: operations["put_api_client_servers_server_h0rizon_setup_notify"];
+        post?: never;
+        delete: operations["delete_api_client_servers_server_h0rizon_setup_notify"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/client/servers/{server}/h0rizon/subusers/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_api_client_servers_server_h0rizon_subusers_activity"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10383,6 +10961,30 @@ export interface components {
         };
         /** @enum {string} */
         BackupRetentionRule: "count" | "days" | "daily" | "weekly" | "monthly" | "yearly";
+        Badge: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            color: string;
+            icon: string;
+            builtin: boolean;
+            /** Format: int32 */
+            position: number;
+            items: components["schemas"]["BadgeItem"][];
+        };
+        BadgeInput: {
+            /** @description Keep an existing badge (built-in ones always keep theirs); a new badge gets one from its name. */
+            slug?: string | null;
+            name: string;
+            color: string;
+            icon: string;
+            items?: components["schemas"]["BadgeItem"][];
+        };
+        BadgeItem: {
+            provider: string;
+            project_id: string;
+        };
         BandwidthStatus: {
             enabled: boolean;
             ready: boolean;
@@ -10468,6 +11070,8 @@ export interface components {
              */
             providers: string[];
             install: components["schemas"]["InstallState"];
+            /** @description v1.3: the Browse genre facet for this category (`genres=` on search); empty = none. */
+            genres: components["schemas"]["GenreInfo"][];
         };
         ColumnDefinition: {
             name: components["schemas"]["CompactString"];
@@ -10868,6 +11472,22 @@ export interface components {
             level: string;
             note: string;
         };
+        FleetServer: {
+            /** Format: uuid */
+            uuid: string;
+            reachable: boolean;
+            /** Format: int64 */
+            players_online?: number | null;
+            /** Format: int64 */
+            players_max?: number | null;
+            version?: string | null;
+            has_icon: boolean;
+            /**
+             * Format: int64
+             * @description Unix seconds of the last ping.
+             */
+            checked_at: number;
+        };
         GalleryIn: {
             url: string;
             title?: string | null;
@@ -10878,10 +11498,20 @@ export interface components {
             description?: string | null;
             featured: boolean;
         };
+        GenreInfo: {
+            id: string;
+            label: string;
+            /** @description Providers that can filter by it (`modrinth`, `hangar`). */
+            providers: string[];
+        };
         Hashes: {
             sha512?: string | null;
             sha256?: string | null;
             sha1?: string | null;
+        };
+        Hero: {
+            /** @description Hide the big featured slideshow at the top (its items come from the first shelf, as before). */
+            off?: boolean;
         };
         History: {
             /** Format: int64 */
@@ -10987,10 +11617,19 @@ export interface components {
         };
         /** @enum {string} */
         Kind: "plugin" | "mod";
+        Layout: {
+            shelves: components["schemas"]["Shelf"][];
+            hero?: components["schemas"]["Hero"];
+        };
         License: {
             id: string;
             name: string;
             url?: string | null;
+        };
+        /** @description v1.2 creator profile link. */
+        LinkIn: {
+            label: string;
+            url: string;
         };
         Links: {
             page?: string | null;
@@ -11111,6 +11750,12 @@ export interface components {
             revoke_unmatched?: boolean;
             /** @enum {string} */
             type: "server_subuser";
+        };
+        OnYourServers: {
+            /** Format: int64 */
+            servers: number;
+            /** Format: int64 */
+            installs: number;
         };
         PendingExtension: {
             metadata_toml: components["schemas"]["MetadataToml"];
@@ -11824,6 +12469,13 @@ export interface components {
             available: boolean;
             version?: string | null;
         };
+        Shelf: {
+            /** @description `featured` | `trending` | `popular` | `presets` | `new` | `updated` */
+            kind: string;
+            /** @description Shown instead of the default title. */
+            title?: string | null;
+            hidden?: boolean;
+        };
         /** @enum {string} */
         SshKeyProvider: "github" | "gitlab" | "launchpad";
         Status: {
@@ -12101,6 +12753,16 @@ export interface components {
             version: components["schemas"]["CompactString"];
             /** Format: date-time */
             timestamp: string;
+        };
+        View: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            query: Record<string, never>;
+            shared: boolean;
+            /** @description true when the caller made it (only then can they rename, share or delete it) */
+            mine: boolean;
+            owner_username: string;
         };
     };
     responses: never;
@@ -17530,6 +18192,287 @@ export interface operations {
             };
         };
     };
+    "get_api_admin_h0rizon_backup-quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "put_api_admin_h0rizon_backup-quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: int64
+                     * @description Bytes (1 MiB to 1 PiB); null removes it.
+                     */
+                    quota_bytes?: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_admin_h0rizon_maintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_api_admin_h0rizon_maintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description null = every node.
+                     */
+                    node_uuid?: string | null;
+                    title: string;
+                    body?: string;
+                    /** @description RFC 3339. */
+                    starts_at: string;
+                    ends_at: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    put_api_admin_h0rizon_maintenance_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The notice ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description null = every node.
+                     */
+                    node_uuid?: string | null;
+                    title: string;
+                    body?: string;
+                    /** @description RFC 3339. */
+                    starts_at: string;
+                    ends_at: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_api_admin_h0rizon_maintenance_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The notice ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_admin_h0rizon_market_badges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        badges: components["schemas"]["Badge"][];
+                    };
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    put_api_admin_h0rizon_market_badges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Replaces every badge and placement, in this order; built-in badges must stay. */
+                    badges: components["schemas"]["BadgeInput"][];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        badges: components["schemas"]["Badge"][];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     get_api_admin_h0rizon_market_curseforge: {
         parameters: {
             query?: never;
@@ -17730,6 +18673,79 @@ export interface operations {
                 content: {
                     "application/json": {
                         items: components["schemas"]["FlagRow"][];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_admin_h0rizon_market_layout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        layout: components["schemas"]["Layout"];
+                    };
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    put_api_admin_h0rizon_market_layout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    shelves: components["schemas"]["Shelf"][];
+                    hero?: components["schemas"]["Hero"];
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        layout: components["schemas"]["Layout"];
                     };
                 };
             };
@@ -18150,6 +19166,399 @@ export interface operations {
                 content: {
                     "application/json": {
                         config: components["schemas"]["Config"];
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_admin_h0rizon_servers_status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        servers: components["schemas"]["FleetServer"][];
+                    };
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "get_api_admin_h0rizon_servers_server_backup-quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "put_api_admin_h0rizon_servers_server_backup-quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: int64
+                     * @description Bytes (1 MiB to 1 PiB); null removes it.
+                     */
+                    quota_bytes?: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_admin_h0rizon_servers_server_icon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": number[];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_admin_h0rizon_settings_wizard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The Create-server wizard's software step: `sentence`, `map` or `catalog`. */
+                        software_style: string;
+                    };
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    put_api_admin_h0rizon_settings_wizard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The Create-server wizard's software step: `sentence`, `map` or `catalog`. */
+                    software_style: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description The Create-server wizard's software step: `sentence`, `map` or `catalog`. */
+                        software_style: string;
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_admin_h0rizon_views: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        views: components["schemas"]["View"][];
+                    };
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_api_admin_h0rizon_views: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    query: Record<string, never>;
+                    shared?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        query: Record<string, never>;
+                        shared: boolean;
+                        /** @description true when the caller made it (only then can they rename, share or delete it) */
+                        mine: boolean;
+                        owner_username: string;
+                    };
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_api_admin_h0rizon_views_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The view ID */
+                view: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    patch_api_admin_h0rizon_views_view: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The view ID */
+                view: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string | null;
+                    shared?: boolean | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        query: Record<string, never>;
+                        shared: boolean;
+                        /** @description true when the caller made it (only then can they rename, share or delete it) */
+                        mine: boolean;
+                        owner_username: string;
                     };
                 };
             };
@@ -31337,6 +32746,25 @@ export interface operations {
             };
         };
     };
+    get_api_auth_h0rizon_nodes_online: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     post_api_auth_login: {
         parameters: {
             query?: never;
@@ -33815,6 +35243,63 @@ export interface operations {
             };
         };
     };
+    get_api_client_h0rizon_attention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_api_client_h0rizon_maintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_api_client_h0rizon_market_badges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     get_api_client_h0rizon_market_categories: {
         parameters: {
             query?: never;
@@ -34079,6 +35564,25 @@ export interface operations {
             };
         };
     };
+    get_api_client_h0rizon_market_follows: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     get_api_client_h0rizon_market_home: {
         parameters: {
             query?: {
@@ -34123,6 +35627,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_client_h0rizon_market_layout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
@@ -34544,6 +36067,15 @@ export interface operations {
                 "application/json": {
                     display_name: string;
                     bio?: string;
+                    /**
+                     * @description v1.2: when none of these four is sent all are kept; when any is sent, the ones left out are cleared.
+                     *     Links: ≤5 `{label, url}` (https).
+                     */
+                    links?: components["schemas"]["LinkIn"][] | null;
+                    location?: string | null;
+                    languages?: string[] | null;
+                    /** @description Display names (not accounts), ≤10. */
+                    team?: string[] | null;
                 };
             };
         };
@@ -34651,6 +36183,8 @@ export interface operations {
                     "application/json": {
                         author: components["schemas"]["AuthorProfile"];
                         projects: components["schemas"]["Hit"][];
+                        /** @description v1.2 "On your servers": the caller's servers with one of these projects installed (install engine index). */
+                        on_your_servers: components["schemas"]["OnYourServers"];
                     };
                 };
             };
@@ -34679,6 +36213,95 @@ export interface operations {
                 };
             };
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_client_h0rizon_market_provider_authors_author_follow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    put_api_client_h0rizon_market_provider_authors_author_follow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_api_client_h0rizon_market_provider_authors_author_follow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -34976,6 +36599,8 @@ export interface operations {
                 sort?: string;
                 /** @description Only server-side projects (Modrinth); default true for mod and modpack */
                 server_side?: boolean;
+                /** @description v1.3: comma-separated genre ids from `categories` (any of them matches). A provider with no tag for any of them answers no hits */
+                genres?: string;
             };
             header?: never;
             path: {
@@ -35086,6 +36711,67 @@ export interface operations {
                 };
             };
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_client_h0rizon_notifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_api_client_h0rizon_notifications_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids?: number[] | null;
+                    all?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -35297,6 +36983,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_client_h0rizon_shared_owners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
@@ -44718,6 +46423,339 @@ export interface operations {
             };
         };
     };
+    get_api_client_servers_server_h0rizon_automation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    put_api_client_servers_server_h0rizon_automation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: int64
+                     * @description 5 to 1440; null switches it off.
+                     */
+                    stop_when_empty_minutes?: number | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_client_servers_server_h0rizon_backups_storage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_api_client_servers_server_h0rizon_backups_backup_failure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+                /** @description The backup ID */
+                backup: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_client_servers_server_h0rizon_bans_timed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    post_api_client_servers_server_h0rizon_bans_timed: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    player: string;
+                    reason?: string;
+                    /**
+                     * Format: int64
+                     * @description 5 minutes to 365 days.
+                     */
+                    minutes: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_api_client_servers_server_h0rizon_bans_timed_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+                /** @description The timed ban ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_client_servers_server_h0rizon_files_changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_api_client_servers_server_h0rizon_firewall_notes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    put_api_client_servers_server_h0rizon_firewall_notes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description The rule's position in core's current list. */
+                    index: number;
+                    /** @description Empty removes the note. */
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_client_servers_server_h0rizon_health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     get_api_client_servers_server_h0rizon_market_diagnose: {
         parameters: {
             query?: {
@@ -45333,6 +47371,299 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_client_servers_server_h0rizon_schedules_extras: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_api_client_servers_server_h0rizon_schedules_runs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    put_api_client_servers_server_h0rizon_schedules_schedule_once: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+                /** @description The schedule ID */
+                schedule: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    delete_api_client_servers_server_h0rizon_schedules_schedule_once: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+                /** @description The schedule ID */
+                schedule: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    "put_api_client_servers_server_h0rizon_schedules_schedule_players-condition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+                /** @description The schedule ID */
+                schedule: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: int64
+                     * @description Runs only while fewer than this many players are online (1 to 1000).
+                     */
+                    max_players: number;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    "delete_api_client_servers_server_h0rizon_schedules_schedule_players-condition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+                /** @description The schedule ID */
+                schedule: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    put_api_client_servers_server_h0rizon_schedules_schedule_tell: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+                /** @description The schedule ID */
+                schedule: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description `failure` | `always` | `never`. */
+                    mode: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_api_client_servers_server_h0rizon_setup_notify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    put_api_client_servers_server_h0rizon_setup_notify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_api_client_servers_server_h0rizon_setup_notify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_api_client_servers_server_h0rizon_subusers_activity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The server ID */
+                server: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
