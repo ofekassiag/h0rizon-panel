@@ -57,19 +57,11 @@
 .h0d-surface {
   background-color: var(--h0d-bg);
   background-image: var(--h0d-lift);
-  /* width and style too: a surface with no border of its own (shadcn's reset is `border: 0 solid`) still shows the
-     frame. On `.pbox.rdlg.h0d` these repeat what its own rule below sets, so RichDialog / ConfirmDialog don't change. */
   border: 1px solid var(--h0d-edge);
-  border-radius: 12px;
-  box-shadow: var(--h0d-shadow);
 }
-/* shadcn dialogs (Create wizard, Saved views): `.h0-shad` redefines its own tokens at one class, so this ties on a
-   second class. `bg-destructive` / `text-destructive` inside become the shell's amber, and `bg-background` the surface. */
-.h0-shad.h0d-surface {
-  --destructive: var(--bad);
-  --background: var(--h0d-bg);
-  --border: var(--h0d-edge);
-}
+/* This file sits in the components layer (web/src/index.css `layer(components)`), so any Tailwind utility on the same
+   property beats it. shadcn dialogs (Create wizard, Saved views) get their radius, fill, edge, shadow, tokens and title
+   from `.h0-shad.h0d-surface` / `.h0-shad .h0d-title` in web/src/features/admin/ui-shad/shad.css, which is unlayered. */
 
 /* ---- Frame: radius 12, one 20px padding shared by header, body and footer ---- */
 .pbox.rdlg.h0d {

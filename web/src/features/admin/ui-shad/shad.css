@@ -98,6 +98,32 @@
   color-scheme: light;
 }
 
+/* The dialog shell on a shadcn dialog (owner, 2026-11-24; tokens come from packages/ds/src/styles/dialog.css `.h0d-surface`).
+   Unlayered on purpose: dialog.css lives in the components layer, where shadcn's own utilities (`rounded-lg`, `border`,
+   `bg-background`, `shadow-lg`, `text-lg`, `font-semibold`) would win; an unlayered rule beats every layer. The token
+   rules need two classes (dark) and the data-theme prefix (light) to beat the `.h0-shad` token blocks above.
+   `--destructive` becomes the shell's amber, so no red is left in the dialog, including the `aria-invalid:` styles. */
+.h0-shad.h0d-surface,
+[data-theme="light"] .h0-shad.h0d-surface {
+  --destructive: var(--bad);
+  --background: var(--h0d-bg);
+  --border: var(--h0d-edge);
+}
+.h0-shad.h0d-surface {
+  background-color: var(--h0d-bg);
+  border-color: var(--h0d-edge);
+  border-radius: 12px;
+  box-shadow: var(--h0d-shadow);
+}
+.h0-shad .h0d-title {
+  font-family: "Fraunces Variable", Georgia, serif;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  font-variation-settings: "opsz" 40;
+}
+
 @layer components {
   /* Tailwind's preflight, inside the wizard only. */
   .h0-shad,
