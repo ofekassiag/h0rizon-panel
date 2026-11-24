@@ -34,6 +34,14 @@ function setup() {
 }
 
 describe('ViewsDialog', () => {
+  it('wears the dialog shell: surface and title classes, no red', () => {
+    setup();
+    const box = screen.getByRole('dialog');
+    expect(box).toHaveClass('h0d-surface');
+    expect(screen.getByText('Saved views')).toHaveClass('h0d-title');
+    expect(box.innerHTML).not.toMatch(/(^|[\s"])(text|bg)-destructive/);
+  });
+
   it('renames one of your views', async () => {
     const api = setup();
     const name = screen.getByRole('textbox', { name: 'Name of node2 Paper' });

@@ -33,9 +33,9 @@ export function ViewsDialog({
   const theirs = views.filter((v) => !v.mine);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="h0-shad sm:max-w-md">
+      <DialogContent className="h0-shad h0d-surface gap-4 p-5 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Saved views</DialogTitle>
+          <DialogTitle className="h0d-title">Saved views</DialogTitle>
           <DialogDescription>
             Save the current filters, rename, share or delete yours; copy one another admin shared.
           </DialogDescription>
@@ -113,7 +113,7 @@ function MineRow({ v, api }: { v: SavedView; api: Api }) {
         aria-label={`Delete ${v.name}`}
         onClick={() => void api.remove(v.id)}
       >
-        <Trash2 aria-hidden className="text-destructive" />
+        <Trash2 aria-hidden className="text-[var(--bad)]" />
       </Button>
     </li>
   );

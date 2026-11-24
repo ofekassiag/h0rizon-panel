@@ -240,7 +240,7 @@ function NodeMeter({ n }: { n: NodeLive }) {
         <span
           className={cn(
             'block h-full rounded-full',
-            used >= 90 ? 'bg-destructive' : used >= 75 ? 'bg-warning' : 'bg-success',
+            used >= 90 ? 'bg-[var(--bad)]' : used >= 75 ? 'bg-warning' : 'bg-success',
           )}
           style={{ width: `${used}%` }}
         />
@@ -574,7 +574,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
       <Dialog open={open} onOpenChange={close}>
         <DialogContent
           className={cn(
-            'flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0',
+            'h0d-surface flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0',
             // the software step needs room for its rail and the proxy network; every other step stays narrow
             'transition-[max-width] duration-300 ease-(--ease-in-out) motion-reduce:transition-none',
             step === 5 && !creating && h0 ? SW_WIDTH[style] : 'sm:max-w-[480px]',
@@ -592,7 +592,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
             }
           }}
         >
-          <div className="shrink-0 px-6 pt-6">
+          <div className="shrink-0 px-5 pt-5">
             {/* decorative: the "5 of 7" text carries the progress */}
             <Stepper value={creating ? total + 1 : step} className="mb-6 pr-8" aria-hidden="true">
               <StepperNav className="gap-1">
@@ -626,12 +626,10 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
 
           <div
             key={creating ? 'c' : step}
-            className="anim-step-x min-h-[330px] overflow-y-auto px-6 pt-4 pb-6"
+            className="anim-step-x min-h-[330px] overflow-y-auto px-5 pt-4 pb-5"
             style={{ ['--from-x' as string]: `${dir * 16}px` }}
           >
-            <DialogTitle className="text-2xl font-semibold tracking-tight">
-              {creating ? created.name : q}
-            </DialogTitle>
+            <DialogTitle className="h0d-title">{creating ? created.name : q}</DialogTitle>
             <DialogDescription className="text-muted-foreground mt-1 mb-6 text-sm">
               {creating
                 ? created.first
@@ -950,7 +948,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
                   </Field>
                 ) : null}
                 {error ? (
-                  <p role="alert" className="text-destructive flex items-start gap-2 text-sm">
+                  <p role="alert" className="text-[var(--bad)] flex items-start gap-2 text-sm">
                     <CircleAlert className="mt-0.5 size-4 shrink-0" /> Couldn’t create the server: {error}
                   </p>
                 ) : null}
@@ -959,7 +957,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
           </div>
 
           {creating ? null : (
-            <footer className="flex shrink-0 items-center gap-3 border-t px-6 py-3">
+            <footer className="flex shrink-0 items-center gap-3 px-5 pt-1 pb-5">
               <span className="text-muted-foreground hidden items-center gap-1.5 text-xs sm:flex">
                 <Kbd>↵</Kbd> {step === total ? 'create' : 'continue'}
               </span>
@@ -1140,7 +1138,7 @@ function InstallProgress({ server, onClose }: { server: Created; onClose: () => 
                 <StepperIndicator
                   className={cn(
                     'data-[state=inactive]:bg-muted data-[state=completed]:bg-success data-[state=completed]:text-background size-6 transition-colors duration-200',
-                    p.st === 'bad' && 'bg-destructive! text-background',
+                    p.st === 'bad' && 'bg-[var(--bad)]! text-background',
                   )}
                 >
                   {p.st === 'run' ? (
@@ -1178,7 +1176,7 @@ function InstallProgress({ server, onClose }: { server: Created; onClose: () => 
               ) : s.state === 'skip' ? (
                 <CircleAlert className="text-warning mt-0.5 size-3.5 shrink-0" />
               ) : (
-                <X className="text-destructive mt-0.5 size-3.5 shrink-0" />
+                <X className="text-[var(--bad)] mt-0.5 size-3.5 shrink-0" />
               )}
               <span className="min-w-0">
                 <span className="font-medium">{s.name}</span>{' '}
@@ -1193,7 +1191,7 @@ function InstallProgress({ server, onClose }: { server: Created; onClose: () => 
           <Check className="text-success size-4 shrink-0" />
         ) : (
           <CircleAlert
-            className={cn('size-4 shrink-0', bad ? 'text-destructive' : 'text-muted-foreground')}
+            className={cn('size-4 shrink-0', bad ? 'text-[var(--bad)]' : 'text-muted-foreground')}
           />
         )}
         <span className={done ? '' : 'text-muted-foreground'}>
