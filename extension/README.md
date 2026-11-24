@@ -159,6 +159,13 @@ sentence/map/catalog) and `GET|PUT /api/admin/h0rizon/settings/wizard` (`{"softw
 `servers.read`, PUT `settings.update`, logs `h0rizon:wizard.update`). Code: `routes/admin.rs` `mod wizard`.
 `cargo check --locked -p com_ofekassiag_h0rizon` passes in `upstream/`; the SQL has not run against a database.
 
+## What v1.5 adds (built 2026-11-24, for the dialog shell's server icon)
+- `GET /api/client/servers/{server}/h0rizon/minecraft/icon` (the parent router's server access, no extra permission):
+  `image/png` with `Cache-Control: private, max-age=300`, or 404 `{"errors":["no icon"]}`. It never pings. The
+  per-server status route and the player-history task now use `mcstatus::ping_with_icon` and fill the icon cache
+  (`mcstatus::store_icon`, same key and 24 h TTL as the admin route), so a server whose page was opened once has its
+  icon. Code: `routes/server.rs` `mod minecraft_icon`.
+
 ## What v1.4 adds (built 2026-11-23, for Admin › All servers "Focus" view)
 - `GET /api/admin/h0rizon/servers/status` (`servers.read`): `{servers: [{uuid, reachable, players_online,
   players_max, version, has_icon, checked_at}]}` for every pingable server (the player-history targets). Each server

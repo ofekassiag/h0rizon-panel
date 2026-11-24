@@ -13,7 +13,7 @@ mod minecraft_status {
     };
     use std::time::Duration;
 
-    use crate::mcstatus::{StatusResponse as Response, cache_key, ping};
+    use crate::mcstatus::{StatusResponse as Response, cache_key, ping_with_icon, store_icon};
 
     const TIMEOUT: Duration = Duration::from_secs(4);
     const CACHE_TTL_SECS: u64 = 10;
@@ -47,11 +47,41 @@ mod minecraft_status {
             .cache
             .cached(&cache_key(server_uuid), CACHE_TTL_SECS, || async move {
                 let client = node.fetch_cached(&st.database).await?.api_client(&st.database).await?;
-                Ok::<_, anyhow::Error>(ping(&client, server_uuid, &host, port, TIMEOUT).await)
+                let (status, icon) = ping_with_icon(&client, server_uuid, &host, port, TIMEOUT).await;
+                store_icon(&st, server_uuid, icon).await;
+                Ok::<_, anyhow::Error>(status)
             })
             .await?;
 
         ApiResponse::new_serialized(response).ok()
+    }
+}
+
+mod minecraft_icon {
+    use axum::http::StatusCode;
+    use shared::{
+        ApiError, GetState,
+        models::server::GetServer,
+        response::{ApiResponse, ApiResponseResult},
+    };
+
+    /// The server's Minecraft icon (server-icon.png from its last status answer). Never pings: the status route and
+    /// the player-history task fill the cache.
+    #[utoipa::path(get, path = "/", responses(
+        (status = OK, content_type = "image/png", body = Vec<u8>),
+        (status = UNAUTHORIZED, body = ApiError),
+        (status = NOT_FOUND, body = ApiError),
+    ), params(
+        ("server" = uuid::Uuid, description = "The server ID", example = "123e4567-e89b-12d3-a456-426614174000"),
+    ))]
+    pub async fn route(state: GetState, server: GetServer) -> ApiResponseResult {
+        match crate::fleet::icon(&state, server.uuid).await? {
+            Some(png) => ApiResponse::new(axum::body::Body::from(png))
+                .with_header("Content-Type", "image/png")
+                .with_header("Cache-Control", "private, max-age=300")
+                .ok(),
+            None => ApiResponse::error("no icon").with_status(StatusCode::NOT_FOUND).ok(),
+        }
     }
 }
 
@@ -141,6 +171,10 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .nest(
             "/minecraft/status",
             OpenApiRouter::new().routes(routes!(minecraft_status::route)).with_state(state.clone()),
+        )
+        .nest(
+            "/minecraft/icon",
+            OpenApiRouter::new().routes(routes!(minecraft_icon::route)).with_state(state.clone()),
         )
         .nest(
             "/minecraft/players/history",

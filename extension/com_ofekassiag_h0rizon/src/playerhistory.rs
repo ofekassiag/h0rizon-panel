@@ -212,7 +212,8 @@ async fn tick(state: &State) -> Result<(), anyhow::Error> {
         let permits = permits.clone();
         set.spawn(async move {
             let Ok(_permit) = permits.acquire_owned().await else { return };
-            let result = mcstatus::ping(&client, t.server, &t.host, t.port, PING_TIMEOUT).await;
+            let (result, icon) = mcstatus::ping_with_icon(&client, t.server, &t.host, t.port, PING_TIMEOUT).await;
+            mcstatus::store_icon(&state, t.server, icon).await;
             if let Err(err) = state.cache.set(&mcstatus::cache_key(t.server), STATUS_CACHE_TTL_SECS, &result).await {
                 tracing::debug!("h0rizon: status cache write failed: {err:#}");
             }

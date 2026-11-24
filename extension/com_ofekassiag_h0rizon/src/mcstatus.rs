@@ -137,6 +137,15 @@ pub async fn ping_with_icon(
     }
 }
 
+/// Remember the icon of a ping answer for `routes::server` (`/minecraft/icon`) and the admin route. `None` (stopped
+/// server, no favicon) keeps whatever is cached: the icon outlives the server being offline.
+pub async fn store_icon(state: &shared::State, server: uuid::Uuid, icon: Option<Vec<u8>>) {
+    let Some(icon) = icon else { return };
+    if let Err(err) = state.cache.set(&icon_key(server), crate::fleet::ICON_TTL_SECS, &icon).await {
+        tracing::debug!("h0rizon: icon cache write failed: {err:#}");
+    }
+}
+
 pub fn cache_key(server: uuid::Uuid) -> String {
     format!("h0rizon::mc-status::{server}")
 }
