@@ -291,8 +291,8 @@ header, so the page no longer follows AdminServerList (T1) or the Triage page (D
 - **Update badge and Instances badge** show only for H0rizon multi-instance servers (they read the active
   instance's `.h0` meta); other servers never get them.
 - **Phones (< 640 px):** the table keeps Server, Status and the row menu; Software, Players and Memory are in the
-  Focus sheet, which opens full screen. Owner and Address need 1280 px and a closed sheet; with the sheet open the
-  Players column goes (the sheet shows it) and Software narrows.
+  Focus sheet, which opens full screen. Owner and Address need 1280 px. The sheet is a modal drawer over the page
+  (owner, 2026-11-24), so it takes no columns; the page behind it can't be used until it closes.
 - **Light theme:** `--success`, `--warning`, `--brand` and `--destructive` are darker in `ui-shad/shad.css`'s light
   set than shadcn's so tinted badges pass 4.5:1 (axe); this also darkens them in the Create wizard's light mode.
 - The old Triage CSS ("Admin › All servers" in `index.css`) is removed.

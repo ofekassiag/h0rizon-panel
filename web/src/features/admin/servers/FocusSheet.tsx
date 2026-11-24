@@ -1,7 +1,8 @@
-// The Focus sheet (owner pick B, 2026-11-23; mockup sheet-v1.html): one server in the wizard's review style, beside
-// the table on wide screens (the table gives up Owner and Address), over it below 1100 px, full screen on phones.
-// ↑/↓ step through the table's current order without closing, Enter opens the server, Esc closes; on touch, swipe
-// left/right for the next/previous server and down to close. Needs-you servers show their one fix instead of stats.
+// The Focus sheet (owner pick B, 2026-11-23; mockup sheet-v1.html): one server in the wizard's review style, in a
+// drawer that slides over the page from the right (owner, 2026-11-24: "a side-over/Drawer"; ui-shad/drawer.tsx, Base
+// UI), 26rem wide, full width on phones; the table keeps every column behind it. ↑/↓ step through the table's current
+// order without closing, Enter opens the server; Esc, the backdrop or a swipe to the right close it. Needs-you servers
+// show their one fix instead of stats.
 import type { AdminServer } from '@h0/core/api/types';
 import { bytes, mib, uptime } from '@h0/core/format';
 import { toast } from '@h0/ds';
@@ -12,7 +13,7 @@ import { useMcTypes } from '@/features/instances/mcjarsQueries';
 import { ATTENTION, fixFor, type Row, type useServerActions } from '../serverFleet';
 import { Badge } from '../ui-shad/badge';
 import { Button } from '../ui-shad/button';
-import { cn } from '../ui-shad/cn';
+import { Drawer, DrawerContent } from '../ui-shad/drawer';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,12 +30,17 @@ import type { PendingPower } from './usePendingPower';
 
 type Actions = ReturnType<typeof useServerActions>;
 
+/** A dialog, menu or list opened on top of the sheet (a confirm dialog from its ⋯ menu, say). */
+const ON_TOP =
+  '[role="dialog"]:not([data-slot="drawer-popup"]), [role="alertdialog"], [role="menu"], [role="listbox"]';
+
 /** Keys inside fields, menus and dialogs belong to them, not to the sheet. */
 function ownsKeys(t: EventTarget | null) {
   const el = t as HTMLElement | null;
   if (!el?.closest) return false;
   return !!el.closest(
-    'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], [role="listbox"]',
+    // the sheet's own drawer is a dialog too; only dialogs opened on top of it keep their keys
+    'input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"]:not([data-slot="drawer-popup"]), [role="listbox"]',
   );
 }
 
@@ -68,9 +74,21 @@ export function FocusSheet({
   const nav = useRef({ go, close: () => onOpenId(null), open: () => r && actions.open(r.s) });
   nav.current = { go, close: () => onOpenId(null), open: () => r && actions.open(r.s) };
 
+  // set while a key or pointer event that began inside a layer on top of the drawer is being handled (see onOpenChange)
+  const layerEvent = useRef(false);
+
   useEffect(() => {
     if (!openId) return;
+    const mark = (e: Event) => {
+      const t = e.target as Element | null;
+      if (!t?.closest?.(ON_TOP) && !document.querySelector(ON_TOP)) return;
+      layerEvent.current = true;
+      setTimeout(() => {
+        layerEvent.current = false;
+      });
+    };
     const onKey = (e: KeyboardEvent) => {
+      mark(e);
       if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || ownsKeys(e.target)) return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
@@ -83,58 +101,64 @@ export function FocusSheet({
       )
         nav.current.open();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    // capture: Base UI's drawer stops keydown from bubbling to window, and the mark must be set before a dialog on
+    // top closes itself on Esc
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', mark, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', mark, true);
+    };
   }, [openId]);
 
-  // touch: swipe left/right for the next/previous server, down to close
-  const touch = useRef<{ x: number; y: number } | null>(null);
-
-  if (!r) return null;
+  // the last server stays drawn while the drawer slides out after closing
+  const last = useRef(r);
+  if (r) last.current = r;
+  const shown = r ?? last.current;
+  if (!shown) return null;
+  const at = r
+    ? i
+    : Math.max(
+        0,
+        rows.findIndex((x) => x.s.uuid === shown.s.uuid),
+      );
   return (
-    <>
-      <button
-        type="button"
-        aria-label="Close"
-        tabIndex={-1}
-        className="fixed inset-0 z-40 bg-black/50 min-[1100px]:hidden"
-        onClick={() => onOpenId(null)}
-      />
-      <aside
-        aria-label={r.s.name}
-        className={cn(
-          'fixed inset-0 z-50 flex flex-col bg-background',
-          'sm:inset-y-0 sm:right-0 sm:left-auto sm:w-[400px] sm:border-l sm:shadow-2xl',
-          'min-[1100px]:sticky min-[1100px]:top-0 min-[1100px]:z-auto min-[1100px]:h-dvh min-[1100px]:shrink-0 min-[1100px]:shadow-none',
-          'fade-in-0 slide-in-from-right-6 animate-in duration-200 motion-reduce:animate-none',
-        )}
-        onPointerDown={(e) => {
-          if (e.pointerType === 'touch') touch.current = { x: e.clientX, y: e.clientY };
-        }}
-        onPointerUp={(e) => {
-          const t = touch.current;
-          touch.current = null;
-          if (!t || e.pointerType !== 'touch') return;
-          const dx = e.clientX - t.x;
-          const dy = e.clientY - t.y;
-          if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
-          else if (dy > 80 && dy > Math.abs(dx)) onOpenId(null);
-        }}
+    <Drawer
+      open={!!r}
+      onOpenChange={(o, d) => {
+        if (o) return;
+        // Esc, a click or focus inside something opened on top of the drawer is that layer's, not a reason to close
+        // the drawer under it (Base UI listens on the document, so it sees them too). A dialog that closes on Esc has
+        // already left the page when this runs, so the capture-phase mark above is what tells.
+        if (
+          (d.reason === 'escape-key' || d.reason === 'outside-press' || d.reason === 'focus-out') &&
+          (layerEvent.current || document.querySelector(ON_TOP))
+        ) {
+          d.cancel();
+          return;
+        }
+        onOpenId(null);
+      }}
+      swipeDirection="right"
+    >
+      <DrawerContent
+        aria-label={shown.s.name}
+        className="h0-shad bg-background data-[swipe-axis=x]:[--drawer-content-width:100%] data-[swipe-axis=x]:sm:[--drawer-content-width:26rem] max-sm:rounded-none max-sm:border-l-0 motion-reduce:duration-0"
       >
         <SheetBody
-          key={r.s.uuid}
-          r={r}
-          index={i}
+          key={shown.s.uuid}
+          r={shown}
+          index={at}
           total={rows.length}
-          status={status.get(r.s.uuid)}
-          pending={pending.get(r.s.uuid)}
+          status={status.get(shown.s.uuid)}
+          pending={pending.get(shown.s.uuid)}
           actions={actions}
           onPrev={() => go(-1)}
           onNext={() => go(1)}
           onClose={() => onOpenId(null)}
         />
-      </aside>
-    </>
+      </DrawerContent>
+    </Drawer>
   );
 }
 

@@ -3,6 +3,18 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-24: All servers: the Focus sheet is a drawer
+- Clicking a server on Admin › All servers now opens the Focus sheet as a drawer that slides over the page from the
+  right (owner: "it should be like a side-over/Drawer"), over a dimmed, blurred backdrop: 26rem wide, full width on
+  phones. Before, it sat beside the table and the table gave up its Owner, Address and Players columns; now the table
+  keeps them all. Esc, a click on the backdrop or a swipe to the right closes it; ↑/↓ and Enter work as before.
+- The drawer is shadcn.io's registry component on Base UI's Drawer (`@base-ui/react` 1.9.0, already a dependency),
+  placed as `web/src/features/admin/ui-shad/drawer.tsx` without the registry's own button. Reduced motion skips the
+  slide. A confirm dialog opened from the sheet's ⋯ menu sits on top of it; Esc or a click there closes only that
+  dialog (checked in a real browser, `tools/visual/servers.mjs` demo-sheet-dialog). The touch swipe left/right for the
+  next/previous server is gone (a swipe right now closes the drawer; ↑/↓ and the arrow buttons remain).
+  Not deployed yet at the time of this entry.
+
 ## 2026-11-24: All servers: design-system font, no Share, software logos in a Minecraft font
 - The All servers page (and everything else under `.h0-shad`) now uses the design system's Open Sans instead of
   the system UI font (owner: "the font isn't right").

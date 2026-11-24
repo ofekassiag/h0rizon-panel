@@ -308,8 +308,9 @@ The full target list, mapped to the design system, is the parity inventory in
   the moment a power action is sent), software (its bundled logo, vanilla's for a bare Minecraft version, the name in the Minecraft-style
   Monocraft font), Update and Instances badges, players, owner (hover
   card with their server count), address and memory; right-click or ⋯ opens the row menu. Clicking a row opens the
-  Focus sheet beside the table: a sentence about the server, its one fix if it needs you, CPU and memory sparklines
-  (last 10 minutes), details and power buttons; ↑↓ move, Esc closes. Create server sits in the header; the views line
+  Focus sheet, a drawer that slides over the page from the right (26rem, full width on phones; Base UI's Drawer from
+  shadcn.io): a sentence about the server, its one fix if it needs you, CPU and memory sparklines (last 10 minutes),
+  details and power buttons; ↑↓ move, Enter opens the server, Esc, the backdrop or a swipe right close it. Create server sits in the header; the views line
   under the sentence opens Saved views, where the current filters are saved as a view (optionally shared with
   admins) and views are renamed, shared, deleted or copied. The page uses the design system's Open Sans. The pill bar appears only while rows are
   selected: it rises from the bottom and sinks away when the selection clears (a fade under reduced motion), with

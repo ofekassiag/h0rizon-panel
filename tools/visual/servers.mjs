@@ -142,6 +142,28 @@ await shot('demo', demo());
 const sel3 = async (p) => { for (const n of ['survival-smp', 'skyblock', 'creative']) await p.getByRole('checkbox', { name: `Select ${n}` }).check(); };
 await shot('demo-sheet', demo(), { act: (p) => p.getByRole('row', { name: /survival-smp/ }).click() });
 await shot('demo-selected', demo(), { act: sel3 });
+// a confirm dialog opened from the sheet's ⋯ menu sits on top of the modal drawer: it must take focus and typing, and
+// Esc must close only the dialog
+await shot('demo-sheet-dialog', demo(), { act: async (p) => {
+  await p.getByRole('row', { name: /survival-smp/ }).click();
+  const drawer = p.getByRole('dialog', { name: 'survival-smp' });
+  await drawer.waitFor();
+  await drawer.getByRole('button', { name: 'More for survival-smp' }).click();
+  await p.getByRole('menuitem', { name: /Delete/ }).click();
+  const confirm = p.getByRole('alertdialog').or(p.getByRole('dialog').filter({ hasNot: p.locator('[data-slot=drawer-popup]') }).filter({ hasText: /Delete/ })).first();
+  await confirm.waitFor({ timeout: 5000 });
+  const box = confirm.getByRole('textbox').first();
+  let typed = 'no field';
+  if (await box.count()) { await box.click(); await p.keyboard.type('surv'); typed = await box.inputValue(); }
+  const focusInDialog = await confirm.evaluate((el) => el.contains(document.activeElement));
+  await p.screenshot({ path: `${out}/demo-sheet-dialog-open.png` });
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(600);
+  console.log(`  sheet-dialog: typed=${JSON.stringify(typed)} focusInDialog=${focusInDialog} afterEsc dialog=${await confirm.isVisible()} drawer=${await drawer.isVisible()}`);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(700);
+  console.log(`  sheet-dialog: second Esc drawer=${await drawer.isVisible()}`);
+} });
 await shot('demo-phone-sheet', demo(), { w: 390, h: 844, act: (p) => p.getByRole('row', { name: /lobby-2/ }).click() });
 await shot('demo-1024-sheet', demo(), { w: 1024, h: 768, act: (p) => p.getByRole('row', { name: /survival-smp/ }).click() });
 await shot('no-extension', demo(), { ext: false });

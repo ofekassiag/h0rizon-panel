@@ -1,7 +1,7 @@
 // Admin › All servers, "Focus" (owner, 2026-11-23; spec docs/superpowers/specs/2026-11-23-admin-all-servers-focus-design.md,
 // D-039). Built on shadcn + ReUI under `.h0-shad`, outside the design system by owner decision. One sentence says the
 // state of the fleet and filters by its phrases; the segmented bar under it has one segment per server; the toolbar
-// (search, filters, group, sort) and the table follow; clicking a row opens the Focus sheet beside the table. Create
+// (search, filters, group, sort) and the table follow; clicking a row opens the Focus sheet, a drawer over the page. Create
 // server sits in the header; the pill at the bottom appears only while rows are selected (bulk actions). Data and actions: serverFleet.tsx,
 // servers/data.ts (extension 1.4 routes, each optional).
 
@@ -23,7 +23,6 @@ import { Toolbar } from './servers/Toolbar';
 import { usePendingPower } from './servers/usePendingPower';
 import { ViewsDialog } from './servers/ViewsDialog';
 import { Button } from './ui-shad/button';
-import { cn } from './ui-shad/cn';
 
 export { deleteServer, power, setSuspended } from './serverFleet';
 export { adminKey };
@@ -183,34 +182,30 @@ export function ServerList() {
       {q.isSuccess ? (
         <>
           <Toolbar ref={searchRef} rows={rows} query={query} onQuery={setQuery} />
-          <div className={cn('flex items-start gap-4', sheetOpen && 'min-[1100px]:pr-0')}>
-            <div className="min-w-0 flex-1">
-              <FleetTable
-                rows={list}
-                fleet={rows}
-                fleetSize={rows.length}
-                query={query}
-                onQuery={setQuery}
-                selected={sel}
-                onSelect={setSel}
-                openId={sheetOpen ? openId : null}
-                onOpen={(id) => setOpenId(id === openId ? null : id)}
-                sheetOpen={sheetOpen}
-                status={status}
-                actions={a}
-                pending={pending.pending}
-                onCreate={() => setCreating(true)}
-              />
-            </div>
-            <FocusSheet
-              rows={sheetRows}
-              openId={openId}
-              onOpenId={setOpenId}
-              status={status}
-              actions={a}
-              pending={pending.pending}
-            />
-          </div>
+          <FleetTable
+            rows={list}
+            fleet={rows}
+            fleetSize={rows.length}
+            query={query}
+            onQuery={setQuery}
+            selected={sel}
+            onSelect={setSel}
+            openId={sheetOpen ? openId : null}
+            onOpen={(id) => setOpenId(id === openId ? null : id)}
+            status={status}
+            actions={a}
+            pending={pending.pending}
+            onCreate={() => setCreating(true)}
+          />
+          {/* the Focus sheet: a drawer over the page */}
+          <FocusSheet
+            rows={sheetRows}
+            openId={openId}
+            onOpenId={setOpenId}
+            status={status}
+            actions={a}
+            pending={pending.pending}
+          />
           <PillBar selected={picked} onClear={clear} actions={a} />
         </>
       ) : q.isPending ? (

@@ -54,7 +54,6 @@ function Harness({
         onSelect={setSel}
         openId={openId}
         onOpen={() => {}}
-        sheetOpen={false}
         status={status}
         actions={actions}
         pending={pending.pending}

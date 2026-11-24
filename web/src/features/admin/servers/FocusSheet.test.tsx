@@ -74,7 +74,7 @@ describe('FocusSheet', () => {
 
   it('tells what a running server is doing', async () => {
     mount(demoRows(), 'survival-uuid');
-    const sheet = await screen.findByRole('complementary', { name: 'survival' }, T);
+    const sheet = await screen.findByRole('dialog', { name: 'survival' }, T);
     expect(within(sheet).getByText('1 of 4')).toBeInTheDocument();
     await waitFor(() =>
       expect(sheet.textContent).toContain('Running for 3d 4h with 12 of 40 players on node1.'),
@@ -85,39 +85,56 @@ describe('FocusSheet', () => {
 
   it('moves with the arrow keys and stops at the ends', async () => {
     mount(demoRows(), 'survival-uuid');
-    await screen.findByRole('complementary', { name: 'survival' }, T);
+    await screen.findByRole('dialog', { name: 'survival' }, T);
     await userEvent.keyboard('{ArrowUp}');
     expect(screen.getByTestId('open')).toHaveTextContent('survival-uuid');
     await userEvent.keyboard('{ArrowDown}');
-    expect(await screen.findByRole('complementary', { name: 'skyblock' }, T)).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'skyblock' }, T)).toBeInTheDocument();
     await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
     expect(screen.getByTestId('open')).toHaveTextContent('lobby-uuid');
   });
 
   it('offers Start for a stopped server and no usage', async () => {
     mount(demoRows(), 'creative-uuid');
-    const sheet = await screen.findByRole('complementary', { name: 'creative' }, T);
+    const sheet = await screen.findByRole('dialog', { name: 'creative' }, T);
     expect(within(sheet).getByRole('button', { name: 'Start' })).toBeInTheDocument();
     expect(within(sheet).queryByText('Usage · last 10 min')).toBeNull();
   });
 
   it('shows the one fix for a server that needs you', async () => {
     mount(demoRows(), 'lobby-uuid');
-    const sheet = await screen.findByRole('complementary', { name: 'lobby' }, T);
+    const sheet = await screen.findByRole('dialog', { name: 'lobby' }, T);
     expect(within(sheet).getByText('lobby didn’t install.')).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'See the log' })).toBeInTheDocument();
   });
 
   it('closes with Esc', async () => {
     mount(demoRows(), 'survival-uuid');
-    await screen.findByRole('complementary', { name: 'survival' }, T);
+    await screen.findByRole('dialog', { name: 'survival' }, T);
     await userEvent.keyboard('{Escape}');
     expect(screen.getByTestId('open')).toHaveTextContent('none');
   });
 
+  it('keeps the sheet open when Esc or a click closes a confirm dialog opened from it', async () => {
+    mount(demoRows(), 'survival-uuid');
+    const sheet = await screen.findByRole('dialog', { name: 'survival' }, T);
+    await userEvent.click(within(sheet).getByRole('button', { name: 'More for survival' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: /^Kill/ }, T));
+    const confirm = await screen
+      .findByRole('alertdialog', {}, T)
+      .catch(() => screen.findByRole('dialog', { name: /Kill/ }, T));
+    await userEvent.click(confirm);
+    expect(screen.getByTestId('open')).toHaveTextContent('survival-uuid');
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(confirm).not.toBeInTheDocument());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByTestId('open')).toHaveTextContent('survival-uuid');
+    expect(screen.getByRole('dialog', { name: 'survival' })).toBeInTheDocument();
+  });
+
   it('closes when its server leaves the list', async () => {
     const { rerender } = mount(demoRows(), 'survival-uuid');
-    await screen.findByRole('complementary', { name: 'survival' }, T);
+    await screen.findByRole('dialog', { name: 'survival' }, T);
     rerender(<></>);
     const r2 = renderInRouter(() => <Harness rows={demoRows().slice(1)} start="survival-uuid" />);
     await r2.findByTestId('harness', {}, T);

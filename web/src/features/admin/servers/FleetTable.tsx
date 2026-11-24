@@ -57,7 +57,6 @@ export function FleetTable({
   onSelect,
   openId,
   onOpen,
-  sheetOpen,
   status,
   actions,
   pending,
@@ -74,7 +73,6 @@ export function FleetTable({
   onSelect: (next: Set<string>) => void;
   openId: string | null;
   onOpen: (uuid: string) => void;
-  sheetOpen: boolean;
   status: Map<string, FleetStatus>;
   actions: Actions;
   pending: PendingPower;
@@ -128,13 +126,12 @@ export function FleetTable({
   const pageIds = slice.map((r) => r.s.uuid);
   const allOn = pageIds.length > 0 && pageIds.every((id) => selected.has(id));
   const someOn = pageIds.some((id) => selected.has(id));
-  // phones keep name, status and actions; Owner and Address need 1280 px and a closed sheet
+  // phones keep name, status and actions; Owner and Address need 1280 px (the Focus sheet is a drawer over the page,
+  // so it takes no columns)
   const phone = useMedia('(max-width: 639px)');
-  const roomy = useMedia('(min-width: 1280px)') || !hasMatchMedia();
-  const wide = !sheetOpen && roomy;
-  // with the sheet open its server's players are in the sheet, so the column goes and Software narrows
-  const players = !phone && !sheetOpen;
-  const cols = (wide ? 9 : 7) - (phone ? 3 : 0) - (!phone && sheetOpen ? 1 : 0);
+  const wide = useMedia('(min-width: 1280px)') || !hasMatchMedia();
+  const players = !phone;
+  const cols = (wide ? 9 : 7) - (phone ? 3 : 0);
 
   if (!rows.length) {
     const none = fleetSize === 0;
@@ -167,7 +164,7 @@ export function FleetTable({
           <col className="w-9" />
           <col />
           <col className="w-[132px]" />
-          {phone ? null : <col className={sheetOpen ? 'w-[150px]' : 'w-[200px]'} />}
+          {phone ? null : <col className="w-[200px]" />}
           {players ? <col className="w-[84px]" /> : null}
           {wide ? <col className="w-[150px]" /> : null}
           {wide ? <col className="w-[150px]" /> : null}

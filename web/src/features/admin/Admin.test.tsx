@@ -744,10 +744,13 @@ describe('Admin area', { timeout: 20_000 }, () => {
     );
     expect(screen.queryByRole('row', { name: /survival/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('row', { name: /lobby/ }));
-    const sheet = await screen.findByRole('complementary', { name: 'lobby' }, T);
+    const sheet = await screen.findByRole('dialog', { name: 'lobby' }, T);
     expect(within(sheet).getByText('lobby didn’t install.')).toBeInTheDocument();
     expect(within(sheet).getByText(/The install script failed on node2/)).toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'See the log' })).toBeInTheDocument();
+    // the sheet is a modal drawer: close it before using the page behind it
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'lobby' })).toBeNull());
     await userEvent.click(within(sentence).getByRole('button', { name: /3 servers/ }));
     expect(await screen.findByRole('row', { name: /survival/ }, T)).toBeInTheDocument();
   });
@@ -771,16 +774,17 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(within(bar).getByText('2 selected')).toBeInTheDocument();
   });
 
-  it('All servers: Enter on a row opens that row, not the server in the open sheet', async () => {
+  it('All servers: the Focus sheet slides over the page as a drawer; the table keeps every column', async () => {
     setup();
-    const { router } = renderApp('/manage/servers');
+    renderApp('/manage/servers');
     await userEvent.click(await screen.findByRole('row', { name: /survival/ }, T));
-    await screen.findByRole('complementary', { name: 'survival' }, T);
-    screen.getByRole('row', { name: /skyblock/ }).focus();
-    await userEvent.keyboard('{Enter}');
-    await waitFor(() => expect(router.state.location.pathname).toBe('/manage/servers/s2'));
-    await new Promise((r) => setTimeout(r, 50));
-    expect(router.state.location.pathname).toBe('/manage/servers/s2');
+    const drawer = await screen.findByRole('dialog', { name: 'survival' }, T);
+    expect(drawer).toHaveAttribute('data-slot', 'drawer-popup');
+    // behind the drawer (hidden from assistive tech while it's open) the table didn't give up Owner and Address
+    for (const col of ['Owner', 'Address'])
+      expect(screen.getByRole('columnheader', { name: col, hidden: true })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'survival' })).toBeNull());
   });
 
   it('All servers: the segment bar follows the filter, so every segment opens its server', async () => {
@@ -791,7 +795,7 @@ describe('Admin area', { timeout: 20_000 }, () => {
     const bar = screen.getByRole('group', { name: 'Every server by state' });
     expect(within(bar).queryByRole('button', { name: /survival/ })).toBeNull();
     await userEvent.click(within(bar).getByRole('button', { name: /lobby/ }));
-    expect(await screen.findByRole('complementary', { name: 'lobby' }, T)).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'lobby' }, T)).toBeInTheDocument();
   });
 
   it('shows the action bar only while servers are selected; Create server sits in the header, Share is gone', async () => {

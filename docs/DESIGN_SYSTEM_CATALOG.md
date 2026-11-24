@@ -163,7 +163,7 @@ Keep this file current: when a component gets a React version or a first screen,
 
 ## Outside the design system: shared shadcn + ReUI parts (D-038, D-039)
 `web/src/features/admin/ui-shad/` holds the shadcn/ReUI components (badge with success/warning/info variants,
-button, checkbox, context-menu, dialog, dropdown-menu, hover-card, input, popover, select, sheet, slider, stepper,
+button, checkbox, context-menu, dialog, drawer (shadcn.io, on Base UI; the All servers Focus sheet), dropdown-menu, hover-card, input, popover, select, sheet, slider, stepper,
 switch, tabs, toggle, tooltip, avatar, command) and `shad.css` (tokens under `.h0-shad`). Used only by Admin ›
 Create server (`create/`) and Admin › All servers (`ServerList.tsx`, `servers/`). Every other screen uses the
 design system.
