@@ -1,7 +1,6 @@
 // Small parts shared by the table and the sheet: the server logo, the software label and jar icon, the owner
 // hover card and a DS MenuEntry list drawn as shadcn menu items.
 import type { AdminServer } from '@h0/core/api/types';
-import { hue } from '@h0/core/hue';
 import { softwareLogo } from '@h0/core/logos';
 import type { McType } from '@h0/core/mcjars';
 import { serverTypeLabel } from '@h0/core/minecraft/software';
@@ -22,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { type ComponentType, useState } from 'react';
+import { Initials } from '../../../shell/ServerIcon';
 import { ini } from '../serverFleet';
 import { Avatar, AvatarFallback } from '../ui-shad/avatar';
 import { cn } from '../ui-shad/cn';
@@ -42,15 +42,7 @@ export function ServerLogo({ s, hasIcon, size = 32 }: { s: AdminServer; hasIcon:
         onError={() => setBroken(true)}
       />
     );
-  return (
-    <span
-      aria-hidden
-      style={{ ...box, background: `oklch(0.42 0.11 ${hue(s.name)})`, fontSize: Math.round(size * 0.36) }}
-      className="flex shrink-0 items-center justify-center font-bold text-white"
-    >
-      {ini(s.name)}
-    </span>
-  );
+  return <Initials name={s.name} size={size} />;
 }
 
 /** "Paper 1.21.4" from the game's own answer when running, else the egg's name ("Paper", "Minecraft"). */
