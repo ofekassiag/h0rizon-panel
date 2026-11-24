@@ -794,6 +794,21 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(await screen.findByRole('complementary', { name: 'lobby' }, T)).toBeInTheDocument();
   });
 
+  it('shows the action bar only while servers are selected; Create server sits in the header', async () => {
+    setup();
+    renderApp('/manage/servers');
+    const head = (await screen.findByRole('heading', { name: 'Servers', level: 2 }, T)).closest(
+      'header',
+    ) as HTMLElement;
+    expect(within(head).getByRole('button', { name: 'Create server' })).toBeInTheDocument();
+    expect(await within(head).findByRole('button', { name: 'Share' }, T)).toBeInTheDocument();
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select survival' }));
+    const bar = screen.getByRole('toolbar', { name: 'Selected servers' });
+    await userEvent.click(within(bar).getByRole('button', { name: 'Clear selection' }));
+    expect(screen.queryByRole('toolbar')).toBeNull();
+  });
+
   it('All servers: changing the filter drops selected servers it hides', async () => {
     setup();
     renderApp('/manage/servers');

@@ -10,32 +10,11 @@ import { renderInRouter, server } from './testkit';
 
 const T = { timeout: 4000 };
 
-function Harness({
-  selected,
-  attention = 2,
-  onClear = () => {},
-  onSaveView = async () => {},
-}: {
-  selected: AdminServer[];
-  attention?: number;
-  onClear?: () => void;
-  onSaveView?: (name: string, shared: boolean) => Promise<void>;
-}) {
+function Harness({ selected, onClear = () => {} }: { selected: AdminServer[]; onClear?: () => void }) {
   const actions = useServerActions(false, () => {});
   return (
     <div className="h0-shad" data-testid="harness">
-      <PillBar
-        selected={selected}
-        onClear={onClear}
-        attention={attention}
-        onCreate={() => {}}
-        onSearch={() => {}}
-        onShowAttention={() => {}}
-        onSaveView={onSaveView}
-        viewsAvailable
-        onCopyLink={() => {}}
-        actions={actions}
-      />
+      <PillBar selected={selected} onClear={onClear} actions={actions} />
       {actions.dialogs}
     </div>
   );
@@ -51,28 +30,11 @@ describe('PillBar', () => {
     );
   });
 
-  it('holds the page actions when nothing is selected', async () => {
+  it('is hidden until a server is selected', async () => {
     renderInRouter(() => <Harness selected={[]} />);
-    const bar = await screen.findByRole('toolbar', { name: 'Page actions' }, T);
-    for (const name of ['Create server', 'Search', 'Share'])
-      expect(within(bar).getByRole('button', { name })).toBeInTheDocument();
-    expect(within(bar).getByRole('button', { name: 'Needs you (2)' })).toBeInTheDocument();
-  });
-
-  it('offers Create server only to admins who may create servers', async () => {
-    setAccountPermissions({
-      admin: false,
-      role: { admin_permissions: ['servers.read', 'servers.update', 'servers.delete'] },
-    });
-    renderInRouter(() => <Harness selected={[]} />);
-    const bar = await screen.findByRole('toolbar', { name: 'Page actions' }, T);
-    expect(within(bar).queryByRole('button', { name: 'Create server' })).toBeNull();
-  });
-
-  it('drops the count when nothing needs you', async () => {
-    renderInRouter(() => <Harness selected={[]} attention={0} />);
-    const bar = await screen.findByRole('toolbar', { name: 'Page actions' }, T);
-    expect(within(bar).getByRole('button', { name: 'Needs you' })).toBeInTheDocument();
+    await screen.findByTestId('harness', {}, T);
+    expect(screen.queryByRole('toolbar')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create server' })).toBeNull();
   });
 
   it('turns into the bulk bar with rows selected', async () => {
@@ -85,16 +47,5 @@ describe('PillBar', () => {
     await userEvent.keyboard('{Escape}');
     await userEvent.click(within(bar).getByRole('button', { name: 'Clear selection' }));
     expect(onClear).toHaveBeenCalled();
-  });
-
-  it('saves the current filters as a view', async () => {
-    const onSaveView = vi.fn(async () => {});
-    renderInRouter(() => <Harness selected={[]} onSaveView={onSaveView} />);
-    const bar = await screen.findByRole('toolbar', { name: 'Page actions' }, T);
-    await userEvent.click(within(bar).getByRole('button', { name: 'Share' }));
-    await userEvent.type(await screen.findByLabelText('View name', {}, T), 'Big ones');
-    await userEvent.click(screen.getByRole('switch', { name: 'Share with admins' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Save view' }));
-    expect(onSaveView).toHaveBeenCalledWith('Big ones', true);
   });
 });

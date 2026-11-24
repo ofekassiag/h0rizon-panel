@@ -186,6 +186,27 @@
   }
 }
 
+/* Admin › All servers: the bulk action bar rises from the bottom edge when the first server is selected and sinks
+   back the same way when the selection clears (faster out than in). Transitions, not keyframes, so selecting and
+   clearing in quick succession turns the bar around from where it is. Reduced motion: a fade only. */
+.h0-shad .h0-pill {
+  opacity: 0;
+  transform: translateY(calc(100% + 24px)) scale(0.96);
+  transition:
+    transform 200ms var(--ease-out),
+    opacity 150ms var(--ease-out);
+}
+.h0-shad .h0-pill[data-open] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 280ms, 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-shad .h0-pill {
+    transform: none;
+  }
+}
+
 /* Admin › All servers (Focus view): the running dot's slow pulse and the row flash when a server changes state. */
 @keyframes h0-pulse {
   0%,

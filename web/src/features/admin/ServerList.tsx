@@ -1,25 +1,29 @@
 // Admin › All servers, "Focus" (owner, 2026-11-23; spec docs/superpowers/specs/2026-11-23-admin-all-servers-focus-design.md,
 // D-039). Built on shadcn + ReUI under `.h0-shad`, outside the design system by owner decision. One sentence says the
 // state of the fleet and filters by its phrases; the segmented bar under it has one segment per server; the toolbar
-// (search, filters, group, sort) and the table follow; clicking a row opens the Focus sheet beside the table; the pill
-// at the bottom holds the page actions, or the bulk actions once rows are selected. Data and actions: serverFleet.tsx,
+// (search, filters, group, sort) and the table follow; clicking a row opens the Focus sheet beside the table. Create
+// server and Share sit in the header; the pill at the bottom appears only while rows are selected (bulk actions). Data and actions: serverFleet.tsx,
 // servers/data.ts (extension 1.4 routes, each optional).
 
+import { canAdmin } from '@h0/core/permissions';
 import { toast } from '@h0/ds';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { adminKey } from './api';
 import { useFleet, useServerActions } from './serverFleet';
 import { useFleetStatus, useSavedViews } from './servers/data';
 import { FleetTable } from './servers/FleetTable';
 import { FocusSheet } from './servers/FocusSheet';
-import { applyQuery, bucketOf, EMPTY_QUERY, type ViewQuery, validateQuery } from './servers/fleetView';
+import { applyQuery, EMPTY_QUERY, type ViewQuery, validateQuery } from './servers/fleetView';
 import { PillBar } from './servers/PillBar';
 import { SegmentBar } from './servers/SegmentBar';
 import { Sentence } from './servers/Sentence';
+import { ShareMenu } from './servers/ShareMenu';
 import { Toolbar } from './servers/Toolbar';
 import { usePendingPower } from './servers/usePendingPower';
 import { ViewsDialog } from './servers/ViewsDialog';
+import { Button } from './ui-shad/button';
 import { cn } from './ui-shad/cn';
 
 export { deleteServer, power, setSuspended } from './serverFleet';
@@ -87,7 +91,6 @@ export function ServerList() {
   const searchRef = useRef<HTMLInputElement>(null);
   const picked = rows.filter((r) => sel.has(r.s.uuid)).map((r) => r.s);
   const clear = () => setSel(new Set());
-  const attention = rows.filter((r) => bucketOf(r) === 'attention').length;
   const sheetRows = list;
   const sheetOpen = !!openId && sheetRows.some((r) => r.s.uuid === openId);
 
@@ -148,7 +151,22 @@ export function ServerList() {
         <span>All servers</span>
       </nav>
       <header className="flex flex-col gap-3 pt-2 pb-1">
-        <h2 className="font-semibold text-[22px] tracking-[-.01em]">Servers</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="mr-auto font-semibold text-[22px] tracking-[-.01em]">Servers</h2>
+          {q.isSuccess ? (
+            <ShareMenu onSaveView={saveView} viewsAvailable={views.available} onCopyLink={copyLink} />
+          ) : null}
+          {canAdmin('servers.create') ? (
+            <Button
+              size="sm"
+              className="h-8 active:scale-[0.97] motion-reduce:active:scale-100"
+              onClick={() => setCreating(true)}
+            >
+              <Plus aria-hidden />
+              Create server
+            </Button>
+          ) : null}
+        </div>
         {q.isPending ? (
           <div role="status" aria-busy="true" aria-label="Loading servers" className="flex flex-col gap-3">
             <div className="h-6 w-[min(560px,90%)] animate-pulse rounded bg-muted motion-reduce:animate-none" />
@@ -205,20 +223,7 @@ export function ServerList() {
               pending={pending.pending}
             />
           </div>
-          <PillBar
-            selected={picked}
-            onClear={clear}
-            attention={attention}
-            onCreate={() => setCreating(true)}
-            onSearch={() => searchRef.current?.focus()}
-            onShowAttention={() =>
-              setQuery({ ...EMPTY_QUERY, group: query.group, sort: query.sort, bucket: 'attention' })
-            }
-            onSaveView={saveView}
-            viewsAvailable={views.available}
-            onCopyLink={copyLink}
-            actions={a}
-          />
+          <PillBar selected={picked} onClear={clear} actions={a} />
         </>
       ) : q.isPending ? (
         <div className="mt-4 flex flex-col gap-2" aria-hidden>

@@ -308,10 +308,11 @@ The full target list, mapped to the design system, is the parity inventory in
   the moment a power action is sent), software with its jar icon, Update and Instances badges, players, owner (hover
   card with their server count), address and memory; right-click or ⋯ opens the row menu. Clicking a row opens the
   Focus sheet beside the table: a sentence about the server, its one fix if it needs you, CPU and memory sparklines
-  (last 10 minutes), details and power buttons; ↑↓ move, Esc closes. The pill at the bottom holds Create server,
-  Search, Share (save the filters as a view, optionally shared with admins, or copy the link) and Needs you; with
-  rows selected it turns into the bulk bar (Start, Restart, Stop, Suspend, Transfer, Delete, Kill, Move to H0rizon,
-  Clear). Players, versions, icons and views need extension 1.4; without it they degrade quietly.
+  (last 10 minutes), details and power buttons; ↑↓ move, Esc closes. Create server and Share (save the filters as a
+  view, optionally shared with admins, or copy the link) sit in the header. The pill bar appears only while rows are
+  selected: it rises from the bottom and sinks away when the selection clears (a fade under reduced motion), with
+  the bulk actions (Start, Restart, Stop, Suspend, Transfer, Delete, Kill, Move to H0rizon, Clear) and a rolling
+  count. Players, versions, icons and views need extension 1.4; without it they degrade quietly.
   Bulk actions on the server list run in the progress tray (one row per server with its result; minimise, close when
   done). A server's Owner card has Change owner (user picker; `PATCH owner_uuid`).
   Create server (Servers › Create server; the owner's "Focus" wizard on shadcn + ReUI, D-038, 2026-11-22): one

@@ -1,30 +1,24 @@
-// The pill action bar (owner, from a reference screenshot, 2026-11-23; mockup pill-v1.html): one floating pill at the
-// bottom of the table area. Page mode: Create server, Search, Share (save a view or copy the link), Needs you with
-// its count. With rows selected it becomes the bulk bar: Start, Restart, Stop, Suspend, Transfer, Delete, ⋯ (Kill,
-// Move to H0rizon) and Clear. Same actions and permissions as the old selection bar.
+// The bulk action bar (owner, from a reference screenshot, 2026-11-23; shown only with a selection, 2026-11-24): one
+// floating pill at the bottom of the table area that rises in when the first server is selected and sinks away
+// when the selection clears. Start, Restart, Stop, Suspend, Transfer, Delete, ⋯ (Kill, Move to H0rizon) and Clear.
+// Same actions and permissions as the old selection bar. Create server and Share live in the page header.
 import type { AdminServer } from '@h0/core/api/types';
 import { canAdmin } from '@h0/core/permissions';
 import {
   ArrowRight,
   Ban,
-  Bell,
   Ellipsis,
   Layers,
-  Link2,
   type LucideIcon,
   Play,
-  Plus,
   RotateCcw,
-  Search,
-  Share2,
   Square,
   Trash2,
   X,
 } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { useRef } from 'react';
 import { cannotMove } from '../move';
 import type { useServerActions } from '../serverFleet';
-import { Button } from '../ui-shad/button';
 import { cn } from '../ui-shad/cn';
 import {
   DropdownMenu,
@@ -32,10 +26,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '../ui-shad/dropdown-menu';
-import { Input } from '../ui-shad/input';
-import { Popover, PopoverContent, PopoverTrigger } from '../ui-shad/popover';
-import { Switch } from '../ui-shad/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui-shad/tooltip';
+import { RollingNumber } from './RollingNumber';
 
 type Actions = ReturnType<typeof useServerActions>;
 
@@ -68,7 +60,7 @@ const PillButton = ({
       aria-label={count ? undefined : label}
       onClick={onClick}
       className={cn(
-        'relative flex size-10 items-center justify-center rounded-full text-foreground/90 outline-none transition-colors hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring',
+        'relative flex size-10 items-center justify-center rounded-full text-foreground/90 outline-none transition-[color,background-color,scale] duration-150 ease-(--ease-out) hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.92] motion-reduce:active:scale-100',
         danger && 'text-destructive',
       )}
       {...rest}
@@ -101,52 +93,27 @@ const Sep = () => <span aria-hidden className="mx-1 h-[22px] w-px bg-foreground/
 export function PillBar({
   selected,
   onClear,
-  attention,
-  onCreate,
-  onSearch,
-  onShowAttention,
-  onSaveView,
-  viewsAvailable,
-  onCopyLink,
   actions,
 }: {
   selected: AdminServer[];
   onClear: () => void;
-  attention: number;
-  onCreate: () => void;
-  onSearch: () => void;
-  onShowAttention: () => void;
-  onSaveView: (name: string, shared: boolean) => Promise<void>;
-  viewsAvailable: boolean;
-  onCopyLink: () => void;
   actions: Actions;
 }) {
-  const bulk = selected.length > 0;
+  const open = selected.length > 0;
+  // the bar keeps showing the last selection while it sinks away, so its buttons don't vanish mid-exit
+  const last = useRef(selected);
+  if (open) last.current = selected;
+  const shown = open ? selected : last.current;
   return (
-    <div
-      className={cn(
-        'pointer-events-none sticky bottom-[calc(env(safe-area-inset-bottom)+22px)] z-30 mt-4 flex justify-center max-sm:bottom-[calc(env(safe-area-inset-bottom)+72px)]',
-      )}
-    >
-      <div className={cn(ring, 'pointer-events-auto')}>
-        <div
-          role="toolbar"
-          aria-label={bulk ? 'Selected servers' : 'Page actions'}
-          className={cn(inner, 'fade-in-0 zoom-in-95 animate-in duration-200 motion-reduce:animate-none')}
-          key={bulk ? 'bulk' : 'page'}
-        >
-          {bulk ? (
-            <BulkMode selected={selected} onClear={onClear} actions={actions} />
-          ) : (
-            <>
-              {canAdmin('servers.create') ? (
-                <PillButton label="Create server" icon={Plus} onClick={onCreate} />
-              ) : null}
-              <PillButton label="Search" hint="/" icon={Search} onClick={onSearch} />
-              <ShareButton onSaveView={onSaveView} viewsAvailable={viewsAvailable} onCopyLink={onCopyLink} />
-              <PillButton label="Needs you" icon={Bell} count={attention} onClick={onShowAttention} />
-            </>
-          )}
+    <div className="pointer-events-none sticky bottom-[calc(env(safe-area-inset-bottom)+22px)] z-30 mt-4 flex justify-center max-sm:bottom-[calc(env(safe-area-inset-bottom)+72px)]">
+      <div
+        data-open={open || undefined}
+        aria-hidden={open ? undefined : true}
+        inert={!open}
+        className={cn(ring, 'h0-pill', open && 'pointer-events-auto')}
+      >
+        <div role="toolbar" aria-label="Selected servers" className={inner}>
+          {shown.length ? <BulkMode selected={shown} onClear={onClear} actions={actions} /> : null}
         </div>
       </div>
     </div>
@@ -171,7 +138,12 @@ function BulkMode({
   const movable = selected.filter((s) => !cannotMove(s));
   return (
     <>
-      <span className="pr-2.5 pl-3 font-semibold text-[13px] tabular-nums">{selected.length} selected</span>
+      <span className="pr-2.5 pl-3 font-semibold text-[13px] tabular-nums">
+        <span aria-hidden>
+          <RollingNumber value={selected.length} /> selected
+        </span>
+        <span className="sr-only">{selected.length} selected</span>
+      </span>
       <Sep />
       <PillButton label="Start" icon={Play} onClick={pick('Start')} />
       <PillButton label="Restart" icon={RotateCcw} onClick={pick('Restart')} />
@@ -219,93 +191,5 @@ function BulkMode({
       <Sep />
       <PillButton label="Clear selection" hint="Esc" icon={X} onClick={onClear} />
     </>
-  );
-}
-
-function ShareButton({
-  onSaveView,
-  viewsAvailable,
-  onCopyLink,
-}: {
-  onSaveView: (name: string, shared: boolean) => Promise<void>;
-  viewsAvailable: boolean;
-  onCopyLink: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [shared, setShared] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const save = async () => {
-    if (!name.trim()) return;
-    setBusy(true);
-    try {
-      await onSaveView(name.trim(), shared);
-      setOpen(false);
-      setName('');
-      setShared(false);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <PopoverTrigger asChild>
-            <PillButton label="Share" icon={Share2} asTrigger />
-          </PopoverTrigger>
-        </TooltipTrigger>
-        <TooltipContent>Share</TooltipContent>
-      </Tooltip>
-      <PopoverContent side="top" className="w-72">
-        {viewsAvailable ? (
-          <form
-            className="flex flex-col gap-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void save();
-            }}
-          >
-            <Field label="Save as a view">
-              <Input
-                aria-label="View name"
-                placeholder="e.g. node2 Paper"
-                maxLength={60}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
-            </Field>
-            <div className="flex items-center justify-between gap-3 text-sm">
-              <span id="h0-share-admins">Share with admins</span>
-              <Switch aria-labelledby="h0-share-admins" checked={shared} onCheckedChange={setShared} />
-            </div>
-            <Button type="submit" size="sm" disabled={!name.trim() || busy}>
-              Save view
-            </Button>
-          </form>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="sm"
-          className={cn('w-full justify-start', viewsAvailable && 'mt-2')}
-          onClick={() => {
-            onCopyLink();
-            setOpen(false);
-          }}
-        >
-          <Link2 />
-          Copy link
-        </Button>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span className="font-medium text-sm">{label}</span>
-      {children}
-    </div>
   );
 }

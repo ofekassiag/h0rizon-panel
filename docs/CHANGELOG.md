@@ -3,6 +3,14 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-24: All servers: the action bar shows only with a selection
+- The pill bar on Admin › All servers appears only while servers are selected (owner). It rises from the bottom edge
+  (280 ms) and sinks back when the selection clears (200 ms), with CSS transitions so quick select/clear turns it
+  around mid-way; reduced motion fades it only. The count rolls; its buttons give press feedback.
+- **Create server** (a primary button) and **Share** (save view, copy link) moved to the page header; Share is
+  icon-only under 400 px. Search stays on `/` and the toolbar; Needs you stays a phrase in the sentence.
+- Not deployed yet at the time of this entry.
+
 ## 2026-11-23: Admin › All servers is the "Focus" page; extension 1.4
 - **Admin › All servers** (D-039, owner-picked from mockups, on shadcn + ReUI under `.h0-shad`): sentence header
   whose phrases filter, segmented bar, restyled table (server logos, jar icons, new badges, Players column, owner
