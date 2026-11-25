@@ -131,6 +131,11 @@ async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, mod
   await p.mouse.up();
   await snap('dragged');
   results.push(`  ruler now: ${await r.getAttribute('aria-valuetext')}`);
+  // the version's digits mid-roll after one step newer
+  await r.focus();
+  await p.keyboard.press('ArrowRight');
+  await p.waitForTimeout(90);
+  await p.screenshot({ path: `${out}/${name}-06b-rolling.png` });
   if (mode === 'modpack') {
     await p.getByRole('radio', { name: 'Modpack' }).click();
     await snap('modpacks');

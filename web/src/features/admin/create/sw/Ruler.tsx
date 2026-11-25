@@ -251,7 +251,7 @@ function Chip({ t, on, onPick }: { t: SwTile; on: boolean; onPick: () => void })
       title={t.eol ? `${t.name}: no longer updated` : t.line}
       onClick={onPick}
       className={cn(
-        'group flex min-w-[54px] shrink-0 flex-col items-center gap-1 rounded-lg border border-transparent px-1.5 pt-2 pb-1.5 transition-colors duration-150',
+        'group flex min-w-[52px] shrink-0 flex-col items-center gap-1.5 rounded-xl border border-transparent px-1.5 pt-2.5 pb-2 transition-colors duration-150',
         on ? 'bg-accent border-border' : 'hover:bg-accent/50',
       )}
     >
@@ -274,6 +274,37 @@ function Chip({ t, on, onPick }: { t: SwTile; on: boolean; onPick: () => void })
         {t.name}
       </span>
     </button>
+  );
+}
+
+/**
+ * Text whose changed characters roll in (owner, 2026-11-25: "animation to the changing numbers"). Each character is
+ * keyed by its place and value, so only the ones that changed remount and play `h0-roll-up` / `h0-roll-down`
+ * (shad.css); the rest stay put. A fade only under reduced motion. Screen readers get the whole text once.
+ */
+export function RollingText({ text, dir, className }: { text: string; dir: 1 | -1; className?: string }) {
+  const first = useRef(true);
+  useEffect(() => {
+    first.current = false;
+  }, []);
+  return (
+    <span className={cn('relative inline-flex overflow-hidden align-baseline', className)}>
+      <span className="sr-only">{text}</span>
+      {[...text].map((c, i) => (
+        <span
+          // biome-ignore lint/suspicious/noArrayIndexKey: the place is the identity: a changed character remounts
+          key={`${i}:${c}`}
+          aria-hidden="true"
+          className={cn(
+            'inline-block whitespace-pre',
+            !first.current && (dir > 0 ? 'h0-roll-up' : 'h0-roll-down'),
+          )}
+          style={first.current ? undefined : { animationDelay: `${i * 18}ms` }}
+        >
+          {c}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -312,6 +343,13 @@ function SoftwarePane({ sw, set, name }: SoftwareProps) {
   const proxy = sw.type === 'proxy';
   const vers = versionsFor(sw, L);
   const ver: Ver | undefined = vers.find((v) => v.id === sw.version);
+  // which way the version moved, so its digits roll up for newer and down for older
+  const at = vers.findIndex((v) => v.id === sw.version);
+  const prev = useRef(at);
+  const dir = at < prev.current ? 1 : -1;
+  useEffect(() => {
+    prev.current = at;
+  }, [at]);
   const oldestFirst = vers.map((v) => v.id).reverse();
   const b = BUILDS.indexOf(sw.build);
   const [num, ...rest] = sw.build.split(' · ');
@@ -322,16 +360,18 @@ function SoftwarePane({ sw, set, name }: SoftwareProps) {
 
   return (
     <div className="grid grid-cols-1 gap-5">
-      <div className="flex flex-wrap gap-x-3 gap-y-2 sm:flex-nowrap" role="group" aria-label="Software">
+      <div
+        className="flex flex-wrap gap-x-3 gap-y-2 sm:flex-nowrap sm:justify-between"
+        role="group"
+        aria-label="Software"
+      >
         {GROUPS.map(([k, label]) => {
           const tiles = SW_TILES.filter((t) => t.type === k);
           if (!tiles.length) return null;
           return (
-            <div key={k} className="grid grid-cols-1 gap-1">
-              <span className="text-muted-foreground px-1.5 text-[10px] font-medium tracking-wider uppercase">
-                {label}
-              </span>
-              <div className="flex flex-wrap gap-0.5 sm:flex-nowrap">
+            <div key={k} className="grid grid-cols-1 gap-1.5">
+              <span className="text-muted-foreground text-[11px] tracking-[0.08em] uppercase">{label}</span>
+              <div className="flex flex-wrap gap-1 sm:flex-nowrap">
                 {tiles.map((t) => (
                   <Chip key={t.id} t={t} on={sw.tile === t.id} onPick={() => set(pickTile(t.id, L))} />
                 ))}
@@ -344,12 +384,20 @@ function SoftwarePane({ sw, set, name }: SoftwareProps) {
       <div className="grid grid-cols-1 gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="min-w-[min(100%,260px)] flex-1">
-            <Readout
-              logo={softwareLogo(tile.id)}
-              name={tile.name}
-              version={sw.version || (L.loading.versions ? '…' : undefined)}
-              sub={
-                tile.eol ? (
+            <div className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1">
+              <p
+                className="h0-serif text-[34px] leading-none whitespace-nowrap sm:text-[44px]"
+                style={{ fontWeight: 400, fontVariationSettings: '"opsz" 144' }}
+              >
+                {tile.name}{' '}
+                {sw.version ? (
+                  <RollingText text={sw.version} dir={dir} className="text-brand tabular-nums" />
+                ) : (
+                  <em className="text-muted-foreground not-italic">{L.loading.versions ? '…' : ''}</em>
+                )}
+              </p>
+              <span className="text-muted-foreground min-w-0 truncate text-[13px]">
+                {tile.eol ? (
                   <span className="text-destructive">No longer updated. Velocity is its successor.</span>
                 ) : (
                   [
@@ -359,9 +407,9 @@ function SoftwarePane({ sw, set, name }: SoftwareProps) {
                   ]
                     .filter(Boolean)
                     .join(' · ')
-                )
-              }
-            />
+                )}
+              </span>
+            </div>
           </div>
           <div className="flex items-center gap-x-4 gap-y-1.5 text-sm sm:flex-col sm:items-end">
             {sw.type === 'vanilla' || proxy ? null : (

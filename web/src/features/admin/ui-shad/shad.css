@@ -408,3 +408,35 @@
     transition: none;
   }
 }
+
+/* Create server › software: the version's changed digits roll in (RollingText), up for a newer version, down for an
+   older one; transitions-free keyframes are fine here since each character remounts once per change. */
+@keyframes h0-roll-up {
+  from {
+    transform: translateY(70%);
+    opacity: 0;
+  }
+}
+@keyframes h0-roll-down {
+  from {
+    transform: translateY(-70%);
+    opacity: 0;
+  }
+}
+.h0-shad .h0-roll-up {
+  animation: h0-roll-up 260ms var(--ease-out) both;
+}
+.h0-shad .h0-roll-down {
+  animation: h0-roll-down 260ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-shad .h0-roll-up,
+  .h0-shad .h0-roll-down {
+    animation-name: h0-fade-in-only;
+  }
+}
+@keyframes h0-fade-in-only {
+  from {
+    opacity: 0;
+  }
+}
