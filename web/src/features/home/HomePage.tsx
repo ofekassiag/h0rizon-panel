@@ -146,8 +146,7 @@ export function PowerButton({ s, r }: { s: ApiServer; r: Res }) {
           open={confirmStop}
           onOpenChange={setConfirmStop}
           tone="warn"
-          icon="stop"
-          tile={<ServerIcon id={s.uuid_short} name={s.name} />}
+          tile={<ServerIcon id={s.uuid_short} name={s.name} decorative />}
           title={`Stop ${s.name}?`}
           description="Players are disconnected. The world is saved first."
           confirmLabel="Stop server"

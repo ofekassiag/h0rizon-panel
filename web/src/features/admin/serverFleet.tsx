@@ -256,7 +256,7 @@ export function useServerActions(
         tone={k === 'delete' ? 'bad' : 'warn'}
         tile={
           confirm?.list.length === 1 && confirm.list[0] ? (
-            <ServerIcon id={confirm.list[0].uuid} name={confirm.list[0].name} />
+            <ServerIcon id={confirm.list[0].uuid} name={confirm.list[0].name} decorative />
           ) : (
             false
           )

@@ -309,9 +309,12 @@ async function check(name, routes, path, theme, [width, height, tag], act) {
   if (act) await act(page).catch(async (e) => { errors.push(`act: ${e.message.split("\n")[0]}`); console.log(await page.evaluate(() => document.body.innerText.slice(0, 600))); });
   await page.waitForTimeout(300);
   // the desktop frame scrolls only its content area (round 4); for a full-page picture let it grow (FRAME=1 keeps it)
-  if (tag === 'desktop' && !name.startsWith('frame'))
+  // an open dialog is shot at viewport size, after its enter animation: a full-page shot can catch it half-faded
+  const dlgOpen = await page.locator('[role=dialog]').count() > 0;
+  if (dlgOpen) await page.waitForTimeout(500);
+  if (tag === 'desktop' && !name.startsWith('frame') && !dlgOpen)
     await page.addStyleTag({ content: '.h0-dk{height:auto!important;overflow:visible!important}.h0-dk>.dk-c{overflow:visible!important}' });
-  await page.screenshot({ path: `${out}/${name}-${theme}-${tag}.png`, fullPage: tag === 'desktop' && !name.startsWith('frame') });
+  await page.screenshot({ path: `${out}/${name}-${theme}-${tag}.png`, fullPage: tag === 'desktop' && !name.startsWith('frame') && !dlgOpen });
   const v = await axe(page);
   if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) errors.push('horizontal scroll');
   if (v.length || errors.length) bad++;
@@ -458,8 +461,29 @@ await check('eula', serverRoutes, '/servers/20000000', 'dark', SIZES[0], async (
   await p.getByText('Accept the Minecraft EULA to start').waitFor();
   await p.locator('.term .mkr.sep', { hasText: 'Stopped while starting' }).waitFor();
 });
-await check('setup', [...serverRoutes, setupRoute({ self_serve: true, phase: 'installing', can_retry: false })], '/servers/30000000', 'dark', SIZES[0],
-  (p) => p.getByRole('dialog', { name: /Setting up modded-fabric/ }).getByText('62 %').waitFor());
+for (const size of SIZES) {
+  await check('setup', [...serverRoutes, setupRoute({ self_serve: true, phase: 'installing', can_retry: false })], '/servers/30000000', 'dark', size,
+    (p) => p.getByRole('dialog', { name: /Setting up modded-fabric/ }).getByText('62 %').waitFor());
+  await check('setupfail', [...serverRoutes, setupRoute({ self_serve: true, phase: 'install_failed', can_retry: true })], '/servers/30000000', 'dark', size,
+    (p) => p.getByRole('button', { name: 'Try again' }).waitFor());
+}
+// PublishWizard (`split h0-pubw`) from the market: step 1 (details), step 2 (what is included) after a mocked capture
+for (const size of SIZES) {
+  const pubRoutes = [...marketRoutes, [/\/h0rizon\/market\/presets\/capture$/, { manifest: { software: { id: 'paper', version: '1.21.4' }, components: [{ id: 'essentialsx', title: 'EssentialsX', category: 'plugin' }, { id: 'vault', title: 'Vault', category: 'plugin' }] }, secrets: [], unmatched: [] }]];
+  await check('pubwiz', pubRoutes, '/market', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: 'Publish preset' }).click();
+    await p.getByRole('dialog', { name: 'Publish preset' }).waitFor();
+    await p.waitForTimeout(500);
+  });
+  await check('pubwiz2', pubRoutes, '/market', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: 'Publish preset' }).click();
+    const d = p.getByRole('dialog', { name: 'Publish preset' });
+    await d.getByLabel('Name').fill('Skyblock Classic');
+    await d.getByRole('button', { name: 'Continue' }).click();
+    await d.getByText('Step 2 of 3').waitFor({ state: 'attached' });
+    await p.waitForTimeout(800);
+  });
+}
 await check('setupfail', [...serverRoutes, setupRoute({ self_serve: true, phase: 'install_failed', can_retry: true })], '/servers/30000000', 'dark', SIZES[0],
   (p) => p.getByRole('button', { name: 'Try again' }).waitFor());
 await check('lock', [...serverRoutes, setupRoute({ status: 404, body: { errors: ['not found'] } })], '/servers/30000000', 'dark', SIZES[0],
@@ -1003,7 +1027,7 @@ const bkDetail = [
   ...bkRoutes,
 ];
 await check('adminbackup-detail', bkDetail, '/manage/backups/b', 'dark', SIZES[0], (p) => p.getByText('Before update').waitFor());
-for (const size of SIZES) await check('adminbackup-edit', bkDetail, '/manage/backups/b', 'dark', size, async (p) => { await p.getByRole('button', { name: 'Edit', exact: true }).click(); await p.getByRole('dialog', { name: 'Edit Daily S3' }).waitFor(); if ((await p.content()).includes('never-shown')) throw new Error('secret rendered'); });
+for (const size of SIZES) await check('adminbackup-edit', bkDetail, '/manage/backups/b', 'dark', size, async (p) => { await p.getByRole('button', { name: 'Edit', exact: true }).first().click(); await p.getByRole('dialog', { name: 'Edit Daily S3' }).waitFor(); if ((await p.content()).includes('never-shown')) throw new Error('secret rendered'); });
 await check('adminsettings-brand', adminRoutes, '/manage/settings/branding', 'dark', SIZES[0], (p) => p.getByText('Link previews').waitFor());
 const tplRoutes = [
   [/^\/api\/admin\/system\/email\/templates$/, { email_templates: [{ identifier: 'password_reset', available_variables: ['reset_link'] }, { identifier: 'account_created', available_variables: [] }] }],

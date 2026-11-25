@@ -348,3 +348,13 @@
     animation-duration: 120ms;
   }
 }
+
+/* ---- Danger buttons: amber is for icons only; the label keeps the normal text colour ---- */
+.h0d .pbtn.dng,
+.h0d .pbtn.gh.dng {
+  color: var(--text);
+}
+.h0d .pbtn.dng svg,
+.h0d .pbtn.gh.dng svg {
+  color: var(--bad);
+}

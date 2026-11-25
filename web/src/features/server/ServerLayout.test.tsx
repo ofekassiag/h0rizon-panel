@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -33,7 +33,12 @@ describe('ServerLayout dialogs', { timeout: 20_000 }, () => {
     renderApp(`/servers/${s.uuid_short}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Kill' }, T));
     const dialog = await screen.findByRole('dialog', undefined, T);
-    const img = within(dialog).getByRole('img', { name: `${s.name} icon` });
-    await waitFor(() => expect(img.closest('.h0d-tile')).not.toBeNull());
+    // the tile is decorative (alt=""): the dialog title already names the server
+    await waitFor(() => expect(dialog.querySelector('.h0d-tile img')).not.toBeNull());
+    expect(dialog.querySelector('.h0d-tile img')).toHaveAttribute(
+      'src',
+      `/api/client/servers/${s.uuid_short}/h0rizon/minecraft/icon`,
+    );
+    expect(dialog.querySelector('.h0d-tile img')).toHaveAttribute('alt', '');
   });
 });

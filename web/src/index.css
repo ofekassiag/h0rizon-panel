@@ -1389,20 +1389,6 @@ button.h0-plainbtn {
   padding-inline-end: max(8px, calc((100% - 1440px) / 2));
 }
 /* below 860px the max() falls back to the DS's own 12px/8px phone padding */
-
-/* AdminModeration: the review dialog's header tile is the item's gradient (or cover) with its icon; the body has no
-   padding of its own (the preview's `.rdlg-body` style="padding:0"). */
-.h0d-tile:has(> .h0-mtile) {
-  position: relative;
-  overflow: hidden;
-}
-.h0-mtile {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: #fff;
-}
 .rdlg-body.h0-p0 {
   padding: 0;
 }

@@ -24,7 +24,7 @@ const measure = (sel) => (p) => p.evaluate((s) => {
   const el = document.querySelector(s.box);
   const c = getComputedStyle(el), t = getComputedStyle(el.querySelector(s.title));
   const bad = el.querySelectorAll('[class*="destructive"]').length;
-  return { radius: c.borderRadius, bg: c.backgroundColor, border: `${c.borderTopWidth} ${c.borderTopStyle} ${c.borderTopColor}`, shadow: c.boxShadow, padding: c.padding,
+  return { radius: c.borderRadius, bg: c.backgroundColor, border: `${c.borderTopWidth} ${c.borderTopStyle} ${c.borderTopColor}`, shadow: c.boxShadow, lift: c.backgroundImage, padding: c.padding,
     titleSize: t.fontSize, titleWeight: t.fontWeight, titleLine: t.lineHeight, titleFont: t.fontFamily.split(',')[0], destructive: c.getPropertyValue('--destructive').trim(), bad: c.getPropertyValue('--bad').trim() };
 }, sel);
 const browser = await chromium.launch();

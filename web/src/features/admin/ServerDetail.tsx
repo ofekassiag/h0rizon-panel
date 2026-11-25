@@ -147,7 +147,7 @@ function Detail({ s }: { s: AdminServer }) {
   const diskV = r ? pct(r.disk_bytes, L.disk * MB) : 0;
   const addr = s.allocation ? `${s.allocation.ip_alias ?? s.allocation.ip}:${s.allocation.port}` : null;
   return (
-    <DialogTileProvider tile={<ServerIcon id={s.uuid} name={s.name} />}>
+    <DialogTileProvider tile={<ServerIcon id={s.uuid} name={s.name} decorative />}>
       <div className="adm2">
         <nav className="crumb" aria-label="Breadcrumb">
           <Link className="cr" to="/manage/servers">

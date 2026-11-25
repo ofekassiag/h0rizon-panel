@@ -54,7 +54,7 @@ function ServerScope({ id }: { id: string }) {
   const store = useServerSocket(id, !!s && !s.is_suspended);
   return (
     <Ctx.Provider value={store}>
-      <DialogTileProvider tile={s ? <ServerIcon id={s.uuid_short} name={s.name} /> : null}>
+      <DialogTileProvider tile={s ? <ServerIcon id={s.uuid_short} name={s.name} decorative /> : null}>
         {s ? <SetupDialog s={s} store={store} /> : null}
         {s ? <FirstInstance s={s} /> : null}
         <Outlet />

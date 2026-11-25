@@ -52,7 +52,7 @@
       }
     },
     {
-      "includes": ["packages/ds/src/styles/**"],
+      "includes": ["packages/ds/src/styles/**", "web/src/features/admin/ui-shad/shad.css"],
       "linter": {
         "rules": {
           "style": {
