@@ -17,7 +17,9 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   decorative (`alt=""`), because the title already names the server.
 - **Tidy-up:** danger text buttons have normal text with an amber icon (the spec: amber for icons only). Removed the dead
   `.h0-mtile` CSS and the last lint warning from the shell. The Kill/Stop confirm now animates out.
-- Deployed together with the 2026-11-24 entry below (owner: "complate everything you need and depoly").
+- **Deployed 2026-11-25** as `h0rizon/panel:f5912ab740a5` with the 2026-11-24 entry below (owner: "complate everything
+  you need and depoly"); the deploy script's checks and smoke test passed (584 API paths, the new icon route answers
+  401 without a session). Roll back with `deploy/rollback-panel.sh`.
 
 ## 2026-11-24: Every dialog wears the owner's dialog shell; extension 1.5
 - **Dialogs** (D-040, owner-picked in `tools/prototypes/dialogs.html`: A · Plain, Neutral, Mono, Fraunces titles,
@@ -37,7 +39,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   dark-only dialog checks in light and charcoal. One fix from it: an error note's amber title failed axe in light
   (4.48:1), so it is in the text colour (as the spec says). Axe 0 serious/critical inside the dialogs in all three
   themes.
-- **Not deployed yet** (needs your OK: it is a new image with extension 1.5).
+- Deployed 2026-11-25 with the entry above (`f5912ab740a5`).
 
 ## 2026-11-24: All servers: the Focus sheet is a drawer
 - Clicking a server on Admin › All servers now opens the Focus sheet as a drawer that slides over the page from the
