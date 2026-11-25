@@ -3,6 +3,22 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-25: Polish: Update popover, drawer graphs, Create wizard (not deployed)
+- **Update** (owner: "instead of a dialog make it a popover", with a reference picture): the badge opens a popover
+  under it, in the table and the sheet: "New build · Paper 1.21.4", a track from the installed build through each
+  newer stable build to the newest, rows for Running now, Newest and what happens to the server, then Not now /
+  Update. While it installs the button spins and the step shows in place; afterwards a check, "<server> is on build
+  N" and Done / Open console. It grows from the badge (180 ms in, 120 ms out; a fade with reduced motion).
+- **Sheet graphs** (owner: "get rid of the black thing"): the Spark line had no `fill: none` outside the DS `.st2`
+  tile, so its own path filled black under the curve; fixed for every `.sp` in the shadcn pages. A CPU burst over the
+  server's limit no longer runs off the top of the graph. "live" is a slowly breathing green dot (still with reduced
+  motion). While a power action runs the sentence says "Stopping on node1…" instead of "Running for 0m"; the
+  location badge is gone (Details has it); a Players tile with nobody in 24 h says so instead of a flat line.
+- **Create wizard:** step titles are larger (Fraunces 22 px); on desktop the dialog's top edge stays put between steps
+  (only the bottom moves); the review card leads with the new server's initials tile and its name in Fraunces.
+- Checked: typecheck 0, lint 0 errors, web tests 419 passed (core 358, ds 18), build OK; servers.mjs and
+  create.mjs screenshots: no overflow, no errors, axe clean.
+
 ## 2026-11-25: All servers: players and uptime history, bulk Update, server alerts (extension 1.6; deployed 2026-11-25 as `20f63c5f3cd5`)
 - **Players · 24 h** (owner pick 2): the Players tile draws the last 24 hours (one point an hour, extension v0.3
   player history) with the day's peak.

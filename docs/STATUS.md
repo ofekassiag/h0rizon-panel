@@ -21,6 +21,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   ("expected `uuids` or `all`"); also Update now updates, addresses copy, live CPU/memory graphs in the sheet, the sheet rebuilt around them,
   proxies grouped with their servers, coloured sentence, Servers without sidebar sub-tabs. Then players and uptime history, bulk Update and
   server alerts, with **extension 1.6** (table `h0_server_watches`, kind `memory_high`; live).
+  **Polish (2026-11-25, committed, not deployed):** Update asks in a popover by the badge, the sheet's CPU graph lost its
+  black fill, and the Create wizard has larger titles, a steady top edge and a review card with the server's tile.
 - **Dialog shell (2026-11-24, D-040; motion 2026-11-25; deployed 2026-11-25 as `f5912ab740a5`):** every dialog has the look you picked in the prototype
   (Glow surface, Fraunces titles, Mono primary, no red), and dialogs about one server show its icon (extension 1.5;
   initials until the server has been pinged once). Dialogs animate out, ignore input while closing and return focus

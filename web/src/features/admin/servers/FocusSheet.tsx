@@ -288,7 +288,6 @@ function SheetBody({
               </Link>
             </Badge>
           ) : null}
-          <Badge variant="outline">{s.node.location.name}</Badge>
         </div>
 
         {fix ? (
@@ -301,14 +300,20 @@ function SheetBody({
           </div>
         ) : (
           <p className="mt-4 text-[15px] leading-[1.65]">
-            {running ? (
+            {pending ? (
+              <>
+                {PENDING_WORD[pending]} on <b className="font-semibold">{s.node.name}</b>…
+              </>
+            ) : running ? (
               <>
                 Running
-                {samples.last?.uptime ? (
+                {samples.last?.uptime && samples.last.uptime >= 60_000 ? (
                   <>
                     {' '}
                     for <b className="font-semibold">{uptime(samples.last.uptime)}</b>
                   </>
+                ) : samples.last ? (
+                  ' since a moment ago'
                 ) : null}{' '}
                 on <b className="font-semibold">{s.node.name}</b>.
               </>
@@ -364,9 +369,11 @@ function SheetBody({
                 name="Players"
                 value={players ? String(players.players_online) : '—'}
                 of={players ? `of ${players.players_max ?? '?'}` : status ? 'not answering' : 'unknown'}
-                note={dayPeak != null ? `peak ${dayPeak} · 24 h` : undefined}
+                note={dayPeak ? `peak ${dayPeak} · 24 h` : undefined}
               >
-                {day.length >= 2 ? (
+                {day.length >= 2 && !dayPeak ? (
+                  <span className="text-[11.5px] text-muted-foreground">No one joined in the last 24 h</span>
+                ) : day.length >= 2 ? (
                   // the last 24 hours, one point an hour (extension player history)
                   <div
                     role="img"
@@ -551,6 +558,8 @@ function slotWhen(k: number, n: number) {
       : `${Math.floor((hoursAgo - 6) / 24) || 1} d ago`;
 }
 
+const PENDING_WORD = { start: 'Starting', restart: 'Restarting', stop: 'Stopping', kill: 'Killing' } as const;
+
 const pct = (v: number) => (v < 10 ? v.toFixed(1) : Math.round(v).toString());
 
 /** A stat tile with a live area graph, the same markup as the server Overview's CPU and Memory tiles (DS st2/Spark). */
@@ -570,7 +579,10 @@ function UsageTile(p: {
     >
       <div className="flex items-center justify-between text-[12.5px] text-muted-foreground">
         {p.name}
-        <span className="rounded-full border px-2 text-[11px] text-foreground leading-[18px]">live</span>
+        <span className="flex items-center gap-1.5 text-[11px]">
+          <span aria-hidden className="h0-live-dot size-1.5 rounded-full bg-success" />
+          live
+        </span>
       </div>
       <b className="mt-0.5 truncate font-semibold text-[18px] tabular-nums leading-7">
         {p.value}
@@ -581,7 +593,11 @@ function UsageTile(p: {
         {p.values.length < 2 ? (
           <span className="block px-3.5 pt-3 text-[11px] text-muted-foreground">collecting…</span>
         ) : (
-          <Spark values={p.values} max={p.max} c={p.c} />
+          <Spark
+            values={p.max ? p.values.map((v) => Math.min(v, p.max as number)) : p.values}
+            max={p.max}
+            c={p.c}
+          />
         )}
       </div>
     </div>

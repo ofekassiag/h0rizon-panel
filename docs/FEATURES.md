@@ -306,7 +306,8 @@ The full target list, mapped to the design system, is the parity inventory in
   rows, select a whole group) and Sort (name, memory, status); filters live in the URL (`?view=`, old `?state=`
   links still work). Rows show the server logo (its favicon, else initials), status badge (with "Restarting…" etc.
   the moment a power action is sent), software (its bundled logo, vanilla's for a bare Minecraft version, the name in the Minecraft-style
-  Monocraft font), Update and Instances badges (Update asks, then installs the newest stable build of the active
+  Monocraft font), Update and Instances badges (Update asks in a popover by the badge: the installed build, each newer stable build on a
+  track and the newest, whether the server stops, Not now / Update, then a done state with Open console; then installs the newest stable build of the active
   instance's software and version, as the server's Software settings do, and starts it again if it was running),
   players, owner (hover card with their server count), address (click to copy: the icon turns into a check) and memory; right-click or ⋯ opens the row menu. Clicking a row opens the
   Focus sheet, a drawer that slides over the page from the right (26rem, full width on phones; Base UI's Drawer from

@@ -8,7 +8,7 @@
 // simply empty: players read —, logos are monograms, Views are hidden.
 import { api, unwrap } from '@h0/core/api/client';
 import type { ResourceUsage } from '@h0/core/api/types';
-import { newerBuild } from '@h0/core/extras';
+import { buildNumber, newerBuild } from '@h0/core/extras';
 import { fetchBuilds, fetchTypes } from '@h0/core/mcjars';
 import { isMultiInstance } from '@h0/core/minecraft/gameRoot';
 import { type QueryClient, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -217,6 +217,7 @@ export function useServerSoftware(
             version: meta.version,
             build: newer.id,
             number: newer.number,
+            ...behind(builds.data ?? [], meta.build, newer.number),
           }
         : null,
   };
@@ -231,6 +232,23 @@ export interface SoftwareNext {
   /** MCJars build id (what installFromMcjars fetches) and its public number */
   build: number;
   number: number;
+  /** the installed build's number, and the stable builds after it up to `number`, oldest first */
+  from: number | null;
+  steps: number[];
+}
+
+/** The installed build and the stable builds an update skips over (the Update popover's track). */
+function behind(
+  builds: readonly { number: number | null; experimental: boolean }[],
+  installed: string | null | undefined,
+  to: number,
+): { from: number | null; steps: number[] } {
+  const from = buildNumber(installed);
+  const steps = builds
+    .filter((b) => !b.experimental && b.number != null && (from == null || b.number > from) && b.number <= to)
+    .map((b) => b.number as number)
+    .sort((a, b) => a - b);
+  return { from, steps: steps.length ? steps : [to] };
 }
 
 /** Peak players in each of the last 24 hours, oldest first (extension v0.3 player history); null without it. */
@@ -330,6 +348,7 @@ export async function findUpdate(qc: QueryClient, s: { uuid_short: string; start
     version: meta.version,
     build: newer.id,
     number: newer.number,
+    ...behind(builds, meta.build, newer.number),
   };
   return next;
 }

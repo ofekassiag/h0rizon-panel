@@ -131,6 +131,21 @@
   letter-spacing: -0.015em;
   font-variation-settings: "opsz" 40;
 }
+/* The Create wizard's steps differ in height: on desktop its top edge stays put (where a 600 px box would be centred)
+   and only the bottom moves, so Back and Continue don't make the whole box jump. */
+@media (min-width: 640px) {
+  .h0-shad.h0d-wizard {
+    top: max(1rem, calc(50dvh - 300px));
+    --tw-translate-y: 0;
+    max-height: calc(100dvh - max(1rem, calc(50dvh - 300px)) - 1rem);
+  }
+}
+/* The Create wizard asks one question a step: it gets the larger title (owner, 2026-11-25: "more of the font"). */
+.h0-shad .h0d-title.h0d-title-lg {
+  font-size: 22px;
+  line-height: 28px;
+  font-variation-settings: "opsz" 72;
+}
 /* The shell's motion on a shadcn dialog (packages/ds/src/styles/dialog.css "Motion"): the same keyframes, curves and
    durations as RichDialog on desktop, replacing tw-animate's zoom/fade. Unlayered for the same reason as above. The
    keyframes move the `scale` property, which composes with the `translate` that centres the box. The overlay takes
@@ -250,6 +265,51 @@
 }
 .h0-shad .anim-pop {
   animation: h0-pop 160ms var(--ease-out) both;
+}
+/* The DS styles a Spark's line only inside .st2; anywhere else the line's own path filled black under it. */
+.h0-shad .sp .ln {
+  fill: none;
+}
+/* The "live" dot on the drawer's graphs breathes slowly; still when motion is reduced. */
+@keyframes h0-live {
+  50% {
+    opacity: 0.35;
+  }
+}
+.h0-shad .h0-live-dot {
+  animation: h0-live 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-shad .h0-live-dot {
+    animation: none;
+  }
+}
+/* Popovers (Update): grow from the badge, leave faster than they came. */
+@keyframes h0-popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes h0-popover-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+.h0-popover[data-state="open"] {
+  animation: h0-popover-in 180ms var(--ease-out) both;
+}
+.h0-popover[data-state="closed"] {
+  animation: h0-popover-out 120ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-popover[data-state="open"] {
+    animation-name: h0-fade;
+  }
+  .h0-popover[data-state="closed"] {
+    animation-name: h0d-fade-out;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .h0-shad .anim-step,

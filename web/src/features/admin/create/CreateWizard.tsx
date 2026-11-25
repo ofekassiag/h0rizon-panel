@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { type FirstSetup, runFirstInstall } from '@/features/instances/firstSetup';
+import { Initials } from '@/shell/ServerIcon';
 import { adminKey, all, type NodeLive, useNodesLive } from '../api';
 import { Avatar, AvatarFallback } from '../ui-shad/avatar';
 import { Badge } from '../ui-shad/badge';
@@ -575,7 +576,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
         <DialogContent
           overlayClassName="h0d-scrim"
           className={cn(
-            'h0d-surface flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0',
+            'h0d-surface h0d-wizard flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0',
             // the software step needs room for its rail and the proxy network; every other step stays narrow
             'transition-[max-width] duration-300 ease-(--ease-in-out) motion-reduce:transition-none',
             step === 5 && !creating && h0 ? SW_WIDTH[style] : 'sm:max-w-[480px]',
@@ -630,7 +631,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
             className="anim-step-x min-h-[330px] overflow-y-auto px-5 pt-4 pb-5"
             style={{ ['--from-x' as string]: `${dir * 16}px` }}
           >
-            <DialogTitle className="h0d-title">{creating ? created.name : q}</DialogTitle>
+            <DialogTitle className="h0d-title h0d-title-lg">{creating ? created.name : q}</DialogTitle>
             <DialogDescription className="text-muted-foreground mt-1 mb-6 text-sm">
               {creating
                 ? created.first
@@ -905,8 +906,13 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
             ) : (
               <div className="grid gap-3">
                 <div className="bg-muted/30 rounded-xl border p-5">
-                  <p className="text-lg font-semibold">{d.name}</p>
-                  <p className="text-muted-foreground mb-4 text-sm">for {d.owner?.username}</p>
+                  <div className="mb-4 flex items-center gap-3 border-b pb-4">
+                    <Initials name={d.name || '?'} size={44} />
+                    <div className="min-w-0">
+                      <p className="h0-serif truncate text-[22px] leading-7">{d.name}</p>
+                      <p className="text-muted-foreground truncate text-sm">for {d.owner?.username}</p>
+                    </div>
+                  </div>
                   <dl className="grid gap-2.5 text-sm">
                     {(
                       [

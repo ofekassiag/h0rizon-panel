@@ -18,6 +18,8 @@ const next = {
   version: '26.3',
   build: 9001,
   number: 262,
+  from: 258,
+  steps: [259, 260, 262],
 };
 
 describe('UpdateButton', () => {
@@ -42,9 +44,13 @@ describe('UpdateButton', () => {
     ));
     await userEvent.click(await screen.findByRole('button', { name: 'Update' }));
     expect(install).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole('dialog', { name: 'Update dsf to build 262?' });
-    expect(dialog).toHaveTextContent('stops while the new build installs, then starts again');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Update' }));
+    // a popover next to the badge, not a dialog over the page
+    const pop = await screen.findByRole('dialog', { name: 'Update dsf to build 262' });
+    expect(pop).toHaveTextContent('Running now');
+    expect(pop).toHaveTextContent('258');
+    expect(pop).toHaveTextContent('Stops, then starts again');
+    expect(within(pop).getByRole('img', { name: '3 newer builds, from 258 to 262' })).toBeInTheDocument();
+    await userEvent.click(within(pop).getByRole('button', { name: 'Update' }));
     await waitFor(() => expect(install).toHaveBeenCalledTimes(1));
     expect(install).toHaveBeenCalledWith(
       'dsf-s',
@@ -61,5 +67,21 @@ describe('UpdateButton', () => {
         currentImage: 'ghcr.io/x/java:21',
       }),
     );
+    expect(await screen.findByText('dsf is on build 262')).toBeInTheDocument();
+  });
+
+  it('closes with Not now and installs nothing', async () => {
+    const s = server('dsf', { image: 'ghcr.io/x/java:21' });
+    renderInRouter(() => (
+      <UpdateButton s={s} next={next} running={false} label="Paper 26.3">
+        Update
+      </UpdateButton>
+    ));
+    await userEvent.click(await screen.findByRole('button', { name: 'Update' }));
+    const pop = await screen.findByRole('dialog', { name: 'Update dsf to build 262' });
+    expect(pop).toHaveTextContent('Stays stopped');
+    await userEvent.click(within(pop).getByRole('button', { name: 'Not now' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(install).not.toHaveBeenCalled();
   });
 });

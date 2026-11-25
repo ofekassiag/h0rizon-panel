@@ -27,7 +27,7 @@ function demo() {
   i = 0;
   const n1 = node(1), n2 = node(2), n3 = node(3);
   const list = [
-    srv('survival-smp', n1, owner('steve'), 'Paper'), srv('skyblock', n1, owner('alex'), 'Purpur'),
+    srv('survival-smp', n1, owner('steve'), 'Paper', { startup: 'sh .h0/boot.sh' }), srv('skyblock', n1, owner('alex'), 'Purpur'),
     srv('lobby-2', n2, owner('mia'), 'Paper', { status: 'install_failed' }), srv('griefer-mc', n2, owner('xx_pvp'), 'Vanilla', { is_suspended: true }),
     srv('modded-fabric', n3, owner('alex'), 'Fabric', { is_transferring: true }), srv('creative', n1, owner('mia'), 'Paper'),
     // a Velocity proxy whose velocity.toml lists survival-smp and creative (owner, 2026-11-25: group a proxy's servers)
@@ -119,11 +119,15 @@ function routes(d, error = false, ext = true, noViews = false) {
     [/^\/api\/admin\/h0rizon\/servers\/[^/]+\/watch$/, { crash: true, memory_pct: 90 }],
     [/^\/api\/client\/servers\/[^/]+\/files\/contents$/, (req) => {
       const u = new URL(req.url()), id = u.pathname.split('/')[4], file = u.searchParams.get('file') ?? '';
+      // survival-smp is a multi-instance server on Paper 1.21.4 build 258 (Update offers 262)
+      if (file === '/.h0/active') return { raw: 'paper-1214\n' };
+      if (file === '/instances/paper-1214/.h0/instance.json') return { raw: JSON.stringify({ name: 'Paper', software: 'paper', version: '1.21.4', build: '258' }) };
       const proxy = d.list.find((s) => s.name === 'network');
       if (!proxy || id !== proxy.uuid || !file.endsWith('velocity.toml')) return { status: 404, body: { errors: ['not found'] } };
       const port = (n) => d.list.find((s) => s.name === n)?.allocation.port;
       return { raw: `[servers]\nsurvival = "127.0.0.1:${port('survival-smp')}"\ncreative = "127.0.0.1:${port('creative')}"\ntry = ["survival"]\n` };
     }],
+    [/^\/api\/client\/servers\/[^/]+\/files\/list$/, (req) => (new URL(req.url()).searchParams.get('directory') === '/instances' ? { entries: { total: 1, per_page: 100, page: 1, data: [{ name: 'paper-1214', directory: true, file: false, size: 0, mode: 'drwxr-xr-x', mime: 'inode/directory', modified: '', created: '' }] } } : { status: 404, body: { errors: ['not found'] } })],
     [/^\/api\/client\/servers\/[^/]+\/resources\/history$/, { history: { points: Array.from({ length: 60 }, (_, k) => ({ start: new Date(Date.UTC(2026, 10, 25, 10, 0, k * 10)).toISOString(), cpu_average: 20 + 15 * Math.sin(k / 6) + (k % 7), memory_average_bytes: (1.9 + 0.3 * Math.sin(k / 9)) * GiB, states: k === 9 ? { running: 40, offline: 20, starting: 0, stopping: 0 } : k === 17 ? { running: 0, offline: 60, starting: 0, stopping: 0 } : { running: 60, offline: 0, starting: 0, stopping: 0 } })) } }],
     [/^\/api\/admin\/nodes\/[^/]+\/servers\/resources$/, (req) => ({ resources: d.live[new URL(req.url()).pathname.split('/')[4]] ?? {} })],
   ];
@@ -133,7 +137,13 @@ const browser = await chromium.launch();
 const shot = async (name, d, { theme = 'dark', w = 1440, h = 900, lang, zoom, error, ext = true, noViews = false, act } = {}) => {
   const o = await open(browser, { theme, width: w, height: h, lang });
   await serve(o.page, routes(d, error, ext, noViews));
-  await o.page.route('https://mcjars.app/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"success":true,"types":{}}' }));
+  await o.page.route('https://mcjars.app/**', (r) => {
+    const p = new URL(r.request().url()).pathname;
+    const body = p === '/api/v2/types' ? { success: true, types: { recommended: { PAPER: { name: 'Paper', categories: ['plugins'] } } } }
+      : p === '/api/v2/builds/PAPER/1.21.4' ? { success: true, builds: [262, 261, 260, 259, 258].map((n, k) => ({ id: 9000 + n, name: `#${n}`, buildNumber: n, experimental: k === 1, created: `2026-11-${20 - k}` })) }
+      : { success: true, types: {} };
+    return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+  });
   const t0 = Date.now();
   await o.page.goto(`${ORIGIN}${path}`);
   await o.page.locator('[data-testid=fleet-sentence], [role=alert]').first().waitFor({ timeout: 20000 });
@@ -165,6 +175,20 @@ await shot('sheet-first-open', demo(), { act: async (p) => {
   await p.waitForTimeout(600);
   const end = await p.evaluate(() => Math.round(document.querySelector('[data-slot="drawer-popup"]').getBoundingClientRect().left));
   console.log(`  first-open: left over time ${JSON.stringify(xs)} → rest ${end} animated=${xs.some((x) => x !== null && x > end + 4)}`);
+} });
+await shot('update-popover', demo(), { act: async (p) => {
+  await p.getByRole('row', { name: /survival-smp/ }).click();
+  const b = p.getByRole('dialog', { name: 'survival-smp' }).getByRole('button', { name: /Update/ }).first();
+  await b.waitFor({ timeout: 8000 });
+  await b.click();
+  await p.getByRole('dialog', { name: /^Update survival-smp/ }).waitFor();
+  await p.waitForTimeout(300);
+} });
+await shot('update-popover-row', demo(), { act: async (p) => {
+  const b = p.getByRole('row', { name: /survival-smp/ }).getByRole('button', { name: /Update/ }).first();
+  await b.waitFor({ timeout: 8000 });
+  await b.click();
+  await p.waitForTimeout(300);
 } });
 await shot('proxy-sheet', demo(), { act: (p) => p.getByRole('row', { name: /network/ }).click() });
 await shot('demo-selected', demo(), { act: sel3 });
