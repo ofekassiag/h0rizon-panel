@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-25: The renamed H0rizon egg is recognised; the first instance is "Default" (not deployed)
+## 2026-11-25: The renamed H0rizon egg is recognised; the first instance is "Default" (deployed 2026-11-25 as `fb1b188c80aa`)
 - **Bug** (owner: step 5 said "Minecraft installs its own game files"): the live H0rizon egg is renamed "Minecraft",
   and the panel found it by name. It is now known by its launcher (a start command running `.h0/boot.sh`) everywhere:
   the Create wizard (preselected, listed first, software step), Self-serve, the Overview checklist, Eggs, Move to
