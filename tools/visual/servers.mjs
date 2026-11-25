@@ -146,7 +146,7 @@ const shot = async (name, d, { theme = 'dark', w = 1440, h = 900, lang, zoom, er
   });
   const t0 = Date.now();
   await o.page.goto(`${ORIGIN}${path}`);
-  await o.page.locator('[data-testid=fleet-sentence], [role=alert]').first().waitFor({ timeout: 20000 });
+  await o.page.locator('[data-testid=fleet-sentence], [role=alert], .t5').first().waitFor({ timeout: 20000 });
   await o.page.waitForTimeout(700);
   const ms = Date.now() - t0;
   if (zoom) await o.page.evaluate((z) => { document.documentElement.style.zoom = String(z); }, zoom);
@@ -236,9 +236,14 @@ await shot('worst-needs', W, { act: (p) => p.getByTestId('fleet-sentence').getBy
 await shot('worst-sheet', W, { act: (p) => p.getByRole('row', { name: /Survival SMP/ }).click() });
 await shot('worst-phone-sheet', W, { w: 390, h: 844, act: (p) => p.getByRole('row', { name: /^.*mc\b/ }).first().click() });
 await shot('no-views', demo(), { noViews: true });
-await shot('views-dialog', demo(), { act: (p) => p.getByTestId('fleet-views').getByRole('button', { name: 'Save or manage' }).click() });
-await shot('views-dialog-phone', demo(), { w: 320, h: 700, noViews: true, act: (p) => p.getByTestId('fleet-views').getByRole('button', { name: 'Save the current filters' }).click() });
+await shot('views-menu', demo(), { act: (p) => p.getByRole('button', { name: 'Views' }).click() });
+await shot('views-dialog', demo(), { act: async (p) => { await p.getByRole('button', { name: 'Views' }).click(); await p.getByRole('menuitem', { name: 'Save or manage views…' }).click(); } });
+await shot('views-dialog-phone', demo(), { w: 320, h: 700, noViews: true, act: async (p) => { await p.getByRole('button', { name: 'Views' }).click(); await p.getByRole('menuitem', { name: 'Save the current filters…' }).click(); } });
 await shot('empty', { list: [], nodes: [node(1)], live: {} });
+await shot('empty-wide', { list: [], nodes: [node(1)], live: {} }, { w: 2000, h: 700 });
+await shot('empty-phone', { list: [], nodes: [node(1)], live: {} }, { w: 390, h: 844 });
+await shot('empty-filtered', demo(), { act: (p) => p.getByRole('searchbox', { name: 'Search servers' }).fill('zzz-nothing') });
+await shot('demo-wide', demo(), { w: 2000, h: 900 });
 await shot('one', one());
 await shot('one-group-status', one(), { act: async (p) => { await p.getByRole('combobox', { name: 'Group by' }).click(); await p.getByRole('option', { name: 'Status' }).click(); } });
 await shot('huge', huge());

@@ -4,6 +4,7 @@
 // feedback and empty states written as sentences. Owner and Address hide while the sheet is open.
 import type { AdminServer } from '@h0/core/api/types';
 import { canAdmin } from '@h0/core/permissions';
+import { Button as DsButton, EmptyState } from '@h0/ds';
 import { Link } from '@tanstack/react-router';
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Ellipsis } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
@@ -141,25 +142,40 @@ export function FleetTable({
   const players = !phone;
   const cols = (wide ? 9 : 7) - (phone ? 3 : 0);
 
+  // AdminStates (design system): the empty section and the filtered empty, drawn as the `.t5` card
   if (!rows.length) {
     const none = fleetSize === 0;
     return (
-      <div className="flex flex-col items-start gap-3 border-t py-14">
-        <p className="text-[15px]">{none ? 'No servers yet.' : emptySentence(query)}</p>
+      <div className="h0-ds">
         {none ? (
-          canAdmin('servers.create') ? (
-            <Button size="sm" onClick={onCreate}>
-              Create server
-            </Button>
-          ) : null
-        ) : (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => onQuery({ ...EMPTY_QUERY, group: query.group, sort: query.sort })}
+          <EmptyState
+            icon="box"
+            title="No servers yet"
+            actions={
+              canAdmin('servers.create') ? (
+                <DsButton variant="primary" icon="plus" onClick={onCreate}>
+                  Create server
+                </DsButton>
+              ) : null
+            }
           >
-            Clear filters
-          </Button>
+            Create the first one: pick its game, owner and node, and it installs right away.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            icon="search"
+            title="No results for these filters"
+            actions={
+              <DsButton
+                variant="outline"
+                onClick={() => onQuery({ ...EMPTY_QUERY, group: query.group, sort: query.sort })}
+              >
+                Clear filters
+              </DsButton>
+            }
+          >
+            {emptySentence(query)}
+          </EmptyState>
         )}
       </div>
     );

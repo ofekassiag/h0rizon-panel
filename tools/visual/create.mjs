@@ -1,5 +1,4 @@
-// Admin › Create server (the Focus wizard, shadcn): every step, in each software-step style (Sentence, Map, Catalog,
-// set by the mocked GET /api/admin/h0rizon/settings/wizard), including a proxy with its network, then the install
+// Admin › Create server (the Focus wizard, shadcn): every step, including a proxy with its network, then the install
 // progress with the wiring rows. Mocked /api and MCJars only: nothing reaches Calagopus or the owner's servers.
 // Usage: ./run.sh create.mjs out/create/
 import { mkdir } from 'node:fs/promises';
@@ -133,10 +132,7 @@ async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, tag
 }
 
 await run('sentence');
-await run('map');
-await run('catalog');
 await run('sentence', { w: 390, h: 844, tag: '-phone' });
-await run('map', { w: 390, h: 844, tag: '-phone' });
-await run('catalog', { theme: 'light', tag: '-light', proxy: false });
+await run('sentence', { theme: 'light', tag: '-light', proxy: false });
 console.log(results.join('\n'));
 await browser.close();

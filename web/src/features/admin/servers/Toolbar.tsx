@@ -1,7 +1,7 @@
 // The row above the table: search, + Filter (Status, Node, Egg) with one chip per active facet, Group and Sort.
 // Every control edits the one ViewQuery, so a saved view or a copied link brings all of it back.
 import { ListFilter, Search, X } from 'lucide-react';
-import { forwardRef } from 'react';
+import { forwardRef, type ReactNode } from 'react';
 import type { Row } from '../serverFleet';
 import { Button } from '../ui-shad/button';
 import {
@@ -46,8 +46,13 @@ type Facet = 'states' | 'nodes' | 'eggs';
 
 export const Toolbar = forwardRef<
   HTMLInputElement,
-  { rows: Row[]; query: ViewQuery; onQuery: (q: ViewQuery) => void }
->(function Toolbar({ rows, query, onQuery }, searchRef) {
+  {
+    rows: Row[];
+    query: ViewQuery;
+    onQuery: (q: ViewQuery) => void /** after Filter (the Views menu) */;
+    extra?: ReactNode;
+  }
+>(function Toolbar({ rows, query, onQuery, extra }, searchRef) {
   const nodeNames = [...new Set(rows.map((r) => r.s.node.name))].sort();
   const eggNames = [...new Set(rows.map((r) => r.s.egg.name))].sort();
   const flip = (k: Facet, v: string, on: boolean) =>
@@ -74,7 +79,7 @@ export const Toolbar = forwardRef<
       </>
     ) : null;
   return (
-    <div className="flex flex-wrap items-center gap-2 py-3">
+    <div className="flex flex-wrap items-center gap-2">
       <div className="relative min-w-[220px] flex-1 sm:max-w-[340px]">
         <Search
           aria-hidden
@@ -132,6 +137,7 @@ export const Toolbar = forwardRef<
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      {extra}
       <div className="ml-auto flex items-center gap-2">
         <Select value={query.group} onValueChange={(v) => onQuery({ ...query, group: v as GroupBy })}>
           <SelectTrigger size="sm" aria-label="Group by" className="h-8 min-w-[120px]">

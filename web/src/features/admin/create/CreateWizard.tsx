@@ -1,7 +1,6 @@
 // Admin › Create server, "Focus" (owner, 2026-11-22; shadcn + ReUI, outside the design system: docs/DESIGN_GAPS.md).
-// One question per screen: name, game, owner, node and address, software (Sentence, Map or Catalog: the panel-wide
-// setting in Admin › Settings › Wizards), size, review. Picking an answer moves on by itself, Enter continues, the
-// body slides the way you travel, and a ReUI stepper drawn as a segmented bar shows how far along you are.
+// One question per screen: name, game, owner, node and address, software, size, review. Picking an answer moves on
+// by itself, Enter continues, the body slides the way you travel, and a ReUI stepper drawn as a segmented bar shows how far along you are.
 // After Create: the server's own install, then (H0rizon egg) the first instance from MCJars and a preset, then (a
 // proxy) the network wiring in proxyWiring.ts. Core routes only [Verified: openapi 1.2.9]: GET /api/admin/nests,
 // /nests/{nest}/eggs, /nests/{nest}/eggs/{egg} (+ /variables), /api/admin/users?search,
@@ -53,10 +52,7 @@ import { ToggleGroup, ToggleGroupItem } from '../ui-shad/toggle-group';
 import { useSwLists } from './lists';
 import { defaultSw, type Sw, SwCtx, type SwLists, swLabel, swValid } from './model';
 import { type WireStep, wireProxy } from './proxyWiring';
-import { Catalog } from './sw/Catalog';
-import { MapStep } from './sw/Map';
 import { Sentence } from './sw/Sentence';
-import { useWizardStyle, type WizardStyle } from './wizardStyle';
 
 const H0_EGG = /h0rizon/i;
 
@@ -134,14 +130,6 @@ const QUESTIONS = [
   ['How big?', 'You can change this any time.'],
   ['Ready to create it?', 'The install starts right away.'],
 ] as const;
-
-/** Dialog width on the software step, per style; every other step stays 480px. */
-const SW_WIDTH: Record<WizardStyle, string> = {
-  sentence: 'sm:max-w-[520px]',
-  map: 'sm:max-w-[880px]',
-  catalog: 'sm:max-w-[820px]',
-};
-const SOFTWARE: Record<WizardStyle, typeof Sentence> = { sentence: Sentence, map: MapStep, catalog: Catalog };
 
 export const gb = (mb: number) => (mb >= 1024 ? `${+(mb / 1024).toFixed(1)} GB` : `${mb} MB`);
 const initials = (s: string) => (s.match(/[\p{L}\p{N}]/gu) ?? []).slice(0, 2).join('').toUpperCase() || '?';
@@ -305,8 +293,6 @@ function Counter({
 
 export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
-  const style = useWizardStyle();
-  const Software = SOFTWARE[style];
   const [d, setD] = useState<Draft>(emptyDraft);
   const [step, setStep] = useState(1);
   const [dir, setDir] = useState(1);
@@ -579,7 +565,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
             'h0d-surface h0d-wizard flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0',
             // the software step needs room for its rail and the proxy network; every other step stays narrow
             'transition-[max-width] duration-300 ease-(--ease-in-out) motion-reduce:transition-none',
-            step === 5 && !creating && h0 ? SW_WIDTH[style] : 'sm:max-w-[480px]',
+            step === 5 && !creating && h0 ? 'sm:max-w-[520px]' : 'sm:max-w-[480px]',
           )}
           onKeyDown={(e) => {
             const t = e.target as HTMLElement;
@@ -806,7 +792,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
               </div>
             ) : step === 5 ? (
               h0 ? (
-                <Software sw={d.sw} set={setSw} name={d.name} />
+                <Sentence sw={d.sw} set={setSw} name={d.name} />
               ) : editableVars.length ? (
                 <div className="grid gap-3">
                   {editableVars.map((v) => (

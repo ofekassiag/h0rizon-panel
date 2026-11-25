@@ -1,4 +1,4 @@
-// The Create-server wizard's software choice (Sentence, Map and Catalog all edit this one value) and the live lists
+// The Create-server wizard's software choice (the software step edits this one value) and the live lists
 // it picks from: MCJars types, versions and builds, marketplace presets, and the owner's other servers for a proxy.
 // The views read the lists through `useSw()`; the wizard fills them with `useSwLists()`.
 import type { SoftwareKind } from '@h0/core/instances';

@@ -587,9 +587,6 @@ describe('Admin area', { timeout: 20_000 }, () => {
           ],
         }),
       ),
-      http.get('*/api/admin/h0rizon/settings/wizard', () =>
-        HttpResponse.json({ software_style: 'sentence' }),
-      ),
       http.get('*/api/admin/nodes/n1/allocations/available', () =>
         HttpResponse.json(page('allocations', [{ uuid: 'a1', ip: '10.0.0.1', port: 25565, created: '' }])),
       ),
@@ -850,8 +847,13 @@ describe('Admin area', { timeout: 20_000 }, () => {
     setup();
     msw.use(http.get('*/api/admin/servers', () => HttpResponse.json(page('servers', []))));
     renderApp('/manage/servers');
-    expect(await screen.findByText('No servers yet.', {}, T)).toBeInTheDocument();
+    expect(await screen.findByText('No servers yet', {}, T)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+    // only the AdminStates card: one Create server, no sentence, search or Views
+    expect(screen.getAllByRole('button', { name: /Create server/ })).toHaveLength(1);
+    expect(screen.queryByTestId('fleet-sentence')).toBeNull();
+    expect(screen.queryByRole('searchbox', { name: 'Search servers' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Views' })).toBeNull();
   });
 
   it('runs bulk power in the progress tray, one row per server', async () => {

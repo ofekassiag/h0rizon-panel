@@ -1,11 +1,12 @@
 import type { AdminServer } from '@h0/core/api/types';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Row } from '../serverFleet';
 import type { SavedView } from './data';
 import { EMPTY_QUERY, type ViewQuery } from './fleetView';
 import { SegmentBar } from './SegmentBar';
 import { Sentence } from './Sentence';
+import { ViewsMenu } from './ViewsMenu';
 
 let n = 0;
 const row = (key = 'running', node = 'node1'): Row => {
@@ -32,40 +33,11 @@ const view = (i: number): SavedView => ({
 
 function setup(props: Partial<Parameters<typeof Sentence>[0]> = {}) {
   const onQuery = vi.fn<(q: ViewQuery) => void>();
-  const onApplyView = vi.fn();
-  const r = render(
-    <Sentence
-      rows={fleet()}
-      query={EMPTY_QUERY}
-      onQuery={onQuery}
-      views={[]}
-      viewsAvailable
-      onApplyView={onApplyView}
-      {...props}
-    />,
-  );
-  return { ...r, onQuery, onApplyView };
+  const r = render(<Sentence rows={fleet()} query={EMPTY_QUERY} onQuery={onQuery} {...props} />);
+  return { ...r, onQuery };
 }
 
 describe('Sentence', () => {
-  it('opens Manage views from the views line', async () => {
-    const onManage = vi.fn();
-    setup({ views: [view(1)], viewsAvailable: true, onManage });
-    await userEvent.click(
-      within(screen.getByTestId('fleet-views')).getByRole('button', { name: 'Save or manage' }),
-    );
-    expect(onManage).toHaveBeenCalled();
-  });
-
-  it('offers to save the first view when there are none yet', async () => {
-    const onManage = vi.fn();
-    setup({ views: [], viewsAvailable: true, onManage });
-    const line = screen.getByTestId('fleet-views');
-    expect(line).toHaveTextContent('none saved');
-    await userEvent.click(within(line).getByRole('button', { name: 'Save the current filters' }));
-    expect(onManage).toHaveBeenCalled();
-  });
-
   it('reads the fleet as a sentence', () => {
     setup();
     const p = screen.getByTestId('fleet-sentence');
@@ -78,16 +50,7 @@ describe('Sentence', () => {
     const { onQuery, rerender } = setup();
     await userEvent.click(screen.getByRole('button', { name: /2 are running/ }));
     expect(onQuery).toHaveBeenLastCalledWith({ ...EMPTY_QUERY, bucket: 'running' });
-    rerender(
-      <Sentence
-        rows={fleet()}
-        query={{ ...EMPTY_QUERY, bucket: 'running' }}
-        onQuery={onQuery}
-        views={[]}
-        viewsAvailable
-        onApplyView={vi.fn()}
-      />,
-    );
+    rerender(<Sentence rows={fleet()} query={{ ...EMPTY_QUERY, bucket: 'running' }} onQuery={onQuery} />);
     const b = screen.getByRole('button', { name: /2 are running/ });
     expect(b).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(b);
@@ -99,19 +62,29 @@ describe('Sentence', () => {
     expect(screen.getByText(/nothing needs you/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /needs you/ })).toBeNull();
   });
+});
 
-  it('hides views when the extension is missing', () => {
-    setup({ views: [view(1)], viewsAvailable: false });
-    expect(screen.queryByText('Views:')).toBeNull();
+describe('ViewsMenu', () => {
+  it('applies a saved view and keeps Save or manage under it', async () => {
+    const onApply = vi.fn();
+    const onManage = vi.fn();
+    const others = { ...view(9), mine: false, owner_username: 'mia' };
+    render(<ViewsMenu views={[view(1), view(2), others]} onApply={onApply} onManage={onManage} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Views' }));
+    expect(await screen.findByText('Shared by admins')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('menuitem', { name: 'View 2' }));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ id: 'v2' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Views' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Save or manage views…' }));
+    expect(onManage).toHaveBeenCalled();
   });
 
-  it('shows five own views inline and the rest under more', async () => {
-    const { onApplyView } = setup({ views: [1, 2, 3, 4, 5, 6].map(view) });
-    const line = screen.getByTestId('fleet-views');
-    expect(within(line).getAllByRole('button', { name: /^View \d$/ })).toHaveLength(5);
-    await userEvent.click(within(line).getByRole('button', { name: /more/ }));
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'View 6' }));
-    expect(onApplyView).toHaveBeenCalledWith(expect.objectContaining({ id: 'v6' }));
+  it('offers to save the first view when there are none yet', async () => {
+    const onManage = vi.fn();
+    render(<ViewsMenu views={[]} onApply={vi.fn()} onManage={onManage} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Views' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Save the current filters…' }));
+    expect(onManage).toHaveBeenCalled();
   });
 });
 

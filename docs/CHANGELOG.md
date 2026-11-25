@@ -3,6 +3,23 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-25: All servers empty state, Views in the toolbar, Wizards setting removed (not deployed)
+- **Empty page** (owner: "use AdminStates"): with no servers the page shows only the title and the design system's
+  AdminStates card (box icon, "No servers yet", one line, a white Create server); the sentence, bar, toolbar and the
+  header's Create server are hidden. A filter that matches nothing shows the "No results for these filters" card with
+  what was asked and Clear filters. The cards sit in an `.h0-ds` island the shadcn preflight skips.
+- **Views** (owner: remove "Views: none saved · Save the current filters"): the line under the sentence is gone; a
+  Views button after Filter lists your views, the ones admins share, and Save or manage.
+- **Spacing** (owner: "too close and not aligned"): the page starts 28 px under the top bar (it was ~10 px), the
+  breadcrumb sits 12 px over the title, and header, toolbar and table share one 20 px rhythm.
+- **Admin › Settings › Wizards removed** with everything only it used: the style setting, its card and the Map and
+  Catalog software steps. The Create wizard always shows Sentence. The extension route stays, unused.
+- **Software step redesign:** prototype `tools/prototypes/software-step.html` with three directions (Shelf,
+  Inventory, Ruler); nothing built yet.
+- Checks: typecheck 0, lint 0, tests core 358 / ds 18 / web 417 passed, build OK; independent verifier PASS.
+  Screenshots (`servers.mjs`): empty, empty-wide (2000 px), empty-phone, empty-filtered, views menu and dialog: no
+  overflow, no errors.
+
 ## 2026-11-25: Polish: Update popover, drawer graphs, Create wizard (not deployed)
 - **Update** (owner: "instead of a dialog make it a popover", with a reference picture): the badge opens a popover
   under it, in the table and the sheet: "New build · Paper 1.21.4", a track from the installed build through each

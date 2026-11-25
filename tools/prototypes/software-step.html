@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Software step prototype</title>
+<!-- Throwaway prototype (2026-11-25): three directions for Admin › Create server, step 5 "What should it run?",
+     outside the design system on purpose (owner: "too AI like"). Open in a browser from this folder; it reads the
+     panel's own logos and Monocraft font by relative path. Nothing is wired to an API. -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Geist+Mono:wght@400;500&display=swap" />
+<style>
+  @font-face { font-family: "Monocraft"; src: url("../../web/src/fonts/monocraft.woff2") format("woff2"); font-display: swap; }
+  :root {
+    --bg: #0b0b0c; --page: #111113; --pop: #18181b; --pop2: #1f1f23; --line: #2a2a30; --line2: #36363d;
+    --fg: #ededef; --mute: #9b9ba3; --dim: #6c6c75;
+    --brand: #f08a3e; --ok: #4ade80; --bad: #f87171; --warn: #fbbf24; --blue: #7aa2ff;
+    --serif: "Fraunces", Georgia, serif; --sans: "Inter", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+    --mc: "Monocraft", var(--mono);
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--fg); font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+
+  /* prototype chrome */
+  .proto { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9; display: flex; gap: 2px;
+    padding: 3px; border-radius: 999px; background: #222; box-shadow: 0 6px 24px #0008; font: 12px system-ui; }
+  .proto button { padding: 6px 12px; border-radius: 999px; color: #aaa; white-space: nowrap; }
+  .proto button[aria-pressed=true] { background: #fff; color: #111; }
+  .note { max-width: 760px; margin: 28px auto 0; padding: 0 16px; color: var(--mute); font-size: 13px; }
+  .note b { color: var(--fg); font-weight: 500; }
+
+  /* the wizard dialog, as built (480px steps; this one wider) */
+  .stage { display: grid; place-items: start center; padding: 28px 16px 96px; }
+  .dlg { width: min(100%, var(--w, 640px)); background: var(--pop); border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: 0 30px 80px #000a; overflow: hidden; transition: width .3s var(--ease); }
+  .dlg-top { padding: 20px 22px 0; }
+  .bar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 18px; }
+  .bar i { height: 3px; border-radius: 2px; background: var(--line2); }
+  .bar i.on { background: var(--fg); }
+  .bar i.cur { background: var(--dim); }
+  .nav { display: flex; justify-content: space-between; color: var(--mute); font-size: 12px; margin-bottom: 14px; }
+  h1 { font: 500 24px/30px var(--serif); font-variation-settings: "opsz" 72; letter-spacing: -.01em; }
+  .sub { color: var(--mute); margin-top: 4px; }
+  .dlg-body { padding: 18px 22px 0; }
+  .dlg-foot { display: flex; align-items: center; gap: 12px; padding: 18px 22px 20px; }
+  .pick { font: 12.5px var(--mono); color: var(--mute); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick b { color: var(--fg); font-weight: 500; }
+  .cta { margin-left: auto; padding: 8px 16px; border-radius: 9px; background: var(--fg); color: #111; font-weight: 500; flex: none; }
+  .mc { font-family: var(--mc); font-size: .92em; letter-spacing: 0; }
+  .logo { width: 22px; height: 22px; image-rendering: pixelated; flex: none; object-fit: contain; }
+  [hidden] { display: none !important; }
+
+  /* ───────── A · Shelf ───────── */
+  .shelf { display: grid; grid-template-columns: 150px 1fr; gap: 18px; min-height: 360px; }
+  .kinds { display: flex; flex-direction: column; gap: 1px; padding-top: 2px; }
+  .kinds button { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 10px; border-radius: 8px;
+    color: var(--mute); text-align: left; transition: background-color .15s, color .15s; }
+  .kinds button:hover { color: var(--fg); }
+  .kinds button[aria-pressed=true] { background: var(--pop2); color: var(--fg); }
+  .kinds small { font: 11px var(--mono); color: var(--dim); }
+  .kinds hr { border: 0; border-top: 1px solid var(--line); margin: 8px 10px; }
+  .rows { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; align-self: start; }
+  .row { border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row > button { width: 100%; display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: center; padding: 11px 14px; text-align: left; }
+  .row > button:hover { background: #ffffff05; }
+  .row .nm { display: block; font-family: var(--mc); font-size: 13px; }
+  .row .ln { display: block; color: var(--mute); font-size: 12.5px; margin-top: 1px; }
+  .row .tg { font-size: 11px; color: var(--dim); }
+  .row .tg.rec { color: var(--brand); }
+  .row .tg.eol { color: var(--warn); }
+  .row[data-on=true] { background: var(--pop2); }
+  .row[data-on=true] > button .nm::after { content: " ✓"; color: var(--brand); }
+  .detail { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .28s var(--ease); }
+  .row[data-on=true] .detail { grid-template-rows: 1fr; }
+  .detail > div { overflow: hidden; }
+  .detail .in { padding: 2px 14px 14px 48px; display: flex; flex-direction: column; gap: 10px; }
+  .vers { display: flex; flex-wrap: wrap; gap: 4px; }
+  .vers button { padding: 3px 9px; border-radius: 6px; font: 12px var(--mono); color: var(--mute); border: 1px solid var(--line); }
+  .vers button:hover { color: var(--fg); border-color: var(--line2); }
+  .vers button[aria-pressed=true] { color: #111; background: var(--fg); border-color: var(--fg); }
+  .kv { display: flex; gap: 14px; font-size: 12.5px; color: var(--mute); flex-wrap: wrap; }
+  .kv b { color: var(--fg); font-weight: 500; font-family: var(--mono); font-size: 12px; }
+  .link { color: var(--mute); text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 3px; }
+  .link:hover { color: var(--fg); }
+  .behind { display: flex; flex-direction: column; gap: 2px; }
+  .behind label { display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; align-items: center; padding: 5px 0; font-size: 13px; }
+  .behind input { accent-color: var(--brand); }
+  .behind .land { font-size: 11px; color: var(--dim); }
+  .behind .land.on { color: var(--brand); }
+  .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+  .preset { text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .preset:hover { border-color: var(--line2); }
+  .preset[aria-pressed=true] { border-color: var(--brand); background: #f08a3e0d; }
+  .preset small { color: var(--mute); font-size: 12px; }
+  .preset .by { font: 11px var(--mono); color: var(--dim); }
+
+  /* ───────── B · Inventory ───────── */
+  .inv { display: flex; flex-direction: column; gap: 16px; min-height: 360px; }
+  .inv-wrap { display: flex; gap: 16px; align-items: flex-start; }
+  .inv-wrap .tip { flex: 1; min-width: 0; }
+  .slots { display: grid; grid-template-columns: repeat(9, 44px); gap: 4px; padding: 8px; border-radius: 6px; background: #c6c6c6;
+    box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #555; }
+  .slot { width: 44px; height: 44px; display: grid; place-items: center; background: #8b8b8b;
+    box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #fff; position: relative; }
+  .slot img { width: 28px; height: 28px; image-rendering: pixelated; }
+  .slot:hover::after, .slot[aria-pressed=true]::after { content: ""; position: absolute; inset: 2px; background: #ffffff60; }
+  .slot[aria-pressed=true] { outline: 2px solid #fff; outline-offset: -1px; }
+  .slot.empty { pointer-events: none; }
+  .row-lbl { font: 11px var(--mc); color: #3f3f3f; grid-column: 1 / -1; padding: 2px 2px 0; }
+  .tip { min-width: 230px; max-width: 280px; padding: 8px 10px; background: #100010f0; border: 2px solid #100010;
+    box-shadow: inset 0 0 0 2px #2a0d63, inset 0 0 0 3px #26045c00; outline: 2px solid #5000ff55; outline-offset: -4px;
+    font: 13px/1.55 var(--mc); color: #aaa; image-rendering: pixelated; }
+  .tip .t { color: #fff; }
+  .tip .t.rec { color: #ffff55; }
+  .tip .g { color: #55ff55; } .tip .r { color: #ff5555; } .tip .b { color: #5555ff; } .tip .y { color: #ffaa00; } .tip .d { color: #777; }
+  .hotbar { display: flex; gap: 0; padding: 3px; background: #00000080; box-shadow: inset 0 0 0 2px #222; border-radius: 3px; width: max-content; max-width: 100%; overflow-x: auto; }
+  .hotbar button { width: 66px; height: 40px; font: 11.5px var(--mc); color: #ddd; box-shadow: inset 0 0 0 2px #555; margin-right: -2px; flex: none; }
+  .hotbar button[aria-pressed=true] { box-shadow: inset 0 0 0 3px #fff; color: #ffff55; position: relative; z-index: 1; }
+  .inv-h { font: 12px var(--mc); color: var(--mute); margin-bottom: 6px; }
+  .xp { display: flex; align-items: center; gap: 10px; font: 12px var(--mc); color: #80ff20; }
+  .xp i { flex: 1; height: 5px; background: #222; box-shadow: inset 0 0 0 1px #000; position: relative; }
+  .xp i::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p, 100%); background: #80ff20; }
+  .inv .behind label { font-family: var(--mc); font-size: 12px; }
+
+  /* ───────── C · Ruler ───────── */
+  .rul { display: flex; flex-direction: column; gap: 22px; min-height: 360px; }
+  .soft { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .soft .grp { display: flex; flex-direction: column; gap: 6px; flex: none; }
+  .soft .grp > span { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  .soft .grp > div { display: flex; gap: 4px; }
+  .chip { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 52px; padding: 10px 6px 8px; border-radius: 12px;
+    border: 1px solid transparent; transition: background-color .15s, border-color .15s; }
+  .chip img { width: 28px; height: 28px; image-rendering: pixelated; transition: transform .2s var(--ease); }
+  .chip span { font: 11px var(--mc); color: var(--mute); }
+  .chip:hover img { transform: translateY(-2px); }
+  .chip[aria-pressed=true] { background: var(--pop2); border-color: var(--line2); }
+  .chip[aria-pressed=true] span { color: var(--fg); }
+  .chip.eol span { text-decoration: line-through; text-decoration-color: var(--warn); }
+  .readout { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .readout .big { font: 400 44px/1 var(--serif); font-variation-settings: "opsz" 144; letter-spacing: -.02em; }
+  .readout .big em { font-style: normal; color: var(--brand); font-variant-numeric: tabular-nums; }
+  .readout .what { color: var(--mute); font-size: 13px; }
+  .ruler { position: relative; height: 64px; user-select: none; touch-action: none; cursor: ew-resize; }
+  .ruler .ticks { position: absolute; inset: 0 0 22px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .ruler .ticks i { width: 1px; height: 12px; background: var(--line2); }
+  .ruler .ticks i.maj { height: 22px; background: var(--dim); }
+  .ruler .labels { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; }
+  .ruler .labels span { position: absolute; transform: translateX(-50%); font: 11px var(--mono); color: var(--dim); white-space: nowrap; }
+  .ruler .head { position: absolute; top: -6px; bottom: 18px; width: 2px; margin-left: -1px; background: var(--brand);
+    transition: left .25s var(--ease); }
+  .ruler .head::before { content: ""; position: absolute; top: -4px; left: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 4px #f08a3e33; }
+  .ruler.drag .head { transition: none; }
+  .ruler:focus-visible { outline: 2px solid var(--brand); outline-offset: 6px; border-radius: 6px; }
+  .meta { display: flex; gap: 10px 22px; flex-wrap: wrap; font-size: 13px; color: var(--mute); align-items: center; }
+  .meta b { color: var(--fg); font-weight: 500; }
+  .step { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .step button { width: 26px; height: 26px; color: var(--mute); }
+  .step button:hover { background: var(--pop2); color: var(--fg); }
+  .step span { font: 12px var(--mono); padding: 0 8px; color: var(--fg); }
+  .toggle { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+  .toggle input { accent-color: var(--brand); }
+  .net { display: flex; align-items: center; gap: 0; flex-wrap: wrap; row-gap: 10px; }
+  .net .node { display: flex; align-items: center; gap: 8px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+  .net .node.proxy { border-color: var(--brand); }
+  .net .wire { width: 26px; height: 1px; background: var(--line2); }
+  .net .node button { font-size: 11px; color: var(--dim); }
+  .net .node button.on { color: var(--brand); }
+  .net .add { padding: 7px 11px; border: 1px dashed var(--line2); border-radius: 10px; color: var(--mute); font-size: 13px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: none; }
+  .dot.up { background: var(--ok); }
+
+  @media (max-width: 640px) {
+    .shelf { grid-template-columns: 1fr; }
+    .kinds { flex-direction: row; overflow-x: auto; }
+    .kinds hr { display: none; }
+    .kinds button { flex: none; gap: 8px; }
+    .inv-wrap { flex-direction: column; } .slots { grid-template-columns: repeat(7, 40px); } .slot { width: 40px; height: 40px; }
+    .readout .big { font-size: 34px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: 0s !important; } }
+</style>
+</head>
+<body>
+<p class="note" id="note"></p>
+<div class="stage">
+  <div class="dlg" id="dlg">
+    <div class="dlg-top">
+      <div class="bar"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="cur"></i><i></i><i></i></div>
+      <div class="nav"><span>← Back</span><span>5 of 7</span></div>
+      <h1>What should it run?</h1>
+      <p class="sub">Installed as its first instance. The owner can add more later.</p>
+    </div>
+    <div class="dlg-body" id="body"></div>
+    <div class="dlg-foot"><span class="pick" id="pick"></span><button class="cta" type="button">Continue</button></div>
+  </div>
+</div>
+<div class="proto" role="group" aria-label="Direction">
+  <button type="button" data-d="A">A · Shelf</button>
+  <button type="button" data-d="B">B · Inventory</button>
+  <button type="button" data-d="C">C · Ruler</button>
+</div>
+
+<script>
+const L = (id) => `../../web/public/logos/${id}.png`;
+const KINDS = [
+  { id: 'plugins', name: 'Plugins' }, { id: 'modded', name: 'Mods' }, { id: 'vanilla', name: 'Vanilla' }, { id: 'proxy', name: 'Proxy' },
+];
+const MC = ['1.21.4', '1.21.3', '1.21.1', '1.21', '1.20.6', '1.20.4', '1.20.2', '1.20.1', '1.19.4', '1.19.2', '1.18.2', '1.17.1', '1.16.5', '1.15.2', '1.14.4', '1.13.2', '1.12.2', '1.11.2', '1.10.2', '1.9.4', '1.8.8'];
+const SW = [
+  { id: 'paper', kind: 'plugins', name: 'Paper', line: 'Fast, runs Bukkit and Spigot plugins', tag: 'Recommended', vers: MC, can: ['Plugins', 'Datapacks'], cant: ['Mods'] },
+  { id: 'purpur', kind: 'plugins', name: 'Purpur', line: 'Paper plus extra gameplay settings', vers: MC.slice(0, 16), can: ['Paper plugins', 'Datapacks'], cant: ['Mods'] },
+  { id: 'folia', kind: 'plugins', name: 'Folia', line: 'Splits the world across CPU cores', vers: MC.slice(0, 8), can: ['Folia plugins'], cant: ['Most plugins', 'Mods'] },
+  { id: 'spigot', kind: 'plugins', name: 'Spigot', line: 'The original, slower than Paper', vers: MC, can: ['Bukkit plugins'], cant: ['Mods'] },
+  { id: 'fabric', kind: 'modded', name: 'Fabric', line: 'Light and fast, updates first', tag: 'Recommended', vers: MC.slice(0, 14), can: ['Fabric mods', 'Datapacks'], cant: ['Plugins'] },
+  { id: 'neoforge', kind: 'modded', name: 'NeoForge', line: 'Big modpacks on 1.20.2 and up', vers: MC.slice(0, 7), can: ['NeoForge mods'], cant: ['Plugins'] },
+  { id: 'forge', kind: 'modded', name: 'Forge', line: 'Older modpacks', vers: MC, can: ['Forge mods'], cant: ['Plugins'] },
+  { id: 'quilt', kind: 'modded', name: 'Quilt', line: 'Fabric-compatible fork', vers: MC.slice(0, 12), can: ['Most Fabric mods'], cant: ['Plugins'] },
+  { id: 'vanilla', kind: 'vanilla', name: 'Vanilla', line: 'Mojang’s own server jar', tag: 'Official', vers: MC, can: ['Datapacks'], cant: ['Plugins', 'Mods'] },
+  { id: 'velocity', kind: 'proxy', name: 'Velocity', line: 'Fast and secure, Paper’s own proxy', tag: 'Recommended', vers: ['3.4.0', '3.3.0', '3.2.0', '3.1.1'], can: ['Proxy plugins', 'One address'], cant: ['Worlds'] },
+  { id: 'bungeecord', kind: 'proxy', name: 'BungeeCord', line: 'The old standard', vers: ['1.21', '1.20', '1.19'], can: ['Bungee plugins', 'One address'], cant: ['Worlds'] },
+  { id: 'waterfall', kind: 'proxy', name: 'Waterfall', line: 'No longer updated', eol: true, vers: ['1.21', '1.20'], can: ['Bungee plugins'], cant: ['Updates'] },
+];
+const PRESETS = [
+  { id: 'sky', name: 'Skyblock Classic', by: 'h0rizon', line: 'Paper 1.21.4 with islands, shop and quests' },
+  { id: 'smp', name: 'Vanilla+ SMP', by: 'h0rizon', line: 'Paper, claims, homes, sleep vote' },
+  { id: 'cab', name: 'Create: Above & Beyond', by: 'curseforge', line: 'Forge 1.16.5 modpack, 6 GB+' },
+];
+const SERVERS = [
+  { id: 'survival', name: 'survival', sw: 'Paper 1.21.4', up: true },
+  { id: 'creative', name: 'creative', sw: 'Paper 1.21.4', up: false },
+  { id: 'minigames', name: 'minigames', sw: 'Purpur 1.21.1', up: true },
+  { id: 'skyblock', name: 'skyblock', sw: 'Paper 1.21.3', up: true },
+];
+const BUILDS = [232, 231, 229, 226, 221];
+const NOTES = {
+  A: '<b>A · Shelf.</b> A package manager, not a quiz: kinds on the left, every software as one quiet row with its real logo and the Minecraft face. Picking a row opens it in place with versions and the build; a proxy opens its servers right there. Dense, calm, nothing to decode.',
+  B: '<b>B · Inventory.</b> Minecraft itself as the interface: the software sit in inventory slots, the hovered one shows an item tooltip with its lore (what it runs in green, what it can’t in red), and the version is a hotbar. Playful, unmistakably a Minecraft panel.',
+  C: '<b>C · Ruler.</b> The version is the hero: pick a software by its logo, then drag along a ruler of every Minecraft release from 1.8 to today (arrow keys work). One big readout says what you chose; the build steps with ‹ ›. A proxy draws its network as a line you add servers to.',
+};
+
+const st = { d: 'A', kind: 'plugins', sw: 'paper', ver: '1.21.4', build: 232, preset: null, snaps: false, behind: ['survival', 'creative'], land: 'survival', hover: null };
+const sw = () => SW.find((s) => s.id === st.sw);
+const isProxy = () => !st.preset && sw().kind === 'proxy';
+function pickSw(id) { const s = SW.find((x) => x.id === id); st.sw = id; st.kind = s.kind; st.preset = null; st.ver = s.vers[0]; st.build = BUILDS[0]; render(); }
+
+function proxyList(cls = '') {
+  return `<div class="behind ${cls}">${SERVERS.map((s) => {
+    const on = st.behind.includes(s.id);
+    return `<label><input type="checkbox" data-behind="${s.id}" ${on ? 'checked' : ''}/><span><span class="dot ${s.up ? 'up' : ''}" style="display:inline-block;margin-right:8px"></span>${s.name} <span style="color:var(--dim)">· ${s.sw}</span></span>${on ? `<button type="button" class="land ${st.land === s.id ? 'on' : ''}" data-land="${s.id}">${st.land === s.id ? 'players land here' : 'land here'}</button>` : '<span></span>'}</label>`;
+  }).join('')}</div>`;
+}
+
+function A() {
+  const cnt = (k) => SW.filter((s) => s.kind === k).length;
+  const kinds = KINDS.map((k) => `<button type="button" data-kind="${k.id}" aria-pressed="${!st.preset && st.kind === k.id}">${k.name}<small>${cnt(k.id)}</small></button>`).join('');
+  const right = st.kind === 'preset'
+    ? `<div class="preset-grid">${PRESETS.map((p) => `<button type="button" class="preset" data-preset="${p.id}" aria-pressed="${st.preset === p.id}"><b>${p.name}</b><small>${p.line}</small><span class="by">by ${p.by}</span></button>`).join('')}</div>`
+    : `<div class="rows">${SW.filter((s) => s.kind === st.kind).map((s) => {
+        const on = s.id === st.sw;
+        const tag = s.eol ? '<span class="tg eol">No longer updated</span>' : s.tag ? `<span class="tg ${s.tag === 'Recommended' ? 'rec' : ''}">${s.tag}</span>` : '<span></span>';
+        const vers = s.vers.slice(0, 6).map((v) => `<button type="button" data-ver="${v}" aria-pressed="${st.ver === v}">${v}</button>`).join('') + (s.vers.length > 6 ? `<button type="button">${s.vers.length - 6} older…</button>` : '');
+        return `<div class="row" data-on="${on}"><button type="button" data-sw="${s.id}" aria-expanded="${on}"><img class="logo" src="${L(s.id)}" alt=""/><span><span class="nm">${s.name}</span><span class="ln">${s.line}</span></span>${tag}</button>
+          <div class="detail"><div><div class="in">
+            <div class="vers" role="group" aria-label="Version">${vers}</div>
+            ${s.kind === 'proxy' ? `<div class="kv"><span>Servers behind it</span></div>${proxyList()}` : `<div class="kv"><span>Build <b>#${st.build}</b>, the newest</span><button type="button" class="link">another build</button><span>Runs <b>${s.can.join(', ')}</b></span></div>`}
+          </div></div></div></div>`;
+      }).join('')}</div>`;
+  return `<div class="shelf"><nav class="kinds" aria-label="Kind">${kinds}<hr/><button type="button" data-kind="preset" aria-pressed="${st.kind === 'preset'}">From a preset<small>${PRESETS.length}</small></button></nav>${right}</div>`;
+}
+
+function B() {
+  const t = SW.find((s) => s.id === (st.hover ?? st.sw));
+  const slot = (s) => `<button type="button" class="slot" data-sw="${s.id}" data-hover="${s.id}" aria-pressed="${s.id === st.sw}" aria-label="${s.name}"><img src="${L(s.id)}" alt=""/></button>`;
+  const KIND = { plugins: 'Plugin server', modded: 'Mod loader', vanilla: 'Vanilla server', proxy: 'Proxy' };
+  const tip = `<div class="tip" aria-live="polite"><div class="t ${t.tag === 'Recommended' ? 'rec' : ''}">${t.name}</div><div class="b">${KIND[t.kind]}</div><div class="d">${t.line}</div>${t.can.map((c) => `<div class="g">+ ${c}</div>`).join('')}${t.cant.map((c) => `<div class="r">− ${c}</div>`).join('')}${t.eol ? '<div class="y">No longer updated</div>' : ''}<div class="d">${t.kind === 'proxy' ? t.vers[0] : 'Minecraft ' + (t.id === st.sw ? st.ver : t.vers[0])}</div>${t.tag ? `<div class="y">${t.tag}</div>` : ''}</div>`;
+  const s = sw();
+  const hot = s.vers.slice(0, 9).map((v) => `<button type="button" data-ver="${v}" aria-pressed="${st.ver === v}">${v}</button>`).join('');
+  return `<div class="inv"><div class="inv-wrap"><div class="slots" role="group" aria-label="Software">${SW.map(slot).join('')}${'<span class="slot empty"></span>'.repeat(18 - SW.length)}</div>${tip}</div>
+    <div><div class="inv-h">Version</div><div class="hotbar" role="group" aria-label="Version">${hot}</div></div>
+    ${isProxy() ? `<div><div class="inv-h">Servers behind it</div>${proxyList()}</div>` : `<div class="xp"><span>Build ${st.build}</span><i style="--p:100%"></i><span>newest</span></div>`}</div>`;
+}
+
+function C() {
+  const grp = (k, label) => `<div class="grp"><span>${label}</span><div>${SW.filter((s) => s.kind === k).map((s) => `<button type="button" class="chip ${s.eol ? 'eol' : ''}" data-sw="${s.id}" aria-pressed="${s.id === st.sw}"><img src="${L(s.id)}" alt=""/><span>${s.name}</span></button>`).join('')}</div></div>`;
+  const s = sw();
+  const vers = (st.snaps && s.kind !== 'proxy' ? ['24w46a', ...s.vers] : s.vers).slice().reverse();
+  const i = vers.indexOf(st.ver);
+  const pos = (k) => (vers.length === 1 ? 50 : (k / (vers.length - 1)) * 100);
+  const MAJ = ['1.8.8', '1.12.2', '1.16.5', '1.20.1'];
+  const majors = s.kind === 'proxy' ? vers : vers.filter((v, k) => k === 0 || k === vers.length - 1 || MAJ.includes(v));
+  const ruler = `<div class="ruler" id="ruler" tabindex="0" role="slider" aria-label="Version" aria-valuemin="0" aria-valuemax="${vers.length - 1}" aria-valuenow="${i}" aria-valuetext="${st.ver}">
+    <div class="ticks">${vers.map((v) => `<i class="${majors.includes(v) ? 'maj' : ''}"></i>`).join('')}</div>
+    <div class="labels">${majors.map((v) => { const k = vers.indexOf(v); const x = k === 0 ? 'translateX(0)' : k === vers.length - 1 ? 'translateX(-100%)' : ''; return `<span style="left:${pos(k)}%;${x ? `transform:${x}` : ''}">${v}</span>`; }).join('')}</div>
+    <div class="head" style="left:${pos(i)}%"></div></div>`;
+  const net = `<div class="net"><span class="node proxy"><img class="logo" src="${L(s.id)}" alt="" style="width:16px;height:16px"/>network</span>${st.behind.map((id) => `<span class="wire"></span><span class="node"><span class="dot ${SERVERS.find((x) => x.id === id).up ? 'up' : ''}"></span>${id}<button type="button" class="${st.land === id ? 'on' : ''}" data-land="${id}">${st.land === id ? '⌂ lands here' : 'land'}</button></span>`).join('')}<span class="wire"></span><button type="button" class="add" data-addsrv>+ server</button></div>`;
+  return `<div class="rul"><div class="soft">${grp('plugins', 'Plugins')}${grp('modded', 'Mods')}${grp('vanilla', 'Vanilla')}${grp('proxy', 'Proxy')}</div>
+    <div class="readout"><span class="big">${s.name} <em>${st.ver}</em></span><span class="what">${s.line}</span></div>
+    ${ruler}
+    <div class="meta">${s.kind === 'proxy' ? '' : `<span>Build</span><span class="step"><button type="button" data-b="1" aria-label="Older build">‹</button><span>#${st.build}</span><button type="button" data-b="-1" aria-label="Newer build">›</button></span><span>${st.build === BUILDS[0] ? 'the newest' : 'an older build'}</span>`}
+      ${s.kind === 'proxy' ? '' : `<label class="toggle"><input type="checkbox" data-snaps ${st.snaps ? 'checked' : ''}/> Show snapshots</label>`}
+      <span style="margin-left:auto">or <button type="button" class="link">start from a preset</button></span></div>
+    ${isProxy() ? net : ''}</div>`;
+}
+
+function render() {
+  document.querySelectorAll('.proto button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.d === st.d)));
+  document.getElementById('note').innerHTML = NOTES[st.d];
+  document.getElementById('dlg').style.setProperty('--w', { A: '680px', B: '760px', C: '800px' }[st.d]);
+  const body = document.getElementById('body');
+  body.innerHTML = { A, B, C }[st.d]();
+  const s = sw();
+  document.getElementById('pick').innerHTML = st.preset
+    ? `<b>${PRESETS.find((p) => p.id === st.preset).name}</b> · preset`
+    : isProxy()
+      ? `<b>${s.name} ${st.ver}</b> · ${st.behind.length} servers, land on ${st.land ?? '—'}`
+      : `<b>${s.name} ${st.ver}</b> · build ${st.build}`;
+  const r = document.getElementById('ruler');
+  if (r) wireRuler(r);
+}
+
+function wireRuler(r) {
+  const s = sw();
+  const vers = (st.snaps && s.kind !== 'proxy' ? ['24w46a', ...s.vers] : s.vers).slice().reverse();
+  const at = (x) => { const b = r.getBoundingClientRect(); const k = Math.round(Math.min(1, Math.max(0, (x - b.left) / b.width)) * (vers.length - 1)); if (vers[k] !== st.ver) { st.ver = vers[k]; render(); document.getElementById('ruler').classList.add('drag'); document.getElementById('ruler').focus(); } };
+  r.addEventListener('pointerdown', (e) => { r.setPointerCapture(e.pointerId); r.classList.add('drag'); at(e.clientX);
+    const mv = (ev) => at(ev.clientX); const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); document.getElementById('ruler')?.classList.remove('drag'); };
+    window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); });
+  r.addEventListener('keydown', (e) => { const i = vers.indexOf(st.ver); const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; e.preventDefault(); const n = vers[Math.min(vers.length - 1, Math.max(0, i + d))]; st.ver = n; render(); document.getElementById('ruler').focus(); });
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, input');
+  if (!t) return;
+  const ds = t.dataset;
+  if (ds.d) { st.d = ds.d; st.hover = null; if (st.kind === 'preset' && ds.d !== 'A') { st.kind = sw().kind; st.preset = null; } render(); }
+  else if (ds.kind) { if (ds.kind === 'preset') { st.kind = 'preset'; st.preset = st.preset ?? PRESETS[0].id; render(); } else pickSw(SW.find((s) => s.kind === ds.kind).id); }
+  else if (ds.sw) pickSw(ds.sw);
+  else if (ds.ver) { st.ver = ds.ver; render(); }
+  else if (ds.preset) { st.preset = ds.preset; render(); }
+  else if (ds.land) { st.land = ds.land; render(); }
+  else if ('behind' in ds) { const id = ds.behind; st.behind = t.checked ? [...st.behind, id] : st.behind.filter((x) => x !== id); if (!st.behind.includes(st.land)) st.land = st.behind[0] ?? null; render(); }
+  else if ('snaps' in ds) { st.snaps = t.checked; render(); }
+  else if (ds.b) { const i = BUILDS.indexOf(st.build); st.build = BUILDS[Math.min(BUILDS.length - 1, Math.max(0, i + Number(ds.b)))]; render(); }
+  else if ('addsrv' in ds) { const next = SERVERS.find((s) => !st.behind.includes(s.id)); if (next) { st.behind.push(next.id); render(); } }
+});
+document.addEventListener('mouseover', (e) => { const t = e.target.closest('[data-hover]'); const v = t ? t.dataset.hover : null; if (st.d === 'B' && v !== st.hover) { st.hover = v; const tip = document.querySelector('.tip'); if (tip) { const html = B(); const tmp = document.createElement('div'); tmp.innerHTML = html; tip.replaceWith(tmp.querySelector('.tip')); } } });
+render();
+</script>
+</body>
+</html>

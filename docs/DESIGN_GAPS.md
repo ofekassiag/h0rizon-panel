@@ -284,7 +284,10 @@ header, so the page no longer follows AdminServerList (T1) or the Triage page (D
   between rows, phone long-press (not picked by the owner). "Stopped N ago" and last-backup lines in the sheet are
   left out: neither is in the list data and one request per row is too many.
 - **Needs the extension (1.4):** players, version, server icons and saved views. Without it the Players column shows
-  "—", logos fall back to initials, and the views line and Saved views are hidden.
+  "—", logos fall back to initials, and the Views button and Saved views are hidden.
+- **AdminStates inside the shadcn page (owner, 2026-11-25):** the empty and filtered-empty states are the design
+  system's `.t5` card (`EmptyState`, DS Button). They sit in an `.h0-ds` island that the scoped preflight in
+  `ui-shad/shad.css` skips, so the design system's padding and button styles apply there.
 - **Fonts (owner, 2026-11-24):** the page uses the design system's Open Sans; software names use Monocraft 4.2.1
   (OFL-1.1, a Minecraft-style face, Latin subset self-hosted at `web/src/fonts/`), which the design system doesn't
   have.

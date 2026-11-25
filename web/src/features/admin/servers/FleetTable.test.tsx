@@ -150,7 +150,7 @@ describe('FleetTable', () => {
   it('says so when there are no servers at all', async () => {
     renderInRouter(() => <Harness rows={[]} fleetSize={0} />);
     await screen.findByTestId('harness', {}, T);
-    expect(screen.getByText('No servers yet.')).toBeInTheDocument();
+    expect(screen.getByText('No servers yet')).toBeInTheDocument();
   });
 
   it('keeps a very long name on one line with its full text in the title', async () => {

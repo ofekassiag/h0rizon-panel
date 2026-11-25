@@ -28,7 +28,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   initials until the server has been pinged once). Dialogs animate out, ignore input while closing and return focus
   to their opener. Checked in a real browser in all three themes and on phones.
 - **Create server wizard (2026-11-22, D-038, deployed 2026-11-23 as e61ab64aac83):** the Focus wizard on shadcn + ReUI replaces the old
-  stepper; software step in Sentence / Map / Catalog (Admin › Settings › Wizards, extension 1.3 + migration); a
+  stepper; software step in Sentence (Map, Catalog and Admin › Settings › Wizards removed 2026-11-25); a
   proxy is wired to its servers on Create. Next: deploy (your OK), then a first real proxy test.
 - **Downloads (2026-11-21, your OK):** folder and multi-file downloads come as uncompressed `.tar`, not zip, so
   Wings no longer spends CPU compressing them (zip topped out at 71.6 MB/s on this host). No speed cap exists. HTTP/3 is off in Caddy (it

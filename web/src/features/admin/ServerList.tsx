@@ -23,6 +23,7 @@ import { Sentence } from './servers/Sentence';
 import { Toolbar } from './servers/Toolbar';
 import { usePendingPower } from './servers/usePendingPower';
 import { ViewsDialog } from './servers/ViewsDialog';
+import { ViewsMenu } from './servers/ViewsMenu';
 import { Button } from './ui-shad/button';
 
 export { deleteServer, power, setSuspended } from './serverFleet';
@@ -95,6 +96,8 @@ export function ServerList() {
   const liveIds = useMemo(() => new Set(rows.filter((r) => r.live).map((r) => r.s.uuid)), [rows]);
   const sheetRows = list;
   const sheetOpen = !!openId && sheetRows.some((r) => r.s.uuid === openId);
+  // no servers at all: only the AdminStates empty card (its own Create server), no sentence or toolbar
+  const none = q.isSuccess && rows.length === 0;
 
   // keep only selected servers the list still shows (deleted, or hidden by a new filter), so a bulk action never
   // reaches a server the admin can't see
@@ -144,10 +147,10 @@ export function ServerList() {
         </span>
         <span>All servers</span>
       </nav>
-      <header className="flex flex-col gap-3 pt-2 pb-1">
+      <header className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <h2 className="h0-serif mr-auto text-[30px] leading-[1.15]">Servers</h2>
-          {canAdmin('servers.create') ? (
+          {canAdmin('servers.create') && !none ? (
             <Button
               size="sm"
               className="h-8 active:scale-[0.97] motion-reduce:active:scale-100"
@@ -167,17 +170,9 @@ export function ServerList() {
           <p role="alert" className="text-[15px] text-destructive">
             The servers didn’t load: {(q.error as Error).message}
           </p>
-        ) : (
+        ) : none ? null : (
           <>
-            <Sentence
-              rows={rows}
-              query={query}
-              onQuery={setQuery}
-              views={views.views}
-              viewsAvailable={views.available}
-              onApplyView={(v) => setQuery(v.query)}
-              onManage={() => setManaging(true)}
-            />
+            <Sentence rows={rows} query={query} onQuery={setQuery} />
             {list.length ? <SegmentBar rows={list} selected={openId} onOpen={setOpenId} /> : null}
           </>
         )}
@@ -185,7 +180,23 @@ export function ServerList() {
 
       {q.isSuccess ? (
         <>
-          <Toolbar ref={searchRef} rows={rows} query={query} onQuery={setQuery} />
+          {none ? null : (
+            <Toolbar
+              ref={searchRef}
+              rows={rows}
+              query={query}
+              onQuery={setQuery}
+              extra={
+                views.available ? (
+                  <ViewsMenu
+                    views={views.views}
+                    onApply={(v) => setQuery(v.query)}
+                    onManage={() => setManaging(true)}
+                  />
+                ) : null
+              }
+            />
+          )}
           <FleetTable
             rows={list}
             fleet={rows}

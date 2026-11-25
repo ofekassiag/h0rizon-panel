@@ -300,9 +300,10 @@ The full target list, mapped to the design system, is the parity inventory in
   Configuration (config.yml, new token).
   All servers (2026-11-23, D-039, the "Focus" page): a sentence says the fleet's state ("24 servers on 3 nodes. 18 are
   running, 4 are stopped and 2 need you."); each phrase filters (the nodes phrase picks nodes), counts roll when they
-  change, and saved views sit under it (own first, "more" for the rest and ones shared by admins). A segmented bar has
+  change. A segmented bar has
   a segment per server (needs you amber, running green, stopped red, as the sentence colours them; buckets past 120); clicking one opens it. The toolbar has
-  search (`/`), + Filter (status, node, egg) with chips, Group by (status, node, location, egg, owner: folding group
+  search (`/`), + Filter (status, node, egg) with chips, Views (your saved views, the ones admins share, Save or
+  manage), Group by (status, node, location, egg, owner: folding group
   rows, select a whole group) and Sort (name, memory, status); filters live in the URL (`?view=`, old `?state=`
   links still work). Rows show the server logo (its favicon, else initials), status badge (with "Restarting…" etc.
   the moment a power action is sent), software (its bundled logo, vanilla's for a bare Minecraft version, the name in the Minecraft-style
@@ -315,9 +316,11 @@ The full target list, mapped to the design system, is the parity inventory in
   server Overview's (the last 10 minutes, filled from the panel's resource history at once), Disk and Players tiles (players
   over the last 24 hours), uptime over the last 7 days, an alerts bell (crash, memory over 80/90/95 %; extension 1.6),
   details (address copies on click), for a proxy the servers behind it, and power buttons; the name is in Fraunces
-  and the first open slides in like every other; ↑↓ move, Enter opens the server, Esc, the backdrop or a swipe right close it. Create server sits in the header; the views line
-  under the sentence opens Saved views, where the current filters are saved as a view (optionally shared with
-  admins) and views are renamed, shared, deleted or copied. The page uses the design system's Open Sans. The pill bar appears only while rows are
+  and the first open slides in like every other; ↑↓ move, Enter opens the server, Esc, the backdrop or a swipe right close it. Create server sits in the header; Views › Save or
+  manage opens Saved views, where the current filters are saved as a view (optionally shared with
+  admins) and views are renamed, shared, deleted or copied. With no servers at all the page shows only the design
+  system's AdminStates empty card (No servers yet, Create server); a filter that matches nothing shows its "No
+  results for these filters" card with Clear filters. The page uses the design system's Open Sans. The pill bar appears only while rows are
   selected, pinned to the bottom of the screen however short the list: it rises from the bottom and sinks away when the selection clears (a fade under reduced motion), with
   the bulk actions (Start, Restart, Stop, Update when any selected server has a newer build, Suspend, Transfer,
   Delete, Kill, Move to H0rizon, Clear) and a rolling
@@ -332,17 +335,15 @@ The full target list, mapped to the design system, is the parity inventory in
   owner (search); node and address (location, nodes with free memory, maintenance/deployment-off/unreachable can't
   be picked, the first free address preselected); software; size (Small, Medium, Large or Custom sliders, backups,
   databases); review (each line jumps back; image picker when the egg has several). Picking moves on by itself,
-  Enter continues, Back steps back. Software (H0rizon egg) comes in three styles chosen panel-wide in Admin ›
-  Settings › Wizards: **Sentence** (the choice as a sentence, each word opens its options), **Map** (type cards,
-  versions on a timeline, a proxy as a network diagram) and **Catalog** (one search over every software and preset,
-  with a detail pane). Each offers Plugins, Modded, Vanilla, Proxy (MCJars versions and builds) and marketplace
+  Enter continues, Back steps back. Software (H0rizon egg) is the **Sentence** step (the choice as a sentence, each
+  word opens its options; the Map and Catalog styles and Admin › Settings › Wizards were removed 2026-11-25, a
+  redesign is being prototyped). It offers Plugins, Modded, Vanilla, Proxy (MCJars versions and builds) and marketplace
   presets; the image follows the version's Java. Other eggs show their editable variables instead. A **proxy**
   (Velocity or BungeeCord) picks the owner's other servers in try order (first = lobby), outside addresses and
   modern/legacy forwarding; on Create, after the first instance installs, the panel writes the forwarding secret and
   `velocity.toml` / `config.yml`, turns forwarding on in each server (`paper-global.yml` or `spigot.yml`,
   `online-mode=false`) and restarts the running ones one by one, with a row per server. `POST /api/admin/servers`
-  with `start_on_completion: false` [Verified: openapi 1.2.9]. Admin › Settings › **Wizards** holds the style
-  (extension 1.3; Sentence until it is deployed).
+  with `start_on_completion: false` [Verified: openapi 1.2.9].
   Marketplace moderation (`/manage/market`, sidebar H0rizon › Marketplace with the waiting count): the queue
   page (waiting, reports open, oldest and average wait; Queue and Reports tabs; Find) and the review dialog
   (card as it will look, gallery, checks, what changed since the published version, changelog, publisher card with

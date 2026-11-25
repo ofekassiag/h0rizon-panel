@@ -176,11 +176,12 @@
 }
 
 @layer components {
-  /* Tailwind's preflight, inside the wizard only. */
+  /* Tailwind's preflight, inside the wizard only. An `.h0-ds` island inside a shadcn page (the AdminStates empty
+     card on All servers) keeps the design system's own styles, so the reset skips it. */
   .h0-shad,
-  .h0-shad *,
-  .h0-shad ::before,
-  .h0-shad ::after {
+  .h0-shad :where(*:not(.h0-ds, .h0-ds *)),
+  .h0-shad :where(:not(.h0-ds, .h0-ds *))::before,
+  .h0-shad :where(:not(.h0-ds, .h0-ds *))::after {
     box-sizing: border-box;
     margin: 0;
     padding: 0;
@@ -202,11 +203,11 @@
   .h0-shad :where(ol, ul, menu) {
     list-style: none;
   }
-  .h0-shad :where(img, svg, video, canvas) {
+  .h0-shad :where(img, svg, video, canvas):where(:not(.h0-ds *)) {
     display: block;
     vertical-align: middle;
   }
-  .h0-shad :where(button, input, select, optgroup, textarea) {
+  .h0-shad :where(button, input, select, optgroup, textarea):where(:not(.h0-ds *)) {
     font: inherit;
     letter-spacing: inherit;
     color: inherit;
@@ -215,7 +216,7 @@
     opacity: 1;
   }
   /* The design system makes every button inline-flex; inside the wizard a button is a plain inline block. */
-  .h0-shad button {
+  .h0-shad button:where(:not(.h0-ds *)) {
     display: inline-block;
     align-items: normal;
     cursor: pointer;
@@ -364,5 +365,20 @@
   }
   to {
     background-color: transparent;
+  }
+}
+
+/* All servers (owner, 2026-11-25: "too close and not aligned"): the breadcrumb sat ~10px under the top bar. The page
+   starts 28px down, the breadcrumb sits 12px above the title, and header, toolbar and table share one 20px rhythm. */
+.h0-shad.h0-fleet.adm2 {
+  padding-top: 28px;
+  gap: 20px;
+}
+.h0-shad.h0-fleet.adm2 > .crumb {
+  margin-bottom: -8px;
+}
+@media (max-width: 860px) {
+  .h0-shad.h0-fleet.adm2 {
+    padding-top: 16px;
   }
 }
