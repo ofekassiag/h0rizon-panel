@@ -10,7 +10,7 @@ import { useAccount } from '@/api/queries';
 import { useLogout } from '@/features/auth/session';
 import { accountMenuItems } from '@/shell/accountMenu';
 import { useAlerts } from './alerts';
-import { useAdminServers, useAdminStats, useH0Version, useMarketQueue, useNodesLive } from './api';
+import { useAdminStats, useH0Version, useMarketQueue, useNodesLive } from './api';
 import { SETTINGS_SECTIONS } from './Settings';
 
 interface Sub {
@@ -45,12 +45,8 @@ export function AdminSidebar() {
   const stats = useAdminStats().data;
   const queue = useMarketQueue().data;
   const h0ver = useH0Version();
-  const servers = useAdminServers().data ?? [];
   const health = useNodeHealth();
   const alerts = useAlerts();
-  const failed = servers.filter((s) => s.status === 'install_failed').length;
-  const suspended = servers.filter((s) => s.is_suspended).length;
-  const moving = servers.filter((s) => s.is_transferring).length;
   const groups: { label?: string; items: Item[] }[] = [
     {
       items: [
@@ -79,28 +75,10 @@ export function AdminSidebar() {
           label: 'Servers',
           icon: 'box',
           adminPerm: 'servers.read',
+          to: '/manage/servers',
+          // one item, no sub-tabs (owner, 2026-11-25): the page's sentence and filters cover Install failed,
+          // Suspended and Transfers
           count: stats?.servers,
-          sub: [
-            { label: 'All servers', to: '/manage/servers', count: stats?.servers },
-            {
-              label: 'Install failed',
-              to: '/manage/servers',
-              search: { state: 'install_failed' },
-              count: failed || undefined,
-            },
-            {
-              label: 'Suspended',
-              to: '/manage/servers',
-              search: { state: 'suspended' },
-              count: suspended || undefined,
-            },
-            {
-              label: 'Transfers',
-              to: '/manage/servers',
-              search: { state: 'transferring' },
-              count: moving || undefined,
-            },
-          ],
         },
         {
           id: 'users',

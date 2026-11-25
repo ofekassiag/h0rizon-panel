@@ -40,7 +40,7 @@ export interface WireStep {
 
 /** A file's text, null only when it doesn't exist (404). Any other failure throws, so a config is never rebuilt
  *  from scratch over a file that exists but couldn't be read. */
-async function readText(uuid: string, file: string): Promise<string | null> {
+export async function readText(uuid: string, file: string): Promise<string | null> {
   const r = await api.GET('/api/client/servers/{server}/files/contents', {
     params: { path: { server: uuid }, query: { file } },
     parseAs: 'text',
@@ -51,7 +51,7 @@ async function readText(uuid: string, file: string): Promise<string | null> {
 }
 
 /** The game root of a server: `/`, or its active instance's folder. */
-async function rootOf(uuid: string, startup: string | null): Promise<string | null> {
+export async function rootOf(uuid: string, startup: string | null): Promise<string | null> {
   if (!isMultiInstance({ startup })) return '/';
   return instanceRoot(await readText(uuid, ACTIVE_FILE));
 }

@@ -13,6 +13,7 @@ import { useMcTypes } from '@/features/instances/mcjarsQueries';
 import { ATTENTION, fixFor, type Row, type useServerActions } from '../serverFleet';
 import { Badge } from '../ui-shad/badge';
 import { Button } from '../ui-shad/button';
+import { cn } from '../ui-shad/cn';
 import { Drawer, DrawerContent } from '../ui-shad/drawer';
 import {
   DropdownMenu,
@@ -26,10 +27,13 @@ import { SoftwareBadge, StatusBadge } from './badges';
 import { CopyAddress } from './CopyAddress';
 import { type FleetStatus, useSamples, useServerSoftware } from './data';
 import { jarIcon, MenuItems, ServerLogo, softwareLabel } from './parts';
+import { parentsOf } from './proxyLinks';
 import { UpdateButton } from './UpdateButton';
 import type { PendingPower } from './usePendingPower';
 
 type Actions = ReturnType<typeof useServerActions>;
+
+const NO_LINKS = new Map<string, string[]>();
 
 /** A dialog, menu or list opened on top of the sheet (a confirm dialog from its ⋯ menu, say). */
 const ON_TOP =
@@ -52,7 +56,10 @@ export function FocusSheet({
   status,
   actions,
   pending,
+  links = NO_LINKS,
 }: {
+  /** proxy uuid → the servers it lists (useProxyLinks) */
+  links?: Map<string, string[]>;
   rows: Row[];
   openId: string | null;
   onOpenId: (id: string | null) => void;
@@ -116,13 +123,14 @@ export function FocusSheet({
   const last = useRef(r);
   if (r) last.current = r;
   const shown = r ?? last.current;
-  if (!shown) return null;
   const at = r
     ? i
-    : Math.max(
-        0,
-        rows.findIndex((x) => x.s.uuid === shown.s.uuid),
-      );
+    : shown
+      ? Math.max(
+          0,
+          rows.findIndex((x) => x.s.uuid === shown.s.uuid),
+        )
+      : 0;
   return (
     <Drawer
       open={!!r}
@@ -142,23 +150,35 @@ export function FocusSheet({
       }}
       swipeDirection="right"
     >
-      <DrawerContent
-        aria-label={shown.s.name}
-        className="h0-shad bg-background data-[swipe-axis=x]:[--drawer-content-width:100%] data-[swipe-axis=x]:sm:[--drawer-content-width:26rem] max-sm:rounded-none max-sm:border-l-0 motion-reduce:duration-0"
-      >
-        <SheetBody
-          key={shown.s.uuid}
-          r={shown}
-          index={at}
-          total={rows.length}
-          status={status.get(shown.s.uuid)}
-          pending={pending.get(shown.s.uuid)}
-          actions={actions}
-          onPrev={() => go(-1)}
-          onNext={() => go(1)}
-          onClose={() => onOpenId(null)}
-        />
-      </DrawerContent>
+      {/* the Drawer stays mounted while closed, so the very first open slides in too (it used to appear at once) */}
+      {shown ? (
+        <DrawerContent
+          aria-label={shown.s.name}
+          className="h0-shad bg-background data-[swipe-axis=x]:[--drawer-content-width:100%] data-[swipe-axis=x]:sm:[--drawer-content-width:26rem] max-sm:rounded-none max-sm:border-l-0 motion-reduce:duration-0"
+        >
+          <SheetBody
+            key={shown.s.uuid}
+            r={shown}
+            index={at}
+            total={rows.length}
+            status={status.get(shown.s.uuid)}
+            pending={pending.get(shown.s.uuid)}
+            actions={actions}
+            onPrev={() => go(-1)}
+            onNext={() => go(1)}
+            onClose={() => onOpenId(null)}
+            onOpenId={onOpenId}
+            proxyOf={(() => {
+              const p = parentsOf(links, new Set(rows.map((x) => x.s.uuid))).get(shown.s.uuid);
+              const pr = p ? rows.find((x) => x.s.uuid === p) : undefined;
+              return pr ? { uuid: pr.s.uuid, name: pr.s.name } : undefined;
+            })()}
+            behind={(links.get(shown.s.uuid) ?? [])
+              .map((id) => rows.find((x) => x.s.uuid === id))
+              .filter((x): x is Row => !!x)}
+          />
+        </DrawerContent>
+      ) : null}
     </Drawer>
   );
 }
@@ -173,7 +193,15 @@ function SheetBody({
   onPrev,
   onNext,
   onClose,
+  onOpenId,
+  proxyOf,
+  behind,
 }: {
+  onOpenId: (id: string) => void;
+  /** the proxy players reach this server through */
+  proxyOf?: { uuid: string; name: string };
+  /** the servers this proxy lists that the list shows */
+  behind: Row[];
   r: Row;
   index: number;
   total: number;
@@ -227,20 +255,21 @@ function SheetBody({
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-6">
         <div className="flex items-center gap-3.5">
           <ServerLogo s={s} hasIcon={!!status?.has_icon} size={52} />
           <div className="min-w-0">
-            <h2 className="truncate font-bold text-[22px] leading-tight tracking-[-.01em]" title={s.name}>
+            <h2 className="h0-serif truncate text-[26px] leading-[1.15]" title={s.name}>
               {s.name}
             </h2>
-            <p className="truncate text-[12.5px] text-muted-foreground">
+            <p className="mt-0.5 truncate text-[12.5px] text-muted-foreground">
               {s.owner.username} · <span className="font-mono">{s.uuid_short}</span>
             </p>
           </div>
         </div>
         <div className="mt-3.5 flex flex-wrap gap-1.5">
           <StatusBadge row={r} pending={pending} />
+          {running && status && !status.reachable ? <Badge variant="warning">Not answering</Badge> : null}
           <SoftwareBadge label={label} icon={jarIcon(label, types)} />
           {sw.next ? (
             <UpdateButton s={s} next={sw.next} running={running} label={label}>
@@ -266,7 +295,7 @@ function SheetBody({
             </Button>
           </div>
         ) : (
-          <p className="mt-4 mb-1 text-[15px] leading-[1.65]">
+          <p className="mt-4 text-[15px] leading-[1.65]">
             {running ? (
               <>
                 Running
@@ -274,16 +303,6 @@ function SheetBody({
                   <>
                     {' '}
                     for <b className="font-semibold">{uptime(samples.last.uptime)}</b>
-                  </>
-                ) : null}
-                {players ? (
-                  <>
-                    {' '}
-                    with{' '}
-                    <b className="font-semibold tabular-nums">
-                      {players.players_online} of {players.players_max ?? '?'}
-                    </b>{' '}
-                    players
                   </>
                 ) : null}{' '}
                 on <b className="font-semibold">{s.node.name}</b>.
@@ -293,12 +312,26 @@ function SheetBody({
                 Stopped on <b className="font-semibold">{s.node.name}</b>.
               </>
             )}
+            {proxyOf ? (
+              <>
+                {' '}
+                Players come in through{' '}
+                <button
+                  type="button"
+                  className="rounded-sm font-semibold underline decoration-muted-foreground/60 decoration-dashed underline-offset-4 outline-none hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => onOpenId(proxyOf.uuid)}
+                >
+                  {proxyOf.name}
+                </button>
+                .
+              </>
+            ) : null}
           </p>
         )}
 
         {running && !fix ? (
-          <Section title="Usage · last 10 min">
-            <div className="col-span-3 grid grid-cols-2 gap-2.5">
+          <Block title="Usage · last 10 min">
+            <div className="grid grid-cols-2 gap-2.5">
               <UsageTile
                 name="CPU"
                 value={samples.last ? `${pct(samples.last.cpu_absolute)} %` : '—'}
@@ -315,46 +348,70 @@ function SheetBody({
                 max={r.limit || undefined}
                 c={1}
               />
+              <SmallTile
+                name="Disk"
+                value={samples.last ? bytes(samples.last.disk_bytes, 1) : '—'}
+                of={diskLimit ? `of ${bytes(diskLimit, 0)}` : 'no limit'}
+              >
+                <Bar pct={samples.last && diskLimit ? (samples.last.disk_bytes / diskLimit) * 100 : 0} />
+              </SmallTile>
+              <SmallTile
+                name="Players"
+                value={players ? String(players.players_online) : '—'}
+                of={players ? `of ${players.players_max ?? '?'}` : status ? 'not answering' : 'unknown'}
+              >
+                <Bar
+                  pct={players?.players_max ? ((players.players_online ?? 0) / players.players_max) * 100 : 0}
+                />
+              </SmallTile>
             </div>
-            <Stat
-              k="Disk"
-              v={
-                samples.last
-                  ? `${bytes(samples.last.disk_bytes, 1)} / ${diskLimit ? bytes(diskLimit, 0) : '∞'}`
-                  : '—'
-              }
-            >
-              <Bar pct={samples.last && diskLimit ? (samples.last.disk_bytes / diskLimit) * 100 : 0} />
-            </Stat>
-          </Section>
+          </Block>
         ) : null}
 
-        <Section title="Details">
-          <Detail k="Address">{addr ? <CopyAddress value={addr} /> : '—'}</Detail>
-          <Detail k="Node">
-            {s.node.name} · {s.node.location.name}
-          </Detail>
-          <Detail k="Egg">{s.egg.name}</Detail>
-          <Detail k="Limits">
-            {[
-              limits.memory ? mib(limits.memory) : 'no memory limit',
-              limits.disk ? mib(limits.disk) : 'no disk limit',
-              limits.cpu
-                ? `${limits.cpu / 100} ${limits.cpu === 100 ? 'thread' : 'threads'}`
-                : 'no CPU limit',
-            ].join(' · ')}
-          </Detail>
-        </Section>
-
-        {running && !fix ? (
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {status?.reachable ? (
-              <Badge variant="success">✓ Online</Badge>
-            ) : status ? (
-              <Badge variant="warning">Not answering</Badge>
-            ) : null}
-          </div>
+        {behind.length ? (
+          <Block title={`Behind this proxy · ${behind.length}`}>
+            <ul className="divide-y overflow-hidden rounded-xl border">
+              {behind.map((b) => (
+                <li key={b.s.uuid}>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13px] outline-none transition-colors hover:bg-accent/50 focus-visible:bg-accent/60"
+                    onClick={() => onOpenId(b.s.uuid)}
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        'size-1.5 shrink-0 rounded-full',
+                        b.live ? 'bg-success' : 'bg-destructive',
+                      )}
+                    />
+                    <span className="min-w-0 flex-1 truncate font-medium">{b.s.name}</span>
+                    <span className="text-[12px] text-muted-foreground">{b.st.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Block>
         ) : null}
+
+        <Block title="Details">
+          <dl className="divide-y rounded-xl border text-[13px]">
+            <Detail k="Address">{addr ? <CopyAddress value={addr} /> : '—'}</Detail>
+            <Detail k="Node">
+              {s.node.name} · {s.node.location.name}
+            </Detail>
+            <Detail k="Egg">{s.egg.name}</Detail>
+            <Detail k="Limits">
+              {[
+                limits.memory ? mib(limits.memory) : 'no memory limit',
+                limits.disk ? mib(limits.disk) : 'no disk limit',
+                limits.cpu
+                  ? `${limits.cpu / 100} ${limits.cpu === 100 ? 'thread' : 'threads'}`
+                  : 'no CPU limit',
+              ].join(' · ')}
+            </Detail>
+          </dl>
+        </Block>
       </div>
 
       <div className="border-t px-5 py-3.5">
@@ -410,24 +467,30 @@ function SheetBody({
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mt-5">
-      <h3 className="mb-2 text-[11px] text-muted-foreground uppercase tracking-[.06em]">{title}</h3>
-      <div className="grid grid-cols-[78px_1fr_auto] items-center gap-x-3 gap-y-2.5 text-[12.5px]">
-        {children}
-      </div>
+    <section className="mt-6">
+      <h3 className="mb-2.5 text-[11px] text-muted-foreground uppercase tracking-[.06em]">{title}</h3>
+      {children}
     </section>
   );
 }
 
-function Stat({ k, v, children }: { k: string; v: string; children: ReactNode }) {
+/** A small tile under the graphs: a value and a bar. */
+function SmallTile(p: { name: string; value: string; of: string; children: ReactNode }) {
   return (
-    <>
-      <span className="text-muted-foreground">{k}</span>
-      <span className="min-w-0">{children}</span>
-      <span className="text-right tabular-nums">{v}</span>
-    </>
+    <div
+      role="group"
+      aria-label={`${p.name} ${p.value} ${p.of}`}
+      className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card px-3.5 py-2.5"
+    >
+      <span className="text-[12.5px] text-muted-foreground">{p.name}</span>
+      <b className="truncate font-semibold text-[15px] tabular-nums leading-5">
+        {p.value}
+        <small className="ml-1 font-normal text-[12px] text-muted-foreground">{p.of}</small>
+      </b>
+      {p.children}
+    </div>
   );
 }
 
@@ -446,7 +509,7 @@ function UsageTile(p: {
     <div
       role="group"
       aria-label={`${p.name} ${p.value} ${p.of}`}
-      className="flex min-h-[112px] min-w-0 flex-col overflow-hidden rounded-xl border bg-card px-3.5 pt-2.5"
+      className="flex min-h-[132px] min-w-0 flex-col overflow-hidden rounded-xl border bg-card px-3.5 pt-2.5"
     >
       <div className="flex items-center justify-between text-[12.5px] text-muted-foreground">
         {p.name}
@@ -457,7 +520,7 @@ function UsageTile(p: {
         <small className="ml-1 font-normal text-[12px] text-muted-foreground">{p.of}</small>
       </b>
       {/* .sp gives the DS Spark its line colour and fill (chart slot c) */}
-      <div className="sp -mx-3.5 mt-auto h-10 [&_svg]:block [&_svg]:size-full">
+      <div className="sp -mx-3.5 mt-auto h-14 [&_svg]:block [&_svg]:size-full">
         {p.values.length < 2 ? (
           <span className="block px-3.5 pt-3 text-[11px] text-muted-foreground">collecting…</span>
         ) : (
@@ -470,10 +533,10 @@ function UsageTile(p: {
 
 function Detail({ k, children }: { k: string; children: ReactNode }) {
   return (
-    <>
-      <span className="text-muted-foreground">{k}</span>
-      <span className="col-span-2 min-w-0 truncate">{children}</span>
-    </>
+    <div className="flex min-w-0 items-center gap-3 px-3.5 py-2.5">
+      <dt className="w-[72px] shrink-0 text-muted-foreground">{k}</dt>
+      <dd className="min-w-0 flex-1 truncate">{children}</dd>
+    </div>
   );
 }
 

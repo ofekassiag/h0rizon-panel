@@ -3,6 +3,23 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-25: All servers: drawer rebuilt around the graphs, proxies group their servers (not deployed)
+- **Focus sheet** (owner: "redesign the drawer now that there are the 2 charts"): the server name is in Fraunces;
+  under the sentence, CPU and Memory tiles with taller live graphs, then Disk and Players tiles with bars (players
+  left the sentence); details are a bordered list. The "✓ Online" badge is gone (the Running badge says it); a
+  running server that doesn't answer pings shows "Not answering" beside it.
+- **First open slides in:** the drawer was mounted only once a server was open, so the first open had no closed
+  state to animate from. It now stays mounted (`tools/visual/servers.mjs` logs the popup moving 1442 → 1024 px).
+- **Colours:** in the sentence "running" is green, "stopped" red and "need you" amber, and the segment bar uses the
+  same three colours. The page title "Servers" is in Fraunces too (`.h0-serif` in shad.css).
+- **Proxies:** a Velocity/BungeeCord/Waterfall server (by egg name or ping version) has its `velocity.toml`
+  `[servers]` or `config.yml` `servers.*.address` read from its game root (core file route, every 5 minutes); each
+  address is matched to a panel server by port and host (loopback or unknown host = the proxy's node). The table
+  lists those servers right under their proxy with a tree line; the proxy's sheet lists them ("Behind this
+  proxy"), and theirs say "Players come in through <proxy>". [Unverified on a live proxy.]
+- **Sidebar:** Servers is one item (no All servers / Install failed / Suspended / Transfers sub-tabs).
+- Checked: typecheck 0, lint 0 errors, web tests 413 passed; servers.mjs no overflow, no errors.
+
 ## 2026-11-25: All servers: Restart works again, Update updates, copy address, live graphs (not deployed)
 - **Fix (owner: "Restart gives an error… I think it's site wide"):** every admin power action (row menu, bulk bar,
   Focus sheet: Start, Restart, Stop, Kill) sent `servers` as a plain list, and Calagopus answered *invalid payload:

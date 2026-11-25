@@ -19,6 +19,13 @@ import { RollingNumber } from './RollingNumber';
 
 export const INLINE_VIEWS = 5;
 
+/** The state phrases in the colours of the segment bar under them: running green, stopped red, needs you amber. */
+const TONE = {
+  running: 'text-success decoration-success/60',
+  stopped: 'text-destructive decoration-destructive/60',
+  attention: 'text-warning decoration-warning/60',
+} as const;
+
 const phrase =
   'cursor-pointer rounded-sm font-semibold underline decoration-dashed decoration-1 decoration-muted-foreground/70 underline-offset-[5px] outline-none transition-colors hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring';
 const on = 'decoration-solid decoration-foreground decoration-2';
@@ -107,9 +114,9 @@ export function Sentence({
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        . {bucketBtn('running', running)}, {bucketBtn('stopped', stopped)} and{' '}
+        . {bucketBtn('running', running, TONE.running)}, {bucketBtn('stopped', stopped, TONE.stopped)} and{' '}
         {attention && attention.n > 0 ? (
-          bucketBtn('attention', attention, 'text-destructive decoration-destructive/60')
+          bucketBtn('attention', attention, TONE.attention)
         ) : (
           <span>{attention?.text}</span>
         )}

@@ -34,10 +34,13 @@ import { CopyAddress } from './CopyAddress';
 import { type FleetStatus, useServerSoftware } from './data';
 import { EMPTY_QUERY, emptySentence, groupKey, groupRows, type ViewQuery } from './fleetView';
 import { jarIcon, MenuItems, OwnerCard, ServerLogo, softwareLabel } from './parts';
+import { parentsOf } from './proxyLinks';
 import { UpdateButton } from './UpdateButton';
 import { useMedia } from './useMedia';
+
 import { type PendingPower, useChangedRows } from './usePendingPower';
 
+const NO_LINKS = new Map<string, string[]>();
 const hasMatchMedia = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function';
 
 type Actions = ReturnType<typeof useServerActions>;
@@ -63,7 +66,10 @@ export function FleetTable({
   actions,
   pending,
   onCreate,
+  links = NO_LINKS,
 }: {
+  /** proxy uuid → the servers it lists (useProxyLinks); those rows are drawn under their proxy */
+  links?: Map<string, string[]>;
   /** the filtered, sorted rows (applyQuery) */
   rows: Row[];
   /** every row (for owner counts) */
@@ -198,6 +204,8 @@ export function FleetTable({
           {groups.map((g) => {
             const folded = shut.has(g.key);
             const ids = g.rows.map((r) => r.s.uuid);
+            // indented only when its proxy is drawn in the same group
+            const parent = parentsOf(links, new Set(ids));
             return (
               <Fragment key={g.key || 'all'}>
                 {query.group !== 'none' ? (
@@ -249,6 +257,14 @@ export function FleetTable({
                         actions={actions}
                         onSelect={(on) => toggle([r.s.uuid], on)}
                         onOpen={() => onOpen(r.s.uuid)}
+                        proxy={parent.get(r.s.uuid)}
+                        behind={links.get(r.s.uuid)?.length ?? 0}
+                        lastChild={(() => {
+                          const p = parent.get(r.s.uuid);
+                          if (!p) return false;
+                          const sib = g.rows.filter((x) => parent.get(x.s.uuid) === p);
+                          return sib[sib.length - 1]?.s.uuid === r.s.uuid;
+                        })()}
                       />
                     ))}
               </Fragment>
@@ -287,6 +303,9 @@ function FleetRow({
   actions,
   onSelect,
   onOpen,
+  proxy,
+  behind = 0,
+  lastChild = false,
 }: {
   r: Row;
   wide: boolean;
@@ -303,6 +322,12 @@ function FleetRow({
   actions: Actions;
   onSelect: (on: boolean) => void;
   onOpen: () => void;
+  /** the proxy this server is drawn under */
+  proxy?: string;
+  /** how many servers this proxy lists (0: not a proxy with links) */
+  behind?: number;
+  /** the last server under its proxy (the tree line stops here) */
+  lastChild?: boolean;
 }) {
   const s = r.s;
   const sw = useServerSoftware(s.uuid_short, (s as AdminServer & { startup?: string }).startup, deep);
@@ -350,11 +375,30 @@ function FleetRow({
               onCheckedChange={(c) => onSelect(c === true)}
             />
           </td>
-          <td className="px-2 py-2">
+          <td className={cn('relative px-2 py-2', proxy && 'pl-9')}>
+            {proxy ? (
+              // a tree line from the proxy above: down the left, then across to this server
+              <span
+                aria-hidden
+                className={cn(
+                  'pointer-events-none absolute top-0 left-[22px] w-3 border-muted-foreground/35 border-l',
+                  lastChild ? 'h-1/2 rounded-bl-md border-b' : 'h-full',
+                )}
+              >
+                {lastChild ? null : (
+                  <span className="absolute top-1/2 left-0 w-3 border-muted-foreground/35 border-t" />
+                )}
+              </span>
+            ) : null}
             <div className="flex min-w-0 items-center gap-2.5">
               <ServerLogo s={s} hasIcon={!!status?.has_icon} />
               <div className="min-w-0">
-                <span className="block truncate font-semibold leading-tight" title={s.name}>
+                <span
+                  className="block truncate font-semibold leading-tight"
+                  title={
+                    behind ? `${s.name}: proxy for ${behind} ${behind === 1 ? 'server' : 'servers'}` : s.name
+                  }
+                >
                   {s.name}
                 </span>
                 <span className="block truncate font-mono text-[11px] text-muted-foreground">

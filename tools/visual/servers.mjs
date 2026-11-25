@@ -30,8 +30,10 @@ function demo() {
     srv('survival-smp', n1, owner('steve'), 'Paper'), srv('skyblock', n1, owner('alex'), 'Purpur'),
     srv('lobby-2', n2, owner('mia'), 'Paper', { status: 'install_failed' }), srv('griefer-mc', n2, owner('xx_pvp'), 'Vanilla', { is_suspended: true }),
     srv('modded-fabric', n3, owner('alex'), 'Fabric', { is_transferring: true }), srv('creative', n1, owner('mia'), 'Paper'),
+    // a Velocity proxy whose velocity.toml lists survival-smp and creative (owner, 2026-11-25: group a proxy's servers)
+    srv('network', n1, owner('steve'), 'Velocity'),
   ];
-  const live = { [list[0].uuid]: res('running', 2.2 * GiB), [list[1].uuid]: res('running', 3.1 * GiB), [list[5].uuid]: res('offline', 0) };
+  const live = { [list[0].uuid]: res('running', 2.2 * GiB), [list[1].uuid]: res('running', 3.1 * GiB), [list[5].uuid]: res('offline', 0), [list[6].uuid]: res('running', 0.5 * GiB) };
   return { list, nodes: [n1, n2, n3], live: { n1: live, n2: {}, n3: {} } };
 }
 
@@ -113,6 +115,13 @@ function routes(d, error = false, ext = true, noViews = false) {
     [/^\/api\/admin\/h0rizon\/servers\/status$/, ext ? { servers: d.list.filter((s) => Object.values(d.live).some((m) => m[s.uuid]?.state === 'running')).map((s, k) => ({ uuid: s.uuid, reachable: true, players_online: (k * 7) % 41, players_max: 40, version: d.versions?.[s.uuid] ?? `${s.egg.name} 1.21.4`, has_icon: false, checked_at: 1 })) } : { status: 404, body: { errors: ['not found'] } }],
     [/^\/api\/admin\/h0rizon\/views$/, ext && noViews ? { views: [] } : ext ? { views: [{ id: 'v1', name: 'node2 Paper', query: { search: '', bucket: null, states: [], nodes: ['node2'], eggs: ['Paper'], group: 'none', sort: 'name' }, shared: false, mine: true, owner_username: 'steve' }, { id: 'v2', name: 'Big ones', query: { search: '', bucket: null, states: [], nodes: [], eggs: [], group: 'none', sort: 'memory' }, shared: true, mine: false, owner_username: 'mia' }] } : { status: 404, body: { errors: ['not found'] } }],
     [/^\/api\/client\/servers\/[^/]+\/resources$/, { resources: res('running', 2.2 * GiB) }],
+    [/^\/api\/client\/servers\/[^/]+\/files\/contents$/, (req) => {
+      const u = new URL(req.url()), id = u.pathname.split('/')[4], file = u.searchParams.get('file') ?? '';
+      const proxy = d.list.find((s) => s.name === 'network');
+      if (!proxy || id !== proxy.uuid || !file.endsWith('velocity.toml')) return { status: 404, body: { errors: ['not found'] } };
+      const port = (n) => d.list.find((s) => s.name === n)?.allocation.port;
+      return { raw: `[servers]\nsurvival = "127.0.0.1:${port('survival-smp')}"\ncreative = "127.0.0.1:${port('creative')}"\ntry = ["survival"]\n` };
+    }],
     [/^\/api\/client\/servers\/[^/]+\/resources\/history$/, { history: { points: Array.from({ length: 60 }, (_, k) => ({ start: new Date(Date.UTC(2026, 10, 25, 10, 0, k * 10)).toISOString(), cpu_average: 20 + 15 * Math.sin(k / 6) + (k % 7), memory_average_bytes: (1.9 + 0.3 * Math.sin(k / 9)) * GiB })) } }],
     [/^\/api\/admin\/nodes\/[^/]+\/servers\/resources$/, (req) => ({ resources: d.live[new URL(req.url()).pathname.split('/')[4]] ?? {} })],
   ];
@@ -142,6 +151,20 @@ const W = worst();
 await shot('demo', demo());
 const sel3 = async (p) => { for (const n of ['survival-smp', 'skyblock', 'creative']) await p.getByRole('checkbox', { name: `Select ${n}` }).check(); };
 await shot('demo-sheet', demo(), { act: (p) => p.getByRole('row', { name: /survival-smp/ }).click() });
+// the very first open slides in (owner, 2026-11-25: it used to appear at once): mid-way the popup is still off its
+// resting place
+await shot('sheet-first-open', demo(), { act: async (p) => {
+  await p.getByRole('row', { name: /survival-smp/ }).click();
+  const xs = [];
+  for (let k = 0; k < 6; k++) {
+    xs.push(await p.evaluate(() => { const el = document.querySelector('[data-slot="drawer-popup"]'); return el ? Math.round(el.getBoundingClientRect().left) : null; }));
+    await p.waitForTimeout(40);
+  }
+  await p.waitForTimeout(600);
+  const end = await p.evaluate(() => Math.round(document.querySelector('[data-slot="drawer-popup"]').getBoundingClientRect().left));
+  console.log(`  first-open: left over time ${JSON.stringify(xs)} → rest ${end} animated=${xs.some((x) => x !== null && x > end + 4)}`);
+} });
+await shot('proxy-sheet', demo(), { act: (p) => p.getByRole('row', { name: /network/ }).click() });
 await shot('demo-selected', demo(), { act: sel3 });
 // one server: the action bar sits at the bottom of the screen, not under the short table (owner, 2026-11-25)
 const single = () => { const d = demo(); return { ...d, list: d.list.slice(0, 1) }; };

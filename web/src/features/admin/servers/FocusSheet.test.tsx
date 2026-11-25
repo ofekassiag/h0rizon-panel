@@ -76,10 +76,14 @@ describe('FocusSheet', () => {
     mount(demoRows(), 'survival-uuid');
     const sheet = await screen.findByRole('dialog', { name: 'survival' }, T);
     expect(within(sheet).getByText('1 of 4')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(sheet.textContent).toContain('Running for 3d 4h with 12 of 40 players on node1.'),
-    );
+    await waitFor(() => expect(sheet.textContent).toContain('Running for 3d 4h on node1.'));
     expect(within(sheet).getByText('Usage · last 10 min')).toBeInTheDocument();
+    // players sit in their own tile beside disk, under the CPU and Memory graphs
+    expect(within(sheet).getByRole('group', { name: 'Players 12 of 40' })).toBeInTheDocument();
+    expect(within(sheet).getByRole('group', { name: /^CPU / })).toBeInTheDocument();
+    expect(within(sheet).getByRole('group', { name: /^Memory / })).toBeInTheDocument();
+    // the Running badge says it; no second "Online" badge
+    expect(within(sheet).queryByText(/Online/)).not.toBeInTheDocument();
     expect(within(sheet).getByRole('button', { name: 'Restart' })).toBeInTheDocument();
   });
 

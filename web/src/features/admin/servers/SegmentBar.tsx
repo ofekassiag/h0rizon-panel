@@ -6,8 +6,8 @@ import { BUCKET_LABEL, type Bucket, bucketOf, segments } from './fleetView';
 
 const tone: Record<Bucket, string> = {
   running: 'bg-success',
-  stopped: 'bg-muted-foreground/35',
-  attention: 'bg-destructive',
+  stopped: 'bg-destructive',
+  attention: 'bg-warning',
 };
 
 export function SegmentBar({

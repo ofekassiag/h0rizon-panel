@@ -17,6 +17,7 @@ import { FleetTable } from './servers/FleetTable';
 import { FocusSheet } from './servers/FocusSheet';
 import { applyQuery, EMPTY_QUERY, type ViewQuery, validateQuery } from './servers/fleetView';
 import { PillBar } from './servers/PillBar';
+import { nestProxies, useProxyLinks } from './servers/proxyLinks';
 import { SegmentBar } from './servers/SegmentBar';
 import { Sentence } from './servers/Sentence';
 import { Toolbar } from './servers/Toolbar';
@@ -81,7 +82,9 @@ export function ServerList() {
   const a = useServerActions(creating, setCreating, pending.run);
   const status = useFleetStatus();
   const views = useSavedViews();
-  const list = useMemo(() => applyQuery(rows, query), [rows, query]);
+  const links = useProxyLinks(rows, status);
+  // a proxy's servers sit right under it (owner, 2026-11-25)
+  const list = useMemo(() => nestProxies(applyQuery(rows, query), links), [rows, query, links]);
 
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [openId, setOpenId] = useState<string | null>(null);
@@ -142,7 +145,7 @@ export function ServerList() {
       </nav>
       <header className="flex flex-col gap-3 pt-2 pb-1">
         <div className="flex items-center gap-2">
-          <h2 className="mr-auto font-semibold text-[22px] tracking-[-.01em]">Servers</h2>
+          <h2 className="h0-serif mr-auto text-[30px] leading-[1.15]">Servers</h2>
           {canAdmin('servers.create') ? (
             <Button
               size="sm"
@@ -196,6 +199,7 @@ export function ServerList() {
             actions={a}
             pending={pending.pending}
             onCreate={() => setCreating(true)}
+            links={links}
           />
           {/* the Focus sheet: a drawer over the page */}
           <FocusSheet
@@ -205,6 +209,7 @@ export function ServerList() {
             status={status}
             actions={a}
             pending={pending.pending}
+            links={links}
           />
           <PillBar selected={picked} onClear={clear} actions={a} />
         </>
