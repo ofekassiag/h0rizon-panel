@@ -115,6 +115,8 @@ function routes(d, error = false, ext = true, noViews = false) {
     [/^\/api\/admin\/h0rizon\/servers\/status$/, ext ? { servers: d.list.filter((s) => Object.values(d.live).some((m) => m[s.uuid]?.state === 'running')).map((s, k) => ({ uuid: s.uuid, reachable: true, players_online: (k * 7) % 41, players_max: 40, version: d.versions?.[s.uuid] ?? `${s.egg.name} 1.21.4`, has_icon: false, checked_at: 1 })) } : { status: 404, body: { errors: ['not found'] } }],
     [/^\/api\/admin\/h0rizon\/views$/, ext && noViews ? { views: [] } : ext ? { views: [{ id: 'v1', name: 'node2 Paper', query: { search: '', bucket: null, states: [], nodes: ['node2'], eggs: ['Paper'], group: 'none', sort: 'name' }, shared: false, mine: true, owner_username: 'steve' }, { id: 'v2', name: 'Big ones', query: { search: '', bucket: null, states: [], nodes: [], eggs: [], group: 'none', sort: 'memory' }, shared: true, mine: false, owner_username: 'mia' }] } : { status: 404, body: { errors: ['not found'] } }],
     [/^\/api\/client\/servers\/[^/]+\/resources$/, { resources: res('running', 2.2 * GiB) }],
+    [/^\/api\/client\/servers\/[^/]+\/h0rizon\/minecraft\/players\/history$/, { points: Array.from({ length: 24 }, (_, k) => ({ start: new Date(Date.UTC(2026, 10, 24, 12 + k)).toISOString(), players: Math.max(0, Math.round(8 + 7 * Math.sin((k - 6) / 3.5))), max_players: 40 })) }],
+    [/^\/api\/admin\/h0rizon\/servers\/[^/]+\/watch$/, { crash: true, memory_pct: 90 }],
     [/^\/api\/client\/servers\/[^/]+\/files\/contents$/, (req) => {
       const u = new URL(req.url()), id = u.pathname.split('/')[4], file = u.searchParams.get('file') ?? '';
       const proxy = d.list.find((s) => s.name === 'network');
@@ -122,7 +124,7 @@ function routes(d, error = false, ext = true, noViews = false) {
       const port = (n) => d.list.find((s) => s.name === n)?.allocation.port;
       return { raw: `[servers]\nsurvival = "127.0.0.1:${port('survival-smp')}"\ncreative = "127.0.0.1:${port('creative')}"\ntry = ["survival"]\n` };
     }],
-    [/^\/api\/client\/servers\/[^/]+\/resources\/history$/, { history: { points: Array.from({ length: 60 }, (_, k) => ({ start: new Date(Date.UTC(2026, 10, 25, 10, 0, k * 10)).toISOString(), cpu_average: 20 + 15 * Math.sin(k / 6) + (k % 7), memory_average_bytes: (1.9 + 0.3 * Math.sin(k / 9)) * GiB })) } }],
+    [/^\/api\/client\/servers\/[^/]+\/resources\/history$/, { history: { points: Array.from({ length: 60 }, (_, k) => ({ start: new Date(Date.UTC(2026, 10, 25, 10, 0, k * 10)).toISOString(), cpu_average: 20 + 15 * Math.sin(k / 6) + (k % 7), memory_average_bytes: (1.9 + 0.3 * Math.sin(k / 9)) * GiB, states: k === 9 ? { running: 40, offline: 20, starting: 0, stopping: 0 } : k === 17 ? { running: 0, offline: 60, starting: 0, stopping: 0 } : { running: 60, offline: 0, starting: 0, stopping: 0 } })) } }],
     [/^\/api\/admin\/nodes\/[^/]+\/servers\/resources$/, (req) => ({ resources: d.live[new URL(req.url()).pathname.split('/')[4]] ?? {} })],
   ];
 }

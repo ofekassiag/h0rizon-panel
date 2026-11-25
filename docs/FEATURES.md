@@ -311,13 +311,15 @@ The full target list, mapped to the design system, is the parity inventory in
   players, owner (hover card with their server count), address (click to copy: the icon turns into a check) and memory; right-click or ⋯ opens the row menu. Clicking a row opens the
   Focus sheet, a drawer that slides over the page from the right (26rem, full width on phones; Base UI's Drawer from
   shadcn.io): a sentence about the server, its one fix if it needs you, CPU and Memory tiles with live area graphs like the
-  server Overview's (the last 10 minutes, filled from the panel's resource history at once), Disk and Players tiles,
+  server Overview's (the last 10 minutes, filled from the panel's resource history at once), Disk and Players tiles (players
+  over the last 24 hours), uptime over the last 7 days, an alerts bell (crash, memory over 80/90/95 %; extension 1.6),
   details (address copies on click), for a proxy the servers behind it, and power buttons; the name is in Fraunces
   and the first open slides in like every other; ↑↓ move, Enter opens the server, Esc, the backdrop or a swipe right close it. Create server sits in the header; the views line
   under the sentence opens Saved views, where the current filters are saved as a view (optionally shared with
   admins) and views are renamed, shared, deleted or copied. The page uses the design system's Open Sans. The pill bar appears only while rows are
   selected, pinned to the bottom of the screen however short the list: it rises from the bottom and sinks away when the selection clears (a fade under reduced motion), with
-  the bulk actions (Start, Restart, Stop, Suspend, Transfer, Delete, Kill, Move to H0rizon, Clear) and a rolling
+  the bulk actions (Start, Restart, Stop, Update when any selected server has a newer build, Suspend, Transfer,
+  Delete, Kill, Move to H0rizon, Clear) and a rolling
   count. Players, versions, icons and views need extension 1.4; without it they degrade quietly.
   A proxy (Velocity, BungeeCord, Waterfall) has the servers its config lists drawn right under it with a tree line
   (read from its velocity.toml or config.yml and matched by port and host). In the admin sidebar Servers is one item

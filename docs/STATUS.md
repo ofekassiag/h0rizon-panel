@@ -19,7 +19,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   selection-only action bar, Create server in the header, no Share, Open Sans and Monocraft software names with
   logos as `544c145a69ab` (same day). **Fixed 2026-11-25, not deployed yet:** admin Restart/Start/Stop/Kill failed
   ("expected `uuids` or `all`"); also Update now updates, addresses copy, live CPU/memory graphs in the sheet, the sheet rebuilt around them,
-  proxies grouped with their servers, coloured sentence, Servers without sidebar sub-tabs.
+  proxies grouped with their servers, coloured sentence, Servers without sidebar sub-tabs. Then players and uptime history, bulk Update and
+  server alerts, which need **extension 1.6** (new table and kind; built and unit-tested, not deployed).
 - **Dialog shell (2026-11-24, D-040; motion 2026-11-25; deployed 2026-11-25 as `f5912ab740a5`):** every dialog has the look you picked in the prototype
   (Glow surface, Fraunces titles, Mono primary, no red), and dialogs about one server show its icon (extension 1.5;
   initials until the server has been pinged once). Dialogs animate out, ignore input while closing and return focus

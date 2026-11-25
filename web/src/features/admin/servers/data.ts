@@ -9,11 +9,13 @@
 import { api, unwrap } from '@h0/core/api/client';
 import type { ResourceUsage } from '@h0/core/api/types';
 import { newerBuild } from '@h0/core/extras';
+import { fetchBuilds, fetchTypes } from '@h0/core/mcjars';
 import { isMultiInstance } from '@h0/core/minecraft/gameRoot';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { getPlayerHistory } from '@/api/h0rizon';
 import { instancesKey, loadInstances } from '@/features/instances/api';
-import { swName, useMcBuilds, useMcTypes } from '@/features/instances/mcjarsQueries';
+import { mcKey, swName, useMcBuilds, useMcTypes } from '@/features/instances/mcjarsQueries';
 import { H0Error, h0json } from '../api';
 import { type ViewQuery, validateQuery } from './fleetView';
 
@@ -229,4 +231,122 @@ export interface SoftwareNext {
   /** MCJars build id (what installFromMcjars fetches) and its public number */
   build: number;
   number: number;
+}
+
+/** Peak players in each of the last 24 hours, oldest first (extension v0.3 player history); null without it. */
+export function usePlayersDay(uuidShort: string | null) {
+  return useQuery({
+    queryKey: ['admin', 'servers', 'players-day', uuidShort],
+    queryFn: async () => {
+      const end = Date.now();
+      const pts = await getPlayerHistory(uuidShort ?? '', end - 24 * 3600_000, end, 24);
+      return pts ? pts.map((p) => p.players) : null;
+    },
+    enabled: !!uuidShort,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
+export type UptimeSlot = 'up' | 'part' | 'down' | null;
+
+/** Running share of the last 7 days and one slot per 6 hours (28), from core resource history. */
+export function uptimeWeek(points: { start: string; states?: HistStates | null }[]): {
+  share: number | null;
+  slots: UptimeSlot[];
+} {
+  let run = 0;
+  let all = 0;
+  const slots = [...points]
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+    .map((p): UptimeSlot => {
+      const s = p.states;
+      const total = s ? s.offline + s.starting + s.stopping + s.running : 0;
+      if (!s || total <= 0) return null;
+      run += s.running;
+      all += total;
+      const r = s.running / total;
+      return r >= 0.99 ? 'up' : r > 0 ? 'part' : 'down';
+    });
+  return { share: all > 0 ? run / all : null, slots };
+}
+interface HistStates {
+  offline: number;
+  starting: number;
+  stopping: number;
+  running: number;
+}
+
+export function useUptimeWeek(uuidShort: string | null) {
+  return useQuery({
+    queryKey: ['admin', 'servers', 'uptime-week', uuidShort],
+    queryFn: () => {
+      const end = new Date();
+      const start = new Date(end.getTime() - 7 * 24 * 3600_000);
+      return unwrap(
+        api.GET('/api/client/servers/{server}/resources/history', {
+          params: {
+            path: { server: uuidShort ?? '' },
+            query: { start: start.toISOString(), end: end.toISOString(), points: 28 },
+          },
+        }),
+      ).then((d) => uptimeWeek(d.history.points as { start: string; states?: HistStates | null }[]));
+    },
+    enabled: !!uuidShort,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+}
+
+/** What Update would install on this server, worked out without a component (bulk Update): the active instance's
+ *  software and version, and the newest stable MCJars build if it's newer than the installed one. */
+export async function findUpdate(qc: QueryClient, s: { uuid_short: string; startup?: string | null }) {
+  if (!isMultiInstance({ startup: s.startup ?? null })) return null;
+  const inst = await qc.fetchQuery({
+    queryKey: instancesKey(s.uuid_short),
+    queryFn: () => loadInstances(s.uuid_short),
+    staleTime: 5 * 60_000,
+  });
+  const meta = inst.items.find((x) => x.slug === inst.active)?.meta ?? null;
+  if (!inst.active || !meta?.build || !meta.version) return null;
+  const types = await qc.fetchQuery({
+    queryKey: [...mcKey, 'types'],
+    queryFn: ({ signal }) => fetchTypes(signal),
+    staleTime: 3_600_000,
+  });
+  const type = types.find((t) => t.slug === meta.software);
+  if (!type) return null;
+  const builds = await qc.fetchQuery({
+    queryKey: [...mcKey, 'builds', type.id, meta.version],
+    queryFn: ({ signal }) => fetchBuilds(type.id, meta.version ?? '', signal),
+    staleTime: 600_000,
+  });
+  const newer = newerBuild(builds, meta.build);
+  if (newer?.number == null) return null;
+  const next: SoftwareNext = {
+    slug: inst.active,
+    type: type.id,
+    software: type.slug,
+    version: meta.version,
+    build: newer.id,
+    number: newer.number,
+  };
+  return next;
+}
+
+/** For each selected server, what Update would install (null: up to date or not a multi-instance server). */
+export function useUpdates(list: { uuid: string; uuid_short: string; startup?: string | null }[]) {
+  const qc = useQueryClient();
+  const qs = useQueries({
+    queries: list.map((s) => ({
+      queryKey: ['admin', 'servers', 'next-build', s.uuid],
+      queryFn: () => findUpdate(qc, s),
+      staleTime: 5 * 60_000,
+      retry: false,
+    })),
+  });
+  return list.flatMap((s, i) => {
+    const next = qs[i]?.data;
+    return next ? [{ uuid: s.uuid, next }] : [];
+  });
 }

@@ -92,6 +92,7 @@ export function ServerList() {
   const searchRef = useRef<HTMLInputElement>(null);
   const picked = rows.filter((r) => sel.has(r.s.uuid)).map((r) => r.s);
   const clear = () => setSel(new Set());
+  const liveIds = useMemo(() => new Set(rows.filter((r) => r.live).map((r) => r.s.uuid)), [rows]);
   const sheetRows = list;
   const sheetOpen = !!openId && sheetRows.some((r) => r.s.uuid === openId);
 
@@ -211,7 +212,7 @@ export function ServerList() {
             pending={pending.pending}
             links={links}
           />
-          <PillBar selected={picked} onClear={clear} actions={a} />
+          <PillBar selected={picked} onClear={clear} actions={a} live={liveIds} />
         </>
       ) : q.isPending ? (
         <div className="mt-4 flex flex-col gap-2" aria-hidden>

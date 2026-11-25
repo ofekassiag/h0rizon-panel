@@ -46,7 +46,8 @@ export type NotificationKind =
   | 'setup_ready'
   | 'setup_failed'
   | 'schedule_ran'
-  | 'maintenance';
+  | 'maintenance'
+  | 'memory_high';
 
 /**
  * Notification settings (the bell's gear): which kinds you get, in plain groups. The choice is kept in the
@@ -94,6 +95,12 @@ export const NOTIFY_GROUPS: { id: string; label: string; hint: string; kinds: st
     kinds: ['automation'],
   },
   { id: 'health', label: 'Health', hint: 'A server’s health score turned Poor', kinds: ['health_poor'] },
+  {
+    id: 'watches',
+    label: 'Server alerts',
+    hint: 'A server you watch from All servers uses too much memory',
+    kinds: ['memory_high'],
+  },
   { id: 'follow', label: 'Creators you follow', hint: 'New presets from them', kinds: ['follow'] },
 ];
 
@@ -146,6 +153,9 @@ export function notificationLook(kind: string): { tone: '' | 'bad' | 'ok' | 'inf
       return { tone: '', icon: 'calendar' };
     case 'maintenance':
       return { tone: 'info', icon: 'gear' };
+    // extension 1.6: a watched server passed the admin's memory share
+    case 'memory_high':
+      return { tone: 'bad', icon: 'gauge' };
     default:
       return { tone: '', icon: 'bell' };
   }

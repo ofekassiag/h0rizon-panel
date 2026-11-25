@@ -682,6 +682,104 @@ mod market_flags {
     }
 }
 
+mod watch {
+    use axum::{extract::Path, http::StatusCode};
+    use serde::{Deserialize, Serialize};
+    use shared::{
+        ApiError, GetState,
+        models::{
+            admin_activity::GetAdminActivityLogger,
+            user::{GetPermissionManager, GetUser},
+        },
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use utoipa::ToSchema;
+
+    use crate::watches::{self, Watch};
+
+    #[derive(ToSchema, Serialize, Deserialize)]
+    pub struct Body {
+        /// tell me when it crashes
+        crash: bool,
+        /// tell me when its memory is at or over this share of its limit (50 to 100), or null for never
+        memory_pct: Option<i16>,
+    }
+
+    async fn exists(state: &shared::State, server: uuid::Uuid) -> Result<bool, sqlx::Error> {
+        Ok(sqlx::query("SELECT 1 FROM servers WHERE uuid = $1")
+            .bind(server)
+            .fetch_optional(state.database.read())
+            .await?
+            .is_some())
+    }
+
+    fn missing() -> ApiResponseResult {
+        ApiResponse::error("server not found").with_status(StatusCode::NOT_FOUND).ok()
+    }
+
+    /// Alerts are sent to full admins only (see watches.rs); others get 403, and the sheet hides the bell.
+    fn not_admin() -> ApiResponseResult {
+        ApiResponse::error("only administrators can set server alerts").with_status(StatusCode::FORBIDDEN).ok()
+    }
+
+    #[utoipa::path(get, path = "/servers/{server}/watch", responses(
+        (status = OK, body = inline(Body)),
+        (status = FORBIDDEN, body = ApiError),
+        (status = NOT_FOUND, body = ApiError),
+    ), params(("server" = uuid::Uuid, description = "The server ID")))]
+    pub async fn get(
+        state: GetState,
+        permissions: GetPermissionManager,
+        user: GetUser,
+        Path(server): Path<uuid::Uuid>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.read")?;
+        if !user.admin {
+            return not_admin();
+        }
+        if !exists(&state, server).await? {
+            return missing();
+        }
+        let w = watches::get(&state.database, user.uuid, server).await?;
+        ApiResponse::new_serialized(Body { crash: w.crash, memory_pct: w.memory_pct }).ok()
+    }
+
+    #[utoipa::path(put, path = "/servers/{server}/watch", responses(
+        (status = OK, body = inline(Body)),
+        (status = BAD_REQUEST, body = ApiError),
+        (status = FORBIDDEN, body = ApiError),
+        (status = NOT_FOUND, body = ApiError),
+    ), params(("server" = uuid::Uuid, description = "The server ID")), request_body = inline(Body))]
+    pub async fn put(
+        state: GetState,
+        permissions: GetPermissionManager,
+        user: GetUser,
+        activity_logger: GetAdminActivityLogger,
+        Path(server): Path<uuid::Uuid>,
+        shared::Payload(data): shared::Payload<Body>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("servers.read")?;
+        if !user.admin {
+            return not_admin();
+        }
+        let memory_pct = match watches::valid_pct(data.memory_pct) {
+            Ok(p) => p,
+            Err(msg) => return ApiResponse::error(msg).with_status(StatusCode::BAD_REQUEST).ok(),
+        };
+        if !exists(&state, server).await? {
+            return missing();
+        }
+        watches::put(&state.database, user.uuid, server, Watch { crash: data.crash, memory_pct }).await?;
+        activity_logger
+            .log(
+                "h0rizon:servers.watch",
+                serde_json::json!({ "server": server, "crash": data.crash, "memory_pct": memory_pct }),
+            )
+            .await;
+        ApiResponse::new_serialized(Body { crash: data.crash, memory_pct }).ok()
+    }
+}
+
 pub fn router(state: &State) -> OpenApiRouter<State> {
     OpenApiRouter::new()
         .nest(
@@ -700,7 +798,13 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
                 .with_state(state.clone()),
         )
         // flat, not nested: v12 already serves /servers/{server}/backup-quota
-        .merge(OpenApiRouter::new().routes(routes!(fleet::status)).routes(routes!(fleet::icon)).with_state(state.clone()))
+        .merge(
+            OpenApiRouter::new()
+                .routes(routes!(fleet::status))
+                .routes(routes!(fleet::icon))
+                .routes(routes!(watch::get, watch::put))
+                .with_state(state.clone()),
+        )
         .nest(
             "/settings/wizard",
             OpenApiRouter::new().routes(routes!(wizard::get, wizard::put)).with_state(state.clone()),

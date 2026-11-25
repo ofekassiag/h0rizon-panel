@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { server as msw } from '@/test/msw';
-import { historySamples, iconUrl, useFleetStatus, useSamples, useSavedViews } from './data';
+import { historySamples, iconUrl, uptimeWeek, useFleetStatus, useSamples, useSavedViews } from './data';
 import { EMPTY_QUERY } from './fleetView';
 
 function wrapper() {
@@ -118,5 +118,19 @@ describe('historySamples', () => {
         { start: '2026-11-25T10:01:00Z', cpu_average: null, memory_average_bytes: null },
       ]),
     ).toEqual({ cpu: [1, 3], mem: [100, 300] });
+  });
+});
+
+describe('uptimeWeek', () => {
+  it('gives the running share and one slot per point, oldest first', () => {
+    const st = (running: number, offline: number) => ({ running, offline, starting: 0, stopping: 0 });
+    expect(
+      uptimeWeek([
+        { start: '2026-11-25T06:00:00Z', states: st(0, 10) },
+        { start: '2026-11-25T00:00:00Z', states: st(10, 0) },
+        { start: '2026-11-25T12:00:00Z', states: st(5, 5) },
+        { start: '2026-11-25T18:00:00Z', states: null },
+      ]),
+    ).toEqual({ share: 0.5, slots: ['up', 'down', 'part', null] });
   });
 });

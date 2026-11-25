@@ -25,9 +25,10 @@ import {
 } from '../ui-shad/dropdown-menu';
 import { SoftwareBadge, StatusBadge } from './badges';
 import { CopyAddress } from './CopyAddress';
-import { type FleetStatus, useSamples, useServerSoftware } from './data';
+import { type FleetStatus, usePlayersDay, useSamples, useServerSoftware, useUptimeWeek } from './data';
 import { jarIcon, MenuItems, ServerLogo, softwareLabel } from './parts';
 import { parentsOf } from './proxyLinks';
+import { ServerAlerts } from './ServerAlerts';
 import { UpdateButton } from './UpdateButton';
 import type { PendingPower } from './usePendingPower';
 
@@ -222,6 +223,9 @@ function SheetBody({
   const limits = s.limits as { memory?: number; disk?: number; cpu?: number };
   const diskLimit = (limits.disk ?? 0) * 1048576;
   const players = status?.reachable && status.players_online != null ? status : null;
+  const day = (usePlayersDay(s.uuid_short).data ?? []).filter((v): v is number => v != null);
+  const dayPeak = day.length ? Math.max(...day) : null;
+  const up = useUptimeWeek(s.uuid_short).data;
   const fix = needs ? fixFor(r, actions) : null;
   const addr = s.allocation ? `${s.allocation.ip_alias ?? s.allocation.ip}:${s.allocation.port}` : null;
 
@@ -250,6 +254,7 @@ function SheetBody({
           {index + 1} of {total}
         </span>
         <span className="flex-1" />
+        <ServerAlerts uuid={s.uuid} name={s.name} />
         <Button variant="outline" size="icon-xs" aria-label="Close" onClick={onClose}>
           <X />
         </Button>
@@ -359,11 +364,47 @@ function SheetBody({
                 name="Players"
                 value={players ? String(players.players_online) : '—'}
                 of={players ? `of ${players.players_max ?? '?'}` : status ? 'not answering' : 'unknown'}
+                note={dayPeak != null ? `peak ${dayPeak} · 24 h` : undefined}
               >
-                <Bar
-                  pct={players?.players_max ? ((players.players_online ?? 0) / players.players_max) * 100 : 0}
-                />
+                {day.length >= 2 ? (
+                  // the last 24 hours, one point an hour (extension player history)
+                  <div
+                    role="img"
+                    aria-label={`Players over the last 24 hours, peak ${dayPeak}`}
+                    className="sp -mx-3.5 -mb-2.5 h-8 [&_svg]:block [&_svg]:size-full"
+                  >
+                    <Spark values={day} max={Math.max(players?.players_max ?? 0, dayPeak ?? 0, 1)} c={3} />
+                  </div>
+                ) : (
+                  <Bar
+                    pct={
+                      players?.players_max ? ((players.players_online ?? 0) / players.players_max) * 100 : 0
+                    }
+                  />
+                )}
               </SmallTile>
+            </div>
+          </Block>
+        ) : null}
+
+        {up && up.share != null ? (
+          <Block title="Uptime · last 7 days">
+            <div className="flex items-center gap-3">
+              <b className="shrink-0 font-semibold text-[15px] tabular-nums">{uptimePct(up.share)}</b>
+              <div
+                role="img"
+                aria-label={`Running ${uptimePct(up.share)} of the last 7 days`}
+                className="flex h-5 min-w-0 flex-1 gap-[2px]"
+              >
+                {up.slots.map((x, k) => (
+                  <span
+                    // biome-ignore lint/suspicious/noArrayIndexKey: one slot per 6 hours
+                    key={k}
+                    title={`${slotWhen(k, up.slots.length)}: ${x ? SLOT_WORD[x] : 'no data'}`}
+                    className={cn('h-full flex-1 rounded-[2px]', x ? SLOT_TONE[x] : 'bg-muted')}
+                  />
+                ))}
+              </div>
             </div>
           </Block>
         ) : null}
@@ -477,14 +518,17 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** A small tile under the graphs: a value and a bar. */
-function SmallTile(p: { name: string; value: string; of: string; children: ReactNode }) {
+function SmallTile(p: { name: string; value: string; of: string; note?: string; children: ReactNode }) {
   return (
     <div
       role="group"
       aria-label={`${p.name} ${p.value} ${p.of}`}
       className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card px-3.5 py-2.5"
     >
-      <span className="text-[12.5px] text-muted-foreground">{p.name}</span>
+      <span className="flex items-center justify-between gap-2 text-[12.5px] text-muted-foreground">
+        {p.name}
+        {p.note ? <span className="truncate text-[11px]">{p.note}</span> : null}
+      </span>
       <b className="truncate font-semibold text-[15px] tabular-nums leading-5">
         {p.value}
         <small className="ml-1 font-normal text-[12px] text-muted-foreground">{p.of}</small>
@@ -492,6 +536,19 @@ function SmallTile(p: { name: string; value: string; of: string; children: React
       {p.children}
     </div>
   );
+}
+
+const SLOT_TONE = { up: 'bg-success', part: 'bg-warning', down: 'bg-destructive' } as const;
+const SLOT_WORD = { up: 'running', part: 'stopped for a while', down: 'stopped' } as const;
+const uptimePct = (share: number) => `${share >= 0.9995 ? '100' : (share * 100).toFixed(1)} %`;
+/** "3 days ago" … "last 6 hours" for slot k of n (6 hours each, oldest first). */
+function slotWhen(k: number, n: number) {
+  const hoursAgo = (n - k) * 6;
+  return hoursAgo <= 6
+    ? 'last 6 hours'
+    : hoursAgo < 24
+      ? `${hoursAgo - 6}–${hoursAgo} h ago`
+      : `${Math.floor((hoursAgo - 6) / 24) || 1} d ago`;
 }
 
 const pct = (v: number) => (v < 10 ? v.toFixed(1) : Math.round(v).toString());

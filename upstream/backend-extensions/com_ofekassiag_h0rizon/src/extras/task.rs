@@ -86,6 +86,7 @@ async fn tick(state: &State) {
     let db = &state.database;
     log("stop when empty", automation::tick(state).await);
     log("crash notifications", notify::produce_crashes(db).await);
+    log("memory watches", crate::watches::produce_memory(state).await);
     log("backup notifications", notify::produce_backups(db).await);
     log("schedule runs", schedruns::produce(state).await);
     log("follow notifications", follow::produce(db).await);

@@ -4,9 +4,12 @@
 // Same actions and permissions as the old selection bar. Create server and Share live in the page header.
 import type { AdminServer } from '@h0/core/api/types';
 import { canAdmin } from '@h0/core/permissions';
+import { ConfirmDialog, toast } from '@h0/ds';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRight,
   Ban,
+  CircleArrowUp,
   Ellipsis,
   Layers,
   type LucideIcon,
@@ -16,9 +19,11 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
+import { instancesKey } from '@/features/instances/api';
 import { cannotMove } from '../move';
 import type { useServerActions } from '../serverFleet';
+import { runInTray } from '../Tray';
 import { cn } from '../ui-shad/cn';
 import {
   DropdownMenu,
@@ -27,7 +32,11 @@ import {
   DropdownMenuTrigger,
 } from '../ui-shad/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '../ui-shad/tooltip';
+import { useUpdates } from './data';
 import { RollingNumber } from './RollingNumber';
+import { updateServer } from './UpdateButton';
+
+const NONE = new Set<string>();
 
 type Actions = ReturnType<typeof useServerActions>;
 
@@ -94,10 +103,13 @@ export function PillBar({
   selected,
   onClear,
   actions,
+  live = NONE,
 }: {
   selected: AdminServer[];
   onClear: () => void;
   actions: Actions;
+  /** uuids of servers running now (bulk Update starts those again) */
+  live?: Set<string>;
 }) {
   const open = selected.length > 0;
   // the bar keeps showing the last selection while it sinks away, so its buttons don't vanish mid-exit
@@ -113,7 +125,9 @@ export function PillBar({
         className={cn(ring, 'h0-pill', open && 'pointer-events-auto')}
       >
         <div role="toolbar" aria-label="Selected servers" className={inner}>
-          {shown.length ? <BulkMode selected={shown} onClear={onClear} actions={actions} /> : null}
+          {shown.length ? (
+            <BulkMode selected={shown} onClear={onClear} actions={actions} live={live} />
+          ) : null}
         </div>
       </div>
     </div>
@@ -124,11 +138,35 @@ function BulkMode({
   selected,
   onClear,
   actions,
+  live,
 }: {
   selected: AdminServer[];
   onClear: () => void;
   actions: Actions;
+  live: Set<string>;
 }) {
+  // which selected servers have a newer build of their software (multi-instance servers; owner, 2026-11-25)
+  const updates = useUpdates(selected as (AdminServer & { startup?: string | null })[]);
+  const [asking, setAsking] = useState(false);
+  const qc = useQueryClient();
+  const runUpdates = async () => {
+    setAsking(false);
+    const byId = new Map(updates.map((u) => [u.uuid, u.next]));
+    const list = selected.filter((s) => byId.has(s.uuid));
+    const failed = await runInTray(
+      `Updating ${list.length} ${list.length === 1 ? 'server' : 'servers'}`,
+      list.map((s) => ({ id: s.uuid, name: s.name, s })),
+      async ({ s }, report) => {
+        const next = byId.get(s.uuid);
+        if (next) await updateServer(s, next, live.has(s.uuid), report);
+      },
+      2,
+    );
+    if (failed.length) toast({ title: `${failed.length} of ${list.length} didn’t update`, tone: 'error' });
+    await qc.invalidateQueries({ queryKey: ['admin', 'servers', 'next-build'] });
+    for (const s of list) await qc.invalidateQueries({ queryKey: instancesKey(s.uuid_short) });
+    await qc.invalidateQueries({ queryKey: ['admin'] });
+  };
   const power = actions.bulkPower(selected, onClear);
   const pick = (label: string) => () => {
     const e = power.find((x) => 'label' in x && x.label === label);
@@ -148,6 +186,32 @@ function BulkMode({
       <PillButton label="Start" icon={Play} onClick={pick('Start')} />
       <PillButton label="Restart" icon={RotateCcw} onClick={pick('Restart')} />
       <PillButton label="Stop" icon={Square} onClick={pick('Stop')} />
+      {updates.length ? (
+        <PillButton
+          label={updates.length === 1 ? 'Update 1 server' : `Update ${updates.length} servers`}
+          hint="newer build"
+          icon={CircleArrowUp}
+          count={updates.length}
+          onClick={() => setAsking(true)}
+        />
+      ) : null}
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={
+          updates.length === 1
+            ? 'Update 1 server to its newest build?'
+            : `Update ${updates.length} servers to their newest builds?`
+        }
+        description={`${selected
+          .filter((s) => updates.some((u) => u.uuid === s.uuid))
+          .map((s) => `${s.name} → build ${updates.find((u) => u.uuid === s.uuid)?.next.number}`)
+          .join(
+            ', ',
+          )}. Running servers stop while the new build installs, then start again. Worlds and files stay.`}
+        confirmLabel="Update"
+        onConfirm={() => void runUpdates()}
+      />
       {update ? (
         <>
           <PillButton label="Suspend" icon={Ban} onClick={() => actions.ask('suspend', selected, onClear)} />

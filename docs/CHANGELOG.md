@@ -3,6 +3,23 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-25: All servers: players and uptime history, bulk Update, server alerts (extension 1.6; not deployed)
+- **Players · 24 h** (owner pick 2): the Players tile draws the last 24 hours (one point an hour, extension v0.3
+  player history) with the day's peak.
+- **Uptime · last 7 days** (pick 17): the share of time running and a strip of 6-hour slots (green running, amber
+  part, red stopped), from core `resources/history` `states`; shown for stopped servers too.
+- **Bulk Update** (pick 14): with servers selected, the action bar shows "Update N servers" when any of them has a
+  newer build (multi-instance servers; MCJars, the same check as the row badge). It asks, listing each server and
+  build, then updates them two at a time in the progress tray, starting running ones again.
+- **Alerts** (pick 16): a bell in the sheet's top bar: "Tell me when <server> crashes / uses more memory than 80, 90
+  or 95 % of its limit". Extension **1.6** stores it (`h0_server_watches`) and checks once a minute; alerts land in
+  the bell (new kind `memory_high`, its own "Server alerts" group in the bell's settings). Before 1.6 is deployed
+  the bell button isn't shown. The memory share is of the memory set on the server (unlimited servers never alert),
+  and only full admins can keep alerts (role-only admins get 403, so the bell stays hidden for them); both from the
+  opus review.
+- Checked: typecheck 0, lint 0 errors, web tests 418 passed, extension `cargo test` 163 passed; servers.mjs no
+  overflow, no errors.
+
 ## 2026-11-25: All servers: drawer rebuilt around the graphs, proxies group their servers (not deployed)
 - **Focus sheet** (owner: "redesign the drawer now that there are the 2 charts"): the server name is in Fraunces;
   under the sentence, CPU and Memory tiles with taller live graphs, then Disk and Players tiles with bars (players

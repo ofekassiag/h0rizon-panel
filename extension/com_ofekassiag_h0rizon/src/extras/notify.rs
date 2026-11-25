@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use shared::database::Database;
 use sqlx::Row;
 
-pub const KINDS: &[&str] = &["crash", "backup", "backup_failed", "update", "build", "automation", "schedule_failed", "follow", "health_poor", "setup_ready", "setup_failed", "schedule_ran", "maintenance"];
+pub const KINDS: &[&str] = &["crash", "backup", "backup_failed", "update", "build", "automation", "schedule_failed", "follow", "health_poor", "setup_ready", "setup_failed", "schedule_ran", "maintenance", "memory_high"];
 pub const RETENTION_DAYS: i32 = 30;
 pub const PER_USER: i64 = 200;
 pub const PAGE: i64 = 50;
@@ -267,6 +267,10 @@ pub async fn produce_crashes(db: &Database) -> anyhow::Result<()> {
         let data: Value = r.try_get("data")?;
         let name: String = r.try_get("name")?;
         to_server(db, server, "control.read-console", crash_message(server, &name, at, &data)).await?;
+        // admins who asked to hear about this server's crashes (watches, extension 1.6); dedupe per user keeps an
+        // owner who also watches it from getting it twice
+        let watchers = crate::watches::crash_watchers(db, server).await?;
+        push(db, &watchers, crash_message(server, &name, at, &data)).await?;
         last = last.max(at);
     }
     advance(db, "crash", last).await?;
@@ -414,7 +418,7 @@ mod tests {
 
     #[test]
     fn every_kind_is_allowed_by_the_table() {
-        let sql = include_str!("../../migrations/20261121000000_h0_v12/up.sql");
+        let sql = include_str!("../../migrations/20261125000000_h0_server_watches/up.sql");
         for k in KINDS {
             assert!(sql.contains(&format!("'{k}'")), "{k}");
         }

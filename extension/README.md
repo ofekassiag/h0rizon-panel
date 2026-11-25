@@ -159,6 +159,18 @@ sentence/map/catalog) and `GET|PUT /api/admin/h0rizon/settings/wizard` (`{"softw
 `servers.read`, PUT `settings.update`, logs `h0rizon:wizard.update`). Code: `routes/admin.rs` `mod wizard`.
 `cargo check --locked -p com_ofekassiag_h0rizon` passes in `upstream/`; the SQL has not run against a database.
 
+## What v1.6 adds (built 2026-11-25, not deployed: server alerts for admins)
+- Migration `20261125000000_h0_server_watches`: table `h0_server_watches (user_uuid, server_uuid, crash, memory_pct)`
+  and notification kind `memory_high`.
+- `GET|PUT /api/admin/h0rizon/servers/{server}/watch` `{crash, memory_pct}` (admin `servers.read`; memory_pct 50–100
+  or null; a watch with nothing on is deleted; PUT logs `h0rizon:servers.watch`).
+- `h0_extras` (once a minute): crash notifications also go to admins watching that server's crashes; memory watches
+  ask each node once for `GET /api/servers/utilization` and tell the watcher when a running server is at or over
+  their share of the memory set on the server (`servers.memory`; unlimited never; dedupe per hour). Only full
+  admins (`users.admin`) keep watches: the routes answer 403 to role-only admins. `src/watches.rs`.
+- `cargo test --locked -p com_ofekassiag_h0rizon --lib` in `upstream/`: 163 passed. The SQL has not run against a
+  database yet.
+
 ## What v1.5 adds (built 2026-11-24, for the dialog shell's server icon)
 - `GET /api/client/servers/{server}/h0rizon/minecraft/icon` (the parent router's server access, no extra permission):
   `image/png` with `Cache-Control: private, max-age=300`, or 404 `{"errors":["no icon"]}`. It never pings. The

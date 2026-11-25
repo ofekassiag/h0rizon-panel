@@ -13,6 +13,34 @@ import type { SoftwareNext } from './data';
 
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
+/** Installs `next` into the server's active instance, as Settings › Software does: the egg's Java images are passed,
+ *  so a build that needs another Java switches image instead of failing (admins may call client routes for any
+ *  server). It starts again if `running`. */
+export async function updateServer(
+  s: AdminServer,
+  next: SoftwareNext,
+  running: boolean,
+  onStep: (t: string) => void,
+) {
+  const cs = await unwrap(
+    api.GET('/api/client/servers/{server}', { params: { path: { server: s.uuid_short } } }),
+  );
+  await installFromMcjars(s.uuid_short, {
+    slug: next.slug,
+    type: next.type,
+    software: next.software,
+    version: next.version,
+    build: next.build,
+    java: null,
+    active: true,
+    currentImage: cs.server.image,
+    images: Object.values(cs.server.egg?.docker_images ?? {}),
+    canImage: true,
+    start: running,
+    onStep,
+  });
+}
+
 export function UpdateButton({
   s,
   next,
@@ -34,25 +62,7 @@ export function UpdateButton({
     setBusy(true);
     const step = (t: string) => toast({ title: `${s.name}: ${t}`, tone: 'working' });
     try {
-      // the egg's Java images, as Settings › Software passes them: a build that needs another Java switches image
-      // instead of failing (admins may call client routes for any server)
-      const cs = await unwrap(
-        api.GET('/api/client/servers/{server}', { params: { path: { server: s.uuid_short } } }),
-      );
-      await installFromMcjars(s.uuid_short, {
-        slug: next.slug,
-        type: next.type,
-        software: next.software,
-        version: next.version,
-        build: next.build,
-        java: null,
-        active: true,
-        currentImage: cs.server.image,
-        images: Object.values(cs.server.egg?.docker_images ?? {}),
-        canImage: true,
-        start: running,
-        onStep: step,
-      });
+      await updateServer(s, next, running, step);
       toast({
         title: `${s.name} is on build ${next.number}`,
         description: running ? 'It’s starting again.' : 'Start it when you’re ready.',

@@ -57,6 +57,9 @@
 //!
 //! v0.2 (self-serve creation, ADR 0005; tables `h0_selfserve_config`, `h0_quotas`):
 //! - `GET /api/client/h0rizon/servers/quota`, `POST /api/client/h0rizon/servers` (Idempotency-Key).
+//! v1.6 (server watches, owner 2026-11-25; table `h0_server_watches`, notification kind `memory_high`):
+//! - `GET|PUT /api/admin/h0rizon/servers/{server}/watch` `{crash, memory_pct}`: tell me when this server crashes or
+//!   its memory passes memory_pct % of its limit (`watches.rs`, checked by the `h0_extras` task once a minute).
 //! - `GET|PUT /api/admin/h0rizon/selfserve`, `GET /api/admin/h0rizon/quotas`, `PUT /api/admin/h0rizon/quotas/{user}`.
 
 use shared::{
@@ -73,6 +76,7 @@ mod routes;
 pub mod selfserve;
 pub mod slp;
 pub mod views;
+pub mod watches;
 
 /// The crate's version and description from Cargo.toml, read by the compiled-in registration
 /// (`upstream/backend-extensions/internal-list/src/lib.rs`) so the panel never reports a stale version.
