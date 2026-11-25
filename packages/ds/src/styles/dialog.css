@@ -207,6 +207,11 @@
    (`.hsd .hsd-g` padding, ds.css 2332/2343) still beats it, as it did before the shell. */
 :where(.h0d) .h0d-ctx {
   margin: 10px 20px 0;
+  /* a plain breadcrumb line, no filled box (`.rdlg-ctx` in ds.css fills it) */
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  height: auto;
 }
 :where(.h0d) .rtabs,
 .pbox.rdlg:where(.h0d) .tline {
@@ -254,9 +259,6 @@
   .h0-dlgwrap .h0d-ft .pbtn {
     height: 44px;
     justify-content: center;
-  }
-  .h0-dlgwrap .h0d-ft .rdlg-ft-start {
-    display: none;
   }
 }
 

@@ -1131,10 +1131,14 @@ main:focus {
   align-items: center;
   gap: 12px;
 }
-/* Phones hide the footer start (glue.css, dialog.css). Those rules sit in the components layer, which the unlayered
-   rule above beats, so the phone rule is repeated here. */
+/* Phones: the footer start keeps its text (wizards' "Step N of 3") and drops only the keyboard hints; a start that
+   holds nothing but `.keys` is hidden whole so it leaves no empty flex item (8px gap) in the column-reverse footer.
+   Unlayered, so it beats glue.css's layered `.rdlg-ft-start { display: none }`. */
 @media (max-width: 859.98px) {
-  .h0-dlgwrap .rdlg-ft-start:has(.keys) {
+  .h0-dlgwrap .rdlg-ft-start .keys {
+    display: none;
+  }
+  .h0-dlgwrap .rdlg-ft-start:not(:has(> :not(.keys))) {
     display: none;
   }
 }

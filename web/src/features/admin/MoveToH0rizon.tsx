@@ -6,6 +6,7 @@ import { Alert, Button, ConfirmDialog, Icon, RichDialog, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { ServerIcon } from '@/shell/ServerIcon';
 import { cannotMove, findH0Egg, moveBack, moveToH0rizon, onH0, readMoveRecord } from './move';
 import { runInTray } from './Tray';
 
@@ -71,6 +72,7 @@ export function MoveDialog({
       onOpenChange={onOpenChange}
       size="md"
       icon="layers"
+      tile={one ? <ServerIcon id={one.uuid} name={one.name} /> : false}
       title={one ? `Move ${one.name} to H0rizon` : `Move ${servers.length} servers to H0rizon`}
       description="Then any software installs from Settings › Software: Paper, Fabric, Forge, Velocity and more. Worlds, plugins and settings come along."
       footer={

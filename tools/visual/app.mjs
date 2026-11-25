@@ -548,6 +548,39 @@ await check('instwizard', instRoutes, '/servers/10000000/instances', 'dark', SIZ
   await p.getByRole('button', { name: 'New instance' }).first().click();
   await p.getByRole('dialog', { name: 'New instance' }).waitFor();
 });
+// Dialog shell final fixes (2026-11-25): measured values, printed as DLGFIX lines
+const dlgfix = (tag, v) => console.log('DLGFIX', tag, JSON.stringify(v));
+await check('dlgfix-wizard', instRoutes, '/servers/10000000/instances', 'dark', SIZES[1], async (p) => {
+  await p.getByText('Modded test').first().waitFor();
+  await p.getByRole('button', { name: 'New instance' }).first().click();
+  const d = p.getByRole('dialog', { name: 'New instance' });
+  await d.waitFor();
+  await p.waitForTimeout(400);
+  dlgfix('wizard-phone', await d.evaluate((el) => {
+    const st = el.querySelector('.rdlg-ft-start');
+    return { startDisplay: st && getComputedStyle(st).display, startText: st?.textContent, keys: [...el.querySelectorAll('.rdlg-ft-start .keys')].map((k) => getComputedStyle(k).display) };
+  }));
+});
+await check('dlgfix-confirm', instRoutes, '/servers/10000000/instances', 'dark', SIZES[1], async (p) => {
+  await p.getByText('Modded test').first().waitFor();
+  await p.getByRole('button', { name: 'Switch to' }).first().click();
+  const d = p.getByRole('dialog');
+  await d.waitFor();
+  await p.waitForTimeout(400);
+  dlgfix('confirm-phone', await d.evaluate((el) => {
+    const ft = el.querySelector('.rdlg-ft');
+    const st = ft.querySelector('.rdlg-ft-start');
+    return { footerStart: st ? { display: getComputedStyle(st).display, html: st.innerHTML.slice(0, 80), box: st.getBoundingClientRect().height } : null, flexItemsInFooter: [...ft.children].filter((c) => getComputedStyle(c).display !== 'none').length, footerGap: getComputedStyle(ft).gap };
+  }));
+});
+for (const theme of ['dark', 'light'])
+  await check('dlgfix-ctx', serverRoutes, '/servers/10000000/files?path=%2Fplugins%2FEssentials', theme, SIZES[0], async (p) => {
+    await p.getByRole('button', { name: 'New folder' }).first().click();
+    const d = p.getByRole('dialog');
+    await d.waitFor();
+    await p.waitForTimeout(400);
+    dlgfix(`ctx-${theme}`, await d.evaluate((el) => { const c = getComputedStyle(el.querySelector('.h0d-ctx')); return { bg: c.backgroundColor, shadow: c.boxShadow, padding: c.padding, height: c.height }; }));
+  });
 await check('instswitch', instRoutes, '/servers/10000000/instances', 'dark', SIZES[0], async (p) => {
   await p.getByText('Modded test').first().waitFor();
   await p.getByRole('button', { name: 'Switch to' }).first().click();

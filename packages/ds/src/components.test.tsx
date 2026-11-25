@@ -143,6 +143,13 @@ describe('dialog shell', () => {
     expect(b).toBeDefined();
     expect(b?.querySelector('.h0d-tile')).toBeNull();
   });
+  it('a locked dialog ignores Esc', async () => {
+    const onOpenChange = vi.fn();
+    render(<RichDialog open onOpenChange={onOpenChange} title="Setting up" locked="Locked" />);
+    await userEvent.keyboard('{Escape}');
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Setting up' })).toBeInTheDocument();
+  });
   it('a locked dialog has no close button', () => {
     render(<RichDialog open onOpenChange={() => {}} title="Setting up" locked="Locked" />);
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();

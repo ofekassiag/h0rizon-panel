@@ -419,6 +419,23 @@ describe('Admin area', { timeout: 20_000 }, () => {
     );
   });
 
+  it('All servers: a one-server confirm shows that server\u2019s icon, a multi-server confirm shows none', async () => {
+    setup();
+    renderApp('/manage/servers');
+    await userEvent.click(await screen.findByRole('button', { name: 'More for skyblock' }, T));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Suspend\u2026' }));
+    const one = await screen.findByRole('dialog', { name: 'Suspend skyblock?' });
+    expect(one.querySelector('.h0d-tile img')).not.toBeNull();
+    await userEvent.click(within(one).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Suspend skyblock?' })).toBeNull());
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select skyblock' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select survival' }));
+    const bar = screen.getByRole('toolbar', { name: 'Selected servers' });
+    await userEvent.click(within(bar).getByRole('button', { name: 'Suspend' }));
+    const many = await screen.findByRole('dialog', { name: 'Suspend 2 servers?' });
+    expect(many.querySelector('.h0d-tile')).toBeNull();
+  });
+
   it('saves changed limits on a server', async () => {
     const calls = setup();
     renderApp('/manage/servers/s1');

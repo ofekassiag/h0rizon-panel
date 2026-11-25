@@ -10,6 +10,7 @@ import { ConfirmDialog, type MenuEntry, toast } from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
+import { ServerIcon } from '@/shell/ServerIcon';
 import { useAdminServers, useNodesLive } from './api';
 import { CreateWizard } from './create/CreateWizard';
 import { MoveDialog } from './MoveToH0rizon';
@@ -253,6 +254,13 @@ export function useServerActions(
         open={!!confirm}
         onOpenChange={(o) => !o && setConfirm(null)}
         tone={k === 'delete' ? 'bad' : 'warn'}
+        tile={
+          confirm?.list.length === 1 && confirm.list[0] ? (
+            <ServerIcon id={confirm.list[0].uuid} name={confirm.list[0].name} />
+          ) : (
+            false
+          )
+        }
         icon={k === 'delete' ? 'trash' : k === 'kill' ? 'x' : 'lock'}
         title={
           confirm
