@@ -3,6 +3,22 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-25: Dialogs animate out; closing dialogs ignore input; focus returns to the opener
+- **Motion** (owner: "make animations for all"): every dialog now leaves the way it came. Desktop: 150ms fade and
+  scale to .96 on `cubic-bezier(0.23,1,0.32,1)` (it still enters in 250ms). Phones: the sheet slides back down in
+  200ms. The scrim fades out in 150ms. The shadcn Create wizard and Saved views use the same keyframes. Reduced
+  motion: opacity only. New instance, New server and Publish preset slide between steps (glue's `h0-in-r/l`).
+  Checked in real Chromium by `tools/visual/motion.mjs`.
+- **Safety:** a closing dialog is `inert`, so a second Enter during the exit can't confirm again (kill, empty trash,
+  remove add-on, software switch). Reopening during the exit remounts it, so Cancel gets focus again. The
+  typed-confirm text clears on every open. Focus goes back to the button that opened the dialog (before, it always
+  landed on the page body).
+- **Server icon:** a missing icon is remembered for 60s instead of re-requested on every dialog. In a dialog tile it is
+  decorative (`alt=""`), because the title already names the server.
+- **Tidy-up:** danger text buttons have normal text with an amber icon (the spec: amber for icons only). Removed the dead
+  `.h0-mtile` CSS and the last lint warning from the shell. The Kill/Stop confirm now animates out.
+- Deployed together with the 2026-11-24 entry below (owner: "complate everything you need and depoly").
+
 ## 2026-11-24: Every dialog wears the owner's dialog shell; extension 1.5
 - **Dialogs** (D-040, owner-picked in `tools/prototypes/dialogs.html`: A · Plain, Neutral, Mono, Fraunces titles,
   Glow): `RichDialog` and `ConfirmDialog` render a new shell (`packages/ds/src/styles/dialog.css`), so all ~115
