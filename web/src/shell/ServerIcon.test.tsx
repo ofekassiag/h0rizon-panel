@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { __resetMissingIcons, Initials, ServerIcon } from './ServerIcon';
 
 describe('ServerIcon', () => {
@@ -34,13 +34,35 @@ describe('ServerIcon', () => {
     expect(screen.getByText('SU')).toBeInTheDocument();
   });
 
-  it('shows initials on the same render when the id changes to a known-missing one', () => {
-    const { rerender } = render(<ServerIcon id="gone" name="a" />);
+  it('switching ids: a known-missing id shows initials on the very next render, a good id shows an img', () => {
+    const first = render(<ServerIcon id="gone" name="alpha" />);
     fireEvent.error(screen.getByRole('img'));
-    rerender(<ServerIcon id="ok" name="b" />);
-    expect(screen.getByRole('img', { name: 'b icon' })).toBeInTheDocument();
-    rerender(<ServerIcon id="gone" name="a" />);
+    first.unmount();
+    const { rerender } = render(<ServerIcon id="ok" name="beta" />);
+    expect(screen.getByRole('img', { name: 'beta icon' })).toBeInTheDocument();
+    rerender(<ServerIcon id="gone" name="alpha" />);
     expect(document.querySelector('img')).toBeNull();
+    expect(screen.getByText('AL')).toBeInTheDocument();
+    rerender(<ServerIcon id="ok2" name="gamma" />);
+    expect(screen.getByRole('img', { name: 'gamma icon' })).toBeInTheDocument();
+  });
+
+  it('tries a failed icon again after 60 s (a 409 while installing is transient)', () => {
+    vi.useFakeTimers();
+    try {
+      const first = render(<ServerIcon id="installing" name="survival-smp" />);
+      fireEvent.error(screen.getByRole('img'));
+      first.unmount();
+      vi.advanceTimersByTime(59_000);
+      render(<ServerIcon id="installing" name="survival-smp" />);
+      expect(document.querySelector('img')).toBeNull();
+      cleanup();
+      vi.advanceTimersByTime(2_000);
+      render(<ServerIcon id="installing" name="survival-smp" />);
+      expect(document.querySelector('img')).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('is decorative (empty alt) when asked to be', () => {

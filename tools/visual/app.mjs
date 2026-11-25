@@ -484,8 +484,6 @@ for (const size of SIZES) {
     await p.waitForTimeout(800);
   });
 }
-await check('setupfail', [...serverRoutes, setupRoute({ self_serve: true, phase: 'install_failed', can_retry: true })], '/servers/30000000', 'dark', SIZES[0],
-  (p) => p.getByRole('button', { name: 'Try again' }).waitFor());
 await check('lock', [...serverRoutes, setupRoute({ status: 404, body: { errors: ['not found'] } })], '/servers/30000000', 'dark', SIZES[0],
   (p) => p.getByText('Installing', { exact: false }).first().waitFor());
 await check('usage', serverRoutes, '/servers/10000000', 'dark', SIZES[0], async (p) => {

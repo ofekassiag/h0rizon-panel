@@ -225,6 +225,12 @@ export interface ConfirmDialogProps {
  */
 export function ConfirmDialog(p: ConfirmDialogProps) {
   const [typed, setTyped] = useState('');
+  // a caller may close the dialog itself (open={false}), which never reaches onOpenChange: start every open empty
+  const [wasOpen, setWasOpen] = useState(p.open);
+  if (p.open !== wasOpen) {
+    setWasOpen(p.open);
+    if (p.open) setTyped('');
+  }
   const danger = p.tone === 'bad' || p.tone === 'warn';
   const blocked = p.typeToConfirm !== undefined && typed !== p.typeToConfirm;
   return (

@@ -130,6 +130,26 @@ describe('dialog shell', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     expect(screen.getByTestId('t').closest('.h0d-tile')).not.toBeNull();
   });
+  it('a type-to-confirm text does not survive a close done through the open prop', async () => {
+    const ui = (open: boolean) => (
+      <ConfirmDialog
+        open={open}
+        onOpenChange={() => {}}
+        title="Restart panel?"
+        tone="bad"
+        confirmLabel="Restart panel"
+        typeToConfirm="restart"
+        onConfirm={() => {}}
+      />
+    );
+    const { rerender } = render(ui(true));
+    await userEvent.type(screen.getByRole('textbox'), 'restart');
+    expect(screen.getByRole('button', { name: 'Restart panel' })).toBeEnabled();
+    rerender(ui(false));
+    rerender(ui(true));
+    expect(screen.getByRole('textbox')).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Restart panel' })).toBeDisabled();
+  });
   it('takes the tile from the page context unless the dialog opts out', () => {
     render(
       <DialogTileProvider tile={<img alt="survival-smp icon" />}>

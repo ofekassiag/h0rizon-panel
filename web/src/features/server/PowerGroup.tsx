@@ -4,12 +4,16 @@ import type { ApiServer, PowerState } from '@h0/core/api/types';
 import { can } from '@h0/core/permissions';
 import { lockReason } from '@h0/core/status';
 import { ConfirmDialog, Icon, toast } from '@h0/ds';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { usePower } from '@/api/queries';
 
 export function PowerGroup({ s, power }: { s: ApiServer; power: PowerState | null }) {
   const m = usePower(s.uuid_short);
   const [ask, setAsk] = useState<'stop' | 'kill' | 'restart' | null>(null);
+  // the dialog stays mounted so it can animate out; while it does, it shows the last question asked
+  const lastAsk = useRef<'stop' | 'kill' | 'restart'>('stop');
+  if (ask) lastAsk.current = ask;
+  const shown = ask ?? lastAsk.current;
   const locked = s.is_suspended || lockReason(s) !== null;
   const on = power === 'running' || power === 'starting';
   const run = (action: 'start' | 'stop' | 'restart' | 'kill') =>
@@ -63,21 +67,19 @@ export function PowerGroup({ s, power }: { s: ApiServer; power: PowerState | nul
           Kill
         </button>
       </div>
-      {ask ? (
-        <ConfirmDialog
-          open
-          onOpenChange={(o) => !o && setAsk(null)}
-          tone={ask === 'kill' ? 'bad' : 'warn'}
-          icon={ask === 'restart' ? 'refresh' : 'stop'}
-          title={`${text[ask][0]} ${s.name}?`}
-          description={text[ask][1]}
-          confirmLabel={text[ask][2]}
-          onConfirm={() => {
-            run(ask);
-            setAsk(null);
-          }}
-        />
-      ) : null}
+      <ConfirmDialog
+        open={ask !== null}
+        onOpenChange={(o) => !o && setAsk(null)}
+        tone={shown === 'kill' ? 'bad' : 'warn'}
+        icon={shown === 'restart' ? 'refresh' : 'stop'}
+        title={`${text[shown][0]} ${s.name}?`}
+        description={text[shown][1]}
+        confirmLabel={text[shown][2]}
+        onConfirm={() => {
+          if (ask) run(ask);
+          setAsk(null);
+        }}
+      />
     </>
   );
 }

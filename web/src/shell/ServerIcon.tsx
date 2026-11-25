@@ -1,5 +1,6 @@
 // A server's picture: its own Minecraft icon (extension route), else coloured initials. Any non-image answer
-// (404 no icon, 409 installing/suspended) fires the img's error event, which switches to the initials for good.
+// (404 no icon, 409 installing/suspended) fires the img's error event, which switches to the initials. A failure is
+// remembered for 60 s (no 404 per dialog mount), then the icon is tried again: a 409 is only transient.
 import { hue } from '@h0/core/hue';
 import { useState } from 'react';
 import { ini } from './initials';
@@ -23,8 +24,16 @@ export function Initials({ name, size }: { name: string; size: number }) {
   );
 }
 
-// Ids whose icon request already failed: every dialog mount would otherwise log another 404.
-const missing = new Set<string>();
+// Ids whose icon request failed, with the time of the failure.
+const RETRY_MS = 60_000;
+const missing = new Map<string, number>();
+const isMissing = (id: string) => {
+  const at = missing.get(id);
+  if (at === undefined) return false;
+  if (Date.now() - at < RETRY_MS) return true;
+  missing.delete(id);
+  return false;
+};
 
 /** Test-only: forget which icons are known missing. */
 export function __resetMissingIcons() {
@@ -45,7 +54,7 @@ export function ServerIcon({
   decorative?: boolean;
 }) {
   const [failedId, setFailedId] = useState<string | null>(null);
-  const broken = failedId === id || missing.has(id);
+  const broken = failedId === id || isMissing(id);
   if (broken) return <Initials name={name} size={size} />;
   return (
     <img
@@ -56,7 +65,7 @@ export function ServerIcon({
       style={{ width: size, height: size, borderRadius: 8, imageRendering: 'pixelated' }}
       className="shrink-0"
       onError={() => {
-        missing.add(id);
+        missing.set(id, Date.now());
         setFailedId(id);
       }}
     />
