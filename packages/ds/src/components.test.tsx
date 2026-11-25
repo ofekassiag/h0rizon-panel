@@ -157,6 +157,88 @@ describe('dialog shell', () => {
   });
 });
 
+/** jsdom runs no CSS: make every `data-state="closed"` node report a running animation, so Radix Presence keeps a
+ * closing dialog mounted (as a browser does during the exit) and the test can look at it mid-exit. */
+function withExit(run: () => Promise<void>) {
+  const real = window.getComputedStyle;
+  const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+    const c = real(el, pseudo);
+    // Presence keeps the (live) style object from mount, so decide on each read
+    const closing = () => (el as Element).getAttribute?.('data-state') === 'closed';
+    return new Proxy(c, {
+      get: (t, k) => (k === 'animationName' && closing() ? 'h0d-out' : Reflect.get(t, k)),
+    });
+  });
+  return run().finally(() => spy.mockRestore());
+}
+
+function Opener({ tone }: { tone?: 'bad' }) {
+  const [open, setOpen] = useState(false);
+  const [n, setN] = useState(0);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Open it
+      </button>
+      <output>{n}</output>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        tone={tone}
+        title="Stop survival-smp?"
+        confirmLabel="Stop server"
+        onConfirm={() => {
+          setN((x) => x + 1);
+          setOpen(false);
+        }}
+      />
+    </>
+  );
+}
+
+describe('dialog motion: a closing dialog', () => {
+  it('is inert while it plays its exit, so a second Enter cannot confirm again', () =>
+    withExit(async () => {
+      render(<Opener />);
+      await userEvent.click(screen.getByRole('button', { name: 'Open it' }));
+      const primary = screen.getByRole('button', { name: 'Stop server' });
+      await userEvent.click(primary);
+      expect(screen.getByText('1', { selector: 'output' })).toBeInTheDocument();
+      // still mounted (exit running), but inert
+      const wrap = document.querySelector('.h0-dlgwrap');
+      expect(wrap).not.toBeNull();
+      expect(wrap).toHaveAttribute('data-state', 'closed');
+      expect(wrap).toHaveAttribute('inert');
+    }));
+  it('is not inert while open', async () => {
+    render(<Opener />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open it' }));
+    expect(document.querySelector('.h0-dlgwrap')).not.toHaveAttribute('inert');
+  });
+  it('returns focus to the element that opened it', async () => {
+    render(<Opener />);
+    const opener = screen.getByRole('button', { name: 'Open it' });
+    await userEvent.click(opener);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(opener).toHaveFocus());
+  });
+  it('reopened during its exit, mounts fresh: a destructive confirm focuses Cancel again', () =>
+    withExit(async () => {
+      render(<Opener tone="bad" />);
+      const opener = screen.getByRole('button', { name: 'Open it' });
+      await userEvent.click(opener);
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      expect(document.querySelector('.h0-dlgwrap[data-state="closed"]')).not.toBeNull();
+      await userEvent.click(opener);
+      await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus());
+      // and the stale close's focus return does not steal it afterwards
+      await new Promise((r) => setTimeout(r, 30));
+      expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    }));
+});
+
 describe('theme', () => {
   it('sets data-theme on <html>', () => {
     useTheme.getState().setChoice('charcoal');

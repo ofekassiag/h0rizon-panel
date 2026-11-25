@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type SyntheticEvent,
   useContext,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -20,6 +21,13 @@ import { Button, Icon, type IconName, Kbd } from './basics';
  * navigates away and unmounts the dialog the item just opened. Every overlay surface stops clicks here.
  */
 const keepClick = (e: SyntheticEvent) => e.stopPropagation();
+
+/** The focused element, if it is a real one (not <body>), or null (no DOM, e.g. server render). */
+const activeEl = (): HTMLElement | null => {
+  if (typeof document === 'undefined') return null;
+  const a = document.activeElement;
+  return a instanceof HTMLElement && a !== document.body ? a : null;
+};
 
 export interface RichDialogProps {
   open: boolean;
@@ -75,12 +83,39 @@ export function DialogTileProvider(p: { tile: ReactNode; children: ReactNode }):
  */
 export function RichDialog(live: RichDialogProps) {
   // While it plays its exit (dialog.css "Motion") the dialog keeps showing what it showed when it closed: callers
-  // often reset a wizard's step or clear the item a confirm is about (`open={!!target}`) in the same update.
+  // often reset a wizard's step or clear the item a confirm is about (`open={!!target}`) in the same update. The
+  // snapshot is taken after commit (layout effect), so the closing render reads the last committed open props.
   const shown = useRef(live);
-  if (live.open) shown.current = live;
+  useLayoutEffect(() => {
+    if (live.open) shown.current = live;
+  });
   const p: RichDialogProps = live.open
     ? live
     : { ...shown.current, open: false, onOpenChange: live.onOpenChange };
+  // Each opening (closed → open) mounts a fresh Content (`key`), so reopening during the exit runs the open focus
+  // (FocusScope, Cancel's autoFocus) again. `opener` is what had focus when it opened: focus goes back there on close
+  // (RichDialog has no D.Trigger, so Radix alone would leave focus on <body>). Derived state, set during render.
+  const [run, setRun] = useState<{ open: boolean; n: number; opener: HTMLElement | null }>(() => ({
+    open: live.open,
+    n: 0,
+    opener: live.open ? activeEl() : null,
+  }));
+  if (run.open !== live.open)
+    setRun({
+      open: live.open,
+      n: live.open ? run.n + 1 : run.n,
+      opener: live.open ? (activeEl() ?? run.opener) : run.opener,
+    });
+  const openNow = useRef(live.open);
+  useLayoutEffect(() => {
+    openNow.current = live.open;
+  }, [live.open]);
+  const returnFocus = (e: Event) => {
+    e.preventDefault();
+    // a close that ends after the dialog reopened must not pull focus out of the new one
+    if (openNow.current) return;
+    if (run.opener?.isConnected) run.opener.focus();
+  };
   const size = p.size ?? 'md';
   const pageTile = useContext(DialogTile);
   const tile = p.tile === false ? null : (p.tile ?? pageTile);
@@ -100,13 +135,18 @@ export function RichDialog(live: RichDialogProps) {
           <div
             className="scrim h0-scrim h0d-scrim"
             data-state={state}
+            inert={!p.open}
             aria-hidden="true"
             onClick={keepClick}
           />
         )}
+        {/* A closing dialog is inert: Radix stops trapping focus at close, and the focused primary would otherwise
+            take a second Enter during the exit and run the old onConfirm again. */}
         {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: only stops bubbling (keepClick) */}
-        <div className="h0-dlgwrap" data-state={state} onClick={keepClick}>
+        <div className="h0-dlgwrap" data-state={state} inert={!p.open} onClick={keepClick}>
           <D.Content
+            key={run.n}
+            onCloseAutoFocus={returnFocus}
             className={cn(
               'pbox rdlg h0d',
               size === 'sm' && 'rdlg-sm',

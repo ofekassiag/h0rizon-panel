@@ -71,7 +71,7 @@ const record = (page, sel, act, ms = 450) =>
 const fmt = (x) => (x ? `${x.anim} ${x.dur}` : '-');
 const browser = await chromium.launch();
 let bad = 0;
-for (const reduce of [false, true]) {
+for (const reduce of process.env.PART === 'input' ? [] : [false, true]) {
   for (const [width, height, tag] of [[1440, 900, 'desktop'], [390, 844, 'phone']]) {
     for (const d of dialogs) {
       const o = await open(browser, { theme: 'dark', width, height });
@@ -112,6 +112,59 @@ for (const reduce of [false, true]) {
       await o.ctx.close();
     }
   }
+}
+
+// Input during the exit and focus (review of 5817dd3). PART=input runs only these.
+// 1. A second Enter within ~60ms of confirming must not confirm again: the gallery's "Create backup" toasts once per run.
+// 2. Closing with Esc returns focus to the button that opened the dialog.
+// 3. Reopening during the exit mounts a fresh dialog: the destructive confirm focuses Cancel again, and keeps it.
+for (const [width, height, tag] of [[1440, 900, 'desktop'], [390, 844, 'phone']]) {
+  const o = await open(browser, { theme: 'dark', width, height });
+  await serve(o.page, []);
+  await o.page.goto(`${ORIGIN}/ds`, { waitUntil: 'networkidle' });
+  const errs = [];
+  const p = o.page;
+  // 1
+  await p.locator('button:text-is("Create backup")').first().click();
+  const primary = p.locator('.h0d button:text-is("Create backup")');
+  await primary.waitFor();
+  await p.waitForTimeout(350);
+  await primary.focus();
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(60);
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(500);
+  const toasts = await p.locator('.toast', { hasText: 'Backup started' }).count();
+  if (toasts !== 1) errs.push(`double Enter: ${toasts} toasts`);
+  // 2
+  const opener = p.locator('button:text-is("Create backup")').first();
+  await opener.click();
+  await p.locator('.h0d').waitFor();
+  await p.waitForTimeout(350);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(400);
+  const back = await opener.evaluate((el) => document.activeElement === el);
+  const backTo = await p.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.textContent?.trim().slice(0, 30)}`);
+  if (!back) errs.push(`focus after Esc on ${backTo}`);
+  // 3
+  const del = p.locator('button:text-is("Delete…")').first();
+  await del.click();
+  await p.locator('.h0d').waitFor();
+  await p.waitForTimeout(350);
+  const cancelFirst = await p.evaluate(() => document.activeElement?.textContent?.trim());
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(40);
+  const midExit = await p.locator('.h0-dlgwrap[data-state=closed]').count();
+  await del.click();
+  await p.waitForTimeout(400);
+  const cancelAgain = await p.evaluate(() => document.activeElement?.textContent?.trim());
+  if (cancelFirst !== 'Cancel') errs.push(`first open focus ${cancelFirst}`);
+  if (!midExit) errs.push('reopen was not during the exit');
+  if (cancelAgain !== 'Cancel') errs.push(`reopen focus ${cancelAgain}`);
+  if (o.errors.length) errs.push(...o.errors);
+  if (errs.length) bad++;
+  console.log(`input  ${tag.padEnd(7)}`, `| double Enter toasts=${toasts} | Esc focus -> ${backTo} | reopen mid-exit=${!!midExit} focus first=${cancelFirst} again=${cancelAgain}`, errs.length ? `| FAIL ${errs.join('; ')}` : '| ok');
+  await o.ctx.close();
 }
 await browser.close();
 process.exit(bad ? 1 : 0);
