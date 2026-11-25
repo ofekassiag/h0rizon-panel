@@ -21,14 +21,14 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   ("expected `uuids` or `all`"); also Update now updates, addresses copy, live CPU/memory graphs in the sheet, the sheet rebuilt around them,
   proxies grouped with their servers, coloured sentence, Servers without sidebar sub-tabs. Then players and uptime history, bulk Update and
   server alerts, with **extension 1.6** (table `h0_server_watches`, kind `memory_high`; live).
-  **Polish (2026-11-25, committed, not deployed):** Update asks in a popover by the badge, the sheet's CPU graph lost its
+  **Polish (2026-11-25, deployed as `2ee0ad927086`):** Update asks in a popover by the badge, the sheet's CPU graph lost its
   black fill, and the Create wizard has larger titles, a steady top edge and a review card with the server's tile.
 - **Dialog shell (2026-11-24, D-040; motion 2026-11-25; deployed 2026-11-25 as `f5912ab740a5`):** every dialog has the look you picked in the prototype
   (Glow surface, Fraunces titles, Mono primary, no red), and dialogs about one server show its icon (extension 1.5;
   initials until the server has been pinged once). Dialogs animate out, ignore input while closing and return focus
   to their opener. Checked in a real browser in all three themes and on phones.
 - **Create server wizard (2026-11-22, D-038, deployed 2026-11-23 as e61ab64aac83):** the Focus wizard on shadcn + ReUI replaces the old
-  stepper; software step is the Ruler with modpacks and presets (2026-11-25, not deployed; Sentence, Map, Catalog and
+  stepper; software step is the Ruler with modpacks and presets (2026-11-25, deployed as `2ee0ad927086`; Sentence, Map, Catalog and
   Admin › Settings › Wizards removed); a proxy is wired to its servers on Create. Next: deploy (your OK), then a first real proxy test.
 - **Downloads (2026-11-21, your OK):** folder and multi-file downloads come as uncompressed `.tar`, not zip, so
   Wings no longer spends CPU compressing them (zip topped out at 71.6 MB/s on this host). No speed cap exists. HTTP/3 is off in Caddy (it

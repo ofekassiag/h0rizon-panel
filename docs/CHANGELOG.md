@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-25: Software step "Ruler", modpacks, shadcn Empty, dialog grows between steps (not deployed)
+## 2026-11-25: Software step "Ruler", modpacks, shadcn Empty, dialog grows between steps (deployed 2026-11-25 as `2ee0ad927086`)
 - **Create server › software** (owner picked "Ruler"): Software / Modpack / Preset. A software is picked by its
   logo; the version sits under a fixed pointer in the middle while the timeline slides beneath it and fades out at
   both edges; every version is on it (drag 1:1, trackpad, tap, arrow keys, Home/End, PageUp/Down). Big Fraunces
@@ -26,7 +26,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
 - **Saved for later** (owner): the Inventory direction (a future Minecraft theme for the panel) and Shelf, in
   `tools/prototypes/software-step-directions.html` (renamed), listed in plan.md §4c.
 
-## 2026-11-25: All servers empty state, Views in the toolbar, Wizards setting removed (not deployed)
+## 2026-11-25: All servers empty state, Views in the toolbar, Wizards setting removed (deployed 2026-11-25 as `2ee0ad927086`)
 - **Empty page** (owner: "use AdminStates"): with no servers the page shows only the title and the design system's
   AdminStates card (box icon, "No servers yet", one line, a white Create server); the sentence, bar, toolbar and the
   header's Create server are hidden. A filter that matches nothing shows the "No results for these filters" card with
@@ -43,7 +43,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   Screenshots (`servers.mjs`): empty, empty-wide (2000 px), empty-phone, empty-filtered, views menu and dialog: no
   overflow, no errors.
 
-## 2026-11-25: Polish: Update popover, drawer graphs, Create wizard (not deployed)
+## 2026-11-25: Polish: Update popover, drawer graphs, Create wizard (deployed 2026-11-25 as `2ee0ad927086`)
 - **Update** (owner: "instead of a dialog make it a popover", with a reference picture): the badge opens a popover
   under it, in the table and the sheet: "New build · Paper 1.21.4", a track from the installed build through each
   newer stable build to the newest, rows for Running now, Newest and what happens to the server, then Not now /
