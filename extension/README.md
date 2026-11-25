@@ -168,8 +168,8 @@ sentence/map/catalog) and `GET|PUT /api/admin/h0rizon/settings/wizard` (`{"softw
   ask each node once for `GET /api/servers/utilization` and tell the watcher when a running server is at or over
   their share of the memory set on the server (`servers.memory`; unlimited never; dedupe per hour). Only full
   admins (`users.admin`) keep watches: the routes answer 403 to role-only admins. `src/watches.rs`.
-- `cargo test --locked -p com_ofekassiag_h0rizon --lib` in `upstream/`: 163 passed. The SQL has not run against a
-  database yet.
+- `cargo test --locked -p com_ofekassiag_h0rizon --lib` in `upstream/`: 163 passed. The migration applied on the live
+  database at deploy (2026-11-25).
 
 ## What v1.5 adds (built 2026-11-24, for the dialog shell's server icon)
 - `GET /api/client/servers/{server}/h0rizon/minecraft/icon` (the parent router's server access, no extra permission):
