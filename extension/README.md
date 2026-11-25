@@ -159,7 +159,7 @@ sentence/map/catalog) and `GET|PUT /api/admin/h0rizon/settings/wizard` (`{"softw
 `servers.read`, PUT `settings.update`, logs `h0rizon:wizard.update`). Code: `routes/admin.rs` `mod wizard`.
 `cargo check --locked -p com_ofekassiag_h0rizon` passes in `upstream/`; the SQL has not run against a database.
 
-## What v1.6 adds (built 2026-11-25, not deployed: server alerts for admins)
+## What v1.6 adds (built and deployed 2026-11-25 as `h0rizon/panel:20f63c5f3cd5`: server alerts for admins)
 - Migration `20261125000000_h0_server_watches`: table `h0_server_watches (user_uuid, server_uuid, crash, memory_pct)`
   and notification kind `memory_high`.
 - `GET|PUT /api/admin/h0rizon/servers/{server}/watch` `{crash, memory_pct}` (admin `servers.read`; memory_pct 50–100

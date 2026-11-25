@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-25: All servers: players and uptime history, bulk Update, server alerts (extension 1.6; not deployed)
+## 2026-11-25: All servers: players and uptime history, bulk Update, server alerts (extension 1.6; deployed 2026-11-25 as `20f63c5f3cd5`)
 - **Players · 24 h** (owner pick 2): the Players tile draws the last 24 hours (one point an hour, extension v0.3
   player history) with the day's peak.
 - **Uptime · last 7 days** (pick 17): the share of time running and a strip of 6-hour slots (green running, amber
@@ -20,7 +20,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
 - Checked: typecheck 0, lint 0 errors, web tests 418 passed, extension `cargo test` 163 passed; servers.mjs no
   overflow, no errors.
 
-## 2026-11-25: All servers: drawer rebuilt around the graphs, proxies group their servers (not deployed)
+## 2026-11-25: All servers: drawer rebuilt around the graphs, proxies group their servers (deployed 2026-11-25 as `20f63c5f3cd5`)
 - **Focus sheet** (owner: "redesign the drawer now that there are the 2 charts"): the server name is in Fraunces;
   under the sentence, CPU and Memory tiles with taller live graphs, then Disk and Players tiles with bars (players
   left the sentence); details are a bordered list. The "✓ Online" badge is gone (the Running badge says it); a
@@ -37,7 +37,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
 - **Sidebar:** Servers is one item (no All servers / Install failed / Suspended / Transfers sub-tabs).
 - Checked: typecheck 0, lint 0 errors, web tests 413 passed; servers.mjs no overflow, no errors.
 
-## 2026-11-25: All servers: Restart works again, Update updates, copy address, live graphs (not deployed)
+## 2026-11-25: All servers: Restart works again, Update updates, copy address, live graphs (deployed 2026-11-25 as `20f63c5f3cd5`)
 - **Fix (owner: "Restart gives an error… I think it's site wide"):** every admin power action (row menu, bulk bar,
   Focus sheet: Start, Restart, Stop, Kill) sent `servers` as a plain list, and Calagopus answered *invalid payload:
   unknown variant …, expected `uuids` or `all`*. It now sends the `ServerSelector` `{type: 'uuids', uuids}`

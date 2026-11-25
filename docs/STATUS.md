@@ -17,10 +17,10 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   segmented bar, restyled table, Focus sheet, pill action bar, saved views; extension 1.4 (fleet status, icons,
   views). Tested with worst-case data, phone to 1440 px, light and RTL, axe clean. Deployed 2026-11-24 as `cb7ec9e990d1`; the
   selection-only action bar, Create server in the header, no Share, Open Sans and Monocraft software names with
-  logos as `544c145a69ab` (same day). **Fixed 2026-11-25, not deployed yet:** admin Restart/Start/Stop/Kill failed
+  logos as `544c145a69ab` (same day). **Fixed 2026-11-25, deployed the same day as `20f63c5f3cd5` (extension 1.6):** admin Restart/Start/Stop/Kill failed
   ("expected `uuids` or `all`"); also Update now updates, addresses copy, live CPU/memory graphs in the sheet, the sheet rebuilt around them,
   proxies grouped with their servers, coloured sentence, Servers without sidebar sub-tabs. Then players and uptime history, bulk Update and
-  server alerts, which need **extension 1.6** (new table and kind; built and unit-tested, not deployed).
+  server alerts, with **extension 1.6** (table `h0_server_watches`, kind `memory_high`; live).
 - **Dialog shell (2026-11-24, D-040; motion 2026-11-25; deployed 2026-11-25 as `f5912ab740a5`):** every dialog has the look you picked in the prototype
   (Glow surface, Fraunces titles, Mono primary, no red), and dialogs about one server show its icon (extension 1.5;
   initials until the server has been pinged once). Dialogs animate out, ignore input while closing and return focus
@@ -59,7 +59,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 ## Waiting on you
 | # | What | Why it matters | Where |
 |---|---|---|---|
-| — | Deploy the All servers fixes (`deploy/deploy-panel.sh`) | admin Restart/Stop/Kill fail live until then | say "deploy" |
+| — | Try the new All servers drawer once signed in: Restart a test server, turn on an alert, and Update a server with a newer build (not Halevi first) | first real-account check of today's work | Admin › All servers |
 | — | After that: create one test proxy (Velocity) wired to a test server, not Halevi | first live check of the proxy wiring (velocity.toml, paper-global.yml, restarts) | Admin › All servers › Create server |
 | — | Review the open questions in REBUILD_PLAN §9 | they change later milestones | REBUILD_PLAN.md |
 | — | Optional: set the session length to 30 days (classic admin → Settings → session duration 2592000) | then the sign-in checkbox can say "Remember me for 30 days" as the design does | classic admin |
