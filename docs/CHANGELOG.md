@@ -3,6 +3,25 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-25: All servers: Restart works again, Update updates, copy address, live graphs (not deployed)
+- **Fix (owner: "Restart gives an error… I think it's site wide"):** every admin power action (row menu, bulk bar,
+  Focus sheet: Start, Restart, Stop, Kill) sent `servers` as a plain list, and Calagopus answered *invalid payload:
+  unknown variant …, expected `uuids` or `all`*. It now sends the `ServerSelector` `{type: 'uuids', uuids}`
+  [Verified: live openapi `ServerSelector`; upstream `routes/api/admin/nodes/_node_/servers/power.rs:17`]. The
+  `as never` that hid this from the typecheck is gone. Client-side power (server pages) was not affected.
+- **Update** (table badge and sheet): asks, then installs the newest stable MCJars build into the active instance
+  with `installFromMcjars` (same path and arguments as Settings › Software, including the egg's Java images, so a
+  build that needs another Java switches image instead of failing) and starts the server again if it was running.
+- **Address** copies on click in the table and the sheet: the copy icon crossfades to a green check for 1.4 s
+  (150 ms, ease-out; opacity only under reduced motion) and screen readers hear "Copied".
+- **Focus sheet:** CPU and Memory are tiles with live area graphs like the server Overview's (DS `Spark`, chart
+  slots 2 and 1), filled at once from `GET /api/client/servers/{server}/resources/history` (last 10 minutes).
+- **Bar:** running segments are green; the selection pill is pinned to the bottom of the screen even when the list
+  is short.
+- Checked: typecheck 0, lint 0 errors, web tests 407 passed, build ok; verifier PASS; reviewer findings fixed
+  (Update's Java check, a double-click on the address opening the server, silent copy failure, long-press); `tools/visual/servers.mjs` (new one-server shots)
+  no overflow, no errors, axe clean.
+
 ## 2026-11-25: Dialogs animate out; closing dialogs ignore input; focus returns to the opener
 - **Motion** (owner: "make animations for all"): every dialog now leaves the way it came. Desktop: 150ms fade and
   scale to .96 on `cubic-bezier(0.23,1,0.32,1)` (it still enters in 250ms). Phones: the sheet slides back down in

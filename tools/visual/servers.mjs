@@ -113,6 +113,7 @@ function routes(d, error = false, ext = true, noViews = false) {
     [/^\/api\/admin\/h0rizon\/servers\/status$/, ext ? { servers: d.list.filter((s) => Object.values(d.live).some((m) => m[s.uuid]?.state === 'running')).map((s, k) => ({ uuid: s.uuid, reachable: true, players_online: (k * 7) % 41, players_max: 40, version: d.versions?.[s.uuid] ?? `${s.egg.name} 1.21.4`, has_icon: false, checked_at: 1 })) } : { status: 404, body: { errors: ['not found'] } }],
     [/^\/api\/admin\/h0rizon\/views$/, ext && noViews ? { views: [] } : ext ? { views: [{ id: 'v1', name: 'node2 Paper', query: { search: '', bucket: null, states: [], nodes: ['node2'], eggs: ['Paper'], group: 'none', sort: 'name' }, shared: false, mine: true, owner_username: 'steve' }, { id: 'v2', name: 'Big ones', query: { search: '', bucket: null, states: [], nodes: [], eggs: [], group: 'none', sort: 'memory' }, shared: true, mine: false, owner_username: 'mia' }] } : { status: 404, body: { errors: ['not found'] } }],
     [/^\/api\/client\/servers\/[^/]+\/resources$/, { resources: res('running', 2.2 * GiB) }],
+    [/^\/api\/client\/servers\/[^/]+\/resources\/history$/, { history: { points: Array.from({ length: 60 }, (_, k) => ({ start: new Date(Date.UTC(2026, 10, 25, 10, 0, k * 10)).toISOString(), cpu_average: 20 + 15 * Math.sin(k / 6) + (k % 7), memory_average_bytes: (1.9 + 0.3 * Math.sin(k / 9)) * GiB })) } }],
     [/^\/api\/admin\/nodes\/[^/]+\/servers\/resources$/, (req) => ({ resources: d.live[new URL(req.url()).pathname.split('/')[4]] ?? {} })],
   ];
 }
@@ -142,6 +143,10 @@ await shot('demo', demo());
 const sel3 = async (p) => { for (const n of ['survival-smp', 'skyblock', 'creative']) await p.getByRole('checkbox', { name: `Select ${n}` }).check(); };
 await shot('demo-sheet', demo(), { act: (p) => p.getByRole('row', { name: /survival-smp/ }).click() });
 await shot('demo-selected', demo(), { act: sel3 });
+// one server: the action bar sits at the bottom of the screen, not under the short table (owner, 2026-11-25)
+const single = () => { const d = demo(); return { ...d, list: d.list.slice(0, 1) }; };
+await shot('one-selected', single(), { act: (p) => p.getByRole('checkbox', { name: 'Select survival-smp' }).check() });
+await shot('one-selected-phone', single(), { w: 390, h: 844, act: (p) => p.getByRole('checkbox', { name: 'Select survival-smp' }).check() });
 // a confirm dialog opened from the sheet's ⋯ menu sits on top of the modal drawer: it must take focus and typing, and
 // Esc must close only the dialog
 await shot('demo-sheet-dialog', demo(), { act: async (p) => {

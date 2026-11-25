@@ -301,19 +301,21 @@ The full target list, mapped to the design system, is the parity inventory in
   All servers (2026-11-23, D-039, the "Focus" page): a sentence says the fleet's state ("24 servers on 3 nodes. 18 are
   running, 4 are stopped and 2 need you."); each phrase filters (the nodes phrase picks nodes), counts roll when they
   change, and saved views sit under it (own first, "more" for the rest and ones shared by admins). A segmented bar has
-  a segment per server (attention, running, stopped; buckets past 120); clicking one opens it. The toolbar has
+  a segment per server (attention red, running green, stopped gray; buckets past 120); clicking one opens it. The toolbar has
   search (`/`), + Filter (status, node, egg) with chips, Group by (status, node, location, egg, owner: folding group
   rows, select a whole group) and Sort (name, memory, status); filters live in the URL (`?view=`, old `?state=`
   links still work). Rows show the server logo (its favicon, else initials), status badge (with "Restarting…" etc.
   the moment a power action is sent), software (its bundled logo, vanilla's for a bare Minecraft version, the name in the Minecraft-style
-  Monocraft font), Update and Instances badges, players, owner (hover
-  card with their server count), address and memory; right-click or ⋯ opens the row menu. Clicking a row opens the
+  Monocraft font), Update and Instances badges (Update asks, then installs the newest stable build of the active
+  instance's software and version, as the server's Software settings do, and starts it again if it was running),
+  players, owner (hover card with their server count), address (click to copy: the icon turns into a check) and memory; right-click or ⋯ opens the row menu. Clicking a row opens the
   Focus sheet, a drawer that slides over the page from the right (26rem, full width on phones; Base UI's Drawer from
-  shadcn.io): a sentence about the server, its one fix if it needs you, CPU and memory sparklines (last 10 minutes),
-  details and power buttons; ↑↓ move, Enter opens the server, Esc, the backdrop or a swipe right close it. Create server sits in the header; the views line
+  shadcn.io): a sentence about the server, its one fix if it needs you, CPU and memory tiles with live area graphs like the
+  server Overview's (the last 10 minutes, filled from the panel's resource history at once), disk, details (address
+  copies on click) and power buttons; ↑↓ move, Enter opens the server, Esc, the backdrop or a swipe right close it. Create server sits in the header; the views line
   under the sentence opens Saved views, where the current filters are saved as a view (optionally shared with
   admins) and views are renamed, shared, deleted or copied. The page uses the design system's Open Sans. The pill bar appears only while rows are
-  selected: it rises from the bottom and sinks away when the selection clears (a fade under reduced motion), with
+  selected, pinned to the bottom of the screen however short the list: it rises from the bottom and sinks away when the selection clears (a fade under reduced motion), with
   the bulk actions (Start, Restart, Stop, Suspend, Transfer, Delete, Kill, Move to H0rizon, Clear) and a rolling
   count. Players, versions, icons and views need extension 1.4; without it they degrade quietly.
   Bulk actions on the server list run in the progress tray (one row per server with its result; minimise, close when

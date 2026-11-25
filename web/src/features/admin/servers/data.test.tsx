@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import type { ReactNode } from 'react';
 import { server as msw } from '@/test/msw';
-import { iconUrl, useFleetStatus, useSamples, useSavedViews } from './data';
+import { historySamples, iconUrl, useFleetStatus, useSamples, useSavedViews } from './data';
 import { EMPTY_QUERY } from './fleetView';
 
 function wrapper() {
@@ -106,5 +106,17 @@ describe('All servers data', () => {
     expect(result.current.cpu).toHaveLength(60);
     expect(result.current.mem.at(-1)).toBe(620);
     vi.useRealTimers();
+  });
+});
+
+describe('historySamples', () => {
+  it('keeps the buckets with data, oldest first', () => {
+    expect(
+      historySamples([
+        { start: '2026-11-25T10:02:00Z', cpu_average: 3, memory_average_bytes: 300 },
+        { start: '2026-11-25T10:00:00Z', cpu_average: 1, memory_average_bytes: 100 },
+        { start: '2026-11-25T10:01:00Z', cpu_average: null, memory_average_bytes: null },
+      ]),
+    ).toEqual({ cpu: [1, 3], mem: [100, 300] });
   });
 });

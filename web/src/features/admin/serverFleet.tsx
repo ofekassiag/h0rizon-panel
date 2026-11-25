@@ -30,7 +30,7 @@ export function power(list: AdminServer[], action: Power) {
       unwrap(
         api.POST('/api/admin/nodes/{node}/servers/power', {
           params: { path: { node } },
-          body: { servers, action } as never,
+          body: { servers: { type: 'uuids', uuids: servers }, action },
         }),
       ),
     ),

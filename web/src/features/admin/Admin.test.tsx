@@ -864,7 +864,11 @@ describe('Admin area', { timeout: 20_000 }, () => {
     const tray = await screen.findByRole('status', { name: 'Starting 2 servers' }, T);
     await waitFor(() => expect(within(tray).getByText(/2 of 2 · done/)).toBeInTheDocument(), T);
     expect(within(tray).getByText('survival')).toBeInTheDocument();
-    expect(calls.filter((c) => c.path.endsWith('/servers/power'))).toHaveLength(2);
+    const powers = calls.filter((c) => c.path.endsWith('/servers/power'));
+    expect(powers).toHaveLength(2);
+    // Calagopus wants a ServerSelector, not a bare list (live 400: "expected `uuids` or `all`")
+    for (const c of powers)
+      expect(c.body).toEqual({ servers: { type: 'uuids', uuids: [expect.any(String)] }, action: 'start' });
     await userEvent.click(within(tray).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('status', { name: 'Starting 2 servers' })).not.toBeInTheDocument();
   });

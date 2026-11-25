@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '../ui-shad/tooltip';
 import { BUCKET_LABEL, type Bucket, bucketOf, segments } from './fleetView';
 
 const tone: Record<Bucket, string> = {
-  running: 'bg-foreground/85',
+  running: 'bg-success',
   stopped: 'bg-muted-foreground/35',
   attention: 'bg-destructive',
 };

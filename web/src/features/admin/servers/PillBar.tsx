@@ -105,7 +105,7 @@ export function PillBar({
   if (open) last.current = selected;
   const shown = open ? selected : last.current;
   return (
-    <div className="pointer-events-none sticky bottom-[calc(env(safe-area-inset-bottom)+22px)] z-30 mt-4 flex justify-center max-sm:bottom-[calc(env(safe-area-inset-bottom)+72px)]">
+    <div className="pointer-events-none sticky bottom-[calc(env(safe-area-inset-bottom)+22px)] z-30 mt-auto flex pt-4 justify-center max-sm:bottom-[calc(env(safe-area-inset-bottom)+72px)]">
       <div
         data-open={open || undefined}
         aria-hidden={open ? undefined : true}

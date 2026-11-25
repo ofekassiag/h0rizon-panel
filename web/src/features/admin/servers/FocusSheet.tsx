@@ -5,9 +5,9 @@
 // show their one fix instead of stats.
 import type { AdminServer } from '@h0/core/api/types';
 import { bytes, mib, uptime } from '@h0/core/format';
-import { toast } from '@h0/ds';
+import { Spark } from '@h0/ds';
 import { Link } from '@tanstack/react-router';
-import { ArrowDown, ArrowRight, ArrowUp, Copy, Ellipsis, Play, RotateCcw, Square, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Ellipsis, Play, RotateCcw, Square, X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { useMcTypes } from '@/features/instances/mcjarsQueries';
 import { ATTENTION, fixFor, type Row, type useServerActions } from '../serverFleet';
@@ -23,9 +23,10 @@ import {
   DropdownMenuTrigger,
 } from '../ui-shad/dropdown-menu';
 import { SoftwareBadge, StatusBadge } from './badges';
+import { CopyAddress } from './CopyAddress';
 import { type FleetStatus, useSamples, useServerSoftware } from './data';
 import { jarIcon, MenuItems, ServerLogo, softwareLabel } from './parts';
-import { Sparkline } from './Sparkline';
+import { UpdateButton } from './UpdateButton';
 import type { PendingPower } from './usePendingPower';
 
 type Actions = ReturnType<typeof useServerActions>;
@@ -241,10 +242,10 @@ function SheetBody({
         <div className="mt-3.5 flex flex-wrap gap-1.5">
           <StatusBadge row={r} pending={pending} />
           <SoftwareBadge label={label} icon={jarIcon(label, types)} />
-          {sw.update ? (
-            <Badge variant="outline" className="border-brand/40 text-brand">
-              {sw.update} is out
-            </Badge>
+          {sw.next ? (
+            <UpdateButton s={s} next={sw.next} running={running} label={label}>
+              Update to build {sw.next.number}
+            </UpdateButton>
           ) : null}
           {sw.instances && sw.instances > 1 ? (
             <Badge variant="outline" asChild>
@@ -297,23 +298,24 @@ function SheetBody({
 
         {running && !fix ? (
           <Section title="Usage · last 10 min">
-            <Stat k="CPU" v={samples.last ? `${Math.round(samples.last.cpu_absolute)} %` : '—'}>
-              <Sparkline
+            <div className="col-span-3 grid grid-cols-2 gap-2.5">
+              <UsageTile
+                name="CPU"
+                value={samples.last ? `${pct(samples.last.cpu_absolute)} %` : '—'}
+                of={limits.cpu ? `of ${limits.cpu} %` : 'no limit'}
                 values={samples.cpu}
                 max={limits.cpu || undefined}
-                label="CPU over the last 10 minutes"
+                c={2}
               />
-            </Stat>
-            <Stat
-              k="Memory"
-              v={r.used !== undefined ? `${bytes(r.used, 1)} / ${r.limit ? bytes(r.limit, 0) : '∞'}` : '—'}
-            >
-              <Sparkline
+              <UsageTile
+                name="Memory"
+                value={r.used !== undefined ? bytes(r.used, 1) : '—'}
+                of={r.limit ? `of ${bytes(r.limit, 0)}` : 'no limit'}
                 values={samples.mem}
                 max={r.limit || undefined}
-                label="Memory over the last 10 minutes"
+                c={1}
               />
-            </Stat>
+            </div>
             <Stat
               k="Disk"
               v={
@@ -328,25 +330,7 @@ function SheetBody({
         ) : null}
 
         <Section title="Details">
-          <Detail k="Address">
-            {addr ? (
-              <button
-                type="button"
-                className="inline-flex items-center gap-1.5 font-mono text-[12px] hover:text-foreground"
-                onClick={() =>
-                  void navigator.clipboard
-                    ?.writeText(addr)
-                    .then(() => toast({ title: 'Address copied', tone: 'ok' }))
-                    .catch(() => {})
-                }
-              >
-                {addr}
-                <Copy className="size-3.5 text-muted-foreground" aria-label="Copy" />
-              </button>
-            ) : (
-              '—'
-            )}
-          </Detail>
+          <Detail k="Address">{addr ? <CopyAddress value={addr} /> : '—'}</Detail>
           <Detail k="Node">
             {s.node.name} · {s.node.location.name}
           </Detail>
@@ -444,6 +428,43 @@ function Stat({ k, v, children }: { k: string; v: string; children: ReactNode })
       <span className="min-w-0">{children}</span>
       <span className="text-right tabular-nums">{v}</span>
     </>
+  );
+}
+
+const pct = (v: number) => (v < 10 ? v.toFixed(1) : Math.round(v).toString());
+
+/** A stat tile with a live area graph, the same markup as the server Overview's CPU and Memory tiles (DS st2/Spark). */
+function UsageTile(p: {
+  name: string;
+  value: string;
+  of: string;
+  values: number[];
+  max?: number;
+  c: number;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={`${p.name} ${p.value} ${p.of}`}
+      className="flex min-h-[112px] min-w-0 flex-col overflow-hidden rounded-xl border bg-card px-3.5 pt-2.5"
+    >
+      <div className="flex items-center justify-between text-[12.5px] text-muted-foreground">
+        {p.name}
+        <span className="rounded-full border px-2 text-[11px] text-foreground leading-[18px]">live</span>
+      </div>
+      <b className="mt-0.5 truncate font-semibold text-[18px] tabular-nums leading-7">
+        {p.value}
+        <small className="ml-1 font-normal text-[12px] text-muted-foreground">{p.of}</small>
+      </b>
+      {/* .sp gives the DS Spark its line colour and fill (chart slot c) */}
+      <div className="sp -mx-3.5 mt-auto h-10 [&_svg]:block [&_svg]:size-full">
+        {p.values.length < 2 ? (
+          <span className="block px-3.5 pt-3 text-[11px] text-muted-foreground">collecting…</span>
+        ) : (
+          <Spark values={p.values} max={p.max} c={p.c} />
+        )}
+      </div>
+    </div>
   );
 }
 

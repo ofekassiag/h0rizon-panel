@@ -124,6 +124,26 @@ export function useSamples(uuidShort: string | null): {
     retry: false,
     gcTime: 0,
   });
+  // the panel's stored history fills the graphs the moment the sheet opens, instead of "collecting…" for 20 s
+  const hist = useQuery({
+    queryKey: ['admin', 'servers', 'samples-history', uuidShort],
+    queryFn: () => {
+      const end = new Date();
+      const start = new Date(end.getTime() - MAX_SAMPLES * 10_000);
+      return unwrap(
+        api.GET('/api/client/servers/{server}/resources/history', {
+          params: {
+            path: { server: uuidShort ?? '' },
+            query: { start: start.toISOString(), end: end.toISOString(), points: MAX_SAMPLES },
+          },
+        }),
+      ).then((d) => historySamples(d.history.points as HistorySample[]));
+    },
+    enabled: !!uuidShort,
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+    gcTime: 0,
+  });
   const b = buf.current;
   if (b.id !== uuidShort) buf.current = { id: uuidShort, cpu: [], mem: [], at: 0 };
   const cur = buf.current;
@@ -132,7 +152,29 @@ export function useSamples(uuidShort: string | null): {
     cur.cpu = [...cur.cpu, q.data.cpu_absolute].slice(-MAX_SAMPLES);
     cur.mem = [...cur.mem, q.data.memory_bytes].slice(-MAX_SAMPLES);
   }
-  return { cpu: cur.cpu, mem: cur.mem, last: q.data ?? null };
+  const h = hist.data ?? { cpu: [], mem: [] };
+  return {
+    cpu: [...h.cpu, ...cur.cpu].slice(-MAX_SAMPLES),
+    mem: [...h.mem, ...cur.mem].slice(-MAX_SAMPLES),
+    last: q.data ?? null,
+  };
+}
+
+interface HistorySample {
+  start: string;
+  cpu_average?: number | null;
+  memory_average_bytes?: number | null;
+}
+/** History points with both averages (empty buckets, where the server was off, are skipped), oldest first. */
+export function historySamples(points: HistorySample[]): { cpu: number[]; mem: number[] } {
+  const cpu: number[] = [];
+  const mem: number[] = [];
+  for (const p of [...points].sort((a, b) => Date.parse(a.start) - Date.parse(b.start)))
+    if (p.cpu_average != null && p.memory_average_bytes != null) {
+      cpu.push(p.cpu_average);
+      mem.push(p.memory_average_bytes);
+    }
+  return { cpu, mem };
 }
 
 /** "Paper 1.21.4" and "Build 233" for a multi-instance server's active instance; nulls otherwise. */
@@ -140,7 +182,13 @@ export function useServerSoftware(
   uuidShort: string,
   startup: string | null | undefined,
   enabled: boolean,
-): { label: string | null; update: string | null; instances: number | null } {
+): {
+  label: string | null;
+  update: string | null;
+  instances: number | null;
+  /** what Update installs: the newest stable build of the active instance's software and version */
+  next: SoftwareNext | null;
+} {
   const multi = enabled && isMultiInstance({ startup });
   const inst = useQuery({
     queryKey: instancesKey(uuidShort),
@@ -158,5 +206,27 @@ export function useServerSoftware(
     label: meta ? `${swName(types.data, meta.software)} ${meta.version}`.trim() : null,
     update: newer?.number != null ? `Build ${newer.number}` : null,
     instances: multi && inst.data ? inst.data.items.length : null,
+    next:
+      newer?.number != null && type && meta && inst.data?.active
+        ? {
+            slug: inst.data.active,
+            type: type.id,
+            software: type.slug,
+            version: meta.version,
+            build: newer.id,
+            number: newer.number,
+          }
+        : null,
   };
+}
+
+export interface SoftwareNext {
+  /** the active instance's folder */
+  slug: string;
+  type: string;
+  software: string;
+  version: string;
+  /** MCJars build id (what installFromMcjars fetches) and its public number */
+  build: number;
+  number: number;
 }

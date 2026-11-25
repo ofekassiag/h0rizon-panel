@@ -30,9 +30,11 @@ import {
 } from '../ui-shad/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui-shad/select';
 import { SoftwareBadge, StatusBadge } from './badges';
+import { CopyAddress } from './CopyAddress';
 import { type FleetStatus, useServerSoftware } from './data';
 import { EMPTY_QUERY, emptySentence, groupKey, groupRows, type ViewQuery } from './fleetView';
 import { jarIcon, MenuItems, OwnerCard, ServerLogo, softwareLabel } from './parts';
+import { UpdateButton } from './UpdateButton';
 import { useMedia } from './useMedia';
 import { type PendingPower, useChangedRows } from './usePendingPower';
 
@@ -369,14 +371,10 @@ function FleetRow({
               <td className="px-2 py-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-1">
                   <SoftwareBadge label={label} icon={jarIcon(label, types)} />
-                  {sw.update ? (
-                    <Badge
-                      variant="outline"
-                      className="border-brand/40 text-brand"
-                      title={`${sw.update} is out`}
-                    >
+                  {sw.next ? (
+                    <UpdateButton s={s} next={sw.next} running={r.live} label={label}>
                       Update
-                    </Badge>
+                    </UpdateButton>
                   ) : null}
                   {sw.instances && sw.instances > 1 ? (
                     <Badge variant="outline" asChild>
@@ -410,7 +408,15 @@ function FleetRow({
               <OwnerCard owner={s.owner} count={owned} />
             </td>
           ) : null}
-          {wide ? <td className="truncate px-2 py-2 font-mono text-[12px]">{address(s)}</td> : null}
+          {wide ? (
+            <td className="max-w-0 px-2 py-2">
+              {s.allocation ? (
+                <CopyAddress value={address(s)} />
+              ) : (
+                <span className="font-mono text-[12px]">—</span>
+              )}
+            </td>
+          ) : null}
           {phone ? null : (
             <td className="px-2 py-2">
               <Meter r={r} />
