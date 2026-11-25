@@ -5,7 +5,7 @@
 // (`firstSetup.ts`, run by ServerLayout). Admins use the admin stepper (AdminCreateServer) instead, which shares the
 // same software step.
 import type { PresetCard } from '@h0/core/marketPresets';
-import { Alert, Button, CheckField, Icon, RichDialog, toast } from '@h0/ds';
+import { Alert, Button, CheckField, cn, Icon, RichDialog, toast, useStepSlide } from '@h0/ds';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
@@ -58,6 +58,7 @@ export function NewServerDialog({
   const quota = useSelfServeQuota(open);
   const q = quota.data;
   const [step, setStep] = useState(1);
+  const slide = useStepSlide(step, open);
   const [name, setName] = useState('');
   const [touched, setTouched] = useState(false);
   const [start, setStart] = useState(true);
@@ -212,151 +213,155 @@ export function NewServerDialog({
           {step === 1 ? <SoftwareRail c={c} /> : <PickColumn c={c} onChange={() => setStep(1)} />}
           <div className="iw-main">
             <WizardSteps labels={['Software', 'Name and place', 'Review']} step={step} />
-            {step === 1 ? (
-              <SoftwareMain c={c} />
-            ) : step === 2 ? (
-              <>
-                <div className="fl">
-                  <label htmlFor="nsn">Server name</label>
-                  <input
-                    id="nsn"
-                    className="inp"
-                    value={name}
-                    maxLength={64}
-                    // biome-ignore lint/a11y/noAutofocus: the step is about this one field
-                    autoFocus
-                    aria-invalid={touched && !!err}
-                    onBlur={() => setTouched(true)}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Skyblock with friends"
-                  />
-                  <span
-                    className={touched && err ? 'hint err' : 'hint'}
-                    role={touched && err ? 'alert' : undefined}
-                  >
-                    {touched && err ? err : '3–64 characters. You can change it later.'}
-                  </span>
-                </div>
-                <div className="fl" style={{ gap: 8 }}>
-                  <span className="h0-lbl" id="nsl">
-                    Location
-                  </span>
-                  <div className="nw-row3" role="radiogroup" aria-labelledby="nsl">
-                    <button type="button" className="nw-loc" role="radio" aria-checked="true">
-                      <b>Picked for you</b>
-                      <small>
-                        <span className="dot running" />
-                        Where your administrator runs new servers
-                      </small>
-                    </button>
-                  </div>
-                </div>
-                {plan ? (
+            <div key={step} className={cn('h0-step', slide)}>
+              {step === 1 ? (
+                <SoftwareMain c={c} />
+              ) : step === 2 ? (
+                <>
                   <div className="fl">
-                    <span className="h0-lbl">From your plan</span>
-                    <dl className="sum" style={{ margin: 0 }}>
-                      <div>
-                        <dt>Memory</dt>
-                        <dd>{gb(plan.memory_mb)}</dd>
-                      </div>
-                      <div>
-                        <dt>Disk</dt>
-                        <dd>{gb(plan.disk_mb)}</dd>
-                      </div>
-                      <div>
-                        <dt>CPU</dt>
-                        <dd>{plan.cpu_percent} %</dd>
-                      </div>
-                      <div>
-                        <dt>Backups</dt>
-                        <dd>
-                          {plan.backups} {plan.backups === 1 ? 'slot' : 'slots'}
-                        </dd>
-                      </div>
-                    </dl>
+                    <label htmlFor="nsn">Server name</label>
+                    <input
+                      id="nsn"
+                      className="inp"
+                      value={name}
+                      maxLength={64}
+                      // biome-ignore lint/a11y/noAutofocus: the step is about this one field
+                      autoFocus
+                      aria-invalid={touched && !!err}
+                      onBlur={() => setTouched(true)}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Skyblock with friends"
+                    />
+                    <span
+                      className={touched && err ? 'hint err' : 'hint'}
+                      role={touched && err ? 'alert' : undefined}
+                    >
+                      {touched && err ? err : '3–64 characters. You can change it later.'}
+                    </span>
                   </div>
-                ) : null}
-                <CheckField
-                  card
-                  title="Start it when the install finishes"
-                  description="Otherwise it waits stopped until you press Start."
-                  checked={start}
-                  onChange={setStart}
-                />
-              </>
-            ) : (
-              <>
-                <dl className="nw-rv">
-                  <div>
-                    <dt>Software</dt>
-                    <dd>
-                      {c.pickLine} · {c.buildLine}
-                    </dd>
-                    <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
-                      Edit
-                    </Button>
+                  <div className="fl" style={{ gap: 8 }}>
+                    <span className="h0-lbl" id="nsl">
+                      Location
+                    </span>
+                    <div className="nw-row3" role="radiogroup" aria-labelledby="nsl">
+                      <button type="button" className="nw-loc" role="radio" aria-checked="true">
+                        <b>Picked for you</b>
+                        <small>
+                          <span className="dot running" />
+                          Where your administrator runs new servers
+                        </small>
+                      </button>
+                    </div>
                   </div>
-                  {c.fromPreset && c.preset ? (
+                  {plan ? (
+                    <div className="fl">
+                      <span className="h0-lbl">From your plan</span>
+                      <dl className="sum" style={{ margin: 0 }}>
+                        <div>
+                          <dt>Memory</dt>
+                          <dd>{gb(plan.memory_mb)}</dd>
+                        </div>
+                        <div>
+                          <dt>Disk</dt>
+                          <dd>{gb(plan.disk_mb)}</dd>
+                        </div>
+                        <div>
+                          <dt>CPU</dt>
+                          <dd>{plan.cpu_percent} %</dd>
+                        </div>
+                        <div>
+                          <dt>Backups</dt>
+                          <dd>
+                            {plan.backups} {plan.backups === 1 ? 'slot' : 'slots'}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  ) : null}
+                  <CheckField
+                    card
+                    title="Start it when the install finishes"
+                    description="Otherwise it waits stopped until you press Start."
+                    checked={start}
+                    onChange={setStart}
+                  />
+                </>
+              ) : (
+                <>
+                  <dl className="nw-rv">
                     <div>
-                      <dt>Preset</dt>
+                      <dt>Software</dt>
                       <dd>
-                        {c.preset.name} · by {c.preset.publisher.name}
+                        {c.pickLine} · {c.buildLine}
                       </dd>
                       <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
                         Edit
                       </Button>
                     </div>
+                    {c.fromPreset && c.preset ? (
+                      <div>
+                        <dt>Preset</dt>
+                        <dd>
+                          {c.preset.name} · by {c.preset.publisher.name}
+                        </dd>
+                        <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
+                          Edit
+                        </Button>
+                      </div>
+                    ) : null}
+                    <div>
+                      <dt>Name</dt>
+                      <dd>{name.trim()}</dd>
+                      <Button variant="ghost" size="sm" onClick={() => setStep(2)}>
+                        Edit
+                      </Button>
+                    </div>
+                    <div>
+                      <dt>Resources</dt>
+                      <dd>
+                        {plan
+                          ? `${gb(plan.memory_mb)} · ${gb(plan.disk_mb)} · ${plan.cpu_percent} % CPU · ${plan.backups} backups`
+                          : '—'}
+                      </dd>
+                      <span />
+                    </div>
+                    <div>
+                      <dt>When ready</dt>
+                      <dd>{start ? 'Starts by itself' : 'Waits stopped'}</dd>
+                      <Button variant="ghost" size="sm" onClick={() => setStep(2)}>
+                        Edit
+                      </Button>
+                    </div>
+                  </dl>
+                  <div className="fl" style={{ gap: 6 }}>
+                    <span className="h0-lbl">What happens next</span>
+                    <div className="nw-q">
+                      {[
+                        'Make the server and reserve its address',
+                        'Install the launcher (a few minutes; the server stays locked)',
+                        `Download ${c.pickLine}`,
+                        c.fromPreset && c.preset
+                          ? `Add ${c.preset.name}’s add-ons, settings and world`
+                          : null,
+                        start ? 'Start it' : null,
+                      ]
+                        .filter(Boolean)
+                        .map((t, k) => (
+                          <div key={t}>
+                            <span className="n">{k + 1}</span>
+                            {t}
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                  {last ? (
+                    <Alert tone="info" title="This is the last server on your plan">
+                      Ask an administrator if you need more.
+                    </Alert>
                   ) : null}
-                  <div>
-                    <dt>Name</dt>
-                    <dd>{name.trim()}</dd>
-                    <Button variant="ghost" size="sm" onClick={() => setStep(2)}>
-                      Edit
-                    </Button>
-                  </div>
-                  <div>
-                    <dt>Resources</dt>
-                    <dd>
-                      {plan
-                        ? `${gb(plan.memory_mb)} · ${gb(plan.disk_mb)} · ${plan.cpu_percent} % CPU · ${plan.backups} backups`
-                        : '—'}
-                    </dd>
-                    <span />
-                  </div>
-                  <div>
-                    <dt>When ready</dt>
-                    <dd>{start ? 'Starts by itself' : 'Waits stopped'}</dd>
-                    <Button variant="ghost" size="sm" onClick={() => setStep(2)}>
-                      Edit
-                    </Button>
-                  </div>
-                </dl>
-                <div className="fl" style={{ gap: 6 }}>
-                  <span className="h0-lbl">What happens next</span>
-                  <div className="nw-q">
-                    {[
-                      'Make the server and reserve its address',
-                      'Install the launcher (a few minutes; the server stays locked)',
-                      `Download ${c.pickLine}`,
-                      c.fromPreset && c.preset ? `Add ${c.preset.name}’s add-ons, settings and world` : null,
-                      start ? 'Start it' : null,
-                    ]
-                      .filter(Boolean)
-                      .map((t, k) => (
-                        <div key={t}>
-                          <span className="n">{k + 1}</span>
-                          {t}
-                        </div>
-                      ))}
-                  </div>
-                </div>
-                {last ? (
-                  <Alert tone="info" title="This is the last server on your plan">
-                    Ask an administrator if you need more.
-                  </Alert>
-                ) : null}
-              </>
-            )}
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}

@@ -273,6 +273,13 @@ a.pbtn {
 [dir="rtl"] .h0-in-l {
   animation-name: h0-in-r;
 }
+/* a multi-step dialog's step body (useStepSlide): a wrapper that lays its children out like the column it sits in */
+.h0-step {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .h0-slide > .h0-ind {

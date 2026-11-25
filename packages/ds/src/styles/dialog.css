@@ -63,6 +63,24 @@
    property beats it. shadcn dialogs (Create wizard, Saved views) get their radius, fill, edge, shadow, tokens and title
    from `.h0-shad.h0d-surface` / `.h0-shad .h0d-title` in web/src/features/admin/ui-shad/shad.css, which is unlayered. */
 
+/* ---- Motion (owner, 2026-11-25): every dialog enters and leaves the same way, the exit the way it came, faster.
+   Desktop: scale .96→1 + fade, 250ms in / 150ms out. Phones: the bottom sheet rises (sheetup, 220ms) and drops off
+   the bottom edge (200ms). Scrim: the DS 200ms fade in (`.scrim`, ds.css 447), 150ms out. Reduced motion: opacity only,
+   150ms in / 120ms out. Only `scale` / `transform` and `opacity` move. The keyframes use the `scale` property, not
+   `transform`, so the shadcn dialogs (centred with `translate`) can share them (web/src/features/admin/ui-shad/shad.css).
+   Exit needs Radix Presence (it keeps a node mounted only while that node's own closing animation runs): the Content,
+   the scrim (`.h0d-scrim`) and the plain wrapper (`.h0-dlgwrap`) all carry `data-state`, and the wrapper "holds" for as
+   long as the Content's exit so it doesn't unmount the Content early (overlays.tsx RichDialog). A closing dialog
+   catches no clicks. The command palette (`.h0-cpwrap`, no `data-state`, no `.h0d-scrim`) is left as it was. */
+.h0d,
+.h0d-surface,
+.h0d-scrim,
+.h0-dlgwrap {
+  --h0d-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --h0d-sheet-in: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --h0d-sheet-out: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 /* ---- Frame: radius 12, one 20px padding shared by header, body and footer ---- */
 .pbox.rdlg.h0d {
   background-color: var(--h0d-bg);
@@ -70,21 +88,67 @@
   border: 1px solid var(--h0d-edge);
   border-radius: 12px;
   box-shadow: var(--h0d-shadow);
-  animation: h0d-in 250ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  animation: h0d-in 250ms var(--h0d-ease) both;
+}
+.pbox.rdlg.h0d[data-state="closed"] {
+  animation: h0d-out 150ms var(--h0d-ease) both;
+  pointer-events: none;
+}
+.scrim.h0d-scrim[data-state="closed"] {
+  animation: h0d-fade-out 150ms var(--h0d-ease) both;
+  pointer-events: none;
+}
+.h0-dlgwrap[data-state="closed"] {
+  animation: h0d-hold 150ms linear both;
 }
 @keyframes h0d-in {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    scale: 0.96;
   }
   to {
     opacity: 1;
-    transform: none;
+    scale: 1;
+  }
+}
+@keyframes h0d-out {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 0.96;
   }
 }
 @keyframes h0d-fade {
   from {
     opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes h0d-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes h0d-sheet-out {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+/* moves nothing: it only keeps the wrapper (and so the Content inside it) mounted while the Content leaves */
+@keyframes h0d-hold {
+  from {
+    opacity: 1;
   }
   to {
     opacity: 1;
@@ -250,7 +314,13 @@
     border-end-end-radius: 0;
     border-start-start-radius: 24px;
     border-start-end-radius: 24px;
-    animation: sheetup 220ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    animation: sheetup 220ms var(--h0d-sheet-in) both;
+  }
+  .h0-dlgwrap > .pbox.rdlg.h0d[data-state="closed"] {
+    animation: h0d-sheet-out 200ms var(--h0d-sheet-out) both;
+  }
+  .h0-dlgwrap[data-state="closed"] {
+    animation-duration: 200ms;
   }
   .h0-dlgwrap .h0d-ft {
     flex-direction: column-reverse;
@@ -262,10 +332,19 @@
   }
 }
 
-/* ---- Reduced motion: no movement, a plain fade ---- */
+/* ---- Reduced motion: no movement, a plain fade (150ms in, 120ms out), the scrim too ---- */
 @media (prefers-reduced-motion: reduce) {
   .pbox.rdlg.h0d,
-  .h0-dlgwrap > .pbox.rdlg.h0d {
+  .h0-dlgwrap > .pbox.rdlg.h0d,
+  .scrim.h0d-scrim {
     animation: h0d-fade 150ms ease-out both;
+  }
+  .pbox.rdlg.h0d[data-state="closed"],
+  .h0-dlgwrap > .pbox.rdlg.h0d[data-state="closed"],
+  .scrim.h0d-scrim[data-state="closed"] {
+    animation: h0d-fade-out 120ms ease-out both;
+  }
+  .h0-dlgwrap[data-state="closed"] {
+    animation-duration: 120ms;
   }
 }

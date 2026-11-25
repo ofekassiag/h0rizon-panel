@@ -5,7 +5,19 @@
 // body, tags, kind: 'preset', visibility, version, changelog, manifest} (201, a draft); POST C/presets/{id}/submit for
 // public ones (then "Pending review"). Worlds aren't captured by the extension yet (DESIGN_GAPS).
 import { type Capture, capturePreset, publishPreset } from '@h0/core/marketCatalog';
-import { Alert, Button, Chip, Field, Icon, Input, RichDialog, Segmented, Switch } from '@h0/ds';
+import {
+  Alert,
+  Button,
+  Chip,
+  cn,
+  Field,
+  Icon,
+  Input,
+  RichDialog,
+  Segmented,
+  Switch,
+  useStepSlide,
+} from '@h0/ds';
 import { useState } from 'react';
 import { useAccount } from '@/api/queries';
 
@@ -35,6 +47,7 @@ export function PublishWizard({
 }) {
   const me = useAccount().data;
   const [step, setStep] = useState<Step>(1);
+  const slide = useStepSlide(step, open);
   const [name, setName] = useState('');
   const [summary, setSummary] = useState('');
   const [visibility, setVisibility] = useState<'public' | 'unlisted'>('public');
@@ -217,179 +230,181 @@ export function PublishWizard({
             ))}
           </div>
         ) : null}
-        {step === 1 ? (
-          <div className="h0-stack">
-            <Field label="Name" hint="3–48 characters">
-              {({ id, describedBy }) => (
-                <Input
-                  id={id}
-                  aria-describedby={describedBy}
-                  maxLength={48}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  autoFocus
-                />
-              )}
-            </Field>
-            <Field label="One-line summary" hint={`${summary.length} / 120`}>
-              {({ id, describedBy }) => (
-                <Input
-                  id={id}
-                  aria-describedby={describedBy}
-                  maxLength={120}
-                  value={summary}
-                  onChange={(e) => setSummary(e.target.value)}
-                />
-              )}
-            </Field>
-            <Field label="Who can find it">
-              {() => (
-                <Segmented
-                  label="Visibility"
-                  value={visibility}
-                  onChange={(v) => setVisibility(v as 'public' | 'unlisted')}
-                  options={[
-                    { value: 'public', label: 'Public' },
-                    { value: 'unlisted', label: 'Unlisted (link only)' },
-                  ]}
-                />
-              )}
-            </Field>
-            <Field label="Version" hint="Like 1.0.0">
-              {({ id, describedBy }) => (
-                <Input
-                  id={id}
-                  aria-describedby={describedBy}
-                  className="mono"
-                  value={version}
-                  onChange={(e) => setVersion(e.target.value)}
-                />
-              )}
-            </Field>
-          </div>
-        ) : step === 2 ? (
-          <div className="h0-stack">
-            <div className="fl" style={{ gap: 2 }}>
-              <span style={{ color: 'var(--text)', fontWeight: 600 }}>What goes into the preset</span>
-              <span className="hint">Secrets are always removed.</span>
-            </div>
-            {busy && !cap ? <p className="mute">Reading the server…</p> : null}
-            {err ? (
-              <Alert tone="error" title="Couldn’t read the server">
-                {err}
-              </Alert>
-            ) : null}
-            {cap ? (
-              <div className="lst">
-                <div className="lr">
-                  <span className="tile" style={{ background: 'hsl(210 50% 50%/.22)' }}>
-                    <Icon name="plug" size={16} />
-                  </span>
-                  <div className="grow">
-                    <b>Plugins and mods</b>
-                    <small>
-                      {comps.length
-                        ? `${comps.length} · ${comps
-                            .slice(0, 3)
-                            .map((c) => c.title || c.id)
-                            .join(', ')}${comps.length > 3 ? '…' : ''}`
-                        : 'None found from the marketplace'}
-                    </small>
-                  </div>
-                  <span className="chip">Required</span>
-                </div>
-                <div className="lr">
-                  <span className="tile" style={{ background: 'hsl(40 50% 50%/.22)' }}>
-                    <Icon name="file" size={16} />
-                  </span>
-                  <div className="grow">
-                    <b>Game settings</b>
-                    <small>server.properties (difficulty, view distance…)</small>
-                  </div>
-                  <span className="chip">Optional</span>
-                  <Switch
-                    label="Include game settings"
-                    checked={props}
-                    onChange={(v) => {
-                      setProps(v);
-                      void capture(v);
-                    }}
+        <div key={step} className={cn('h0-step', slide)}>
+          {step === 1 ? (
+            <div className="h0-stack">
+              <Field label="Name" hint="3–48 characters">
+                {({ id, describedBy }) => (
+                  <Input
+                    id={id}
+                    aria-describedby={describedBy}
+                    maxLength={48}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    autoFocus
                   />
-                </div>
-                {cap.unmatched.length ? (
+                )}
+              </Field>
+              <Field label="One-line summary" hint={`${summary.length} / 120`}>
+                {({ id, describedBy }) => (
+                  <Input
+                    id={id}
+                    aria-describedby={describedBy}
+                    maxLength={120}
+                    value={summary}
+                    onChange={(e) => setSummary(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label="Who can find it">
+                {() => (
+                  <Segmented
+                    label="Visibility"
+                    value={visibility}
+                    onChange={(v) => setVisibility(v as 'public' | 'unlisted')}
+                    options={[
+                      { value: 'public', label: 'Public' },
+                      { value: 'unlisted', label: 'Unlisted (link only)' },
+                    ]}
+                  />
+                )}
+              </Field>
+              <Field label="Version" hint="Like 1.0.0">
+                {({ id, describedBy }) => (
+                  <Input
+                    id={id}
+                    aria-describedby={describedBy}
+                    className="mono"
+                    value={version}
+                    onChange={(e) => setVersion(e.target.value)}
+                  />
+                )}
+              </Field>
+            </div>
+          ) : step === 2 ? (
+            <div className="h0-stack">
+              <div className="fl" style={{ gap: 2 }}>
+                <span style={{ color: 'var(--text)', fontWeight: 600 }}>What goes into the preset</span>
+                <span className="hint">Secrets are always removed.</span>
+              </div>
+              {busy && !cap ? <p className="mute">Reading the server…</p> : null}
+              {err ? (
+                <Alert tone="error" title="Couldn’t read the server">
+                  {err}
+                </Alert>
+              ) : null}
+              {cap ? (
+                <div className="lst">
                   <div className="lr">
-                    <span className="tile" style={{ background: 'hsl(330 50% 50%/.22)' }}>
-                      <Icon name="help" size={16} />
+                    <span className="tile" style={{ background: 'hsl(210 50% 50%/.22)' }}>
+                      <Icon name="plug" size={16} />
                     </span>
                     <div className="grow">
-                      <b>Left out: {cap.unmatched.length} uploaded files</b>
+                      <b>Plugins and mods</b>
                       <small>
-                        {cap.unmatched
-                          .slice(0, 3)
-                          .map((u) => u.path.split('/').pop())
-                          .join(', ')}{' '}
-                        aren’t from the marketplace, so others couldn’t download them.
+                        {comps.length
+                          ? `${comps.length} · ${comps
+                              .slice(0, 3)
+                              .map((c) => c.title || c.id)
+                              .join(', ')}${comps.length > 3 ? '…' : ''}`
+                          : 'None found from the marketplace'}
                       </small>
                     </div>
+                    <span className="chip">Required</span>
                   </div>
-                ) : null}
-              </div>
-            ) : null}
-            {cap?.secrets.length ? (
-              <div className="alert noic">
-                <div>
-                  <b>Removed for safety</b>
-                  <div className="hint">{[...new Set(cap.secrets.map((x) => x.path))].join(', ')}</div>
+                  <div className="lr">
+                    <span className="tile" style={{ background: 'hsl(40 50% 50%/.22)' }}>
+                      <Icon name="file" size={16} />
+                    </span>
+                    <div className="grow">
+                      <b>Game settings</b>
+                      <small>server.properties (difficulty, view distance…)</small>
+                    </div>
+                    <span className="chip">Optional</span>
+                    <Switch
+                      label="Include game settings"
+                      checked={props}
+                      onChange={(v) => {
+                        setProps(v);
+                        void capture(v);
+                      }}
+                    />
+                  </div>
+                  {cap.unmatched.length ? (
+                    <div className="lr">
+                      <span className="tile" style={{ background: 'hsl(330 50% 50%/.22)' }}>
+                        <Icon name="help" size={16} />
+                      </span>
+                      <div className="grow">
+                        <b>Left out: {cap.unmatched.length} uploaded files</b>
+                        <small>
+                          {cap.unmatched
+                            .slice(0, 3)
+                            .map((u) => u.path.split('/').pop())
+                            .join(', ')}{' '}
+                          aren’t from the marketplace, so others couldn’t download them.
+                        </small>
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
-              </div>
-            ) : null}
-          </div>
-        ) : step === 3 ? (
-          <div className="h0-stack">
-            <dl className="sum">
-              <dt>Name</dt>
-              <dd>{name.trim()}</dd>
-              <dt>Summary</dt>
-              <dd>{summary.trim() || '—'}</dd>
-              <dt>Who can find it</dt>
-              <dd>{visibility === 'public' ? 'Everyone' : 'People with the link'}</dd>
-              <dt>Version</dt>
-              <dd className="mono">{version.trim()}</dd>
-              <dt>Contents</dt>
-              <dd>
-                {comps.length} add-ons{props ? ', game settings' : ''}
-              </dd>
-              <dt>Software</dt>
-              <dd>{soft || '—'}</dd>
-            </dl>
-            {visibility === 'public' ? (
-              <Alert tone="warn" title="Public presets are reviewed first">
-                An admin checks it before it appears in the marketplace. Pick Unlisted to share it by link
-                only.
-              </Alert>
-            ) : null}
-            {err ? (
-              <Alert tone="error" title="Couldn’t publish">
-                {err}
-              </Alert>
-            ) : null}
-          </div>
-        ) : (
-          <div className="h0-stack">
-            <Chip tone={done?.status === 'published' ? 'running' : 'starting'}>
-              {done?.status === 'published'
-                ? 'Published'
-                : visibility === 'public'
-                  ? 'Pending review'
-                  : 'Ready'}
-            </Chip>
-            <p>
-              {visibility === 'public'
-                ? 'Thanks! It shows in the marketplace once an admin approves it. My library › My presets has its status.'
-                : 'It’s ready. Anyone with its link can open it; it doesn’t show in search.'}
-            </p>
-          </div>
-        )}
+              ) : null}
+              {cap?.secrets.length ? (
+                <div className="alert noic">
+                  <div>
+                    <b>Removed for safety</b>
+                    <div className="hint">{[...new Set(cap.secrets.map((x) => x.path))].join(', ')}</div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : step === 3 ? (
+            <div className="h0-stack">
+              <dl className="sum">
+                <dt>Name</dt>
+                <dd>{name.trim()}</dd>
+                <dt>Summary</dt>
+                <dd>{summary.trim() || '—'}</dd>
+                <dt>Who can find it</dt>
+                <dd>{visibility === 'public' ? 'Everyone' : 'People with the link'}</dd>
+                <dt>Version</dt>
+                <dd className="mono">{version.trim()}</dd>
+                <dt>Contents</dt>
+                <dd>
+                  {comps.length} add-ons{props ? ', game settings' : ''}
+                </dd>
+                <dt>Software</dt>
+                <dd>{soft || '—'}</dd>
+              </dl>
+              {visibility === 'public' ? (
+                <Alert tone="warn" title="Public presets are reviewed first">
+                  An admin checks it before it appears in the marketplace. Pick Unlisted to share it by link
+                  only.
+                </Alert>
+              ) : null}
+              {err ? (
+                <Alert tone="error" title="Couldn’t publish">
+                  {err}
+                </Alert>
+              ) : null}
+            </div>
+          ) : (
+            <div className="h0-stack">
+              <Chip tone={done?.status === 'published' ? 'running' : 'starting'}>
+                {done?.status === 'published'
+                  ? 'Published'
+                  : visibility === 'public'
+                    ? 'Pending review'
+                    : 'Ready'}
+              </Chip>
+              <p>
+                {visibility === 'public'
+                  ? 'Thanks! It shows in the marketplace once an admin approves it. My library › My presets has its status.'
+                  : 'It’s ready. Anyone with its link can open it; it doesn’t show in search.'}
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </RichDialog>
   );

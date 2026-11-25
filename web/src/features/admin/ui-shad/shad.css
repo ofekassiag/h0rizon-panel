@@ -123,6 +123,34 @@
   letter-spacing: -0.015em;
   font-variation-settings: "opsz" 40;
 }
+/* The shell's motion on a shadcn dialog (packages/ds/src/styles/dialog.css "Motion"): the same keyframes, curves and
+   durations as RichDialog on desktop, replacing tw-animate's zoom/fade. Unlayered for the same reason as above. The
+   keyframes move the `scale` property, which composes with the `translate` that centres the box. The overlay takes
+   `h0d-scrim` from `overlayClassName` (Create wizard, Saved views only; the command palette keeps tw-animate). */
+.h0-shad.h0d-surface[data-state="open"] {
+  animation: h0d-in 250ms var(--h0d-ease) both;
+}
+.h0-shad.h0d-surface[data-state="closed"] {
+  animation: h0d-out 150ms var(--h0d-ease) both;
+  pointer-events: none;
+}
+.h0-shad.h0d-scrim[data-state="open"] {
+  animation: fadein 200ms ease-out both;
+}
+.h0-shad.h0d-scrim[data-state="closed"] {
+  animation: h0d-fade-out 150ms var(--h0d-ease) both;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-shad.h0d-surface[data-state="open"],
+  .h0-shad.h0d-scrim[data-state="open"] {
+    animation: h0d-fade 150ms ease-out both;
+  }
+  .h0-shad.h0d-surface[data-state="closed"],
+  .h0-shad.h0d-scrim[data-state="closed"] {
+    animation: h0d-fade-out 120ms ease-out both;
+  }
+}
 
 @layer components {
   /* Tailwind's preflight, inside the wizard only. */

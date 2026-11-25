@@ -1,7 +1,7 @@
 // Motion helpers (owner rule 2026-11-16: "do more animations"). A sliding indicator behind the active item of a tab
 // bar, segmented control, range picker or nav bar, like the design system's own NavBar (`.tnav .ind`, positioned by
 // its preview script). CSS in styles/glue.css; transitions are off under prefers-reduced-motion.
-import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 
 const ACTIVE =
   ':scope > [aria-checked="true"], :scope > [aria-selected="true"], :scope > [aria-current="page"], :scope > .on';
@@ -117,4 +117,17 @@ export function useHoverGlide<T extends HTMLElement>(
       box.classList.remove('h0-glider');
     };
   }, [ref, selector, inset]);
+}
+
+/**
+ * Step swap for a multi-step dialog: the class for the step body, `h0-in-r` after a step forward and `h0-in-l` after
+ * one back (glue.css view-swap classes: mirrored in RTL, off under reduced motion), '' before the first change and
+ * while `open` is false (so a reset while closed doesn't slide on the next open). Put it on the body with
+ * `key={step}` so each step mounts fresh and plays it.
+ */
+export function useStepSlide(step: number, open = true): string {
+  const [seen, setSeen] = useState({ step, cls: '' });
+  const cls = !open ? '' : seen.step === step ? seen.cls : step > seen.step ? 'h0-in-r' : 'h0-in-l';
+  if (seen.step !== step || seen.cls !== cls) setSeen({ step, cls });
+  return cls;
 }

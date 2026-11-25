@@ -9,7 +9,7 @@ import type { ApiServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
 import { freeSlug, type Instance, ROOT, validateNew } from '@h0/core/instances';
 import { can as can_ } from '@h0/core/permissions';
-import { Button, CheckField, Icon, RichDialog, toast } from '@h0/ds';
+import { Button, CheckField, cn, Icon, RichDialog, toast, useStepSlide } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useAccount } from '@/api/queries';
@@ -54,6 +54,7 @@ export function InstanceWizard({
 }) {
   const id = s.uuid_short;
   const [step, setStep] = useState(1);
+  const slide = useStepSlide(step, open);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState<string | null>(null);
   const [copy, setCopy] = useState({ worlds: false, plugins: true, lists: true, props: false });
@@ -273,223 +274,231 @@ export function InstanceWizard({
         {step === 1 ? <SoftwareRail c={c} allowImport /> : <PickColumn c={c} onChange={() => setStep(1)} />}
         <div className="iw-main">
           <WizardSteps labels={['Software', 'Name and folder', 'Review']} step={step} />
-          {step === 1 ? (
-            <SoftwareMain
-              c={c}
-              sftp={sftp}
-              planMiB={s.limits.memory}
-              extras={{ activeWorld: worldDirs.length > 0 }}
-              like={
-                active?.meta?.version && sameKind ? { version: active.meta.version, name: activeName } : null
-              }
-            />
-          ) : step === 2 ? (
-            <>
-              <div className="iw-row">
-                <div className="fl">
-                  <label htmlFor="iwn">Instance name</label>
-                  <input
-                    id="iwn"
-                    className="inp"
-                    value={name}
-                    maxLength={64}
-                    autoFocus
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Skyblock 1.21"
-                  />
-                  <span className="hint">Shown in the switcher and on the Instances page.</span>
-                </div>
-                <div className="fl">
-                  <label htmlFor="iwf">Folder</label>
-                  <div className="ig">
-                    <code>/instances/</code>
+          <div key={step} className={cn('h0-step', slide)}>
+            {step === 1 ? (
+              <SoftwareMain
+                c={c}
+                sftp={sftp}
+                planMiB={s.limits.memory}
+                extras={{ activeWorld: worldDirs.length > 0 }}
+                like={
+                  active?.meta?.version && sameKind
+                    ? { version: active.meta.version, name: activeName }
+                    : null
+                }
+              />
+            ) : step === 2 ? (
+              <>
+                <div className="iw-row">
+                  <div className="fl">
+                    <label htmlFor="iwn">Instance name</label>
                     <input
-                      id="iwf"
-                      className="mono"
-                      value={slugV}
-                      onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
+                      id="iwn"
+                      className="inp"
+                      value={name}
+                      maxLength={64}
+                      autoFocus
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Skyblock 1.21"
                     />
+                    <span className="hint">Shown in the switcher and on the Instances page.</span>
                   </div>
-                  <span className="hint" role={name && err ? 'alert' : undefined}>
-                    {name && err && (err.includes('folder') || err.includes('exists'))
-                      ? err
-                      : 'Letters, numbers and dashes. Can’t change later.'}
-                  </span>
-                </div>
-              </div>
-              {active && entries.length && !c.importing ? (
-                <div className="fl" style={{ gap: 8 }}>
-                  <span className="h0-lbl">Copy from {activeName}</span>
-                  <div className="nw-cp">
-                    {worldDirs.length ? (
-                      <CheckField
-                        title="Worlds"
-                        description={`${worldDirs.length} ${worldDirs.length === 1 ? 'world' : 'worlds'}`}
-                        checked={copy.worlds}
-                        onChange={(v) => setCopy({ ...copy, worlds: v })}
+                  <div className="fl">
+                    <label htmlFor="iwf">Folder</label>
+                    <div className="ig">
+                      <code>/instances/</code>
+                      <input
+                        id="iwf"
+                        className="mono"
+                        value={slugV}
+                        onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
                       />
-                    ) : null}
-                    {hasAddons ? (
-                      <CheckField
-                        title={kind === 'modded' ? 'Mods and their configs' : 'Plugins and their configs'}
-                        description="Same kind of software, so they fit"
-                        checked={copy.plugins}
-                        onChange={(v) => setCopy({ ...copy, plugins: v })}
-                      />
-                    ) : null}
-                    {lists.length ? (
-                      <CheckField
-                        title="Whitelist, ops and bans"
-                        description={lists.join(', ')}
-                        checked={copy.lists}
-                        onChange={(v) => setCopy({ ...copy, lists: v })}
-                      />
-                    ) : null}
-                    {hasProps ? (
-                      <CheckField
-                        title="server.properties"
-                        description="Same port, MOTD and game settings"
-                        checked={copy.props}
-                        onChange={(v) => setCopy({ ...copy, props: v })}
-                      />
-                    ) : null}
+                    </div>
+                    <span className="hint" role={name && err ? 'alert' : undefined}>
+                      {name && err && (err.includes('folder') || err.includes('exists'))
+                        ? err
+                        : 'Letters, numbers and dashes. Can’t change later.'}
+                    </span>
                   </div>
                 </div>
-              ) : null}
-              {!first ? (
-                <div className="fl">
-                  <span className="h0-lbl" id="iw-ready">
-                    When it’s ready
-                  </span>
-                  <div className="seg" role="radiogroup" aria-labelledby="iw-ready">
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={!switchTo}
-                      className={!switchTo ? 'on' : ''}
-                      onClick={() => setSwitchTo(false)}
-                    >
-                      Keep {activeName || 'the current one'}
-                    </button>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={switchTo}
-                      className={switchTo ? 'on' : ''}
-                      onClick={() => setSwitchTo(true)}
-                    >
-                      Switch to it
-                    </button>
+                {active && entries.length && !c.importing ? (
+                  <div className="fl" style={{ gap: 8 }}>
+                    <span className="h0-lbl">Copy from {activeName}</span>
+                    <div className="nw-cp">
+                      {worldDirs.length ? (
+                        <CheckField
+                          title="Worlds"
+                          description={`${worldDirs.length} ${worldDirs.length === 1 ? 'world' : 'worlds'}`}
+                          checked={copy.worlds}
+                          onChange={(v) => setCopy({ ...copy, worlds: v })}
+                        />
+                      ) : null}
+                      {hasAddons ? (
+                        <CheckField
+                          title={kind === 'modded' ? 'Mods and their configs' : 'Plugins and their configs'}
+                          description="Same kind of software, so they fit"
+                          checked={copy.plugins}
+                          onChange={(v) => setCopy({ ...copy, plugins: v })}
+                        />
+                      ) : null}
+                      {lists.length ? (
+                        <CheckField
+                          title="Whitelist, ops and bans"
+                          description={lists.join(', ')}
+                          checked={copy.lists}
+                          onChange={(v) => setCopy({ ...copy, lists: v })}
+                        />
+                      ) : null}
+                      {hasProps ? (
+                        <CheckField
+                          title="server.properties"
+                          description="Same port, MOTD and game settings"
+                          checked={copy.props}
+                          onChange={(v) => setCopy({ ...copy, props: v })}
+                        />
+                      ) : null}
+                    </div>
                   </div>
-                  <span className="hint">
-                    One instance runs at a time. The install stops the server for a minute or two.
-                  </span>
-                </div>
-              ) : null}
-            </>
-          ) : (
-            <>
-              <dl className="nw-rv">
-                <div>
-                  <dt>Software</dt>
-                  <dd>
-                    {pickLine} · {buildLine}
-                  </dd>
-                  <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
-                    Edit
-                  </Button>
-                </div>
-                {fromPreset && preset ? (
+                ) : null}
+                {!first ? (
+                  <div className="fl">
+                    <span className="h0-lbl" id="iw-ready">
+                      When it’s ready
+                    </span>
+                    <div className="seg" role="radiogroup" aria-labelledby="iw-ready">
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={!switchTo}
+                        className={!switchTo ? 'on' : ''}
+                        onClick={() => setSwitchTo(false)}
+                      >
+                        Keep {activeName || 'the current one'}
+                      </button>
+                      <button
+                        type="button"
+                        role="radio"
+                        aria-checked={switchTo}
+                        className={switchTo ? 'on' : ''}
+                        onClick={() => setSwitchTo(true)}
+                      >
+                        Switch to it
+                      </button>
+                    </div>
+                    <span className="hint">
+                      One instance runs at a time. The install stops the server for a minute or two.
+                    </span>
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <dl className="nw-rv">
                   <div>
-                    <dt>Preset</dt>
+                    <dt>Software</dt>
                     <dd>
-                      {preset.name} · by {preset.publisher.name}
+                      {pickLine} · {buildLine}
                     </dd>
                     <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
                       Edit
                     </Button>
                   </div>
-                ) : null}
-                <div>
-                  <dt>Name</dt>
-                  <dd>{name}</dd>
-                  <Button variant="ghost" size="sm" onClick={() => setStep(2)}>
-                    Edit
-                  </Button>
-                </div>
-                <div>
-                  <dt>Folder</dt>
-                  <dd className="mono">{`${ROOT}/${slugV}`}</dd>
-                  <span />
-                </div>
-                {c.zip ? (
+                  {fromPreset && preset ? (
+                    <div>
+                      <dt>Preset</dt>
+                      <dd>
+                        {preset.name} · by {preset.publisher.name}
+                      </dd>
+                      <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
+                        Edit
+                      </Button>
+                    </div>
+                  ) : null}
                   <div>
-                    <dt>Import</dt>
-                    <dd>
-                      {c.zip.name} · {bytes(c.zip.size)}
-                    </dd>
-                    <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
-                      Edit
-                    </Button>
-                  </div>
-                ) : null}
-                <div>
-                  <dt>Copies</dt>
-                  <dd>
-                    {copyList.length
-                      ? copyList.join(', ')
-                      : c.zip
-                        ? 'Nothing, the zip brings its own'
-                        : 'Nothing, a fresh start'}
-                  </dd>
-                  {active ? (
+                    <dt>Name</dt>
+                    <dd>{name}</dd>
                     <Button variant="ghost" size="sm" onClick={() => setStep(2)}>
                       Edit
                     </Button>
-                  ) : (
+                  </div>
+                  <div>
+                    <dt>Folder</dt>
+                    <dd className="mono">{`${ROOT}/${slugV}`}</dd>
                     <span />
-                  )}
+                  </div>
+                  {c.zip ? (
+                    <div>
+                      <dt>Import</dt>
+                      <dd>
+                        {c.zip.name} · {bytes(c.zip.size)}
+                      </dd>
+                      <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
+                        Edit
+                      </Button>
+                    </div>
+                  ) : null}
+                  <div>
+                    <dt>Copies</dt>
+                    <dd>
+                      {copyList.length
+                        ? copyList.join(', ')
+                        : c.zip
+                          ? 'Nothing, the zip brings its own'
+                          : 'Nothing, a fresh start'}
+                    </dd>
+                    {active ? (
+                      <Button variant="ghost" size="sm" onClick={() => setStep(2)}>
+                        Edit
+                      </Button>
+                    ) : (
+                      <span />
+                    )}
+                  </div>
+                  <div>
+                    <dt>Disk</dt>
+                    <dd>
+                      {s.limits.disk
+                        ? `Shares the server’s ${bytes(s.limits.disk * 1024 * 1024)}`
+                        : 'No disk limit'}
+                    </dd>
+                    <span />
+                  </div>
+                </dl>
+                <div className="fl" style={{ gap: 6 }}>
+                  <span className="h0-lbl">What happens next</span>
+                  <div className="nw-q">
+                    {[
+                      running && (first || switchTo || (copy.worlds && worldDirs.length))
+                        ? 'Stop the server and save the worlds'
+                        : null,
+                      copyList.length
+                        ? `Copy ${copyList.length} ${copyList.length === 1 ? 'item' : 'items'} from ${activeName}`
+                        : null,
+                      c.zip ? `Upload ${c.zip.name} and unpack it into the folder` : null,
+                      c.zip
+                        ? `Download ${pickLine} over its jar`
+                        : `Make the folder and download ${pickLine}`,
+                      sftpImport
+                        ? `Then you upload your server folder into ${ROOT}/${slugV}/ over SFTP`
+                        : null,
+                      fromPreset && preset ? `Add ${preset.name}’s add-ons, settings and world` : null,
+                      'Accept the EULA on the first start and make the configs',
+                      first || switchTo
+                        ? `Start ${name || 'it'} as the server’s instance`
+                        : `Start ${activeName} again; ${name || 'it'} shows in Instances as Ready`,
+                    ]
+                      .filter(Boolean)
+                      .map((t, k) => (
+                        <div key={t}>
+                          <span className="n">{k + 1}</span>
+                          {t}
+                        </div>
+                      ))}
+                  </div>
                 </div>
-                <div>
-                  <dt>Disk</dt>
-                  <dd>
-                    {s.limits.disk
-                      ? `Shares the server’s ${bytes(s.limits.disk * 1024 * 1024)}`
-                      : 'No disk limit'}
-                  </dd>
-                  <span />
-                </div>
-              </dl>
-              <div className="fl" style={{ gap: 6 }}>
-                <span className="h0-lbl">What happens next</span>
-                <div className="nw-q">
-                  {[
-                    running && (first || switchTo || (copy.worlds && worldDirs.length))
-                      ? 'Stop the server and save the worlds'
-                      : null,
-                    copyList.length
-                      ? `Copy ${copyList.length} ${copyList.length === 1 ? 'item' : 'items'} from ${activeName}`
-                      : null,
-                    c.zip ? `Upload ${c.zip.name} and unpack it into the folder` : null,
-                    c.zip ? `Download ${pickLine} over its jar` : `Make the folder and download ${pickLine}`,
-                    sftpImport ? `Then you upload your server folder into ${ROOT}/${slugV}/ over SFTP` : null,
-                    fromPreset && preset ? `Add ${preset.name}’s add-ons, settings and world` : null,
-                    'Accept the EULA on the first start and make the configs',
-                    first || switchTo
-                      ? `Start ${name || 'it'} as the server’s instance`
-                      : `Start ${activeName} again; ${name || 'it'} shows in Instances as Ready`,
-                  ]
-                    .filter(Boolean)
-                    .map((t, k) => (
-                      <div key={t}>
-                        <span className="n">{k + 1}</span>
-                        {t}
-                      </div>
-                    ))}
-                </div>
-              </div>
-            </>
-          )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </RichDialog>

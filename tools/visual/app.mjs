@@ -1294,6 +1294,21 @@ for (const size of SIZES3) {
     await d.getByLabel('Server name').fill('Skyblock with friends');
     await p.waitForTimeout(1000);
   });
+  // Dialog motion (2026-11-25): the step body slides in from the side it came from (printed as MOTION lines)
+  await check('motion-steps', selfRoutes, '/', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: 'New server' }).first().click();
+    const d = p.getByRole('dialog', { name: 'New server' });
+    await d.getByRole('option').first().waitFor();
+    const body = () => d.evaluate((el) => { const b = el.querySelector('.h0-step'); return b && { cls: b.className, anim: getComputedStyle(b).animationName }; });
+    const first = await body();
+    await d.getByRole('button', { name: 'Continue' }).click();
+    const fwd = await body();
+    await d.getByLabel('Server name').fill('Skyblock with friends');
+    await d.getByRole('button', { name: 'Back' }).click();
+    const back = await body();
+    console.log('MOTION', 'newserver-steps', JSON.stringify({ first, fwd, back }));
+    await p.waitForTimeout(400);
+  });
   await check('r4-instimport', instRoutes, '/servers/10000000/instances', 'dark', size, async (p) => {
     await p.getByText('Modded test').first().waitFor();
     await p.getByRole('button', { name: 'New instance' }).first().click();

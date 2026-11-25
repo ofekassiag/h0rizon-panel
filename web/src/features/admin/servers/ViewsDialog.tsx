@@ -33,7 +33,7 @@ export function ViewsDialog({
   const theirs = views.filter((v) => !v.mine);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="h0-shad h0d-surface gap-4 p-5 sm:max-w-md">
+      <DialogContent overlayClassName="h0d-scrim" className="h0-shad h0d-surface gap-4 p-5 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="h0d-title">Saved views</DialogTitle>
           <DialogDescription>

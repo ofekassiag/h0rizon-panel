@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type SyntheticEvent,
   useContext,
+  useRef,
   useState,
 } from 'react';
 import { cn } from '../cn';
@@ -72,24 +73,39 @@ export function DialogTileProvider(p: { tile: ReactNode; children: ReactNode }):
  * optional tile, no icon disc, no footer band. Header and footer stay put; the body scrolls. On phones it is a
  * bottom sheet (CSS).
  */
-export function RichDialog(p: RichDialogProps) {
+export function RichDialog(live: RichDialogProps) {
+  // While it plays its exit (dialog.css "Motion") the dialog keeps showing what it showed when it closed: callers
+  // often reset a wizard's step or clear the item a confirm is about (`open={!!target}`) in the same update.
+  const shown = useRef(live);
+  if (live.open) shown.current = live;
+  const p: RichDialogProps = live.open
+    ? live
+    : { ...shown.current, open: false, onOpenChange: live.onOpenChange };
   const size = p.size ?? 'md';
   const pageTile = useContext(DialogTile);
   const tile = p.tile === false ? null : (p.tile ?? pageTile);
   const modal = p.modal ?? true;
   const prevent = (e: Event) => e.preventDefault();
   const block = p.locked ? prevent : undefined;
+  const state = p.open ? 'open' : 'closed';
   return (
     <D.Root open={p.open} onOpenChange={p.onOpenChange} modal={modal}>
       <D.Portal>
-        {/* Radix draws no Overlay when not modal: the same scrim as a plain element */}
+        {/* Radix draws no Overlay when not modal: the same scrim as a plain element. The plain elements carry
+            `data-state` like Radix's own, so their closing animation (dialog.css "Motion") keeps them, and the Content
+            inside the wrapper, mounted until the exit has played (Radix Presence, set up by D.Portal per child). */}
         {modal ? (
-          <D.Overlay className="scrim h0-scrim" onClick={keepClick} />
+          <D.Overlay className="scrim h0-scrim h0d-scrim" onClick={keepClick} />
         ) : (
-          <div className="scrim h0-scrim" aria-hidden="true" onClick={keepClick} />
+          <div
+            className="scrim h0-scrim h0d-scrim"
+            data-state={state}
+            aria-hidden="true"
+            onClick={keepClick}
+          />
         )}
         {/* biome-ignore lint/a11y/noStaticElementInteractions lint/a11y/useKeyWithClickEvents: only stops bubbling (keepClick) */}
-        <div className="h0-dlgwrap" onClick={keepClick}>
+        <div className="h0-dlgwrap" data-state={state} onClick={keepClick}>
           <D.Content
             className={cn(
               'pbox rdlg h0d',

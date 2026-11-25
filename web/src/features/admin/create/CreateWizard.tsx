@@ -573,6 +573,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
     <SwCtx.Provider value={L as SwLists}>
       <Dialog open={open} onOpenChange={close}>
         <DialogContent
+          overlayClassName="h0d-scrim"
           className={cn(
             'h0d-surface flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0',
             // the software step needs room for its rail and the proxy network; every other step stays narrow
