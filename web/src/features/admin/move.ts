@@ -9,7 +9,7 @@
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminServer } from '@h0/core/api/types';
 import { javaFor, javaOfImage, metaPath, patchMeta } from '@h0/core/instances';
-import { isMultiInstance } from '@h0/core/minecraft/gameRoot';
+import { isH0Egg, isMultiInstance } from '@h0/core/minecraft/gameRoot';
 import { detectSoftware } from '@h0/core/minecraft/software';
 import {
   ACTIVE_FILE,
@@ -29,8 +29,6 @@ import { startScript, waitForState } from '@/features/instances/api';
 import { readText, writeText } from '@/features/server/queries';
 import { all } from './api';
 
-export const H0_EGG = /h0rizon/i;
-
 export interface H0Egg {
   uuid: string;
   name: string;
@@ -38,14 +36,15 @@ export interface H0Egg {
   images: string[];
 }
 
-/** The imported H0rizon egg (by name), with its startup command and Java images; null when it isn't imported. */
+/** The imported H0rizon egg (by its launcher, whatever it's called), with its startup command and Java images; null when it isn't imported. */
 export async function findH0Egg(): Promise<H0Egg | null> {
   const nests = await all<{ uuid: string; name: string }>('/api/admin/nests', 'nests');
   for (const n of nests) {
-    const eggs = await all<{ uuid: string; name: string }>(`/api/admin/nests/${n.uuid}/eggs`, 'eggs').catch(
-      () => [],
-    );
-    const e = eggs.find((x) => H0_EGG.test(x.name));
+    const eggs = await all<{ uuid: string; name: string; startup_commands?: Record<string, string> }>(
+      `/api/admin/nests/${n.uuid}/eggs`,
+      'eggs',
+    ).catch(() => []);
+    const e = eggs.find(isH0Egg);
     if (!e) continue;
     const d = (await unwrap(
       api.GET('/api/admin/nests/{nest}/eggs/{egg}', { params: { path: { nest: n.uuid, egg: e.uuid } } }),
@@ -63,8 +62,7 @@ export async function findH0Egg(): Promise<H0Egg | null> {
 }
 
 /** On the H0rizon egg already (by egg or by its launcher). */
-export const onH0 = (s: Pick<AdminServer, 'startup' | 'egg'>) =>
-  isMultiInstance(s) || H0_EGG.test(s.egg?.name ?? '');
+export const onH0 = (s: Pick<AdminServer, 'startup' | 'egg'>) => isMultiInstance(s) || isH0Egg(s.egg ?? {});
 
 /** Why this server can't be moved from the list, or null. Files are checked when the move starts. */
 export function cannotMove(s: AdminServer): string | null {

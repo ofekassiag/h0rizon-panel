@@ -4,8 +4,10 @@
 // startup-done patterns, features and the file deny list included (EggEdit.tsx).
 // Core routes [Verified: openapi 1.2.9]: GET /api/admin/nests, /nests/{nest}/eggs, /nests/{nest}/eggs/{egg},
 // /eggs/{egg}/variables, /eggs/{egg}/servers.
+
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminServer } from '@h0/core/api/types';
+import { isH0Egg } from '@h0/core/minecraft/gameRoot';
 import { canAdmin } from '@h0/core/permissions';
 import {
   Button,
@@ -65,7 +67,6 @@ interface Var {
   is_secret: boolean;
   rules: string[];
 }
-const H0 = /h0rizon/i;
 
 function useNestsWithEggs() {
   return useQuery({
@@ -267,7 +268,7 @@ export function EggList() {
                   ) : null}
                 </span>
                 <span className="tile h0-tile28" style={{ background: 'var(--w2)' }}>
-                  <Icon name={H0.test(e.name) ? 'layers' : 'box'} size={14} />
+                  <Icon name={isH0Egg(e) ? 'layers' : 'box'} size={14} />
                 </span>
                 <span className="nm" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <span className="nm">
@@ -280,7 +281,7 @@ export function EggList() {
                     </Link>
                     <small>{e.description?.split('\n')[0] || 'No description'}</small>
                   </span>
-                  {H0.test(e.name) ? (
+                  {isH0Egg(e) ? (
                     <span className="atag">
                       <Icon name="layers" size={12} />
                       Instances
@@ -462,12 +463,12 @@ export function EggDetail() {
       </nav>
       <div className="ahd">
         <span className="tile" style={{ background: 'var(--w2)' }}>
-          <Icon name={H0.test(e.name) ? 'layers' : 'box'} size={18} />
+          <Icon name={isH0Egg(e) ? 'layers' : 'box'} size={18} />
         </span>
         <div className="grow">
           <h2>
             {e.name}
-            {H0.test(e.name) ? (
+            {isH0Egg(e) ? (
               <span className="atag">
                 <Icon name="layers" size={12} />
                 Instances

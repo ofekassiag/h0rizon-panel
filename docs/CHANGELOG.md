@@ -3,6 +3,14 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-25: The renamed H0rizon egg is recognised; the first instance is "Default" (not deployed)
+- **Bug** (owner: step 5 said "Minecraft installs its own game files"): the live H0rizon egg is renamed "Minecraft",
+  and the panel found it by name. It is now known by its launcher (a start command running `.h0/boot.sh`) everywhere:
+  the Create wizard (preselected, listed first, software step), Self-serve, the Overview checklist, Eggs, Move to
+  H0rizon, a server's Instances and Preset tabs, and the proxy's server list.
+- **First instance** (owner): always named "Default" in `instances/default`, whether it starts from a software, a
+  modpack or a preset; renamed later on the Instances page.
+
 ## 2026-11-25: Software step "Ruler", modpacks, shadcn Empty, dialog grows between steps (deployed 2026-11-25 as `2ee0ad927086`)
 - **Create server › software** (owner picked "Ruler"): Software / Modpack / Preset. A software is picked by its
   logo; the version sits under a fixed pointer in the middle while the timeline slides beneath it and fades out at

@@ -11,6 +11,20 @@ export function isMultiInstance(server: { startup?: string | null }): boolean {
   return !!server.startup && /(^|\s)(sh\s+)?\.h0\/boot\.sh\b/.test(server.startup);
 }
 
+/**
+ * The H0rizon egg, whatever it's called (owner, 2026-11-25: it was imported and renamed "Minecraft"): one of its start
+ * commands runs `.h0/boot.sh`. A name with "H0rizon" in it still counts, for lists that don't carry the commands.
+ */
+export function isH0Egg(egg: {
+  name?: string | null;
+  startup_commands?: Record<string, string> | null;
+}): boolean {
+  return (
+    Object.values(egg.startup_commands ?? {}).some((c) => isMultiInstance({ startup: c })) ||
+    /h0rizon/i.test(egg.name ?? '')
+  );
+}
+
 /** The first line of a marker file, trimmed; null when empty or missing. */
 export function trimLine(text: string | null | undefined): string | null {
   const l = (text ?? '').split(/\r?\n/)[0]?.trim() ?? '';

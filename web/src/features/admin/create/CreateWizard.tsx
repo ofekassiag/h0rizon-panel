@@ -9,6 +9,7 @@ import { api, unwrap } from '@h0/core/api/client';
 import type { AdminUser } from '@h0/core/api/types';
 import { javaOfImage } from '@h0/core/instances';
 import { typeIdOf } from '@h0/core/mcjars';
+import { isH0Egg } from '@h0/core/minecraft/gameRoot';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {
@@ -55,12 +56,12 @@ import { defaultSw, type Sw, SwCtx, type SwLists, swLabel, swValid } from './mod
 import { type WireStep, wireProxy } from './proxyWiring';
 import { Ruler } from './sw/Ruler';
 
-const H0_EGG = /h0rizon/i;
-
 interface Egg {
   uuid: string;
   name: string;
   description?: string | null;
+  /** the H0rizon egg runs `.h0/boot.sh`, whatever it's called */
+  startup_commands?: Record<string, string>;
   nest: { uuid: string; name: string };
 }
 interface EggVar {
@@ -135,7 +136,7 @@ const QUESTIONS = [
 export const gb = (mb: number) => (mb >= 1024 ? `${+(mb / 1024).toFixed(1)} GB` : `${mb} MB`);
 const initials = (s: string) => (s.match(/[\p{L}\p{N}]/gu) ?? []).slice(0, 2).join('').toUpperCase() || '?';
 const addrOf = (a: Alloc) => `${a.ip_alias || a.ip}:${a.port}`;
-const isH0 = (d: Draft) => !!d.egg && H0_EGG.test(d.egg.name);
+const isH0 = (d: Draft) => !!d.egg && isH0Egg(d.egg);
 const isProxy = (sw: Sw) => sw.start === 'software' && sw.type === 'proxy';
 
 function useEggs(enabled: boolean) {
@@ -146,16 +147,18 @@ function useEggs(enabled: boolean) {
       const nests = await all<{ uuid: string; name: string }>('/api/admin/nests', 'nests');
       const lists = await Promise.all(
         nests.map((n) =>
-          all<{ uuid: string; name: string; description?: string | null }>(
-            `/api/admin/nests/${n.uuid}/eggs`,
-            'eggs',
-          )
+          all<{
+            uuid: string;
+            name: string;
+            description?: string | null;
+            startup_commands?: Record<string, string>;
+          }>(`/api/admin/nests/${n.uuid}/eggs`, 'eggs')
             .then((es) => es.map((e) => ({ ...e, nest: n })))
             .catch(() => []),
         ),
       );
       // the H0rizon multi-instance egg first (every Minecraft server uses it, owner 2026-11-18)
-      return lists.flat().sort((a, b) => Number(H0_EGG.test(b.name)) - Number(H0_EGG.test(a.name)));
+      return lists.flat().sort((a, b) => Number(isH0Egg(b)) - Number(isH0Egg(a)));
     },
     staleTime: 600_000,
   });
@@ -312,7 +315,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
   // biome-ignore lint/correctness/useExhaustiveDependencies: `set`/`setSw` are plain setState wrappers; the listed values are the triggers
   useEffect(() => {
     if (!open || d.egg) return;
-    const first = eggs.data?.find((e) => H0_EGG.test(e.name));
+    const first = eggs.data?.find(isH0Egg);
     if (first) set({ egg: first });
   }, [open, d.egg, eggs.data]);
   const users = useQuery({
@@ -666,12 +669,12 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
                       className="py-3"
                     >
                       <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-md">
-                        {H0_EGG.test(e.name) ? <Layers className="size-4" /> : <Box className="size-4" />}
+                        {isH0Egg(e) ? <Layers className="size-4" /> : <Box className="size-4" />}
                       </span>
                       <span className="min-w-0">
                         <span className="flex items-center gap-2 font-medium">
                           {e.name}
-                          {H0_EGG.test(e.name) ? (
+                          {isH0Egg(e) ? (
                             <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
                               Recommended
                             </Badge>
@@ -1069,7 +1072,6 @@ function useAfterInstall(server: Created, installed: boolean) {
     (async () => {
       const slug = await runFirstInstall(target, f, server.preset, {
         start: false,
-        name: server.pack?.title,
         onPhase: (p) =>
           p === 'inst'
             ? setInst('run')

@@ -8,6 +8,7 @@
 //  - Activity: GET /api/client/servers/{server}/activity, as the panel's own Activity page.
 //  - Preset: the extension's GET /api/client/servers/{server}/h0rizon/market/presets/applied?target (the record the
 //    preset runner leaves in the instance, with each file's drift: unchanged, edited or missing since it was applied).
+
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
@@ -22,6 +23,7 @@ import { useMinecraftStatus } from '@/api/h0rizon';
 import { ActivityLog, type ActivityPage as Page } from '@/features/activity/ActivityLog';
 import { useInstalled } from '@/features/content/api';
 import { useInstances } from '@/features/instances/api';
+import { onH0 } from './move';
 
 type Sub = '/servers/$id/instances' | '/servers/$id/content' | '/servers/$id/players';
 
@@ -339,7 +341,7 @@ export function ServerActivity({ s }: { s: AdminServer }) {
 const DRIFT = { unchanged: 'Unchanged', edited: 'Edited', missing: 'Missing' } as const;
 
 export function ServerPreset({ s }: { s: AdminServer }) {
-  const multi = /h0rizon/i.test(s.egg.name);
+  const multi = onH0(s);
   const inst = useInstances(s.uuid_short, multi, false);
   const [target, setTarget] = useState<string | null>(null);
   const t = target ?? inst.data?.active ?? null;

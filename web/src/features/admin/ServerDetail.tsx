@@ -31,6 +31,7 @@ import { historyQuery } from '@/features/server/queries';
 import { ServerIcon } from '@/shell/ServerIcon';
 import { useNodesLive } from './api';
 import { MoveRow } from './MoveToH0rizon';
+import { onH0 } from './move';
 import { adminState } from './Overview';
 import { ChangeOwnerDialog } from './Picker';
 import {
@@ -167,7 +168,7 @@ function Detail({ s }: { s: AdminServer }) {
                 <span className={`dot ${st.dot}`} />
                 {st.label}
               </span>
-              {/h0rizon/i.test(s.egg.name) ? (
+              {onH0(s) ? (
                 <span className="atag">
                   <Icon name="layers" size={12} />
                   Instances
@@ -327,7 +328,7 @@ function Detail({ s }: { s: AdminServer }) {
             { value: 'startup', label: 'Startup' },
             { value: 'network', label: 'Network' },
             { value: 'backups', label: 'Backups' },
-            ...(/h0rizon/i.test(s.egg.name) ? [{ value: 'instances' as const, label: 'Instances' }] : []),
+            ...(onH0(s) ? [{ value: 'instances' as const, label: 'Instances' }] : []),
             { value: 'content', label: 'Content' },
             { value: 'preset', label: 'Preset' },
           ]}

@@ -568,7 +568,8 @@ describe('Admin area', { timeout: 20_000 }, () => {
         HttpResponse.json(
           page('eggs', [
             { uuid: 'e1', name: 'Paper' },
-            { uuid: 'e2', name: 'H0rizon multi-instance' },
+            // the owner's H0rizon egg is renamed "Minecraft" live: it's known by its launcher
+            { uuid: 'e2', name: 'Minecraft', startup_commands: { Default: 'sh .h0/boot.sh' } },
           ]),
         ),
       ),
@@ -673,7 +674,7 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.type(within(d).getByLabelText('Name'), 'newbie');
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
     // every Minecraft server uses the H0rizon egg: it is picked already, listed first (plan 1.2)
-    const h0 = await within(d).findByRole('radio', { name: /H0rizon multi-instance/ }, T);
+    const h0 = await within(d).findByRole('radio', { name: /^Minecraft/ }, T);
     await waitFor(() => expect(h0).toHaveAttribute('aria-checked', 'true'), T);
     expect(within(d).getAllByRole('radio')[0]).toBe(h0);
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
@@ -717,11 +718,11 @@ describe('Admin area', { timeout: 20_000 }, () => {
     // after the server's install: the first instance from MCJars, then the preset on it
     await waitFor(() => expect(calls.some((c) => c.path === '/presets/plan')).toBe(true), T);
     expect(calls.find((c) => c.path === '/files/pull')?.body).toMatchObject({
-      root: '/instances/skyblock-classic',
+      root: '/instances/default',
     });
     expect(calls.find((c) => c.path === '/presets/plan')?.body).toMatchObject({
       preset: 'skyblock-classic',
-      target: 'skyblock-classic',
+      target: 'default',
     });
   });
 

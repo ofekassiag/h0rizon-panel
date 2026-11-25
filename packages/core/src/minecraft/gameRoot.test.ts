@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { at, instanceRoot, isMultiInstance, trimLine } from './gameRoot';
+import { at, instanceRoot, isH0Egg, isMultiInstance, trimLine } from './gameRoot';
 
 describe('game root', () => {
   it('recognises the H0rizon egg launcher', () => {
@@ -17,5 +17,14 @@ describe('game root', () => {
   it('joins paths under a root', () => {
     expect(at('/', 'eula.txt')).toBe('/eula.txt');
     expect(at('/instances/a/', '/ops.json')).toBe('/instances/a/ops.json');
+  });
+});
+
+describe('isH0Egg', () => {
+  it('knows the H0rizon egg by its launcher even when it is renamed', () => {
+    expect(isH0Egg({ name: 'Minecraft', startup_commands: { Default: 'sh .h0/boot.sh' } })).toBe(true);
+    expect(isH0Egg({ name: 'H0rizon Minecraft (multi-instance)' })).toBe(true);
+    expect(isH0Egg({ name: 'Paper', startup_commands: { Default: 'java -jar server.jar' } })).toBe(false);
+    expect(isH0Egg({ name: 'Minecraft' })).toBe(false);
   });
 });

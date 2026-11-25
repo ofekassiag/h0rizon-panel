@@ -341,7 +341,8 @@ The full target list, mapped to the design system, is the parity inventory in
   with every MCJars version on it (drag, trackpad, tap a version, arrow keys, Home/End); a big readout shows the pick,
   its release date and Java; the build steps with ‹ ›; Snapshots switches the timeline to snapshots. Modpack: search
   Modrinth modpacks; the newest version that runs on a loader the panel installs picks the loader and Minecraft
-  version, and after Create the pack's mods and configs install into the first instance (a progress row). Preset:
+  version, and after Create the pack's mods and configs install into the first instance (a progress row). The first
+  instance is always named "Default" (folder `default`); the owner renames it on the Instances page. Preset:
   marketplace presets. The dialog's width and height ease between steps. The image follows the version's Java. Other eggs show their editable variables instead. A **proxy**
   (Velocity or BungeeCord) picks the owner's other servers in try order (first = lobby), outside addresses and
   modern/legacy forwarding; on Create, after the first instance installs, the panel writes the forwarding secret and

@@ -43,8 +43,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   `categories`). **v1.2.0 went live** the same day (plan C5, compiled into `h0rizon/panel:69e8acc7404d`; migration
   `20261121000000_h0_v12` applied, 578 API paths, 92 `/h0rizon`). Its routes answer (401 signed out); its screens
   have not been tried signed in. Roll back with `deploy/rollback-panel.sh` (the v1.2 tables can stay).
-- **Not tried live:** nothing from briefs A–H has been tried on a live server. The H0rizon egg is not imported, so
-  Move to H0rizon (brief A) is untested on Wings. Database servers and Private link (brief H) show "Not available
+- **Not tried live:** nothing from briefs A–H has been tried on a live server. The H0rizon egg is imported (renamed "Minecraft";
+  no server uses it yet, checked 2026-11-25), but Move to H0rizon (brief A) is still untested on Wings. Database servers and Private link (brief H) show "Not available
   on this panel yet" until a database agent and a node tunnel exist. Halevi has not been touched.
 - **Defaults chosen for the agent briefs' questions** (2026-11-19, owner: "do what you think"; overrule any):
   Forge/NeoForge `run.sh` servers stay refused by Move to H0rizon (no jar to move; safest). "by Alex" shows the
@@ -53,7 +53,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   out). The Instance card keeps Folder on multi-instance servers only. Niche file routes: not needed for now.
 - **Decided 2026-11-21 (owner):** player names are not stored (counts only; "Unique players" stays off); no
   database agent host and no node tunnel (one machine; those screens keep "Not available on this panel yet").
-- **Still yours to do:** a CurseForge API key, importing the H0rizon egg, deleting the old. DNS record, and each deploy.
+- **Still yours to do:** a CurseForge API key, deleting the old. DNS record, and each deploy.
 - Screens follow the design system in `design-system/` one-to-one. What a screen leaves out is in
   [DESIGN_GAPS.md](DESIGN_GAPS.md). The retired v1 code is in `/home/ubuntu/h0rizon-v1/` (read-only).
 - History of every release and round: [CHANGELOG.md](CHANGELOG.md).
@@ -69,7 +69,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 | — | **Set the app URL** in classic admin → Settings to `https://panel.ofekassiag.com` (Caddy part done 2026-11-18) | emails (password reset, verify email, server links) and OAuth sign-in then point at H0rizon, which answers every classic URL; until then they point at old. and still work | deploy/caddy/README.md |
 | — | Sign in once on panel.ofekassiag.com and tell me if anything looks wrong | first real-account check of the new app | — |
 | 13 | Sign-up protection: set up email (SMTP), verify your address, then require email verification | anyone can create an account today (Turnstile captcha is on) | [signup-protection.md](runbooks/signup-protection.md) |
-| — | Import the H0rizon egg (Admin › Nests & eggs › Import, or the classic admin) and make one test server (plan 1.1) | every Minecraft server moves to it (plan §1); Move to H0rizon is built and waits for the egg and a first real Wings check | `deploy/eggs/README.md` |
+| — | Make one test server on the H0rizon egg (imported, named "Minecraft"; plan 1.1) | every Minecraft server moves to it (plan §1); Move to H0rizon is built and waits for the egg and a first real Wings check | `deploy/eggs/README.md` |
 | 15 | Switch on self-serve servers when you want it (extension installed, off) | lets people you choose create servers | classic admin today; the new admin area later |
 | 17 | Optional: CurseForge API key | third marketplace source; it also turns on the Marketplace Worlds pill (built 2026-11-21) | Admin › Marketplace › Sources › CurseForge |
 | 10 | Add a database host | the Databases page stays empty until one exists | classic admin |

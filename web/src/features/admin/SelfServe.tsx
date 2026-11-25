@@ -3,8 +3,10 @@
 // Extension routes [Verified: extension src/routes/admin.rs, src/selfserve.rs]: GET/PUT /api/admin/h0rizon/selfserve
 // {config} (PUT needs servers.create; validated like the DB checks), GET /api/admin/h0rizon/quotas,
 // PUT /api/admin/h0rizon/quotas/{user} {max_servers 0–100, 0 removes}.
+
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminUser } from '@h0/core/api/types';
+import { isH0Egg } from '@h0/core/minecraft/gameRoot';
 import { canAdmin } from '@h0/core/permissions';
 import { Button, EmptyState, Icon, Input, Select, Skeleton, Switch, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -125,7 +127,7 @@ function Editor({ saved }: { saved: SelfServeConfig }) {
   const eggs = useEggNames().data?.eggs ?? [];
   const set = (p: Partial<SelfServeConfig>) => setC({ ...c, ...p });
   // every Minecraft server uses the H0rizon egg (owner, 2026-11-18; plan §1.2): preselected when none is set
-  const h0 = eggs.find((e) => /h0rizon/i.test(e.name));
+  const h0 = eggs.find(isH0Egg);
   useEffect(() => {
     if (!ro && h0 && !c.egg_uuid) setC((x) => (x.egg_uuid ? x : { ...x, egg_uuid: h0.uuid }));
   }, [ro, h0, c.egg_uuid]);

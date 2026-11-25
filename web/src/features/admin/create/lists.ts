@@ -8,6 +8,7 @@ import { isNeverMove } from '@h0/core/moveToH0rizon';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { shortDate, useMcBuilds, useMcTypes, useMcVersions } from '@/features/instances/mcjarsQueries';
+import { onH0 } from '../move';
 import { useFleet } from '../serverFleet';
 import { type Build, type NetServer, type Sw, type SwLists, TILES, type Ver } from './model';
 import { reachAddress } from './proxyConfig';
@@ -68,7 +69,7 @@ export function useSwLists(
           .map(({ s, st }) => ({
             id: s.uuid,
             name: s.name,
-            software: /h0rizon/i.test(s.egg.name) ? 'H0rizon' : s.egg.name,
+            software: onH0(s) ? 'H0rizon' : s.egg.name,
             up: st.key === 'running',
             address: s.allocation ? reachAddress(s.allocation, s.node.url) : '',
             startup: s.startup ?? null,

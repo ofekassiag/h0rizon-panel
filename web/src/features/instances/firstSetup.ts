@@ -3,7 +3,6 @@
 // preset's add-ons, settings and world are applied (client routes only). Self-serve servers finish their install
 // after the dialog is gone, so the choice waits in this browser (`h0:first:<server>`) and ServerLayout runs it when
 // the setup is ready.
-import { freeSlug } from '@h0/core/instances';
 import { fetchBuilds, fetchVersions } from '@h0/core/mcjars';
 import { applyPreset, installFromMcjars } from './api';
 
@@ -29,15 +28,18 @@ export interface PendingFirst {
   start: boolean;
 }
 
+export const FIRST_NAME = 'Default';
+export const FIRST_SLUG = 'default';
+
 /** Installs the first instance, then the preset. `onPhase` reports 'inst' and 'preset' as they begin. Returns the
- * instance's folder name (a modpack installs into it next). `o.name` names the instance (a modpack's title). */
+ * instance's folder name (a modpack installs into it next). The first instance is always "Default" in `default`
+ * (owner, 2026-11-25); the owner renames it on the Instances page after the server exists. */
 export async function runFirstInstall(
   server: FirstTarget,
   f: FirstSetup,
   preset: { slug: string; name: string } | null,
   o: {
     start: boolean;
-    name?: string;
     onPhase?: (p: 'inst' | 'inst-ok' | 'preset' | 'preset-ok') => void;
     onStep?: (s: string) => void;
   },
@@ -53,8 +55,8 @@ export async function runFirstInstall(
     build = (await fetchBuilds(f.type, f.version))[0]?.id ?? null;
     if (!build) throw new Error(`MCJars has no build of ${f.name} ${f.version}.`);
   }
-  const slug = freeSlug(preset?.name ?? o.name ?? f.name, []) || 'main';
-  const name = preset?.name ?? o.name ?? `${f.name} ${f.version}`;
+  const slug = FIRST_SLUG;
+  const name = FIRST_NAME;
   await installFromMcjars(server.uuid, {
     slug,
     meta: {

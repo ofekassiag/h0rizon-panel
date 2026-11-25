@@ -27,6 +27,12 @@
   axe in a second `bypassCSP` context. Turnstile's frame logs its own CSP and `%c` lines: not app errors.
 - axe in jsdom can't check colour contrast; only `tools/visual` (real Chromium) can. Run it after visual changes.
 
+## The H0rizon egg can be renamed (2026-11-25)
+- The owner imported the H0rizon egg and renamed it "Minecraft". Matching `/h0rizon/i` on the egg name hid the Create
+  wizard's software step (it showed "installs its own game files"). Recognise the egg by its launcher: a start command
+  running `.h0/boot.sh` (`isH0Egg` in `@h0/core/minecraft/gameRoot`; servers: `isMultiInstance` / `onH0`). The egg
+  list (`GET /api/admin/nests/{nest}/eggs`) carries `startup_commands` [Verified: live /openapi.json AdminNestEgg].
+
 ## From v1
 
 Read the entries for the area you are about to change; each one cost real debugging time.

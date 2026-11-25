@@ -1,10 +1,12 @@
 // Admin Overview (design system AdminOverview, T4): Needs attention, KPI tiles, servers by state, Players online
 // (the extension's player history summed over servers), Backup runs, Node health (used vs allocated), Recent admin
 // activity, the Setup checklist and Updates.
+
 import { eventActor, eventDetail, eventLabel } from '@h0/core/activity';
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminServer } from '@h0/core/api/types';
 import { bytes } from '@h0/core/format';
+import { isH0Egg } from '@h0/core/minecraft/gameRoot';
 import { canAdmin } from '@h0/core/permissions';
 import { ago } from '@h0/core/time';
 import { Button, Icon, Skeleton, TimeSeries, ToggleGroup, toast } from '@h0/ds';
@@ -488,7 +490,7 @@ function Checklist() {
         fix: `/manage/nodes/${n.node.uuid}`,
       })),
     {
-      done: !!eggs?.eggs.some((e) => /h0rizon/i.test(e.name)),
+      done: !!eggs?.eggs.some(isH0Egg),
       title: 'H0rizon egg imported',
       sub: 'Instances only work on servers using it.',
       fix: '/manage/eggs',
