@@ -146,7 +146,7 @@ const shot = async (name, d, { theme = 'dark', w = 1440, h = 900, lang, zoom, er
   });
   const t0 = Date.now();
   await o.page.goto(`${ORIGIN}${path}`);
-  await o.page.locator('[data-testid=fleet-sentence], [role=alert], .t5').first().waitFor({ timeout: 20000 });
+  await o.page.locator('[data-testid=fleet-sentence], [role=alert], [data-testid=fleet-empty]').first().waitFor({ timeout: 20000 });
   await o.page.waitForTimeout(700);
   const ms = Date.now() - t0;
   if (zoom) await o.page.evaluate((z) => { document.documentElement.style.zoom = String(z); }, zoom);

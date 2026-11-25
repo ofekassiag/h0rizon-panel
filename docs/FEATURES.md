@@ -318,9 +318,9 @@ The full target list, mapped to the design system, is the parity inventory in
   details (address copies on click), for a proxy the servers behind it, and power buttons; the name is in Fraunces
   and the first open slides in like every other; ↑↓ move, Enter opens the server, Esc, the backdrop or a swipe right close it. Create server sits in the header; Views › Save or
   manage opens Saved views, where the current filters are saved as a view (optionally shared with
-  admins) and views are renamed, shared, deleted or copied. With no servers at all the page shows only the design
-  system's AdminStates empty card (No servers yet, Create server); a filter that matches nothing shows its "No
-  results for these filters" card with Clear filters. The page uses the design system's Open Sans. The pill bar appears only while rows are
+  admins) and views are renamed, shared, deleted or copied. With no servers at all the page shows only the title and
+  shadcn's Empty state with no surface of its own (server icon, No servers yet, Create server); a filter that
+  matches nothing shows "No results for these filters" with Clear filters. The page uses the design system's Open Sans. The pill bar appears only while rows are
   selected, pinned to the bottom of the screen however short the list: it rises from the bottom and sinks away when the selection clears (a fade under reduced motion), with
   the bulk actions (Start, Restart, Stop, Update when any selected server has a newer build, Suspend, Transfer,
   Delete, Kill, Move to H0rizon, Clear) and a rolling
@@ -335,10 +335,14 @@ The full target list, mapped to the design system, is the parity inventory in
   owner (search); node and address (location, nodes with free memory, maintenance/deployment-off/unreachable can't
   be picked, the first free address preselected); software; size (Small, Medium, Large or Custom sliders, backups,
   databases); review (each line jumps back; image picker when the egg has several). Picking moves on by itself,
-  Enter continues, Back steps back. Software (H0rizon egg) is the **Sentence** step (the choice as a sentence, each
-  word opens its options; the Map and Catalog styles and Admin › Settings › Wizards were removed 2026-11-25, a
-  redesign is being prototyped). It offers Plugins, Modded, Vanilla, Proxy (MCJars versions and builds) and marketplace
-  presets; the image follows the version's Java. Other eggs show their editable variables instead. A **proxy**
+  Enter continues, Back steps back. Software (H0rizon egg) is the **Ruler** step (owner,
+  2026-11-25): start from a Software, a Modpack or a Preset. Software: pick it by its logo (Plugins, Mods, Vanilla,
+  Proxy), then the version on a timeline that slides under a fixed pointer in the middle and fades out at both edges,
+  with every MCJars version on it (drag, trackpad, tap a version, arrow keys, Home/End); a big readout shows the pick,
+  its release date and Java; the build steps with ‹ ›; Snapshots switches the timeline to snapshots. Modpack: search
+  Modrinth modpacks; the newest version that runs on a loader the panel installs picks the loader and Minecraft
+  version, and after Create the pack's mods and configs install into the first instance (a progress row). Preset:
+  marketplace presets. The dialog's width and height ease between steps. The image follows the version's Java. Other eggs show their editable variables instead. A **proxy**
   (Velocity or BungeeCord) picks the owner's other servers in try order (first = lobby), outside addresses and
   modern/legacy forwarding; on Create, after the first instance installs, the panel writes the forwarding secret and
   `velocity.toml` / `config.yml`, turns forwarding on in each server (`paper-global.yml` or `spigot.yml`,

@@ -4,9 +4,18 @@
 // feedback and empty states written as sentences. Owner and Address hide while the sheet is open.
 import type { AdminServer } from '@h0/core/api/types';
 import { canAdmin } from '@h0/core/permissions';
-import { Button as DsButton, EmptyState } from '@h0/ds';
 import { Link } from '@tanstack/react-router';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Ellipsis } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Ellipsis,
+  Plus,
+  SearchX,
+  Server as ServerIcon,
+} from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useMcTypes } from '@/features/instances/mcjarsQueries';
 import { address, memText, type Row, type useServerActions } from '../serverFleet';
@@ -29,6 +38,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../ui-shad/dropdown-menu';
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '../ui-shad/empty';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui-shad/select';
 import { SoftwareBadge, StatusBadge } from './badges';
 import { CopyAddress } from './CopyAddress';
@@ -142,42 +152,37 @@ export function FleetTable({
   const players = !phone;
   const cols = (wide ? 9 : 7) - (phone ? 3 : 0);
 
-  // AdminStates (design system): the empty section and the filtered empty, drawn as the `.t5` card
+  // shadcn Empty (owner, 2026-11-25): no surface of its own, centred in the page under the title
   if (!rows.length) {
     const none = fleetSize === 0;
     return (
-      <div className="h0-ds">
-        {none ? (
-          <EmptyState
-            icon="box"
-            title="No servers yet"
-            actions={
-              canAdmin('servers.create') ? (
-                <DsButton variant="primary" icon="plus" onClick={onCreate}>
-                  Create server
-                </DsButton>
-              ) : null
-            }
-          >
-            Create the first one: pick its game, owner and node, and it installs right away.
-          </EmptyState>
-        ) : (
-          <EmptyState
-            icon="search"
-            title="No results for these filters"
-            actions={
-              <DsButton
-                variant="outline"
-                onClick={() => onQuery({ ...EMPTY_QUERY, group: query.group, sort: query.sort })}
-              >
-                Clear filters
-              </DsButton>
-            }
-          >
-            {emptySentence(query)}
-          </EmptyState>
-        )}
-      </div>
+      <Empty className="min-h-[min(52vh,420px)]" data-testid="fleet-empty">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">{none ? <ServerIcon /> : <SearchX />}</EmptyMedia>
+          <EmptyTitle>{none ? 'No servers yet' : 'No results for these filters'}</EmptyTitle>
+          <EmptyDescription>
+            {none
+              ? 'Create the first one: pick its game, owner and node, and it installs right away.'
+              : emptySentence(query)}
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          {none ? (
+            canAdmin('servers.create') ? (
+              <Button onClick={onCreate}>
+                <Plus aria-hidden /> Create server
+              </Button>
+            ) : null
+          ) : (
+            <Button
+              variant="outline"
+              onClick={() => onQuery({ ...EMPTY_QUERY, group: query.group, sort: query.sort })}
+            >
+              Clear filters
+            </Button>
+          )}
+        </EmptyContent>
+      </Empty>
     );
   }
 

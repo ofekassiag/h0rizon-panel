@@ -26,10 +26,12 @@ const nstats = { stats: { cpu: { used: 34, threads: 8, model: 'x' }, memory: { u
 const page1 = (key, data) => ({ [key]: { total: data.length, per_page: 100, page: 1, data } });
 const preset = (id, name, software, version, by) => ({ id, slug: id, name, summary: 'Spawn, ranks and 12 plugins, configured', tags: [], kind: 'preset', software, version, publisher: { uuid: 'p', name: by, verified: true }, downloads: 10, rating: { avg: null, count: 0 }, health: null, verified_build: true, cover_url: null, updated_at: '' });
 
-const routes = (style) => [
+const pack = (id, title, downloads) => ({ project_id: id, slug: id, title, description: 'Kitchen-sink pack with quests and 200+ mods', author: 'curse_dev', downloads, icon_url: null });
+const routes = () => [
+  [/^\/api\/client\/h0rizon\/market\/modrinth\/search/, { hits: [pack('p1', 'All the Mods 10', 4_820_000), pack('p2', 'Cobblemon Official Modpack', 2_310_000), pack('p3', 'Fabulously Optimized', 18_400_000)], total_hits: 3, offset: 0 }],
+  [/^\/api\/client\/h0rizon\/market\/modrinth\/projects\/[^/]+\/versions/, { versions: [{ id: 'v1', version_number: '2.38', loaders: ['neoforge'], game_versions: ['1.21.1'], files: [{ url: 'https://cdn.modrinth.com/x.mrpack', filename: 'x.mrpack', size: 1 }] }] }],
   [/^\/api\/settings$/, settings],
   [/^\/api\/client\/account$/, { user }],
-  [/^\/api\/admin\/h0rizon\/settings\/wizard$/, { software_style: style }],
   [/^\/api\/admin\/servers$/, page1('servers', servers)],
   [/^\/api\/admin\/servers\/new1$/, { server: { status: 'installing' } }],
   [/^\/api\/admin\/nodes$/, page1('nodes', nodes)],
@@ -64,10 +66,10 @@ async function mcjars(page) {
 
 const browser = await chromium.launch();
 const results = [];
-async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, tag = '' } = {}) {
+async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, mode = '', tag = '' } = {}) {
   i = 0;
   const o = await open(browser, { theme, width: w, height: h });
-  await serve(o.page, routes(style));
+  await serve(o.page, routes());
   await mcjars(o.page);
   const p = o.page;
   const name = `${style}${tag}`;
@@ -81,7 +83,17 @@ async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, tag
       const d = document.querySelector('[role=dialog]');
       return d ? [d, ...d.querySelectorAll('.overflow-y-auto')].some((e) => e.scrollWidth > e.clientWidth + 1) : false;
     });
-    results.push(`${file}${over ? ' OVERFLOW' : ''}`);
+    const who = over
+      ? await p.evaluate(() => {
+          const d = document.querySelector('[role=dialog]');
+          const box = d.querySelector('.h0d-autoh')?.getBoundingClientRect() ?? d.getBoundingClientRect();
+          return [...d.querySelectorAll('*')]
+            .filter((e) => e.getBoundingClientRect().right > box.right + 1 && !e.closest('.h0-ruler'))
+            .slice(0, 4)
+            .map((e) => `${e.tagName}.${String(e.className).slice(0, 60)} r=${Math.round(e.getBoundingClientRect().right)}/${Math.round(box.right)}`);
+        })
+      : [];
+    results.push(`${file}${over ? ` OVERFLOW ${who.join(' | ')}` : ''}`);
   };
   await p.goto(`${ORIGIN}/manage/servers`);
   await p.getByRole('button', { name: 'Create server' }).click();
@@ -99,24 +111,34 @@ async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, tag
   await p.getByRole('radio', { name: /fra-1/ }).click();
   await snap('placement');
   await p.getByRole('button', { name: 'Continue' }).click();
+  // mid-way through the grow to the software step's width and height
+  await p.waitForTimeout(140);
+  await p.screenshot({ path: `${out}/${name}-05a-growing.png` });
   await p.waitForTimeout(600);
   await snap('software');
-  if (proxy) {
-    await p.getByRole('radio', { name: 'Proxy' }).first().click();
+  // drag the timeline two versions back (to the right)
+  const r = p.getByRole('slider', { name: 'Version' });
+  const b = await r.boundingBox();
+  await p.mouse.move(b.x + b.width / 2, b.y + 30);
+  await p.mouse.down();
+  await p.mouse.move(b.x + b.width / 2 + 70, b.y + 30, { steps: 6 });
+  await p.mouse.move(b.x + b.width / 2 + 140, b.y + 30, { steps: 6 });
+  await p.mouse.up();
+  await snap('dragged');
+  results.push(`  ruler now: ${await r.getAttribute('aria-valuetext')}`);
+  if (mode === 'modpack') {
+    await p.getByRole('radio', { name: 'Modpack' }).click();
+    await snap('modpacks');
+    await p.getByRole('option', { name: /All the Mods 10/ }).click();
+    await snap('modpack-picked');
+  } else if (mode === 'preset') {
+    await p.getByRole('radio', { name: 'Preset' }).click();
+    await snap('presets');
+  } else if (proxy) {
+    await p.getByRole('button', { name: 'Velocity', exact: true }).click();
     await p.waitForTimeout(500);
-    if (style === 'sentence') {
-      await p.getByRole('button', { name: 'Servers it joins' }).click();
-      await p.getByRole('checkbox').first().click();
-      await p.getByRole('checkbox').nth(1).click();
-      await p.keyboard.press('Escape');
-    } else if (style === 'map') {
-      await p.getByRole('button', { name: /^survival/ }).click();
-      await p.getByRole('button', { name: /^creative/ }).click();
-    } else {
-      await p.getByRole('option', { name: /Velocity/ }).click().catch(() => {});
-      await p.getByRole('checkbox', { name: 'Join survival' }).click();
-      await p.getByRole('checkbox', { name: 'Join creative' }).click();
-    }
+    await p.getByRole('button', { name: 'Connect survival' }).click();
+    await p.getByRole('button', { name: 'Connect creative' }).click();
     await snap('proxy');
   }
   await p.getByRole('button', { name: 'Continue' }).click();
@@ -131,8 +153,9 @@ async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, tag
   await o.ctx.close();
 }
 
-await run('sentence');
-await run('sentence', { w: 390, h: 844, tag: '-phone' });
-await run('sentence', { theme: 'light', tag: '-light', proxy: false });
+await run('ruler');
+await run('ruler', { w: 390, h: 844, tag: '-phone' });
+await run('ruler', { theme: 'light', tag: '-light', proxy: false, mode: 'modpack' });
+await run('ruler', { tag: '-preset', proxy: false, mode: 'preset' });
 console.log(results.join('\n'));
 await browser.close();

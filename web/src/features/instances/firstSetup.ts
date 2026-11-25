@@ -29,13 +29,15 @@ export interface PendingFirst {
   start: boolean;
 }
 
-/** Installs the first instance, then the preset. `onPhase` reports 'inst' and 'preset' as they begin. */
+/** Installs the first instance, then the preset. `onPhase` reports 'inst' and 'preset' as they begin. Returns the
+ * instance's folder name (a modpack installs into it next). `o.name` names the instance (a modpack's title). */
 export async function runFirstInstall(
   server: FirstTarget,
   f: FirstSetup,
   preset: { slug: string; name: string } | null,
   o: {
     start: boolean;
+    name?: string;
     onPhase?: (p: 'inst' | 'inst-ok' | 'preset' | 'preset-ok') => void;
     onStep?: (s: string) => void;
   },
@@ -51,8 +53,8 @@ export async function runFirstInstall(
     build = (await fetchBuilds(f.type, f.version))[0]?.id ?? null;
     if (!build) throw new Error(`MCJars has no build of ${f.name} ${f.version}.`);
   }
-  const slug = freeSlug(preset?.name ?? f.name, []) || 'main';
-  const name = preset?.name ?? `${f.name} ${f.version}`;
+  const slug = freeSlug(preset?.name ?? o.name ?? f.name, []) || 'main';
+  const name = preset?.name ?? o.name ?? `${f.name} ${f.version}`;
   await installFromMcjars(server.uuid, {
     slug,
     meta: {
@@ -79,6 +81,7 @@ export async function runFirstInstall(
     await applyPreset(server.uuid, preset.slug, slug, name, o.onStep ?? (() => undefined));
     o.onPhase?.('preset-ok');
   }
+  return slug;
 }
 
 const key = (server: string) => `h0:first:${server.slice(0, 8)}`;

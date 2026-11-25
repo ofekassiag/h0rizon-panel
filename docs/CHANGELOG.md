@@ -3,6 +3,24 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-25: Software step "Ruler", modpacks, shadcn Empty, dialog grows between steps (not deployed)
+- **Create server › software** (owner picked "Ruler"): Software / Modpack / Preset. A software is picked by its
+  logo; the version sits under a fixed pointer in the middle while the timeline slides beneath it and fades out at
+  both edges; every version is on it (drag 1:1, trackpad, tap, arrow keys, Home/End, PageUp/Down). Big Fraunces
+  readout with release date and Java, build stepper ‹ ›, Snapshots switch, capabilities. A proxy draws its network
+  as one line (connect, disconnect, "lands here", + server, outside address, forwarding). Sentence is removed.
+- **Modpacks** (new): search Modrinth modpacks in the wizard; the pack's newest installable version picks the loader
+  and Minecraft version; after Create the first instance is named after the pack and the marketplace engine
+  installs the pack into it (`installModpack`), with its own progress row. `runFirstInstall` now returns the
+  instance folder and takes an optional name.
+- **Dialog size** (owner: "animation of its expanding"): the Create wizard's body eases its height to each step
+  (300 ms, the same curve as the width), the first height without a transition, none under reduced motion. The
+  software step is 640 px wide.
+- **Empty state** (owner: "use shadcn empty, no background of its own"): All servers uses shadcn's Empty instead of
+  the AdminStates card.
+- **Saved for later** (owner): the Inventory direction (a future Minecraft theme for the panel) and Shelf, in
+  `tools/prototypes/software-step-directions.html` (renamed), listed in plan.md §4c.
+
 ## 2026-11-25: All servers empty state, Views in the toolbar, Wizards setting removed (not deployed)
 - **Empty page** (owner: "use AdminStates"): with no servers the page shows only the title and the design system's
   AdminStates card (box icon, "No servers yet", one line, a white Create server); the sentence, bar, toolbar and the

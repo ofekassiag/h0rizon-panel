@@ -1,0 +1,156 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { HttpResponse, http } from 'msw';
+import { useState } from 'react';
+import { server as msw } from '@/test/msw';
+import { defaultSw, emptyLists, type Sw, SwCtx, type SwLists } from '../model';
+import { Ruler, TimeRuler } from './Ruler';
+
+const T = { timeout: 3000 };
+
+function Timeline({ onChange = () => {} }: { onChange?: (v: string) => void }) {
+  const [v, setV] = useState('1.21');
+  return (
+    <TimeRuler
+      versions={['1.19.4', '1.20.1', '1.20.4', '1.21']}
+      value={v}
+      onChange={(x) => {
+        setV(x);
+        onChange(x);
+      }}
+    />
+  );
+}
+
+describe('TimeRuler', () => {
+  it('steps through every version with the arrow keys, Home and End', async () => {
+    render(<Timeline />);
+    const r = screen.getByRole('slider', { name: 'Version' });
+    expect(r).toHaveAttribute('aria-valuetext', '1.21');
+    r.focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(r).toHaveAttribute('aria-valuetext', '1.20.4');
+    await userEvent.keyboard('{Home}');
+    expect(r).toHaveAttribute('aria-valuetext', '1.19.4');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(r).toHaveAttribute('aria-valuetext', '1.19.4');
+    await userEvent.keyboard('{End}');
+    expect(r).toHaveAttribute('aria-valuetext', '1.21');
+  });
+
+  it('dragging moves the timeline under the pointer: dragging right goes back in time', () => {
+    const seen: string[] = [];
+    render(<Timeline onChange={(v) => seen.push(v)} />);
+    const r = screen.getByRole('slider', { name: 'Version' });
+    r.setPointerCapture = () => {};
+    // the step is at least 56px: 130px to the right is two versions older
+    fireEvent.pointerDown(r, { button: 0, clientX: 300, pointerId: 1 });
+    fireEvent.pointerMove(r, { clientX: 430, pointerId: 1 });
+    fireEvent.pointerUp(r, { clientX: 430, pointerId: 1 });
+    expect(seen.at(-1)).toBe('1.20.1');
+  });
+});
+
+function Harness({ lists, start }: { lists?: Partial<SwLists>; start?: Partial<Sw> }) {
+  const [sw, setSw] = useState<Sw>({ ...defaultSw(), ...start });
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      <SwCtx.Provider value={{ ...emptyLists(), ...lists }}>
+        <Ruler sw={sw} set={(p) => setSw((x) => ({ ...x, ...p }))} name="hub" />
+        <output data-testid="sw">{JSON.stringify(sw)}</output>
+      </SwCtx.Provider>
+    </QueryClientProvider>
+  );
+}
+const state = () => JSON.parse(screen.getByTestId('sw').textContent ?? '{}') as Sw;
+
+describe('Ruler', () => {
+  it('picks a software by its logo and shows its version on the readout', async () => {
+    render(
+      <Harness
+        lists={{
+          RELEASES: [
+            { id: '1.21.4', date: '2 days ago', java: 21 },
+            { id: '1.20.1', date: 'a year ago', java: 17 },
+          ],
+        }}
+        start={{ version: '1.21.4' }}
+      />,
+    );
+    expect(screen.getByRole('slider', { name: 'Version' })).toHaveAttribute('aria-valuetext', '1.21.4');
+    expect(screen.getByText(/Java 21/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Fabric' }));
+    expect(state()).toMatchObject({ tile: 'fabric', type: 'modded', version: '' });
+  });
+
+  it('starts from a Modrinth modpack: its newest version picks the loader and Minecraft version', async () => {
+    msw.use(
+      http.get('*/api/client/h0rizon/market/modrinth/search', () =>
+        HttpResponse.json({
+          hits: [
+            {
+              project_id: 'p1',
+              slug: 'cobblemon',
+              title: 'Cobblemon Official',
+              description: 'Pokémon in Minecraft',
+              author: 'cobble',
+              downloads: 1_200_000,
+            },
+          ],
+          total_hits: 1,
+          offset: 0,
+        }),
+      ),
+      http.get('*/api/client/h0rizon/market/modrinth/projects/p1/versions', () =>
+        HttpResponse.json({
+          versions: [
+            {
+              id: 'v9',
+              version_number: '1.6.1',
+              loaders: ['fabric'],
+              game_versions: ['1.21.1'],
+              files: [{ url: 'https://cdn.modrinth.com/x.mrpack', filename: 'x.mrpack', size: 1 }],
+            },
+          ],
+        }),
+      ),
+    );
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('radio', { name: 'Modpack' }));
+    await userEvent.click(await screen.findByRole('option', { name: /Cobblemon Official/ }, T));
+    await waitFor(() => expect(state().pack).toMatchObject({ software: 'fabric', version: '1.21.1' }), T);
+    expect(state()).toMatchObject({
+      start: 'modpack',
+      pack: { provider: 'modrinth', project_id: 'p1', version_id: 'v9' },
+    });
+    expect(screen.getByText(/Fabric 1\.21\.1 · pack 1\.6\.1/)).toBeInTheDocument();
+  });
+
+  it('a proxy draws its network: connect a server and make it where players land', async () => {
+    const net = (id: string, name: string) => ({
+      id,
+      name,
+      software: 'H0rizon',
+      up: true,
+      address: `10.0.0.1:${id}`,
+      startup: null,
+      egg: 'H0rizon',
+    });
+    render(
+      <Harness
+        lists={{
+          NETWORK: [net('a', 'survival'), net('b', 'creative')],
+          RELEASES: [{ id: '3.4.0', date: '' }],
+        }}
+        start={{ type: 'proxy', tile: 'velocity', version: '3.4.0', shown: ['a', 'b'] }}
+      />,
+    );
+    expect(screen.getByText('Connect at least one server.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Connect survival' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Connect creative' }));
+    expect(state().connect).toEqual(['a', 'b']);
+    await userEvent.click(screen.getAllByRole('button', { name: /land/ })[1]!);
+    expect(state().connect).toEqual(['b', 'a']);
+  });
+});

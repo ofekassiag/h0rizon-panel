@@ -1,4 +1,4 @@
-// Small parts the three software-step styles share: type colours and icons, the proxy's server bookkeeping, the
+// Small parts the software step uses: type colours and icons, the proxy's server bookkeeping, the
 // "add a server" picker and the outside-address field. The styles differ in layout and interaction, not in these.
 import { AlertTriangle, Box, Check, Globe, Home, Layers, Plug, Plus, Store, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';

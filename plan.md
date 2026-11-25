@@ -171,6 +171,11 @@ Not part of this plan's work. Nothing here gets built until the owner plans the 
 - Players: ping, world, position, client version, inventory (§9 Q4).
 - Anything else that needs data from inside the game that vanilla, Wings and the console don't give.
 
+## 4c. Later: ideas the owner saved (2026-11-25)
+- **A Minecraft theme for the whole panel.** Start from direction B · Inventory in
+  `tools/prototypes/software-step-directions.html` (inventory slots, item tooltip lore, version hotbar, XP-bar build).
+- **Shelf layout for the software step** (direction A in the same file), kept as an alternative to the Ruler.
+
 ---
 
 ## 5. Classic panel parity left (`docs/CLASSIC_PARITY.md`)

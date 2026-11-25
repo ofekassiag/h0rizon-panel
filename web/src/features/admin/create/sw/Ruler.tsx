@@ -1,0 +1,781 @@
+// Software step, "Ruler" (owner, 2026-11-25, picked from tools/prototypes/software-step-directions.html, direction C).
+// Three ways to start: a software, a Modrinth modpack or a marketplace preset. For a software you pick it by its logo,
+// then the version on a timeline that slides under a fixed pointer in the middle: every version is on it, oldest on
+// the left, and it fades out at both edges. Drag it, flick it with a trackpad, tap a version or use the arrow keys.
+// The build steps with ‹ ›. A proxy draws its network as a line of the servers behind it.
+
+import { softwareLogo } from '@h0/core/logos';
+import type { ProviderId } from '@h0/core/market';
+import type { ListingVersion } from '@h0/core/marketCatalog';
+import { getVersions, type Listing, searchCatalog } from '@h0/core/marketCatalog';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Check, ChevronLeft, ChevronRight, Home, Loader2, Plus, Search, X } from 'lucide-react';
+import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { pickPackVersion } from '@/features/instances/modpack';
+import { Button } from '../../ui-shad/button';
+import { cn } from '../../ui-shad/cn';
+import { Input } from '../../ui-shad/input';
+import { Switch } from '../../ui-shad/switch';
+import { AddServer, CapIcon, capsFor, OutsideAddress, useNet } from '../bits';
+import {
+  autoSetup,
+  pickTile,
+  type SoftwareProps,
+  type SwStart,
+  type SwTile,
+  type SwType,
+  TILES,
+  useSw,
+  type Ver,
+  versionsFor,
+} from '../model';
+
+const STARTS: [SwStart, string][] = [
+  ['software', 'Software'],
+  ['modpack', 'Modpack'],
+  ['preset', 'Preset'],
+];
+const GROUPS: [SwType, string][] = [
+  ['plugins', 'Plugins'],
+  ['modded', 'Mods'],
+  ['vanilla', 'Vanilla'],
+  ['proxy', 'Proxy'],
+];
+const fmt = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+
+/** A segmented control with one pill that slides under the picked option. */
+function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  className,
+}: {
+  label: string;
+  value: T;
+  options: [T, string][];
+  onChange: (v: T) => void;
+  className?: string;
+}) {
+  const i = Math.max(
+    0,
+    options.findIndex(([v]) => v === value),
+  );
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn('relative flex rounded-lg border p-1', className)}
+    >
+      <span
+        aria-hidden="true"
+        className="bg-primary absolute inset-y-1 left-1 rounded-md transition-transform duration-200 ease-(--ease-in-out) motion-reduce:transition-none"
+        style={{
+          width: `calc((100% - 0.5rem) / ${options.length})`,
+          transform: `translateX(${i * 100}%)`,
+        }}
+      />
+      {options.map(([v, l]) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={v === value}
+          onClick={() => onChange(v)}
+          className={cn(
+            'relative h-8 flex-1 rounded-md px-3 text-sm transition-colors duration-200',
+            v === value
+              ? 'text-primary-foreground font-medium'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** "1.21.4" → "1.21": a new line starts a major tick. */
+const line = (v: string) => /^(\d+\.\d+)/.exec(v)?.[1] ?? v;
+
+/**
+ * The version timeline. `versions` run oldest → newest; the strip slides so `value` sits under the fixed pointer.
+ * Exported for its tests.
+ */
+export function TimeRuler({
+  versions,
+  value,
+  onChange,
+  label = 'Version',
+}: {
+  versions: string[];
+  value: string;
+  onChange: (v: string) => void;
+  label?: string;
+}) {
+  const longest = versions.reduce((n, v) => Math.max(n, v.length), 0);
+  const step = Math.min(96, Math.max(56, longest * 7 + 18));
+  const idx = Math.max(0, versions.indexOf(value));
+  const [drag, setDrag] = useState<number | null>(null);
+  const start = useRef<{ x: number; pos: number; moved: boolean } | null>(null);
+  const wheel = useRef(0);
+  const max = Math.max(0, versions.length - 1) * step;
+  const clamp = (p: number) => Math.min(max, Math.max(0, p));
+  const pos = drag ?? idx * step;
+  const pick = (k: number) => {
+    const v = versions[Math.min(versions.length - 1, Math.max(0, k))];
+    if (v && v !== value) onChange(v);
+  };
+
+  const down = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    start.current = { x: e.clientX, pos: idx * step, moved: false };
+  };
+  const move = (e: PointerEvent<HTMLDivElement>) => {
+    const s = start.current;
+    if (!s) return;
+    const dx = e.clientX - s.x;
+    if (!s.moved && Math.abs(dx) < 4) return;
+    s.moved = true;
+    const p = clamp(s.pos - dx);
+    setDrag(p);
+    pick(Math.round(p / step));
+  };
+  const up = (e: PointerEvent<HTMLDivElement>) => {
+    const s = start.current;
+    start.current = null;
+    setDrag(null);
+    if (!s || s.moved) return;
+    // a tap: the version under the finger
+    const b = e.currentTarget.getBoundingClientRect();
+    pick(idx + Math.round((e.clientX - (b.left + b.width / 2)) / step));
+  };
+  const key = (e: KeyboardEvent<HTMLDivElement>) => {
+    const by: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowDown: -1,
+      ArrowRight: 1,
+      ArrowUp: 1,
+      PageDown: -5,
+      PageUp: 5,
+      Home: -versions.length,
+      End: versions.length,
+    };
+    const d = by[e.key];
+    if (d === undefined) return;
+    e.preventDefault();
+    pick(idx + d);
+  };
+
+  return (
+    <div
+      role="slider"
+      tabIndex={0}
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={Math.max(0, versions.length - 1)}
+      aria-valuenow={idx}
+      aria-valuetext={value || 'none'}
+      data-testid="time-ruler"
+      onKeyDown={key}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={() => {
+        start.current = null;
+        setDrag(null);
+      }}
+      onWheel={(e) => {
+        const d = e.shiftKey ? e.deltaY : e.deltaX;
+        if (!d) return;
+        wheel.current += d;
+        if (Math.abs(wheel.current) < 40) return;
+        pick(idx + Math.sign(wheel.current));
+        wheel.current = 0;
+      }}
+      className="h0-ruler focus-visible:ring-ring/50 relative h-[72px] cursor-grab touch-none overflow-hidden rounded-md outline-none select-none focus-visible:ring-[3px] active:cursor-grabbing"
+    >
+      <div
+        className={cn('absolute top-0 bottom-0 left-1/2 flex', drag === null && 'h0-ruler-ease')}
+        style={{ transform: `translateX(${-pos - step / 2}px)` }}
+      >
+        {versions.map((v, k) => {
+          const major = k === 0 || line(versions[k - 1]!) !== line(v);
+          const on = k === idx;
+          return (
+            <div key={v} className="relative h-full shrink-0" style={{ width: step }}>
+              {/* the half-step tick between two versions */}
+              <i className="bg-border absolute top-[18px] left-0 h-2 w-px" />
+              <i
+                className={cn(
+                  'absolute left-1/2 w-px -translate-x-1/2',
+                  major ? 'bg-muted-foreground top-2 h-[22px]' : 'bg-muted-foreground/50 top-[14px] h-4',
+                )}
+              />
+              <span
+                className={cn(
+                  'absolute top-[40px] left-1/2 -translate-x-1/2 font-mono text-[11px] whitespace-nowrap transition-colors duration-150',
+                  on
+                    ? 'text-foreground font-medium'
+                    : major
+                      ? 'text-muted-foreground'
+                      : 'text-muted-foreground/60',
+                )}
+              >
+                {v}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {/* the fixed pointer */}
+      <span
+        aria-hidden="true"
+        className="bg-brand absolute top-0 left-1/2 h-[34px] w-0.5 -translate-x-1/2 rounded-full"
+      >
+        <span className="border-t-brand absolute -top-px left-1/2 -translate-x-1/2 border-x-[5px] border-t-[6px] border-x-transparent" />
+      </span>
+    </div>
+  );
+}
+
+function Chip({ t, on, onPick }: { t: SwTile; on: boolean; onPick: () => void }) {
+  const logo = softwareLogo(t.id);
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      title={t.eol ? `${t.name}: no longer updated` : t.line}
+      onClick={onPick}
+      className={cn(
+        'group flex min-w-[58px] flex-col items-center gap-1.5 rounded-lg border border-transparent px-1.5 pt-2.5 pb-2 transition-colors duration-150',
+        on ? 'bg-accent border-border' : 'hover:bg-accent/50',
+      )}
+    >
+      {logo ? (
+        <img
+          src={logo}
+          alt=""
+          className="size-7 [image-rendering:pixelated] transition-transform duration-200 ease-(--ease-out) group-hover:-translate-y-0.5 motion-reduce:transition-none"
+        />
+      ) : (
+        <span className="bg-muted size-7 rounded" />
+      )}
+      <span
+        className={cn(
+          'h0-mc',
+          on ? 'text-foreground' : 'text-muted-foreground',
+          t.eol && 'decoration-warning line-through',
+        )}
+      >
+        {t.name}
+      </span>
+    </button>
+  );
+}
+
+/** The big readout over the timeline: what you picked, in the dialog's Fraunces. */
+function Readout({
+  logo,
+  name,
+  version,
+  sub,
+}: {
+  logo?: string | null;
+  name: string;
+  version?: ReactNode;
+  sub: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      {logo ? <img src={logo} alt="" className="size-10 shrink-0 [image-rendering:pixelated]" /> : null}
+      <div className="min-w-0">
+        <p className="h0d-title truncate text-[28px] leading-tight">
+          {name}{' '}
+          {version ? (
+            <em className="text-muted-foreground font-mono text-[22px] not-italic">{version}</em>
+          ) : null}
+        </p>
+        <p className="text-muted-foreground truncate text-xs">{sub}</p>
+      </div>
+    </div>
+  );
+}
+
+function SoftwarePane({ sw, set, name }: SoftwareProps) {
+  const L = useSw();
+  const { SW_TILES, BUILDS } = L;
+  const tile = SW_TILES.find((t) => t.id === sw.tile) ?? SW_TILES[0]!;
+  const proxy = sw.type === 'proxy';
+  const vers = versionsFor(sw, L);
+  const ver: Ver | undefined = vers.find((v) => v.id === sw.version);
+  const oldestFirst = vers.map((v) => v.id).reverse();
+  const b = BUILDS.indexOf(sw.build);
+  const [num, ...rest] = sw.build.split(' · ');
+  const stepBuild = (by: number) => {
+    const n = BUILDS[b + by];
+    if (n) set({ build: n });
+  };
+
+  return (
+    <div className="grid grid-cols-1 gap-5">
+      <div className="flex flex-wrap gap-x-4 gap-y-2" role="group" aria-label="Software">
+        {GROUPS.map(([k, label]) => {
+          const tiles = SW_TILES.filter((t) => t.type === k);
+          if (!tiles.length) return null;
+          return (
+            <div key={k} className="grid grid-cols-1 gap-1">
+              <span className="text-muted-foreground px-1.5 text-[10px] font-medium tracking-wider uppercase">
+                {label}
+              </span>
+              <div className="flex flex-wrap gap-0.5">
+                {tiles.map((t) => (
+                  <Chip key={t.id} t={t} on={sw.tile === t.id} onPick={() => set(pickTile(t.id, L))} />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 gap-3">
+        <Readout
+          logo={softwareLogo(tile.id)}
+          name={tile.name}
+          version={sw.version || (L.loading.versions ? '…' : undefined)}
+          sub={
+            tile.eol ? (
+              <span className="text-destructive">No longer updated. Velocity is its successor.</span>
+            ) : (
+              [tile.line, ver?.date ? `released ${ver.date}` : null, ver?.java ? `Java ${ver.java}` : null]
+                .filter(Boolean)
+                .join(' · ')
+            )
+          }
+        />
+        {oldestFirst.length ? (
+          <TimeRuler
+            versions={oldestFirst}
+            value={sw.version}
+            onChange={(v) => set({ version: v, build: '' })}
+          />
+        ) : (
+          <div className="text-muted-foreground flex h-[72px] items-center justify-center gap-2 rounded-md border border-dashed text-sm">
+            {L.loading.versions ? (
+              <>
+                <Loader2 className="size-4 animate-spin" /> Loading versions…
+              </>
+            ) : (
+              'No versions listed.'
+            )}
+          </div>
+        )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+          {sw.type === 'vanilla' || proxy ? null : (
+            <span className="flex items-center gap-1.5">
+              <span className="text-muted-foreground">{sw.type === 'modded' ? 'Loader' : 'Build'}</span>
+              <span className="flex items-center rounded-md border">
+                <button
+                  type="button"
+                  aria-label="Older build"
+                  disabled={b < 0 || b >= BUILDS.length - 1}
+                  onClick={() => stepBuild(1)}
+                  className="text-muted-foreground hover:text-foreground flex size-7 items-center justify-center disabled:opacity-30"
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+                <span className="min-w-12 text-center font-mono text-xs tabular-nums" aria-live="polite">
+                  {sw.build ? (
+                    num
+                  ) : (
+                    <Loader2 className="mx-auto size-3.5 animate-spin" aria-label="Loading" />
+                  )}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Newer build"
+                  disabled={b <= 0}
+                  onClick={() => stepBuild(-1)}
+                  className="text-muted-foreground hover:text-foreground flex size-7 items-center justify-center disabled:opacity-30"
+                >
+                  <ChevronRight className="size-4" />
+                </button>
+              </span>
+              <span className="text-muted-foreground text-xs">
+                {b === 0 ? 'the newest' : b > 0 ? 'an older one' : ''}
+                {rest.length ? ` · ${rest.join(' · ')}` : ''}
+              </span>
+            </span>
+          )}
+          {proxy ? null : (
+            // biome-ignore lint/a11y/noLabelWithoutControl: the Radix switch inside is the control
+            <label className="text-muted-foreground ml-auto flex cursor-pointer items-center gap-2 text-xs">
+              <Switch
+                size="sm"
+                checked={sw.channel === 'snapshots'}
+                onCheckedChange={(c) =>
+                  set({ channel: c ? 'snapshots' : 'releases', version: '', build: '' })
+                }
+              />
+              Snapshots
+            </label>
+          )}
+        </div>
+        {sw.channel === 'snapshots' && !proxy ? (
+          <p className="text-warning text-xs">
+            An experimental snapshot. Use a new world: it can’t go back to a release.
+          </p>
+        ) : null}
+      </div>
+
+      {proxy ? (
+        <ProxyNet sw={sw} set={set} name={name} />
+      ) : (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+          {capsFor(sw).map(([c, s]) => (
+            <li key={c} className={cn('flex items-center gap-1.5', s === 'no' && 'text-muted-foreground')}>
+              <CapIcon s={s} /> {c}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** The proxy's network as one line: the proxy, then the servers behind it (the first is where players land). */
+function ProxyNet({ sw, set, name }: SoftwareProps) {
+  const L = useSw();
+  const net = useNet(sw, set);
+  const vel = sw.tile === 'velocity';
+  return (
+    <div className="grid grid-cols-1 gap-3">
+      <div
+        className="flex flex-wrap items-center gap-y-2 text-xs"
+        aria-label="Servers behind the proxy"
+        role="group"
+      >
+        <span className="bg-accent flex h-7 items-center gap-1.5 rounded-full border px-2.5 font-medium">
+          {softwareLogo(sw.tile) ? (
+            <img src={softwareLogo(sw.tile)!} alt="" className="size-3.5 [image-rendering:pixelated]" />
+          ) : null}
+          {name || 'the proxy'}
+        </span>
+        {net.rows.map(({ s, on }) => (
+          <span key={s.id} className="flex items-center">
+            <span className={cn('h-px w-4', on ? 'bg-muted-foreground' : 'bg-border')} />
+            <span
+              className={cn(
+                'flex h-7 items-center gap-1 rounded-full border pr-1 pl-2.5',
+                on ? (net.lobby === s.id ? 'border-brand/60 bg-brand/10' : 'bg-background') : 'border-dashed',
+              )}
+            >
+              <span className={cn('size-1.5 rounded-full', s.up ? 'bg-success' : 'bg-muted-foreground')} />
+              <span className={on ? '' : 'text-muted-foreground'}>{s.name}</span>
+              {on ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => net.makeLobby(s.id)}
+                    aria-pressed={net.lobby === s.id}
+                    className={cn(
+                      'flex h-5 items-center gap-1 rounded-full px-1.5',
+                      net.lobby === s.id ? 'text-brand' : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    <Home className="size-3" />
+                    {net.lobby === s.id ? 'lands here' : 'land'}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Disconnect ${s.name}`}
+                    onClick={() => net.toggle(s.id)}
+                    className="text-muted-foreground hover:text-foreground flex size-5 items-center justify-center rounded-full"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`Connect ${s.name}`}
+                  onClick={() => net.toggle(s.id)}
+                  className="text-muted-foreground hover:text-foreground flex size-5 items-center justify-center rounded-full"
+                >
+                  <Plus className="size-3" />
+                </button>
+              )}
+            </span>
+          </span>
+        ))}
+        {sw.outside.map((a) => (
+          <span key={a} className="flex items-center">
+            <span className="bg-muted-foreground h-px w-4" />
+            <span className="flex h-7 items-center gap-1 rounded-full border pr-1 pl-2.5 font-mono">
+              {a}
+              <button
+                type="button"
+                aria-label={`Remove ${a}`}
+                onClick={() => net.removeOutside(a)}
+                className="text-muted-foreground hover:text-foreground flex size-5 items-center justify-center rounded-full"
+              >
+                <X className="size-3" />
+              </button>
+            </span>
+          </span>
+        ))}
+        <span className="bg-border ml-0 h-px w-4" />
+        <AddServer hidden={net.hidden} onAdd={net.add}>
+          <Button size="sm" variant="outline" className="h-7 rounded-full border-dashed text-xs">
+            <Plus className="size-3.5" /> server
+          </Button>
+        </AddServer>
+        <OutsideAddress onAdd={net.addOutside} className="ml-1" />
+      </div>
+      {net.rows.length || net.hidden.length ? null : (
+        <p className="text-muted-foreground text-xs">
+          {L.loading.network ? 'Loading this owner’s servers…' : 'This owner has no other Minecraft servers.'}
+        </p>
+      )}
+      {sw.connect.length + sw.outside.length ? null : (
+        <p className="text-destructive text-xs">Connect at least one server.</p>
+      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+        <span className="text-muted-foreground">Forwarding</span>
+        <Segmented
+          label="Forwarding"
+          className="p-0.5 [&_button]:h-6 [&_button]:text-xs"
+          value={sw.forwarding}
+          options={
+            vel
+              ? [
+                  ['modern', 'Modern'],
+                  ['legacy', 'Legacy'],
+                ]
+              : [['legacy', 'Legacy']]
+          }
+          onChange={(f) => set({ forwarding: f })}
+        />
+        <span className="text-muted-foreground">
+          {sw.forwarding === 'modern' ? 'Secure. Paper 1.13+ servers.' : 'BungeeCord style. Older servers.'}
+        </span>
+      </div>
+      <ul className="grid gap-1.5 text-xs">
+        {autoSetup(sw).map(([a, b]) => (
+          <li key={a} className="flex gap-2">
+            <Check className="text-success mt-0.5 size-3.5 shrink-0" />
+            <span>
+              {a} <span className="text-muted-foreground">· {b}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Modrinth modpacks: search, pick one, and its newest installable version picks the loader and Minecraft version. */
+function ModpackPane({ sw, set }: SoftwareProps) {
+  const [q, setQ] = useState('');
+  const [dq, setDq] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setDq(q.trim()), 300);
+    return () => clearTimeout(t);
+  }, [q]);
+  const res = useQuery({
+    queryKey: ['admin', 'create', 'modpacks', dq],
+    queryFn: ({ signal }) =>
+      searchCatalog('modrinth', { category: 'modpack', q: dq || undefined, sort: 'downloads' }, signal),
+    placeholderData: keepPreviousData,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const hits = (res.data?.hits ?? []).slice(0, 12);
+  const pick = async (l: Listing) => {
+    const provider = (l.provider ?? 'modrinth') as ProviderId;
+    setBusy(l.project_id);
+    setErr(null);
+    set({ pack: null });
+    try {
+      const vs = (await getVersions(provider, l.project_id, { category: 'modpack' })) ?? [];
+      const v = pickPackVersion(vs as ListingVersion[]);
+      if (!v) throw new Error(`${l.title} has no version this panel can set up.`);
+      set({ pack: { provider, project_id: l.project_id, title: l.title, ...v } });
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const p = sw.pack;
+
+  return (
+    <div className="grid grid-cols-1 gap-4">
+      {p ? (
+        <Readout
+          logo={softwareLogo(p.software)}
+          name={p.title}
+          sub={`${TILES.find((t) => t.id === p.software)?.name ?? p.software} ${p.version} · pack ${p.version_number}`}
+        />
+      ) : null}
+      <div className="relative">
+        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+        <Input
+          aria-label="Search modpacks"
+          placeholder="Search Modrinth modpacks"
+          className="pl-9"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </div>
+      {err ? <p className="text-destructive text-xs">{err}</p> : null}
+      <div
+        role="listbox"
+        aria-label="Modpacks"
+        className="-mx-1 grid max-h-[300px] gap-0.5 overflow-y-auto px-1"
+      >
+        {res.isError ? (
+          <p className="text-muted-foreground py-6 text-center text-sm">
+            The marketplace didn’t answer. Try again.
+          </p>
+        ) : res.isLoading ? (
+          <p className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm">
+            <Loader2 className="size-4 animate-spin" /> Loading modpacks…
+          </p>
+        ) : hits.length ? null : (
+          <p className="text-muted-foreground py-6 text-center text-sm">No modpacks match “{dq}”.</p>
+        )}
+        {hits.map((l) => {
+          const on = p?.project_id === l.project_id;
+          return (
+            <button
+              key={l.project_id}
+              type="button"
+              role="option"
+              aria-selected={on}
+              onClick={() => void pick(l)}
+              className={cn(
+                'flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-150',
+                on ? 'bg-accent' : 'hover:bg-accent/50',
+              )}
+            >
+              {l.icon_url ? (
+                <img
+                  src={l.icon_url}
+                  alt=""
+                  className="size-9 shrink-0 rounded-md object-cover"
+                  loading="lazy"
+                />
+              ) : (
+                <span className="bg-muted size-9 shrink-0 rounded-md" />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{l.title}</span>
+                <span className="text-muted-foreground block truncate text-xs">
+                  {l.author} · {fmt.format(l.downloads)} downloads · {l.description}
+                </span>
+              </span>
+              {busy === l.project_id ? (
+                <Loader2 className="size-4 shrink-0 animate-spin" aria-label="Checking" />
+              ) : (
+                <Check className={cn('size-4 shrink-0', on ? 'opacity-100' : 'opacity-0')} />
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-muted-foreground text-xs">
+        Its loader and Minecraft version are installed first, then the pack’s mods and configs.
+      </p>
+    </div>
+  );
+}
+
+function PresetPane({ sw, set }: SoftwareProps) {
+  const L = useSw();
+  const p = L.PRESETS.find((x) => x.id === sw.modpack);
+  return (
+    <div className="grid grid-cols-1 gap-4">
+      {p ? (
+        <Readout
+          logo={softwareLogo(p.software)}
+          name={p.name}
+          sub={`${p.software} ${p.version} · by ${p.by}`}
+        />
+      ) : null}
+      <div
+        role="listbox"
+        aria-label="Presets"
+        className="-mx-1 grid max-h-[320px] gap-0.5 overflow-y-auto px-1"
+      >
+        {L.PRESETS.length ? null : (
+          <p className="text-muted-foreground py-6 text-center text-sm">
+            {L.loading.presets ? 'Loading…' : 'No presets in the marketplace yet.'}
+          </p>
+        )}
+        {L.PRESETS.map((x) => {
+          const on = sw.modpack === x.id;
+          const logo = softwareLogo(x.software);
+          return (
+            <button
+              key={x.id}
+              type="button"
+              role="option"
+              aria-selected={on}
+              onClick={() => set({ modpack: x.id })}
+              className={cn(
+                'flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-150',
+                on ? 'bg-accent' : 'hover:bg-accent/50',
+              )}
+            >
+              {logo ? (
+                <img src={logo} alt="" className="size-8 shrink-0 [image-rendering:pixelated]" />
+              ) : (
+                <span className="bg-muted size-8 shrink-0 rounded" />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{x.name}</span>
+                <span className="text-muted-foreground block truncate text-xs">
+                  {x.software} {x.version} · by {x.by}
+                  {x.summary ? ` · ${x.summary}` : ''}
+                </span>
+              </span>
+              <Check className={cn('size-4 shrink-0', on ? 'opacity-100' : 'opacity-0')} />
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-muted-foreground text-xs">
+        A preset brings its software, add-ons, settings and world.
+      </p>
+    </div>
+  );
+}
+
+export function Ruler(props: SoftwareProps) {
+  const { sw, set } = props;
+  const L = useSw();
+  const choose = (s: SwStart) => {
+    if (s === sw.start) return;
+    if (s === 'preset') set({ start: s, modpack: sw.modpack || L.PRESETS[0]?.id || '' });
+    else set({ start: s });
+  };
+  return (
+    <div className="grid grid-cols-1 gap-5">
+      <Segmented label="Start from" value={sw.start} options={STARTS} onChange={choose} />
+      <div key={sw.start} className="anim-step">
+        {sw.start === 'software' ? (
+          <SoftwarePane {...props} />
+        ) : sw.start === 'modpack' ? (
+          <ModpackPane {...props} />
+        ) : (
+          <PresetPane {...props} />
+        )}
+      </div>
+    </div>
+  );
+}

@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { type FirstSetup, runFirstInstall } from '@/features/instances/firstSetup';
+import { installModpack, type Modpack } from '@/features/instances/modpack';
 import { Initials } from '@/shell/ServerIcon';
 import { adminKey, all, type NodeLive, useNodesLive } from '../api';
 import { Avatar, AvatarFallback } from '../ui-shad/avatar';
@@ -52,7 +53,7 @@ import { ToggleGroup, ToggleGroupItem } from '../ui-shad/toggle-group';
 import { useSwLists } from './lists';
 import { defaultSw, type Sw, SwCtx, type SwLists, swLabel, swValid } from './model';
 import { type WireStep, wireProxy } from './proxyWiring';
-import { Sentence } from './sw/Sentence';
+import { Ruler } from './sw/Ruler';
 
 const H0_EGG = /h0rizon/i;
 
@@ -433,6 +434,20 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
   const first = (): FirstSetup | null => {
     if (!h0) return null;
     const sw = d.sw;
+    if (sw.start === 'modpack') {
+      const m = sw.pack;
+      if (!m) return null;
+      const t = L.types.data?.find((x) => x.slug === m.software);
+      return {
+        type: t?.id ?? typeIdOf(m.software),
+        slug: m.software,
+        name: t?.name ?? m.software,
+        version: m.version,
+        java: null,
+        build: null,
+        buildName: null,
+      };
+    }
     if (sw.start === 'preset') {
       const p = L.PRESETS.find((x) => x.id === sw.modpack);
       if (!p) return null;
@@ -497,6 +512,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
         nodeName: node.node.name,
         first: first(),
         preset: preset ? { slug: preset.slug, name: preset.name } : null,
+        pack: h0 && d.sw.start === 'modpack' ? d.sw.pack : null,
         image: d.image,
         images,
         startup: startup.trim(),
@@ -563,9 +579,9 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
           overlayClassName="h0d-scrim"
           className={cn(
             'h0d-surface h0d-wizard flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0',
-            // the software step needs room for its rail and the proxy network; every other step stays narrow
+            // the software step needs room for its timeline; the dialog grows to it and back (with AutoHeight)
             'transition-[max-width] duration-300 ease-(--ease-in-out) motion-reduce:transition-none',
-            step === 5 && !creating && h0 ? 'sm:max-w-[520px]' : 'sm:max-w-[480px]',
+            step === 5 && !creating && h0 ? 'sm:max-w-[640px]' : 'sm:max-w-[480px]',
           )}
           onKeyDown={(e) => {
             const t = e.target as HTMLElement;
@@ -612,342 +628,345 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
             </div>
           </div>
 
-          <div
-            key={creating ? 'c' : step}
-            className="anim-step-x min-h-[330px] overflow-y-auto px-5 pt-4 pb-5"
-            style={{ ['--from-x' as string]: `${dir * 16}px` }}
-          >
-            <DialogTitle className="h0d-title h0d-title-lg">{creating ? created.name : q}</DialogTitle>
-            <DialogDescription className="text-muted-foreground mt-1 mb-6 text-sm">
-              {creating
-                ? created.first
-                  ? 'Keep this open until it finishes: the first instance and any wiring run from this browser.'
-                  : 'You can close this; the install keeps going on the node.'
-                : sub}
-            </DialogDescription>
+          <AutoHeight>
+            <div
+              key={creating ? 'c' : step}
+              className="anim-step-x min-h-[330px] px-5 pt-4 pb-5"
+              style={{ ['--from-x' as string]: `${dir * 16}px` }}
+            >
+              <DialogTitle className="h0d-title h0d-title-lg">{creating ? created.name : q}</DialogTitle>
+              <DialogDescription className="text-muted-foreground mt-1 mb-6 text-sm">
+                {creating
+                  ? created.first
+                    ? 'Keep this open until it finishes: the first instance and any wiring run from this browser.'
+                    : 'You can close this; the install keeps going on the node.'
+                  : sub}
+              </DialogDescription>
 
-            {created ? (
-              <InstallProgress server={created} onClose={() => close(false)} />
-            ) : step === 1 ? (
-              <Input
-                autoFocus
-                aria-label="Name"
-                className="h-12 text-lg md:text-lg"
-                placeholder="survival"
-                value={d.name}
-                maxLength={191}
-                onChange={(e) => set({ name: e.target.value })}
-              />
-            ) : step === 2 ? (
-              <div role="radiogroup" aria-label="Start from" className="grid gap-2">
-                {eggs.isLoading ? <Loading /> : null}
-                {(eggs.data ?? []).map((e) => (
-                  <PickCard
-                    key={e.uuid}
-                    checked={d.egg?.uuid === e.uuid}
-                    onPick={() => pickThen({ egg: e })}
-                    className="py-3"
-                  >
-                    <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-md">
-                      {H0_EGG.test(e.name) ? <Layers className="size-4" /> : <Box className="size-4" />}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-2 font-medium">
-                        {e.name}
-                        {H0_EGG.test(e.name) ? (
-                          <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
-                            Recommended
-                          </Badge>
-                        ) : null}
-                      </span>
-                      <span className="text-muted-foreground block truncate text-xs">
-                        {e.nest.name}
-                        {e.description ? ` · ${e.description}` : ''}
-                      </span>
-                    </span>
-                  </PickCard>
-                ))}
-              </div>
-            ) : step === 3 ? (
-              <div className="grid gap-3">
-                <div className="relative">
-                  <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-                  <Input
-                    autoFocus
-                    aria-label="Find a user"
-                    className="pl-9"
-                    placeholder="Find by username or email"
-                    value={userQ}
-                    onChange={(e) => setUserQ(e.target.value)}
-                  />
-                </div>
-                <div role="radiogroup" aria-label="Owner" className="grid gap-2 sm:grid-cols-2">
-                  {(users.data ?? []).map((u) => (
+              {created ? (
+                <InstallProgress server={created} onClose={() => close(false)} />
+              ) : step === 1 ? (
+                <Input
+                  autoFocus
+                  aria-label="Name"
+                  className="h-12 text-lg md:text-lg"
+                  placeholder="survival"
+                  value={d.name}
+                  maxLength={191}
+                  onChange={(e) => set({ name: e.target.value })}
+                />
+              ) : step === 2 ? (
+                <div role="radiogroup" aria-label="Start from" className="grid gap-2">
+                  {eggs.isLoading ? <Loading /> : null}
+                  {(eggs.data ?? []).map((e) => (
                     <PickCard
-                      key={u.uuid}
-                      checked={d.owner?.uuid === u.uuid}
-                      onPick={() =>
-                        pickThen(
-                          d.owner?.uuid === u.uuid
-                            ? { owner: u }
-                            : { owner: u, sw: { ...d.sw, connect: [], shown: [] } },
-                        )
-                      }
+                      key={e.uuid}
+                      checked={d.egg?.uuid === e.uuid}
+                      onPick={() => pickThen({ egg: e })}
                       className="py-3"
                     >
-                      <Avatar className="size-8">
-                        <AvatarFallback className="text-[11px]">{initials(u.username)}</AvatarFallback>
-                      </Avatar>
+                      <span className="bg-muted flex size-8 shrink-0 items-center justify-center rounded-md">
+                        {H0_EGG.test(e.name) ? <Layers className="size-4" /> : <Box className="size-4" />}
+                      </span>
                       <span className="min-w-0">
-                        <span className="block truncate font-medium">{u.username}</span>
-                        <span className="text-muted-foreground block truncate text-xs" title={u.email}>
-                          {u.email}
+                        <span className="flex items-center gap-2 font-medium">
+                          {e.name}
+                          {H0_EGG.test(e.name) ? (
+                            <Badge variant="secondary" className="h-4 px-1.5 text-[10px]">
+                              Recommended
+                            </Badge>
+                          ) : null}
+                        </span>
+                        <span className="text-muted-foreground block truncate text-xs">
+                          {e.nest.name}
+                          {e.description ? ` · ${e.description}` : ''}
                         </span>
                       </span>
                     </PickCard>
                   ))}
                 </div>
-                {users.isLoading ? (
-                  <Loading />
-                ) : users.data && !users.data.length ? (
-                  <p className="text-muted-foreground text-sm">Nobody matches.</p>
-                ) : null}
-              </div>
-            ) : step === 4 ? (
-              <div className="grid gap-4">
-                {locations.length > 1 ? (
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    value={loc}
-                    onValueChange={(v) => v && setLocation(v)}
-                    className="w-full"
-                    aria-label="Location"
-                  >
-                    {locations.map((l) => (
-                      <ToggleGroupItem key={l.value} value={l.value} className="flex-1">
-                        {l.label}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                ) : null}
-                <div role="radiogroup" aria-label="Node" className="grid gap-2">
-                  {nodes.isLoading ? <Loading /> : null}
-                  {here.map((n) => {
-                    const off = n.node.maintenance_enabled || n.node.deployment_enabled === false || !n.stats;
-                    const servers = Object.keys(n.resources ?? {}).length;
-                    return (
+              ) : step === 3 ? (
+                <div className="grid gap-3">
+                  <div className="relative">
+                    <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                    <Input
+                      autoFocus
+                      aria-label="Find a user"
+                      className="pl-9"
+                      placeholder="Find by username or email"
+                      value={userQ}
+                      onChange={(e) => setUserQ(e.target.value)}
+                    />
+                  </div>
+                  <div role="radiogroup" aria-label="Owner" className="grid gap-2 sm:grid-cols-2">
+                    {(users.data ?? []).map((u) => (
                       <PickCard
-                        key={n.node.uuid}
-                        checked={d.node?.node.uuid === n.node.uuid}
-                        disabled={off}
+                        key={u.uuid}
+                        checked={d.owner?.uuid === u.uuid}
                         onPick={() =>
-                          set({ node: n, alloc: d.node?.node.uuid === n.node.uuid ? d.alloc : '' })
+                          pickThen(
+                            d.owner?.uuid === u.uuid
+                              ? { owner: u }
+                              : { owner: u, sw: { ...d.sw, connect: [], shown: [] } },
+                          )
                         }
+                        className="py-3"
                       >
+                        <Avatar className="size-8">
+                          <AvatarFallback className="text-[11px]">{initials(u.username)}</AvatarFallback>
+                        </Avatar>
                         <span className="min-w-0">
-                          <span className="flex items-center gap-2 font-medium">
-                            <span className="font-mono">{n.node.name}</span>
-                            {n.node.maintenance_enabled ? (
-                              <Badge variant="outline" className="h-4 gap-1 px-1.5 text-[10px]">
-                                <Wrench className="size-2.5" /> Maintenance
-                              </Badge>
-                            ) : null}
-                          </span>
-                          <span className="text-muted-foreground text-xs">
-                            {n.node.deployment_enabled === false
-                              ? 'Deployment off'
-                              : `${servers} server${servers === 1 ? '' : 's'}`}
-                            {n.stats
-                              ? ` · ${Math.max(0, Math.round((n.stats.disk.total - n.stats.disk.used) / 1024 ** 3))} GB disk free`
-                              : ''}
+                          <span className="block truncate font-medium">{u.username}</span>
+                          <span className="text-muted-foreground block truncate text-xs" title={u.email}>
+                            {u.email}
                           </span>
                         </span>
-                        <NodeMeter n={n} />
                       </PickCard>
-                    );
-                  })}
+                    ))}
+                  </div>
+                  {users.isLoading ? (
+                    <Loading />
+                  ) : users.data && !users.data.length ? (
+                    <p className="text-muted-foreground text-sm">Nobody matches.</p>
+                  ) : null}
                 </div>
-                {d.node ? (
-                  <Field
-                    label="Address"
-                    hint={allocs.data ? `${allocs.data.length} free on ${d.node.node.name}.` : undefined}
-                  >
-                    <Select value={d.alloc || undefined} onValueChange={(alloc) => set({ alloc })}>
-                      <SelectTrigger className="w-full font-mono" aria-label="Address">
-                        <SelectValue
-                          placeholder={allocs.isLoading ? 'Loading…' : 'No free address on this node'}
-                        />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-72">
-                        {(allocs.data ?? []).map((a) => (
-                          <SelectItem key={a.uuid} value={a.uuid} className="font-mono">
-                            {addrOf(a)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                ) : null}
-              </div>
-            ) : step === 5 ? (
-              h0 ? (
-                <Sentence sw={d.sw} set={setSw} name={d.name} />
-              ) : editableVars.length ? (
-                <div className="grid gap-3">
-                  {editableVars.map((v) => (
-                    <Field key={v.env_variable} label={v.name} hint={v.description ?? undefined}>
-                      <Input
-                        aria-label={v.name}
-                        className="font-mono"
-                        type={v.is_secret ? 'password' : 'text'}
-                        value={d.vars[v.env_variable] ?? ''}
-                        onChange={(e) => set({ vars: { ...d.vars, [v.env_variable]: e.target.value } })}
-                      />
+              ) : step === 4 ? (
+                <div className="grid gap-4">
+                  {locations.length > 1 ? (
+                    <ToggleGroup
+                      type="single"
+                      variant="outline"
+                      value={loc}
+                      onValueChange={(v) => v && setLocation(v)}
+                      className="w-full"
+                      aria-label="Location"
+                    >
+                      {locations.map((l) => (
+                        <ToggleGroupItem key={l.value} value={l.value} className="flex-1">
+                          {l.label}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  ) : null}
+                  <div role="radiogroup" aria-label="Node" className="grid gap-2">
+                    {nodes.isLoading ? <Loading /> : null}
+                    {here.map((n) => {
+                      const off =
+                        n.node.maintenance_enabled || n.node.deployment_enabled === false || !n.stats;
+                      const servers = Object.keys(n.resources ?? {}).length;
+                      return (
+                        <PickCard
+                          key={n.node.uuid}
+                          checked={d.node?.node.uuid === n.node.uuid}
+                          disabled={off}
+                          onPick={() =>
+                            set({ node: n, alloc: d.node?.node.uuid === n.node.uuid ? d.alloc : '' })
+                          }
+                        >
+                          <span className="min-w-0">
+                            <span className="flex items-center gap-2 font-medium">
+                              <span className="font-mono">{n.node.name}</span>
+                              {n.node.maintenance_enabled ? (
+                                <Badge variant="outline" className="h-4 gap-1 px-1.5 text-[10px]">
+                                  <Wrench className="size-2.5" /> Maintenance
+                                </Badge>
+                              ) : null}
+                            </span>
+                            <span className="text-muted-foreground text-xs">
+                              {n.node.deployment_enabled === false
+                                ? 'Deployment off'
+                                : `${servers} server${servers === 1 ? '' : 's'}`}
+                              {n.stats
+                                ? ` · ${Math.max(0, Math.round((n.stats.disk.total - n.stats.disk.used) / 1024 ** 3))} GB disk free`
+                                : ''}
+                            </span>
+                          </span>
+                          <NodeMeter n={n} />
+                        </PickCard>
+                      );
+                    })}
+                  </div>
+                  {d.node ? (
+                    <Field
+                      label="Address"
+                      hint={allocs.data ? `${allocs.data.length} free on ${d.node.node.name}.` : undefined}
+                    >
+                      <Select value={d.alloc || undefined} onValueChange={(alloc) => set({ alloc })}>
+                        <SelectTrigger className="w-full font-mono" aria-label="Address">
+                          <SelectValue
+                            placeholder={allocs.isLoading ? 'Loading…' : 'No free address on this node'}
+                          />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-72">
+                          {(allocs.data ?? []).map((a) => (
+                            <SelectItem key={a.uuid} value={a.uuid} className="font-mono">
+                              {addrOf(a)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </Field>
-                  ))}
+                  ) : null}
+                </div>
+              ) : step === 5 ? (
+                h0 ? (
+                  <Ruler sw={d.sw} set={setSw} name={d.name} />
+                ) : editableVars.length ? (
+                  <div className="grid gap-3">
+                    {editableVars.map((v) => (
+                      <Field key={v.env_variable} label={v.name} hint={v.description ?? undefined}>
+                        <Input
+                          aria-label={v.name}
+                          className="font-mono"
+                          type={v.is_secret ? 'password' : 'text'}
+                          value={d.vars[v.env_variable] ?? ''}
+                          onChange={(e) => set({ vars: { ...d.vars, [v.env_variable]: e.target.value } })}
+                        />
+                      </Field>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
+                    {d.egg?.name} installs its own game files. Nothing to choose here.
+                  </p>
+                )
+              ) : step === 6 ? (
+                <div className="grid gap-2">
+                  <div role="radiogroup" aria-label="Size" className="grid gap-2">
+                    {SIZES.map((s) => (
+                      <PickCard
+                        key={s.id}
+                        checked={size === s.id}
+                        onPick={() => {
+                          setSize(s.id);
+                          set({ memory: s.memory, disk: s.disk, cpu: s.cpu });
+                        }}
+                        className="py-3"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span className="block font-medium">{s.name}</span>
+                          <span className="text-muted-foreground block text-xs">{s.note}</span>
+                        </span>
+                        <span className="text-muted-foreground flex gap-3 text-xs tabular-nums">
+                          <span className="flex items-center gap-1">
+                            <MemoryStick className="size-3" />
+                            {gb(s.memory)}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <HardDrive className="size-3" />
+                            {gb(s.disk)}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Cpu className="size-3" />
+                            {s.cpu / 100}
+                          </span>
+                        </span>
+                      </PickCard>
+                    ))}
+                    <PickCard checked={size === 'custom'} onPick={() => setSize('custom')} className="py-3">
+                      <span className="font-medium">Custom</span>
+                    </PickCard>
+                  </div>
+                  {size === 'custom' ? (
+                    <div className="anim-step mt-3 grid gap-5 rounded-lg border p-4">
+                      <SliderRow
+                        label="Memory"
+                        value={d.memory}
+                        min={512}
+                        max={32768}
+                        step={512}
+                        fmt={gb}
+                        onChange={(memory) => set({ memory })}
+                      />
+                      <SliderRow
+                        label="Disk"
+                        value={d.disk}
+                        min={1024}
+                        max={204800}
+                        step={1024}
+                        fmt={gb}
+                        onChange={(disk) => set({ disk })}
+                      />
+                      <SliderRow
+                        label="CPU"
+                        value={d.cpu}
+                        min={0}
+                        max={1600}
+                        step={50}
+                        fmt={(v) => (v ? `${v / 100} thread${v === 100 ? '' : 's'}` : 'No limit')}
+                        onChange={(cpu) => set({ cpu })}
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <Counter label="Backups" value={d.backups} onChange={(backups) => set({ backups })} />
+                        <Counter
+                          label="Databases"
+                          value={d.databases}
+                          onChange={(databases) => set({ databases })}
+                        />
+                      </div>
+                    </div>
+                  ) : null}
                 </div>
               ) : (
-                <p className="text-muted-foreground rounded-lg border border-dashed p-4 text-sm">
-                  {d.egg?.name} installs its own game files. Nothing to choose here.
-                </p>
-              )
-            ) : step === 6 ? (
-              <div className="grid gap-2">
-                <div role="radiogroup" aria-label="Size" className="grid gap-2">
-                  {SIZES.map((s) => (
-                    <PickCard
-                      key={s.id}
-                      checked={size === s.id}
-                      onPick={() => {
-                        setSize(s.id);
-                        set({ memory: s.memory, disk: s.disk, cpu: s.cpu });
-                      }}
-                      className="py-3"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-medium">{s.name}</span>
-                        <span className="text-muted-foreground block text-xs">{s.note}</span>
-                      </span>
-                      <span className="text-muted-foreground flex gap-3 text-xs tabular-nums">
-                        <span className="flex items-center gap-1">
-                          <MemoryStick className="size-3" />
-                          {gb(s.memory)}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <HardDrive className="size-3" />
-                          {gb(s.disk)}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Cpu className="size-3" />
-                          {s.cpu / 100}
-                        </span>
-                      </span>
-                    </PickCard>
-                  ))}
-                  <PickCard checked={size === 'custom'} onPick={() => setSize('custom')} className="py-3">
-                    <span className="font-medium">Custom</span>
-                  </PickCard>
-                </div>
-                {size === 'custom' ? (
-                  <div className="anim-step mt-3 grid gap-5 rounded-lg border p-4">
-                    <SliderRow
-                      label="Memory"
-                      value={d.memory}
-                      min={512}
-                      max={32768}
-                      step={512}
-                      fmt={gb}
-                      onChange={(memory) => set({ memory })}
-                    />
-                    <SliderRow
-                      label="Disk"
-                      value={d.disk}
-                      min={1024}
-                      max={204800}
-                      step={1024}
-                      fmt={gb}
-                      onChange={(disk) => set({ disk })}
-                    />
-                    <SliderRow
-                      label="CPU"
-                      value={d.cpu}
-                      min={0}
-                      max={1600}
-                      step={50}
-                      fmt={(v) => (v ? `${v / 100} thread${v === 100 ? '' : 's'}` : 'No limit')}
-                      onChange={(cpu) => set({ cpu })}
-                    />
-                    <div className="grid grid-cols-2 gap-2">
-                      <Counter label="Backups" value={d.backups} onChange={(backups) => set({ backups })} />
-                      <Counter
-                        label="Databases"
-                        value={d.databases}
-                        onChange={(databases) => set({ databases })}
-                      />
-                    </div>
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <div className="grid gap-3">
-                <div className="bg-muted/30 rounded-xl border p-5">
-                  <div className="mb-4 flex items-center gap-3 border-b pb-4">
-                    <Initials name={d.name || '?'} size={44} />
-                    <div className="min-w-0">
-                      <p className="h0-serif truncate text-[22px] leading-7">{d.name}</p>
-                      <p className="text-muted-foreground truncate text-sm">for {d.owner?.username}</p>
-                    </div>
-                  </div>
-                  <dl className="grid gap-2.5 text-sm">
-                    {(
-                      [
-                        ['Runs', summary.runs, h0 ? 5 : 2],
-                        ...(h0 && isProxy(d.sw) ? ([['Joins', summary.network, 5]] as const) : []),
-                        ['On', summary.where, 4],
-                        ['Size', summary.size, 6],
-                        ['Extras', summary.extras, 6],
-                      ] as const
-                    ).map(([k, v, s]) => (
-                      <div key={k} className="grid grid-cols-[56px_1fr] gap-2">
-                        <dt className="text-muted-foreground">{k}</dt>
-                        <dd className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => go(s)}
-                            className="hover:decoration-foreground text-left underline decoration-transparent underline-offset-4 transition-colors [overflow-wrap:anywhere]"
-                          >
-                            {v}
-                          </button>
-                        </dd>
+                <div className="grid gap-3">
+                  <div className="bg-muted/30 rounded-xl border p-5">
+                    <div className="mb-4 flex items-center gap-3 border-b pb-4">
+                      <Initials name={d.name || '?'} size={44} />
+                      <div className="min-w-0">
+                        <p className="h0-serif truncate text-[22px] leading-7">{d.name}</p>
+                        <p className="text-muted-foreground truncate text-sm">for {d.owner?.username}</p>
                       </div>
-                    ))}
-                  </dl>
+                    </div>
+                    <dl className="grid gap-2.5 text-sm">
+                      {(
+                        [
+                          ['Runs', summary.runs, h0 ? 5 : 2],
+                          ...(h0 && isProxy(d.sw) ? ([['Joins', summary.network, 5]] as const) : []),
+                          ['On', summary.where, 4],
+                          ['Size', summary.size, 6],
+                          ['Extras', summary.extras, 6],
+                        ] as const
+                      ).map(([k, v, s]) => (
+                        <div key={k} className="grid grid-cols-[56px_1fr] gap-2">
+                          <dt className="text-muted-foreground">{k}</dt>
+                          <dd className="min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => go(s)}
+                              className="hover:decoration-foreground text-left underline decoration-transparent underline-offset-4 transition-colors [overflow-wrap:anywhere]"
+                            >
+                              {v}
+                            </button>
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                  {images.length > 1 ? (
+                    <Field label="Image" hint={h0 ? 'Follows the Java the chosen version needs.' : undefined}>
+                      <Select value={d.image} onValueChange={(image) => set({ image })}>
+                        <SelectTrigger className="w-full font-mono text-xs" aria-label="Image">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {images.map((i) => (
+                            <SelectItem key={i} value={i} className="font-mono text-xs">
+                              {i}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  ) : null}
+                  {error ? (
+                    <p role="alert" className="text-[var(--bad)] flex items-start gap-2 text-sm">
+                      <CircleAlert className="mt-0.5 size-4 shrink-0" /> Couldn’t create the server: {error}
+                    </p>
+                  ) : null}
                 </div>
-                {images.length > 1 ? (
-                  <Field label="Image" hint={h0 ? 'Follows the Java the chosen version needs.' : undefined}>
-                    <Select value={d.image} onValueChange={(image) => set({ image })}>
-                      <SelectTrigger className="w-full font-mono text-xs" aria-label="Image">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {images.map((i) => (
-                          <SelectItem key={i} value={i} className="font-mono text-xs">
-                            {i}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                ) : null}
-                {error ? (
-                  <p role="alert" className="text-[var(--bad)] flex items-start gap-2 text-sm">
-                    <CircleAlert className="mt-0.5 size-4 shrink-0" /> Couldn’t create the server: {error}
-                  </p>
-                ) : null}
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          </AutoHeight>
 
           {creating ? null : (
             <footer className="flex shrink-0 items-center gap-3 px-5 pt-1 pb-5">
@@ -970,6 +989,34 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
   );
 }
 
+/**
+ * The wizard's body: its height follows the step inside, so the dialog grows and shrinks smoothly between steps
+ * instead of jumping (owner, 2026-11-25). It scrolls once it reaches the dialog's max height. The first height
+ * is set without a transition, and reduced motion turns the transition off (shad.css `.h0d-autoh`).
+ */
+function AutoHeight({ children }: { children: ReactNode }) {
+  const inner = useRef<HTMLDivElement>(null);
+  const [h, setH] = useState<number | null>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const el = inner.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => setH(el.offsetHeight));
+    ro.observe(el);
+    setH(el.offsetHeight);
+    const t = requestAnimationFrame(() => setReady(true));
+    return () => (ro.disconnect(), cancelAnimationFrame(t));
+  }, []);
+  return (
+    <div
+      className={cn('h0d-autoh min-h-0 overflow-x-hidden overflow-y-auto', ready && 'is-ready')}
+      style={h === null ? undefined : { height: h }}
+    >
+      <div ref={inner}>{children}</div>
+    </div>
+  );
+}
+
 const Loading = () => (
   <span className="text-muted-foreground flex items-center gap-2 text-sm">
     <Loader2 className="size-4 animate-spin" /> Loading…
@@ -984,6 +1031,8 @@ interface Created {
   nodeName: string;
   first: FirstSetup | null;
   preset: { slug: string; name: string } | null;
+  /** a Modrinth modpack, installed into the first instance after its loader */
+  pack: Modpack | null;
   image: string;
   images: string[];
   startup: string;
@@ -1006,6 +1055,7 @@ interface Phase {
 function useAfterInstall(server: Created, installed: boolean) {
   const [inst, setInst] = useState<St>('wait');
   const [preset, setPreset] = useState<St>('wait');
+  const [pack, setPack] = useState<St>('wait');
   const [wire, setWire] = useState<St>('wait');
   const [steps, setSteps] = useState<WireStep[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -1017,8 +1067,9 @@ function useAfterInstall(server: Created, installed: boolean) {
     if (!f) return;
     const target = { uuid: server.uuid, image: server.image, images: server.images, canImage: true };
     (async () => {
-      await runFirstInstall(target, f, server.preset, {
+      const slug = await runFirstInstall(target, f, server.preset, {
         start: false,
+        name: server.pack?.title,
         onPhase: (p) =>
           p === 'inst'
             ? setInst('run')
@@ -1028,6 +1079,11 @@ function useAfterInstall(server: Created, installed: boolean) {
                 ? setPreset('run')
                 : setPreset('ok'),
       });
+      if (server.pack) {
+        setPack('run');
+        await installModpack(server.uuid, slug, server.pack, () => undefined);
+        setPack('ok');
+      }
       const px = server.proxy;
       if (!px) return;
       setWire('run');
@@ -1043,11 +1099,12 @@ function useAfterInstall(server: Created, installed: boolean) {
     })().catch((e) => {
       setInst((x) => (x === 'run' ? 'bad' : x));
       setPreset((x) => (x === 'run' ? 'bad' : x));
+      setPack((x) => (x === 'run' ? 'bad' : x));
       setWire((x) => (x === 'run' ? 'bad' : x));
       setErr((e as Error).message);
     });
   }, [installed, server]);
-  return { inst, preset, wire, steps, err };
+  return { inst, preset, pack, wire, steps, err };
 }
 
 function InstallProgress({ server, onClose }: { server: Created; onClose: () => void }) {
@@ -1090,6 +1147,15 @@ function InstallProgress({ server, onClose }: { server: Created; onClose: () => 
             title: `${server.preset.name} applied`,
             sub: 'Plugins, settings and world',
             st: after.preset,
+          } satisfies Phase,
+        ]
+      : []),
+    ...(server.pack
+      ? [
+          {
+            title: `${server.pack.title} installed`,
+            sub: `Modpack ${server.pack.version_number}: its mods and configs`,
+            st: after.pack,
           } satisfies Phase,
         ]
       : []),

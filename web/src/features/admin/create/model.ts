@@ -4,10 +4,11 @@
 import type { SoftwareKind } from '@h0/core/instances';
 import type { PresetCard } from '@h0/core/marketPresets';
 import { createContext, useContext } from 'react';
+import type { Modpack } from '@/features/instances/modpack';
 
 export type SwType = SoftwareKind;
-/** How the first instance starts: a software from MCJars, or a marketplace preset. */
-export type SwStart = 'software' | 'preset';
+/** How the first instance starts: a software from MCJars, a Modrinth modpack, or a marketplace preset. */
+export type SwStart = 'software' | 'modpack' | 'preset';
 
 export interface SwTile {
   /** MCJars slug (paper, velocity); `typeIdOf(id)` is the MCJars type */
@@ -144,6 +145,8 @@ export interface Sw {
   build: string;
   /** the chosen preset's id when start is 'preset' */
   modpack: string;
+  /** the chosen modpack, resolved to its loader and Minecraft version, when start is 'modpack' */
+  pack: Modpack | null;
   forwarding: 'modern' | 'legacy';
   /** server uuids the proxy connects, in order: the first is where players land */
   connect: string[];
@@ -194,6 +197,7 @@ export const defaultSw = (): Sw => ({
   version: '',
   build: '',
   modpack: '',
+  pack: null,
   forwarding: 'modern',
   connect: [],
   shown: [],
@@ -229,6 +233,7 @@ export const pickTile = (id: string, L: SwLists): Partial<Sw> => {
 };
 
 export const swLabel = (s: Sw, L: SwLists) => {
+  if (s.start === 'modpack') return s.pack ? `${s.pack.title} (modpack)` : 'Modpack';
   if (s.start === 'preset') return `${L.PRESETS.find((x) => x.id === s.modpack)?.name ?? 'Preset'} (preset)`;
   const t = L.SW_TILES.find((x) => x.id === s.tile) ?? TILES.find((x) => x.id === s.tile);
   return `${t?.name ?? ''} ${s.version}`.trim();
@@ -240,7 +245,9 @@ export const swValid = (sw: Sw, L: SwLists) =>
       L.RELEASES.concat(L.SNAPSHOTS).some((v) => v.id === sw.version) &&
       (sw.type !== 'proxy' ||
         sw.connect.filter((id) => L.NETWORK.some((n) => n.id === id)).length + sw.outside.length > 0)
-    : L.PRESETS.some((p) => p.id === sw.modpack);
+    : sw.start === 'modpack'
+      ? !!sw.pack
+      : L.PRESETS.some((p) => p.id === sw.modpack);
 
 /** What a type lets the server run: [label, yes | warn | no]. */
 export const CAPS: Record<SwType, [string, 'yes' | 'warn' | 'no'][]> = {

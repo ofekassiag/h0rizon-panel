@@ -686,10 +686,12 @@ describe('Admin area', { timeout: 20_000 }, () => {
       T,
     );
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
-    // Sentence (the default style): "Other ways to start" → a preset
-    await userEvent.click(await within(d).findByRole('button', { name: 'Other ways to start' }, T));
-    await userEvent.click(await screen.findByRole('button', { name: /A preset/ }, T));
-    expect(await within(d).findByRole('button', { name: 'Preset' }, T)).toHaveTextContent('Skyblock Classic');
+    // Ruler: start from a preset; the first one is picked
+    await userEvent.click(await within(d).findByRole('radio', { name: 'Preset' }, T));
+    expect(await within(d).findByRole('option', { name: /Skyblock Classic/ }, T)).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
     // size: Medium unless changed
     expect(within(d).getByRole('radio', { name: /Medium/ })).toHaveAttribute('aria-checked', 'true');

@@ -382,3 +382,29 @@
     padding-top: 16px;
   }
 }
+
+/* Create server › software, the version timeline (sw/Ruler.tsx): the strip fades out at both edges under a fixed
+   pointer, and glides to a picked version (not while it's being dragged, where it follows the finger 1:1). */
+.h0-shad .h0-ruler {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 24%, #000 76%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 24%, #000 76%, transparent);
+  overscroll-behavior-x: contain;
+}
+.h0-shad .h0-ruler-ease {
+  transition: transform 280ms var(--ease-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-shad .h0-ruler-ease {
+    transition: none;
+  }
+}
+
+/* Create server: the body's height eases to the next step's (CreateWizard AutoHeight), in step with the width. */
+.h0-shad .h0d-autoh.is-ready {
+  transition: height 300ms var(--ease-in-out);
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-shad .h0d-autoh.is-ready {
+    transition: none;
+  }
+}

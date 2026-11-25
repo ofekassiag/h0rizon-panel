@@ -266,9 +266,8 @@ deliberate, not a gap to close. What it means in code and what it leaves out:
 - **Left out vs the old stepper:** extra allocations (one address; add more on the server's page), swap (always
   off; change it in Build & limits), the raw startup command (the egg's first one is used), schedules (5).
   Non-H0rizon eggs show their editable variables on the software step; H0rizon servers keep the egg's defaults.
-- **Software step:** modpacks and import are not offered (the prototype's "Packs & import"): neither has a create-time
-  path in the app; presets are. The Map timeline shows the newest 8 releases and 3 snapshots, with every version in
-  "All versions"; Catalog shows a dozen version chips plus "All N".
+- **Software step (Ruler, owner 2026-11-25):** Software, Modpack (Modrinth only; CurseForge needs its key) and Preset.
+  Import is not offered: it has no create-time path. The timeline shows every version, not a short list.
 - **After Create:** the first instance, preset and proxy wiring run from the browser, so the dialog says to keep it
   open until they finish (closing stops them, as with the old stepper).
 - **Proxy:** the "server ports closed to the internet" step from the prototype is not built (firewall changes need
@@ -285,9 +284,9 @@ header, so the page no longer follows AdminServerList (T1) or the Triage page (D
   left out: neither is in the list data and one request per row is too many.
 - **Needs the extension (1.4):** players, version, server icons and saved views. Without it the Players column shows
   "—", logos fall back to initials, and the Views button and Saved views are hidden.
-- **AdminStates inside the shadcn page (owner, 2026-11-25):** the empty and filtered-empty states are the design
-  system's `.t5` card (`EmptyState`, DS Button). They sit in an `.h0-ds` island that the scoped preflight in
-  `ui-shad/shad.css` skips, so the design system's padding and button styles apply there.
+- **Empty states (owner, 2026-11-25):** shadcn's Empty (`ui-shad/empty.tsx`, from `shadcn view empty`), not the
+  design system's AdminStates card: the owner didn't want the card's own background. The `.h0-ds` island that the
+  scoped preflight in `ui-shad/shad.css` skips stays for any later design-system part inside a shadcn page.
 - **Fonts (owner, 2026-11-24):** the page uses the design system's Open Sans; software names use Monocraft 4.2.1
   (OFL-1.1, a Minecraft-style face, Latin subset self-hosted at `web/src/fonts/`), which the design system doesn't
   have.
