@@ -15,7 +15,9 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   instance folder and takes an optional name.
 - **Dialog size** (owner: "animation of its expanding"): the Create wizard's body eases its height to each step
   (300 ms, the same curve as the width), the first height without a transition, none under reduced motion. The
-  software step is 640 px wide.
+  software step is 880 px wide so all 12 jars sit in one row (owner); the Software/Modpack/Preset switch is only as
+  wide as its labels; the build and Snapshots sit beside the readout, so the Software part needs no scrolling down
+  to a 1280×720 screen (checked at 1440×960, 1366×768, 1280×720; a proxy with many servers can still scroll).
 - **Empty state** (owner: "use shadcn empty, no background of its own"): All servers uses shadcn's Empty instead of
   the AdminStates card.
 - **Saved for later** (owner): the Inventory direction (a future Minecraft theme for the panel) and Shelf, in

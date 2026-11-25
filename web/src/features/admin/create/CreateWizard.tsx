@@ -581,7 +581,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
             'h0d-surface h0d-wizard flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0',
             // the software step needs room for its timeline; the dialog grows to it and back (with AutoHeight)
             'transition-[max-width] duration-300 ease-(--ease-in-out) motion-reduce:transition-none',
-            step === 5 && !creating && h0 ? 'sm:max-w-[640px]' : 'sm:max-w-[480px]',
+            step === 5 && !creating && h0 ? 'sm:max-w-[880px]' : 'sm:max-w-[480px]',
           )}
           onKeyDown={(e) => {
             const t = e.target as HTMLElement;

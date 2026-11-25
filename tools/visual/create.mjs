@@ -48,7 +48,7 @@ const routes = () => [
   [/^\/api\/client\/h0rizon\/market\/presets$/, { presets: [preset('survival-smp', 'Survival SMP', 'paper', '1.21.4', 'H0rizon'), preset('minigames-lobby', 'Minigames lobby', 'purpur', '1.21.4', 'H0rizon')], total: 2 }],
 ];
 
-const mcTypes = { success: true, types: { recommended: Object.fromEntries([['PAPER', 'Paper', 'plugins'], ['PURPUR', 'Purpur', 'plugins'], ['FOLIA', 'Folia', 'plugins'], ['FABRIC', 'Fabric', 'modded'], ['NEOFORGE', 'NeoForge', 'modded'], ['VANILLA', 'Vanilla', 'vanilla'], ['VELOCITY', 'Velocity', 'proxy'], ['BUNGEECORD', 'BungeeCord', 'proxy']].map(([k, n, c]) => [k, { name: n, categories: [c] }])) } };
+const mcTypes = { success: true, types: { recommended: Object.fromEntries([['PAPER', 'Paper', 'plugins'], ['PURPUR', 'Purpur', 'plugins'], ['FOLIA', 'Folia', 'plugins'], ['SPIGOT', 'Spigot', 'plugins'], ['FABRIC', 'Fabric', 'modded'], ['NEOFORGE', 'NeoForge', 'modded'], ['FORGE', 'Forge', 'modded'], ['QUILT', 'Quilt', 'modded'], ['VANILLA', 'Vanilla', 'vanilla'], ['VELOCITY', 'Velocity', 'proxy'], ['BUNGEECORD', 'BungeeCord', 'proxy'], ['WATERFALL', 'Waterfall', 'proxy']].map(([k, n, c]) => [k, { name: n, categories: [c] }])) } };
 const mcVersions = (t) => {
   const proxy = t === 'VELOCITY' || t === 'BUNGEECORD';
   const ids = proxy ? ['3.4.0', '3.3.0', '3.2.0'] : ['25w46a', '1.21.5-pre2', '1.21.4', '1.21.3', '1.21.1', '1.20.6', '1.20.4', '1.20.1', '1.19.4', '1.18.2', '1.16.5', '1.12.2'];
@@ -93,7 +93,12 @@ async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, mod
             .map((e) => `${e.tagName}.${String(e.className).slice(0, 60)} r=${Math.round(e.getBoundingClientRect().right)}/${Math.round(box.right)}`);
         })
       : [];
-    results.push(`${file}${over ? ` OVERFLOW ${who.join(' | ')}` : ''}`);
+    const fit = await p.evaluate(() => {
+      const b = document.querySelector('.h0d-autoh');
+      const chips = [...document.querySelectorAll('[aria-label=Software] button[aria-pressed]')].map((c) => Math.round(c.getBoundingClientRect().top));
+      return { scrolls: b ? b.scrollHeight > b.clientHeight + 1 : false, rows: new Set(chips).size, dlg: Math.round(document.querySelector('[role=dialog]')?.getBoundingClientRect().width ?? 0) };
+    });
+    results.push(`${file}${over ? ` OVERFLOW ${who.join(' | ')}` : ''}${fit.scrolls ? ' SCROLLS' : ''}${fit.rows ? ` chipRows=${fit.rows}` : ''} w=${fit.dlg}`);
   };
   await p.goto(`${ORIGIN}/manage/servers`);
   await p.getByRole('button', { name: 'Create server' }).click();
@@ -157,5 +162,7 @@ await run('ruler');
 await run('ruler', { w: 390, h: 844, tag: '-phone' });
 await run('ruler', { theme: 'light', tag: '-light', proxy: false, mode: 'modpack' });
 await run('ruler', { tag: '-preset', proxy: false, mode: 'preset' });
+await run('ruler', { w: 1366, h: 768, tag: '-1366', proxy: false });
+await run('ruler', { w: 1280, h: 720, tag: '-1280' });
 console.log(results.join('\n'));
 await browser.close();

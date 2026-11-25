@@ -65,7 +65,8 @@ function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn('relative flex rounded-lg border p-1', className)}
+      className={cn('relative grid w-fit rounded-lg border p-1', className)}
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       <span
         aria-hidden="true"
@@ -83,7 +84,7 @@ function Segmented<T extends string>({
           aria-checked={v === value}
           onClick={() => onChange(v)}
           className={cn(
-            'relative h-8 flex-1 rounded-md px-3 text-sm transition-colors duration-200',
+            'relative h-7 rounded-md px-4 text-sm whitespace-nowrap transition-colors duration-200',
             v === value
               ? 'text-primary-foreground font-medium'
               : 'text-muted-foreground hover:text-foreground',
@@ -195,7 +196,7 @@ export function TimeRuler({
         pick(idx + Math.sign(wheel.current));
         wheel.current = 0;
       }}
-      className="h0-ruler focus-visible:ring-ring/50 relative h-[72px] cursor-grab touch-none overflow-hidden rounded-md outline-none select-none focus-visible:ring-[3px] active:cursor-grabbing"
+      className="h0-ruler focus-visible:ring-ring/50 relative h-16 cursor-grab touch-none overflow-hidden rounded-md outline-none select-none focus-visible:ring-[3px] active:cursor-grabbing"
     >
       <div
         className={cn('absolute top-0 bottom-0 left-1/2 flex', drag === null && 'h0-ruler-ease')}
@@ -216,7 +217,7 @@ export function TimeRuler({
               />
               <span
                 className={cn(
-                  'absolute top-[40px] left-1/2 -translate-x-1/2 font-mono text-[11px] whitespace-nowrap transition-colors duration-150',
+                  'absolute top-[36px] left-1/2 -translate-x-1/2 font-mono text-[11px] whitespace-nowrap transition-colors duration-150',
                   on
                     ? 'text-foreground font-medium'
                     : major
@@ -250,7 +251,7 @@ function Chip({ t, on, onPick }: { t: SwTile; on: boolean; onPick: () => void })
       title={t.eol ? `${t.name}: no longer updated` : t.line}
       onClick={onPick}
       className={cn(
-        'group flex min-w-[58px] flex-col items-center gap-1.5 rounded-lg border border-transparent px-1.5 pt-2.5 pb-2 transition-colors duration-150',
+        'group flex min-w-[54px] shrink-0 flex-col items-center gap-1 rounded-lg border border-transparent px-1.5 pt-2 pb-1.5 transition-colors duration-150',
         on ? 'bg-accent border-border' : 'hover:bg-accent/50',
       )}
     >
@@ -321,7 +322,7 @@ function SoftwarePane({ sw, set, name }: SoftwareProps) {
 
   return (
     <div className="grid grid-cols-1 gap-5">
-      <div className="flex flex-wrap gap-x-4 gap-y-2" role="group" aria-label="Software">
+      <div className="flex flex-wrap gap-x-3 gap-y-2 sm:flex-nowrap" role="group" aria-label="Software">
         {GROUPS.map(([k, label]) => {
           const tiles = SW_TILES.filter((t) => t.type === k);
           if (!tiles.length) return null;
@@ -330,7 +331,7 @@ function SoftwarePane({ sw, set, name }: SoftwareProps) {
               <span className="text-muted-foreground px-1.5 text-[10px] font-medium tracking-wider uppercase">
                 {label}
               </span>
-              <div className="flex flex-wrap gap-0.5">
+              <div className="flex flex-wrap gap-0.5 sm:flex-nowrap">
                 {tiles.map((t) => (
                   <Chip key={t.id} t={t} on={sw.tile === t.id} onPick={() => set(pickTile(t.id, L))} />
                 ))}
@@ -341,20 +342,80 @@ function SoftwarePane({ sw, set, name }: SoftwareProps) {
       </div>
 
       <div className="grid grid-cols-1 gap-3">
-        <Readout
-          logo={softwareLogo(tile.id)}
-          name={tile.name}
-          version={sw.version || (L.loading.versions ? '…' : undefined)}
-          sub={
-            tile.eol ? (
-              <span className="text-destructive">No longer updated. Velocity is its successor.</span>
-            ) : (
-              [tile.line, ver?.date ? `released ${ver.date}` : null, ver?.java ? `Java ${ver.java}` : null]
-                .filter(Boolean)
-                .join(' · ')
-            )
-          }
-        />
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="min-w-[min(100%,260px)] flex-1">
+            <Readout
+              logo={softwareLogo(tile.id)}
+              name={tile.name}
+              version={sw.version || (L.loading.versions ? '…' : undefined)}
+              sub={
+                tile.eol ? (
+                  <span className="text-destructive">No longer updated. Velocity is its successor.</span>
+                ) : (
+                  [
+                    tile.line,
+                    ver?.date ? `released ${ver.date}` : null,
+                    ver?.java ? `Java ${ver.java}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')
+                )
+              }
+            />
+          </div>
+          <div className="flex items-center gap-x-4 gap-y-1.5 text-sm sm:flex-col sm:items-end">
+            {sw.type === 'vanilla' || proxy ? null : (
+              <span className="flex items-center gap-1.5">
+                <span className="text-muted-foreground">{sw.type === 'modded' ? 'Loader' : 'Build'}</span>
+                <span
+                  className="flex items-center rounded-md border"
+                  title={[b === 0 ? 'The newest' : b > 0 ? 'An older one' : '', ...rest]
+                    .filter(Boolean)
+                    .join(' · ')}
+                >
+                  <button
+                    type="button"
+                    aria-label="Older build"
+                    disabled={b < 0 || b >= BUILDS.length - 1}
+                    onClick={() => stepBuild(1)}
+                    className="text-muted-foreground hover:text-foreground flex size-7 items-center justify-center disabled:opacity-30"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                  <span className="min-w-12 text-center font-mono text-xs tabular-nums" aria-live="polite">
+                    {sw.build ? (
+                      num
+                    ) : (
+                      <Loader2 className="mx-auto size-3.5 animate-spin" aria-label="Loading" />
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Newer build"
+                    disabled={b <= 0}
+                    onClick={() => stepBuild(-1)}
+                    className="text-muted-foreground hover:text-foreground flex size-7 items-center justify-center disabled:opacity-30"
+                  >
+                    <ChevronRight className="size-4" />
+                  </button>
+                </span>
+              </span>
+            )}
+            {proxy ? null : (
+              // biome-ignore lint/a11y/noLabelWithoutControl: the Radix switch inside is the control
+              <label className="text-muted-foreground flex cursor-pointer items-center gap-2 text-xs">
+                <Switch
+                  size="sm"
+                  checked={sw.channel === 'snapshots'}
+                  onCheckedChange={(c) =>
+                    set({ channel: c ? 'snapshots' : 'releases', version: '', build: '' })
+                  }
+                />
+                Snapshots
+              </label>
+            )}
+          </div>
+        </div>
         {oldestFirst.length ? (
           <TimeRuler
             versions={oldestFirst}
@@ -362,7 +423,7 @@ function SoftwarePane({ sw, set, name }: SoftwareProps) {
             onChange={(v) => set({ version: v, build: '' })}
           />
         ) : (
-          <div className="text-muted-foreground flex h-[72px] items-center justify-center gap-2 rounded-md border border-dashed text-sm">
+          <div className="text-muted-foreground flex h-16 items-center justify-center gap-2 rounded-md border border-dashed text-sm">
             {L.loading.versions ? (
               <>
                 <Loader2 className="size-4 animate-spin" /> Loading versions…
@@ -372,57 +433,6 @@ function SoftwarePane({ sw, set, name }: SoftwareProps) {
             )}
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          {sw.type === 'vanilla' || proxy ? null : (
-            <span className="flex items-center gap-1.5">
-              <span className="text-muted-foreground">{sw.type === 'modded' ? 'Loader' : 'Build'}</span>
-              <span className="flex items-center rounded-md border">
-                <button
-                  type="button"
-                  aria-label="Older build"
-                  disabled={b < 0 || b >= BUILDS.length - 1}
-                  onClick={() => stepBuild(1)}
-                  className="text-muted-foreground hover:text-foreground flex size-7 items-center justify-center disabled:opacity-30"
-                >
-                  <ChevronLeft className="size-4" />
-                </button>
-                <span className="min-w-12 text-center font-mono text-xs tabular-nums" aria-live="polite">
-                  {sw.build ? (
-                    num
-                  ) : (
-                    <Loader2 className="mx-auto size-3.5 animate-spin" aria-label="Loading" />
-                  )}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Newer build"
-                  disabled={b <= 0}
-                  onClick={() => stepBuild(-1)}
-                  className="text-muted-foreground hover:text-foreground flex size-7 items-center justify-center disabled:opacity-30"
-                >
-                  <ChevronRight className="size-4" />
-                </button>
-              </span>
-              <span className="text-muted-foreground text-xs">
-                {b === 0 ? 'the newest' : b > 0 ? 'an older one' : ''}
-                {rest.length ? ` · ${rest.join(' · ')}` : ''}
-              </span>
-            </span>
-          )}
-          {proxy ? null : (
-            // biome-ignore lint/a11y/noLabelWithoutControl: the Radix switch inside is the control
-            <label className="text-muted-foreground ml-auto flex cursor-pointer items-center gap-2 text-xs">
-              <Switch
-                size="sm"
-                checked={sw.channel === 'snapshots'}
-                onCheckedChange={(c) =>
-                  set({ channel: c ? 'snapshots' : 'releases', version: '', build: '' })
-                }
-              />
-              Snapshots
-            </label>
-          )}
-        </div>
         {sw.channel === 'snapshots' && !proxy ? (
           <p className="text-warning text-xs">
             An experimental snapshot. Use a new world: it can’t go back to a release.
@@ -765,7 +775,7 @@ export function Ruler(props: SoftwareProps) {
     else set({ start: s });
   };
   return (
-    <div className="grid grid-cols-1 gap-5">
+    <div className="grid grid-cols-1 gap-4">
       <Segmented label="Start from" value={sw.start} options={STARTS} onChange={choose} />
       <div key={sw.start} className="anim-step">
         {sw.start === 'software' ? (
