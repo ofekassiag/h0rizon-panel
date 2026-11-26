@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-26: Modpacks from CurseForge, FTB and ATLauncher; View in marketplace; the Modrinth pick bug (not deployed yet)
+## 2026-11-26: Modpacks from CurseForge, FTB and ATLauncher; View in marketplace; the Modrinth pick bug (deployed as `h0rizon/panel:a82389f88118`)
 - **Bug** (owner: picking a modpack said "Modrinth could not be reached right now"): Modrinth was fine. The panel's
   cache stores values as MessagePack arrays, and the file-hash type left out the hash Modrinth doesn't send, so every
   cached Modrinth version list failed to read back (log: "invalid length 2, expected struct Hashes with 3
