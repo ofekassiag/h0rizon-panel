@@ -16,7 +16,8 @@ use utoipa::ToSchema;
 use crate::market::{Category, Hashes, Version, curation::FlagMatch};
 
 use super::{
-    archive::{self, MrFile, MrIndex, Report},
+    archive::{self, Report},
+    pack::PackSource,
     compat::{Fix, Profile, software_name},
     manifest::{self, Manifest},
     paths::{self, JOB},
@@ -281,13 +282,17 @@ pub struct FileFact {
     pub dir: bool,
     pub sha1: Option<String>,
     pub sha512: Option<String>,
+    /// Only fingerprinted for files whose provider gives nothing better than md5.
+    pub md5: Option<String>,
 }
 
 impl FileFact {
+    /// The strongest digest both sides know decides: sha512 › sha1 › md5.
     fn same(&self, h: &Hashes) -> bool {
-        match (&self.sha512, &h.sha512, &self.sha1, &h.sha1) {
-            (Some(a), Some(b), _, _) => a == b,
-            (_, _, Some(a), Some(b)) => a == b,
+        match (&self.sha512, &h.sha512, &self.sha1, &h.sha1, &self.md5, &h.md5) {
+            (Some(a), Some(b), ..) => a == b,
+            (_, _, Some(a), Some(b), ..) => a == b,
+            (.., Some(a), Some(b)) => a == b,
             _ => false,
         }
     }
@@ -966,18 +971,24 @@ pub fn world_ops(plan: &mut Plan, w: &WorldArchive, replace_world: bool, world_n
     Some((ops, need_backup))
 }
 
-pub struct ModpackArchive<'a> {
+pub struct ModpackSource<'a> {
     pub version: &'a Version,
     pub provider: &'a str,
     pub project_id: &'a str,
-    pub index: &'a MrIndex,
-    pub report: &'a Report,
+    pub pack: &'a PackSource,
 }
 
-/// `mrpack`: needs the pack's loader (Fabric or Quilt today) and Minecraft version on the target. Pulls every
-/// server file (path guard, host allowlist, hash) and moves `overrides/` then `server-overrides/` into the root;
-/// anything it replaces is snapshotted first.
-pub fn build_modpack(mut plan: Plan, m: &ModpackArchive, facts: &Facts, flags: &[FlagMatch]) -> Plan {
+/// Loaders whose packs install onto a target that already runs any software (the pack's files are all it needs).
+const PACK_LOADERS: &[&str] = &["fabric", "quilt"];
+/// Loaders whose packs install only onto a target already running that loader (the Create wizard installs the
+/// loader into the new instance first; this panel can't switch a target to Forge on its own).
+const PACK_LOADERS_IN_PLACE: &[&str] = &["forge", "neoforge"];
+
+/// Any modpack, whatever its provider ([`PackSource`]): needs the pack's loader and Minecraft version on the target
+/// (Fabric and Quilt packs get a "new instance" fix, Forge and NeoForge packs need a target that already runs the
+/// loader). Pulls every server file (vetted by the pack reader), unpacks the pack archive in staging and moves its
+/// override folders into the root; anything it replaces is snapshotted first.
+pub fn build_modpack(mut plan: Plan, m: &ModpackSource, facts: &Facts, flags: &[FlagMatch]) -> Plan {
     let r = item_ref(Category::Modpack, m.provider, m.project_id, m.version);
     plan.items.push(PlanItem {
         category: r.category.clone(),
@@ -985,13 +996,14 @@ pub fn build_modpack(mut plan: Plan, m: &ModpackArchive, facts: &Facts, flags: &
         project_id: r.project_id.clone(),
         version_id: r.version_id.clone(),
         version_number: r.version_number.clone(),
-        title: Some(m.index.name.clone()),
+        title: Some(m.pack.name.clone()),
         required_by: vec![],
     });
-    let (loader, mc) = archive::pack_target(m.index);
+    let (loader, mc) = (m.pack.loader.clone(), m.pack.minecraft.clone());
     let sw = plan.target.profile.software.clone();
     let mut fix = vec![];
-    if !matches!(loader.as_str(), "fabric" | "quilt") {
+    let in_place = PACK_LOADERS_IN_PLACE.contains(&loader.as_str()) && sw.as_deref() == Some(loader.as_str());
+    if !PACK_LOADERS.contains(&loader.as_str()) && !in_place {
         block(&mut plan, format!("This pack needs {}, which this panel can't install yet.", software_name(Some(&loader))));
     } else if sw.as_deref() != Some(loader.as_str()) {
         let reason = format!("The pack needs {}, this target runs {}.", software_name(Some(&loader)), software_name(sw.as_deref()));
@@ -1017,53 +1029,41 @@ pub fn build_modpack(mut plan: Plan, m: &ModpackArchive, facts: &Facts, flags: &
         });
         block(&mut plan, reason);
     }
-    let files: Vec<MrFile> = match archive::server_files(m.index) {
-        Ok(f) => f,
-        Err(e) => {
-            block(&mut plan, e.to_string());
-            vec![]
-        }
-    };
-    let Some(pack_file) = primary_file(m.version) else {
-        block(&mut plan, "This modpack has no downloadable file.");
-        return finalize(plan, facts, None);
-    };
+    for p in &m.pack.problems {
+        block(&mut plan, p.clone());
+    }
+    let files = &m.pack.files;
     let unpack = staging("pack");
-    let archive_path = staging("pack/pack.zip");
-    let mut pre = vec![
-        Op::Mkdir { path: staging("").trim_end_matches('/').to_string() },
-        Op::Pull { url: pack_file.url.clone(), to: archive_path.clone(), size: pack_file.size, hash: pack_file.hashes.clone(), item: None },
-        Op::Extract { archive: archive_path, into: unpack.clone() },
-    ];
+    let mut pre = vec![Op::Mkdir { path: staging("").trim_end_matches('/').to_string() }];
+    if let Some(o) = &m.pack.overrides {
+        let archive_path = staging("pack/pack.zip");
+        pre.push(Op::Pull { url: o.archive.url.clone(), to: archive_path.clone(), size: o.archive.size, hash: o.archive.hashes.clone(), item: None });
+        pre.push(Op::Extract { archive: archive_path, into: unpack.clone() });
+    }
     let mut snapshot = vec![];
     let mut removes = vec![];
     let mut pulls = vec![];
     let mut add = vec![];
-    for f in &files {
-        let hashes = Hashes { sha512: f.sha512.clone(), sha256: None, sha1: Some(f.sha1.clone()) };
+    for f in files {
         if let Some(e) = facts.existing.get(&f.path) {
-            if !e.dir && e.same(&hashes) {
+            if !e.dir && e.same(&f.hashes) {
                 continue;
             }
             snapshot.push(f.path.clone());
             removes.push(Op::Remove { path: f.path.clone(), reason: "replaced by the modpack".into() });
         }
-        let (project, version) = archive::modrinth_ids(&f.url).unwrap_or_default();
         let name = f.path.rsplit('/').next().unwrap_or(&f.path).to_string();
         let category = if f.path.starts_with("mods/") { "mod" } else { "file" };
-        let ir = ItemRef {
-            category: category.into(),
-            provider: if project.is_empty() { "external".into() } else { "modrinth".into() },
-            project_id: project,
-            version_id: version,
-            version_number: name,
+        let ir = match &f.origin {
+            Some(o) => ItemRef { category: category.into(), provider: o.provider.clone(), project_id: o.project_id.clone(), version_id: o.version_id.clone(), version_number: name },
+            None => ItemRef { category: category.into(), provider: "external".into(), project_id: String::new(), version_id: String::new(), version_number: name },
         };
-        add.push(manifest_item(&ir, &f.path, &hashes, f.size, "modpack", vec![m.project_id.to_string()]));
-        pulls.push(Op::Pull { url: f.url.clone(), to: f.path.clone(), size: f.size, hash: hashes, item: Some(ir) });
+        add.push(manifest_item(&ir, &f.path, &f.hashes, f.size, "modpack", vec![m.project_id.to_string()]));
+        pulls.push(Op::Pull { url: f.url.clone(), to: f.path.clone(), size: f.size, hash: f.hashes.clone(), item: Some(ir) });
     }
     let pulled: BTreeSet<&str> = files.iter().map(|f| f.path.as_str()).collect();
     let mut moves = vec![];
-    for (from, to) in archive::overrides(m.report) {
+    for (from, to) in m.pack.overrides.as_ref().map(|o| o.moves()).unwrap_or_default() {
         let Ok(to) = paths::guard(&to, plan.target.instance.is_none(), None) else {
             block(&mut plan, format!("The pack would write {to:?}, which is not allowed."));
             continue;
@@ -1120,7 +1120,7 @@ pub fn build_modpack(mut plan: Plan, m: &ModpackArchive, facts: &Facts, flags: &
     });
     ops.push(Op::Cleanup { path: staging("").trim_end_matches('/').to_string() });
     if !files.is_empty() {
-        warn(&mut plan, "modpack_files", format!("{} files are downloaded from Modrinth's allowed hosts and checked by hash.", files.len()));
+        warn(&mut plan, "modpack_files", format!("{} files are downloaded from the pack's allowed hosts and checked by hash.", files.len()));
     }
     plan.ops = ops;
     flags_for(&mut plan, flags);
@@ -1134,6 +1134,7 @@ pub(crate) mod tests {
         Provider,
         engine::{
             archive::tests::{build, index_json},
+            pack,
             compat::tests::{profile, ver},
             resolve::{Node, Resolution},
         },
@@ -1161,7 +1162,7 @@ pub(crate) mod tests {
     }
 
     fn fact(size: u64, sha1: &str) -> FileFact {
-        FileFact { size, dir: false, sha1: Some(sha1.into()), sha512: None }
+        FileFact { size, dir: false, sha1: Some(sha1.into()), sha512: None, md5: None }
     }
 
     pub fn facts() -> Facts {
@@ -1280,7 +1281,7 @@ pub(crate) mod tests {
         assert!(!p.ops.iter().any(Op::destructive));
         // replace: backup first, then stash the current world
         let mut f = facts();
-        f.existing.insert("world".into(), FileFact { size: 100, dir: true, sha1: None, sha512: None });
+        f.existing.insert("world".into(), FileFact { size: 100, dir: true, sha1: None, sha512: None, md5: None });
         let p = build_world(plan_for("world", target(Some("sv"), "paper")), &w, true, None, &f, &[]);
         assert!(matches!(&p.ops[0], Op::Backup { .. }));
         assert!(p.ops.iter().any(|o| matches!(o, Op::Stash { path, .. } if path == "world")));
@@ -1291,7 +1292,7 @@ pub(crate) mod tests {
         assert!(p.blocked.is_some());
         // existing folder name
         let mut f = facts();
-        f.existing.insert("Adventure".into(), FileFact { size: 1, dir: true, sha1: None, sha512: None });
+        f.existing.insert("Adventure".into(), FileFact { size: 1, dir: true, sha1: None, sha512: None, md5: None });
         assert!(build_world(plan_for("world", target(None, "paper")), &w, false, Some("Adventure"), &f, &[]).blocked.is_some());
         assert!(build_world(plan_for("world", target(None, "paper")), &w, false, Some("../x"), &facts(), &[]).blocked.is_some());
     }
@@ -1308,7 +1309,8 @@ pub(crate) mod tests {
         let idx = archive::parse_index(&archive::read_index(&mut z).unwrap()).unwrap();
         let mut v = ver("mp1", &["fabric"], &["1.21.4"], "release", "x");
         v.files[0].filename = "pack.mrpack".into();
-        let m = ModpackArchive { version: &v, provider: "modrinth", project_id: "mp", index: &idx, report: &rep };
+        let pack = pack::from_mrpack(&idx, rep, v.files[0].clone());
+        let m = ModpackSource { version: &v, provider: "modrinth", project_id: "mp", pack: &pack };
         let mut f = facts();
         f.existing.insert("server.properties".into(), fact(10, "z"));
         let p = build_modpack(plan_for("modpack", target(Some("sv"), "fabric")), &m, &f, &[]);
@@ -1326,6 +1328,112 @@ pub(crate) mod tests {
         let mut t = target(Some("sv"), "fabric");
         t.profile.version = Some("1.20.1".into());
         assert!(build_modpack(plan_for("modpack", t), &m, &f, &[]).blocked.is_some());
+    }
+
+    /// The mrpack plan is exactly the one before the PackSource refactor: archive pull + extract, the Modrinth
+    /// file with its manifest item, the overrides, the provider-neutral warning.
+    #[test]
+    fn mrpack_plan_shape_is_unchanged() {
+        let cdn = "https://cdn.modrinth.com/data/AANobbMI/versions/abc123/sodium.jar";
+        let idx_bytes = index_json(
+            serde_json::json!([{"path": "mods/sodium.jar", "hashes": {"sha1": "a".repeat(40), "sha512": "b".repeat(128)}, "env": {"server": "required"}, "downloads": [cdn], "fileSize": 10}]),
+            serde_json::json!({"minecraft": "1.21.4", "fabric-loader": "0.16"}),
+        );
+        let zip = build(&[("modrinth.index.json", &idx_bytes), ("overrides/config/a.toml", b"a")]);
+        let (rep, mut z) = archive::inspect(std::io::Cursor::new(zip)).unwrap();
+        let idx = archive::parse_index(&archive::read_index(&mut z).unwrap()).unwrap();
+        let mut v = ver("mp1", &["fabric"], &["1.21.4"], "release", "x");
+        v.files[0].filename = "pack.mrpack".into();
+        let pack = pack::from_mrpack(&idx, rep, v.files[0].clone());
+        let p = build_modpack(plan_for("modpack", target(Some("sv"), "fabric")), &ModpackSource { version: &v, provider: "modrinth", project_id: "mp", pack: &pack }, &facts(), &[]);
+        assert!(p.blocked.is_none(), "{:?}", p.blocked);
+        let kinds: Vec<&str> = p
+            .ops
+            .iter()
+            .map(|o| match o {
+                Op::Mkdir { .. } => "mkdir",
+                Op::Pull { .. } => "pull",
+                Op::Extract { .. } => "extract",
+                Op::MoveMany { .. } => "move",
+                Op::Record { .. } => "record",
+                Op::Cleanup { .. } => "cleanup",
+                _ => "other",
+            })
+            .collect();
+        assert_eq!(kinds, vec!["mkdir", "pull", "extract", "pull", "move", "record", "cleanup"]);
+        assert!(matches!(&p.ops[1], Op::Pull { url, to, .. } if *url == v.files[0].url && to.ends_with("pack/pack.zip")));
+        let Op::Pull { hash, item: Some(ir), .. } = &p.ops[3] else { panic!() };
+        assert_eq!((hash.sha1.clone(), hash.sha512.clone(), hash.md5.clone()), (Some("a".repeat(40)), Some("b".repeat(128)), None));
+        assert_eq!((ir.provider.as_str(), ir.project_id.as_str(), ir.version_id.as_str(), ir.category.as_str()), ("modrinth", "AANobbMI", "abc123", "mod"));
+        assert!(matches!(&p.ops[4], Op::MoveMany { moves } if moves.len() == 1 && moves[0].to == "config/a.toml"));
+        assert_eq!(p.warnings.iter().find(|w| w.code == "modpack_files").unwrap().text, "1 files are downloaded from the pack's allowed hosts and checked by hash.");
+        assert_eq!(p.items[0].title.as_deref(), Some("Pack"));
+    }
+
+    fn forge_pack(loader: &str) -> PackSource {
+        PackSource {
+            name: "Forge Pack".into(),
+            loader: loader.into(),
+            minecraft: Some("1.21.4".into()),
+            files: vec![pack::PackFile {
+                path: "mods/create.jar".into(),
+                url: "https://edge.forgecdn.net/files/1/1/create.jar".into(),
+                hashes: Hashes { sha1: Some("a".repeat(40)), md5: Some("b".repeat(32)), ..Default::default() },
+                size: 10,
+                origin: Some(pack::PackOrigin { provider: "curseforge".into(), project_id: "100".into(), version_id: "1001".into() }),
+            }],
+            overrides: None,
+            problems: vec![],
+        }
+    }
+
+    #[test]
+    fn forge_and_neoforge_packs_install_only_on_their_own_loader() {
+        let v = ver("mp1", &["forge"], &["1.21.4"], "release", "x");
+        for loader in ["forge", "neoforge"] {
+            let pack = forge_pack(loader);
+            let m = ModpackSource { version: &v, provider: "curseforge", project_id: "mp", pack: &pack };
+            let p = build_modpack(plan_for("modpack", target(Some("sv"), loader)), &m, &facts(), &[]);
+            assert!(p.blocked.is_none(), "{loader}: {:?}", p.blocked);
+            // no archive: nothing is pulled into staging, the mod is
+            assert!(!p.ops.iter().any(|o| matches!(o, Op::Extract { .. })));
+            assert!(p.ops.iter().any(|o| matches!(o, Op::Pull { to, item: Some(ir), .. } if to == "mods/create.jar" && ir.provider == "curseforge" && ir.version_id == "1001")));
+            // a Fabric (or Paper) target keeps the old reason and gets no fix
+            for other in ["fabric", "paper"] {
+                let p = build_modpack(plan_for("modpack", target(Some("sv"), other)), &m, &facts(), &[]);
+                assert!(p.blocked.as_ref().is_some_and(|b| b.reason.contains("which this panel can't install yet")), "{other}: {:?}", p.blocked);
+            }
+            // the Minecraft version still has to match
+            let mut t = target(Some("sv"), loader);
+            t.profile.version = Some("1.20.1".into());
+            assert!(build_modpack(plan_for("modpack", t), &m, &facts(), &[]).blocked.is_some());
+        }
+        // a pack problem (e.g. a CurseForge file without a download URL) blocks with its text
+        let mut pack = forge_pack("forge");
+        pack.problems.push("Create can't be downloaded outside CurseForge.".into());
+        let m = ModpackSource { version: &v, provider: "curseforge", project_id: "mp", pack: &pack };
+        let p = build_modpack(plan_for("modpack", target(Some("sv"), "forge")), &m, &facts(), &[]);
+        assert!(p.blocked.unwrap().reason.starts_with("Create can't"));
+    }
+
+    #[test]
+    fn md5_only_existing_file_counts_as_the_same() {
+        let h = Hashes { md5: Some("b".repeat(32)), ..Default::default() };
+        let same = FileFact { size: 10, dir: false, sha1: None, sha512: None, md5: Some("b".repeat(32)) };
+        assert!(same.same(&h));
+        assert!(!FileFact { md5: Some("c".repeat(32)), ..same.clone() }.same(&h));
+        // a stronger digest on both sides wins over md5
+        let both = Hashes { sha1: Some("a".repeat(40)), md5: Some("b".repeat(32)), ..Default::default() };
+        assert!(!FileFact { sha1: Some("z".repeat(40)), ..same.clone() }.same(&both));
+        // the pack file already on disk is skipped
+        let v = ver("mp1", &["forge"], &["1.21.4"], "release", "x");
+        let mut pack = forge_pack("forge");
+        pack.files[0].hashes = h;
+        let m = ModpackSource { version: &v, provider: "curseforge", project_id: "mp", pack: &pack };
+        let mut f = facts();
+        f.existing.insert("mods/create.jar".into(), same);
+        let p = build_modpack(plan_for("modpack", target(Some("sv"), "forge")), &m, &f, &[]);
+        assert!(!p.ops.iter().any(|o| matches!(o, Op::Pull { .. })));
     }
 
     #[test]

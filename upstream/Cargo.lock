@@ -1582,6 +1582,7 @@ dependencies = [
  "compact_str 0.10.0",
  "futures-util",
  "hex",
+ "md5",
  "regex",
  "reqwest",
  "rmp-serde",

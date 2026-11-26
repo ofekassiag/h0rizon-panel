@@ -355,7 +355,7 @@ pub(crate) mod tests {
                 filename: format!("{id}.jar"),
                 size: 1000,
                 primary: true,
-                hashes: Hashes { sha512: Some("a".repeat(128)), sha256: None, sha1: Some("b".repeat(40)) },
+                hashes: Hashes { sha512: Some("a".repeat(128)), sha256: None, sha1: Some("b".repeat(40)), md5: None },
             }],
             dependencies: vec![],
             unavailable: None,

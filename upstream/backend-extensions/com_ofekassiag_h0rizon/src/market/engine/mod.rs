@@ -12,6 +12,7 @@ pub mod catalog;
 pub mod compat;
 pub mod diagnose;
 pub mod manifest;
+pub mod pack;
 pub mod paths;
 pub mod plan;
 pub mod resolve;

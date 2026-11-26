@@ -756,9 +756,9 @@ mod tests {
         let mut facts = Facts::default();
         for p in ["plugins/other.jar", "plugins/A/config.yml", "bukkit.yml", "server.properties"] {
             let v = fake.files.lock().unwrap().get(&format!("{root}/{p}")).cloned().unwrap();
-            facts.existing.insert(p.into(), FileFact { size: v.len() as u64, dir: false, sha1: None, sha512: Some(sha512(&v)) });
+            facts.existing.insert(p.into(), FileFact { size: v.len() as u64, dir: false, sha1: None, sha512: Some(sha512(&v)), md5: None });
         }
-        facts.existing.insert("world".into(), FileFact { size: 3, dir: true, sha1: None, sha512: None });
+        facts.existing.insert("world".into(), FileFact { size: 3, dir: true, sha1: None, sha512: None, md5: None });
         let mut current = BTreeMap::new();
         current.insert("plugins/A/config.yml".to_string(), Some("greeting: old\n".to_string()));
         current.insert("bukkit.yml".to_string(), Some("settings:\n  allow-end: true\n  keep: 1\n".to_string()));
@@ -868,7 +868,7 @@ mod tests {
         fake.files.lock().unwrap().insert(format!("{root}/plugins/A/config.yml"), b"greeting: mine\n".to_vec());
         fake.files.lock().unwrap().insert(format!("{root}/plugins/a1.jar"), b"a1".to_vec());
         current.insert("plugins/A/config.yml".into(), Some("greeting: mine\n".into()));
-        facts.existing.insert("plugins/a1.jar".into(), FileFact { size: 2, dir: false, sha1: None, sha512: Some(sha512(b"a1")) });
+        facts.existing.insert("plugins/a1.jar".into(), FileFact { size: 2, dir: false, sha1: None, sha512: Some(sha512(b"a1")), md5: None });
         facts.manifest.items.push(manifest::Item {
             category: "plugin".into(),
             provider: "modrinth".into(),

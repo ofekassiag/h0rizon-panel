@@ -18,6 +18,8 @@ use shared::{
 use tokio::io::AsyncReadExt;
 use wings_api::client::{ApiHttpError, AsyncRequestReader, WingsClient};
 
+use crate::market::HashAlgo;
+
 use super::{
     manifest::Manifest,
     runner::{Ops, Stat},
@@ -176,11 +178,15 @@ pub async fn stat_many(client: &WingsClient, server: uuid::Uuid, root: &str, rel
 }
 
 /// `files/fingerprints` for absolute paths → path → hex digest.
-pub async fn fingerprints(client: &WingsClient, server: uuid::Uuid, abs: &[String], sha512: bool) -> anyhow::Result<std::collections::HashMap<String, String>> {
+pub async fn fingerprints(client: &WingsClient, server: uuid::Uuid, abs: &[String], algo: HashAlgo) -> anyhow::Result<std::collections::HashMap<String, String>> {
     let mut out = std::collections::HashMap::new();
     for chunk in abs.chunks(100) {
         let q = wings_api::servers_server_files_fingerprints::get::Query {
-            algorithm: Some(if sha512 { wings_api::Algorithm::Sha512 } else { wings_api::Algorithm::Sha1 }),
+            algorithm: Some(match algo {
+                HashAlgo::Sha512 => wings_api::Algorithm::Sha512,
+                HashAlgo::Sha1 => wings_api::Algorithm::Sha1,
+                HashAlgo::Md5 => wings_api::Algorithm::Md5,
+            }),
             files: Some(chunk.iter().map(|s| s.as_str().into()).collect()),
             ..Default::default()
         };
@@ -245,8 +251,8 @@ impl Ops for WingsOps {
         Ok(())
     }
 
-    async fn fingerprint(&self, abs: &str, sha512: bool) -> anyhow::Result<Option<String>> {
-        Ok(fingerprints(&self.client, self.server.uuid, &[abs.to_string()], sha512).await?.remove(abs))
+    async fn fingerprint(&self, abs: &str, algo: HashAlgo) -> anyhow::Result<Option<String>> {
+        Ok(fingerprints(&self.client, self.server.uuid, &[abs.to_string()], algo).await?.remove(abs))
     }
 
     async fn delete(&self, abs: &str) -> anyhow::Result<()> {

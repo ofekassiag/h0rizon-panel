@@ -15,7 +15,7 @@ use shared::State;
 
 use crate::market::{self, Category, Provider, Version};
 
-use super::{compat, resolve};
+use super::{compat, pack, resolve};
 
 const CACHE_TTL: u64 = 300;
 pub const MAX_ARCHIVE: u64 = 1024 * 1024 * 1024;
@@ -38,7 +38,7 @@ where
 {
     let st = state.clone();
     let client = state.client.clone();
-    let cache_key = format!("h0rizon::market::v8::{tag}::{url}");
+    let cache_key = format!("h0rizon::market::v9::{tag}::{url}");
     state
         .cache
         .cached(&cache_key, CACHE_TTL, || async move {
@@ -52,27 +52,62 @@ where
 }
 
 async fn post_json(state: &State, url: &str, body: &Value) -> anyhow::Result<Value> {
-    limited(state, Provider::Modrinth).await?;
-    let mut res = state
+    Ok(serde_json::from_slice(&post_raw(state, Provider::Modrinth, url, body, None).await?)?)
+}
+
+/// POST JSON to a provider API (URLs built here only), our User-Agent, the panel-wide cap, body cap.
+async fn post_raw(state: &State, p: Provider, url: &str, body: &Value, api_key: Option<&str>) -> anyhow::Result<Vec<u8>> {
+    limited(state, p).await?;
+    let mut req = state
         .client
         .post(url)
         .timeout(market::TIMEOUT)
         .header(reqwest::header::USER_AGENT, market::USER_AGENT)
         .header(reqwest::header::ACCEPT, "application/json")
-        .json(body)
-        .send()
-        .await?;
+        .json(body);
+    if let Some(k) = api_key {
+        req = req.header("x-api-key", k);
+    }
+    let mut res = req.send().await?;
     if !res.status().is_success() {
-        anyhow::bail!("Modrinth answered {}", res.status());
+        anyhow::bail!("{} answered {}", p.name(), res.status());
     }
     let mut buf = Vec::new();
     while let Some(chunk) = res.chunk().await? {
         if buf.len() + chunk.len() > market::MAX_BODY {
-            anyhow::bail!("Modrinth response too large");
+            anyhow::bail!("{} response too large", p.name());
         }
         buf.extend_from_slice(&chunk);
     }
-    Ok(serde_json::from_slice(&buf)?)
+    Ok(buf)
+}
+
+/// The files of a CurseForge modpack by id (`POST /v1/mods/files`) and the name + class of their projects
+/// (`POST /v1/mods`), 100 ids per call. A failed project lookup only loses names and classes (files then go to
+/// `mods/`), a failed file lookup fails the plan.
+pub async fn curseforge_pack_files(
+    state: &State,
+    key: &str,
+    file_ids: &[i64],
+    project_ids: &[i64],
+) -> anyhow::Result<(Vec<market::curseforge::PackFileInfo>, HashMap<i64, pack::CfModMeta>)> {
+    let mut files = vec![];
+    for chunk in file_ids.chunks(100) {
+        let b = post_raw(state, Provider::CurseForge, market::curseforge::FILES_BY_ID, &serde_json::json!({ "fileIds": chunk }), Some(key)).await?;
+        files.extend(market::curseforge::parse_pack_files(&b)?);
+    }
+    let mut mods = HashMap::new();
+    for chunk in project_ids.chunks(100) {
+        match post_raw(state, Provider::CurseForge, market::curseforge::MODS_BY_ID, &serde_json::json!({ "modIds": chunk }), Some(key)).await {
+            Ok(b) => {
+                for (id, name, class_id) in market::curseforge::parse_mod_meta(&b).unwrap_or_default() {
+                    mods.insert(id, pack::CfModMeta { name, class_id });
+                }
+            }
+            Err(e) => tracing::warn!("h0rizon: CurseForge project lookup for a modpack failed: {e}"),
+        }
+    }
+    Ok((files, mods))
 }
 
 /// Versions of a project for a category on a target's loaders (vetted files only), None = not found.

@@ -22,7 +22,7 @@ use super::{
     archive, catalog,
     compat::{self, Profile},
     manifest::{self, Manifest},
-    paths,
+    pack, paths,
     plan::{self, Facts, FileFact, Plan, PlanTarget},
     resolve, store,
     target::{self, Target},
@@ -102,13 +102,13 @@ pub async fn existing(c: &Ctx, rels: &[String], fingerprint: bool) -> Result<BTr
         .map_err(|e| err(StatusCode::BAD_GATEWAY, format!("could not check the files: {e}")))?;
     let mut out = BTreeMap::new();
     for e in entries {
-        out.insert(e.name.to_string(), FileFact { size: e.size, dir: e.directory, sha1: None, sha512: None });
+        out.insert(e.name.to_string(), FileFact { size: e.size, dir: e.directory, sha1: None, sha512: None, md5: None });
     }
     if fingerprint {
         let files: Vec<String> = out.iter().filter(|(_, f)| !f.dir).map(|(p, _)| c.abs(p)).collect();
         if !files.is_empty() {
-            let s1 = wings::fingerprints(&c.client, c.server.uuid, &files, false).await.map_err(|e| err(StatusCode::BAD_GATEWAY, e.to_string()))?;
-            let s5 = wings::fingerprints(&c.client, c.server.uuid, &files, true).await.map_err(|e| err(StatusCode::BAD_GATEWAY, e.to_string()))?;
+            let s1 = wings::fingerprints(&c.client, c.server.uuid, &files, market::HashAlgo::Sha1).await.map_err(|e| err(StatusCode::BAD_GATEWAY, e.to_string()))?;
+            let s5 = wings::fingerprints(&c.client, c.server.uuid, &files, market::HashAlgo::Sha512).await.map_err(|e| err(StatusCode::BAD_GATEWAY, e.to_string()))?;
             for (p, f) in out.iter_mut() {
                 let a = c.abs(p);
                 f.sha1 = s1.get(&a).cloned();
@@ -335,7 +335,7 @@ async fn plan_archive(
     options: &ReqOptions,
 ) -> Result<Plan, ApiResponse> {
     let manifest = read_manifest(c).await?;
-    let versions = catalog::versions(&c.state, p, key, project, kind, &c.profile)
+    let versions = catalog::versions(&c.state, p, key.clone(), project, kind, &c.profile)
         .await
         .map_err(|e| err(StatusCode::BAD_GATEWAY, format!("{} could not be reached: {e}", p.name())))?
         .ok_or_else(|| err(StatusCode::NOT_FOUND, "project not found"))?;
@@ -355,10 +355,19 @@ async fn plan_archive(
     let tmp = catalog::download_archive(&c.state, p, &file.url, file.size, &file.hashes)
         .await
         .map_err(|e| err(StatusCode::UNPROCESSABLE_ENTITY, format!("the archive could not be checked: {e}")))?;
-    let want_index = kind == Category::Modpack;
-    let inspected = tokio::task::spawn_blocking(move || -> Result<(archive::Report, Option<archive::MrIndex>), String> {
+    // modpacks: Modrinth packs carry modrinth.index.json, CurseForge packs manifest.json
+    let index_kind = match (kind, p) {
+        (Category::Modpack, Provider::CurseForge) => Some(true),
+        (Category::Modpack, _) => Some(false),
+        _ => None,
+    };
+    let inspected = tokio::task::spawn_blocking(move || -> Result<(archive::Report, Option<PackIndex>), String> {
         let (report, mut z) = archive::inspect(std::io::BufReader::new(tmp)).map_err(|e| e.to_string())?;
-        let idx = if want_index { Some(archive::parse_index(&archive::read_index(&mut z).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?) } else { None };
+        let idx = match index_kind {
+            None => None,
+            Some(false) => Some(PackIndex::Mr(archive::parse_index(&archive::read_index(&mut z).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?)),
+            Some(true) => Some(PackIndex::Cf(pack::parse_cf_manifest(&archive::read_entry(&mut z, "manifest.json").map_err(|e| e.to_string())?).map_err(|e| e.to_string())?)),
+        };
         Ok((report, idx))
     })
     .await
@@ -377,10 +386,22 @@ async fn plan_archive(
     .await;
     match (kind, index) {
         (Category::Modpack, Some(idx)) => {
-            let mut rels: Vec<String> = archive::server_files(&idx).map(|f| f.into_iter().map(|f| f.path).collect()).unwrap_or_default();
-            rels.extend(archive::overrides(&report).into_iter().map(|(_, to)| to));
-            let f = facts(c, &rels, true).await?;
-            let m = plan::ModpackArchive { version: &chosen, provider: p.id(), project_id: project, index: &idx, report: &report };
+            let source = match idx {
+                PackIndex::Mr(idx) => pack::from_mrpack(&idx, report, file),
+                PackIndex::Cf(m) => {
+                    let key = key.ok_or_else(|| err(StatusCode::UNPROCESSABLE_ENTITY, "CurseForge is not set up on this panel"))?;
+                    let mut projects: Vec<i64> = m.files.iter().filter(|f| f.required).map(|f| f.project_id).collect();
+                    projects.sort_unstable();
+                    projects.dedup();
+                    let (files, mods) = catalog::curseforge_pack_files(&c.state, &key, &m.required_file_ids(), &projects)
+                        .await
+                        .map_err(|e| err(StatusCode::BAD_GATEWAY, format!("CurseForge could not list the pack's files: {e}")))?;
+                    pack::from_curseforge(&m, &files, &mods, report, file)
+                }
+            };
+            let mut f = facts(c, &source.paths(), true).await?;
+            md5_facts(c, &mut f, &source).await?;
+            let m = plan::ModpackSource { version: &chosen, provider: p.id(), project_id: project, pack: &source };
             Ok(plan::build_modpack(c.new_plan("modpack"), &m, &f, &flags))
         }
         _ => {
@@ -393,6 +414,35 @@ async fn plan_archive(
             Ok(plan::build_world(c.new_plan("world"), &w, options.replace_world, options.world_name.as_deref(), &f, &flags))
         }
     }
+}
+
+/// The index a modpack archive carries.
+enum PackIndex {
+    Mr(archive::MrIndex),
+    Cf(pack::CfManifest),
+}
+
+/// Pack files whose provider gives only an md5 are compared with an md5 fingerprint of what's on disk (one Wings
+/// call, only when such files already exist).
+async fn md5_facts(c: &Ctx, f: &mut Facts, source: &pack::PackSource) -> Result<(), ApiResponse> {
+    let rels: Vec<&str> = source
+        .files
+        .iter()
+        .filter(|pf| pf.hashes.sha512.is_none() && pf.hashes.sha1.is_none() && pf.hashes.md5.is_some())
+        .filter(|pf| f.existing.get(&pf.path).is_some_and(|e| !e.dir))
+        .map(|pf| pf.path.as_str())
+        .collect();
+    if rels.is_empty() {
+        return Ok(());
+    }
+    let abs: Vec<String> = rels.iter().map(|r| c.abs(r)).collect();
+    let got = wings::fingerprints(&c.client, c.server.uuid, &abs, market::HashAlgo::Md5).await.map_err(|e| err(StatusCode::BAD_GATEWAY, e.to_string()))?;
+    for r in rels {
+        if let Some(e) = f.existing.get_mut(r) {
+            e.md5 = got.get(&c.abs(r)).cloned();
+        }
+    }
+    Ok(())
 }
 
 pub async fn plan_remove(c: &Ctx, req_paths: &[String]) -> Result<Plan, ApiResponse> {
@@ -586,8 +636,8 @@ pub async fn reconcile(c: &Ctx) -> Result<(Manifest, bool, Vec<Unknown>), ApiRes
     let abs: Vec<String> = unknown.iter().map(|(p, _, _)| c.abs(p)).collect();
     let mut still = vec![];
     if !abs.is_empty() {
-        let s5 = wings::fingerprints(&c.client, c.server.uuid, &abs, true).await.map_err(|e| err(StatusCode::BAD_GATEWAY, e.to_string()))?;
-        let s1 = wings::fingerprints(&c.client, c.server.uuid, &abs, false).await.map_err(|e| err(StatusCode::BAD_GATEWAY, e.to_string()))?;
+        let s5 = wings::fingerprints(&c.client, c.server.uuid, &abs, market::HashAlgo::Sha512).await.map_err(|e| err(StatusCode::BAD_GATEWAY, e.to_string()))?;
+        let s1 = wings::fingerprints(&c.client, c.server.uuid, &abs, market::HashAlgo::Sha1).await.map_err(|e| err(StatusCode::BAD_GATEWAY, e.to_string()))?;
         let hashes: Vec<String> = s5.values().cloned().collect();
         let found = catalog::by_hashes(&c.state, &hashes, true).await.map_err(|e| err(StatusCode::BAD_GATEWAY, format!("Modrinth could not be reached: {e}")))?;
         let now = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true);

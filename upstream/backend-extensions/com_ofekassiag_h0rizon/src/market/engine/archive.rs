@@ -16,7 +16,12 @@ use std::{
 
 use serde::{Deserialize, Serialize};
 
-use super::paths;
+use crate::market::Hashes;
+
+use super::{
+    pack::{self, PackFile, PackOrigin},
+    paths,
+};
 
 pub const MAX_ENTRIES: usize = 20_000;
 pub const MAX_UNCOMPRESSED: u64 = 4 * 1024 * 1024 * 1024;
@@ -135,14 +140,20 @@ pub fn inspect<R: Read + Seek>(reader: R) -> Result<(Report, zip::ZipArchive<R>)
 
 /// Read `modrinth.index.json` (≤ 8 MiB) from an inspected archive.
 pub fn read_index<R: Read + Seek>(z: &mut zip::ZipArchive<R>) -> Result<Vec<u8>, ArchiveError> {
-    let f = z.by_name("modrinth.index.json").map_err(|_| ArchiveError::Index("modrinth.index.json is missing".into()))?;
+    read_entry(z, "modrinth.index.json")
+}
+
+/// Read one small index file (≤ 8 MiB: `modrinth.index.json`, CurseForge's `manifest.json`) from an inspected
+/// archive.
+pub fn read_entry<R: Read + Seek>(z: &mut zip::ZipArchive<R>, name: &str) -> Result<Vec<u8>, ArchiveError> {
+    let f = z.by_name(name).map_err(|_| ArchiveError::Index(format!("{name} is missing")))?;
     if f.size() > MAX_INDEX {
-        return Err(ArchiveError::Index("modrinth.index.json is too large".into()));
+        return Err(ArchiveError::Index(format!("{name} is too large")));
     }
     let mut buf = Vec::new();
     f.take(MAX_INDEX + 1).read_to_end(&mut buf).map_err(|e| ArchiveError::Index(e.to_string()))?;
     if buf.len() as u64 > MAX_INDEX {
-        return Err(ArchiveError::Index("modrinth.index.json is too large".into()));
+        return Err(ArchiveError::Index(format!("{name} is too large")));
     }
     Ok(buf)
 }
@@ -196,16 +207,6 @@ pub struct MrFileRaw {
     pub file_size: i64,
 }
 
-/// One server file of a modpack, vetted.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct MrFile {
-    pub path: String,
-    pub url: String,
-    pub sha1: String,
-    pub sha512: Option<String>,
-    pub size: i64,
-}
-
 pub fn parse_index(bytes: &[u8]) -> Result<MrIndex, ArchiveError> {
     let idx: MrIndex = serde_json::from_slice(bytes).map_err(|e| ArchiveError::Index(e.to_string()))?;
     if idx.format_version != 1 {
@@ -238,64 +239,45 @@ pub fn pack_target(idx: &MrIndex) -> (String, Option<String>) {
     (loader.into(), d.get("minecraft").cloned())
 }
 
-fn host_ok(url: &str) -> bool {
-    let Ok(u) = reqwest::Url::parse(url) else { return false };
-    u.scheme() == "https"
-        && u.port().is_none()
-        && u.username().is_empty()
-        && u.password().is_none()
-        && u.host_str().is_some_and(|h| MRPACK_HOSTS.contains(&h))
+/// Server files of a pack: `env.server == "unsupported"` is dropped, the first download on a Modrinth-accepted host
+/// is used, sha1 is required (the spec makes sha1 + sha512 mandatory); then the shared pack checks
+/// ([`pack::vet_files`]: path guard, reserved paths, duplicates, host, size ≤ 512 MiB).
+pub fn server_files(idx: &MrIndex) -> Result<Vec<PackFile>, ArchiveError> {
+    let mut raw = vec![];
+    for f in &idx.files {
+        if f.env.as_ref().and_then(|e| e.get("server")).is_some_and(|s| s == "unsupported") {
+            continue;
+        }
+        let url = f
+            .downloads
+            .iter()
+            .find(|u| pack::host_ok(u, MRPACK_HOSTS))
+            .ok_or_else(|| ArchiveError::Index(format!("{} has no download on an allowed host", f.path)))?;
+        let sha1 = hex(f.hashes.get("sha1"), 40).ok_or_else(|| ArchiveError::Index(format!("{} has no sha1", f.path)))?;
+        let origin = modrinth_ids(url).map(|(project_id, version_id)| PackOrigin { provider: "modrinth".into(), project_id, version_id });
+        raw.push(PackFile {
+            path: f.path.clone(),
+            url: url.clone(),
+            hashes: Hashes { sha512: hex(f.hashes.get("sha512"), 128), sha256: None, sha1: Some(sha1), md5: None },
+            size: f.file_size,
+            origin,
+        });
+    }
+    pack::vet_files(raw, MRPACK_HOSTS)
 }
 
 fn hex(s: Option<&String>, n: usize) -> Option<String> {
     s.map(|x| x.to_ascii_lowercase()).filter(|x| x.len() == n && x.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-/// Server files of a pack: `env.server == "unsupported"` is dropped, every path passes the guard, every URL is https
-/// on a Modrinth-accepted host, sha1 is required (the spec makes sha1 + sha512 mandatory), size ≤ 512 MiB.
-pub fn server_files(idx: &MrIndex) -> Result<Vec<MrFile>, ArchiveError> {
-    let mut out = vec![];
-    let mut seen = HashSet::new();
-    for f in &idx.files {
-        if f.env.as_ref().and_then(|e| e.get("server")).is_some_and(|s| s == "unsupported") {
-            continue;
-        }
-        let path = paths::guard(&f.path, false, None).map_err(|e| ArchiveError::BadPath(format!("{} ({e})", f.path)))?;
-        if path.contains(paths::JOB) || path.starts_with(".h0/") {
-            return Err(ArchiveError::Reserved(path));
-        }
-        if !seen.insert(path.clone()) {
-            return Err(ArchiveError::Duplicate(path));
-        }
-        let url = f
-            .downloads
-            .iter()
-            .find(|u| host_ok(u))
-            .ok_or_else(|| ArchiveError::Index(format!("{} has no download on an allowed host", f.path)))?;
-        let sha1 = hex(f.hashes.get("sha1"), 40).ok_or_else(|| ArchiveError::Index(format!("{} has no sha1", f.path)))?;
-        if f.file_size <= 0 || f.file_size > MAX_MRPACK_FILE {
-            return Err(ArchiveError::Index(format!("{} has a missing or too large size", f.path)));
-        }
-        out.push(MrFile { path, url: url.clone(), sha1, sha512: hex(f.hashes.get("sha512"), 128), size: f.file_size });
-    }
-    Ok(out)
-}
-
 /// Override entries (files only) as `(path inside the archive, path in the target)`, `overrides/` first, then
 /// `server-overrides/` (which win on the same path, as the spec says).
 pub fn overrides(report: &Report) -> Vec<(String, String)> {
-    let mut map: BTreeMap<String, String> = BTreeMap::new();
-    for prefix in ["overrides/", "server-overrides/"] {
-        for e in report.entries.iter().filter(|e| !e.dir) {
-            if let Some(rest) = e.path.strip_prefix(prefix)
-                && !rest.is_empty()
-            {
-                map.insert(rest.to_string(), e.path.clone());
-            }
-        }
-    }
-    map.into_iter().map(|(to, from)| (from, to)).collect()
+    pack::override_moves(report, &MRPACK_OVERRIDES)
 }
+
+/// Override folders of a `.mrpack`, in the order they are applied.
+pub const MRPACK_OVERRIDES: [&str; 2] = ["overrides/", "server-overrides/"];
 
 /// Modrinth CDN file URLs look like `https://cdn.modrinth.com/data/<project>/versions/<version>/<file>`
 /// [Verified 2026-11-13]; anything else gives None.

@@ -11,6 +11,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::market::HashAlgo;
+
 use super::{
     manifest::Manifest,
     paths::{self, MANIFEST},
@@ -35,8 +37,8 @@ pub trait Ops: Send + Sync {
     async fn stat(&self, abs: &str) -> anyhow::Result<Option<Stat>>;
     /// Download `url` into folder `dir` as `name` (Wings `files/pull`, foreground).
     async fn pull(&self, url: &str, dir: &str, name: &str) -> anyhow::Result<()>;
-    /// Hex digest (`sha512` when `sha512`, else `sha1`), None when the file is missing.
-    async fn fingerprint(&self, abs: &str, sha512: bool) -> anyhow::Result<Option<String>>;
+    /// Lowercase hex digest with `algo`, None when the file is missing.
+    async fn fingerprint(&self, abs: &str, algo: HashAlgo) -> anyhow::Result<Option<String>>;
     /// Permanent delete (missing is fine).
     async fn delete(&self, abs: &str) -> anyhow::Result<()>;
     /// Core trash when the server has one, else permanent delete.
@@ -171,14 +173,14 @@ impl<O: Ops> Run<'_, O> {
     async fn pull(&self, op: &Op, resumed: bool) -> Result<Vec<Undo>, (String, Vec<Undo>)> {
         let Op::Pull { url, to, size, hash, .. } = op else { return Err(("not a pull".into(), vec![])) };
         let abs = self.abs(to).map_err(|e| (e, vec![]))?;
-        let want512 = hash.sha512.clone();
-        let want = want512.clone().or(hash.sha1.clone()).ok_or_else(|| (format!("{to} has no hash"), vec![]))?;
+        // sha512 › sha1 › md5 (ATLauncher and some CurseForge files only give md5)
+        let (algo, want) = hash.preferred().map(|(a, h)| (a, h.to_string())).ok_or_else(|| (format!("{to} has no hash"), vec![]))?;
         let e = |m: String| (m, vec![]);
         if self.ops.stat(&abs).await.map_err(|x| e(x.to_string()))?.is_some() {
             if !resumed {
                 return Err(e(format!("{to} appeared after the plan was made; nothing was overwritten")));
             }
-            if self.ops.fingerprint(&abs, want512.is_some()).await.map_err(|x| e(x.to_string()))?.as_deref() == Some(want.as_str()) {
+            if self.ops.fingerprint(&abs, algo).await.map_err(|x| e(x.to_string()))?.as_deref() == Some(want.as_str()) {
                 return Ok(vec![Undo::Delete { path: abs }]);
             }
             self.ops.delete(&abs).await.map_err(|x| e(x.to_string()))?;
@@ -191,7 +193,7 @@ impl<O: Ops> Run<'_, O> {
         }
         let undo = vec![Undo::Delete { path: abs.clone() }];
         let st = self.ops.stat(&abs).await.map_err(|x| (x.to_string(), undo.clone()))?;
-        let got = self.ops.fingerprint(&abs, want512.is_some()).await.map_err(|x| (x.to_string(), undo.clone()))?;
+        let got = self.ops.fingerprint(&abs, algo).await.map_err(|x| (x.to_string(), undo.clone()))?;
         let size_ok = st.is_some_and(|s| !s.dir && (*size <= 0 || s.size == *size as u64));
         if !size_ok || got.as_deref() != Some(want.as_str()) {
             // unverified download: permanent delete, never kept
@@ -708,10 +710,16 @@ pub(crate) mod tests {
         pub running: AtomicBool,
         /// last `preset_index` call (the applied version)
         pub preset_rows: Mutex<Option<String>>,
+        /// every fingerprint algorithm asked for, in order
+        pub algos: Mutex<Vec<HashAlgo>>,
     }
 
     pub fn sha512(b: &[u8]) -> String {
         hex::encode(Sha512::digest(b))
+    }
+
+    pub fn md5hex(b: &[u8]) -> String {
+        format!("{:x}", md5::compute(b))
     }
 
     impl Fake {
@@ -760,8 +768,13 @@ pub(crate) mod tests {
             self.files.lock().unwrap().insert(to, data);
             Ok(())
         }
-        async fn fingerprint(&self, abs: &str, _sha512: bool) -> anyhow::Result<Option<String>> {
-            Ok(self.files.lock().unwrap().get(abs).map(|b| sha512(b)))
+        async fn fingerprint(&self, abs: &str, algo: HashAlgo) -> anyhow::Result<Option<String>> {
+            self.algos.lock().unwrap().push(algo);
+            Ok(self.files.lock().unwrap().get(abs).map(|b| match algo {
+                HashAlgo::Sha512 => sha512(b),
+                HashAlgo::Sha1 => hex::encode(<sha1::Sha1 as Digest>::digest(b)),
+                HashAlgo::Md5 => md5hex(b),
+            }))
         }
         async fn delete(&self, abs: &str) -> anyhow::Result<()> {
             self.writes.lock().unwrap().push(abs.to_string());
@@ -860,7 +873,7 @@ pub(crate) mod tests {
 
     pub fn version_with(id: &str, content: &[u8]) -> crate::market::Version {
         let mut v = ver(id, &["paper"], &["1.21.4"], "release", "x");
-        v.files[0].hashes = Hashes { sha512: Some(sha512(content)), sha256: None, sha1: None };
+        v.files[0].hashes = Hashes { sha512: Some(sha512(content)), sha256: None, sha1: None, md5: None };
         v.files[0].size = content.len() as i64;
         v
     }
@@ -876,7 +889,7 @@ pub(crate) mod tests {
         fake.files.lock().unwrap().insert(format!("{ROOT}/config.yml"), b"keep".to_vec());
         fake.files.lock().unwrap().insert("/instances/other/plugins/x.jar".into(), b"other".to_vec());
         let mut facts = Facts { backup: Ok(()), ..Default::default() };
-        facts.existing.insert("plugins/a1.jar".into(), FileFact { size: 2, dir: false, sha1: None, sha512: Some(sha512(b"A1")) });
+        facts.existing.insert("plugins/a1.jar".into(), FileFact { size: 2, dir: false, sha1: None, sha512: Some(sha512(b"A1")), md5: None });
         facts.manifest.items.push(crate::market::engine::manifest::Item {
             category: "plugin".into(),
             provider: "modrinth".into(),
@@ -939,6 +952,42 @@ pub(crate) mod tests {
         let (before_fake, _) = scenario();
         rollback_finished(&fake, &st).await.unwrap();
         assert_eq!(visible(&fake.tree()), visible(&before_fake.tree()));
+    }
+
+    /// A file with only an md5 (ATLauncher, some CurseForge files) is verified by md5; a mismatch is deleted.
+    #[tokio::test]
+    async fn md5_only_file_is_verified_by_md5() {
+        for (served, ok) in [(&b"M1"[..], true), (&b"EV"[..], false)] {
+            let mut fake = Fake::default();
+            let mut v = ver("m1", &["paper"], &["1.21.4"], "release", "x");
+            v.files[0].hashes = Hashes { md5: Some(md5hex(b"M1")), ..Default::default() };
+            v.files[0].size = 2;
+            fake.urls.insert(v.files[0].url.clone(), served.to_vec());
+            let node = Node { category: Category::Plugin, provider: Provider::Modrinth, project_id: "m".into(), version: v, required_by: vec![], root: true };
+            let res = Resolution { nodes: vec![node], ..Default::default() };
+            let plan = plan::build_files(pt::plan_for("install", pt::target(Some("sv"), "paper")), &res, &Facts { backup: Ok(()), ..Default::default() }, &[]);
+            assert!(plan.blocked.is_none(), "{:?}", plan.blocked);
+            let mut st = JobState {
+                id: uuid::Uuid::from_u128(9),
+                plan,
+                journal: vec![],
+                step: 0,
+                bytes_done: 0,
+                current: None,
+                restore: RestoreState::default(),
+                user: uuid::Uuid::nil(),
+            };
+            let out = run(&fake, &MemStore::default(), &mut st).await;
+            assert!(fake.algos.lock().unwrap().iter().all(|a| *a == HashAlgo::Md5), "{:?}", fake.algos.lock().unwrap());
+            let present = fake.tree().contains_key(&format!("{ROOT}/plugins/m1.jar"));
+            if ok {
+                assert_eq!(out, Outcome::Succeeded);
+                assert!(present);
+            } else {
+                assert!(matches!(out, Outcome::Failed { .. }), "{out:?}");
+                assert!(!present);
+            }
+        }
     }
 
     #[tokio::test]

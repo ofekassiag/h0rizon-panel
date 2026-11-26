@@ -165,6 +165,27 @@ pub struct Hashes {
     pub sha512: Option<String>,
     pub sha256: Option<String>,
     pub sha1: Option<String>,
+    /// CurseForge (algo 2) and ATLauncher give md5; only used when neither sha512 nor sha1 is known.
+    pub md5: Option<String>,
+}
+
+/// A digest Wings can fingerprint a file with (`files/fingerprints?algorithm=`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HashAlgo {
+    Sha512,
+    Sha1,
+    Md5,
+}
+
+impl Hashes {
+    /// The digest a downloaded file is verified with: sha512 › sha1 › md5 (sha256 is never checked on a server).
+    pub fn preferred(&self) -> Option<(HashAlgo, &str)> {
+        self.sha512
+            .as_deref()
+            .map(|h| (HashAlgo::Sha512, h))
+            .or_else(|| self.sha1.as_deref().map(|h| (HashAlgo::Sha1, h)))
+            .or_else(|| self.md5.as_deref().map(|h| (HashAlgo::Md5, h)))
+    }
 }
 
 #[derive(ToSchema, Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -345,8 +366,9 @@ pub fn vet_file(p: Provider, f: VersionFile) -> Result<VersionFile, &'static str
         sha512: hex_len(&f.hashes.sha512, 128),
         sha256: hex_len(&f.hashes.sha256, 64),
         sha1: hex_len(&f.hashes.sha1, 40),
+        md5: hex_len(&f.hashes.md5, 32),
     };
-    if hashes.sha512.is_none() && hashes.sha256.is_none() && hashes.sha1.is_none() {
+    if hashes.sha512.is_none() && hashes.sha256.is_none() && hashes.sha1.is_none() && hashes.md5.is_none() {
         return Err("The provider gave no checksum for this file.");
     }
     Ok(VersionFile { hashes, ..f })
@@ -1180,7 +1202,9 @@ pub mod curseforge {
                     .into_iter()
                     .filter(|g| !g.starts_with("Java"))
                     .partition(|g| g.chars().next().is_some_and(|c| c.is_ascii_alphabetic()));
+                // HashAlgo 1 = Sha1, 2 = Md5 [Verified: docs.curseforge.com/rest-api FileHash, 2026-11-26]
                 let sha1 = f.hashes.iter().find(|h| h.algo == 1).map(|h| h.value.clone());
+                let md5 = f.hashes.iter().find(|h| h.algo == 2).map(|h| h.value.clone());
                 let mut why = None;
                 let files = match (f.is_available, f.download_url) {
                     (false, _) => {
@@ -1198,7 +1222,7 @@ pub mod curseforge {
                             filename: f.file_name.clone(),
                             size: f.file_length,
                             primary: true,
-                            hashes: Hashes { sha1, ..Default::default() },
+                            hashes: Hashes { sha1, md5, ..Default::default() },
                         },
                     ) {
                         Ok(v) => vec![v],
@@ -1244,6 +1268,92 @@ pub mod curseforge {
                 }
             })
             .collect())
+    }
+
+    /// `POST /v1/mods/files` (body `{"fileIds": [..]}`) [Verified: docs.curseforge.com/rest-api, 2026-11-26].
+    pub const FILES_BY_ID: &str = "https://api.curseforge.com/v1/mods/files";
+    /// `POST /v1/mods` (body `{"modIds": [..]}`) [Verified: docs.curseforge.com/rest-api, 2026-11-26].
+    pub const MODS_BY_ID: &str = "https://api.curseforge.com/v1/mods";
+
+    /// One file of a CurseForge modpack, as `POST /v1/mods/files` gives it (not vetted: the pack reader does that).
+    #[derive(Debug, Clone, PartialEq)]
+    pub struct PackFileInfo {
+        pub id: i64,
+        pub mod_id: i64,
+        pub display_name: String,
+        pub file_name: String,
+        pub file_length: i64,
+        /// None = the author turned off third-party downloads.
+        pub download_url: Option<String>,
+        /// Raw, loaders and sides included (`"Forge"`, `"Client"`, `"Server"`, `"1.20.1"`).
+        pub game_versions: Vec<String>,
+        pub hashes: Hashes,
+        pub is_available: bool,
+    }
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct RawPackFile {
+        id: i64,
+        #[serde(default)]
+        mod_id: i64,
+        #[serde(default)]
+        display_name: String,
+        #[serde(default)]
+        file_name: String,
+        #[serde(default)]
+        file_length: i64,
+        download_url: Option<String>,
+        #[serde(default)]
+        game_versions: Vec<String>,
+        #[serde(default)]
+        hashes: Vec<RawHash>,
+        #[serde(default = "yes")]
+        is_available: bool,
+    }
+
+    #[derive(Deserialize)]
+    struct DataList<T> {
+        #[serde(default = "Vec::new")]
+        data: Vec<T>,
+    }
+
+    pub fn parse_pack_files(body: &[u8]) -> anyhow::Result<Vec<PackFileInfo>> {
+        let raw: DataList<RawPackFile> = serde_json::from_slice(body)?;
+        Ok(raw
+            .data
+            .into_iter()
+            .map(|f| PackFileInfo {
+                id: f.id,
+                mod_id: f.mod_id,
+                display_name: f.display_name,
+                file_name: f.file_name,
+                file_length: f.file_length,
+                download_url: f.download_url.filter(|u| !u.is_empty()),
+                game_versions: f.game_versions,
+                hashes: Hashes {
+                    sha1: f.hashes.iter().find(|h| h.algo == 1).map(|h| h.value.clone()),
+                    md5: f.hashes.iter().find(|h| h.algo == 2).map(|h| h.value.clone()),
+                    ..Default::default()
+                },
+                is_available: f.is_available,
+            })
+            .collect())
+    }
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct RawModMeta {
+        id: i64,
+        #[serde(default)]
+        name: String,
+        class_id: Option<i64>,
+    }
+
+    /// `POST /v1/mods` → mod id → (name, class id).
+    pub fn parse_mod_meta(body: &[u8]) -> anyhow::Result<Vec<(i64, String, Option<i64>)>> {
+        let raw: DataList<RawModMeta> = serde_json::from_slice(body)?;
+        Ok(raw.data.into_iter().map(|m| (m.id, cap_str(m.name, 200), m.class_id)).collect())
     }
 }
 
@@ -1600,9 +1710,27 @@ mod tests {
     /// out shortens the array and the read fails ("invalid length 2, expected struct Hashes with 3 elements").
     #[test]
     fn hashes_survive_the_cache() {
-        let h = Hashes { sha512: Some(SHA512.into()), sha256: None, sha1: Some("b".repeat(40)) };
+        let h = Hashes { sha512: Some(SHA512.into()), sha256: None, sha1: Some("b".repeat(40)), md5: Some("c".repeat(32)) };
         let back: Hashes = rmp_serde::from_slice(&rmp_serde::to_vec(&h).unwrap()).unwrap();
         assert_eq!(back, h);
+    }
+
+    #[test]
+    fn preferred_hash_is_sha512_then_sha1_then_md5() {
+        let all = Hashes { sha512: Some("a".into()), sha256: Some("d".into()), sha1: Some("b".into()), md5: Some("c".into()) };
+        assert_eq!(all.preferred(), Some((HashAlgo::Sha512, "a")));
+        assert_eq!(Hashes { sha512: None, ..all.clone() }.preferred(), Some((HashAlgo::Sha1, "b")));
+        assert_eq!(Hashes { sha512: None, sha1: None, ..all.clone() }.preferred(), Some((HashAlgo::Md5, "c")));
+        assert_eq!(Hashes { sha256: Some("d".into()), ..Default::default() }.preferred(), None);
+        // an md5-only file passes vetting
+        let f = VersionFile {
+            url: "https://cdn.modrinth.com/a.jar".into(),
+            filename: "a.jar".into(),
+            size: 5,
+            primary: true,
+            hashes: Hashes { md5: Some("C".repeat(32)), ..Default::default() },
+        };
+        assert_eq!(vet_file(Provider::Modrinth, f).unwrap().hashes.md5, Some("c".repeat(32)));
     }
 }
 
