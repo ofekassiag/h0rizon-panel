@@ -5,7 +5,7 @@ import { HttpResponse, http } from 'msw';
 import { useState } from 'react';
 import { server as msw } from '@/test/msw';
 import { defaultSw, emptyLists, type Sw, SwCtx, type SwLists } from '../model';
-import { Ruler, TimeRuler } from './Ruler';
+import { findVersion, Ruler, TimeRuler } from './Ruler';
 
 const T = { timeout: 3000 };
 
@@ -37,6 +37,25 @@ describe('TimeRuler', () => {
     expect(r).toHaveAttribute('aria-valuetext', '1.19.4');
     await userEvent.keyboard('{End}');
     expect(r).toHaveAttribute('aria-valuetext', '1.21');
+  });
+
+  it('typing a version jumps to it: the exact one, else the newest that starts with it', async () => {
+    render(<Timeline />);
+    const r = screen.getByRole('slider', { name: 'Version' });
+    r.focus();
+    await userEvent.keyboard('1.20.1');
+    expect(r).toHaveAttribute('aria-valuetext', '1.20.1');
+    await userEvent.keyboard('{Backspace}{Backspace}');
+    // "1.20" → the newest 1.20.x
+    expect(r).toHaveAttribute('aria-valuetext', '1.20.4');
+  });
+
+  it('findVersion', () => {
+    const v = ['1.19.4', '1.20.1', '1.20.4', '26.3-rc-3'];
+    expect(findVersion(v, '1.20')).toBe(2);
+    expect(findVersion(v, '1.20.1')).toBe(1);
+    expect(findVersion(v, '26')).toBe(3);
+    expect(findVersion(v, '9')).toBe(-1);
   });
 
   it('dragging moves the timeline under the pointer: dragging right goes back in time', () => {
@@ -82,6 +101,22 @@ describe('Ruler', () => {
     expect(screen.getByText(/Java 21/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Fabric' }));
     expect(state()).toMatchObject({ tile: 'fabric', type: 'modded', version: '' });
+  });
+
+  it('the start switch and the jars answer the arrow keys', async () => {
+    render(<Harness />);
+    screen.getByRole('radio', { name: 'Software' }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Modpack' })).toHaveFocus();
+    expect(state().start).toBe('modpack');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(state().start).toBe('software');
+    screen.getByRole('button', { name: 'Paper' }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('button', { name: 'Purpur' })).toHaveFocus();
+    expect(state().tile).toBe('purpur');
+    await userEvent.keyboard('{End}');
+    expect(state().tile).toBe('waterfall');
   });
 
   it('starts from a Modrinth modpack: its newest version picks the loader and Minecraft version', async () => {

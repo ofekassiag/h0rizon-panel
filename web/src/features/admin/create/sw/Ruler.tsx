@@ -43,6 +43,32 @@ const GROUPS: [SwType, string][] = [
 ];
 const fmt = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
+/**
+ * Arrow keys between the items of a group (owner, 2026-11-26: keyboard for everything). Items are the
+ * `[data-nav]` elements inside the container; in a grid the column count is read from the layout. `select` also
+ * clicks the item it lands on (radio groups pick as you move, like native radios).
+ */
+export function arrowNav(e: KeyboardEvent<HTMLElement>, o: { grid?: boolean; select?: boolean } = {}) {
+  const items = [...e.currentTarget.querySelectorAll<HTMLElement>('[data-nav]')].filter(
+    (x) => !(x as HTMLButtonElement).disabled,
+  );
+  const i = items.findIndex((x) => x === document.activeElement || x.contains(document.activeElement));
+  if (i < 0 || !items.length) return;
+  const cols = o.grid ? Math.max(1, items.filter((x) => x.offsetTop === items[0]!.offsetTop).length) : 1;
+  const by: Record<string, number> = o.grid
+    ? { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }
+    : { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+  let j: number;
+  if (e.key === 'Home') j = 0;
+  else if (e.key === 'End') j = items.length - 1;
+  else if (by[e.key] !== undefined) j = Math.min(items.length - 1, Math.max(0, i + by[e.key]!));
+  else return;
+  e.preventDefault();
+  const t = items[j]!;
+  t.focus();
+  if (o.select && j !== i) t.click();
+}
+
 /** A segmented control with one pill that slides under the picked option. */
 function Segmented<T extends string>({
   label,
@@ -67,6 +93,7 @@ function Segmented<T extends string>({
       aria-label={label}
       className={cn('relative grid w-fit rounded-lg border p-1', className)}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+      onKeyDown={(e) => arrowNav(e, { select: true })}
     >
       <span
         aria-hidden="true"
@@ -82,6 +109,8 @@ function Segmented<T extends string>({
           type="button"
           role="radio"
           aria-checked={v === value}
+          tabIndex={v === value ? 0 : -1}
+          data-nav=""
           onClick={() => onChange(v)}
           className={cn(
             'relative h-7 rounded-md px-4 text-sm whitespace-nowrap transition-colors duration-200',
@@ -99,6 +128,15 @@ function Segmented<T extends string>({
 
 /** "1.21.4" → "1.21": a new line starts a major tick. */
 const line = (v: string) => /^(\d+\.\d+)/.exec(v)?.[1] ?? v;
+
+/** Where typed text lands on an oldest → newest list: the exact version, else the newest that starts with it. */
+export function findVersion(versions: string[], typed: string): number {
+  const t = typed.toLowerCase();
+  const exact = versions.findIndex((v) => v.toLowerCase() === t);
+  if (exact >= 0) return exact;
+  for (let k = versions.length - 1; k >= 0; k--) if (versions[k]!.toLowerCase().startsWith(t)) return k;
+  return -1;
+}
 
 /**
  * The version timeline. `versions` run oldest → newest; the strip slides so `value` sits under the fixed pointer.
@@ -121,6 +159,9 @@ export function TimeRuler({
   const [drag, setDrag] = useState<number | null>(null);
   const start = useRef<{ x: number; pos: number; moved: boolean } | null>(null);
   const wheel = useRef(0);
+  const [typed, setTyped] = useState('');
+  const typeT = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(typeT.current), []);
   const max = Math.max(0, versions.length - 1) * step;
   const clamp = (p: number) => Math.min(max, Math.max(0, p));
   const pos = drag ?? idx * step;
@@ -165,9 +206,27 @@ export function TimeRuler({
       End: versions.length,
     };
     const d = by[e.key];
-    if (d === undefined) return;
+    if (d !== undefined) {
+      e.preventDefault();
+      setTyped('');
+      pick(idx + d);
+      return;
+    }
+    // typing a version jumps to it: "1.20" lands on the newest 1.20.x, "1.20.1" on that one
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    let next: string | null = null;
+    if (e.key === 'Backspace') next = typed.slice(0, -1);
+    else if (e.key === 'Escape' && typed) next = '';
+    else if (/^[0-9a-z.-]$/i.test(e.key)) next = typed + e.key.toLowerCase();
+    if (next === null) return;
     e.preventDefault();
-    pick(idx + d);
+    e.stopPropagation();
+    setTyped(next);
+    clearTimeout(typeT.current);
+    typeT.current = setTimeout(() => setTyped(''), 1200);
+    if (!next) return;
+    const k = findVersion(versions, next);
+    if (k >= 0) pick(k);
   };
 
   return (
@@ -179,6 +238,8 @@ export function TimeRuler({
       aria-valuemax={Math.max(0, versions.length - 1)}
       aria-valuenow={idx}
       aria-valuetext={value || 'none'}
+      aria-keyshortcuts="ArrowLeft ArrowRight Home End PageUp PageDown"
+      title="Drag, use the arrow keys, or type a version"
       data-testid="time-ruler"
       onKeyDown={key}
       onPointerDown={down}
@@ -231,6 +292,17 @@ export function TimeRuler({
           );
         })}
       </div>
+      {typed ? (
+        <span
+          aria-live="polite"
+          className={cn(
+            'bg-popover absolute top-1 left-[calc(50%+10px)] rounded-md border px-1.5 py-0.5 font-mono text-[11px] shadow-sm',
+            findVersion(versions, typed) < 0 && 'text-destructive',
+          )}
+        >
+          {typed}
+        </span>
+      ) : null}
       {/* the fixed pointer */}
       <span
         aria-hidden="true"
@@ -242,12 +314,14 @@ export function TimeRuler({
   );
 }
 
-function Chip({ t, on, onPick }: { t: SwTile; on: boolean; onPick: () => void }) {
+function Chip({ t, on, onPick, first }: { t: SwTile; on: boolean; onPick: () => void; first?: boolean }) {
   const logo = softwareLogo(t.id);
   return (
     <button
       type="button"
       aria-pressed={on}
+      data-nav=""
+      tabIndex={on || first ? 0 : -1}
       title={t.eol ? `${t.name}: no longer updated` : t.line}
       onClick={onPick}
       className={cn(
@@ -364,6 +438,7 @@ function SoftwarePane({ sw, set, name }: SoftwareProps) {
         className="flex flex-wrap gap-x-3 gap-y-2 sm:flex-nowrap sm:justify-between"
         role="group"
         aria-label="Software"
+        onKeyDown={(e) => arrowNav(e, { select: true })}
       >
         {GROUPS.map(([k, label]) => {
           const tiles = SW_TILES.filter((t) => t.type === k);
@@ -373,7 +448,13 @@ function SoftwarePane({ sw, set, name }: SoftwareProps) {
               <span className="text-muted-foreground text-[11px] tracking-[0.08em] uppercase">{label}</span>
               <div className="flex flex-wrap gap-1 sm:flex-nowrap">
                 {tiles.map((t) => (
-                  <Chip key={t.id} t={t} on={sw.tile === t.id} onPick={() => set(pickTile(t.id, L))} />
+                  <Chip
+                    key={t.id}
+                    t={t}
+                    on={sw.tile === t.id}
+                    first={!SW_TILES.some((x) => x.id === sw.tile) && t === SW_TILES[0]}
+                    onPick={() => set(pickTile(t.id, L))}
+                  />
                 ))}
               </div>
             </div>
@@ -456,7 +537,11 @@ function SoftwarePane({ sw, set, name }: SoftwareProps) {
                   size="sm"
                   checked={sw.channel === 'snapshots'}
                   onCheckedChange={(c) =>
-                    set({ channel: c ? 'snapshots' : 'releases', version: '', build: '' })
+                    set({
+                      channel: c ? 'snapshots' : 'releases',
+                      version: (c ? L.SNAPSHOTS : L.RELEASES)[0]?.id ?? '',
+                      build: '',
+                    })
                   }
                 />
                 Snapshots
@@ -508,6 +593,22 @@ function ProxyNet({ sw, set, name }: SoftwareProps) {
   const L = useSw();
   const net = useNet(sw, set);
   const vel = sw.tile === 'velocity';
+  // pills on screen when the step opened don't animate; ones added afterwards pop in (and leave by fading)
+  const ids = [...net.rows.map((r) => r.s.id), ...sw.outside];
+  const seen = useRef(new Set(ids));
+  const fresh = (id: string) => !seen.current.has(id);
+  useEffect(() => {
+    for (const id of ids) seen.current.add(id);
+  });
+  const [leaving, setLeaving] = useState<string[]>([]);
+  const removeOutside = (a: string) => {
+    setLeaving((x) => [...x, a]);
+    setTimeout(() => {
+      net.removeOutside(a);
+      seen.current.delete(a);
+      setLeaving((x) => x.filter((y) => y !== a));
+    }, 150);
+  };
   return (
     <div className="grid grid-cols-1 gap-3">
       <div
@@ -523,10 +624,17 @@ function ProxyNet({ sw, set, name }: SoftwareProps) {
         </span>
         {net.rows.map(({ s, on }) => (
           <span key={s.id} className="flex items-center">
-            <span className={cn('h-px w-4', on ? 'bg-muted-foreground' : 'bg-border')} />
             <span
               className={cn(
-                'flex h-7 items-center gap-1 rounded-full border pr-1 pl-2.5',
+                'h-px w-4 transition-colors duration-150',
+                on ? 'bg-muted-foreground' : 'bg-border',
+                fresh(s.id) && 'h0-wire-in',
+              )}
+            />
+            <span
+              className={cn(
+                'flex h-7 items-center gap-1 rounded-full border pr-1 pl-2.5 transition-[background-color,border-color] duration-150',
+                fresh(s.id) && 'h0-pill-in',
                 on ? (net.lobby === s.id ? 'border-brand/60 bg-brand/10' : 'bg-background') : 'border-dashed',
               )}
             >
@@ -569,14 +677,20 @@ function ProxyNet({ sw, set, name }: SoftwareProps) {
           </span>
         ))}
         {sw.outside.map((a) => (
-          <span key={a} className="flex items-center">
-            <span className="bg-muted-foreground h-px w-4" />
-            <span className="flex h-7 items-center gap-1 rounded-full border pr-1 pl-2.5 font-mono">
+          <span key={a} className={cn('flex items-center', leaving.includes(a) && 'h0-pill-out')}>
+            <span className={cn('bg-muted-foreground h-px w-4', fresh(a) && 'h0-wire-in')} />
+            <span
+              className={cn(
+                'flex h-7 items-center gap-1 rounded-full border pr-1 pl-2.5 font-mono',
+                fresh(a) && 'h0-pill-in',
+              )}
+            >
               {a}
               <button
                 type="button"
                 aria-label={`Remove ${a}`}
-                onClick={() => net.removeOutside(a)}
+                disabled={leaving.includes(a)}
+                onClick={() => removeOutside(a)}
                 className="text-muted-foreground hover:text-foreground flex size-5 items-center justify-center rounded-full"
               >
                 <X className="size-3" />
@@ -694,7 +808,8 @@ function ModpackPane({ sw, set }: SoftwareProps) {
       <div
         role="listbox"
         aria-label="Modpacks"
-        className="-mx-1 grid max-h-[300px] gap-0.5 overflow-y-auto px-1"
+        onKeyDown={(e) => arrowNav(e, { grid: true })}
+        className="h0-scroll h0-scroll-fade -mx-1 max-h-[min(300px,40dvh)] overflow-x-hidden overflow-y-auto px-1 py-1"
       >
         {res.isError ? (
           <p className="text-muted-foreground py-6 text-center text-sm">
@@ -707,44 +822,57 @@ function ModpackPane({ sw, set }: SoftwareProps) {
         ) : hits.length ? null : (
           <p className="text-muted-foreground py-6 text-center text-sm">No modpacks match “{dq}”.</p>
         )}
-        {hits.map((l) => {
-          const on = p?.project_id === l.project_id;
-          return (
-            <button
-              key={l.project_id}
-              type="button"
-              role="option"
-              aria-selected={on}
-              onClick={() => void pick(l)}
-              className={cn(
-                'flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-150',
-                on ? 'bg-accent' : 'hover:bg-accent/50',
-              )}
-            >
-              {l.icon_url ? (
-                <img
-                  src={l.icon_url}
-                  alt=""
-                  className="size-9 shrink-0 rounded-md object-cover"
-                  loading="lazy"
-                />
-              ) : (
-                <span className="bg-muted size-9 shrink-0 rounded-md" />
-              )}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium">{l.title}</span>
-                <span className="text-muted-foreground block truncate text-xs">
-                  {l.author} · {fmt.format(l.downloads)} downloads · {l.description}
+        {/* cards (owner, 2026-11-26): fixed rows, text clamped, never wider than the dialog */}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {hits.map((l) => {
+            const on = p?.project_id === l.project_id;
+            return (
+              <button
+                key={l.project_id}
+                type="button"
+                role="option"
+                aria-selected={on}
+                data-nav=""
+                onClick={() => void pick(l)}
+                className={cn(
+                  'relative flex min-w-0 flex-col gap-2 rounded-xl border p-3 text-left transition-[background-color,border-color] duration-150',
+                  on ? 'border-brand/70 bg-brand/10' : 'hover:bg-accent/50 hover:border-border',
+                )}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  {l.icon_url ? (
+                    <img
+                      src={l.icon_url}
+                      alt=""
+                      className="size-10 shrink-0 rounded-lg object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <span className="bg-muted size-10 shrink-0 rounded-lg" />
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 text-sm leading-snug font-medium break-words">
+                      {l.title}
+                    </span>
+                    <span className="text-muted-foreground block truncate text-xs">
+                      {l.author} · {fmt.format(l.downloads)}
+                    </span>
+                  </span>
                 </span>
-              </span>
-              {busy === l.project_id ? (
-                <Loader2 className="size-4 shrink-0 animate-spin" aria-label="Checking" />
-              ) : (
-                <Check className={cn('size-4 shrink-0', on ? 'opacity-100' : 'opacity-0')} />
-              )}
-            </button>
-          );
-        })}
+                <span className="text-muted-foreground line-clamp-2 min-h-[2lh] text-xs break-words">
+                  {l.description}
+                </span>
+                <span className="absolute top-2 right-2">
+                  {busy === l.project_id ? (
+                    <Loader2 className="size-4 animate-spin" aria-label="Checking" />
+                  ) : on ? (
+                    <Check className="text-brand size-4" />
+                  ) : null}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
       <p className="text-muted-foreground text-xs">
         Its loader and Minecraft version are installed first, then the pack’s mods and configs.
@@ -768,7 +896,8 @@ function PresetPane({ sw, set }: SoftwareProps) {
       <div
         role="listbox"
         aria-label="Presets"
-        className="-mx-1 grid max-h-[320px] gap-0.5 overflow-y-auto px-1"
+        className="h0-scroll h0-scroll-fade -mx-1 grid max-h-[320px] gap-0.5 overflow-x-hidden overflow-y-auto px-1 py-1"
+        onKeyDown={(e) => arrowNav(e)}
       >
         {L.PRESETS.length ? null : (
           <p className="text-muted-foreground py-6 text-center text-sm">
@@ -784,6 +913,7 @@ function PresetPane({ sw, set }: SoftwareProps) {
               type="button"
               role="option"
               aria-selected={on}
+              data-nav=""
               onClick={() => set({ modpack: x.id })}
               className={cn(
                 'flex items-center gap-3 rounded-md px-2 py-2 text-left transition-colors duration-150',

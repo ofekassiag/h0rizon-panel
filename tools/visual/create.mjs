@@ -28,7 +28,7 @@ const preset = (id, name, software, version, by) => ({ id, slug: id, name, summa
 
 const pack = (id, title, downloads) => ({ project_id: id, slug: id, title, description: 'Kitchen-sink pack with quests and 200+ mods', author: 'curse_dev', downloads, icon_url: null });
 const routes = () => [
-  [/^\/api\/client\/h0rizon\/market\/modrinth\/search/, { hits: [pack('p1', 'All the Mods 10', 4_820_000), pack('p2', 'Cobblemon Official Modpack', 2_310_000), pack('p3', 'Fabulously Optimized', 18_400_000)], total_hits: 3, offset: 0 }],
+  [/^\/api\/client\/h0rizon\/market\/modrinth\/search/, { hits: [pack('p1', 'All the Mods 10', 4_820_000), { ...pack('p4', 'Zombie Invade 100 Days', 15_400_000), description: '僵尸入侵 100 天（高版本惊变重制）—— Same as Forge Labs 100 Days Zombie Apocalypse in new Minecraft, with 300+ mods and quests' }, pack('p2', 'Cobblemon Official Modpack [Fabric]', 2_310_000), pack('p3', 'Fabulously Optimized', 18_400_000), pack('p5', 'COBBLEVERSE - Pokemon Adventure [Cobblemon]', 7_400_000), pack('p6', 'Better MC [FABRIC] - BMC2', 3_700_000), pack('p7', 'BattleArmory TACZ', 3_800_000)], total_hits: 3, offset: 0 }],
   [/^\/api\/client\/h0rizon\/market\/modrinth\/projects\/[^/]+\/versions/, { versions: [{ id: 'v1', version_number: '2.38', loaders: ['neoforge'], game_versions: ['1.21.1'], files: [{ url: 'https://cdn.modrinth.com/x.mrpack', filename: 'x.mrpack', size: 1 }] }] }],
   [/^\/api\/settings$/, settings],
   [/^\/api\/client\/account$/, { user }],
@@ -136,6 +136,20 @@ async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, mod
   await p.keyboard.press('ArrowRight');
   await p.waitForTimeout(90);
   await p.screenshot({ path: `${out}/${name}-06b-rolling.png` });
+  // Snapshots: the body must not show a scrollbar while it resizes
+  const sb = await p.evaluate(async () => {
+    const b = document.querySelector('.h0d-autoh');
+    document.querySelector('[role=switch]')?.click();
+    const seen = [];
+    for (let k = 0; k < 8; k++) {
+      await new Promise((r) => setTimeout(r, 40));
+      seen.push(getComputedStyle(b).overflowY === 'auto' && b.scrollHeight > b.clientHeight + 1);
+    }
+    document.querySelector('[role=switch]')?.click();
+    return seen.some(Boolean);
+  });
+  results.push(`  snapshots toggle scrollbar flash: ${sb}`);
+  await p.waitForTimeout(500);
   if (mode === 'modpack') {
     await p.getByRole('radio', { name: 'Modpack' }).click();
     await snap('modpacks');
@@ -150,6 +164,14 @@ async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, mod
     await p.getByRole('button', { name: 'Connect survival' }).click();
     await p.getByRole('button', { name: 'Connect creative' }).click();
     await snap('proxy');
+    await p.getByRole('button', { name: 'Outside address' }).click();
+    await p.waitForTimeout(90);
+    await p.screenshot({ path: `${out}/${name}-07b-outside-opening.png` });
+    await p.getByLabel('Outside address').fill('mc.friend.net:25565');
+    await p.keyboard.press('Enter');
+    await p.waitForTimeout(110);
+    await p.screenshot({ path: `${out}/${name}-07c-pill-arriving.png` });
+    await snap('proxy-outside');
   }
   await p.getByRole('button', { name: 'Continue' }).click();
   await snap('size');

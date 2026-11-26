@@ -1001,19 +1001,38 @@ function AutoHeight({ children }: { children: ReactNode }) {
   const inner = useRef<HTMLDivElement>(null);
   const [h, setH] = useState<number | null>(null);
   const [ready, setReady] = useState(false);
+  // the scrollbar stays hidden while the height eases, so it doesn't flash for the 300ms of a resize
+  const [moving, setMoving] = useState(false);
   useEffect(() => {
     const el = inner.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => setH(el.offsetHeight));
+    const ro = new ResizeObserver(() =>
+      setH((old) => {
+        if (old !== null && old !== el.offsetHeight) setMoving(true);
+        return el.offsetHeight;
+      }),
+    );
     ro.observe(el);
     setH(el.offsetHeight);
     const t = requestAnimationFrame(() => setReady(true));
     return () => (ro.disconnect(), cancelAnimationFrame(t));
   }, []);
+  // reduced motion has no transition to end, and a capped height may not move: never leave the scroll off
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new height restarts the timer
+  useEffect(() => {
+    if (!moving) return;
+    const t = setTimeout(() => setMoving(false), 340);
+    return () => clearTimeout(t);
+  }, [moving, h]);
   return (
     <div
-      className={cn('h0d-autoh min-h-0 overflow-x-hidden overflow-y-auto', ready && 'is-ready')}
+      className={cn(
+        'h0d-autoh h0-scroll min-h-0 overflow-x-hidden',
+        moving && ready ? 'overflow-y-hidden' : 'overflow-y-auto',
+        ready && 'is-ready',
+      )}
       style={h === null ? undefined : { height: h }}
+      onTransitionEnd={(e) => e.target === e.currentTarget && e.propertyName === 'height' && setMoving(false)}
     >
       <div ref={inner}>{children}</div>
     </div>

@@ -147,15 +147,31 @@ export function AddServer({
 export function OutsideAddress({ onAdd, className }: { onAdd: (a: string) => void; className?: string }) {
   const [on, setOn] = useState(false);
   const [v, setV] = useState('');
+  // the button opens into the field by unclipping from where it stood; closing brings the button back softly
+  const [was, setWas] = useState(false);
   if (!on)
     return (
-      <Button size="sm" variant="ghost" className={cn('h-7 text-xs', className)} onClick={() => setOn(true)}>
+      <Button
+        size="sm"
+        variant="ghost"
+        className={cn('h-7 text-xs', was && 'h0-pill-in', className)}
+        onClick={() => {
+          setOn(true);
+          setWas(true);
+        }}
+      >
         <Globe className="size-3.5" /> Outside address
       </Button>
     );
   return (
     <form
-      className={cn('flex items-center gap-1.5', className)}
+      className={cn('h0-unclip flex items-center gap-1.5', className)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          setOn(false);
+        }
+      }}
       onSubmit={(e) => {
         e.preventDefault();
         e.stopPropagation();

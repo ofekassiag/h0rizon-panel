@@ -3,6 +3,21 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-26: Software step: modpack cards, keyboard everywhere, proxy motion, no scrollbar flash (not deployed)
+- **Snapshots** (owner: "for a split second there is the scroll"): switching jumps straight to the newest snapshot
+  (the timeline never empties), and the wizard body hides its scrollbar while its height eases (back after 340 ms
+  at most, also under reduced motion).
+- **Modpacks as cards** (owner): a 3/2/1-column grid of cards (icon, title in two lines, author and downloads, two
+  lines of description), never wider than the dialog. The Create wizard's scroll areas get a slim rounded scrollbar
+  on no track, and the lists fade at their top and bottom edges.
+- **Keyboard** (owner): on the timeline, type a version to jump to it ("1.20" → the newest 1.20.x, Backspace,
+  Esc; a bubble shows what's typed) besides the arrows, Home/End, PageUp/PageDown. Arrow keys move through the
+  Software/Modpack/Preset and forwarding switches and the jars (they pick as they move, like radios), the modpack
+  cards (as a grid) and the presets. Esc closes the outside-address field.
+- **Proxy motion** (owner): "+ server" and Connect pop the new pill in (its wire draws first, 160 ms, then the pill
+  200 ms); a removed outside address fades out (150 ms); connect/disconnect cross-fade the pill; "Outside address"
+  opens its field by unclipping it from the left (220 ms). Strong ease-out; a plain fade under reduced motion.
+
 ## 2026-11-25: The renamed H0rizon egg is recognised; the first instance is "Default" (deployed 2026-11-25 as `fb1b188c80aa`)
 - **Bug** (owner: step 5 said "Minecraft installs its own game files"): the live H0rizon egg is renamed "Minecraft",
   and the panel found it by name. It is now known by its launcher (a start command running `.h0/boot.sh`) everywhere:
