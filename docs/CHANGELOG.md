@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-26: Software step: modpack cards, keyboard everywhere, proxy motion, no scrollbar flash (not deployed)
+## 2026-11-26: Software step: modpack cards, keyboard everywhere, proxy motion, no scrollbar flash (deployed 2026-11-26 as `731d6fa40de3`)
 - **Snapshots** (owner: "for a split second there is the scroll"): switching jumps straight to the newest snapshot
   (the timeline never empties), and the wizard body hides its scrollbar while its height eases (back after 340 ms
   at most, also under reduced motion).
