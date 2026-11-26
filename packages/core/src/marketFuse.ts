@@ -95,5 +95,7 @@ export const PLATFORM: Record<string, string> = {
   modrinth: 'Modrinth',
   hangar: 'Hangar',
   curseforge: 'CurseForge',
+  ftb: 'FTB',
+  atlauncher: 'ATLauncher',
   spigot: 'SpigotMC',
 };

@@ -5,6 +5,7 @@
 // `cleanDescription` drops badges, embeds,
 // link bars and Downloads/Support sections. The header names every platform the project is on (marketFuse).
 
+import { platformLogo } from '@h0/core/logos';
 import type { ProviderId } from '@h0/core/market';
 import {
   type CategoryId,
@@ -14,6 +15,7 @@ import {
   httpsOnly,
   type Listing,
   type ListingVersion,
+  providerPage,
   searchCatalog,
 } from '@h0/core/marketCatalog';
 import { hueOf, loadersFor, softwareName } from '@h0/core/marketCompat';
@@ -214,6 +216,7 @@ function ProviderItemPage() {
     (x) => x.dependency_type === 'required' || x.dependency_type === 'optional',
   );
   const icon = httpsOnly(d.icon_url);
+  const links = { ...d.links, page: d.links.page || providerPage(provider, d.project_id, d.slug, d.title) };
   const doInstall = () =>
     setInstall({
       provider,
@@ -258,9 +261,9 @@ function ProviderItemPage() {
             {d.authors[0] ? (
               <span style={{ color: 'var(--text)' }}>
                 {d.authors.map((a, i) => (
-                  <span key={a.id}>
+                  <span key={a.id || a.name}>
                     {i ? ', ' : ''}
-                    {provider === 'curseforge' ? (
+                    {provider !== 'modrinth' && provider !== 'hangar' ? (
                       a.name
                     ) : (
                       <Link
@@ -275,9 +278,11 @@ function ProviderItemPage() {
                 ))}
               </span>
             ) : null}
-            <span className="mute">
-              <Icon name="download" size={12} /> {compactNumber(d.downloads)} downloads
-            </span>
+            {provider !== 'atlauncher' && typeof d.downloads === 'number' ? (
+              <span className="mute">
+                <Icon name="download" size={12} /> {compactNumber(d.downloads)} downloads
+              </span>
+            ) : null}
             {reviews.data?.summary.count && reviews.data.summary.avg != null ? (
               <button type="button" className="mute h0-bare" onClick={() => setTab('reviews')}>
                 <Icon name="star" size={12} /> {reviews.data.summary.avg.toFixed(1)}
@@ -292,6 +297,9 @@ function ProviderItemPage() {
             {(sources.length ? sources : [{ provider, slug: id, project_id: id }]).map((x) =>
               x.provider === provider ? (
                 <span key={x.provider} className="chip">
+                  {platformLogo(x.provider) ? (
+                    <img src={platformLogo(x.provider) ?? ''} alt="" width={12} height={12} />
+                  ) : null}
                   {PLATFORM[x.provider] ?? x.provider}
                 </span>
               ) : (
@@ -411,7 +419,7 @@ function ProviderItemPage() {
                 <Deps provider={provider} deps={deps} pending={versions.isPending} cat={cat} />
               ) : tab === 'alts' ? (
                 <AlternativesPanel
-                  provider={provider as 'modrinth' | 'hangar' | 'curseforge'}
+                  provider={provider}
                   project={d.project_id}
                   category={cat}
                   tags={d.categories}
@@ -455,7 +463,10 @@ function ProviderItemPage() {
                   </Button>
                 ) : v.action === 'setup' &&
                   target &&
-                  (provider === 'modrinth' || provider === 'curseforge') ? (
+                  (provider === 'modrinth' ||
+                    provider === 'curseforge' ||
+                    provider === 'ftb' ||
+                    provider === 'atlauncher') ? (
                   <>
                     <Link
                       className="pbtn wh wfull"
@@ -521,13 +532,13 @@ function ProviderItemPage() {
                     <dt>Links</dt>
                     <dd>
                       {(['page', 'source', 'issues', 'wiki'] as const)
-                        .filter((k) => httpsOnly(d.links[k]))
+                        .filter((k) => httpsOnly(links[k]))
                         .map((k, i) => (
                           <span key={k}>
                             {i ? ' · ' : ''}
                             <a
                               className="lnk"
-                              href={httpsOnly(d.links[k]) ?? undefined}
+                              href={httpsOnly(links[k]) ?? undefined}
                               target="_blank"
                               rel="noreferrer noopener"
                             >

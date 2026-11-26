@@ -27,7 +27,9 @@ const page1 = (key, data) => ({ [key]: { total: data.length, per_page: 100, page
 const preset = (id, name, software, version, by) => ({ id, slug: id, name, summary: 'Spawn, ranks and 12 plugins, configured', tags: [], kind: 'preset', software, version, publisher: { uuid: 'p', name: by, verified: true }, downloads: 10, rating: { avg: null, count: 0 }, health: null, verified_build: true, cover_url: null, updated_at: '' });
 
 const pack = (id, title, downloads) => ({ project_id: id, slug: id, title, description: 'Kitchen-sink pack with quests and 200+ mods', author: 'curse_dev', downloads, icon_url: null });
+const ftbPack = (id, title, downloads) => ({ ...pack(id, title, downloads), author: 'FTB Team', description: 'Official Feed The Beast pack with quests, skyblock islands and progression' });
 const routes = () => [
+  [/^\/api\/client\/h0rizon\/market\/ftb\/search/, { hits: [ftbPack('79', 'FTB Skies', 3_100_000), ftbPack('126', 'FTB StoneBlock 3', 2_400_000), ftbPack('125', 'FTB Evolution', 1_200_000), ftbPack('130', 'FTB Presents Direwolf20 1.21 With An Unusually Long Name That Wraps', 900_000)], total_hits: 4, offset: 0 }],
   [/^\/api\/client\/h0rizon\/market\/modrinth\/search/, { hits: [pack('p1', 'All the Mods 10', 4_820_000), { ...pack('p4', 'Zombie Invade 100 Days', 15_400_000), description: '僵尸入侵 100 天（高版本惊变重制）—— Same as Forge Labs 100 Days Zombie Apocalypse in new Minecraft, with 300+ mods and quests' }, pack('p2', 'Cobblemon Official Modpack [Fabric]', 2_310_000), pack('p3', 'Fabulously Optimized', 18_400_000), pack('p5', 'COBBLEVERSE - Pokemon Adventure [Cobblemon]', 7_400_000), pack('p6', 'Better MC [FABRIC] - BMC2', 3_700_000), pack('p7', 'BattleArmory TACZ', 3_800_000)], total_hits: 3, offset: 0 }],
   [/^\/api\/client\/h0rizon\/market\/modrinth\/projects\/[^/]+\/versions/, { versions: [{ id: 'v1', version_number: '2.38', loaders: ['neoforge'], game_versions: ['1.21.1'], files: [{ url: 'https://cdn.modrinth.com/x.mrpack', filename: 'x.mrpack', size: 1 }] }] }],
   [/^\/api\/settings$/, settings],
@@ -153,7 +155,15 @@ async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, mod
   if (mode === 'modpack') {
     await p.getByRole('radio', { name: 'Modpack' }).click();
     await snap('modpacks');
-    await p.getByRole('option', { name: /All the Mods 10/ }).click();
+    results.push(`  modpacks axe=${JSON.stringify(await axe(p))}`);
+    await p.getByRole('radio', { name: 'FTB' }).click();
+    await snap('modpacks-ftb');
+    results.push(`  ftb axe=${JSON.stringify(await axe(p))}`);
+    await p.getByRole('radio', { name: 'Technic' }).click();
+    await snap('modpacks-technic');
+    results.push(`  technic axe=${JSON.stringify(await axe(p))}`);
+    await p.getByRole('radio', { name: 'Modrinth' }).click();
+    await p.getByRole('button', { name: /All the Mods 10/ }).click();
     await snap('modpack-picked');
   } else if (mode === 'preset') {
     await p.getByRole('radio', { name: 'Preset' }).click();
@@ -188,6 +198,7 @@ async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, mod
 await run('ruler');
 await run('ruler', { w: 390, h: 844, tag: '-phone' });
 await run('ruler', { theme: 'light', tag: '-light', proxy: false, mode: 'modpack' });
+await run('ruler', { w: 390, h: 844, tag: '-phone-modpack', proxy: false, mode: 'modpack' });
 await run('ruler', { tag: '-preset', proxy: false, mode: 'preset' });
 await run('ruler', { w: 1366, h: 768, tag: '-1366', proxy: false });
 await run('ruler', { w: 1280, h: 720, tag: '-1280' });

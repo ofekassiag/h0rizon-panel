@@ -206,10 +206,44 @@ export const searchCatalog = (provider: ProviderId, p: SearchParams, signal?: Ab
 
 const enc = encodeURIComponent;
 
+/**
+ * Lists a provider may leave out (FTB and ATLauncher have no gallery, followers or download counts) default to empty,
+ * so a page can read them without guards.
+ */
+export function normalizeDetail(b: ListingDetail): ListingDetail {
+  const list = <T>(x: T[] | null | undefined) => (Array.isArray(x) ? x : []);
+  return {
+    ...b,
+    description: b.description ?? '',
+    body: b.body ?? '',
+    gallery: list(b.gallery),
+    authors: list(b.authors),
+    categories: list(b.categories),
+    game_versions: list(b.game_versions),
+    loaders: list(b.loaders),
+    links: b.links ?? {},
+  };
+}
+
+/**
+ * The project's page on the provider's site when the extension gave none: FTB `modpacks/{id}-{slug}`, ATLauncher
+ * `pack/<name without anything but letters and digits>` (plan 2026-11-26, Provider facts). Null for the others.
+ */
+export function providerPage(provider: ProviderId, id: string, slug: string, title: string): string | null {
+  if (provider === 'ftb' && /^\d+$/.test(id))
+    return `https://www.feed-the-beast.com/modpacks/${id}${slug ? `-${encodeURIComponent(slug)}` : ''}`;
+  if (provider === 'atlauncher') {
+    const safe = (title || '').replace(/[^A-Za-z0-9]/g, '');
+    return safe ? `https://atlauncher.com/pack/${safe}` : null;
+  }
+  return null;
+}
+
 export const getDetail = (provider: ProviderId, id: string, signal?: AbortSignal) =>
   get(
     `${BASE}/${provider}/projects/${enc(id)}`,
-    (b) => (b && typeof (b as ListingDetail).title === 'string' ? (b as ListingDetail) : undefined),
+    (b) =>
+      b && typeof (b as ListingDetail).title === 'string' ? normalizeDetail(b as ListingDetail) : undefined,
     'this project',
     signal,
   );
@@ -366,7 +400,7 @@ export const isCategory = (s: string | undefined): s is CategoryId =>
   !!s && ['plugin', 'mod', 'datapack', 'resourcepack', 'world', 'modpack', 'preset'].includes(s);
 
 export const isProvider = (s: string | undefined): s is ProviderId =>
-  s === 'modrinth' || s === 'hangar' || s === 'curseforge';
+  s === 'modrinth' || s === 'hangar' || s === 'curseforge' || s === 'ftb' || s === 'atlauncher';
 
 /** Only https URLs leave this module as links or images. */
 export const httpsOnly = (u: string | null | undefined): string | null => {

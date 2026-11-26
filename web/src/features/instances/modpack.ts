@@ -20,14 +20,23 @@ export interface Modpack {
   version: string;
 }
 
-/** The newest version that ships a file and runs on a loader we can install, as the wizard's software choice. */
+/** FTB and ATLauncher packs are file lists the server resolves at install time: their versions carry no files. */
+const LIST_PACKS: ProviderId[] = ['ftb', 'atlauncher'];
+
+/**
+ * The newest version that ships a file (Modrinth, CurseForge) and runs on a loader we can install, as the wizard's
+ * software choice.
+ */
 export function pickPackVersion(
   vs: ListingVersion[],
+  provider: ProviderId = 'modrinth',
 ): Pick<Modpack, 'version_id' | 'version_number' | 'software' | 'version'> | null {
+  const needsFile = !LIST_PACKS.includes(provider);
   for (const v of vs) {
-    if (!v.files.length) continue;
-    const software = LOADERS.find((l) => v.loaders.includes(l));
-    const version = v.game_versions.find((g) => /^\d+\.\d+(\.\d+)?$/.test(g)) ?? v.game_versions[0];
+    if (needsFile && !(v.files ?? []).length) continue;
+    const software = LOADERS.find((l) => (v.loaders ?? []).includes(l));
+    const gv = v.game_versions ?? [];
+    const version = gv.find((g) => /^\d+\.\d+(\.\d+)?$/.test(g)) ?? gv[0];
     if (software && version) return { version_id: v.id, version_number: v.version_number, software, version };
   }
   return null;
@@ -44,7 +53,7 @@ export function useModpack(open: boolean, ref: string | undefined) {
       const d = await getDetail(provider, project);
       if (!d) throw new Error('That modpack couldn’t be found.');
       const vs = (await getVersions(provider, d.project_id, { category: 'modpack' })) ?? [];
-      const v = pickPackVersion(vs as ListingVersion[]);
+      const v = pickPackVersion(vs as ListingVersion[], provider);
       if (!v) throw new Error(`${d.title} has no version this panel can set up.`);
       return { provider, project_id: d.project_id, title: d.title, ...v };
     },

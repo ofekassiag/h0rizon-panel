@@ -10,7 +10,7 @@ import { validateName } from './paths';
  * Installing is unchanged: Wings pulls the file (`files/pull`), then `files/fingerprint` is compared with the
  * provider's checksum. The extension already vets every file; the browser checks the host and name again.
  */
-export type ProviderId = 'modrinth' | 'hangar' | 'curseforge';
+export type ProviderId = 'modrinth' | 'hangar' | 'curseforge' | 'ftb' | 'atlauncher';
 export type ProviderInfo = { id: ProviderId; name: string; enabled: boolean; kinds: Kind[] };
 
 /** Download hosts per provider (https only); must match `Provider::download_hosts` in the extension. */
@@ -18,6 +18,8 @@ export const PROVIDER_HOSTS: Record<ProviderId, string[]> = {
   modrinth: ['cdn.modrinth.com'],
   hangar: ['hangarcdn.papermc.io'],
   curseforge: ['edge.forgecdn.net', 'mediafilez.forgecdn.net'],
+  ftb: ['files.feed-the-beast.com', 'cdn.feed-the-beast.com', 'edge.forgecdn.net'],
+  atlauncher: ['download.nodecdn.net', 'edge.forgecdn.net', 'cdn.modrinth.com'],
 };
 
 /** Hangar's platforms, as loader names the extension maps to PAPER / VELOCITY / WATERFALL. */
@@ -27,7 +29,7 @@ export const HANGAR_PLATFORMS = [
   { value: 'waterfall', label: 'Waterfall' },
 ] as const;
 
-const IDS: ProviderId[] = ['modrinth', 'hangar', 'curseforge'];
+const IDS: ProviderId[] = ['modrinth', 'hangar', 'curseforge', 'ftb', 'atlauncher'];
 const BASE = '/api/client/h0rizon/market';
 
 async function getJson(path: string, signal?: AbortSignal): Promise<{ status: number; body: unknown }> {

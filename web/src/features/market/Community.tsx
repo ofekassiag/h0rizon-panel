@@ -2,6 +2,7 @@
 // the item page's Reviews and Alternatives tabs, Add to collection, and the one Report dialog used for listings,
 // reviews and creators. Reports land in Admin → Moderation (its Reports tab lists every open report).
 
+import type { ProviderId } from '@h0/core/market';
 import type { CategoryId, Listing } from '@h0/core/marketCatalog';
 import { compactNumber, httpsOnly, searchCatalog } from '@h0/core/marketCatalog';
 import { hueOf } from '@h0/core/marketCompat';
@@ -342,12 +343,14 @@ export function AlternativesPanel({
   category,
   tags,
 }: {
-  provider: 'modrinth' | 'hangar' | 'curseforge';
+  provider: ProviderId;
   project: string;
   category: CategoryId;
   tags: string[];
 }) {
   const tag = tags[0] ?? '';
+  // ATLauncher publishes no download counts
+  const noCounts = provider === 'atlauncher';
   const q = useQuery({
     queryKey: ['market', 'alternatives', provider, category, tag],
     queryFn: ({ signal }) => searchCatalog(provider, { category, q: tag, sort: 'downloads' }, signal),
@@ -394,7 +397,7 @@ export function AlternativesPanel({
                 <small className="mute h0-1l">{h.description}</small>
               </span>
             </span>
-            <span className="x mute">{compactNumber(h.downloads)}</span>
+            <span className="x mute">{noCounts ? '–' : compactNumber(h.downloads)}</span>
           </div>
         );
       })}

@@ -1,6 +1,7 @@
 // Real logos, bundled with the app under /logos (owner 2026-11-17: "use the actual logo of each app"). Software
 // icons are MCJars' (shrunk to 96 px), source logos are Modrinth's and CurseForge's marks, Hangar's icon and the
-// Spigot icon for SpigotMC. Served from our own origin: no request to another site when a list draws.
+// Spigot icon for SpigotMC, FTB's site icon, ATLauncher's site logo and Technic's GitHub avatar (technicpack.net answers
+// this server with a Cloudflare challenge). Served from our own origin: no request to another site when a list draws.
 const SOFTWARE = new Set([
   'arclight',
   'aspaper',
@@ -55,9 +56,12 @@ const PLATFORM: Record<string, string> = {
   hangar: '/logos/hangar.png',
   spigot: '/logos/spigot.png',
   spigotmc: '/logos/spigot.png',
+  ftb: '/logos/ftb.png',
+  atlauncher: '/logos/atlauncher.svg',
+  technic: '/logos/technic.png',
 };
 
-/** Logo of a marketplace source (modrinth, hangar, spigot, curseforge), or null. */
+/** Logo of a marketplace source (modrinth, hangar, spigot, curseforge, ftb, atlauncher, technic), or null. */
 export function platformLogo(p: string | null | undefined): string | null {
   return p ? (PLATFORM[p.toLowerCase()] ?? null) : null;
 }

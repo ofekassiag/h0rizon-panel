@@ -377,6 +377,8 @@ const PROVIDER: Record<ProviderId, string> = {
   modrinth: 'Modrinth',
   hangar: 'Hangar',
   curseforge: 'CurseForge',
+  ftb: 'FTB',
+  atlauncher: 'ATLauncher',
 };
 
 function verdictOf(p: Plan | null | undefined, err: Error | null, hasTarget: boolean, deps: number) {
