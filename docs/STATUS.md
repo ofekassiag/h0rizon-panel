@@ -71,7 +71,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 | 13 | Sign-up protection: set up email (SMTP), verify your address, then require email verification | anyone can create an account today (Turnstile captcha is on) | [signup-protection.md](runbooks/signup-protection.md) |
 | — | Make one test server on the H0rizon egg (imported, named "Minecraft"; plan 1.1) | every Minecraft server moves to it (plan §1); Move to H0rizon is built and waits for the egg and a first real Wings check | `deploy/eggs/README.md` |
 | 15 | Switch on self-serve servers when you want it (extension installed, off) | lets people you choose create servers | classic admin today; the new admin area later |
-| 17 | Optional: CurseForge API key | third marketplace source; it also turns on the Marketplace Worlds pill (built 2026-11-21) | Admin › Marketplace › Sources › CurseForge |
+| 17 | Optional: CurseForge API key (the key saved now is refused: CurseForge answers 403, so make a new one) | third marketplace source; it also turns on the Marketplace Worlds pill (built 2026-11-21) and CurseForge modpacks in Create server (2026-11-26) | Admin › Marketplace › Sources › CurseForge |
 | 10 | Add a database host | the Databases page stays empty until one exists | classic admin |
 | 8 | Off-site backups (a Calagopus backup configuration) | backups are on this disk only | [offsite-backups.md](runbooks/offsite-backups.md) |
 | 5 | Private network between servers | only for proxy setups | SOURCE_OF_TRUTH #5 |

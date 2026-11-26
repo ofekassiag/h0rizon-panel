@@ -339,9 +339,11 @@ The full target list, mapped to the design system, is the parity inventory in
   2026-11-25): start from a Software, a Modpack or a Preset. Software: pick it by its logo (Plugins, Mods, Vanilla,
   Proxy), then the version on a timeline that slides under a fixed pointer in the middle and fades out at both edges,
   with every MCJars version on it (drag, trackpad, tap a version, arrow keys, Home/End); a big readout shows the pick,
-  its release date and Java; the build steps with ‹ ›; Snapshots switches the timeline to snapshots. Modpack: search
-  Modrinth modpacks; the newest version that runs on a loader the panel installs picks the loader and Minecraft
-  version, and after Create the pack's mods and configs install into the first instance (a progress row). The first
+  its release date and Java; the build steps with ‹ ›; Snapshots switches the timeline to snapshots. Modpack: pick a
+  source (Modrinth, CurseForge, FTB, ATLauncher, Technic) and search its modpacks as cards, each with "View in
+  marketplace" (opens the pack's marketplace page in a new tab; 2026-11-26). Technic only links to technicpack.net
+  (its API blocks this server). The newest version that runs on a loader the panel installs (Fabric, Quilt, Forge,
+  NeoForge) picks the loader and Minecraft version, and after Create the pack's mods and configs install into the first instance (a progress row). The first
   instance is always named "Default" (folder `default`); the owner renames it on the Instances page. Preset:
   marketplace presets. The dialog's width and height ease between steps. The image follows the version's Java. Other eggs show their editable variables instead. A **proxy**
   (Velocity or BungeeCord) picks the owner's other servers in try order (first = lobby), outside addresses and

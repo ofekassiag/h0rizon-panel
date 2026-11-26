@@ -3,6 +3,25 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-26: Modpacks from CurseForge, FTB and ATLauncher; View in marketplace; the Modrinth pick bug (not deployed yet)
+- **Bug** (owner: picking a modpack said "Modrinth could not be reached right now"): Modrinth was fine. The panel's
+  cache stores values as MessagePack arrays, and the file-hash type left out the hash Modrinth doesn't send, so every
+  cached Modrinth version list failed to read back (log: "invalid length 2, expected struct Hashes with 3
+  elements"). Every hash field is now kept and the cache keys are bumped (PITFALLS "MessagePack cache").
+- **Modpack sources** (owner): step 5's Modpack picks Modrinth, CurseForge, FTB, ATLauncher or Technic. The install
+  engine turns every source into one pack shape: Modrinth `.mrpack`, CurseForge `manifest.json` (client-only and
+  optional mods skipped; a mod whose author forbids third-party downloads blocks the pack by name), FTB's file list
+  (client-only files skipped) and ATLauncher's Configs.json plus Configs.zip (server mods only; mods that need a
+  browser, an `extract` step or an unlisted host block the pack with the reason). Every file comes from that
+  source's allowed hosts and is checked by hash (sha512, else sha1, else md5 for ATLauncher). Forge and NeoForge
+  packs now install too, when the instance already runs that loader (the wizard installs the loader first).
+  Technic only links to technicpack.net: its API answers this server with a Cloudflare challenge.
+- **View in marketplace** (owner): on every modpack card and on the picked pack; opens `/market/{source}/{id}` in a
+  new tab. The marketplace item page shows FTB and ATLauncher packs.
+- CurseForge needs a working key: the saved key is refused (403), so CurseForge shows its error until a new key is
+  saved (STATUS item 17). Many ATLauncher Forge packs stay blocked (an `extract` step); FTB's terms for third-party
+  installers were not found (Prism Launcher dropped FTB after legal contact).
+
 ## 2026-11-26: Software step: modpack cards, keyboard everywhere, proxy motion, no scrollbar flash (deployed 2026-11-26 as `731d6fa40de3`)
 - **Snapshots** (owner: "for a split second there is the scroll"): switching jumps straight to the newest snapshot
   (the timeline never empties), and the wizard body hides its scrollbar while its height eases (back after 340 ms
