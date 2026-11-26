@@ -159,12 +159,11 @@ pub struct SearchPage {
 }
 
 #[derive(ToSchema, Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+/// No `skip_serializing_if`: the panel cache stores values as MessagePack arrays, so a left-out field shifts or
+/// shortens the array and every cached read fails (PITFALLS "MessagePack cache").
 pub struct Hashes {
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub sha512: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub sha256: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub sha1: Option<String>,
 }
 
@@ -1595,6 +1594,15 @@ mod tests {
         assert!(vet_file(Provider::Modrinth, VersionFile { size: 0, ..ok.clone() }).is_err());
         assert!(vet_file(Provider::Modrinth, VersionFile { hashes: Hashes::default(), ..ok.clone() }).is_err());
         assert!(vet_file(Provider::Modrinth, VersionFile { filename: "a/b.jar".into(), ..ok }).is_err());
+    }
+
+    /// The panel cache stores values as MessagePack arrays (`shared/src/cache.rs`, `rmp_serde::to_vec`): a field left
+    /// out shortens the array and the read fails ("invalid length 2, expected struct Hashes with 3 elements").
+    #[test]
+    fn hashes_survive_the_cache() {
+        let h = Hashes { sha512: Some(SHA512.into()), sha256: None, sha1: Some("b".repeat(40)) };
+        let back: Hashes = rmp_serde::from_slice(&rmp_serde::to_vec(&h).unwrap()).unwrap();
+        assert_eq!(back, h);
     }
 }
 

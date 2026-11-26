@@ -38,7 +38,7 @@ where
 {
     let st = state.clone();
     let client = state.client.clone();
-    let cache_key = format!("h0rizon::market::v7::{tag}::{url}");
+    let cache_key = format!("h0rizon::market::v8::{tag}::{url}");
     state
         .cache
         .cached(&cache_key, CACHE_TTL, || async move {

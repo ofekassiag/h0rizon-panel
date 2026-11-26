@@ -32,3 +32,6 @@ serde-saphyr = { workspace = true }
 # not workspace dependencies: pinned to the exact versions (and features) shared/ already pulls into Cargo.lock
 zip = { version = "=9.2.2", default-features = false, features = ["deflate"] }
 sha1 = "=0.11.0"
+
+[dev-dependencies]
+rmp-serde = { workspace = true }

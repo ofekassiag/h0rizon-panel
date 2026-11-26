@@ -375,7 +375,7 @@ mod market {
     {
         let client = state.client.clone();
         let st = state.clone();
-        let cache_key = format!("h0rizon::market::v6::{tag}::{url}");
+        let cache_key = format!("h0rizon::market::v7::{tag}::{url}");
         state
             .cache
             .cached(&cache_key, CACHE_TTL_SECS, || async move {

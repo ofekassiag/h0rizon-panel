@@ -27,6 +27,13 @@
   axe in a second `bypassCSP` context. Turnstile's frame logs its own CSP and `%c` lines: not app errors.
 - axe in jsdom can't check colour contrast; only `tools/visual` (real Chromium) can. Run it after visual changes.
 
+## MessagePack cache: no `skip_serializing_if` on cached types (2026-11-26)
+- `state.cache.cached` stores values with `rmp_serde::to_vec` (`upstream/shared/src/cache.rs:709`), which writes a
+  struct as an array by position. A field skipped when empty shortens or shifts that array and every read fails, for
+  example "invalid length 2, expected struct Hashes with 3 elements" (Modrinth sends sha1 + sha512, no sha256). It
+  broke every Modrinth version list, so picking a modpack said "Modrinth could not be reached". Keep every field on a
+  cached type, and bump the cache key's `vN` when its shape changes. Test: `market::tests::hashes_survive_the_cache`.
+
 ## The H0rizon egg can be renamed (2026-11-25)
 - The owner imported the H0rizon egg and renamed it "Minecraft". Matching `/h0rizon/i` on the egg name hid the Create
   wizard's software step (it showed "installs its own game files"). Recognise the egg by its launcher: a start command
