@@ -9,6 +9,15 @@ import { findVersion, Ruler, TimeRuler } from './Ruler';
 
 const T = { timeout: 3000 };
 
+// the modpack list asks every source: answer the ones a test doesn't care about with an empty page
+beforeEach(() => {
+  msw.use(
+    http.get('*/api/client/h0rizon/market/:provider/search', () =>
+      HttpResponse.json({ hits: [], total_hits: 0, offset: 0 }),
+    ),
+  );
+});
+
 function Timeline({ onChange = () => {} }: { onChange?: (v: string) => void }) {
   const [v, setV] = useState('1.21');
   return (
@@ -201,44 +210,71 @@ describe('Ruler modpack sources', () => {
   });
   const page = (hits: unknown[]) => HttpResponse.json({ hits, total_hits: hits.length, offset: 0 });
 
-  it('switching the provider searches that provider', async () => {
+  it('one search asks every source and lists their packs together, each labelled', async () => {
     const seen: string[] = [];
     msw.use(
       http.get('*/api/client/h0rizon/market/:provider/search', ({ params, request }) => {
-        seen.push(`${params.provider}:${new URL(request.url).searchParams.get('category')}`);
+        const u = new URL(request.url).searchParams;
+        seen.push(`${params.provider}:${u.get('category')}:${u.get('q') ?? ''}`);
         return page([hit(`${params.provider}-1`, `${params.provider} pack`)]);
       }),
     );
     render(<Harness start={{ start: 'modpack' }} />);
-    expect(await screen.findByRole('button', { name: /modrinth pack/ }, T)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('radio', { name: 'FTB' }));
-    expect(await screen.findByRole('button', { name: /ftb pack/ }, T)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Search FTB modpacks')).toBeInTheDocument();
-    screen.getByRole('radio', { name: 'FTB' }).focus();
-    await userEvent.keyboard('{ArrowRight}');
-    expect(screen.getByRole('radio', { name: 'ATLauncher' })).toHaveAttribute('aria-checked', 'true');
-    expect(await screen.findByRole('button', { name: /atlauncher pack/ }, T)).toBeInTheDocument();
-    expect(seen).toEqual(['modrinth:modpack', 'ftb:modpack', 'atlauncher:modpack']);
+    for (const n of ['modrinth', 'curseforge', 'ftb', 'atlauncher']) {
+      expect(await screen.findByRole('button', { name: new RegExp(`${n} pack`) }, T)).toBeInTheDocument();
+    }
+    expect(screen.queryByRole('radiogroup', { name: 'Modpack source' })).toBeNull();
+    expect(screen.getByRole('button', { name: /ftb pack.*from FTB/ })).toBeInTheDocument();
+    for (const n of ['Modrinth', 'CurseForge', 'FTB', 'ATLauncher'])
+      expect(screen.getByText(n)).toBeInTheDocument();
+    expect(seen.sort()).toEqual([
+      'atlauncher:modpack:',
+      'curseforge:modpack:',
+      'ftb:modpack:',
+      'modrinth:modpack:',
+    ]);
+    seen.length = 0;
+    await userEvent.type(screen.getByRole('textbox', { name: 'Search modpacks' }), 'sky');
+    await waitFor(() => expect(seen.length).toBe(4), T);
+    expect(seen.sort()).toEqual([
+      'atlauncher:modpack:sky',
+      'curseforge:modpack:sky',
+      'ftb:modpack:sky',
+      'modrinth:modpack:sky',
+    ]);
   });
 
-  it('Technic is a link to its site and makes no request', async () => {
+  it('sources are interleaved, so no source buries another', async () => {
+    msw.use(
+      http.get('*/api/client/h0rizon/market/modrinth/search', () =>
+        page([hit('m1', 'Mod A'), hit('m2', 'Mod B')]),
+      ),
+      http.get('*/api/client/h0rizon/market/ftb/search', () =>
+        page([hit('f1', 'Ftb A'), hit('f2', 'Ftb B')]),
+      ),
+    );
+    render(<Harness start={{ start: 'modpack' }} />);
+    await screen.findByRole('button', { name: /Ftb B/ }, T);
+    const group = screen.getByRole('group', { name: 'Modpacks' });
+    const names = [...group.querySelectorAll('button[aria-pressed]')].map(
+      (b) => b.textContent?.match(/(Mod|Ftb) [AB]/)?.[0],
+    );
+    expect(names).toEqual(['Mod A', 'Ftb A', 'Mod B', 'Ftb B']);
+  });
+
+  it('Technic is a link to its site and is never asked', async () => {
     const urls: string[] = [];
     const on = ({ request }: { request: Request }) => urls.push(request.url);
     msw.events.on('request:start', on);
-    msw.use(http.get('*/api/client/h0rizon/market/modrinth/search', () => page([])));
     try {
       render(<Harness start={{ start: 'modpack' }} />);
-      await screen.findByText('No Modrinth modpacks found.', undefined, T);
-      urls.length = 0;
-      await userEvent.click(screen.getByRole('radio', { name: 'Technic' }));
+      await screen.findByText('No modpacks found.', undefined, T);
       const a = screen.getByRole('link', { name: /Browse Technic modpacks/ });
       expect(a).toHaveAttribute('href', 'https://www.technicpack.net/modpacks');
       expect(a).toHaveAttribute('target', '_blank');
       expect(a.getAttribute('rel')).toContain('noopener');
       expect(screen.getByText(/Technic blocks requests from this server/)).toBeInTheDocument();
-      expect(screen.queryByRole('textbox', { name: 'Search modpacks' })).toBeNull();
-      await new Promise((r) => setTimeout(r, 400));
-      expect(urls).toEqual([]);
+      expect(urls.some((u) => u.includes('technic'))).toBe(false);
     } finally {
       msw.events.removeListener('request:start', on);
     }
@@ -282,8 +318,7 @@ describe('Ruler modpack sources', () => {
       'href',
       '/market/ftb/79',
     );
-    expect(screen.getByRole('radio', { name: 'FTB' })).toHaveAttribute('aria-checked', 'true');
-    await screen.findByText('No FTB modpacks found.', undefined, T);
+    await screen.findByText('No modpacks found.', undefined, T);
   });
 
   it('an FTB pack without files is picked: the server resolves its file list', async () => {
@@ -298,7 +333,6 @@ describe('Ruler modpack sources', () => {
       ),
     );
     render(<Harness start={{ start: 'modpack', pack: null }} />);
-    await userEvent.click(screen.getByRole('radio', { name: 'FTB' }));
     await userEvent.click(await screen.findByRole('button', { name: /FTB Skies/ }, T));
     await waitFor(
       () =>
@@ -313,17 +347,17 @@ describe('Ruler modpack sources', () => {
     );
   });
 
-  it('CurseForge without a key shows the API’s message', async () => {
+  it('a source that fails is named under the list and the others still show', async () => {
     msw.use(
-      http.get('*/api/client/h0rizon/market/modrinth/search', () => page([])),
+      http.get('*/api/client/h0rizon/market/modrinth/search', () => page([hit('p1', 'Cobblemon')])),
       http.get('*/api/client/h0rizon/market/curseforge/search', () =>
         HttpResponse.json({ errors: ['CurseForge is not set up on this panel'] }, { status: 409 }),
       ),
     );
     render(<Harness start={{ start: 'modpack' }} />);
-    await userEvent.click(screen.getByRole('radio', { name: 'CurseForge' }));
     expect(
-      await screen.findByText('CurseForge is not set up on this panel', undefined, T),
+      await screen.findByText('CurseForge: CurseForge is not set up on this panel', undefined, T),
     ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cobblemon/ })).toBeInTheDocument();
   });
 });

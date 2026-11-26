@@ -4,11 +4,11 @@
 // the left, and it fades out at both edges. Drag it, flick it with a trackpad, tap a version or use the arrow keys.
 // The build steps with ‹ ›. A proxy draws its network as a line of the servers behind it.
 
-import { softwareLogo } from '@h0/core/logos';
+import { platformLogo, softwareLogo } from '@h0/core/logos';
 import type { ProviderId } from '@h0/core/market';
 import type { ListingVersion } from '@h0/core/marketCatalog';
 import { getVersions, type Listing, MarketError, searchCatalog } from '@h0/core/marketCatalog';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries } from '@tanstack/react-query';
 import { Check, ChevronLeft, ChevronRight, ExternalLink, Home, Loader2, Plus, Search, X } from 'lucide-react';
 import { type KeyboardEvent, type PointerEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { pickPackVersion } from '@/features/instances/modpack';
@@ -748,14 +748,15 @@ function ProxyNet({ sw, set, name }: SoftwareProps) {
   );
 }
 
-type PackSource = ProviderId | 'technic';
-const PACK_SOURCES: [PackSource, string][] = [
+/** Every installable modpack source, searched together (owner, 2026-11-26: no source switch, one list). */
+const PACK_SOURCES: [ProviderId, string][] = [
   ['modrinth', 'Modrinth'],
   ['curseforge', 'CurseForge'],
   ['ftb', 'FTB'],
   ['atlauncher', 'ATLauncher'],
-  ['technic', 'Technic'],
 ];
+/** Hits taken from each source, interleaved so no source buries another. */
+const PER_SOURCE = 6;
 const TECHNIC = 'https://www.technicpack.net/modpacks';
 
 /** Our marketplace page for a pack, opened in a new tab: the wizard is a dialog and stays where it is. */
@@ -778,12 +779,12 @@ function MarketLink({ provider, id, title }: { provider: ProviderId; id: string;
 }
 
 /**
- * Modpacks from Modrinth, CurseForge, FTB or ATLauncher (owner, 2026-11-26): search, pick one, and its newest
- * installable version picks the loader and Minecraft version. Technic is a link only: its API answers this server
- * with a Cloudflare challenge.
+ * Modpacks from Modrinth, CurseForge, FTB and ATLauncher in one list (owner, 2026-11-26): one search asks every
+ * source, a source that fails is named under the list and the others still show. Picking one takes its newest
+ * installable version, which sets the loader and Minecraft version. Technic is a link only: its API answers this
+ * server with a Cloudflare challenge.
  */
 function ModpackPane({ sw, set }: SoftwareProps) {
-  const [source, setSource] = useState<PackSource>(sw.pack?.provider ?? 'modrinth');
   const [q, setQ] = useState('');
   const [dq, setDq] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -792,25 +793,32 @@ function ModpackPane({ sw, set }: SoftwareProps) {
     const t = setTimeout(() => setDq(q.trim()), 300);
     return () => clearTimeout(t);
   }, [q]);
-  const provider = source === 'technic' ? null : source;
-  const name = PACK_SOURCES.find(([v]) => v === source)?.[1] ?? source;
-  const res = useQuery({
-    queryKey: ['admin', 'create', 'modpacks', provider, dq],
-    queryFn: ({ signal }) =>
-      searchCatalog(
-        provider as ProviderId,
-        { category: 'modpack', q: dq || undefined, sort: 'downloads' },
-        signal,
-      ),
-    enabled: provider !== null,
-    // keep the last page while typing, never another provider's
-    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[3] === provider ? prev : undefined),
-    retry: false,
-    staleTime: 60_000,
+  const results = useQueries({
+    queries: PACK_SOURCES.map(([provider]) => ({
+      queryKey: ['admin', 'create', 'modpacks', provider, dq],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        searchCatalog(provider, { category: 'modpack', q: dq || undefined, sort: 'downloads' }, signal),
+      // keep this source's last page while typing
+      placeholderData: keepPreviousData,
+      retry: false,
+      staleTime: 60_000,
+    })),
   });
-  const hits = (res.data?.hits ?? []).slice(0, 12);
+  const hits: { l: Listing; provider: ProviderId; name: string }[] = [];
+  for (let i = 0; i < PER_SOURCE; i++) {
+    PACK_SOURCES.forEach(([provider, name], k) => {
+      const l = results[k]?.data?.hits?.[i];
+      if (l) hits.push({ l, provider, name });
+    });
+  }
+  const failed = PACK_SOURCES.flatMap(([, name], k) => {
+    const r = results[k];
+    if (!r?.isError) return [];
+    return [`${name}: ${r.error instanceof MarketError ? r.error.message : 'didn’t answer.'}`];
+  });
+  const loading = results.some((r) => r.isLoading);
   const pick = async (l: Listing, provider: ProviderId) => {
-    setBusy(l.project_id);
+    setBusy(`${provider}:${l.project_id}`);
     setErr(null);
     set({ pack: null });
     try {
@@ -826,7 +834,7 @@ function ModpackPane({ sw, set }: SoftwareProps) {
   };
   const p = sw.pack;
   // ATLauncher publishes no download counts
-  const count = (l: Listing) =>
+  const count = (l: Listing, provider: ProviderId) =>
     provider !== 'atlauncher' && typeof l.downloads === 'number' && Number.isFinite(l.downloads)
       ? fmt.format(l.downloads)
       : null;
@@ -845,130 +853,124 @@ function ModpackPane({ sw, set }: SoftwareProps) {
           <MarketLink provider={p.provider} id={p.project_id} title={p.title} />
         </div>
       ) : null}
-      <div className="h0-scroll -mx-1 max-w-[calc(100%+0.5rem)] overflow-x-auto px-1 py-0.5">
-        <Segmented
-          label="Modpack source"
-          className="min-w-max p-0.5 [&_button]:h-6 [&_button]:px-2.5 [&_button]:text-xs"
-          value={source}
-          options={PACK_SOURCES}
-          onChange={(v) => {
-            setSource(v);
-            setErr(null);
-          }}
+      <div className="relative">
+        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+        <Input
+          aria-label="Search modpacks"
+          placeholder="Search modpacks"
+          className="pl-9"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
         />
       </div>
-      {provider ? (
-        <>
-          <div className="relative">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-            <Input
-              aria-label="Search modpacks"
-              placeholder={`Search ${name} modpacks`}
-              className="pl-9"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </div>
-          {err ? <p className="text-destructive text-xs">{err}</p> : null}
-          <div
-            role="group"
-            aria-label="Modpacks"
-            onKeyDown={(e) => arrowNav(e, { grid: true })}
-            className="h0-scroll h0-scroll-fade -mx-1 max-h-[min(300px,40dvh)] overflow-x-hidden overflow-y-auto px-1 py-1"
-          >
-            {res.isError ? (
-              <p className="text-muted-foreground py-6 text-center text-sm">
-                {res.error instanceof MarketError
-                  ? res.error.message
-                  : 'The marketplace didn’t answer. Try again.'}
-              </p>
-            ) : res.isLoading ? (
-              <p className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm">
-                <Loader2 className="size-4 animate-spin" /> Loading modpacks…
-              </p>
-            ) : hits.length ? null : (
-              <p className="text-muted-foreground py-6 text-center text-sm">
-                {dq ? `No ${name} modpacks match “${dq}”.` : `No ${name} modpacks found.`}
-              </p>
-            )}
-            {/* cards (owner, 2026-11-26): fixed rows, text clamped, never wider than the dialog */}
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {hits.map((l) => {
-                const on = p?.provider === provider && p?.project_id === l.project_id;
-                const n = count(l);
-                return (
-                  <div key={l.project_id} className="relative min-w-0">
-                    <button
-                      type="button"
-                      aria-pressed={on}
-                      data-nav=""
-                      onClick={() => void pick(l, provider)}
-                      className={cn(
-                        'relative flex h-full w-full min-w-0 flex-col gap-2 rounded-xl border p-3 pb-9 text-left transition-[background-color,border-color] duration-150',
-                        on ? 'border-brand/70 bg-brand/10' : 'hover:bg-accent/50 hover:border-border',
-                      )}
-                    >
-                      <span className="flex min-w-0 items-center gap-2.5 pr-5">
-                        {l.icon_url ? (
-                          <img
-                            src={l.icon_url}
-                            alt=""
-                            className="size-10 shrink-0 rounded-lg object-cover"
-                            loading="lazy"
-                          />
-                        ) : (
-                          <span className="bg-muted size-10 shrink-0 rounded-lg" />
-                        )}
-                        <span className="min-w-0 flex-1">
-                          <span className="line-clamp-2 text-sm leading-snug font-medium break-words">
-                            {l.title}
-                          </span>
-                          <span className="text-muted-foreground block truncate text-xs">
-                            {[l.author, n].filter(Boolean).join(' · ')}
-                          </span>
-                        </span>
+      {err ? <p className="text-destructive text-xs">{err}</p> : null}
+      <div
+        role="group"
+        aria-label="Modpacks"
+        onKeyDown={(e) => arrowNav(e, { grid: true })}
+        className="h0-scroll h0-scroll-fade -mx-1 max-h-[min(300px,40dvh)] overflow-x-hidden overflow-y-auto px-1 py-1"
+      >
+        {hits.length ? null : loading ? (
+          <p className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm">
+            <Loader2 className="size-4 animate-spin" /> Loading modpacks…
+          </p>
+        ) : failed.length === PACK_SOURCES.length ? (
+          <p className="text-muted-foreground py-6 text-center text-sm">
+            The marketplace didn’t answer. Try again.
+          </p>
+        ) : (
+          <p className="text-muted-foreground py-6 text-center text-sm">
+            {dq ? `No modpacks match “${dq}”.` : 'No modpacks found.'}
+          </p>
+        )}
+        {/* cards (owner, 2026-11-26): fixed rows, text clamped, never wider than the dialog */}
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {hits.map(({ l, provider, name }) => {
+            const key = `${provider}:${l.project_id}`;
+            const on = p?.provider === provider && p?.project_id === l.project_id;
+            const n = count(l, provider);
+            const logo = platformLogo(provider);
+            return (
+              <div key={key} className="relative min-w-0">
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  data-nav=""
+                  onClick={() => void pick(l, provider)}
+                  className={cn(
+                    'relative flex h-full w-full min-w-0 flex-col gap-2 rounded-xl border p-3 pb-9 text-left transition-[background-color,border-color] duration-150',
+                    on ? 'border-brand/70 bg-brand/10' : 'hover:bg-accent/50 hover:border-border',
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-2.5 pr-5">
+                    {l.icon_url ? (
+                      <img
+                        src={l.icon_url}
+                        alt=""
+                        className="size-10 shrink-0 rounded-lg object-cover"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="bg-muted size-10 shrink-0 rounded-lg" />
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 text-sm leading-snug font-medium break-words">
+                        {l.title}
                       </span>
-                      <span className="text-muted-foreground line-clamp-2 min-h-[2lh] text-xs break-words">
-                        {l.description}
+                      <span className="text-muted-foreground block truncate text-xs">
+                        {[l.author, n].filter(Boolean).join(' · ')}
                       </span>
-                      <span className="absolute top-2 right-2">
-                        {busy === l.project_id ? (
-                          <Loader2 className="size-4 animate-spin" aria-label="Checking" />
-                        ) : on ? (
-                          <Check className="text-brand size-4" />
-                        ) : null}
-                      </span>
-                    </button>
-                    <span className="absolute right-2 bottom-2">
-                      <MarketLink provider={provider} id={l.project_id} title={l.title} />
                     </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          <p className="text-muted-foreground text-xs">
-            Its loader and Minecraft version are installed first, then the pack’s mods and configs.
-          </p>
-        </>
-      ) : (
-        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-4">
-          <p className="text-muted-foreground text-sm">
-            Technic packs can’t be installed from this panel: Technic blocks requests from this server. Find a
-            pack on their site and use its server download instead.
-          </p>
-          <Button asChild size="sm" variant="outline">
-            <a
-              href={TECHNIC}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-foreground no-underline"
-            >
-              Browse Technic modpacks <ExternalLink className="size-3.5" aria-hidden="true" />
-            </a>
-          </Button>
+                  </span>
+                  <span className="text-muted-foreground line-clamp-2 min-h-[2lh] text-xs break-words">
+                    {l.description}
+                  </span>
+                  <span className="sr-only">, from {name}</span>
+                  <span className="absolute top-2 right-2">
+                    {busy === key ? (
+                      <Loader2 className="size-4 animate-spin" aria-label="Checking" />
+                    ) : on ? (
+                      <Check className="text-brand size-4" />
+                    ) : null}
+                  </span>
+                </button>
+                <span className="text-muted-foreground pointer-events-none absolute bottom-2.5 left-3 flex items-center gap-1.5 text-xs">
+                  {logo ? <img src={logo} alt="" className="size-3.5 shrink-0 object-contain" /> : null}
+                  <span>{name}</span>
+                </span>
+                <span className="absolute right-2 bottom-2">
+                  <MarketLink provider={provider} id={l.project_id} title={l.title} />
+                </span>
+              </div>
+            );
+          })}
         </div>
-      )}
+      </div>
+      {failed.length && failed.length < PACK_SOURCES.length ? (
+        <ul
+          role="status"
+          className="text-muted-foreground grid gap-0.5 text-xs"
+          aria-label="Sources not shown"
+        >
+          {failed.map((f) => (
+            <li key={f}>{f}</li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="text-muted-foreground text-xs">
+        Its loader and Minecraft version are installed first, then the pack’s mods and configs.
+      </p>
+      <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <span>Technic packs can’t be installed here: Technic blocks requests from this server.</span>
+        <a
+          href={TECHNIC}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-foreground inline-flex items-center gap-1 underline-offset-2 hover:underline"
+        >
+          Browse Technic modpacks <ExternalLink className="size-3" aria-hidden="true" />
+        </a>
+      </p>
     </div>
   );
 }

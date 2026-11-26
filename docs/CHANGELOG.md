@@ -8,14 +8,16 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   cache stores values as MessagePack arrays, and the file-hash type left out the hash Modrinth doesn't send, so every
   cached Modrinth version list failed to read back (log: "invalid length 2, expected struct Hashes with 3
   elements"). Every hash field is now kept and the cache keys are bumped (PITFALLS "MessagePack cache").
-- **Modpack sources** (owner): step 5's Modpack picks Modrinth, CurseForge, FTB, ATLauncher or Technic. The install
+- **Modpack sources** (owner): step 5's Modpack searches Modrinth, CurseForge, FTB and ATLauncher at once and shows
+  them in one list, each card labelled with its source (owner: no source switch, all modpacks in one place); a
+  source that fails is named under the list while the others still show. The install
   engine turns every source into one pack shape: Modrinth `.mrpack`, CurseForge `manifest.json` (client-only and
   optional mods skipped; a mod whose author forbids third-party downloads blocks the pack by name), FTB's file list
   (client-only files skipped) and ATLauncher's Configs.json plus Configs.zip (server mods only; mods that need a
   browser, an `extract` step or an unlisted host block the pack with the reason). Every file comes from that
   source's allowed hosts and is checked by hash (sha512, else sha1, else md5 for ATLauncher). Forge and NeoForge
   packs now install too, when the instance already runs that loader (the wizard installs the loader first).
-  Technic only links to technicpack.net: its API answers this server with a Cloudflare challenge.
+  Technic is a link to technicpack.net under the list: its API answers this server with a Cloudflare challenge.
 - **View in marketplace** (owner): on every modpack card and on the picked pack; opens `/market/{source}/{id}` in a
   new tab. The marketplace item page shows FTB and ATLauncher packs.
 - CurseForge needs a working key: the saved key is refused (403), so CurseForge shows its error until a new key is
