@@ -136,6 +136,24 @@ pub fn newest(versions: &[Version]) -> Vec<Version> {
     all
 }
 
+/// [`check`] for versions listed without files (FTB, ATLauncher: the files are read at install time): every version
+/// counts as installable, and `best` is the listed version itself (still without files).
+pub fn check_listed(category: Category, versions: &[Version], target: &Profile, where_: &str, channel_beta: bool) -> Compat {
+    let marked: Vec<Version> = versions
+        .iter()
+        .cloned()
+        .map(|mut v| {
+            if v.files.is_empty() {
+                v.files.push(crate::market::VersionFile { url: String::new(), filename: String::new(), size: 0, primary: true, hashes: Default::default() });
+            }
+            v
+        })
+        .collect();
+    let mut c = check(category, &marked, target, where_, None, channel_beta);
+    c.best = c.best.and_then(|b| versions.iter().find(|v| v.id == b.id).cloned());
+    c
+}
+
 /// `checkCompat` from the SPA. `channel_beta` = the target's update channel is `beta`.
 pub fn check(
     category: Category,
@@ -436,5 +454,22 @@ pub(crate) mod tests {
         assert_eq!(installed_fit(Category::Mod, &m, &profile("fabric", "1.21.4")).0, "mismatch");
         let any = ver("c", &[], &[], "release", "2026-01-01");
         assert_eq!(installed_fit(Category::Mod, &any, &profile("fabric", "1.21.4")).0, "ok");
+    }
+
+    #[test]
+    fn listed_versions_without_files_are_picked_by_loader_and_game_version() {
+        let bare = |id: &str, games: &[&str], date: &str| {
+            let mut v = ver(id, &["forge"], games, "release", date);
+            v.files.clear();
+            v
+        };
+        let vs = vec![bare("v1", &["1.21.4"], "2026-01-01"), bare("v2", &["1.21.4"], "2026-02-01"), bare("v3", &["1.20.1"], "2026-03-01")];
+        // the plain check finds nothing installable
+        assert!(check(Category::Modpack, &vs, &profile("forge", "1.21.4"), "S", None, false).best.is_none());
+        let best = check_listed(Category::Modpack, &vs, &profile("forge", "1.21.4"), "S", false).best.unwrap();
+        assert_eq!(best.id, "v2");
+        assert!(best.files.is_empty());
+        let r = check_listed(Category::Modpack, &vs, &profile("fabric", "1.21.4"), "S", false);
+        assert!(r.best.is_none() && !r.reasons.is_empty());
     }
 }

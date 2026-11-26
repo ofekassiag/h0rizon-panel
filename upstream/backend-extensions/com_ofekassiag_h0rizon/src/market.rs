@@ -14,14 +14,18 @@
 //! - CurseForge v1 [Unverified: needs an API key]: `/v1/mods/search`, `/v1/mods/{id}/files`, header `x-api-key`;
 //!   `downloadUrl` is null when the author forbids third-party downloads (ToS), and such files are refused.
 //!
+//! - FTB and ATLauncher (modpacks only, no key): `market::ftb` and `market::atlauncher` [Verified 2026-11-26].
+//!
 //! v0.6 (catalog): category registry + sort (`categories`), project detail and author pages (`detail`), admin
 //! featured rows and security flags (`curation`). Search hits gain provider, category, follows, dates, server side,
 //! a gallery thumbnail and the license; versions gain the changelog and download count.
 
+pub mod atlauncher;
 pub mod categories;
 pub mod curation;
 pub mod detail;
 pub mod engine;
+pub mod ftb;
 pub mod community;
 pub mod presets;
 pub mod showcase;
@@ -47,6 +51,10 @@ pub enum Provider {
     Modrinth,
     Hangar,
     CurseForge,
+    /// Feed The Beast modpacks (modpack category only).
+    Ftb,
+    /// ATLauncher modpacks (modpack category only).
+    Atlauncher,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize, ToSchema)]
@@ -57,13 +65,15 @@ pub enum Kind {
 }
 
 impl Provider {
-    pub const ALL: [Provider; 3] = [Provider::Modrinth, Provider::Hangar, Provider::CurseForge];
+    pub const ALL: [Provider; 5] = [Provider::Modrinth, Provider::Hangar, Provider::CurseForge, Provider::Ftb, Provider::Atlauncher];
 
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "modrinth" => Some(Self::Modrinth),
             "hangar" => Some(Self::Hangar),
             "curseforge" => Some(Self::CurseForge),
+            "ftb" => Some(Self::Ftb),
+            "atlauncher" => Some(Self::Atlauncher),
             _ => None,
         }
     }
@@ -73,6 +83,8 @@ impl Provider {
             Self::Modrinth => "modrinth",
             Self::Hangar => "hangar",
             Self::CurseForge => "curseforge",
+            Self::Ftb => "ftb",
+            Self::Atlauncher => "atlauncher",
         }
     }
 
@@ -81,12 +93,16 @@ impl Provider {
             Self::Modrinth => "Modrinth",
             Self::Hangar => "Hangar",
             Self::CurseForge => "CurseForge",
+            Self::Ftb => "FTB",
+            Self::Atlauncher => "ATLauncher",
         }
     }
 
     pub fn kinds(self) -> &'static [Kind] {
         match self {
             Self::Hangar => &[Kind::Plugin],
+            // modpacks only: no v0.5 plugin/mod kind
+            Self::Ftb | Self::Atlauncher => &[],
             _ => &[Kind::Plugin, Kind::Mod],
         }
     }
@@ -97,6 +113,10 @@ impl Provider {
             Self::Modrinth => &["cdn.modrinth.com"],
             Self::Hangar => &["hangarcdn.papermc.io"],
             Self::CurseForge => &["edge.forgecdn.net", "mediafilez.forgecdn.net"],
+            // [Verified 2026-11-26: the hosts in real FTB version manifests]
+            Self::Ftb => &["files.feed-the-beast.com", "cdn.feed-the-beast.com", "edge.forgecdn.net"],
+            // ATLauncher's own CDN (`download: server`, Configs.zip) plus the `direct` hosts its packs use
+            Self::Atlauncher => &["download.nodecdn.net", "edge.forgecdn.net", "cdn.modrinth.com"],
         }
     }
 
@@ -106,6 +126,10 @@ impl Provider {
             Self::Modrinth => 250, // Modrinth: 300/min per IP
             Self::Hangar => 100,
             Self::CurseForge => 100,
+            // no published limit (responses say `max-age=300`); a search page hydrates up to 20 packs
+            Self::Ftb => 200,
+            // static JSON on a CDN: the pack list, then a few Configs.json per pack
+            Self::Atlauncher => 120,
         }
     }
 }
@@ -114,7 +138,7 @@ impl Provider {
 
 #[derive(ToSchema, Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct Hit {
-    /// Id to pass to the versions route (Modrinth id, Hangar slug, CurseForge numeric id).
+    /// Id to pass to the versions route (Modrinth id, Hangar slug, CurseForge or FTB numeric id, ATLauncher safeName).
     pub project_id: String,
     pub slug: String,
     pub title: String,
@@ -127,7 +151,7 @@ pub struct Hit {
     /// Link to the project page on the provider's site.
     pub page_url: Option<String>,
     // v0.6 (additive; `default` so v0.5 cache entries still deserialize)
-    /// Provider id (`modrinth` | `hangar` | `curseforge`).
+    /// Provider id (`modrinth` | `hangar` | `curseforge` | `ftb` | `atlauncher`).
     #[serde(default)]
     pub provider: String,
     /// Registry category id (`plugin`, `mod`, `datapack`, ...).
@@ -258,7 +282,9 @@ pub fn parse_loaders_for(raw: &str, category: Category) -> Option<Vec<String>> {
 
 pub fn valid_project_id(p: Provider, id: &str) -> bool {
     match p {
-        Provider::CurseForge => !id.is_empty() && id.len() <= 12 && id.bytes().all(|b| b.is_ascii_digit()),
+        Provider::CurseForge | Provider::Ftb => !id.is_empty() && id.len() <= 12 && id.bytes().all(|b| b.is_ascii_digit()),
+        // the pack's safeName (name without non-alphanumerics): what ATLauncher's own URLs use
+        Provider::Atlauncher => !id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric()),
         _ => !id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_alphanumeric() || b"_-.".contains(&b)),
     }
 }
@@ -1455,6 +1481,11 @@ mod tests {
         assert!(!valid_project_id(Provider::Modrinth, "a/b"));
         assert!(valid_project_id(Provider::CurseForge, "238222"));
         assert!(!valid_project_id(Provider::CurseForge, "abc"));
+        assert!(valid_project_id(Provider::Ftb, "126"));
+        assert!(!valid_project_id(Provider::Ftb, "ftb-skies"));
+        assert!(valid_project_id(Provider::Atlauncher, "DigitalReality"));
+        assert!(!valid_project_id(Provider::Atlauncher, "Digital-Reality"));
+        assert!(!valid_project_id(Provider::Atlauncher, ".."));
         assert!(safe_filename("LuckPerms-5.4.jar"));
         assert!(!safe_filename("../evil.jar"));
         assert!(!safe_filename(".."));
@@ -1472,6 +1503,22 @@ mod tests {
         assert!(allowed_url(Provider::Hangar, "https://hangarcdn.papermc.io/plugins/a/b.jar"));
         assert!(allowed_url(Provider::CurseForge, "https://edge.forgecdn.net/files/1/2/a.jar"));
         assert!(!allowed_url(Provider::CurseForge, "https://www.curseforge.com/a.jar"));
+        assert!(allowed_url(Provider::Ftb, "https://files.feed-the-beast.com/blob/f0/a.toml"));
+        assert!(allowed_url(Provider::Ftb, "https://edge.forgecdn.net/files/1/2/a.jar"));
+        assert!(!allowed_url(Provider::Ftb, "https://download.nodecdn.net/a.jar"));
+        assert!(allowed_url(Provider::Atlauncher, "https://download.nodecdn.net/containers/atl/packs/A/files/a.jar"));
+        assert!(allowed_url(Provider::Atlauncher, "https://cdn.modrinth.com/data/a.jar"));
+        assert!(!allowed_url(Provider::Atlauncher, "https://github.com/a.jar"));
+        // FTB and ATLauncher list modpacks only, under their own ids
+        for p in Provider::ALL {
+            assert_eq!(Provider::parse(p.id()), Some(p));
+        }
+        assert_eq!((Provider::Ftb.id(), Provider::Ftb.name(), Provider::Atlauncher.id(), Provider::Atlauncher.name()), ("ftb", "FTB", "atlauncher", "ATLauncher"));
+        for c in Category::ALL {
+            assert_eq!(c.supported_by(Provider::Ftb), c == Category::Modpack, "{c:?}");
+            assert_eq!(c.supported_by(Provider::Atlauncher), c == Category::Modpack, "{c:?}");
+        }
+        assert!(Provider::Ftb.kinds().is_empty() && Provider::Atlauncher.kinds().is_empty());
     }
 
     #[test]

@@ -13,7 +13,9 @@ use serde_json::Value;
 use sha2::{Digest, Sha512};
 use shared::State;
 
-use crate::market::{self, Category, Provider, Version};
+use futures_util::StreamExt;
+
+use crate::market::{self, Category, Provider, SearchPage, Version, atlauncher, ftb};
 
 use super::{compat, pack, resolve};
 
@@ -129,15 +131,139 @@ pub async fn versions(
         Provider::Modrinth => market::modrinth::versions_url_for(project, category, &loaders, None),
         Provider::Hangar => market::hangar::versions_url(project, &loaders, None),
         Provider::CurseForge => market::curseforge::files_url_for(project, category, &loaders, None),
+        // modpack lists without files (the files are read at install time)
+        Provider::Ftb | Provider::Atlauncher => {
+            return if category.supported_by(p) { listed_versions(state, p, project).await } else { Ok(None) };
+        }
     };
     let platform = market::hangar::platform(&loaders);
     let v = get_cached(state, p, url, key, &format!("versions-{}", category.id()), move |b| match p {
         Provider::Modrinth => market::modrinth::parse_versions(b),
         Provider::Hangar => market::hangar::parse_versions(b, platform),
-        Provider::CurseForge => market::curseforge::parse_files(b),
+        // FTB and ATLauncher returned above
+        Provider::CurseForge | Provider::Ftb | Provider::Atlauncher => market::curseforge::parse_files(b),
     })
     .await?;
     Ok(v.map(|v| market::restrict_files(v, category, p)))
+}
+
+/* ---------------- FTB and ATLauncher (modpacks only, no key) ---------------- */
+
+/// Packs hydrated at once for a search page.
+const HYDRATE_PARALLEL: usize = 6;
+
+/// FTB `/modpack/{id}`: the page data and versions (cached), None = not found or private.
+pub async fn ftb_pack(state: &State, id: &str) -> anyhow::Result<Option<ftb::Pack>> {
+    if !market::valid_project_id(Provider::Ftb, id) {
+        return Ok(None);
+    }
+    Ok(get_cached(state, Provider::Ftb, ftb::pack_url(id), None, "ftb-pack", ftb::parse_pack).await?.flatten())
+}
+
+/// FTB search: the ids (popular by installs without a query), then this page's packs from `/modpack/{id}`,
+/// several at once, each cached. Packs that fail to load are left out; the page fails only when all of them do.
+pub async fn ftb_search(state: &State, q: &str, offset: u32, limit: u32) -> anyhow::Result<SearchPage> {
+    let q = q.trim();
+    let url = if q.is_empty() { ftb::popular_url() } else { ftb::search_url(q) };
+    let ids = get_cached(state, Provider::Ftb, url, None, "ftb-ids", ftb::parse_ids).await?.unwrap_or_default();
+    // owned values in the futures: borrowed closure arguments make the handler future not `Send`
+    let page: Vec<String> = ids.iter().skip(offset as usize).take(limit as usize).cloned().collect();
+    let futs = page.into_iter().map(|id| {
+        let st = state.clone();
+        async move { ftb_pack(&st, &id).await }
+    });
+    let loaded: Vec<anyhow::Result<Option<ftb::Pack>>> = futures_util::stream::iter(futs).buffered(HYDRATE_PARALLEL).collect().await;
+    let mut hits = vec![];
+    let mut failed = 0;
+    for r in loaded {
+        match r {
+            Ok(Some(p)) => hits.push(p.detail.to_hit()),
+            Ok(None) => {}
+            Err(e) => {
+                failed += 1;
+                tracing::warn!("h0rizon: an FTB pack could not be loaded: {e:#}");
+            }
+        }
+    }
+    if failed > 0 && hits.is_empty() {
+        anyhow::bail!("no FTB pack of the page could be loaded");
+    }
+    Ok(SearchPage { hits, total_hits: ids.len() as i64, offset })
+}
+
+/// FTB `/modpack/{id}/{versionId}` (not cached: read once per plan), None = not found.
+pub async fn ftb_version(state: &State, id: &str, version: &str) -> anyhow::Result<Option<ftb::VersionManifest>> {
+    if !market::valid_project_id(Provider::Ftb, id) || !market::valid_project_id(Provider::Ftb, version) {
+        return Ok(None);
+    }
+    limited(state, Provider::Ftb).await?;
+    match market::fetch(&state.client, &ftb::version_url(id, version), None).await? {
+        None => Ok(None),
+        Some(b) => Ok(Some(ftb::parse_version(&b)?)),
+    }
+}
+
+/// ATLauncher's pack list (`packsnew.json`, cached), only packs a server can be made from.
+pub async fn atl_list(state: &State) -> anyhow::Result<Vec<atlauncher::Pack>> {
+    Ok(get_cached(state, Provider::Atlauncher, atlauncher::list_url(), None, "atl-list", atlauncher::parse_list).await?.unwrap_or_default())
+}
+
+/// One ATLauncher pack by safeName, None = not listed.
+pub async fn atl_pack(state: &State, safe: &str) -> anyhow::Result<Option<atlauncher::Pack>> {
+    if !market::valid_project_id(Provider::Atlauncher, safe) {
+        return Ok(None);
+    }
+    Ok(atl_list(state).await?.into_iter().find(|p| p.safe_name == safe))
+}
+
+/// ATLauncher search over the cached list.
+pub async fn atl_search(state: &State, q: &str, game_version: Option<&str>, offset: u32, limit: u32) -> anyhow::Result<SearchPage> {
+    Ok(atlauncher::search_page(&atl_list(state).await?, q, game_version, offset, limit))
+}
+
+/// A version's Configs.json (cached), None = not found.
+pub async fn atl_configs(state: &State, safe: &str, version: &str) -> anyhow::Result<Option<atlauncher::Configs>> {
+    if !market::valid_project_id(Provider::Atlauncher, safe) || !atlauncher::valid_version(version) {
+        return Ok(None);
+    }
+    get_cached(state, Provider::Atlauncher, atlauncher::configs_url(safe, version), None, "atl-configs", atlauncher::parse_configs).await
+}
+
+/// An ATLauncher pack's versions; the newest [`atlauncher::CONFIG_VERSIONS`] read their Configs.json (at once, each
+/// cached) for the loader. A Configs.json that fails only loses that version's loader.
+pub async fn atl_versions(state: &State, p: &atlauncher::Pack) -> Vec<Version> {
+    let newest: Vec<String> = p.versions.iter().take(atlauncher::CONFIG_VERSIONS).map(|v| v.version.clone()).collect();
+    let futs = newest.into_iter().map(|v| {
+        let (st, safe) = (state.clone(), p.safe_name.clone());
+        async move {
+            let r = atl_configs(&st, &safe, &v).await;
+            (v, r)
+        }
+    });
+    let got: Vec<(String, anyhow::Result<Option<atlauncher::Configs>>)> = futures_util::stream::iter(futs).buffered(atlauncher::CONFIG_VERSIONS).collect().await;
+    let mut configs = HashMap::new();
+    for (v, r) in got {
+        match r {
+            Ok(Some(c)) => {
+                configs.insert(v, c);
+            }
+            Ok(None) => {}
+            Err(e) => tracing::warn!("h0rizon: ATLauncher {} {v} Configs.json failed: {e:#}", p.safe_name),
+        }
+    }
+    atlauncher::versions(p, &configs)
+}
+
+/// Versions of an FTB or ATLauncher pack, without files; None = not found (or another provider).
+pub async fn listed_versions(state: &State, p: Provider, project: &str) -> anyhow::Result<Option<Vec<Version>>> {
+    match p {
+        Provider::Ftb => Ok(ftb_pack(state, project).await?.map(|x| x.versions)),
+        Provider::Atlauncher => match atl_pack(state, project).await? {
+            Some(pack) => Ok(Some(atl_versions(state, &pack).await)),
+            None => Ok(None),
+        },
+        _ => Ok(None),
+    }
 }
 
 /// The resolver's source: cached provider versions for one target.

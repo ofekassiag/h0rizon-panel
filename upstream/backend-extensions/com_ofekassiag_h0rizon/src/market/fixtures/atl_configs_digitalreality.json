@@ -1,0 +1,76 @@
+{
+ "enableCurseIntegration": true,
+ "enableEditingMods": true,
+ "version": "5.0.1",
+ "minecraft": "1.21.1",
+ "loader": {
+  "type": "neoforge",
+  "choose": false,
+  "metadata": {
+   "minecraft": "1.21.1",
+   "version": "21.1.83",
+   "rawVersion": "21.1.83",
+   "loader": ""
+  },
+  "className": "com.atlauncher.data.loaders.neoforge.NeoForgeLoader"
+ },
+ "mods": [
+  {
+   "name": "Oh The Biomes We've Gone",
+   "version": "Oh-The-Biomes-Weve-Gone-NeoForge-2.2.5.jar",
+   "url": "packs/DigitalReality/files/1.21.1/Oh-The-Biomes-Weve-Gone-NeoForge-2.2.5.jar",
+   "file": "Oh-The-Biomes-Weve-Gone-NeoForge-2.2.5.jar",
+   "download": "server",
+   "md5": "c7ac8523e2296ae09dfa12f8fcef4352",
+   "filesize": 36665369,
+   "curse_id": 1070751,
+   "curse_file_id": 5932848,
+   "force": false,
+   "type": "mods",
+   "client": true,
+   "optional": false,
+   "server": true,
+   "selected": false,
+   "recommended": true,
+   "hidden": false,
+   "library": false,
+   "description": "An astounding sequel to the original BYG mod for 1.20+ with ",
+   "website": "https://www.curseforge.com/minecraft/mc-mods/oh-the-biomes-weve-gone",
+   "authors": [
+    "AOCAWOL",
+    "Corgi_Taco",
+    "JT122406",
+    "YaBoiChips"
+   ]
+  },
+  {
+   "name": "Wither Skeleton Tweaks",
+   "version": "10.0.2",
+   "url": "packs/DigitalReality/files/1.21.1/WitherSkeletonTweaks-1.21.1-10.0.2.jar",
+   "file": "WitherSkeletonTweaks-1.21.1-10.0.2.jar",
+   "download": "server",
+   "md5": "685156c21278d3be7baed84ab9edd981",
+   "filesize": 29452,
+   "curse_id": 255902,
+   "curse_file_id": 5638403,
+   "force": false,
+   "type": "mods",
+   "client": true,
+   "optional": false,
+   "server": true,
+   "selected": false,
+   "recommended": true,
+   "hidden": false,
+   "library": false,
+   "description": "General improvements to wither skeletons",
+   "website": "https://www.curseforge.com/minecraft/mc-mods/wither-skeleton-tweaks",
+   "authors": [
+    "Shadows_of_Fire"
+   ]
+  }
+ ],
+ "configs": {
+  "filesize": 21307122,
+  "sha1": "e639cc4137ab215ef21688487570f6613445dbb3"
+ }
+}

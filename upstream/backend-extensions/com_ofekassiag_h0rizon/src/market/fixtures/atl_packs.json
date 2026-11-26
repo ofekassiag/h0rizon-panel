@@ -1,0 +1,204 @@
+[
+ {
+  "id": 1,
+  "position": 53,
+  "name": "MoonQuest",
+  "type": "public",
+  "versions": [
+   {
+    "version": "0.17.0",
+    "minecraft": "1.6.4",
+    "canUpdate": true,
+    "isRecommended": true
+   },
+   {
+    "version": "0.16.0",
+    "minecraft": "1.6.4",
+    "canUpdate": true,
+    "isRecommended": true
+   },
+   {
+    "version": "0.15.1",
+    "minecraft": "1.6.4",
+    "canUpdate": true,
+    "isRecommended": true
+   }
+  ],
+  "createServer": true,
+  "logging": true,
+  "featured": false,
+  "hasDiscordImage": false,
+  "description": "Welcome to this Yogscast Inspired Unofficial Minecraft Modpack! If you haven't seen their new Minecraft series yet this modpack has all those mods and now you c"
+ },
+ {
+  "id": 81,
+  "position": 186,
+  "name": "Digital Reality",
+  "type": "public",
+  "versions": [
+   {
+    "version": "5.0.1",
+    "minecraft": "1.21.1",
+    "canUpdate": true,
+    "isRecommended": true,
+    "hasLoader": true
+   },
+   {
+    "version": "4.0.6",
+    "minecraft": "1.12.2",
+    "canUpdate": true,
+    "isRecommended": false,
+    "hasLoader": true
+   },
+   {
+    "version": "4.0.5",
+    "minecraft": "1.12.2",
+    "canUpdate": true,
+    "isRecommended": false,
+    "hasLoader": true
+   }
+  ],
+  "createServer": true,
+  "logging": true,
+  "featured": false,
+  "hasDiscordImage": false,
+  "description": "A hardcore tech pack, that started back in 1.5.2, that caters to a lot of everything; tech, magic, PVP, non-PVP, and community. The mod pack contains a selectio",
+  "websiteURL": "http://digitalreality.enjin.com/home"
+ },
+ {
+  "id": 166,
+  "position": 1,
+  "name": "Pixelmon Mod",
+  "type": "public",
+  "versions": [
+   {
+    "version": "Pixelmon-1.21.1-9.4.3",
+    "minecraft": "1.21.1",
+    "canUpdate": false,
+    "isRecommended": false,
+    "hasLoader": true
+   },
+   {
+    "version": "Pixelmon-1.21.1-9.4.2",
+    "minecraft": "1.21.1",
+    "canUpdate": true,
+    "isRecommended": true,
+    "hasLoader": true
+   },
+   {
+    "version": "Pixelmon-1.21.1-9.4.1",
+    "minecraft": "1.21.1",
+    "canUpdate": true,
+    "isRecommended": true,
+    "hasLoader": true
+   }
+  ],
+  "createServer": true,
+  "logging": true,
+  "featured": true,
+  "hasDiscordImage": false,
+  "description": "You probably all know Pokemon. Pixelmon is basically the same only it is on a Minecraft server! You can catch pokemon, battle trainers, compete with each other ",
+  "discordInviteURL": "https://www.discord.gg/pixelmon",
+  "supportURL": "https://www.pixelmonmod.com/tracker.php",
+  "websiteURL": "https://www.reforged.gg/"
+ },
+ {
+  "id": 273,
+  "position": 64,
+  "name": "DonutCraft",
+  "type": "public",
+  "versions": [
+   {
+    "version": "1.0.9",
+    "minecraft": "1.18.2",
+    "canUpdate": true,
+    "isRecommended": true,
+    "hasLoader": true
+   },
+   {
+    "version": "1.0.8",
+    "minecraft": "1.18.2",
+    "canUpdate": false,
+    "isRecommended": false,
+    "hasLoader": true
+   },
+   {
+    "version": "1.0.7",
+    "minecraft": "1.18.2",
+    "canUpdate": false,
+    "isRecommended": false,
+    "hasLoader": true
+   }
+  ],
+  "createServer": true,
+  "logging": true,
+  "featured": false,
+  "hasDiscordImage": false,
+  "description": "DonutCraft is back! The pack includes the latest and greatest mods for 1.18.2. DonutCraft offers content for every kind of Minecrafter out there. From builders ",
+  "discordInviteURL": "https://discord.gg/aw2hDWH8Fc",
+  "supportURL": "https://github.com/DoughnutDev/DonutCraft",
+  "websiteURL": "https://github.com/DoughnutDev/DonutCraft"
+ },
+ {
+  "id": 11,
+  "position": 193,
+  "name": "Eva's Server",
+  "type": "private",
+  "versions": [
+   {
+    "version": "2.4",
+    "minecraft": "1.6.4",
+    "canUpdate": true,
+    "isRecommended": true
+   },
+   {
+    "version": "2.3",
+    "minecraft": "1.6.4",
+    "canUpdate": true,
+    "isRecommended": true
+   },
+   {
+    "version": "2.2.1",
+    "minecraft": "1.6.4",
+    "canUpdate": true,
+    "isRecommended": true
+   }
+  ],
+  "createServer": true,
+  "logging": true,
+  "featured": false,
+  "hasDiscordImage": false,
+  "description": "A server configuration just for Eva's Server. Only Eva's Server users will see this option!!"
+ },
+ {
+  "id": 6,
+  "position": 86,
+  "name": "Ye Olde Times",
+  "type": "public",
+  "versions": [
+   {
+    "version": "0.2",
+    "minecraft": "1.2.5",
+    "canUpdate": true,
+    "isRecommended": true
+   }
+  ],
+  "createServer": false,
+  "logging": true,
+  "featured": false,
+  "hasDiscordImage": false,
+  "description": "A stickler for the Old Times? I, for one, loved 1.2.5 for Minecraft mods and have decided to bring some of them back in this special pack! Play around with the "
+ },
+ {
+  "id": 13,
+  "position": 191,
+  "name": "The Adventures of Toff and Shed",
+  "type": "public",
+  "versions": [],
+  "createServer": true,
+  "logging": true,
+  "featured": false,
+  "hasDiscordImage": false,
+  "description": ""
+ }
+]

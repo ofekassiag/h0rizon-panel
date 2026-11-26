@@ -1,0 +1,51 @@
+{
+ "enableCurseIntegration": true,
+ "enableEditingMods": true,
+ "version": "1.0.0",
+ "minecraft": "1.12.2",
+ "mods": [
+  {
+   "name": "Minecraft Forge",
+   "version": "14.23.0.2549",
+   "url": "packs/MavericksTechOverload/files/mods/forge-1.12.2-14.23.0.2549-universal.jar",
+   "file": "forge-1.12.2-14.23.0.2549-universal.jar",
+   "download": "server",
+   "md5": "4d6bf98b3d524cd96b347231978f6784",
+   "filesize": 4656774,
+   "force": false,
+   "type": "forge",
+   "client": true,
+   "optional": false,
+   "server": true,
+   "selected": false,
+   "recommended": true,
+   "hidden": false,
+   "library": false,
+   "description": "Minecraft Forge is a modding API used by alot of mods.",
+   "website": "http://www.minecraftforge.net/forum"
+  },
+  {
+   "name": "Optifine",
+   "version": "HD_U_C6",
+   "url": "http://adf.ly/404181/optifine.net/adloadx?f=OptiFine_1.12.2_HD_U_C6.jar",
+   "file": "OptiFine_1.12.2_HD_U_C6.jar",
+   "download": "browser",
+   "md5": "6eb74ed1eda75803ba57702c88f5023e",
+   "force": false,
+   "type": "mods",
+   "client": true,
+   "optional": false,
+   "server": true,
+   "selected": false,
+   "recommended": true,
+   "hidden": false,
+   "library": false,
+   "description": "This mod adds support for HD textures and a lot of options f",
+   "website": "http://www.minecraftforum.net/forums/mapping-and-modding-java-edition/minecraft-mods/1272953-optifine-hd-c6-fps-boost-dynamic-lights-shaders"
+  }
+ ],
+ "configs": {
+  "filesize": 513016,
+  "sha1": "b048217706e62b2d4547df81405e2ee1e78510e8"
+ }
+}

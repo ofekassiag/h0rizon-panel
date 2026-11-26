@@ -1,0 +1,189 @@
+{
+ "status": "success",
+ "updated": 1795551602,
+ "refreshed": 0,
+ "type": "release",
+ "plays": 797,
+ "installs": 457,
+ "changelog": "https://api.feed-the-beast.com/v1/modpacks/modpack/100/100638/changelog",
+ "parent": 100,
+ "notification": "",
+ "links": [],
+ "id": 100638,
+ "name": "1.11.7",
+ "private": false,
+ "targets": [
+  {
+   "id": -1,
+   "name": "minecraft",
+   "version": "1.18.2",
+   "type": "game",
+   "updated": 0
+  },
+  {
+   "id": -1,
+   "name": "forge",
+   "version": "40.2.34",
+   "type": "modloader",
+   "updated": 0
+  },
+  {
+   "id": -1,
+   "name": "java",
+   "version": "17.0.2+8",
+   "type": "runtime",
+   "updated": 0
+  }
+ ],
+ "specs": {
+  "id": 0,
+  "minimum": 4096,
+  "recommended": 6144
+ },
+ "files": [
+  {
+   "id": 4139249380,
+   "version": "0",
+   "path": "./config",
+   "url": "https://files.feed-the-beast.com/blob/b5/b531647b7f129799124b4594fffb05567cfde3ad884e3309557d45555a218e61.cfg",
+   "mirrors": [],
+   "tags": [],
+   "sha1": "4110547c387c96f481e3d2dd840ec51917952534",
+   "hashes": {
+    "sha1": "4110547c387c96f481e3d2dd840ec51917952534",
+    "sha256": "50f8a5bee199a9f544ad1c87441e424ad768195b3fa95eb1d8372de18c7da346",
+    "sha512": "c59c916a4e1204eef90e8e5b609ea4e01ea11d91fe32ab97de4c6c19894eb1590859fd40a86336444799877d78511ae49ae4c8b4b3190f4f04db98837be5a91e",
+    "murmur": 3861719366,
+    "cfMurmur": 171778091
+   },
+   "size": 522,
+   "clientonly": false,
+   "serveronly": false,
+   "optional": false,
+   "name": "EnderStorage.cfg",
+   "type": "config",
+   "updated": 1795551093
+  },
+  {
+   "id": 4139251089,
+   "version": "0",
+   "path": "./config",
+   "url": "https://files.feed-the-beast.com/blob/d5/d5cc197d51c07b89f7c62afbe78cca85d26c355a93fe7ab5b320b7970abe1928.json",
+   "mirrors": [],
+   "tags": [],
+   "sha1": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+   "hashes": {
+    "sha1": "da39a3ee5e6b4b0d3255bfef95601890afd80709",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "sha512": "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e",
+    "murmur": 1540447798,
+    "cfMurmur": 1540447798
+   },
+   "size": 0,
+   "clientonly": false,
+   "serveronly": false,
+   "optional": false,
+   "name": "ironfurnaces.toml",
+   "type": "config",
+   "updated": 1795551093
+  },
+  {
+   "id": 4139262363,
+   "version": "0",
+   "path": "./mods",
+   "url": "https://edge.forgecdn.net/files/4948/360/AE2-Things-1.0.7.jar",
+   "mirrors": [
+    "https://files.feed-the-beast.com/blob/8f/8fab2bc9407de00e62d89ec34bcce74c2a5d1ed3bb9f3526af86d61fd768b123.jar"
+   ],
+   "tags": [],
+   "sha1": "f350e4940b68325e1fa1d2cc7abd60f1400cacfe",
+   "hashes": {
+    "sha1": "f350e4940b68325e1fa1d2cc7abd60f1400cacfe",
+    "sha256": "9dd028d7b2ff06825b0b645f4746a4098b6bafa689f2af0a9be31538d22c9fd3",
+    "sha512": "4a7f06d78207d686be9de8f34465d96c20fdcb7c7fccc282a2efd805986eaea719c1247c2f627f3cdd8d432107dc587bac84f27e41ef557146044c28e923b8af",
+    "murmur": 167105159,
+    "cfMurmur": 2533637972
+   },
+   "size": 116052,
+   "clientonly": false,
+   "serveronly": false,
+   "optional": false,
+   "name": "AE2-Things-1.0.7.jar",
+   "type": "mod",
+   "updated": 1795551093,
+   "curseforge": {
+    "project": "609977",
+    "file": "4948360"
+   }
+  },
+  {
+   "id": 4139262461,
+   "version": "0",
+   "path": "./mods",
+   "url": "https://files.feed-the-beast.com/blob/64/64557601c2bfdbe64d3bb15048311c1015e7e1919d877d6e528ceabd3ba2cdfc.jar",
+   "mirrors": [],
+   "tags": [],
+   "sha1": "e755571e36e5b147d55e9c408747d6f8ed9b9b33",
+   "hashes": {
+    "sha1": "e755571e36e5b147d55e9c408747d6f8ed9b9b33",
+    "sha256": "812cc0c35d7fc21cb839484527a01c1048b02fc5dcc2805caa679c1c9fce9099",
+    "sha512": "9c429911d7116631c6b6228ece0ffeac036813c815a3e24d8129f47312ba81c378b34b1d30fbebdd2718b1e5154b41631fa5b2e07038e0ac4e1bd8033f103201",
+    "murmur": 610253955,
+    "cfMurmur": 1760689829
+   },
+   "size": 50486,
+   "clientonly": true,
+   "serveronly": false,
+   "optional": false,
+   "name": "ftb-auxilium-forge-18.2.10.jar",
+   "type": "mod",
+   "updated": 1795551093
+  },
+  {
+   "id": 4139244545,
+   "version": "0",
+   "path": "./kubejs/assets/ftbstoneblock/textures/ui",
+   "url": "https://cdn.feed-the-beast.com/blob/8b/8be71c3fda1c8e071dae644a023025940f2ef1b8f80aa8c153b46602748eccd6.png",
+   "mirrors": [],
+   "tags": [],
+   "sha1": "ac058b5f8638fed132b3893abebe2cac18d13bbb",
+   "hashes": {
+    "sha1": "ac058b5f8638fed132b3893abebe2cac18d13bbb",
+    "sha256": "35f25cfa84b8b2ddeaa1e6019454c7c0b3d7647fd9f80d43f96fbd31bbf51c4c",
+    "sha512": "278e4c1057ae765747e54a4fe0279cc17919e2a18585eedc67cd9e170d8a45409605da563028a543bf5150742f1d164d21e9d84cfe9171e9c712315915afed72",
+    "murmur": 3633122991,
+    "cfMurmur": 1663584737
+   },
+   "size": 3130819,
+   "clientonly": false,
+   "serveronly": false,
+   "optional": false,
+   "name": "bg.png",
+   "type": "resource",
+   "updated": 1795551093
+  },
+  {
+   "id": 4139248278,
+   "version": "0",
+   "path": "./kubejs",
+   "url": "https://files.feed-the-beast.com/blob/e2/e201ad16e4926ac2e2bcfb39576b51f76ff48da8733589960623426a8ed010dd.txt",
+   "mirrors": [],
+   "tags": [],
+   "sha1": "ba9fa4da1a2e0d01d2287dcb529a14a54ca285f3",
+   "hashes": {
+    "sha1": "ba9fa4da1a2e0d01d2287dcb529a14a54ca285f3",
+    "sha256": "35e3c6ff70236e1bb6bf1f12fdbabc9a3e9941cb4e3c3567b5c697d34b210b36",
+    "sha512": "1c1172e9ca40ced1953722e1c5839bfeb4cadaf60b9361fb403e82d8fad2728037a724aaab5f035036daf93e2c187337d0f02bd10e989c67a8da748361393afa",
+    "murmur": 4219838156,
+    "cfMurmur": 1987687600
+   },
+   "size": 1200,
+   "clientonly": false,
+   "serveronly": false,
+   "optional": false,
+   "name": "README.txt",
+   "type": "resource",
+   "updated": 1795551093
+  }
+ ]
+}

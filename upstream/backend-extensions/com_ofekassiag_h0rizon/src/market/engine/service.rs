@@ -339,8 +339,14 @@ async fn plan_archive(
         .await
         .map_err(|e| err(StatusCode::BAD_GATEWAY, format!("{} could not be reached: {e}", p.name())))?
         .ok_or_else(|| err(StatusCode::NOT_FOUND, "project not found"))?;
+    // FTB and ATLauncher list versions without files: the pack's files come from the provider's manifest instead
+    let listed = matches!(p, Provider::Ftb | Provider::Atlauncher);
     let chosen = match version {
         Some(id) => versions.iter().find(|v| v.id == id).cloned().ok_or_else(|| err(StatusCode::NOT_FOUND, "version not found"))?,
+        None if listed => {
+            let r = compat::check_listed(kind, &versions, &c.profile, &c.target.name, manifest.beta());
+            r.best.ok_or_else(|| err(StatusCode::UNPROCESSABLE_ENTITY, r.reasons.join(" ")))?
+        }
         None => {
             // modpacks pick by loader + game version like everything else; worlds by game version only
             let r = compat::check(kind, &versions, &c.profile, &c.target.name, None, manifest.beta());
@@ -350,6 +356,9 @@ async fn plan_archive(
             }
         }
     };
+    if listed {
+        return plan_listed_pack(c, p, project, &chosen).await;
+    }
     let file = chosen.files.iter().find(|f| f.primary).or(chosen.files.first()).cloned().ok_or_else(|| err(StatusCode::UNPROCESSABLE_ENTITY, "this version has no downloadable file"))?;
     // download + inspect the archive (cached by its hash) before anything touches the server
     let tmp = catalog::download_archive(&c.state, p, &file.url, file.size, &file.hashes)
@@ -414,6 +423,53 @@ async fn plan_archive(
             Ok(plan::build_world(c.new_plan("world"), &w, options.replace_world, options.world_name.as_deref(), &f, &flags))
         }
     }
+}
+
+/// An FTB or ATLauncher modpack: the version's file list from the provider (FTB's version manifest, ATLauncher's
+/// Configs.json), plus ATLauncher's Configs.zip as the overrides archive (downloaded and inspected first, like any
+/// pack archive).
+async fn plan_listed_pack(c: &Ctx, p: Provider, project: &str, chosen: &market::Version) -> Result<Plan, ApiResponse> {
+    let unreachable = |e: anyhow::Error| err(StatusCode::BAD_GATEWAY, format!("{} could not be reached: {e}", p.name()));
+    let source = match p {
+        Provider::Ftb => {
+            let name = catalog::ftb_pack(&c.state, project).await.map_err(unreachable)?.map(|x| x.detail.title).unwrap_or_else(|| chosen.name.clone());
+            let m = catalog::ftb_version(&c.state, project, &chosen.id).await.map_err(unreachable)?.ok_or_else(|| err(StatusCode::NOT_FOUND, "version not found"))?;
+            market::ftb::to_pack(&name, &m)
+        }
+        _ => {
+            let name = catalog::atl_pack(&c.state, project).await.map_err(unreachable)?.map(|x| x.name).unwrap_or_else(|| chosen.name.clone());
+            let cfg = catalog::atl_configs(&c.state, project, &chosen.id).await.map_err(unreachable)?.ok_or_else(|| err(StatusCode::NOT_FOUND, "version not found"))?;
+            let overrides = match market::atlauncher::configs_archive(project, &chosen.id, &cfg) {
+                None => None,
+                Some(file) => {
+                    let tmp = catalog::download_archive(&c.state, p, &file.url, file.size, &file.hashes)
+                        .await
+                        .map_err(|e| err(StatusCode::UNPROCESSABLE_ENTITY, format!("the pack's configs could not be checked: {e}")))?;
+                    let report = tokio::task::spawn_blocking(move || archive::inspect(std::io::BufReader::new(tmp)).map(|(r, _)| r).map_err(|e| e.to_string()))
+                        .await
+                        .map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
+                        .map_err(|e| err(StatusCode::UNPROCESSABLE_ENTITY, format!("The pack's configs were refused: {e}")))?;
+                    // Configs.zip unpacks into the root
+                    Some(pack::PackOverrides { archive: file, report, prefixes: vec![String::new()] })
+                }
+            };
+            market::atlauncher::to_pack(&name, &cfg, overrides)
+        }
+    };
+    let flags = flags_for(&c.state, &[plan::PlanItem {
+        category: Category::Modpack.id().into(),
+        provider: p.id().into(),
+        project_id: project.into(),
+        version_id: chosen.id.clone(),
+        version_number: chosen.version_number.clone(),
+        title: None,
+        required_by: vec![],
+    }])
+    .await;
+    let mut f = facts(c, &source.paths(), true).await?;
+    md5_facts(c, &mut f, &source).await?;
+    let m = plan::ModpackSource { version: chosen, provider: p.id(), project_id: project, pack: &source };
+    Ok(plan::build_modpack(c.new_plan("modpack"), &m, &f, &flags))
 }
 
 /// The index a modpack archive carries.

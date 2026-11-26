@@ -1464,4 +1464,38 @@ pub(crate) mod tests {
         assert_eq!(level_name(Some("level-name=../../etc\n")), "world");
         assert_eq!(level_name(None), "world");
     }
+
+    #[test]
+    fn ftb_and_atlauncher_packs_plan_their_files() {
+        use crate::market::{atlauncher, ftb};
+        // FTB: every file is a download (no archive), empty files included
+        let m = ftb::parse_version(include_bytes!("../fixtures/ftb_version.json")).unwrap();
+        let pack = ftb::to_pack("FTB StoneBlock 3", &m);
+        let v = ver("100638", &["forge"], &["1.18.2"], "release", "x");
+        let mut t = target(Some("sv"), "forge");
+        t.profile.version = Some("1.18.2".into());
+        let src = ModpackSource { version: &v, provider: "ftb", project_id: "100", pack: &pack };
+        let p = build_modpack(plan_for("modpack", t), &src, &facts(), &[]);
+        assert!(p.blocked.is_none(), "{:?}", p.blocked);
+        assert!(!p.ops.iter().any(|o| matches!(o, Op::Extract { .. })));
+        let pulls: Vec<(&str, i64)> = p.ops.iter().filter_map(|o| if let Op::Pull { to, size, .. } = o { Some((to.as_str(), *size)) } else { None }).collect();
+        assert_eq!(pulls.len(), 5);
+        assert!(pulls.contains(&("config/ironfurnaces.toml", 0)));
+        assert_eq!((p.items[0].provider.as_str(), p.items[0].title.as_deref()), ("ftb", Some("FTB StoneBlock 3")));
+        // ATLauncher: the mods are downloads, Configs.zip is pulled, unpacked and moved into the root
+        let c = atlauncher::parse_configs(include_bytes!("../fixtures/atl_configs_digitalreality.json")).unwrap();
+        let report = archive::Report { entries: vec![archive::Entry { path: "config/a.toml".into(), size: 1, dir: false }], uncompressed: 1 };
+        let ov = pack::PackOverrides { archive: atlauncher::configs_archive("DigitalReality", "5.0.1", &c).unwrap(), report, prefixes: vec![String::new()] };
+        let pack = atlauncher::to_pack("Digital Reality", &c, Some(ov));
+        let v = ver("5.0.1", &["neoforge"], &["1.21.1"], "release", "x");
+        let mut t = target(Some("sv"), "neoforge");
+        t.profile.version = Some("1.21.1".into());
+        let src = ModpackSource { version: &v, provider: "atlauncher", project_id: "DigitalReality", pack: &pack };
+        let p = build_modpack(plan_for("modpack", t), &src, &facts(), &[]);
+        assert!(p.blocked.is_none(), "{:?}", p.blocked);
+        assert!(p.ops.iter().any(|o| matches!(o, Op::Pull { url, .. } if url.ends_with("/packs/DigitalReality/versions/5.0.1/Configs.zip"))));
+        assert!(p.ops.iter().any(|o| matches!(o, Op::Extract { .. })));
+        assert!(p.ops.iter().any(|o| matches!(o, Op::MoveMany { moves } if moves.iter().any(|m| m.to == "config/a.toml"))));
+        assert!(p.ops.iter().any(|o| matches!(o, Op::Pull { to, hash, .. } if to == "mods/WitherSkeletonTweaks-1.21.1-10.0.2.jar" && hash.md5.is_some())));
+    }
 }

@@ -155,6 +155,7 @@ mod market {
         self, Category, Hit, InstallState, Kind, Provider, SearchOpts, Sort,
         curation::{self, FlagMatch, FlagQuery},
         detail::{self, AuthorProfile, ListingDetail},
+        engine::catalog,
     };
 
     const CACHE_TTL_SECS: u64 = 300;
@@ -396,6 +397,12 @@ mod market {
             })
     }
 
+    /// A failed provider call, as the cached routes report it.
+    fn unreachable_provider(p: Provider, err: anyhow::Error) -> ApiResponse {
+        tracing::warn!("{} request failed: {err:#}", p.name());
+        ApiResponse::error(format!("{} could not be reached right now, try again shortly", p.name())).with_status(StatusCode::BAD_GATEWAY)
+    }
+
     async fn get_cached<T, F>(
         state: &GetState,
         p: Provider,
@@ -423,12 +430,19 @@ mod market {
             Provider::Modrinth => market::modrinth::search_url_opts(q, o),
             Provider::Hangar => market::hangar::search_url_opts(q, o),
             Provider::CurseForge => market::curseforge::search_url_opts(q, o),
+            // modpacks only; loaders, sort and the server-side filter don't apply (FTB: popular by installs without
+            // a query; ATLauncher: its own order, a game version filters)
+            Provider::Ftb => return catalog::ftb_search(state, q, o.offset, o.limit).await.map_err(|e| unreachable_provider(p, e)),
+            Provider::Atlauncher => {
+                return catalog::atl_search(state, q, o.game_version, o.offset, o.limit).await.map_err(|e| unreachable_provider(p, e));
+            }
         };
         let (offset, category) = (o.offset, o.category);
         Ok(get_cached(state, p, url, key, category.id(), move |b| match p {
             Provider::Modrinth => market::modrinth::parse_search_in(b, offset, Some(category)),
             Provider::Hangar => market::hangar::parse_search(b, offset),
-            Provider::CurseForge => market::curseforge::parse_search_in(b, offset, Some(category)),
+            // FTB and ATLauncher returned above
+            Provider::CurseForge | Provider::Ftb | Provider::Atlauncher => market::curseforge::parse_search_in(b, offset, Some(category)),
         })
         .await?
         .unwrap_or(market::SearchPage { hits: vec![], total_hits: 0, offset }))
@@ -442,7 +456,7 @@ mod market {
         (status = TOO_MANY_REQUESTS, body = ApiError),
         (status = BAD_GATEWAY, body = ApiError),
     ), params(
-        ("provider" = String, description = "modrinth | hangar | curseforge"),
+        ("provider" = String, description = "modrinth | hangar | curseforge | ftb | atlauncher (the last two: modpacks only)"),
         ("q" = Option<String>, Query, description = "Search text, at most 100 characters"),
         ("kind" = Option<String>, Query, description = "plugin | mod (v0.5; `category` wins when both are given)"),
         ("category" = Option<String>, Query, description = "Registry category id the provider lists (see `categories`)"),
@@ -509,8 +523,8 @@ mod market {
         (status = TOO_MANY_REQUESTS, body = ApiError),
         (status = BAD_GATEWAY, body = ApiError),
     ), params(
-        ("provider" = String, description = "modrinth | hangar | curseforge"),
-        ("project" = String, description = "Project id from search (Modrinth id, Hangar slug, CurseForge id)"),
+        ("provider" = String, description = "modrinth | hangar | curseforge | ftb | atlauncher (the last two: modpacks only)"),
+        ("project" = String, description = "Project id from search (Modrinth id, Hangar slug, CurseForge id, FTB id, ATLauncher safeName)"),
         ("kind" = Option<String>, Query, description = "plugin | mod (v0.5; `category` wins when both are given)"),
         ("category" = Option<String>, Query, description = "Registry category id"),
         ("loaders" = Option<String>, Query, description = "Comma-separated loaders for the category"),
@@ -535,12 +549,20 @@ mod market {
             Provider::Modrinth => market::modrinth::versions_url_for(&project, category, &loaders, gv),
             Provider::Hangar => market::hangar::versions_url(&project, &loaders, gv),
             Provider::CurseForge => market::curseforge::files_url_for(&project, category, &loaders, gv),
+            Provider::Ftb | Provider::Atlauncher => {
+                let Some(versions) = catalog::listed_versions(&state, p, &project).await.map_err(|e| unreachable_provider(p, e))? else {
+                    return ApiResponse::error("project not found").with_status(StatusCode::NOT_FOUND).ok();
+                };
+                let versions = listed_filter(versions, &loaders, gv);
+                return ApiResponse::new_serialized(VersionsResponse { versions }).ok();
+            }
         };
         let platform = market::hangar::platform(&loaders);
         let Some(versions) = get_cached(&state, p, url, key, "versions", move |b| match p {
             Provider::Modrinth => market::modrinth::parse_versions(b),
             Provider::Hangar => market::hangar::parse_versions(b, platform),
-            Provider::CurseForge => market::curseforge::parse_files(b),
+            // FTB and ATLauncher returned above
+            Provider::CurseForge | Provider::Ftb | Provider::Atlauncher => market::curseforge::parse_files(b),
         })
         .await?
         else {
@@ -548,6 +570,16 @@ mod market {
         };
         let versions = market::restrict_files(versions, category, p);
         ApiResponse::new_serialized(VersionsResponse { versions }).ok()
+    }
+
+    /// The loader and game version filters on FTB / ATLauncher versions (the providers don't filter): a version
+    /// whose loader isn't known (ATLauncher, older than the newest few) is kept.
+    fn listed_filter(versions: Vec<market::Version>, loaders: &[String], gv: Option<&str>) -> Vec<market::Version> {
+        versions
+            .into_iter()
+            .filter(|v| loaders.is_empty() || v.loaders.is_empty() || v.loaders.iter().any(|l| loaders.contains(l)))
+            .filter(|v| gv.is_none_or(|g| v.game_versions.iter().any(|x| x == g)))
+            .collect()
     }
 
     /// Project detail from the provider (cached per URL). Authors and the long body are extra calls; when one of
@@ -627,6 +659,8 @@ mod market {
                 }
                 Ok(Some(d))
             }
+            Provider::Ftb => Ok(catalog::ftb_pack(state, id).await.map_err(|e| unreachable_provider(p, e))?.map(|x| x.detail)),
+            Provider::Atlauncher => Ok(catalog::atl_pack(state, id).await.map_err(|e| unreachable_provider(p, e))?.map(|x| x.detail())),
         }
     }
 
@@ -638,8 +672,8 @@ mod market {
         (status = TOO_MANY_REQUESTS, body = ApiError),
         (status = BAD_GATEWAY, body = ApiError),
     ), params(
-        ("provider" = String, description = "modrinth | hangar | curseforge"),
-        ("project" = String, description = "Project id from search (Modrinth id or slug, Hangar slug, CurseForge id)"),
+        ("provider" = String, description = "modrinth | hangar | curseforge | ftb | atlauncher (the last two: modpacks only)"),
+        ("project" = String, description = "Project id from search (Modrinth id or slug, Hangar slug, CurseForge id, FTB id, ATLauncher safeName)"),
         ("category" = Option<String>, Query, description = "Category to report (else derived from the provider's project type)"),
     ))]
     pub async fn project(
@@ -686,15 +720,15 @@ mod market {
         (status = TOO_MANY_REQUESTS, body = ApiError),
         (status = BAD_GATEWAY, body = ApiError),
     ), params(
-        ("provider" = String, description = "modrinth | hangar (CurseForge has no author API: 404)"),
+        ("provider" = String, description = "modrinth | hangar (CurseForge, FTB and ATLauncher have no author API: 404)"),
         ("author" = String, description = "Modrinth user id or username, Hangar user or organization name"),
     ))]
     pub async fn author(state: GetState, user: GetUser, Path((provider, author)): Path<(String, String)>) -> ApiResponseResult {
         let Some(p) = Provider::parse(&provider) else {
             return ApiResponse::error("unknown provider").with_status(StatusCode::NOT_FOUND).ok();
         };
-        if p == Provider::CurseForge {
-            return ApiResponse::error("author pages are not available for CurseForge").with_status(StatusCode::NOT_FOUND).ok();
+        if matches!(p, Provider::CurseForge | Provider::Ftb | Provider::Atlauncher) {
+            return ApiResponse::error(format!("author pages are not available for {}", p.name())).with_status(StatusCode::NOT_FOUND).ok();
         }
         if !detail::valid_author_id(&author) {
             return Err(bad("invalid author id"));
@@ -897,6 +931,30 @@ mod market {
             assert_eq!(home_provider(Category::World, false), None);
             assert_eq!(home_provider(Category::World, true), Some(Provider::CurseForge));
             assert_eq!(home_provider(Category::Preset, true), None);
+        }
+
+        #[test]
+        fn listed_versions_filter_by_loader_and_game_version() {
+            let v = |id: &str, loaders: &[&str], games: &[&str]| market::Version {
+                id: id.into(),
+                name: id.into(),
+                version_number: id.into(),
+                version_type: "release".into(),
+                game_versions: games.iter().map(|s| s.to_string()).collect(),
+                loaders: loaders.iter().map(|s| s.to_string()).collect(),
+                date_published: None,
+                files: vec![],
+                dependencies: vec![],
+                unavailable: None,
+                changelog: None,
+                downloads: None,
+            };
+            let all = vec![v("a", &["forge"], &["1.20.1"]), v("b", &["neoforge"], &["1.21.1"]), v("c", &[], &["1.21.1"])];
+            let ids = |vs: Vec<market::Version>| vs.into_iter().map(|v| v.id).collect::<Vec<_>>();
+            assert_eq!(ids(listed_filter(all.clone(), &[], None)), vec!["a", "b", "c"]);
+            // an unknown loader (older ATLauncher versions) is kept
+            assert_eq!(ids(listed_filter(all.clone(), &["neoforge".into()], None)), vec!["b", "c"]);
+            assert_eq!(ids(listed_filter(all, &["forge".into()], Some("1.21.1"))), vec!["c"]);
         }
     }
 }

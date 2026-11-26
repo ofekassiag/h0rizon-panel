@@ -1,5 +1,5 @@
 //! One pack shape for every modpack provider. A provider-specific reader (Modrinth `.mrpack`, CurseForge
-//! `manifest.json`, later FTB and ATLauncher) turns what it downloaded into a [`PackSource`]; `plan::build_modpack`
+//! `manifest.json`, FTB's version manifest in `market::ftb`, ATLauncher's Configs.json in `market::atlauncher`) turns what it downloaded into a [`PackSource`]; `plan::build_modpack`
 //! only ever sees this shape. Every file goes through [`vet_files`] (path guard, reserved `.h0` paths, duplicates,
 //! https on the source's allowed hosts, a hash, size ≤ 512 MiB) before it can reach a plan.
 //!
@@ -109,6 +109,13 @@ fn hex(s: &Option<String>, n: usize) -> Option<String> {
 /// The checks every pack file passes, whatever the provider: path guard, nothing under `.h0` or `{job}`, no path
 /// twice, https on `hosts`, a well-formed sha512, sha1 or md5, 0 < size ≤ 512 MiB.
 pub fn vet_files(raw: Vec<PackFile>, hosts: &[&str]) -> Result<Vec<PackFile>, ArchiveError> {
+    vet_files_with(raw, hosts, false)
+}
+
+/// [`vet_files`], and with `allow_unsized` a size of 0 is allowed too: an empty file (FTB packs ship empty configs) or a
+/// size the provider doesn't give (ATLauncher `direct` downloads never carry one). The runner then skips the size
+/// check (`size <= 0`) and verifies the hash alone.
+pub fn vet_files_with(raw: Vec<PackFile>, hosts: &[&str], allow_unsized: bool) -> Result<Vec<PackFile>, ArchiveError> {
     if raw.len() > MAX_ENTRIES {
         return Err(ArchiveError::TooManyEntries);
     }
@@ -129,7 +136,7 @@ pub fn vet_files(raw: Vec<PackFile>, hosts: &[&str]) -> Result<Vec<PackFile>, Ar
         if hashes.preferred().is_none() {
             return Err(ArchiveError::Index(format!("{} has no checksum", f.path)));
         }
-        if f.size <= 0 || f.size > MAX_MRPACK_FILE {
+        if f.size < 0 || (f.size == 0 && !allow_unsized) || f.size > MAX_MRPACK_FILE {
             return Err(ArchiveError::Index(format!("{} has a missing or too large size", f.path)));
         }
         out.push(PackFile { path, hashes, ..f });
@@ -463,6 +470,11 @@ pub(crate) mod tests {
         ] {
             assert!(vet_files(vec![bad.clone()], hosts).is_err(), "{bad:?}");
         }
-        assert!(matches!(vet_files(vec![ok.clone(), PackFile { path: "mods//a.jar".into(), ..ok }], hosts), Err(ArchiveError::Duplicate(_))));
+        assert!(matches!(vet_files(vec![ok.clone(), PackFile { path: "mods//a.jar".into(), ..ok.clone() }], hosts), Err(ArchiveError::Duplicate(_))));
+        // size 0 (empty or not given) only where the provider needs it; negative never
+        let empty = PackFile { size: 0, ..ok.clone() };
+        assert_eq!(vet_files_with(vec![empty.clone()], hosts, true).unwrap()[0].size, 0);
+        assert!(vet_files_with(vec![empty], hosts, false).is_err());
+        assert!(vet_files_with(vec![PackFile { size: -1, ..ok }], hosts, true).is_err());
     }
 }

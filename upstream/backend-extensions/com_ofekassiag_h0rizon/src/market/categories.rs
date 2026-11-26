@@ -89,7 +89,8 @@ impl Category {
     pub fn provider_ids(self) -> &'static [&'static str] {
         match self {
             Self::Plugin => &["modrinth", "hangar", "curseforge"],
-            Self::Mod | Self::Resourcepack | Self::Modpack => &["modrinth", "curseforge"],
+            Self::Mod | Self::Resourcepack => &["modrinth", "curseforge"],
+            Self::Modpack => &["modrinth", "curseforge", "ftb", "atlauncher"],
             Self::Datapack => &["modrinth"],
             Self::World => &["curseforge"],
             Self::Preset => &["local"],
@@ -283,7 +284,7 @@ impl Genre {
         match p {
             Provider::Modrinth => self.modrinth,
             Provider::Hangar => self.hangar,
-            Provider::CurseForge => None,
+            Provider::CurseForge | Provider::Ftb | Provider::Atlauncher => None,
         }
     }
 }

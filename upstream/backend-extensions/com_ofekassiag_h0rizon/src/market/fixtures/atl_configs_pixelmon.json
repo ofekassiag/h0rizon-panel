@@ -1,0 +1,95 @@
+{
+ "enableCurseIntegration": false,
+ "enableEditingMods": false,
+ "version": "Pixelmon-1.21.1-9.4.3",
+ "minecraft": "1.21.1",
+ "loader": {
+  "type": "neoforge",
+  "choose": false,
+  "metadata": {
+   "minecraft": "1.21.1",
+   "version": "21.1.248",
+   "rawVersion": "21.1.248",
+   "loader": ""
+  },
+  "className": "com.atlauncher.data.loaders.neoforge.NeoForgeLoader"
+ },
+ "mods": [
+  {
+   "name": "Pixelmon",
+   "version": "9.4.3",
+   "url": "https://download.nodecdn.net/containers/reforged/universal/release/Pixelmon-1.21.1-9.4.3-universal.jar",
+   "file": "Pixelmon-1.21.1-9.4.3-universal.jar",
+   "download": "direct",
+   "md5": "92afd8a14c3358c7dd3235b1bdc8a259",
+   "force": false,
+   "colour": "Green",
+   "type": "mods",
+   "client": true,
+   "optional": false,
+   "server": false,
+   "serverSeparate": false,
+   "selected": false,
+   "recommended": true,
+   "hidden": false,
+   "library": false,
+   "description": "Pokemon in Minecraft.",
+   "website": "https://www.pixelmonmod.com/",
+   "authors": [
+    "PixelmonMod"
+   ]
+  },
+  {
+   "name": "Pixelmon Server",
+   "version": "9.4.3",
+   "url": "https://download.nodecdn.net/containers/reforged/server/release/9.4.3/Pixelmon-1.21.1-9.4.3-server.jar",
+   "file": "Pixelmon-1.21.1-9.4.3-server.jar",
+   "download": "direct",
+   "md5": "7930c055284002e50fec5234d25d3823",
+   "force": false,
+   "colour": "Green",
+   "type": "mods",
+   "client": false,
+   "optional": false,
+   "server": true,
+   "selected": false,
+   "recommended": true,
+   "hidden": false,
+   "library": false,
+   "description": "Pokemon in Minecraft.",
+   "website": "https://www.pixelmonmod.com/",
+   "authors": [
+    "PixelmonMod"
+   ]
+  },
+  {
+   "name": "The Pixelmon Mod OST",
+   "version": "2.0.1",
+   "url": "https://download.nodecdn.net/containers/reforged/modpack/ost/2.0.1/ThePixelmonOST.zip",
+   "file": "ThePixelmonOST.zip",
+   "download": "direct",
+   "md5": "5f2a7c96ffca61100c91240cf6a74563",
+   "force": false,
+   "colour": "Green",
+   "type": "resourcepack",
+   "client": true,
+   "optional": false,
+   "server": false,
+   "serverSeparate": false,
+   "selected": false,
+   "recommended": true,
+   "hidden": false,
+   "library": false,
+   "description": "The official OST of Pixelmon, by Chris Geddes",
+   "website": "https://pixelmonmod.com/",
+   "authors": [
+    "Chris Geddes",
+    "The Pixelmon Team"
+   ]
+  }
+ ],
+ "configs": {
+  "filesize": 46067467,
+  "sha1": "c6064c53c9926548fe2c4df3fd58d8a49d937018"
+ }
+}
