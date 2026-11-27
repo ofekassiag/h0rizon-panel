@@ -266,8 +266,9 @@ deliberate, not a gap to close. What it means in code and what it leaves out:
 - **Left out vs the old stepper:** extra allocations (one address; add more on the server's page), swap (always
   off; change it in Build & limits), the raw startup command (the egg's first one is used), schedules (5).
   Non-H0rizon eggs show their editable variables on the software step; H0rizon servers keep the egg's defaults.
-- **Software step (Ruler, owner 2026-11-25):** Software, Modpack (Modrinth only; CurseForge needs its key) and Preset.
-  Import is not offered: it has no create-time path. The timeline shows every version, not a short list.
+- **Software step (Ruler, owner 2026-11-25):** Software, Modpack (Modrinth, CurseForge, FTB and ATLauncher in one list, or an uploaded zip) and Preset.
+  Import is not offered: it has no create-time path. The modpack step's "Upload a modpack zip" card (2026-11-27) is
+  built from the wizard's own shadcn parts (a dashed drop button, then two Selects); no preview has one. The timeline shows every version, not a short list.
 - **After Create:** the first instance, preset and proxy wiring run from the browser, so the dialog says to keep it
   open until they finish (closing stops them, as with the old stepper).
 - **Proxy:** the "server ports closed to the internet" step from the prototype is not built (firewall changes need

@@ -29,6 +29,7 @@ import {
   type Ver,
   versionsFor,
 } from '../model';
+import { PackUpload } from './PackUpload';
 
 const STARTS: [SwStart, string][] = [
   ['software', 'Software'],
@@ -781,8 +782,8 @@ function MarketLink({ provider, id, title }: { provider: ProviderId; id: string;
 /**
  * Modpacks from Modrinth, CurseForge, FTB and ATLauncher in one list (owner, 2026-11-26): one search asks every
  * source, a source that fails is named under the list and the others still show. Picking one takes its newest
- * installable version, which sets the loader and Minecraft version. Technic is a link only: its API answers this
- * server with a Cloudflare challenge.
+ * installable version, which sets the loader and Minecraft version. Technic's API answers this server with a
+ * Cloudflare challenge, so Technic packs come as an uploaded zip (PackUpload), or as their Modrinth/CurseForge copy.
  */
 function ModpackPane({ sw, set }: SoftwareProps) {
   const [q, setQ] = useState('');
@@ -825,7 +826,7 @@ function ModpackPane({ sw, set }: SoftwareProps) {
       const vs = (await getVersions(provider, l.project_id, { category: 'modpack' })) ?? [];
       const v = pickPackVersion(vs as ListingVersion[], provider);
       if (!v) throw new Error(`${l.title} has no version this panel can set up.`);
-      set({ pack: { provider, project_id: l.project_id, title: l.title, ...v } });
+      set({ pack: { provider, project_id: l.project_id, title: l.title, ...v }, upload: null });
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -960,8 +961,12 @@ function ModpackPane({ sw, set }: SoftwareProps) {
       <p className="text-muted-foreground text-xs">
         Its loader and Minecraft version are installed first, then the pack’s mods and configs.
       </p>
+      <PackUpload sw={sw} set={set} />
       <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-        <span>Technic packs can’t be installed here: Technic blocks requests from this server.</span>
+        <span>
+          Technic blocks requests from this server. Many Technic packs are on Modrinth or CurseForge too:
+          search for them above. Otherwise download the pack in your browser and upload the zip.
+        </span>
         <a
           href={TECHNIC}
           target="_blank"

@@ -28,6 +28,7 @@ import {
   X,
 } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { importZip } from '@/features/instances/api';
 import { type FirstSetup, runFirstInstall } from '@/features/instances/firstSetup';
 import { installModpack, type Modpack } from '@/features/instances/modpack';
 import { Initials } from '@/shell/ServerIcon';
@@ -437,6 +438,19 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
   const first = (): FirstSetup | null => {
     if (!h0) return null;
     const sw = d.sw;
+    if (sw.start === 'modpack' && !sw.pack && sw.upload) {
+      const u = sw.upload;
+      const t = L.types.data?.find((x) => x.slug === u.software);
+      return {
+        type: t?.id ?? typeIdOf(u.software),
+        slug: u.software,
+        name: t?.name ?? u.software,
+        version: u.version,
+        java: null,
+        build: null,
+        buildName: null,
+      };
+    }
     if (sw.start === 'modpack') {
       const m = sw.pack;
       if (!m) return null;
@@ -516,6 +530,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
         first: first(),
         preset: preset ? { slug: preset.slug, name: preset.name } : null,
         pack: h0 && d.sw.start === 'modpack' ? d.sw.pack : null,
+        upload: h0 && d.sw.start === 'modpack' && !d.sw.pack ? (d.sw.upload?.file ?? null) : null,
         image: d.image,
         images,
         startup: startup.trim(),
@@ -1055,6 +1070,8 @@ interface Created {
   preset: { slug: string; name: string } | null;
   /** a Modrinth modpack, installed into the first instance after its loader */
   pack: Modpack | null;
+  /** an uploaded modpack zip, unpacked into the first instance before its software is downloaded */
+  upload: File | null;
   image: string;
   images: string[];
   startup: string;
@@ -1078,6 +1095,8 @@ function useAfterInstall(server: Created, installed: boolean) {
   const [inst, setInst] = useState<St>('wait');
   const [preset, setPreset] = useState<St>('wait');
   const [pack, setPack] = useState<St>('wait');
+  const [zip, setZip] = useState<St>('wait');
+  const [zipSent, setZipSent] = useState<number | null>(null);
   const [wire, setWire] = useState<St>('wait');
   const [steps, setSteps] = useState<WireStep[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -1089,8 +1108,22 @@ function useAfterInstall(server: Created, installed: boolean) {
     if (!f) return;
     const target = { uuid: server.uuid, image: server.image, images: server.images, canImage: true };
     (async () => {
+      const up = server.upload;
       const slug = await runFirstInstall(target, f, server.preset, {
         start: false,
+        prepare: up
+          ? async (s) => {
+              setZip('run');
+              await importZip(
+                server.uuid,
+                s,
+                up,
+                () => undefined,
+                (sent, total) => setZipSent(total ? Math.floor((sent / total) * 100) : null),
+              );
+              setZip('ok');
+            }
+          : undefined,
         onPhase: (p) =>
           p === 'inst'
             ? setInst('run')
@@ -1121,11 +1154,12 @@ function useAfterInstall(server: Created, installed: boolean) {
       setInst((x) => (x === 'run' ? 'bad' : x));
       setPreset((x) => (x === 'run' ? 'bad' : x));
       setPack((x) => (x === 'run' ? 'bad' : x));
+      setZip((x) => (x === 'run' ? 'bad' : x));
       setWire((x) => (x === 'run' ? 'bad' : x));
       setErr((e as Error).message);
     });
   }, [installed, server]);
-  return { inst, preset, pack, wire, steps, err };
+  return { inst, preset, pack, zip, zipSent, wire, steps, err };
 }
 
 function InstallProgress({ server, onClose }: { server: Created; onClose: () => void }) {
@@ -1153,6 +1187,18 @@ function InstallProgress({ server, onClose }: { server: Created; onClose: () => 
           : 'Running the egg’s installer',
       st: failed ? 'bad' : installed ? 'ok' : 'run',
     },
+    ...(server.upload
+      ? [
+          {
+            title: `${server.upload.name} unpacked`,
+            sub:
+              after.zip === 'run' && after.zipSent !== null && after.zipSent < 100
+                ? `Uploading, ${after.zipSent}%`
+                : 'Your modpack zip, in the first instance',
+            st: after.zip,
+          } satisfies Phase,
+        ]
+      : []),
     ...(f
       ? [
           {

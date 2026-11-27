@@ -59,6 +59,35 @@ const mcVersions = (t) => {
 };
 const mcBuilds = { success: true, builds: [232, 229, 214, 210].map((n, k) => ({ id: n, name: `#${n}`, buildNumber: n, experimental: k === 2, created: `2026-11-${String(20 - k * 3).padStart(2, '0')}` })) };
 
+/** A store-only zip of empty files with these names (local headers, central directory, end record). */
+function zipOf(names) {
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  for (const n of names) {
+    const name = Buffer.from(n);
+    const local = Buffer.alloc(30 + name.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(name.length, 26);
+    name.copy(local, 30);
+    parts.push(local);
+    const c = Buffer.alloc(46 + name.length);
+    c.writeUInt32LE(0x02014b50, 0);
+    c.writeUInt16LE(name.length, 28);
+    c.writeUInt32LE(offset, 42);
+    name.copy(c, 46);
+    central.push(c);
+    offset += local.length;
+  }
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(names.length, 8);
+  end.writeUInt16LE(names.length, 10);
+  end.writeUInt32LE(central.reduce((a, c) => a + c.length, 0), 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...parts, ...central, end]);
+}
+
 async function mcjars(page) {
   await page.route('https://mcjars.app/**', (r) => {
     const p = new URL(r.request().url()).pathname;
@@ -164,6 +193,15 @@ async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, mod
     await p.waitForTimeout(800);
     await p.getByRole('button', { name: /All the Mods 10/ }).click();
     await snap('modpack-picked');
+    // the uploaded zip: a Forge server pack in one folder (names only; the panel never reads the contents)
+    await p.locator('input[type=file]').setInputFiles({
+      name: 'Tekkit 2 Server Pack - a long name the card has to truncate.zip',
+      mimeType: 'application/zip',
+      buffer: zipOf(['Tekkit 2/libraries/net/minecraftforge/forge/1.20.1-47.2.0/f.jar', 'Tekkit 2/mods/a.jar', 'Tekkit 2/mods/b.jar']),
+    });
+    await p.getByText(/Read from the zip|MCJars doesn’t have/).waitFor();
+    await snap('modpack-upload');
+    results.push(`  upload axe=${JSON.stringify(await axe(p))}`);
   } else if (mode === 'preset') {
     await p.getByRole('radio', { name: 'Preset' }).click();
     await snap('presets');

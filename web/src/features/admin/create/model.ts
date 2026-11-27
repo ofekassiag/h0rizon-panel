@@ -3,6 +3,7 @@
 // The views read the lists through `useSw()`; the wizard fills them with `useSwLists()`.
 import type { SoftwareKind } from '@h0/core/instances';
 import type { PresetCard } from '@h0/core/marketPresets';
+import type { PackGuess } from '@h0/core/packZip';
 import { createContext, useContext } from 'react';
 import type { Modpack } from '@/features/instances/modpack';
 
@@ -147,6 +148,8 @@ export interface Sw {
   modpack: string;
   /** the chosen modpack, resolved to its loader and Minecraft version, when start is 'modpack' */
   pack: Modpack | null;
+  /** a modpack zip the owner uploads instead (Technic, or any pack's server files), when start is 'modpack' */
+  upload: PackUpload | null;
   forwarding: 'modern' | 'legacy';
   /** server uuids the proxy connects, in order: the first is where players land */
   connect: string[];
@@ -155,6 +158,16 @@ export interface Sw {
   /** host:port of servers outside this panel */
   outside: string[];
 }
+/** The uploaded zip, the software it runs on (guessed from its names, the owner can change it) and the guess. */
+export interface PackUpload {
+  file: File;
+  software: string;
+  version: string;
+  guess: PackGuess;
+}
+/** Exports name their mods instead of holding them: unpacked, they make a server without its mods. */
+export const uploadBlocked = (u: PackUpload) =>
+  u.guess.kind === 'curseforge-export' || u.guess.kind === 'modrinth-export';
 export type SwSet = (p: Partial<Sw>) => void;
 export interface SoftwareProps {
   sw: Sw;
@@ -198,6 +211,7 @@ export const defaultSw = (): Sw => ({
   build: '',
   modpack: '',
   pack: null,
+  upload: null,
   forwarding: 'modern',
   connect: [],
   shown: [],
@@ -233,7 +247,8 @@ export const pickTile = (id: string, L: SwLists): Partial<Sw> => {
 };
 
 export const swLabel = (s: Sw, L: SwLists) => {
-  if (s.start === 'modpack') return s.pack ? `${s.pack.title} (modpack)` : 'Modpack';
+  if (s.start === 'modpack')
+    return s.pack ? `${s.pack.title} (modpack)` : s.upload ? `${s.upload.file.name} (upload)` : 'Modpack';
   if (s.start === 'preset') return `${L.PRESETS.find((x) => x.id === s.modpack)?.name ?? 'Preset'} (preset)`;
   const t = L.SW_TILES.find((x) => x.id === s.tile) ?? TILES.find((x) => x.id === s.tile);
   return `${t?.name ?? ''} ${s.version}`.trim();
@@ -246,7 +261,7 @@ export const swValid = (sw: Sw, L: SwLists) =>
       (sw.type !== 'proxy' ||
         sw.connect.filter((id) => L.NETWORK.some((n) => n.id === id)).length + sw.outside.length > 0)
     : sw.start === 'modpack'
-      ? !!sw.pack
+      ? !!sw.pack || (!!sw.upload && !!sw.upload.software && !!sw.upload.version && !uploadBlocked(sw.upload))
       : L.PRESETS.some((p) => p.id === sw.modpack);
 
 /** What a type lets the server run: [label, yes | warn | no]. */

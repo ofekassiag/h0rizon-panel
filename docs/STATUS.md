@@ -33,7 +33,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   and ATLauncher in one list, with View in marketplace and the Modrinth pick fix (2026-11-26, deployed as `a82389f88118`;
   CurseForge needs a new key, item 17). 2026-11-27 (deployed as `00a6629d8236`): ATLauncher `extract` archives install (120 of 132
   server packs pass the rules, was 72), archive-placed mods are tracked for pack updates, and the CurseForge settings
-  say when CurseForge refuses the key. Next: a first real proxy test and a first real modpack install from each source.
+  say when CurseForge refuses the key. Built, not deployed: **Upload a modpack zip** in the modpack step (Technic
+  packs and any pack's server files; loader and version read from the zip's names). Next: a first real proxy test and a first real modpack install from each source.
 - **Downloads (2026-11-21, your OK):** folder and multi-file downloads come as uncompressed `.tar`, not zip, so
   Wings no longer spends CPU compressing them (zip topped out at 71.6 MB/s on this host). No speed cap exists. HTTP/3 is off in Caddy (it
   held browsers to ~2 Mbit/s; over HTTPS/TCP your PC got 95.6 MB/s).

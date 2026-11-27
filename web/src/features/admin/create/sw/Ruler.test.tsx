@@ -361,3 +361,119 @@ describe('Ruler modpack sources', () => {
     expect(screen.getByRole('button', { name: /Cobblemon/ })).toBeInTheDocument();
   });
 });
+
+describe('Ruler modpack upload', () => {
+  /** A store-only zip of empty files with these names (local headers, central directory, end record). */
+  function zipOf(names: string[], fileName: string): File {
+    const enc = new TextEncoder();
+    const parts: Uint8Array[] = [];
+    const central: Uint8Array[] = [];
+    let offset = 0;
+    for (const n of names) {
+      const name = enc.encode(n);
+      const local = new Uint8Array(30 + name.length);
+      new DataView(local.buffer).setUint32(0, 0x04034b50, true);
+      new DataView(local.buffer).setUint16(26, name.length, true);
+      local.set(name, 30);
+      parts.push(local);
+      const c = new Uint8Array(46 + name.length);
+      const cv = new DataView(c.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(28, name.length, true);
+      cv.setUint32(42, offset, true);
+      c.set(name, 46);
+      central.push(c);
+      offset += local.length;
+    }
+    const end = new Uint8Array(22);
+    const ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, names.length, true);
+    ev.setUint16(10, names.length, true);
+    ev.setUint32(
+      12,
+      central.reduce((a, c) => a + c.length, 0),
+      true,
+    );
+    ev.setUint32(16, offset, true);
+    return new File([...parts, ...central, end] as BlobPart[], fileName, { type: 'application/zip' });
+  }
+  const versions = (ids: string[]) =>
+    HttpResponse.json({
+      success: true,
+      builds: Object.fromEntries(
+        ids.map((id) => [id, { type: 'RELEASE', java: 17, created: '2024-01-01', latest: { id: 1 } }]),
+      ),
+    });
+  const pick = (f: File) => {
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error('no file input');
+    return userEvent.upload(input, f, { applyAccept: false });
+  };
+
+  it('a server pack zip names its loader and Minecraft version, and replaces a picked pack', async () => {
+    msw.use(http.get('https://mcjars.app/api/v2/builds/FORGE', () => versions(['1.20.1', '1.19.2'])));
+    render(
+      <Harness
+        start={{
+          start: 'modpack',
+          pack: {
+            provider: 'modrinth',
+            project_id: 'p1',
+            title: 'Cobblemon',
+            version_id: 'v1',
+            version_number: '1.5',
+            software: 'fabric',
+            version: '1.20.1',
+          },
+        }}
+      />,
+    );
+    await pick(
+      zipOf(
+        [
+          'Tekkit Server/libraries/net/minecraftforge/forge/1.20.1-47.2.0/forge.jar',
+          'Tekkit Server/mods/a.jar',
+          'Tekkit Server/mods/b.jar',
+        ],
+        'tekkit-server.zip',
+      ),
+    );
+    expect(await screen.findByText('tekkit-server.zip', undefined, T)).toBeInTheDocument();
+    expect(screen.getByText(/2 mods/)).toBeInTheDocument();
+    await waitFor(
+      () => expect(screen.getByRole('combobox', { name: 'Minecraft version' })).toHaveTextContent('1.20.1'),
+      T,
+    );
+    expect(screen.getByRole('combobox', { name: 'Loader' })).toHaveTextContent('Forge');
+    const s = state();
+    expect(s.pack).toBeNull();
+    expect(s.upload).toMatchObject({ software: 'forge', version: '1.20.1' });
+  });
+
+  it('a version MCJars lacks is cleared and named, so the owner picks one', async () => {
+    msw.use(http.get('https://mcjars.app/api/v2/builds/FORGE', () => versions(['1.20.1'])));
+    render(<Harness start={{ start: 'modpack' }} />);
+    await pick(zipOf(['forge-1.7.10-10.13.4.1614-universal.jar', 'mods/a.jar'], 'old.zip'));
+    expect(
+      await screen.findByText(/names Minecraft 1\.7\.10, which MCJars doesn’t have/, undefined, T),
+    ).toBeInTheDocument();
+    expect(state().upload).toMatchObject({ software: 'forge', version: '' });
+  });
+
+  it('a CurseForge export is refused: it holds no mods', async () => {
+    render(<Harness start={{ start: 'modpack' }} />);
+    await pick(zipOf(['manifest.json', 'overrides/config/a.toml'], 'export.zip'));
+    expect(await screen.findByText(/This is a CurseForge pack export/, undefined, T)).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Loader' })).toBeNull();
+  });
+
+  it('a Technic client pack is allowed with a warning; a file that is not a zip is refused', async () => {
+    render(<Harness start={{ start: 'modpack' }} />);
+    await pick(new File(['hello'], 'notes.txt'));
+    expect(await screen.findByText('Pick a .zip file.', undefined, T)).toBeInTheDocument();
+    await pick(zipOf(['bin/modpack.jar', 'mods/a.jar'], 'technic.zip'));
+    expect(await screen.findByText(/This is a Technic client pack/, undefined, T)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Loader' })).toBeInTheDocument();
+  });
+});

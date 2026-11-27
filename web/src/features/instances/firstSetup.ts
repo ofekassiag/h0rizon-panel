@@ -42,6 +42,8 @@ export async function runFirstInstall(
     start: boolean;
     onPhase?: (p: 'inst' | 'inst-ok' | 'preset' | 'preset-ok') => void;
     onStep?: (s: string) => void;
+    /** runs inside the new instance folder before the software is downloaded (an uploaded pack zip) */
+    prepare?: (slug: string) => Promise<void>;
   },
 ) {
   o.onPhase?.('inst');
@@ -56,6 +58,7 @@ export async function runFirstInstall(
     if (!build) throw new Error(`MCJars has no build of ${f.name} ${f.version}.`);
   }
   const slug = FIRST_SLUG;
+  const prepare = o.prepare;
   const name = FIRST_NAME;
   await installFromMcjars(server.uuid, {
     slug,
@@ -76,6 +79,7 @@ export async function runFirstInstall(
     canImage: server.canImage,
     start: o.start && !preset,
     onStep: o.onStep ?? (() => undefined),
+    prepare: prepare ? () => prepare(slug) : undefined,
   });
   o.onPhase?.('inst-ok');
   if (preset) {

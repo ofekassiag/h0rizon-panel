@@ -3,6 +3,20 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-27: Upload a modpack zip in Create server (not deployed yet)
+- **Technic, and any pack the panel can't fetch** (owner: "implement 1 and 2", after Technic's API was found to
+  answer this server only with a Cloudflare challenge, 403 [Verified 2026-11-27: `api.technicpack.net` launcher
+  version and modpack routes, with the extension's and a browser's user agent]):
+  1. The modpack step has an **Upload a modpack zip** card. The browser reads only the zip's central directory
+     (`packages/core/src/packZip.ts`) and preselects the loader and Minecraft version from the file names (Forge and
+     NeoForge libraries or jar names, Fabric/Quilt launchers with intermediary); the owner can change both. CurseForge
+     and Modrinth exports are refused, a Technic client pack gets a client-only-mods warning. After Create the zip is
+     uploaded into the first instance and unpacked by Wings before the loader is downloaded over it (the existing
+     Instances › Import code, `importZip`; `runFirstInstall` gained `prepare`). Core file routes only, no extension
+     change. No checksum: the owner picked the file.
+  2. The Technic note says many Technic packs are on Modrinth or CurseForge too (the list above searches both).
+- Tests: `packZip.test.ts` (8), 4 upload cases in `Ruler.test.tsx`, `firstSetup.test.ts` (2).
+
 ## 2026-11-27: Most ATLauncher packs install; modpack loose ends (deployed as `h0rizon/panel:00a6629d8236`)
 - **ATLauncher `extract` archives** (owner: "fix everything"): the panel now does ATLauncher's `extract` step the
   launcher's way: each archive is downloaded and checked by md5, inspected like any pack archive, unpacked in staging
