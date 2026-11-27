@@ -425,6 +425,27 @@ async fn plan_archive(
     }
 }
 
+/// At most this many ATLauncher `extract` archives per pack (the most seen in one pack is 22 [Verified 2026-11-27,
+/// 132 packs]).
+const MAX_EXTRACTS: usize = 40;
+
+/// An archive a pack unpacks, downloaded and inspected first like any pack archive; its size becomes the downloaded
+/// size (ATLauncher's `direct` archives come without one) so the pull on the server is checked by size too.
+async fn inspected(c: &Ctx, p: Provider, mut file: market::VersionFile, into: String, label: &str) -> Result<pack::PackOverrides, ApiResponse> {
+    let tmp = catalog::download_archive(&c.state, p, &file.url, file.size, &file.hashes)
+        .await
+        .map_err(|e| err(StatusCode::UNPROCESSABLE_ENTITY, format!("{label} could not be checked: {e}")))?;
+    if let Ok(m) = tmp.metadata() {
+        file.size = m.len() as i64;
+    }
+    let report = tokio::task::spawn_blocking(move || archive::inspect(std::io::BufReader::new(tmp)).map(|(r, _)| r).map_err(|e| e.to_string()))
+        .await
+        .map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
+        .map_err(|e| err(StatusCode::UNPROCESSABLE_ENTITY, format!("{label} was refused: {e}")))?;
+    // the whole archive lands in `into`
+    Ok(pack::PackOverrides { archive: file, report, prefixes: vec![String::new()], into })
+}
+
 /// An FTB or ATLauncher modpack: the version's file list from the provider (FTB's version manifest, ATLauncher's
 /// Configs.json), plus ATLauncher's Configs.zip as the overrides archive (downloaded and inspected first, like any
 /// pack archive).
@@ -439,21 +460,25 @@ async fn plan_listed_pack(c: &Ctx, p: Provider, project: &str, chosen: &market::
         _ => {
             let name = catalog::atl_pack(&c.state, project).await.map_err(unreachable)?.map(|x| x.name).unwrap_or_else(|| chosen.name.clone());
             let cfg = catalog::atl_configs(&c.state, project, &chosen.id).await.map_err(unreachable)?.ok_or_else(|| err(StatusCode::NOT_FOUND, "version not found"))?;
-            let overrides = match market::atlauncher::configs_archive(project, &chosen.id, &cfg) {
-                None => None,
-                Some(file) => {
-                    let tmp = catalog::download_archive(&c.state, p, &file.url, file.size, &file.hashes)
-                        .await
-                        .map_err(|e| err(StatusCode::UNPROCESSABLE_ENTITY, format!("the pack's configs could not be checked: {e}")))?;
-                    let report = tokio::task::spawn_blocking(move || archive::inspect(std::io::BufReader::new(tmp)).map(|(r, _)| r).map_err(|e| e.to_string()))
-                        .await
-                        .map_err(|e| err(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?
-                        .map_err(|e| err(StatusCode::UNPROCESSABLE_ENTITY, format!("The pack's configs were refused: {e}")))?;
-                    // Configs.zip unpacks into the root
-                    Some(pack::PackOverrides { archive: file, report, prefixes: vec![String::new()] })
+            // the launcher installs the `extract` archives with the mods, then unpacks Configs.zip over them
+            let extracts = market::atlauncher::extracts(&cfg);
+            if extracts.len() > MAX_EXTRACTS {
+                return Err(err(StatusCode::UNPROCESSABLE_ENTITY, format!("The pack unpacks {} archives; at most {MAX_EXTRACTS} are allowed.", extracts.len())));
+            }
+            let mut archives: Vec<pack::PackOverrides> = vec![];
+            for x in extracts {
+                let label = x.name.clone();
+                archives.push(inspected(c, p, x.file, x.into, &label).await?);
+                // the panel downloads them one after another: together they stay under one archive's limit
+                let total: i64 = archives.iter().map(|a| a.archive.size).sum();
+                if total as u64 > catalog::MAX_ARCHIVE {
+                    return Err(err(StatusCode::UNPROCESSABLE_ENTITY, "The pack's archives are larger than 1 GiB together."));
                 }
-            };
-            market::atlauncher::to_pack(&name, &cfg, overrides)
+            }
+            if let Some(file) = market::atlauncher::configs_archive(project, &chosen.id, &cfg) {
+                archives.push(inspected(c, p, file, String::new(), "The pack's configs").await?);
+            }
+            market::atlauncher::to_pack(&name, &cfg, archives)
         }
     };
     let flags = flags_for(&c.state, &[plan::PlanItem {

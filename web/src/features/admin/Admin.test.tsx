@@ -1110,6 +1110,33 @@ describe('Admin area', { timeout: 20_000 }, () => {
     );
   });
 
+  it('says when CurseForge refuses the stored key', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/admin/h0rizon/market/curseforge', () =>
+        HttpResponse.json({ configured: true, accepted: false }),
+      ),
+    );
+    renderApp('/manage/market/sources');
+    expect(await screen.findByText('Refused by CurseForge', undefined, T)).toBeInTheDocument();
+    expect(screen.queryByText('Set', { selector: '.st' })).toBeNull();
+  });
+
+  it('warns when a saved key is refused by CurseForge', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/admin/h0rizon/market/curseforge', () => HttpResponse.json({ configured: false })),
+      http.put('*/api/admin/h0rizon/market/curseforge', () =>
+        HttpResponse.json({ configured: true, accepted: false }),
+      ),
+    );
+    renderApp('/manage/market/sources');
+    await userEvent.click(await screen.findByRole('button', { name: 'Set' }, T));
+    await userEvent.type(screen.getByLabelText('API key'), 'abcdefghijklmnopqrstuvwxyz');
+    await userEvent.click(screen.getByRole('button', { name: 'Save key' }));
+    expect(await screen.findByText('CurseForge refused this key', undefined, T)).toBeInTheDocument();
+  });
+
   it('lists eggs by nest and opens one read-only', async () => {
     setup();
     msw.use(

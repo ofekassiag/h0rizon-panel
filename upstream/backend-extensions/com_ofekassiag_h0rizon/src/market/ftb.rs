@@ -290,7 +290,7 @@ pub fn to_pack(pack_name: &str, m: &VersionManifest) -> PackSource {
     } else {
         vec![]
     };
-    PackSource { name: pack_name.to_string(), loader: m.loader.clone(), minecraft: m.minecraft.clone(), files, overrides: None, problems }
+    PackSource { name: pack_name.to_string(), loader: m.loader.clone(), minecraft: m.minecraft.clone(), files, archives: vec![], problems }
 }
 
 #[cfg(test)]
@@ -368,7 +368,7 @@ mod tests {
         let p = to_pack("FTB StoneBlock 3", &m);
         assert!(p.problems.is_empty(), "{:?}", p.problems);
         assert_eq!((p.name.as_str(), p.loader.as_str(), p.minecraft.as_deref()), ("FTB StoneBlock 3", "forge", Some("1.18.2")));
-        assert!(p.overrides.is_none());
+        assert!(p.archives.is_empty());
         let paths: Vec<&str> = p.files.iter().map(|f| f.path.as_str()).collect();
         // ftb-auxilium is clientonly
         assert_eq!(paths, vec!["config/EnderStorage.cfg", "config/ironfurnaces.toml", "mods/AE2-Things-1.0.7.jar", "kubejs/assets/ftbstoneblock/textures/ui/bg.png", "kubejs/README.txt"]);

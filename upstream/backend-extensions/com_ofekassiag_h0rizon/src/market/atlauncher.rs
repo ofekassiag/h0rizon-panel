@@ -17,6 +17,11 @@
 //!   into the instance root; skipped when `noConfigs` is set.
 //! - Server installs take mods with `server: true`; with `serverUrl` set the `server*` fields replace the client
 //!   ones. Install folders by type: `Mod.install()` (see [`install_dir`]).
+//! - `type: "extract"` mods are archives: the launcher unzips one into a temp folder and copies its `extractFolder`
+//!   (`"/"` = everything) into `extractTo` (`root`, `mods`, `coremods`), overwriting. Mods install before the
+//!   Configs.zip is unpacked, so the configs win [Verified 2026-11-27: ATLauncher master `data/json/Mod.java`
+//!   801-823, `ExtractToType.java`, `workers/InstanceInstaller.java` 2360-2385]. Only `extractFolder: "/"` is
+//!   installed here (138 of 141 extract mods seen); others block by name.
 
 use std::collections::HashMap;
 
@@ -219,6 +224,10 @@ pub struct Mod {
     pub server_md5: Option<String>,
     pub server_type: Option<String>,
     pub server_download: Option<String>,
+    /// `extract` mods: `root` | `mods` | `coremods`.
+    pub extract_to: Option<String>,
+    /// `extract` mods: the folder inside the archive to copy (`/` = all of it).
+    pub extract_folder: Option<String>,
 }
 
 /// A version's Configs.json.
@@ -268,6 +277,8 @@ pub fn parse_configs(body: &[u8]) -> anyhow::Result<Configs> {
                 server_md5: opt(m, "serverMD5"),
                 server_type: opt(m, "serverType"),
                 server_download: opt(m, "serverDownload"),
+                extract_to: opt(m, "extractTo"),
+                extract_folder: opt(m, "extractFolder"),
             })
             .collect(),
     })
@@ -366,15 +377,41 @@ fn list(names: &[String]) -> String {
     n.join(", ")
 }
 
-/// The pack a version's Configs.json describes, for a server: mods with `server: true` that aren't optional, from
-/// ATLauncher's CDN (`server`) or their own host (`direct`, allowed hosts only), checked by md5. `browser`
-/// downloads and types this panel can't install block the plan by name. `overrides` is the Configs.zip, when the
-/// version has one.
-pub fn to_pack(pack_name: &str, c: &Configs, overrides: Option<PackOverrides>) -> PackSource {
+/// An `extract` mod: an archive the plan downloads, checks and unpacks into `into` (`""` = the root).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Extract {
+    pub name: String,
+    pub file: VersionFile,
+    pub into: String,
+}
+
+/// Where an `extract` mod unpacks to, None when this panel can't do it the launcher's way.
+fn extract_into(m: &Mod) -> Option<String> {
+    let whole = matches!(m.extract_folder.as_deref().map(str::trim), None | Some("" | "/"));
+    if !whole {
+        return None;
+    }
+    match m.extract_to.as_deref().unwrap_or("root") {
+        "root" => Some(String::new()),
+        "mods" => Some("mods".into()),
+        "coremods" => Some("coremods".into()),
+        _ => None,
+    }
+}
+
+/// What a version's server mods come to: plain files, `extract` archives and the reasons the pack can't install.
+struct Resolved {
+    files: Vec<PackFile>,
+    extracts: Vec<Extract>,
+    problems: Vec<String>,
+}
+
+fn resolve(c: &Configs) -> Resolved {
     let hosts = Provider::Atlauncher.download_hosts();
     let mut problems = vec![];
     let (mut browser, mut unsupported, mut elsewhere, mut unhashed) = (vec![], vec![], vec![], vec![]);
     let mut raw: Vec<PackFile> = vec![];
+    let mut extracts: Vec<Extract> = vec![];
     for m in c.mods.iter().filter(|m| m.server && !m.optional) {
         // a separate server file replaces the client fields (ATLauncher: `isServer && serverUrl != null`)
         let separate = m.server_url.is_some();
@@ -388,12 +425,23 @@ pub fn to_pack(pack_name: &str, c: &Configs, overrides: Option<PackOverrides>) -
             ),
             None => (m.url.clone(), m.file.clone(), m.md5.clone(), m.kind.clone(), m.download.clone()),
         };
-        let dir = match install_dir(&kind, &c.minecraft, m.path.as_deref()) {
-            Ok(Some(d)) => d,
-            Ok(None) => continue,
-            Err(()) => {
-                unsupported.push(format!("{} ({kind})", m.name));
-                continue;
+        // Some(folder) = a plain file into that folder, None = an archive to unpack
+        let dir = if kind == "extract" {
+            match extract_into(m) {
+                Some(_) => None,
+                None => {
+                    unsupported.push(format!("{} ({kind})", m.name));
+                    continue;
+                }
+            }
+        } else {
+            match install_dir(&kind, &c.minecraft, m.path.as_deref()) {
+                Ok(Some(d)) => Some(d),
+                Ok(None) => continue,
+                Err(()) => {
+                    unsupported.push(format!("{} ({kind})", m.name));
+                    continue;
+                }
             }
         };
         let url = match download.as_str() {
@@ -426,7 +474,16 @@ pub fn to_pack(pack_name: &str, c: &Configs, overrides: Option<PackOverrides>) -
         }
         // `direct` downloads and separate server files come without a size: the md5 alone checks them
         let size = if separate || download != "server" { 0 } else { m.filesize.unwrap_or(0).max(0) };
-        let f = PackFile { path: if dir.is_empty() { file } else { format!("{dir}/{file}") }, url, hashes: Hashes { md5, ..Default::default() }, size, origin: None };
+        let hashes = Hashes { md5, ..Default::default() };
+        let Some(dir) = dir else {
+            let into = extract_into(m).unwrap_or_default();
+            // the same archive listed twice is unpacked once
+            if !extracts.iter().any(|e| e.file.url == url && e.file.hashes == hashes && e.into == into) {
+                extracts.push(Extract { name: m.name.clone(), file: VersionFile { url, filename: file, size, primary: false, hashes }, into });
+            }
+            continue;
+        };
+        let f = PackFile { path: if dir.is_empty() { file } else { format!("{dir}/{file}") }, url, hashes, size, origin: None };
         // some packs list the same mod twice [Verified 2026-11-26 in 6 of 132 packs]: one copy is enough; the same
         // path with another file still fails as a duplicate
         if raw.iter().any(|r| r.path == f.path && r.url == f.url && r.hashes == f.hashes) {
@@ -457,8 +514,22 @@ pub fn to_pack(pack_name: &str, c: &Configs, overrides: Option<PackOverrides>) -
     } else {
         vec![]
     };
+    Resolved { files, extracts: if problems.is_empty() { extracts } else { vec![] }, problems }
+}
+
+/// The `extract` archives a version unpacks, in the pack's order; empty when the pack can't be installed anyway.
+pub fn extracts(c: &Configs) -> Vec<Extract> {
+    resolve(c).extracts
+}
+
+/// The pack a version's Configs.json describes, for a server: mods with `server: true` that aren't optional, from
+/// ATLauncher's CDN (`server`) or their own host (`direct`, allowed hosts only), checked by md5. `browser`
+/// downloads and types this panel can't install block the plan by name. `archives` are the version's [`extracts`]
+/// (downloaded and inspected, in order) then its Configs.zip, which wins as in the launcher.
+pub fn to_pack(pack_name: &str, c: &Configs, archives: Vec<PackOverrides>) -> PackSource {
+    let r = resolve(c);
     let minecraft = Some(c.minecraft.clone()).filter(|m| super::valid_game_version(m));
-    PackSource { name: pack_name.to_string(), loader: c.loader_id(), minecraft, files, overrides, problems }
+    PackSource { name: pack_name.to_string(), loader: c.loader_id(), minecraft, files: r.files, archives, problems: r.problems }
 }
 
 #[cfg(test)]
@@ -539,7 +610,7 @@ mod tests {
         let z = configs_archive("DigitalReality", "5.0.1", &c).unwrap();
         assert_eq!(z.url, "https://download.nodecdn.net/containers/atl/packs/DigitalReality/versions/5.0.1/Configs.zip");
         assert_eq!((z.size, z.hashes.sha1.as_deref()), (21307122, Some("e639cc4137ab215ef21688487570f6613445dbb3")));
-        let p = to_pack("Digital Reality", &c, None);
+        let p = to_pack("Digital Reality", &c, vec![]);
         assert!(p.problems.is_empty(), "{:?}", p.problems);
         assert_eq!((p.loader.as_str(), p.minecraft.as_deref()), ("neoforge", Some("1.21.1")));
         assert_eq!(p.files.len(), 2);
@@ -554,32 +625,50 @@ mod tests {
     #[test]
     fn atl_direct_downloads_client_only_mods_and_the_loader_jar() {
         // Pixelmon: the universal jar and the soundtrack are client only, the server jar is `direct` without a size
-        let p = to_pack("Pixelmon Mod", &parse_configs(PIXELMON).unwrap(), None);
+        let p = to_pack("Pixelmon Mod", &parse_configs(PIXELMON).unwrap(), vec![]);
         assert!(p.problems.is_empty(), "{:?}", p.problems);
         let server = p.files.iter().find(|f| f.path == "mods/Pixelmon-1.21.1-9.4.3-server.jar").unwrap();
         assert_eq!(server.url, "https://download.nodecdn.net/containers/reforged/server/release/9.4.3/Pixelmon-1.21.1-9.4.3-server.jar");
         assert_eq!((server.size, server.hashes.md5.as_deref()), (0, Some("7930c055284002e50fec5234d25d3823")));
         assert_eq!(p.files.len(), 1);
         // MoonQuest: the Forge jar is skipped, a dependency goes to mods/<mc>, optional and client-only mods are
-        // skipped, a space in a url is escaped, and the `extract` archive blocks by name
+        // skipped, a space in a url is escaped, and the `extract` archive becomes an archive to unpack into the root
         let mut c = parse_configs(MOONQUEST).unwrap();
-        let p = to_pack("MoonQuest", &c, None);
-        assert_eq!(p.problems.len(), 1, "{:?}", p.problems);
-        assert!(p.problems[0].starts_with("OptifineOptions (extract) uses an ATLauncher install type"), "{}", p.problems[0]);
-        assert!(p.files.is_empty());
-        c.mods.retain(|m| m.kind != "extract");
-        let p = to_pack("MoonQuest", &c, None);
+        let p = to_pack("MoonQuest", &c, vec![]);
         assert!(p.problems.is_empty(), "{:?}", p.problems);
         let paths: Vec<&str> = p.files.iter().map(|f| f.path.as_str()).collect();
         assert_eq!(paths, vec!["mods/CodeChickenCore 0.9.0.9.jar", "mods/1.6.4/CodeChickenLib-universal-1.6.4-1.0.0.62.jar"]);
         assert_eq!(p.files[0].url, "https://download.nodecdn.net/containers/atl/packs/MoonQuest/files/CodeChickenCore%200.9.0.9.jar");
+        let ex = extracts(&c);
+        assert_eq!(ex.len(), 1);
+        assert_eq!((ex[0].name.as_str(), ex[0].into.as_str()), ("OptifineOptions", ""));
+        assert_eq!(ex[0].file.url, "https://download.nodecdn.net/containers/atl/packs/MoonQuest/files/optionsoptifine.zip");
+        assert_eq!((ex[0].file.size, ex[0].file.hashes.md5.as_deref()), (666, Some("79a617dcc7c55634e9587b2f9440d719")));
+        // extractTo picks the folder; a sub-folder or an unknown target blocks by name (the launcher's own rules)
+        let i = c.mods.iter().position(|m| m.kind == "extract").unwrap();
+        c.mods[i].extract_to = Some("mods".into());
+        assert_eq!(extracts(&c)[0].into, "mods");
+        c.mods[i].extract_to = Some("coremods".into());
+        assert_eq!(extracts(&c)[0].into, "coremods");
+        c.mods[i].extract_to = Some("jarmods".into());
+        let p = to_pack("MoonQuest", &c, vec![]);
+        assert!(p.problems[0].starts_with("OptifineOptions (extract) uses an ATLauncher install type"), "{:?}", p.problems);
+        assert!(extracts(&c).is_empty() && p.files.is_empty());
+        c.mods[i].extract_to = Some("root".into());
+        c.mods[i].extract_folder = Some("mods%s%".into());
+        assert!(!to_pack("MoonQuest", &c, vec![]).problems.is_empty());
+        // the same archive listed twice unpacks once
+        c.mods[i].extract_folder = Some("/".into());
+        let again = c.mods[i].clone();
+        c.mods.push(again);
+        assert_eq!(extracts(&c).len(), 1);
         assert_eq!(p.loader, "forge");
     }
 
     #[test]
     fn atl_browser_downloads_other_hosts_and_server_files() {
         let mut c = parse_configs(BROWSER).unwrap();
-        let p = to_pack("Maverick's Tech Overload", &c, None);
+        let p = to_pack("Maverick's Tech Overload", &c, vec![]);
         assert_eq!(p.problems.len(), 1, "{:?}", p.problems);
         assert!(p.problems[0].starts_with("Optifine must be downloaded by hand"), "{}", p.problems[0]);
         // a direct download on a host that isn't allowed
@@ -587,7 +676,7 @@ mod tests {
         m.download = "direct".into();
         m.url = "https://github.com/a/b/releases/download/1/x.jar".into();
         c.mods[1] = m.clone();
-        let p = to_pack("x", &c, None);
+        let p = to_pack("x", &c, vec![]);
         assert!(p.problems[0].contains("Optifine (github.com)"), "{:?}", p.problems);
         // a separate server file: its url, file name, md5 and type replace the client ones
         let j = serde_json::json!({"version": "1", "minecraft": "1.12.2", "mods": [{
@@ -596,7 +685,7 @@ mod tests {
             "serverUrl": "packs/X/files/thing-server.zip", "serverFile": "thing-server.zip", "serverMD5": "b".repeat(32),
             "serverType": "resourcepack", "serverDownload": "server"
         }]});
-        let p = to_pack("x", &parse_configs(&serde_json::to_vec(&j).unwrap()).unwrap(), None);
+        let p = to_pack("x", &parse_configs(&serde_json::to_vec(&j).unwrap()).unwrap(), vec![]);
         assert!(p.problems.is_empty(), "{:?}", p.problems);
         let f = &p.files[0];
         assert_eq!((f.path.as_str(), f.url.as_str()), ("resourcepacks/thing-server.zip", "https://download.nodecdn.net/containers/atl/packs/X/files/thing-server.zip"));
@@ -605,23 +694,23 @@ mod tests {
         let mut j2 = j.clone();
         j2["mods"][0]["serverSeparate"] = serde_json::json!(false);
         j2["mods"][0]["type"] = serde_json::json!("jar");
-        let p = to_pack("x", &parse_configs(&serde_json::to_vec(&j2).unwrap()).unwrap(), None);
+        let p = to_pack("x", &parse_configs(&serde_json::to_vec(&j2).unwrap()).unwrap(), vec![]);
         assert!(p.problems[0].starts_with("Thing (jar)"), "{:?}", p.problems);
         j2["mods"][0]["type"] = serde_json::json!("mods");
         j2["mods"][0]["file"] = serde_json::json!("../evil.jar");
-        assert!(!to_pack("x", &parse_configs(&serde_json::to_vec(&j2).unwrap()).unwrap(), None).problems.is_empty());
+        assert!(!to_pack("x", &parse_configs(&serde_json::to_vec(&j2).unwrap()).unwrap(), vec![]).problems.is_empty());
         // the same mod listed twice is installed once; the same path with another file blocks
         j2["mods"][0]["file"] = serde_json::json!("ok.jar");
         let mut twice = j2.clone();
         twice["mods"] = serde_json::json!([j2["mods"][0].clone(), j2["mods"][0].clone()]);
-        let p = to_pack("x", &parse_configs(&serde_json::to_vec(&twice).unwrap()).unwrap(), None);
+        let p = to_pack("x", &parse_configs(&serde_json::to_vec(&twice).unwrap()).unwrap(), vec![]);
         assert!(p.problems.is_empty(), "{:?}", p.problems);
         assert_eq!(p.files.len(), 1);
         twice["mods"][1]["md5"] = serde_json::json!("c".repeat(32));
-        assert!(!to_pack("x", &parse_configs(&serde_json::to_vec(&twice).unwrap()).unwrap(), None).problems.is_empty());
+        assert!(!to_pack("x", &parse_configs(&serde_json::to_vec(&twice).unwrap()).unwrap(), vec![]).problems.is_empty());
         // no md5 at all: blocks by name
         j2["mods"][0]["md5"] = Value::Null;
-        let p = to_pack("x", &parse_configs(&serde_json::to_vec(&j2).unwrap()).unwrap(), None);
+        let p = to_pack("x", &parse_configs(&serde_json::to_vec(&j2).unwrap()).unwrap(), vec![]);
         assert!(p.problems[0].starts_with("Thing comes without a checksum"), "{:?}", p.problems);
     }
 }

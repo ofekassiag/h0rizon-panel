@@ -1033,12 +1033,14 @@ pub fn build_modpack(mut plan: Plan, m: &ModpackSource, facts: &Facts, flags: &[
         block(&mut plan, p.clone());
     }
     let files = &m.pack.files;
-    let unpack = staging("pack");
     let mut pre = vec![Op::Mkdir { path: staging("").trim_end_matches('/').to_string() }];
-    if let Some(o) = &m.pack.overrides {
-        let archive_path = staging("pack/pack.zip");
-        pre.push(Op::Pull { url: o.archive.url.clone(), to: archive_path.clone(), size: o.archive.size, hash: o.archive.hashes.clone(), item: None });
-        pre.push(Op::Extract { archive: archive_path, into: unpack.clone() });
+    // each archive unpacks into its own staging folder (the first keeps `pack/`, as before several archives)
+    let unpack_dir = |i: usize| if i == 0 { staging("pack") } else { staging(&format!("pack{i}")) };
+    for (i, a) in m.pack.archives.iter().enumerate() {
+        let unpack = unpack_dir(i);
+        let archive_path = format!("{unpack}/pack.zip");
+        pre.push(Op::Pull { url: a.archive.url.clone(), to: archive_path.clone(), size: a.archive.size, hash: a.archive.hashes.clone(), item: None });
+        pre.push(Op::Extract { archive: archive_path, into: unpack });
     }
     let mut snapshot = vec![];
     let mut removes = vec![];
@@ -1063,7 +1065,26 @@ pub fn build_modpack(mut plan: Plan, m: &ModpackSource, facts: &Facts, flags: &[
     }
     let pulled: BTreeSet<&str> = files.iter().map(|f| f.path.as_str()).collect();
     let mut moves = vec![];
-    for (from, to) in m.pack.overrides.as_ref().map(|o| o.moves()).unwrap_or_default() {
+    // an entry named like the archive itself would be unpacked over it
+    if m.pack.archives.iter().any(|a| a.report.entries.iter().any(|e| e.path == "pack.zip")) {
+        block(&mut plan, "The pack's archive holds a file named pack.zip, which this panel can't unpack.");
+    }
+    // every archive is checked on its own when inspected; together they stay under the same limit
+    let unpacked: u64 = m.pack.archives.iter().map(|a| a.report.uncompressed).sum();
+    if unpacked > archive::MAX_UNCOMPRESSED {
+        block(&mut plan, format!("The pack's archives unpack to {} GiB; at most {} GiB are allowed.", unpacked.div_ceil(1 << 30), archive::MAX_UNCOMPRESSED >> 30));
+    }
+    // target path → (path in staging, size); a later archive wins on the same path
+    let mut merged: BTreeMap<String, (String, u64)> = BTreeMap::new();
+    for (i, a) in m.pack.archives.iter().enumerate() {
+        let sizes: BTreeMap<&str, u64> = a.report.entries.iter().map(|e| (e.path.as_str(), e.size)).collect();
+        for (from, to) in a.moves() {
+            let size = sizes.get(from.as_str()).copied().unwrap_or(0);
+            merged.insert(to, (format!("{}/{from}", unpack_dir(i)), size));
+        }
+    }
+    let mut placed: BTreeSet<String> = BTreeSet::new();
+    for (to, (from, size)) in merged {
         let Ok(to) = paths::guard(&to, plan.target.instance.is_none(), None) else {
             block(&mut plan, format!("The pack would write {to:?}, which is not allowed."));
             continue;
@@ -1079,7 +1100,15 @@ pub fn build_modpack(mut plan: Plan, m: &ModpackSource, facts: &Facts, flags: &[
             snapshot.push(to.clone());
             removes.push(Op::Remove { path: to.clone(), reason: "replaced by the modpack's overrides".into() });
         }
-        moves.push(MovePair { from: format!("{unpack}/{from}"), to });
+        // mods an archive places (ATLauncher `extract` into mods/ or coremods/, jars in overrides) are recorded so the
+        // next version's update removes the ones it no longer ships; configs stay unrecorded (the owner edits them)
+        if to.starts_with("mods/") || to.starts_with("coremods/") {
+            let name = to.rsplit('/').next().unwrap_or(&to).to_string();
+            let ir = ItemRef { category: "mod".into(), provider: "external".into(), project_id: String::new(), version_id: String::new(), version_number: name };
+            add.push(manifest_item(&ir, &to, &Hashes::default(), size as i64, "modpack", vec![m.project_id.to_string()]));
+        }
+        placed.insert(to.clone());
+        moves.push(MovePair { from, to });
     }
     let mut ops = vec![];
     ops.append(&mut pre);
@@ -1094,7 +1123,8 @@ pub fn build_modpack(mut plan: Plan, m: &ModpackSource, facts: &Facts, flags: &[
     // the previous pack's files that this version no longer ships are removed too
     let mut stale = vec![];
     if facts.manifest.modpack.as_ref().is_some_and(|p| p.project_id == m.project_id) {
-        for i in facts.manifest.items.iter().filter(|i| i.origin == "modpack" && !pulled.contains(i.path.as_str())) {
+        // a file this version places from an archive is not stale, even when it used to be a download
+        for i in facts.manifest.items.iter().filter(|i| i.origin == "modpack" && !pulled.contains(i.path.as_str()) && !placed.contains(&i.path)) {
             if facts.existing.contains_key(&i.path) {
                 stale.push(i.path.clone());
             }
@@ -1382,7 +1412,7 @@ pub(crate) mod tests {
                 size: 10,
                 origin: Some(pack::PackOrigin { provider: "curseforge".into(), project_id: "100".into(), version_id: "1001".into() }),
             }],
-            overrides: None,
+            archives: vec![],
             problems: vec![],
         }
     }
@@ -1485,8 +1515,8 @@ pub(crate) mod tests {
         // ATLauncher: the mods are downloads, Configs.zip is pulled, unpacked and moved into the root
         let c = atlauncher::parse_configs(include_bytes!("../fixtures/atl_configs_digitalreality.json")).unwrap();
         let report = archive::Report { entries: vec![archive::Entry { path: "config/a.toml".into(), size: 1, dir: false }], uncompressed: 1 };
-        let ov = pack::PackOverrides { archive: atlauncher::configs_archive("DigitalReality", "5.0.1", &c).unwrap(), report, prefixes: vec![String::new()] };
-        let pack = atlauncher::to_pack("Digital Reality", &c, Some(ov));
+        let ov = pack::PackOverrides { archive: atlauncher::configs_archive("DigitalReality", "5.0.1", &c).unwrap(), report, prefixes: vec![String::new()], into: String::new() };
+        let pack = atlauncher::to_pack("Digital Reality", &c, vec![ov]);
         let v = ver("5.0.1", &["neoforge"], &["1.21.1"], "release", "x");
         let mut t = target(Some("sv"), "neoforge");
         t.profile.version = Some("1.21.1".into());
@@ -1497,5 +1527,81 @@ pub(crate) mod tests {
         assert!(p.ops.iter().any(|o| matches!(o, Op::Extract { .. })));
         assert!(p.ops.iter().any(|o| matches!(o, Op::MoveMany { moves } if moves.iter().any(|m| m.to == "config/a.toml"))));
         assert!(p.ops.iter().any(|o| matches!(o, Op::Pull { to, hash, .. } if to == "mods/WitherSkeletonTweaks-1.21.1-10.0.2.jar" && hash.md5.is_some())));
+    }
+
+    /// ATLauncher `extract` archives: each is pulled and unpacked into its own staging folder, lands in its own
+    /// target folder, and the Configs.zip (last) wins a path both write, as in the launcher.
+    #[test]
+    fn modpack_unpacks_several_archives_and_the_last_wins() {
+        let entry = |p: &str| archive::Entry { path: p.into(), size: 1, dir: false };
+        let file = |url: &str| crate::market::VersionFile { url: url.into(), filename: "x.zip".into(), size: 10, primary: false, hashes: Hashes { md5: Some("a".repeat(32)), ..Default::default() } };
+        let scripts = pack::PackOverrides {
+            archive: file("https://download.nodecdn.net/containers/atl/packs/X/files/scripts.zip"),
+            report: archive::Report { entries: vec![entry("scripts/a.zs"), entry("config/shared.cfg")], uncompressed: 2 },
+            prefixes: vec![String::new()],
+            into: String::new(),
+        };
+        let coremod = pack::PackOverrides {
+            archive: file("https://download.nodecdn.net/containers/atl/packs/X/files/core.zip"),
+            report: archive::Report { entries: vec![entry("FastCraft.jar")], uncompressed: 1 },
+            prefixes: vec![String::new()],
+            into: "coremods".into(),
+        };
+        let configs = pack::PackOverrides {
+            archive: file("https://download.nodecdn.net/containers/atl/packs/X/versions/1/Configs.zip"),
+            report: archive::Report { entries: vec![entry("config/shared.cfg")], uncompressed: 1 },
+            prefixes: vec![String::new()],
+            into: String::new(),
+        };
+        let pack = pack::PackSource { name: "X".into(), loader: "forge".into(), minecraft: Some("1.7.10".into()), files: vec![], archives: vec![scripts, coremod, configs], problems: vec![] };
+        assert_eq!(pack.paths(), vec!["config/shared.cfg", "scripts/a.zs", "coremods/FastCraft.jar", "config/shared.cfg"]);
+        let v = ver("1", &["forge"], &["1.7.10"], "release", "x");
+        let mut t = target(Some("sv"), "forge");
+        t.profile.version = Some("1.7.10".into());
+        let src = ModpackSource { version: &v, provider: "atlauncher", project_id: "X", pack: &pack };
+        let p = build_modpack(plan_for("modpack", t), &src, &facts(), &[]);
+        assert!(p.blocked.is_none(), "{:?}", p.blocked);
+        let extracts: Vec<(&str, &str)> = p.ops.iter().filter_map(|o| if let Op::Extract { archive, into } = o { Some((archive.as_str(), into.as_str())) } else { None }).collect();
+        assert_eq!(extracts, vec![(staging("pack/pack.zip").as_str(), staging("pack").as_str()), (staging("pack1/pack.zip").as_str(), staging("pack1").as_str()), (staging("pack2/pack.zip").as_str(), staging("pack2").as_str())].iter().map(|(a, b)| (*a, *b)).collect::<Vec<_>>());
+        let moves: Vec<(String, String)> = p.ops.iter().filter_map(|o| if let Op::MoveMany { moves } = o { Some(moves.clone()) } else { None }).flatten().map(|m| (m.from, m.to)).collect();
+        assert_eq!(moves, vec![
+            (staging("pack2/config/shared.cfg"), "config/shared.cfg".to_string()),
+            (staging("pack1/FastCraft.jar"), "coremods/FastCraft.jar".to_string()),
+            (staging("pack/scripts/a.zs"), "scripts/a.zs".to_string()),
+        ]);        // the jar an archive put in coremods/ is recorded (so an update can remove it); the configs and scripts aren't
+        let added: Vec<&str> = p.ops.iter().filter_map(|o| if let Op::Record { add, .. } = o { Some(add.iter().map(|i| i.path.as_str()).collect::<Vec<_>>()) } else { None }).flatten().collect();
+        assert_eq!(added, vec!["coremods/FastCraft.jar"]);
+
+        // an update: the old version's archive jar is gone (removed), a former download now placed by an archive stays
+        let mut f = facts();
+        f.manifest.modpack = Some(manifest::Modpack { provider: "atlauncher".into(), project_id: "X".into(), version_id: "0".into(), version_number: "0".into(), installed_at: String::new(), job_id: None });
+        let ir = ItemRef { category: "mod".into(), provider: "external".into(), project_id: String::new(), version_id: String::new(), version_number: "x".into() };
+        for path in ["coremods/Old.jar", "coremods/FastCraft.jar"] {
+            f.manifest.items.push(manifest_item(&ir, path, &Hashes::default(), 1, "modpack", vec!["X".into()]));
+            f.existing.insert(path.into(), FileFact { size: 1, dir: false, sha1: None, sha512: None, md5: None });
+        }
+        let v = ver("2", &["forge"], &["1.7.10"], "release", "x");
+        let mut t = target(Some("sv"), "forge");
+        t.profile.version = Some("1.7.10".into());
+        let src = ModpackSource { version: &v, provider: "atlauncher", project_id: "X", pack: &pack };
+        let p = build_modpack(plan_for("modpack", t), &src, &f, &[]);
+        assert!(p.blocked.is_none(), "{:?}", p.blocked);
+        let removed: Vec<&str> = p.ops.iter().filter_map(|o| if let Op::Remove { path, reason } = o { (reason == "no longer in the modpack").then_some(path.as_str()) } else { None }).collect();
+        assert_eq!(removed, vec!["coremods/Old.jar"]);
+
+        // an archive holding its own file name, and archives too big together, block
+        let mut evil = pack.clone();
+        evil.archives[1].report.entries.push(archive::Entry { path: "pack.zip".into(), size: 1, dir: false });
+        let v = ver("1", &["forge"], &["1.7.10"], "release", "x");
+        let mut t = target(Some("sv"), "forge");
+        t.profile.version = Some("1.7.10".into());
+        let p = build_modpack(plan_for("modpack", t.clone()), &ModpackSource { version: &v, provider: "atlauncher", project_id: "X", pack: &evil }, &facts(), &[]);
+        assert!(p.blocked.as_ref().is_some_and(|b| b.reason.contains("pack.zip")), "{:?}", p.blocked);
+        let mut big = pack.clone();
+        for a in &mut big.archives {
+            a.report.uncompressed = archive::MAX_UNCOMPRESSED / 2;
+        }
+        let p = build_modpack(plan_for("modpack", t), &ModpackSource { version: &v, provider: "atlauncher", project_id: "X", pack: &big }, &facts(), &[]);
+        assert!(p.blocked.as_ref().is_some_and(|b| b.reason.contains("at most 4 GiB")), "{:?}", p.blocked);
     }
 }

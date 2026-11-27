@@ -485,7 +485,8 @@ export function MarketSources() {
   const ro = !canAdmin('settings.update');
   const q = useQuery({
     queryKey: ['admin', 'market', 'curseforge'],
-    queryFn: () => h0json<{ configured: boolean }>('GET', `${A}/curseforge`),
+    // accepted: whether CurseForge takes the stored key (false = refused, null = unknown)
+    queryFn: () => h0json<{ configured: boolean; accepted?: boolean | null }>('GET', `${A}/curseforge`),
     retry: false,
   });
   const [open, setOpen] = useState(false);
@@ -494,8 +495,17 @@ export function MarketSources() {
   const put = async (api_key: string | null) => {
     setBusy(true);
     try {
-      await h0json('PUT', `${A}/curseforge`, { api_key });
-      toast({ title: api_key ? 'CurseForge key saved' : 'CurseForge key removed', tone: 'ok' });
+      const r = await h0json<{ configured: boolean; accepted?: boolean | null }>('PUT', `${A}/curseforge`, {
+        api_key,
+      });
+      if (api_key && r?.accepted === false)
+        toast({
+          title: 'CurseForge refused this key',
+          description:
+            'It is saved, but CurseForge answers 403 to it. Check or make a new key at console.curseforge.com.',
+          tone: 'error',
+        });
+      else toast({ title: api_key ? 'CurseForge key saved' : 'CurseForge key removed', tone: 'ok' });
       setOpen(false);
       setKey('');
       await qc.invalidateQueries({ queryKey: ['admin', 'market', 'curseforge'] });
@@ -507,6 +517,7 @@ export function MarketSources() {
     }
   };
   const on = !!q.data?.configured;
+  const refused = on && q.data?.accepted === false;
   return (
     <Shell
       crumb="Sources"
@@ -552,10 +563,16 @@ export function MarketSources() {
                   <span className="mute">Needs the H0rizon extension</span>
                 ) : (
                   <div className="secret">
-                    <span className="st">
-                      {on ? <Icon name="check" size={13} /> : null}
-                      {on ? 'Set' : 'Not set'}
-                    </span>
+                    {refused ? (
+                      <span className="st" style={{ color: 'var(--bad)' }}>
+                        Refused by CurseForge
+                      </span>
+                    ) : (
+                      <span className="st">
+                        {on ? <Icon name="check" size={13} /> : null}
+                        {on ? 'Set' : 'Not set'}
+                      </span>
+                    )}
                     {ro ? null : (
                       <>
                         <Button variant="outline" size="sm" onClick={() => setOpen(true)}>

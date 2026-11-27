@@ -40,7 +40,7 @@ where
 {
     let st = state.clone();
     let client = state.client.clone();
-    let cache_key = format!("h0rizon::market::v9::{tag}::{url}");
+    let cache_key = format!("h0rizon::market::v10::{tag}::{url}");
     state
         .cache
         .cached(&cache_key, CACHE_TTL, || async move {
@@ -381,9 +381,11 @@ pub async fn download_archive(state: &State, p: Provider, url: &str, size: i64, 
     if !market::allowed_url(p, url) {
         anyhow::bail!("the archive is not hosted on the provider's own servers");
     }
-    if size <= 0 || size as u64 > MAX_ARCHIVE {
+    // 0 = the provider gave no size (ATLauncher `direct` archives): capped at 1 GiB, the checksum still checks it
+    if size < 0 || size as u64 > MAX_ARCHIVE {
         anyhow::bail!("the archive is larger than 1 GiB");
     }
+    let cap = if size > 0 { size as u64 } else { MAX_ARCHIVE };
     limited(state, p).await?;
     let mut res = state
         .client
@@ -399,21 +401,24 @@ pub async fn download_archive(state: &State, p: Provider, url: &str, size: i64, 
     let mut total: u64 = 0;
     let mut h512 = Sha512::new();
     let mut h1 = sha1::Sha1::new();
+    let mut h5 = md5::Context::new();
     while let Some(chunk) = res.chunk().await? {
         total += chunk.len() as u64;
-        if total > MAX_ARCHIVE || total > size as u64 {
-            anyhow::bail!("the archive is larger than the provider said");
+        if total > cap {
+            anyhow::bail!(if size > 0 { "the archive is larger than the provider said" } else { "the archive is larger than 1 GiB" });
         }
         h512.update(&chunk);
         h1.update(&chunk);
+        h5.consume(&chunk);
         file.write_all(&chunk)?;
     }
-    if total != size as u64 {
+    if size > 0 && total != size as u64 {
         anyhow::bail!("the archive download was incomplete");
     }
-    let ok = match (&hashes.sha512, &hashes.sha1) {
-        (Some(want), _) => hex::encode(h512.finalize()) == *want,
-        (None, Some(want)) => hex::encode(h1.finalize()) == *want,
+    let ok = match (&hashes.sha512, &hashes.sha1, &hashes.md5) {
+        (Some(want), _, _) => hex::encode(h512.finalize()) == *want,
+        (None, Some(want), _) => hex::encode(h1.finalize()) == *want,
+        (None, None, Some(want)) => format!("{:x}", h5.finalize()) == *want,
         _ => false,
     };
     if !ok {

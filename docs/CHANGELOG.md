@@ -3,6 +3,31 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-27: Most ATLauncher packs install; modpack loose ends (not deployed yet)
+- **ATLauncher `extract` archives** (owner: "fix everything"): the panel now does ATLauncher's `extract` step the
+  launcher's way: each archive is downloaded and checked by md5, inspected like any pack archive, unpacked in staging
+  and moved into the server root, `mods` or `coremods`; the pack's Configs.zip goes last and wins a file both write
+  [Verified: ATLauncher `Mod.java` 801-823, `InstanceInstaller.java` 2360-2385]. Of the 132 public server packs,
+  120 now pass the install rules (72 before) [Verified 2026-11-27: every pack's newest Configs.json scanned; all 134
+  extract archives downloaded, md5-checked and run through the archive inspector: 132 accepted, 2 refused as
+  zip-bomb-like world data]. Still blocked, with the reason shown: a file without a checksum (6 packs), a download
+  from github.com or Overwolf (3), an `extract` of a sub-folder or `decomp` (3), a browser-only download (1).
+- ATLauncher may also download from CurseForge's `media.forgecdn.net` and `mediafilez.forgecdn.net`.
+- Mods an archive places in `mods/` or `coremods/` are recorded with the pack, so updating the pack removes the ones
+  the new version dropped; a file that moves from a download into an archive between versions is no longer removed
+  right after it is placed. A pack whose archives unpack to more than 4 GiB together, download more than 1 GiB
+  together, or hold a file named `pack.zip` is blocked with the reason (review findings).
+- **CurseForge key check** (owner: CurseForge last): saving a key, and opening Admin › Marketplace › Sources, now ask
+  CurseForge whether it takes the key; a refused key shows "Refused by CurseForge" and saving one says so, instead of
+  the error only showing up in the modpack list. The live key is refused (403, an empty CloudFront answer, the same
+  as no key at all), so a new key from console.curseforge.com is needed.
+- **CurseForge packs:** when CurseForge's mod lookup fails, a jar still goes to `mods/` but any other file blocks the
+  pack by name instead of landing in `mods/` (it might be a resource pack).
+- Archives without a stated size are downloaded up to 1 GiB and checked by hash; the web checksum helper knows md5.
+- Not changed, already safe [Verified: calagopus-wings `server/filesystem/pull/mod.rs` 40-55]: Wings refuses pulls and
+  redirects to internal addresses, and a pull is bounded by the server's disk.
+- FTB: the 25 most installed packs pass the install rules [Verified 2026-11-27 against the live API].
+
 ## 2026-11-26: Modpacks from CurseForge, FTB and ATLauncher; View in marketplace; the Modrinth pick bug (deployed as `h0rizon/panel:a82389f88118`)
 - **Bug** (owner: picking a modpack said "Modrinth could not be reached right now"): Modrinth was fine. The panel's
   cache stores values as MessagePack arrays, and the file-hash type left out the hash Modrinth doesn't send, so every
@@ -21,7 +46,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
 - **View in marketplace** (owner): on every modpack card and on the picked pack; opens `/market/{source}/{id}` in a
   new tab. The marketplace item page shows FTB and ATLauncher packs.
 - CurseForge needs a working key: the saved key is refused (403), so CurseForge shows its error until a new key is
-  saved (STATUS item 17). Many ATLauncher Forge packs stay blocked (an `extract` step); FTB's terms for third-party
+  saved (STATUS item 17). Many ATLauncher Forge packs stay blocked (an `extract` step; fixed 2026-11-27); FTB's terms for third-party
   installers were not found (Prism Launcher dropped FTB after legal contact).
 
 ## 2026-11-26: Software step: modpack cards, keyboard everywhere, proxy motion, no scrollbar flash (deployed 2026-11-26 as `731d6fa40de3`)

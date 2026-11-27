@@ -116,7 +116,7 @@ impl Provider {
             // [Verified 2026-11-26: the hosts in real FTB version manifests]
             Self::Ftb => &["files.feed-the-beast.com", "cdn.feed-the-beast.com", "edge.forgecdn.net"],
             // ATLauncher's own CDN (`download: server`, Configs.zip) plus the `direct` hosts its packs use
-            Self::Atlauncher => &["download.nodecdn.net", "edge.forgecdn.net", "cdn.modrinth.com"],
+            Self::Atlauncher => &["download.nodecdn.net", "edge.forgecdn.net", "media.forgecdn.net", "mediafilez.forgecdn.net", "cdn.modrinth.com"],
         }
     }
 
@@ -1409,6 +1409,21 @@ pub async fn set_curseforge_key(db: &shared::database::Database, key: Option<&st
     Ok(())
 }
 
+/// Whether CurseForge takes this key: Some(true) when it answers, Some(false) when it refuses it (401/403; its
+/// CloudFront answers 403 with an empty body for a missing or wrong key [Verified 2026-11-27 with curl]), None when
+/// CurseForge can't be reached. One small request (the Minecraft game record).
+pub async fn check_curseforge_key(client: &reqwest::Client, key: &str) -> Option<bool> {
+    match fetch(client, &format!("{}/games/432", curseforge::API), Some(key)).await {
+        Ok(_) => Some(true),
+        Err(e) => key_refused(&e.to_string()).then_some(false),
+    }
+}
+
+/// A `fetch` error that means the key was refused, not that CurseForge was unreachable.
+pub fn key_refused(e: &str) -> bool {
+    e.contains("401") || e.contains("403")
+}
+
 pub fn valid_api_key(k: &str) -> bool {
     (16..=200).contains(&k.len()) && k.bytes().all(|b| b.is_ascii_graphic())
 }
@@ -1751,6 +1766,14 @@ mod tests {
         assert!(vet_file(Provider::Modrinth, VersionFile { size: 0, ..ok.clone() }).is_err());
         assert!(vet_file(Provider::Modrinth, VersionFile { hashes: Hashes::default(), ..ok.clone() }).is_err());
         assert!(vet_file(Provider::Modrinth, VersionFile { filename: "a/b.jar".into(), ..ok }).is_err());
+    }
+
+    #[test]
+    fn a_refused_curseforge_key_is_told_apart_from_an_unreachable_curseforge() {
+        assert!(key_refused("provider answered 403 Forbidden"));
+        assert!(key_refused("provider answered 401 Unauthorized"));
+        assert!(!key_refused("provider answered 500 Internal Server Error"));
+        assert!(!key_refused("error sending request for url (https://api.curseforge.com/v1/games/432)"));
     }
 
     /// The panel cache stores values as MessagePack arrays (`shared/src/cache.rs`, `rmp_serde::to_vec`): a field left

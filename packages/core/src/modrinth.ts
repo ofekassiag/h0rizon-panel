@@ -34,7 +34,7 @@ export type VersionFile = {
   filename: string;
   size: number;
   primary: boolean;
-  hashes: { sha512?: string; sha256?: string; sha1?: string };
+  hashes: { sha512?: string; sha256?: string; sha1?: string; md5?: string };
 };
 export type Version = {
   id: string;

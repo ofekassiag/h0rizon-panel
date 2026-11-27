@@ -344,7 +344,8 @@ The full target list, mapped to the design system, is the parity inventory in
   each card labelled with its source and with "View in marketplace" (opens the pack's marketplace page in a new tab;
   2026-11-26). A source that fails is named under the list and the others still show. Technic is a link to
   technicpack.net under the list (its API blocks this server). The newest version that runs on a loader the panel installs (Fabric, Quilt, Forge,
-  NeoForge) picks the loader and Minecraft version, and after Create the pack's mods and configs install into the first instance (a progress row). The first
+  NeoForge) picks the loader and Minecraft version, and after Create the pack's mods and configs install into the first instance (a progress row;
+  ATLauncher packs also unpack their `extract` archives, then Configs.zip; a pack the panel can't install says why). The first
   instance is always named "Default" (folder `default`); the owner renames it on the Instances page. Preset:
   marketplace presets. The dialog's width and height ease between steps. The image follows the version's Java. Other eggs show their editable variables instead. A **proxy**
   (Velocity or BungeeCord) picks the owner's other servers in try order (first = lobby), outside addresses and

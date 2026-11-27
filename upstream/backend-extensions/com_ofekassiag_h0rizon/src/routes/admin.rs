@@ -511,6 +511,8 @@ mod curseforge {
     pub struct Status {
         /// Whether a key is stored. The key itself is never returned.
         configured: bool,
+        /// Whether CurseForge takes the stored key: false = refused, null = no key or CurseForge unreachable.
+        accepted: Option<bool>,
     }
 
     #[derive(ToSchema, Deserialize)]
@@ -525,8 +527,12 @@ mod curseforge {
     ))]
     pub async fn get(state: GetState, permissions: GetPermissionManager) -> ApiResponseResult {
         permissions.has_admin_permission("settings.read")?;
-        let configured = crate::market::curseforge_key(&state.database).await?.is_some();
-        ApiResponse::new_serialized(Status { configured }).ok()
+        let key = crate::market::curseforge_key(&state.database).await?;
+        let accepted = match &key {
+            Some(k) => crate::market::check_curseforge_key(&state.client, k).await,
+            None => None,
+        };
+        ApiResponse::new_serialized(Status { configured: key.is_some(), accepted }).ok()
     }
 
     #[utoipa::path(put, path = "/", responses(
@@ -550,7 +556,12 @@ mod curseforge {
         crate::market::set_curseforge_key(&state.database, key).await?;
         // the key itself never goes into the activity log
         activity_logger.log("h0rizon:market.curseforge", serde_json::json!({ "configured": key.is_some() })).await;
-        ApiResponse::new_serialized(Status { configured: key.is_some() }).ok()
+        // saved either way (CurseForge may be refusing this server rather than the key); the answer tells the admin
+        let accepted = match key {
+            Some(k) => crate::market::check_curseforge_key(&state.client, k).await,
+            None => None,
+        };
+        ApiResponse::new_serialized(Status { configured: key.is_some(), accepted }).ok()
     }
 }
 

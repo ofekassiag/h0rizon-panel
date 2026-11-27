@@ -66,6 +66,19 @@ describe('market providers (extension v0.5)', () => {
     expect(
       checksum({ url: '', filename: '', size: 1, primary: true, hashes: { sha256: 'short' } }),
     ).toBeNull();
+    // ATLauncher files carry only md5 (Wings fingerprints md5 too); sha1 still wins over it
+    expect(
+      checksum({ url: '', filename: '', size: 1, primary: true, hashes: { md5: 'd'.repeat(32) } }),
+    ).toEqual({ algorithm: 'md5', value: 'd'.repeat(32) });
+    expect(
+      checksum({
+        url: '',
+        filename: '',
+        size: 1,
+        primary: true,
+        hashes: { md5: 'd'.repeat(32), sha1: 'b'.repeat(40) },
+      })?.algorithm,
+    ).toBe('sha1');
   });
 
   it('checks host per provider, name and checksum', () => {

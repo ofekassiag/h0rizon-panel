@@ -31,7 +31,9 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   stepper; software step is the Ruler with modpacks and presets (2026-11-25, deployed as `2ee0ad927086`; Sentence, Map, Catalog and
   Admin › Settings › Wizards removed); a proxy is wired to its servers on Create. Modpacks from Modrinth, CurseForge, FTB
   and ATLauncher in one list, with View in marketplace and the Modrinth pick fix (2026-11-26, deployed as `a82389f88118`;
-  CurseForge needs a new key, item 17). Next: a first real proxy test and a first real modpack install from each source.
+  CurseForge needs a new key, item 17). 2026-11-27 (not deployed yet): ATLauncher `extract` archives install (120 of 132
+  server packs pass the rules, was 72), archive-placed mods are tracked for pack updates, and the CurseForge settings
+  say when CurseForge refuses the key. Next: a first real proxy test and a first real modpack install from each source.
 - **Downloads (2026-11-21, your OK):** folder and multi-file downloads come as uncompressed `.tar`, not zip, so
   Wings no longer spends CPU compressing them (zip topped out at 71.6 MB/s on this host). No speed cap exists. HTTP/3 is off in Caddy (it
   held browsers to ~2 Mbit/s; over HTTPS/TCP your PC got 95.6 MB/s).

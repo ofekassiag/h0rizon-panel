@@ -19,7 +19,13 @@ export const PROVIDER_HOSTS: Record<ProviderId, string[]> = {
   hangar: ['hangarcdn.papermc.io'],
   curseforge: ['edge.forgecdn.net', 'mediafilez.forgecdn.net'],
   ftb: ['files.feed-the-beast.com', 'cdn.feed-the-beast.com', 'edge.forgecdn.net'],
-  atlauncher: ['download.nodecdn.net', 'edge.forgecdn.net', 'cdn.modrinth.com'],
+  atlauncher: [
+    'download.nodecdn.net',
+    'edge.forgecdn.net',
+    'media.forgecdn.net',
+    'mediafilez.forgecdn.net',
+    'cdn.modrinth.com',
+  ],
 };
 
 /** Hangar's platforms, as loader names the extension maps to PAPER / VELOCITY / WATERFALL. */
@@ -107,12 +113,16 @@ export async function providerVersions(
   return vs as Version[];
 }
 
-/** The checksum to verify with: the strongest one the provider gave (core fingerprint supports all three). */
-export function checksum(f: VersionFile): { algorithm: 'sha512' | 'sha256' | 'sha1'; value: string } | null {
+/** The checksum to verify with: the strongest one the provider gave (Wings fingerprints all four; md5 is all
+ * ATLauncher gives). */
+export function checksum(
+  f: VersionFile,
+): { algorithm: 'sha512' | 'sha256' | 'sha1' | 'md5'; value: string } | null {
   const h = f.hashes;
   if (/^[0-9a-f]{128}$/i.test(h.sha512 ?? '')) return { algorithm: 'sha512', value: h.sha512 as string };
   if (/^[0-9a-f]{64}$/i.test(h.sha256 ?? '')) return { algorithm: 'sha256', value: h.sha256 as string };
   if (/^[0-9a-f]{40}$/i.test(h.sha1 ?? '')) return { algorithm: 'sha1', value: h.sha1 as string };
+  if (/^[0-9a-f]{32}$/i.test(h.md5 ?? '')) return { algorithm: 'md5', value: h.md5 as string };
   return null;
 }
 
@@ -155,17 +165,23 @@ export const pageUrl = (h: Hit, kind: Kind) =>
 
 const CF = '/api/admin/h0rizon/market/curseforge';
 
-/** Whether a key is stored; `null` = extension older than v0.5. The key itself is never sent back. */
-export async function getCurseForgeStatus(): Promise<{ configured: boolean } | null> {
+/** Whether a key is stored and CurseForge takes it (`accepted`: false = refused, null = unknown); `null` = extension
+ * older than v0.5. The key itself is never sent back. */
+export async function getCurseForgeStatus(): Promise<{
+  configured: boolean;
+  accepted?: boolean | null;
+} | null> {
   const { status, body } = await getJson(CF);
   if (status === 404) return null;
   if (status !== 200 || typeof (body as { configured?: unknown })?.configured !== 'boolean')
     throw new Error(errorText(body, `Could not load the CurseForge setting (${status})`));
-  return body as { configured: boolean };
+  return body as { configured: boolean; accepted?: boolean | null };
 }
 
 /** Store a key, or `null` to remove it. */
-export async function putCurseForgeKey(apiKey: string | null): Promise<{ configured: boolean }> {
+export async function putCurseForgeKey(
+  apiKey: string | null,
+): Promise<{ configured: boolean; accepted?: boolean | null }> {
   const r = await globalThis.fetch(
     new Request(new URL(CF, globalThis.location?.origin ?? 'http://localhost'), {
       method: 'PUT',
@@ -181,5 +197,5 @@ export async function putCurseForgeKey(apiKey: string | null): Promise<{ configu
     /* empty */
   }
   if (r.status !== 200) throw new Error(errorText(body, `Saving failed (${r.status})`));
-  return body as { configured: boolean };
+  return body as { configured: boolean; accepted?: boolean | null };
 }

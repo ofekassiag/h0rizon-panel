@@ -32,8 +32,8 @@ serde-saphyr = { workspace = true }
 # not workspace dependencies: pinned to the exact versions (and features) shared/ already pulls into Cargo.lock
 zip = { version = "=9.2.2", default-features = false, features = ["deflate"] }
 sha1 = "=0.11.0"
+# pinned to the version already in Cargo.lock (ATLauncher archives are checked by md5; Wings fingerprints md5 too)
+md5 = "=0.8.1"
 
 [dev-dependencies]
 rmp-serde = { workspace = true }
-# pinned to the version already in Cargo.lock (test fake for Wings' md5 fingerprints)
-md5 = "=0.8.1"

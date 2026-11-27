@@ -39,14 +39,17 @@ pub struct PackFile {
     pub origin: Option<PackOrigin>,
 }
 
-/// The pack archive itself: pulled into staging, unpacked there, and the entries under `prefixes` moved into the
-/// target root (a later prefix wins on the same path).
+/// An archive the pack unpacks (the pack archive's overrides, ATLauncher's `extract` mods and Configs.zip): pulled
+/// into staging, unpacked there, and the entries under `prefixes` moved into `into` (a later prefix wins on the same
+/// path).
 #[derive(Debug, Clone)]
 pub struct PackOverrides {
     pub archive: VersionFile,
     pub report: Report,
     /// Folder prefixes inside the archive, each ending in `/` (`""` = the archive root).
     pub prefixes: Vec<String>,
+    /// Target folder the files land in (`""` = the target root, else e.g. `mods`), no slashes at the ends.
+    pub into: String,
 }
 
 /// Everything `plan::build_modpack` needs from a provider.
@@ -58,15 +61,21 @@ pub struct PackSource {
     pub minecraft: Option<String>,
     /// Vetted server files.
     pub files: Vec<PackFile>,
-    pub overrides: Option<PackOverrides>,
+    /// Archives unpacked after the downloads, in order: a later archive wins on the same path, a download wins over
+    /// every archive.
+    pub archives: Vec<PackOverrides>,
     /// Why the pack can't be installed as is; each one blocks the plan.
     pub problems: Vec<String>,
 }
 
 impl PackOverrides {
-    /// `(path inside the archive, path in the target)`, files only, sorted by target path.
+    /// Files only, sorted by path in the target: `(path inside the archive, path in the target)`.
     pub fn moves(&self) -> Vec<(String, String)> {
-        override_moves(&self.report, &self.prefixes)
+        let moves = override_moves(&self.report, &self.prefixes);
+        if self.into.is_empty() {
+            return moves;
+        }
+        moves.into_iter().map(|(from, to)| (from, format!("{}/{to}", self.into))).collect()
     }
 }
 
@@ -89,8 +98,8 @@ impl PackSource {
     /// Every target path the pack can write (downloads, then overrides), for the facts lookup.
     pub fn paths(&self) -> Vec<String> {
         let mut out: Vec<String> = self.files.iter().map(|f| f.path.clone()).collect();
-        if let Some(o) = &self.overrides {
-            out.extend(o.moves().into_iter().map(|(_, to)| to));
+        for a in &self.archives {
+            out.extend(a.moves().into_iter().map(|(_, to)| to));
         }
         out
     }
@@ -159,7 +168,12 @@ pub fn from_mrpack(idx: &MrIndex, report: Report, archive_file: VersionFile) -> 
         loader,
         minecraft,
         files,
-        overrides: Some(PackOverrides { archive: archive_file, report, prefixes: archive::MRPACK_OVERRIDES.iter().map(|p| p.to_string()).collect() }),
+        archives: vec![PackOverrides {
+            archive: archive_file,
+            report,
+            prefixes: archive::MRPACK_OVERRIDES.iter().map(|p| p.to_string()).collect(),
+            into: String::new(),
+        }],
         problems,
     }
 }
@@ -264,7 +278,8 @@ fn client_only(game_versions: &[String]) -> bool {
 
 /// A CurseForge pack from its manifest and the resolved files. Optional and client-only files are skipped; a
 /// required file CurseForge doesn't return, or that has no download URL (the author turned off third-party
-/// downloads), blocks the pack by name. Resource packs (class 12) go to `resourcepacks/`, the rest to `mods/`.
+/// downloads), blocks the pack by name. Resource packs (class 12) go to `resourcepacks/`, the rest to `mods/`; a file of unknown class goes to `mods/` only
+/// when it is a jar, else it blocks the pack.
 pub fn from_curseforge(
     m: &CfManifest,
     files: &[PackFileInfo],
@@ -296,9 +311,17 @@ pub fn from_curseforge(
             problems.push(format!("{label} has an unsafe file name."));
             continue;
         }
-        let dir = match meta.and_then(|m| m.class_id).and_then(Category::from_curseforge_class) {
-            Some(Category::Resourcepack) => "resourcepacks",
-            _ => "mods",
+        // the project's class says where it goes; without it (the mod lookup failed) only a jar is surely a mod
+        let dir = match meta.and_then(|m| m.class_id) {
+            Some(class) => match Category::from_curseforge_class(class) {
+                Some(Category::Resourcepack) => "resourcepacks",
+                _ => "mods",
+            },
+            None if f.file_name.to_ascii_lowercase().ends_with(".jar") => "mods",
+            None => {
+                problems.push(format!("CurseForge didn't say what kind of file {label} is, so the pack can't be installed here. Try again shortly."));
+                continue;
+            }
         };
         raw.push(PackFile {
             path: format!("{dir}/{}", f.file_name),
@@ -316,14 +339,14 @@ pub fn from_curseforge(
     } else {
         vec![]
     };
-    let overrides = match m.overrides_prefix() {
-        Some(p) => Some(PackOverrides { archive: archive_file, report, prefixes: vec![p] }),
+    let archives = match m.overrides_prefix() {
+        Some(p) => vec![PackOverrides { archive: archive_file, report, prefixes: vec![p], into: String::new() }],
         None => {
             problems.push("The pack's overrides folder name is not allowed.".into());
-            None
+            vec![]
         }
     };
-    PackSource { name: m.name.clone(), loader: m.loader(), minecraft: Some(m.minecraft.version.clone()), files, overrides, problems }
+    PackSource { name: m.name.clone(), loader: m.loader(), minecraft: Some(m.minecraft.version.clone()), files, archives, problems }
 }
 
 #[cfg(test)]
@@ -410,8 +433,11 @@ pub(crate) mod tests {
         assert_eq!(f.hashes.sha1.as_deref(), Some("a".repeat(40).as_str()));
         assert_eq!(f.hashes.md5.as_deref(), Some("b".repeat(32).as_str()));
         assert_eq!(f.origin, Some(PackOrigin { provider: "curseforge".into(), project_id: "100".into(), version_id: "1001".into() }));
-        assert_eq!(p.overrides.as_ref().unwrap().moves(), vec![("overrides/config/a.toml".to_string(), "config/a.toml".to_string())]);
+        assert_eq!(p.archives[0].moves(), vec![("overrides/config/a.toml".to_string(), "config/a.toml".to_string())]);
         assert_eq!(p.paths(), vec!["mods/create-1.20.1.jar", "resourcepacks/faithful.zip", "config/a.toml"]);
+        // the mod lookup failed (no class): a jar still goes to mods/, a zip can't be placed and blocks by name
+        let p = from_curseforge(&m, &files, &HashMap::new(), cf_report(), archive_file());
+        assert_eq!(p.problems, vec!["CurseForge didn't say what kind of file faithful.zip is, so the pack can't be installed here. Try again shortly.".to_string()], "{:?}", p.problems);
         // a bad manifest type and a traversal overrides name
         let wrong = serde_json::to_vec(&serde_json::json!({"minecraft": {"version": "1"}, "manifestType": "other"})).unwrap();
         assert!(parse_cf_manifest(&wrong).is_err());
