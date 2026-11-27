@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-27: Modpack zip upload as a popover, and drop a zip on the dialog (not deployed yet)
+## 2026-11-27: Modpack zip upload as a popover, and drop a zip on the dialog (deployed as `h0rizon/panel:732b6206609e`)
 - Owner: "put this as a Popover … the button as in the photo, make animation, also do drop in files on the dialog".
   **Upload zip** now sits at the right of the Software / Modpack / Preset switch (icon-only on phones) and opens a
   popover built like the All servers Update popover (header and muted note, dot rows, Browse Technic / Choose zip,
