@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-27: Admin sidebar and header redesigned, "Inset" (not deployed yet)
+## 2026-11-27: Admin sidebar and header redesigned, "Inset" (deployed as `h0rizon/panel:1f8eaaae7be8`)
 - Owner: "redesign the sidebar + navbar … disregard the design system, regard the Servers page and the Create server
   dialog". Three directions were prototyped (Inset, Rail, Tabs); the owner kept **Inset** (D-041).
 - The admin sidebar sits on the window; the page sits in a raised, rounded card. The sidebar has an area switcher
