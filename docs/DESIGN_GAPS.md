@@ -302,6 +302,20 @@ header, so the page no longer follows AdminServerList (T1) or the Triage page (D
   set than shadcn's so tinted badges pass 4.5:1 (axe); this also darkens them in the Create wizard's light mode.
 - The old Triage CSS ("Admin › All servers" in `index.css`) is removed.
 
+## Admin shell: "Inset" sidebar and header (owner, 2026-11-27, D-041)
+The owner asked for the admin sidebar and navbar redesigned "disregarding the design system", in the look of
+All servers and the Create server dialog, and picked **Inset** from `tools/prototypes/admin-shell.html` (Rail and
+Tabs were the other two; the prototype was deleted once Inset was built). So `/manage` **no longer matches the
+AdminOverview "Shell" and AdminSidebar previews**. Deliberate, not a gap to close.
+- No title strip in `/manage`: back/forward and the File / Edit / View / Profiles / Help menus are gone there. Theme
+  is in the account menu, New server is the Create server button on All servers, shortcuts are the header's Help.
+- The header's "where you are" replaces the pages' own breadcrumb rows (`nav.crumb` is hidden inside the shell).
+  A detail page reads its kind ("Infrastructure › Nodes › Node"), not its name; the page title carries the name.
+- The `.anav-sel` phone button and its RichDialog sheet are gone: the header's sidebar button opens a shadcn sheet
+  from the left with the same tree.
+- New: the area switcher at the top (Admin / Panel / Marketplace), icons-only mode (Ctrl B), sections fold with a
+  height animation (220ms) instead of appearing at once.
+
 ## Dialogs: the owner's dialog shell (owner, 2026-11-24, D-040)
 The owner found the design system's dialogs generic (blue-tinted surfaces, red icon tiles and Delete buttons) and
 picked a new look in `tools/prototypes/dialogs.html` (A · Plain, Neutral, Mono, Fraunces titles, Glow). So every
@@ -368,9 +382,9 @@ Places where the app intentionally differs from a preview because the preview ha
 
 ## Admin area (M6, partial)
 - AdminOverview: Backup runs shows three bars (8–30 days ago, 2–7 days ago, today; disjoint, so heights compare): Calagopus keeps backup totals per period,
-  not per night. Players online sums at most 40 servers' extension history. The toolbar keeps the panel's File /
-  View / Help menus (no Edit or Profiles menus exist yet). The sidebar version label reads "H0rizon <version>" from the
-  extensions list (just "H0rizon" without extensions.read). Marketplace's Featured, Flags and Sources are T1 lists (no DS screen of their own).
+  not per night. Players online sums at most 40 servers' extension history. The shell is the "Inset" one since 2026-11-27
+  (section above, D-041). The sidebar's area row reads "Admin · <version>" from the extensions list (just "Admin"
+  without extensions.read). Marketplace's Featured, Flags and Sources are T1 lists (no DS screen of their own).
 - AdminServerList (redesigned with the owner 2026-11-21, D-037; the preview is the base, not one-to-one): the
   header's description line stays, then a health bar with a filtering legend and a "Needs you" card come before the
   toolbar (not in the preview); the toolbar adds Group and Sort Selects on the right instead of the view Select

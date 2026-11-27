@@ -6,6 +6,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
+- **Admin shell "Inset" (2026-11-27, D-041, not deployed yet):** new admin sidebar and header outside the design
+  system (area switcher, node health card, Ctrl B icons-only, header with where you are, search, alerts, help).
 - **Live (since 2026-11-21, the fork cutover):** https://panel.ofekassiag.com is served entirely by our panel image
   `h0rizon/panel:<commit>`: Calagopus 1.2.9 with our extension compiled in and our app in place of the stock UI. It
   includes everything up to briefs A–H and phases A and B. old.ofekassiag.com only redirects to panel. (the stock UI

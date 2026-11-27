@@ -6,6 +6,7 @@
 @import "@h0/ds/styles.css" layer(components);
 @import "tw-animate-css";
 @import "./features/admin/ui-shad/shad.css";
+@import "./features/admin/adminShell.css";
 
 /* DS tokens as Tailwind theme values, so utilities use the same colours, radii and spacing. */
 @theme inline {
@@ -1335,24 +1336,7 @@ a.pbtn.ol {
   text-overflow: ellipsis;
 }
 
-/* ---- Admin area (/manage) ---- */
-/* the sidebar stays in view while the page scrolls (the preview is one screen tall) */
-.h0-adm > .asb {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  height: calc(100dvh - 40px);
-}
-.h0-adm > .dk-c > .h0-anav {
-  margin: 12px 0 0;
-}
-/* the phone sheet shows the same tree, full width */
-.h0-asheet .asb {
-  width: 100%;
-  background: none;
-  box-shadow: none;
-  max-height: 70dvh;
-}
+/* ---- Admin area (/manage): the shell is features/admin/adminShell.css ---- */
 a.h0-plain {
   color: inherit;
   text-decoration: none;
@@ -1779,16 +1763,6 @@ html[data-pointer] .tline [role="tab"]:focus-visible {
   }
   .h0-dk > .dk-side {
     min-height: 0;
-  }
-  /* the admin sidebar fills the window from the toolbar to the bottom edge (owner 2026-11-21): stretch undoes the
-     `align-self: start` above, so the DS's `.asb-acc{margin-top:auto}` pins the account to the bottom and
-     `.asb-nav` scrolls on its own when the window is short */
-  .h0-adm > .asb {
-    position: static;
-    align-self: stretch;
-    height: auto;
-    min-height: 0;
-    overflow: hidden;
   }
 }
 @media (max-width: 860px) {
