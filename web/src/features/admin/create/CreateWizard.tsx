@@ -10,6 +10,7 @@ import type { AdminUser } from '@h0/core/api/types';
 import { javaOfImage } from '@h0/core/instances';
 import { typeIdOf } from '@h0/core/mcjars';
 import { isH0Egg } from '@h0/core/minecraft/gameRoot';
+import { toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import {
@@ -24,6 +25,7 @@ import {
   Loader2,
   MemoryStick,
   Search,
+  Upload,
   Wrench,
   X,
 } from 'lucide-react';
@@ -54,6 +56,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from '../ui-shad/toggle-group';
 import { useSwLists } from './lists';
 import { defaultSw, type Sw, SwCtx, type SwLists, swLabel, swValid } from './model';
+import { dragsFiles, readPack } from './packFile';
 import { type WireStep, wireProxy } from './proxyWiring';
 import { Ruler } from './sw/Ruler';
 
@@ -311,6 +314,39 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
   const set = (p: Partial<Draft>) => setD((x) => ({ ...x, ...p }));
   const setSw = (p: Partial<Sw>) => setD((x) => ({ ...x, sw: { ...x.sw, ...p } }));
   const h0 = isH0(d);
+  // a modpack zip dropped anywhere on the dialog, on the software step (owner, 2026-11-27): the counter keeps the
+  // overlay up while the drag crosses child elements
+  const [dropOver, setDropOver] = useState(false);
+  const dragDepth = useRef(0);
+  // while the wizard is open a stray file drop never makes the browser open the file; a cancelled or finished drag,
+  // or leaving the software step, always takes the overlay down
+  useEffect(() => {
+    if (!open) return;
+    const hide = () => {
+      dragDepth.current = 0;
+      setDropOver(false);
+    };
+    const block = (e: DragEvent) => {
+      if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault();
+    };
+    const drop = (e: DragEvent) => {
+      block(e);
+      hide();
+    };
+    const leave = (e: DragEvent) => {
+      if (!e.relatedTarget) hide();
+    };
+    window.addEventListener('dragover', block);
+    window.addEventListener('drop', drop);
+    window.addEventListener('dragend', hide);
+    window.addEventListener('dragleave', leave);
+    return () => {
+      window.removeEventListener('dragover', block);
+      window.removeEventListener('drop', drop);
+      window.removeEventListener('dragend', hide);
+      window.removeEventListener('dragleave', leave);
+    };
+  }, [open]);
 
   const eggs = useEggs(open);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `set`/`setSw` are plain setState wrappers; the listed values are the triggers
@@ -573,6 +609,13 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
   };
   const [q, sub] = QUESTIONS[step - 1]!;
   const creating = !!created;
+  const canDrop = step === 5 && h0 && !creating;
+  useEffect(() => {
+    if (!canDrop) {
+      dragDepth.current = 0;
+      setDropOver(false);
+    }
+  }, [canDrop]);
   const swNetName = (id: string) => L.NETWORK.find((n) => n.id === id)?.name ?? 'server';
   const summary = {
     runs: `${d.egg?.name ?? '—'}${h0 ? ` · ${swLabel(d.sw, L)}` : ''}`,
@@ -601,6 +644,38 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
             'transition-[max-width] duration-300 ease-(--ease-in-out) motion-reduce:transition-none',
             step === 5 && !creating && h0 ? 'sm:max-w-[880px]' : 'sm:max-w-[480px]',
           )}
+          {...(canDrop
+            ? {
+                onDragEnter: (e: React.DragEvent) => {
+                  if (!dragsFiles(e)) return;
+                  e.preventDefault();
+                  dragDepth.current += 1;
+                  setDropOver(true);
+                },
+                onDragOver: (e: React.DragEvent) => {
+                  if (!dragsFiles(e)) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'copy';
+                },
+                onDragLeave: () => {
+                  dragDepth.current = Math.max(0, dragDepth.current - 1);
+                  if (!dragDepth.current) setDropOver(false);
+                },
+                onDrop: (e: React.DragEvent) => {
+                  if (!dragsFiles(e)) return;
+                  e.preventDefault();
+                  dragDepth.current = 0;
+                  setDropOver(false);
+                  const f = e.dataTransfer.files[0];
+                  if (!f) return;
+                  readPack(f)
+                    .then((upload) => setSw({ start: 'modpack', pack: null, upload }))
+                    .catch((x: Error) =>
+                      toast({ title: `${f.name} can’t be used`, description: x.message, tone: 'error' }),
+                    );
+                },
+              }
+            : {})}
           onKeyDown={(e) => {
             const t = e.target as HTMLElement;
             if (
@@ -614,6 +689,22 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
             }
           }}
         >
+          {dropOver ? (
+            <div
+              aria-hidden="true"
+              className="h0-drop pointer-events-none absolute inset-2 z-20 grid place-items-center rounded-xl border-2 border-dashed border-brand/70 bg-background/85 backdrop-blur-[2px]"
+            >
+              <div className="flex flex-col items-center gap-2 text-center">
+                <span className="grid size-10 place-items-center rounded-full bg-brand/15 text-brand">
+                  <Upload className="size-5" />
+                </span>
+                <p className="font-medium text-sm">Drop the modpack zip</p>
+                <p className="text-muted-foreground text-xs">
+                  Its loader and Minecraft version are read from it
+                </p>
+              </div>
+            </div>
+          ) : null}
           <div className="shrink-0 px-5 pt-5">
             {/* decorative: the "5 of 7" text carries the progress */}
             <Stepper value={creating ? total + 1 : step} className="mb-6 pr-8" aria-hidden="true">

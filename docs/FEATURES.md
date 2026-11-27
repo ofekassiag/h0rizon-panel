@@ -343,13 +343,15 @@ The full target list, mapped to the design system, is the parity inventory in
   search over Modrinth, CurseForge, FTB and ATLauncher together (no source switch; up to 6 per source, interleaved),
   each card labelled with its source and with "View in marketplace" (opens the pack's marketplace page in a new tab;
   2026-11-26). A source that fails is named under the list and the others still show. **Upload a modpack zip**
-  (2026-11-27) under the list: for Technic packs (Technic's API answers this server with a Cloudflare challenge) or any
+  (2026-11-27; since the same day a popover from **Upload zip** by the start switch, styled like the All servers
+  Update popover: what a zip can be, Browse Technic / Choose zip, then a done state with Undo / Take me there; or drop
+  the zip anywhere on the dialog on this step, with a drop overlay; icon-only on phones): for Technic packs (Technic's API answers this server with a Cloudflare challenge) or any
   pack's server files, downloaded in the owner's browser. The browser reads the zip's file names (never its contents)
   to preselect the loader (Forge, NeoForge, Fabric, Quilt) and Minecraft version; the owner can change both, and a
   version MCJars lacks is cleared and named. CurseForge and Modrinth exports are refused (they list their mods instead
   of holding them); a Technic client pack is allowed with a warning about client-only mods. After Create the zip is
   uploaded into the first instance and unpacked by Wings before the loader is downloaded over it (a progress row with
-  the upload percentage). No checksum: the file is trusted because the owner picked it. The Technic note says many
+  the upload percentage). No checksum: the file is trusted because the owner picked it. The popover says many
   Technic packs are on Modrinth or CurseForge too, and links to technicpack.net. The newest version that runs on a loader the panel installs (Fabric, Quilt, Forge,
   NeoForge) picks the loader and Minecraft version, and after Create the pack's mods and configs install into the first instance (a progress row;
   ATLauncher packs also unpack their `extract` archives, then Configs.zip; a pack the panel can't install says why). The first

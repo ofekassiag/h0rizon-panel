@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 import { useState } from 'react';
@@ -262,18 +262,19 @@ describe('Ruler modpack sources', () => {
     expect(names).toEqual(['Mod A', 'Ftb A', 'Mod B', 'Ftb B']);
   });
 
-  it('Technic is a link to its site and is never asked', async () => {
+  it('Technic is a link to its site in the upload popover and is never asked', async () => {
     const urls: string[] = [];
     const on = ({ request }: { request: Request }) => urls.push(request.url);
     msw.events.on('request:start', on);
     try {
       render(<Harness start={{ start: 'modpack' }} />);
       await screen.findByText('No modpacks found.', undefined, T);
-      const a = screen.getByRole('link', { name: /Browse Technic modpacks/ });
+      await userEvent.click(screen.getByRole('button', { name: 'Upload zip' }));
+      const a = await screen.findByRole('link', { name: /Browse Technic/ }, T);
       expect(a).toHaveAttribute('href', 'https://www.technicpack.net/modpacks');
       expect(a).toHaveAttribute('target', '_blank');
       expect(a.getAttribute('rel')).toContain('noopener');
-      expect(screen.getByText(/Technic blocks requests from this server/)).toBeInTheDocument();
+      expect(screen.getByText(/Technic blocks this server/)).toBeInTheDocument();
       expect(urls.some((u) => u.includes('technic'))).toBe(false);
     } finally {
       msw.events.removeListener('request:start', on);
@@ -362,6 +363,14 @@ describe('Ruler modpack sources', () => {
   });
 });
 
+/** Puts a file in the hidden input the way the OS dialog does (userEvent.upload clicks the input first, which a
+ * popover reads as a pointer-down outside it). */
+async function choose(input: HTMLInputElement, f: File) {
+  Object.defineProperty(input, 'files', { value: [f], configurable: true });
+  fireEvent.change(input);
+  await new Promise((r) => setTimeout(r, 0));
+}
+
 describe('Ruler modpack upload', () => {
   /** A store-only zip of empty files with these names (local headers, central directory, end record). */
   function zipOf(names: string[], fileName: string): File {
@@ -408,7 +417,7 @@ describe('Ruler modpack upload', () => {
   const pick = (f: File) => {
     const input = document.querySelector<HTMLInputElement>('input[type="file"]');
     if (!input) throw new Error('no file input');
-    return userEvent.upload(input, f, { applyAccept: false });
+    return choose(input, f);
   };
 
   it('a server pack zip names its loader and Minecraft version, and replaces a picked pack', async () => {
@@ -470,10 +479,60 @@ describe('Ruler modpack upload', () => {
 
   it('a Technic client pack is allowed with a warning; a file that is not a zip is refused', async () => {
     render(<Harness start={{ start: 'modpack' }} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Upload zip' }));
     await pick(new File(['hello'], 'notes.txt'));
-    expect(await screen.findByText('Pick a .zip file.', undefined, T)).toBeInTheDocument();
+    expect(await screen.findByRole('alert', undefined, T)).toHaveTextContent('Pick a .zip file.');
     await pick(zipOf(['bin/modpack.jar', 'mods/a.jar'], 'technic.zip'));
     expect(await screen.findByText(/This is a Technic client pack/, undefined, T)).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Loader' })).toBeInTheDocument();
+  });
+});
+
+describe('Ruler upload popover', () => {
+  it('opens from the start row, chooses a zip from the Software tab and shows what it read, then Undo', async () => {
+    msw.use(
+      http.get('https://mcjars.app/api/v2/builds/FABRIC', () =>
+        HttpResponse.json({
+          success: true,
+          builds: { '1.20.4': { type: 'RELEASE', java: 17, created: '2024-01-01', latest: { id: 1 } } },
+        }),
+      ),
+    );
+    render(<Harness />);
+    await userEvent.click(screen.getByRole('button', { name: 'Upload zip' }));
+    const pop = await screen.findByRole('dialog', { name: 'Upload a modpack zip' }, T);
+    expect(pop).toHaveTextContent('file names only');
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error('no file input');
+    const names = [
+      'fabric-server-launch.jar',
+      'libraries/net/fabricmc/intermediary/1.20.4/i.jar',
+      'mods/a.jar',
+    ];
+    const enc = new TextEncoder();
+    // the smallest zip the reader accepts: central headers and the end record (no local data is read)
+    const cen = names.map((n) => {
+      const name = enc.encode(n);
+      const c = new Uint8Array(46 + name.length);
+      new DataView(c.buffer).setUint32(0, 0x02014b50, true);
+      new DataView(c.buffer).setUint16(28, name.length, true);
+      c.set(name, 46);
+      return c;
+    });
+    const end = new Uint8Array(22);
+    const ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(8, names.length, true);
+    ev.setUint16(10, names.length, true);
+    ev.setUint32(
+      12,
+      cen.reduce((a, c) => a + c.length, 0),
+      true,
+    );
+    await choose(input, new File([...cen, end] as BlobPart[], 'skyblock.zip'));
+    expect(await within(pop).findByRole('status', undefined, T)).toHaveTextContent('Fabric 1.20.4 · 1 mod');
+    expect(state()).toMatchObject({ start: 'modpack', upload: { software: 'fabric', version: '1.20.4' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => expect(state().upload).toBeNull(), T);
   });
 });

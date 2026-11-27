@@ -523,3 +523,19 @@
     transform: none;
   }
 }
+/* A file dragged over the Create server dialog: the drop target fades and settles in; opacity only when motion is
+   reduced. */
+@keyframes h0-drop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+.h0-drop {
+  animation: h0-drop-in 150ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-drop {
+    animation-name: h0-fade;
+  }
+}

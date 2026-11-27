@@ -3,6 +3,22 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-27: Modpack zip upload as a popover, and drop a zip on the dialog (not deployed yet)
+- Owner: "put this as a Popover … the button as in the photo, make animation, also do drop in files on the dialog".
+  **Upload zip** now sits at the right of the Software / Modpack / Preset switch (icon-only on phones) and opens a
+  popover built like the All servers Update popover (header and muted note, dot rows, Browse Technic / Choose zip,
+  then a done state with a popping check, Undo and Take me there). It grows from the button (`.h0-popover`, 180ms in,
+  120ms out, fade only with reduced motion); the button presses to 96%. Choosing a zip from any tab switches to
+  Modpack. The Technic note and the empty upload card under the list are gone; the chosen zip's card stays there.
+- **Drop a zip anywhere on the dialog** on the software step: a dashed overlay fades in (`.h0-drop`, 150ms), the
+  drop reads the zip the same way (`create/packFile.ts`), an unusable file says why in a toast.
+  While the wizard is open a file dropped anywhere else never makes the browser open it, and a cancelled drag or
+  leaving the step always takes the overlay down.
+- The popover uses the radix popover the wizard's shadcn `ui-shad/popover.tsx` wraps (already added; the CLI wasn't
+  run again).
+- Tests: a popover case in `Ruler.test.tsx`; the browser check (`tools/visual/create.mjs`) opens the popover,
+  chooses a zip, and drags and drops one on the dialog (read as Fabric 1.20.4), axe clean.
+
 ## 2026-11-27: Upload a modpack zip in Create server (deployed as `h0rizon/panel:670d86dfe220`)
 - **Technic, and any pack the panel can't fetch** (owner: "implement 1 and 2", after Technic's API was found to
   answer this server only with a Cloudflare challenge, 403 [Verified 2026-11-27: `api.technicpack.net` launcher

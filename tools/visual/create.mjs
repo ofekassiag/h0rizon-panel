@@ -193,15 +193,41 @@ async function run(style, { w = 1440, h = 960, theme = 'dark', proxy = true, mod
     await p.waitForTimeout(800);
     await p.getByRole('button', { name: /All the Mods 10/ }).click();
     await snap('modpack-picked');
-    // the uploaded zip: a Forge server pack in one folder (names only; the panel never reads the contents)
-    await p.locator('input[type=file]').setInputFiles({
+    // the upload popover by the start switch, then a Forge server pack in one folder (names only)
+    await p.getByRole('button', { name: 'Upload zip' }).click();
+    await p.getByRole('dialog', { name: 'Upload a modpack zip' }).waitFor();
+    await p.waitForTimeout(300);
+    await snap('upload-popover');
+    results.push(`  upload popover axe=${JSON.stringify(await axe(p))}`);
+    await p.locator('input[type=file]').first().setInputFiles({
       name: 'Tekkit 2 Server Pack - a long name the card has to truncate.zip',
       mimeType: 'application/zip',
       buffer: zipOf(['Tekkit 2/libraries/net/minecraftforge/forge/1.20.1-47.2.0/f.jar', 'Tekkit 2/mods/a.jar', 'Tekkit 2/mods/b.jar']),
     });
+    await p.getByRole('button', { name: 'Take me there' }).waitFor();
+    await p.waitForTimeout(300);
+    await snap('upload-done');
+    await p.getByRole('button', { name: 'Take me there' }).click();
     await p.getByText(/Read from the zip|MCJars doesn’t have/).waitFor();
+    await p.waitForTimeout(400);
     await snap('modpack-upload');
     results.push(`  upload axe=${JSON.stringify(await axe(p))}`);
+    // a zip dragged over the dialog, then dropped: the overlay, then the new zip's card
+    const dt = await p.evaluateHandle((bytes) => {
+      const d = new DataTransfer();
+      d.items.add(new File([new Uint8Array(bytes)], 'dropped-pack.zip', { type: 'application/zip' }));
+      return d;
+    }, [...zipOf(['fabric-server-launch.jar', 'libraries/net/fabricmc/intermediary/1.20.4/i.jar', 'mods/a.jar'])]);
+    const dlg = p.getByRole('dialog').first();
+    await dlg.dispatchEvent('dragenter', { dataTransfer: dt });
+    await dlg.dispatchEvent('dragover', { dataTransfer: dt });
+    await p.waitForTimeout(250);
+    await snap('drop-over');
+    await dlg.dispatchEvent('drop', { dataTransfer: dt });
+    await p.getByText('dropped-pack.zip').waitFor();
+    await p.waitForTimeout(400);
+    await snap('dropped');
+    results.push(`  dropped: ${await p.getByRole('combobox', { name: 'Loader' }).textContent()} / ${await p.getByRole('combobox', { name: 'Minecraft version' }).textContent()}`);
   } else if (mode === 'preset') {
     await p.getByRole('radio', { name: 'Preset' }).click();
     await snap('presets');

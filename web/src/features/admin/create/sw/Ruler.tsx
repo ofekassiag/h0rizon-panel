@@ -29,7 +29,7 @@ import {
   type Ver,
   versionsFor,
 } from '../model';
-import { PackUpload } from './PackUpload';
+import { PackUploadCard, UploadPopover } from './PackUpload';
 
 const STARTS: [SwStart, string][] = [
   ['software', 'Software'],
@@ -758,7 +758,6 @@ const PACK_SOURCES: [ProviderId, string][] = [
 ];
 /** Hits taken from each source, interleaved so no source buries another. */
 const PER_SOURCE = 6;
-const TECHNIC = 'https://www.technicpack.net/modpacks';
 
 /** Our marketplace page for a pack, opened in a new tab: the wizard is a dialog and stays where it is. */
 function MarketLink({ provider, id, title }: { provider: ProviderId; id: string; title: string }) {
@@ -783,7 +782,8 @@ function MarketLink({ provider, id, title }: { provider: ProviderId; id: string;
  * Modpacks from Modrinth, CurseForge, FTB and ATLauncher in one list (owner, 2026-11-26): one search asks every
  * source, a source that fails is named under the list and the others still show. Picking one takes its newest
  * installable version, which sets the loader and Minecraft version. Technic's API answers this server with a
- * Cloudflare challenge, so Technic packs come as an uploaded zip (PackUpload), or as their Modrinth/CurseForge copy.
+ * Cloudflare challenge, so Technic packs come as an uploaded zip (PackUpload: the popover by the start switch, or
+ * dropped on the dialog), or as their Modrinth/CurseForge copy.
  */
 function ModpackPane({ sw, set }: SoftwareProps) {
   const [q, setQ] = useState('');
@@ -961,21 +961,7 @@ function ModpackPane({ sw, set }: SoftwareProps) {
       <p className="text-muted-foreground text-xs">
         Its loader and Minecraft version are installed first, then the pack’s mods and configs.
       </p>
-      <PackUpload sw={sw} set={set} />
-      <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-        <span>
-          Technic blocks requests from this server. Many Technic packs are on Modrinth or CurseForge too:
-          search for them above. Otherwise download the pack in your browser and upload the zip.
-        </span>
-        <a
-          href={TECHNIC}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-foreground inline-flex items-center gap-1 underline-offset-2 hover:underline"
-        >
-          Browse Technic modpacks <ExternalLink className="size-3" aria-hidden="true" />
-        </a>
-      </p>
+      <PackUploadCard sw={sw} set={set} />
     </div>
   );
 }
@@ -1053,7 +1039,16 @@ export function Ruler(props: SoftwareProps) {
   };
   return (
     <div className="grid grid-cols-1 gap-4">
-      <Segmented label="Start from" value={sw.start} options={STARTS} onChange={choose} />
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <Segmented
+          label="Start from"
+          value={sw.start}
+          options={STARTS}
+          onChange={choose}
+          className="max-sm:w-auto max-sm:min-w-0 max-sm:flex-1"
+        />
+        <UploadPopover sw={sw} set={set} />
+      </div>
       <div key={sw.start} className="anim-step">
         {sw.start === 'software' ? (
           <SoftwarePane {...props} />
