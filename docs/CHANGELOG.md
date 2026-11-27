@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-27: Upload a modpack zip in Create server (not deployed yet)
+## 2026-11-27: Upload a modpack zip in Create server (deployed as `h0rizon/panel:670d86dfe220`)
 - **Technic, and any pack the panel can't fetch** (owner: "implement 1 and 2", after Technic's API was found to
   answer this server only with a Cloudflare challenge, 403 [Verified 2026-11-27: `api.technicpack.net` launcher
   version and modpack routes, with the extension's and a browser's user agent]):
