@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-27: Most ATLauncher packs install; modpack loose ends (not deployed yet)
+## 2026-11-27: Most ATLauncher packs install; modpack loose ends (deployed as `h0rizon/panel:00a6629d8236`)
 - **ATLauncher `extract` archives** (owner: "fix everything"): the panel now does ATLauncher's `extract` step the
   launcher's way: each archive is downloaded and checked by md5, inspected like any pack archive, unpacked in staging
   and moved into the server root, `mods` or `coremods`; the pack's Configs.zip goes last and wins a file both write
