@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-28: Servers on the rail, Home without a tab bar (not deployed)
+## 2026-11-28: Servers on the rail, Home without a tab bar (deployed as `7da3a9202ae1`)
 - Owner: the rail has a Servers button (under Home; also on the phone's bottom bar), so Home needs no tabs.
 - Owner: Home has no tab bar. Its row folds to nothing, and a page with tabs (a server, the Marketplace) slides the
   bar open (240 ms; the tabs fade in); going back Home folds it shut (200 ms). Not on phones, not with reduced motion.
