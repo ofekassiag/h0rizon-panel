@@ -32,12 +32,13 @@ function setup(list = [mine, friend]) {
 }
 
 describe('Home › Servers and Shared', () => {
-  it('the NavBar has Servers and Shared next to Overview', async () => {
+  it('the NavBar has Servers next to Overview; Shared is part of Servers, Activity of Account', async () => {
     setup();
     renderApp('/');
     const nav = await screen.findByRole('navigation', { name: 'Home' }, { timeout: 5000 });
     expect(within(nav).getByRole('link', { name: 'Servers' })).toHaveAttribute('href', '/servers');
-    expect(within(nav).getByRole('link', { name: 'Shared' })).toHaveAttribute('href', '/shared');
+    expect(within(nav).queryByRole('link', { name: 'Shared' })).toBeNull();
+    expect(within(nav).queryByRole('link', { name: 'Activity' })).toBeNull();
   });
 
   it('lists every server in a table, filters mine/shared and searches', async () => {
@@ -71,9 +72,10 @@ describe('Home › Servers and Shared', () => {
 
   it('Shared shows what you can do on each shared server', async () => {
     setup();
+    // the old /shared link opens Servers with Shared picked
     renderApp('/shared');
     expect(
-      await screen.findByRole('heading', { name: 'Shared with me' }, { timeout: 5000 }),
+      await screen.findByRole('radio', { name: 'Shared', checked: true }, { timeout: 5000 }),
     ).toBeInTheDocument();
     const list = await screen.findByRole('list', { name: 'What you can do on creative-lab' });
     expect(within(list).getByText('Console').closest('li')).toHaveClass('on');

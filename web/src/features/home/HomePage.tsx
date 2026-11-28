@@ -422,7 +422,9 @@ function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> 
 
       <div className="side-h">
         <h3>Recent activity</h3>
-        <Link to="/activity">Activity</Link>
+        <Link to="/me" hash="set-activity">
+          Activity
+        </Link>
       </div>
       {activity.pending && !activity.items.length ? (
         <Skeleton w="100%" h={48} />

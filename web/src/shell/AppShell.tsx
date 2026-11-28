@@ -51,12 +51,11 @@ import { PowerGroup } from '@/features/server/PowerGroup';
 import { accountMenuItems, editMenuItems, profilesMenuItems } from './accountMenu';
 import { CommandPalette, usePaletteHotkey } from './CommandPalette';
 import { DockSlot } from './dockSlot';
-import { LOOK_LABEL, look, memShare, type Res, useFleet } from './fleet';
+import { LOOK_LABEL, look, memShare, type Res, useFleet, useNodePings } from './fleet';
 import { ini } from './initials';
 import { useLiveServer } from './liveServer';
 import { NotificationCenter } from './NotificationCenter';
 import { ServerIcon } from './ServerIcon';
-import { ServersFly } from './ServersFly';
 import { useHideOnScroll } from './useHideOnScroll';
 
 export interface NavLink {
@@ -68,12 +67,11 @@ export interface NavLink {
   count?: number;
 }
 
-/** Home's pages in the NavBar: Overview (cards), Servers (the table), Shared (with me), Activity. */
+/** Home's pages in the NavBar: Overview (cards) and Servers (the table, with what's shared with you). Account activity
+ *  is a section of Account settings (owner 2026-11-28). */
 const HOME_LINKS: NavLink[] = [
   { to: '/', label: 'Overview', icon: 'gauge' },
   { to: '/servers', label: 'Servers', icon: 'box' },
-  { to: '/shared', label: 'Shared', icon: 'users' },
-  { to: '/activity', label: 'Activity', icon: 'clock' },
 ];
 
 /**
@@ -268,7 +266,7 @@ function TitleStrip({
               name: me.data?.username ?? '',
               email: me.data?.email,
               shared: servers.filter((x) => !x.is_owner).length,
-              go: (to) => void router.navigate({ to: to as never }),
+              go: (to, search) => void router.navigate({ to: to as never, search: search as never }),
               logout: () => void logout(),
             })}
           />
@@ -415,60 +413,21 @@ function useRailRoom(rail: RefObject<HTMLElement | null>, count: number): number
   return room;
 }
 
-/** the prototype's grid icon (four squares): the DS icon set has none */
-function GridIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      aria-hidden="true"
-    >
-      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
-      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
-      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
-      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
-    </svg>
-  );
-}
-
 function Rail({ servers, admin, fleet }: { servers: ApiServer[]; admin: boolean; fleet: Map<string, Res> }) {
   const quota = useSelfServeQuota(!admin);
   const q = quota.data?.enabled ? quota.data : null;
   const selfServe = !!q && q.used < q.max_servers;
-  const [fly, setFly] = useState(false);
-  const toggleFly = () => setFly((o) => !o);
   const loc = useLocation();
   const p = loc.pathname;
   const mine = servers.filter((s) => s.is_owner);
   const shared = servers.filter((s) => !s.is_owner);
   const sid = /^\/servers\/([^/]+)/.exec(p)?.[1];
-  const homeOn = /^\/(servers|shared)?$/.test(p);
-  const activeKey = fly
-    ? 'all'
-    : homeOn
-      ? 'home'
-      : p.startsWith('/market')
-        ? 'market'
-        : p === '/activity'
-          ? 'activity'
-          : sid
-            ? `s:${sid}`
-            : '';
+  const homeOn = /^\/(servers)?$/.test(p);
+  const activeKey = homeOn ? 'home' : p.startsWith('/market') ? 'market' : sid ? `s:${sid}` : '';
   const slide = useSlider<HTMLElement>(activeKey);
   useHoverGlide(slide, '.b, .st', 0);
   const room = useRailRoom(slide, mine.length + shared.length);
-  // a page change closes the fly-out (its rows are links)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: close when the path changes
-  useEffect(() => setFly(false), [p]);
   const owners = useSharedOwners(shared.length > 0).data;
-  const needs = servers.filter((s) => {
-    const l = look(s, fleet.get(s.uuid));
-    return l === 'attn' || l === 'error';
-  }).length;
   const b = (key: string, label: string, node: (c: string) => ReactNode) => (
     <span key={key} className={`tw hov${activeKey === key ? ' on' : ''}`}>
       {node('b')}
@@ -491,12 +450,13 @@ function Rail({ servers, admin, fleet }: { servers: ApiServer[]; admin: boolean;
   };
   const own = fit(mine, ownSlots);
   const shr = fit(shared, sharedSlots);
-  const more = (extra: number, total: number, to: '/servers' | '/shared', what: string) =>
+  const more = (extra: number, total: number, show: 'mine' | 'shared', what: string) =>
     extra > 0
-      ? b(`more:${to}`, `All ${total} ${what}`, (c) => (
+      ? b(`more:${show}`, `All ${total} ${what}`, (c) => (
           <Link
             className={`${c} h0-rmore`}
-            to={to}
+            to="/servers"
+            search={{ show }}
             aria-label={`+${num.format(extra)} more, all ${total} ${what}`}
           >
             +{num.format(extra)}
@@ -537,30 +497,12 @@ function Rail({ servers, admin, fleet }: { servers: ApiServer[]; admin: boolean;
       </span>
     );
   };
-  const nav = (
+  return (
     <nav ref={slide} className="railv dk-rail h0-rail9" aria-label="Main">
       {b('home', 'Home', (c) => (
-        <Link className={c} to="/" aria-label="Home" aria-current={homeOn && !fly ? 'page' : undefined}>
+        <Link className={c} to="/" aria-label="Home" aria-current={homeOn ? 'page' : undefined}>
           <Icon name="home" size={20} />
         </Link>
-      ))}
-      {b('all', 'All servers', (c) => (
-        <button
-          type="button"
-          className={c}
-          data-fly=""
-          aria-label={needs ? `All servers, ${needs} need you` : 'All servers'}
-          aria-expanded={fly}
-          aria-haspopup="dialog"
-          onClick={toggleFly}
-        >
-          <GridIcon />
-          {needs ? (
-            <span className="cnt" aria-hidden="true">
-              {needs > 9 ? '9+' : needs}
-            </span>
-          ) : null}
-        </button>
       ))}
       {b('market', 'Marketplace', (c) => (
         <Link
@@ -572,48 +514,28 @@ function Rail({ servers, admin, fleet }: { servers: ApiServer[]; admin: boolean;
           <Icon name="store" size={20} />
         </Link>
       ))}
-      {b('activity', 'Activity', (c) => (
-        <Link
-          className={c}
-          to="/activity"
-          aria-label="Activity"
-          aria-current={p === '/activity' ? 'page' : undefined}
-        >
-          <Icon name="clock" size={20} />
-        </Link>
-      ))}
       {mine.length || admin || selfServe ? <hr /> : null}
       {own.show.map(tile)}
-      {ownSlots ? more(own.extra, mine.length, '/servers', 'servers') : null}
-      {admin || selfServe
-        ? b(
-            'new',
-            admin
-              ? 'Servers and Create server'
-              : `Servers and self-serve · ${q ? q.max_servers - q.used : 0} left`,
-            (c) => (
-              <button
-                type="button"
-                className={c}
-                data-fly=""
-                aria-label={admin ? 'Servers and Create server' : 'Servers and New server'}
-                aria-expanded={fly}
-                aria-haspopup="dialog"
-                onClick={toggleFly}
-              >
+      {ownSlots ? more(own.extra, mine.length, 'mine', 'servers') : null}
+      {admin
+        ? b('new', 'Create server', (c) => (
+            <Link className={c} to="/manage/servers" search={{ create: '1' }} aria-label="Create server">
+              <Icon name="plus" size={20} />
+            </Link>
+          ))
+        : selfServe
+          ? b('new', `New server · ${q.max_servers - q.used} left`, (c) => (
+              <button type="button" className={c} aria-label="New server" onClick={openNewServer}>
                 <Icon name="plus" size={20} />
               </button>
-            ),
-          )
-        : null}
+            ))
+          : null}
       {q && !admin ? (
-        <button
-          type="button"
+        <span
           className="h0-rq"
-          data-fly=""
-          aria-label={`${q.used} of ${q.max_servers} self-serve servers used, open Servers`}
+          role="img"
+          aria-label={`${q.used} of ${q.max_servers} self-serve servers used`}
           title={`${q.used} of ${q.max_servers} self-serve servers`}
-          onClick={toggleFly}
         >
           <span className="bars" aria-hidden="true">
             {Array.from({ length: Math.min(q.max_servers, 8) }, (_, i) => (
@@ -622,15 +544,12 @@ function Rail({ servers, admin, fleet }: { servers: ApiServer[]; admin: boolean;
             ))}
           </span>
           {q.used}/{q.max_servers}
-        </button>
+        </span>
       ) : null}
       {sharedSlots ? <hr /> : null}
       {shr.show.map(tile)}
-      {sharedSlots ? more(shr.extra, shared.length, '/shared', 'shared servers') : null}
+      {sharedSlots ? more(shr.extra, shared.length, 'shared', 'shared servers') : null}
     </nav>
-  );
-  return (
-    <ServersFly open={fly} onOpenChange={setFly} anchor={nav} servers={servers} fleet={fleet} current={sid} />
   );
 }
 
@@ -867,7 +786,7 @@ function StatusBar({
   const installing = servers.filter((s) => s.status === 'installing');
   const broken = servers.filter((s) => s.is_suspended || s.status === 'install_failed');
   let items: ReactNode;
-  let end: ReactNode = null;
+  const pings = useNodePings(servers);
   if (current) {
     const isLive = live.id === current.uuid_short || live.id === current.uuid;
     const st = serverState(current, isLive ? live.power : null);
@@ -914,12 +833,6 @@ function StatusBar({
         ) : null}
       </>
     );
-    end = (
-      <span className="si mut end" title={`Node ${current.node_name} · ${current.location_name}`}>
-        <Icon name="globe" size={13} />
-        <bdi>{current.node_name}</bdi>
-      </span>
-    );
   } else {
     items = (
       <>
@@ -948,6 +861,34 @@ function StatusBar({
       </>
     );
   }
+  // the node at the end, as in the prototype: a dot (answering or not), its name and the round trip through the panel.
+  // On a server, its node; elsewhere the one node, or "N nodes" with the slowest answer.
+  const mine = current ? pings.filter((x) => x.uuid === current.node_uuid) : pings;
+  const down = mine.filter((x) => x.ok === false);
+  const slow = mine.reduce<number | null>(
+    (a, x) => (x.ms == null ? a : a == null ? x.ms : Math.max(a, x.ms)),
+    null,
+  );
+  const one = mine.length === 1 ? mine[0] : undefined;
+  const label = one ? one.name : `${num.format(mine.length)} nodes`;
+  const state = down.length ? 'error' : mine.some((x) => x.ok) ? 'on' : 'idle';
+  const said = down.length
+    ? `${down.map((x) => x.name).join(', ')} not answering`
+    : slow != null
+      ? `${one ? `Connected to ${one.name}` : mine.map((x) => `${x.name} ${x.ms ?? '—'} ms`).join(', ')} · ${slow} ms through the panel`
+      : 'Checking…';
+  const end = mine.length ? (
+    <span className="si end" title={said}>
+      <span className={`dot ${state}`} />
+      <bdi>{label}</bdi>
+      {down.length ? (
+        <span className="mut">not answering</span>
+      ) : slow != null ? (
+        <span className="mut mono">{slow} ms</span>
+      ) : null}
+      <span className="h0-sr">, {said}</span>
+    </span>
+  ) : null;
   return (
     <footer className="h0-sbar">
       <span className="bump" aria-hidden="true" />
@@ -966,17 +907,17 @@ function PhoneNav({ name, admin }: { name: string; admin: boolean }) {
   const loc = useLocation();
   return (
     <nav className="phn-nav h0-phnav" aria-label="Main">
-      <Link to="/" aria-current={/^\/(servers|shared)?$/.test(loc.pathname) ? 'page' : undefined}>
+      <Link to="/" aria-current={/^\/(servers)?$/.test(loc.pathname) ? 'page' : undefined}>
         <span className="pi2">
           <Icon name="home" size={20} />
         </span>
         Home
       </Link>
-      <Link to="/activity" aria-current={loc.pathname === '/activity' ? 'page' : undefined}>
+      <Link to="/market" aria-current={loc.pathname.startsWith('/market') ? 'page' : undefined}>
         <span className="pi2">
-          <Icon name="clock" size={20} />
+          <Icon name="store" size={20} />
         </span>
-        Activity
+        Marketplace
       </Link>
       <AccountButton name={name} admin={admin} placement="phone" />
     </nav>

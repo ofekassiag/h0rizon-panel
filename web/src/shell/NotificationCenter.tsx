@@ -253,7 +253,7 @@ export function NotificationCenter() {
               className="h0-nlink"
               onClick={() => {
                 setOpen(false);
-                void router.navigate({ to: '/activity' });
+                void router.navigate({ to: '/me', hash: 'set-activity' });
               }}
             >
               See all activity

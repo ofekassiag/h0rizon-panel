@@ -5022,21 +5022,6 @@ button.h0-bare {
 .h0-rail9 .b {
   position: relative;
 }
-.h0-rail9 .b > .cnt {
-  position: absolute;
-  inset-inline-end: -5px;
-  top: -5px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
-  background: var(--warn);
-  color: #111;
-  font: 700 10px / 16px var(--font, inherit);
-  text-align: center;
-  box-shadow: 0 0 0 2px var(--dock);
-  font-variant-numeric: tabular-nums;
-}
 .h0-rail9 .tw > .st.r-running {
   box-shadow:
     0 0 0 2px var(--dock),
@@ -5074,240 +5059,68 @@ button.h0-bare {
   background: var(--w2);
   border: 0;
 }
-button.h0-rq {
-  padding: 5px 6px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    color 150ms ease;
-}
-button.h0-rq:hover {
-  background: var(--w1);
-  color: var(--text);
-}
 
-/* an open fly-out hides the tooltip of the button that opened it */
-.h0-rail9 .tw:has(> [aria-expanded="true"]) > .tt {
-  display: none;
+/* status bar node (prototype: "● node1 18 ms" at the end on every page) */
+.h0-sbar .dot.error {
+  background: var(--bad, #ef4444);
 }
-/* the servers fly-out (prototype .fly): beside the rail, under the title strip, above the status bar */
-.h0-fly {
-  z-index: 55;
-  width: 380px;
-  max-width: calc(100vw - 96px);
-  height: calc(100vh - 52px - 40px);
-  display: flex;
-  flex-direction: column;
-  background: var(--bg2, var(--dock));
-  border: 1px solid var(--w3);
-  border-radius: 16px;
-  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.6);
-  color: var(--text);
-  overflow: hidden;
-  transform-origin: var(--radix-popover-content-transform-origin);
-  animation: h0-fly-in 200ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.h0-fly[data-state="closed"] {
-  animation: h0-fly-out 120ms ease-out forwards;
-}
-@keyframes h0-fly-in {
-  from {
-    opacity: 0;
-    transform: translateX(-6px) scale(0.98);
-  }
-}
-@keyframes h0-fly-out {
-  to {
-    opacity: 0;
-    transform: translateX(-6px) scale(0.98);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .h0-fly,
-  .h0-fly[data-state="closed"] {
-    animation-name: h0-fade-only;
-  }
-}
-@keyframes h0-fade-only {
-  from {
-    opacity: 0;
-  }
-}
-.h0-fly .fh {
-  padding: 18px 16px 4px;
-}
-.h0-fly .frow .nm small {
+.h0-sbar .mono {
   font-family: var(--font-mono);
   font-size: 11px;
 }
-.h0-fly .fh h3 {
-  margin: 0;
-  font-family: "Fraunces Variable", Georgia, serif;
-  font-size: 22px;
-  font-weight: 600;
+
+/* Marketplace bar in one row (owner 2026-11-28): title, the category pills taking the room between, a narrower
+   search, My library. The pills scroll sideways with the panel's own thin scrollbar. */
+@media (min-width: 861px) {
+  .h0-mkrow > .h0-mkcats {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding-block: 4px;
+  }
+  .h0-mkrow .spill {
+    flex: 0 1 300px;
+    min-width: 180px;
+    margin-inline-start: 0;
+  }
+  .h0-mkrow > .h0-mkhead {
+    margin-inline-end: 8px;
+  }
 }
-.h0-fly .fh p {
-  margin: 6px 0 0;
-  font-size: 13.5px;
-  color: var(--mute);
+
+/* custom scrollbars: the page and the category row get a thin rounded thumb on a clear track (no arrows) */
+.h0-dk > .dk-c,
+.h0-mkcats {
+  scrollbar-width: thin;
+  scrollbar-color: var(--w3) transparent;
 }
-.h0-fly .fh p b {
-  color: var(--text);
-  font-weight: 600;
+.h0-mkcats {
+  scrollbar-width: thin;
 }
-.h0-fly .fh p b.w {
-  color: var(--warn);
+.h0-dk > .dk-c::-webkit-scrollbar,
+.h0-mkcats::-webkit-scrollbar {
+  display: block;
+  width: 10px;
+  height: 6px;
 }
-.h0-fly .segbar {
-  display: flex;
-  gap: 3px;
-  margin: 12px 0 10px;
+.h0-dk > .dk-c::-webkit-scrollbar-track,
+.h0-mkcats::-webkit-scrollbar-track {
+  background: transparent;
 }
-.h0-fly .segbar i {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
+.h0-dk > .dk-c::-webkit-scrollbar-thumb,
+.h0-mkcats::-webkit-scrollbar-thumb {
   background: var(--w3);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
 }
-.h0-fly .segbar i.running {
-  background: var(--ok);
+.h0-mkcats::-webkit-scrollbar-thumb {
+  border-width: 1px;
 }
-.h0-fly .segbar i.attn,
-.h0-fly .segbar i.error {
-  background: var(--warn);
+.h0-dk > .dk-c::-webkit-scrollbar-thumb:hover,
+.h0-mkcats::-webkit-scrollbar-thumb:hover {
+  background-color: var(--mute);
 }
-.h0-fly .segbar i.installing {
-  background: repeating-linear-gradient(135deg, var(--warn) 0 4px, transparent 4px 7px);
-}
-.h0-fly .sbox {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 16px 8px;
-  padding: 0 10px;
-  height: 34px;
-  border-radius: 9px;
-  background: var(--bg);
-  border: 1px solid var(--w2);
-  color: var(--mute);
-}
-.h0-fly .sbox input {
-  flex: 1;
-  min-width: 0;
-  background: none;
-  border: 0;
-  outline: 0;
-  color: var(--text);
-  font: inherit;
-  font-size: 13px;
-}
-.h0-fly .sbox:focus-within {
-  border-color: var(--w3);
-}
-.h0-fly .fl {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 0 8px 8px;
-}
-.h0-fly .fsec {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 8px 4px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--mute);
-}
-.h0-fly .frow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 8px;
-  border-radius: 10px;
-  color: var(--text);
-  text-decoration: none;
-  transition: background-color 150ms ease;
-}
-.h0-fly .frow:hover,
-.h0-fly .frow.on {
-  background: var(--w1);
-}
-.h0-fly .frow .tile {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  flex: none;
-}
-.h0-fly .frow .nm {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-  line-height: 1.25;
-}
-.h0-fly .frow .nm b {
-  font-weight: 600;
-  font-size: 13.5px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.h0-fly .frow .nm small {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: var(--mute);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.h0-fly .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex: none;
-  background: var(--mute);
-}
-.h0-fly .dot.running {
-  background: var(--ok);
-}
-.h0-fly .dot.attn,
-.h0-fly .dot.error,
-.h0-fly .dot.installing {
-  background: var(--warn);
-}
-.h0-fly .frow .rt {
-  flex: none;
-}
-.h0-fly .mm {
-  display: block;
-  width: 44px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--w2);
-  overflow: hidden;
-}
-.h0-fly .mm i {
-  display: block;
-  height: 100%;
-  background: var(--text);
-  opacity: 0.7;
-  transform-origin: left;
-}
-.h0-fly .mm i.w {
-  background: var(--warn);
-  opacity: 1;
-}
-.h0-fly .none {
-  margin: 16px 8px;
-  color: var(--mute);
-  font-size: 13px;
+.h0-dk > .dk-c::-webkit-scrollbar-button,
+.h0-mkcats::-webkit-scrollbar-button {
+  display: none;
 }

@@ -66,7 +66,7 @@ export function profilesMenuItems(o: {
   name: string;
   email?: string;
   shared: number;
-  go: (to: string) => void;
+  go: (to: string, search?: Record<string, string>) => void;
   logout: () => void;
 }): MenuEntry[] {
   return [
@@ -82,7 +82,7 @@ export function profilesMenuItems(o: {
           {
             label: `Shared with me (${o.shared})`,
             icon: 'users',
-            onSelect: () => o.go('/shared'),
+            onSelect: () => o.go('/servers', { show: 'shared' }),
           } as MenuEntry,
         ]
       : []),

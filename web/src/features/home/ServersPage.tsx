@@ -1,9 +1,10 @@
-// Servers and Shared, the two Home pages after Overview (NavBar). Each does a different job from Overview's cards:
-// - Servers (/servers): every server you can open as the design system's data table (Table: `.atool` search and
+// Servers (/servers), the Home page after Overview (NavBar). It does a different job from Overview's cards:
+// - All and Mine: every server you can open as the design system's data table (Table: `.atool` search and
 //   filter chips, `.acard.atb` with sortable headers, status first, meters, `.acts` row menu). For finding and
 //   comparing servers once there are many; the whole row opens the server.
-// - Shared (/shared): the servers other people shared with you, as "access passes": what you can do on each one
-//   (the permission areas, ticked or not) so a subuser never has to guess why a button is missing.
+// - Shared (`?show=shared`, the old /shared page, folded in by the owner 2026-11-28): the servers other people
+//   shared with you, as "access passes": what you can do on each one (the permission areas, ticked or not) so a
+//   subuser never has to guess why a button is missing.
 // Data: core `GET /api/client/servers` (is_owner, permissions) and each server's `resources` [Verified: openapi.json].
 
 import { api, unwrap } from '@h0/core/api/client';
@@ -14,7 +15,7 @@ import { serverTypeLabel } from '@h0/core/minecraft/software';
 import { describeStatus } from '@h0/core/status';
 import { Chip, EmptyState, Icon, IconButton, Menu, type MenuEntry, Segmented, Skeleton, Tile } from '@h0/ds';
 import { useQueries } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { qk, useServers } from '@/api/queries';
 import { address, copyAddress, isOn, memLimitOf, memPct, PowerButton, type Res } from './HomePage';
@@ -57,7 +58,10 @@ export function ServersPage() {
   const list = q.data ?? [];
   const byId = useFleet(list);
   const [find, setFind] = useState('');
-  const [show, setShow] = useState<Show>('all');
+  const search = useSearch({ strict: false }) as { show?: 'mine' | 'shared' };
+  const show: Show = search.show ?? 'all';
+  const setShow = (v: Show) =>
+    void nav({ to: '/servers', search: v === 'all' ? {} : { show: v }, replace: true } as never);
   const [states, setStates] = useState<string[]>([]);
   const [places, setPlaces] = useState<string[]>([]);
   const [sort, setSort] = useState<{ k: SortKey; up: boolean }>({ k: 'name', up: true });
@@ -167,7 +171,7 @@ export function ServersPage() {
             onChange={(e) => setFind(e.target.value)}
           />
         </div>
-        {shared && shared < list.length ? (
+        {shared ? (
           <Segmented
             label="Whose servers"
             value={show}
@@ -212,129 +216,137 @@ export function ServersPage() {
           </button>
         ) : null}
       </div>
-      <div
-        className="acard atb h0-srvs-t"
-        style={{
-          ['--cols' as string]:
-            '112px minmax(150px,1.5fr) minmax(0,1fr) 150px 72px minmax(120px,.9fr) minmax(110px,.8fr) 32px',
-        }}
-      >
-        <div className="r h">
-          {head('status', 'Status')}
-          {head('name', 'Name')}
-          <span className="x">Place</span>
-          <span className="x">Address</span>
-          {head('cpu', 'CPU', 'x num')}
-          {head('memory', 'Memory', 'x')}
-          {head('disk', 'Disk', 'x')}
-          <span />
-        </div>
-        {q.isPending ? (
-          [0, 1, 2].map((k) => (
-            <div className="r skr" key={k} aria-hidden="true">
-              <Skeleton w="70%" h={12} />
-              <Skeleton w="60%" h={12} />
-            </div>
-          ))
-        ) : q.isError ? (
-          <div className="erow">
-            <b>Couldn’t load your servers</b>
-            {q.error.message}
+      {show === 'shared' ? (
+        <SharedPasses
+          list={rows}
+          byId={byId}
+          filtered={filtered && (!!n || states.length > 0 || places.length > 0)}
+        />
+      ) : (
+        <div
+          className="acard atb h0-srvs-t"
+          style={{
+            ['--cols' as string]:
+              '112px minmax(150px,1.5fr) minmax(0,1fr) 150px 72px minmax(120px,.9fr) minmax(110px,.8fr) 32px',
+          }}
+        >
+          <div className="r h">
+            {head('status', 'Status')}
+            {head('name', 'Name')}
+            <span className="x">Place</span>
+            <span className="x">Address</span>
+            {head('cpu', 'CPU', 'x num')}
+            {head('memory', 'Memory', 'x')}
+            {head('disk', 'Disk', 'x')}
+            <span />
           </div>
-        ) : rows.length ? (
-          rows.map((s) => {
-            const r = byId.get(s.uuid);
-            const st = statusOf(s, r);
-            const live = isOn(r);
-            const mem = Math.round(memPct(s, r));
-            const memLim = memLimitOf(s, r);
-            const diskLim = s.limits.disk * 1048576;
-            const disk = r && diskLim ? Math.round((r.disk_bytes / diskLim) * 100) : 0;
-            const addr = address(s);
-            return (
-              // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: the name link is the keyboard path; the row click is a shortcut
-              <div
-                className="r"
-                key={s.uuid}
-                onClick={(e) => {
-                  if ((e.target as HTMLElement).closest('button,a,[role=menu]')) return;
-                  void nav({ to: '/servers/$id', params: { id: s.uuid_short } });
-                }}
-              >
-                <span className="chip">
-                  <span className={`dot ${st.tone}`} />
-                  {st.label}
-                </span>
-                <span className="nm" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                  <span
-                    className="tile h0-tile28"
-                    style={{ background: `hsl(${hue(s.name)} 50% 50% / .22)` }}
-                  >
-                    {ini(s.name)}
-                  </span>
-                  <span className="nm">
-                    <Link to="/servers/$id" params={{ id: s.uuid_short }} className="h0-plain">
-                      <b>{s.name}</b>
-                    </Link>
-                    <small>
-                      {serverTypeLabel(s.egg?.name)}
-                      {s.is_owner ? '' : ' · shared with you'}
-                    </small>
-                  </span>
-                </span>
-                <span className="nm x">
-                  <span>{s.location_name}</span>
-                  <small>{s.node_name}</small>
-                </span>
-                <span className="mono x" style={{ fontSize: 12 }}>
-                  {addr ?? '—'}
-                </span>
-                <span className="x num">{live && r ? `${Math.round(r.cpu_absolute)} %` : '—'}</span>
-                <span className="x">
-                  <span
-                    className={mem >= 95 ? 'mtr full' : mem >= 90 ? 'mtr hi' : 'mtr'}
-                    style={{ ['--v' as string]: `${live ? mem : 0}%` }}
-                  >
-                    <i />
-                    {live && r ? bytes(r.memory_bytes, 0) : '—'} / {memLim ? bytes(memLim, 0) : '∞'}
-                  </span>
-                </span>
-                <span className="x">
-                  <span
-                    className={disk >= 95 ? 'mtr full' : disk >= 90 ? 'mtr hi' : 'mtr'}
-                    style={{ ['--v' as string]: `${disk}%` }}
-                  >
-                    <i />
-                    {r ? bytes(r.disk_bytes, 0) : '—'} / {diskLim ? bytes(diskLim, 0) : '∞'}
-                  </span>
-                </span>
-                <span className="acts">
-                  <Menu
-                    trigger={<IconButton icon="dots" label={`Actions for ${s.name}`} />}
-                    items={menu(s)}
-                  />
-                </span>
+          {q.isPending ? (
+            [0, 1, 2].map((k) => (
+              <div className="r skr" key={k} aria-hidden="true">
+                <Skeleton w="70%" h={12} />
+                <Skeleton w="60%" h={12} />
               </div>
-            );
-          })
-        ) : (
-          <div className="erow">
-            <b>{filtered ? 'Nothing matches' : 'No servers yet'}</b>
-            {filtered
-              ? 'Clear the filters to see every server.'
-              : 'Ask an administrator to give you a server, or to add you to one.'}
-          </div>
-        )}
-        {rows.length ? (
-          <div className="pgft">
-            <span>
-              {rows.length === list.length
-                ? `${list.length} ${list.length === 1 ? 'server' : 'servers'}`
-                : `${rows.length} of ${list.length} servers`}
-            </span>
-          </div>
-        ) : null}
-      </div>
+            ))
+          ) : q.isError ? (
+            <div className="erow">
+              <b>Couldn’t load your servers</b>
+              {q.error.message}
+            </div>
+          ) : rows.length ? (
+            rows.map((s) => {
+              const r = byId.get(s.uuid);
+              const st = statusOf(s, r);
+              const live = isOn(r);
+              const mem = Math.round(memPct(s, r));
+              const memLim = memLimitOf(s, r);
+              const diskLim = s.limits.disk * 1048576;
+              const disk = r && diskLim ? Math.round((r.disk_bytes / diskLim) * 100) : 0;
+              const addr = address(s);
+              return (
+                // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: the name link is the keyboard path; the row click is a shortcut
+                <div
+                  className="r"
+                  key={s.uuid}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest('button,a,[role=menu]')) return;
+                    void nav({ to: '/servers/$id', params: { id: s.uuid_short } });
+                  }}
+                >
+                  <span className="chip">
+                    <span className={`dot ${st.tone}`} />
+                    {st.label}
+                  </span>
+                  <span className="nm" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <span
+                      className="tile h0-tile28"
+                      style={{ background: `hsl(${hue(s.name)} 50% 50% / .22)` }}
+                    >
+                      {ini(s.name)}
+                    </span>
+                    <span className="nm">
+                      <Link to="/servers/$id" params={{ id: s.uuid_short }} className="h0-plain">
+                        <b>{s.name}</b>
+                      </Link>
+                      <small>
+                        {serverTypeLabel(s.egg?.name)}
+                        {s.is_owner ? '' : ' · shared with you'}
+                      </small>
+                    </span>
+                  </span>
+                  <span className="nm x">
+                    <span>{s.location_name}</span>
+                    <small>{s.node_name}</small>
+                  </span>
+                  <span className="mono x" style={{ fontSize: 12 }}>
+                    {addr ?? '—'}
+                  </span>
+                  <span className="x num">{live && r ? `${Math.round(r.cpu_absolute)} %` : '—'}</span>
+                  <span className="x">
+                    <span
+                      className={mem >= 95 ? 'mtr full' : mem >= 90 ? 'mtr hi' : 'mtr'}
+                      style={{ ['--v' as string]: `${live ? mem : 0}%` }}
+                    >
+                      <i />
+                      {live && r ? bytes(r.memory_bytes, 0) : '—'} / {memLim ? bytes(memLim, 0) : '∞'}
+                    </span>
+                  </span>
+                  <span className="x">
+                    <span
+                      className={disk >= 95 ? 'mtr full' : disk >= 90 ? 'mtr hi' : 'mtr'}
+                      style={{ ['--v' as string]: `${disk}%` }}
+                    >
+                      <i />
+                      {r ? bytes(r.disk_bytes, 0) : '—'} / {diskLim ? bytes(diskLim, 0) : '∞'}
+                    </span>
+                  </span>
+                  <span className="acts">
+                    <Menu
+                      trigger={<IconButton icon="dots" label={`Actions for ${s.name}`} />}
+                      items={menu(s)}
+                    />
+                  </span>
+                </div>
+              );
+            })
+          ) : (
+            <div className="erow">
+              <b>{filtered ? 'Nothing matches' : 'No servers yet'}</b>
+              {filtered
+                ? 'Clear the filters to see every server.'
+                : 'Ask an administrator to give you a server, or to add you to one.'}
+            </div>
+          )}
+          {rows.length ? (
+            <div className="pgft">
+              <span>
+                {rows.length === list.length
+                  ? `${list.length} ${list.length === 1 ? 'server' : 'servers'}`
+                  : `${rows.length} of ${list.length} servers`}
+              </span>
+            </div>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }
@@ -354,10 +366,17 @@ const AREA_ICON: Record<string, Parameters<typeof Icon>[0]['name']> = {
   settings: 'gear',
 };
 
-export function SharedPage() {
-  const q = useServers('', false);
-  const shared = (q.data ?? []).filter((s) => !s.is_owner);
-  const byId = useFleet(shared);
+/** Shared on the Servers page: each server shared with you and what it lets you do. */
+function SharedPasses({
+  list,
+  byId,
+  filtered,
+}: {
+  list: ApiServer[];
+  byId: Map<string, Res>;
+  filtered: boolean;
+}) {
+  const shared = list.filter((s) => !s.is_owner);
   const full = shared.filter((s) => s.permissions.includes('*'));
   const some = shared.filter((s) => !s.permissions.includes('*'));
   const pass = (s: ApiServer) => {
@@ -407,32 +426,16 @@ export function SharedPage() {
     );
   };
   return (
-    <div className="hm h0-shared">
-      <div className="hm-h">
-        <div className="grow">
-          <h1 className="h0-h2">Shared with me</h1>
-          <div className="meta">
-            Servers other people added you to, and what each one lets you do. Need more? Ask the server’s
-            owner: they choose it under Settings › Users.
-          </div>
-        </div>
-      </div>
-      {q.isPending ? (
-        <div className="hm-srv" aria-busy="true">
-          {[0, 1].map((i) => (
-            <div key={i} className="hsc">
-              <Skeleton w="60%" h={16} />
-              <Skeleton w="100%" h={60} />
-            </div>
-          ))}
-        </div>
-      ) : q.isError ? (
-        <EmptyState icon="x" title="Couldn’t load your servers">
-          {q.error.message}
-        </EmptyState>
-      ) : !shared.length ? (
-        <EmptyState icon="users" accent title="Nothing shared with you yet">
-          When someone adds you to their server, it shows up here with what you’re allowed to do on it.
+    <div className="h0-shared">
+      <p className="meta mute">
+        What each server shared with you lets you do. Need more? Ask the server’s owner: they choose it under
+        Settings › Users.
+      </p>
+      {!shared.length ? (
+        <EmptyState icon="users" accent title={filtered ? 'Nothing matches' : 'Nothing shared with you yet'}>
+          {filtered
+            ? 'Clear the filters to see every server shared with you.'
+            : 'When someone adds you to their server, it shows up here with what you’re allowed to do on it.'}
         </EmptyState>
       ) : (
         <>

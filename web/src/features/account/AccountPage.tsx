@@ -1,11 +1,12 @@
 // Your account (`/me`): profile, email, password, two-step sign-in, passkeys, sessions, SSH and API keys, connected
-// accounts (your own activity is /activity). No design-system preview exists for it: it is composed like Settings
+// accounts, command snippets and your account's activity (moved here from /activity by the owner, 2026-11-28). No design-system preview exists for it: it is composed like Settings
 // (ServerSettings: `.fm2-h` header, `.sst` sticky `.tvert` index, `.acard` sections of `.frow` rows and `.sst-us`
 // lists), with every pick-and-do flow in a RichDialog (docs/DESIGN_GAPS.md, "Pages without a preview").
+import { api, unwrap } from '@h0/core/api/client';
 import { Button, Chip, Field, Icon, type IconName, Input, RichDialog, Switch, toast } from '@h0/ds';
-import { Link } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useAccount } from '@/api/queries';
+import { ActivityLog, type ActivityPage } from '@/features/activity/ActivityLog';
 import { Row, Section } from '@/features/settings/kit';
 import {
   changeEmail,
@@ -36,6 +37,8 @@ const ENTRIES: Entry[] = [
   { id: 'api', label: 'API keys', icon: 'bolt' },
   { group: 'Console' },
   { id: 'snippets', label: 'Command snippets', icon: 'list' },
+  { group: 'History' },
+  { id: 'activity', label: 'Activity', icon: 'clock' },
 ];
 
 export type Me = NonNullable<ReturnType<typeof useAccount>['data']>;
@@ -124,10 +127,6 @@ export function AccountPage() {
             <span>Since {day(me.created)}</span>
           </div>
         </div>
-        <Link className="pbtn ol" to="/activity" aria-label="Account activity">
-          <Icon name="clock" size={14} />
-          <span className="lbx">Account activity</span>
-        </Link>
       </div>
       <div className="sst">
         <div className="tvert" role="tablist" aria-orientation="vertical" aria-label="Account sections">
@@ -163,6 +162,21 @@ export function AccountPage() {
           <SshKeys />
           <ApiKeys />
           <Snippets />
+          <Section
+            id="activity"
+            title="Activity"
+            sub={`Sign-ins and changes to ${me.username}’s account. Server events are on each server’s Activity page.`}
+          >
+            <ActivityLog
+              fileName="account"
+              queryKey={['account', 'activity']}
+              fetch={(query) =>
+                unwrap(api.GET('/api/client/account/activity', { params: { query } })).then(
+                  (d) => d.activities as unknown as ActivityPage,
+                )
+              }
+            />
+          </Section>
         </div>
       </div>
     </div>

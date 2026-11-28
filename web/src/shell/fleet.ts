@@ -49,3 +49,39 @@ export function useFleet(list: ApiServer[]): Map<string, Res> {
   });
   return new Map(list.map((s, i) => [s.uuid, res[i]?.data]));
 }
+
+export type NodePing = { uuid: string; name: string; ok: boolean | null; ms: number | null };
+
+/**
+ * Each node your servers run on, and how long the panel takes to answer for it: the time of
+ * `GET /api/client/servers/nodes/{node}/resources` (the panel asks that node's Wings for its servers' usage), so it
+ * is the round trip browser → panel → node. Every 30 s while the tab is visible; `ok: null` before the first answer.
+ */
+export function useNodePings(list: ApiServer[]): NodePing[] {
+  const nodes = [...new Map(list.map((s) => [s.node_uuid, s.node_name])).entries()];
+  const res = useQueries({
+    queries: nodes.map(([uuid]) => ({
+      queryKey: ['node', uuid, 'ping'],
+      queryFn: async () => {
+        const t = performance.now();
+        try {
+          await unwrap(
+            api.GET('/api/client/servers/nodes/{node}/resources', { params: { path: { node: uuid } } }),
+          );
+          return { ok: true, ms: Math.round(performance.now() - t) };
+        } catch {
+          return { ok: false, ms: null };
+        }
+      },
+      refetchInterval: 30_000,
+      refetchIntervalInBackground: false,
+      retry: false,
+    })),
+  });
+  return nodes.map(([uuid, name], i) => ({
+    uuid,
+    name,
+    ok: res[i]?.data?.ok ?? null,
+    ms: res[i]?.data?.ms ?? null,
+  }));
+}

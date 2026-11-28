@@ -3,6 +3,18 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-28: Rail, Servers, Account activity, node status and a one-row Marketplace bar (not deployed)
+- Owner: the rail has no All servers button any more (and no servers fly-out); "+" creates a server again.
+- Owner: Shared is part of Servers: the All / Mine / Shared control on Servers shows the access-pass cards under
+  Shared (`/servers?show=shared`); `/shared` redirects there. Home's tab bar is Overview and Servers.
+- Owner: Activity is a section of Account settings (History › Activity); `/activity` redirects to
+  `/me#set-activity`. The rail's Activity button is gone; on phones the bottom bar's Activity became Marketplace.
+- Owner: the status bar ends with the node as in the prototype: a dot, its name and the round trip in ms, timed on
+  `GET /api/client/servers/nodes/{node}/resources` every 30 s (browser → panel → node); "not answering" when it fails.
+  Home with several nodes shows "N nodes" and the slowest.
+- Owner: the Marketplace bar is one row: title, category pills, search, My library.
+- A thin custom scrollbar on the page and on the category pills.
+
 ## 2026-11-28: Variant 9 built closer to the prototype (deployed as `h0rizon/panel:2cbcccf86880`)
 - Owner: "Variant 9 wasn't implemented as it shows in the HTML file". Compared side by side with
   `tools/prototypes/consumer-shell-alt.html` (variant 9, 1440×900, dark) and brought the shell in line:

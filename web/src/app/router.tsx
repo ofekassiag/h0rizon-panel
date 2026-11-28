@@ -93,10 +93,6 @@ const ContentPage = lazyRouteComponent(() => import('@/features/content/ContentP
 const InstancesPage = lazyRouteComponent(() => import('@/features/instances/InstancesPage'), 'InstancesPage');
 const ActivityPage = lazyRouteComponent(() => import('@/features/activity/ActivityPage'), 'ActivityPage');
 const AccountPage = lazyRouteComponent(() => import('@/features/account/AccountPage'), 'AccountPage');
-const AccountActivity = lazyRouteComponent(
-  () => import('@/features/activity/AccountActivity'),
-  'AccountActivity',
-);
 const AdminOverview = lazyRouteComponent(() => import('@/features/admin/Overview'), 'AdminOverview');
 const AdminAlerts = lazyRouteComponent(() => import('@/features/admin/Alerts'), 'AlertsPage');
 const AdminActivity = lazyRouteComponent(() => import('@/features/admin/AdminActivity'), 'AdminActivity');
@@ -212,11 +208,34 @@ const marketItem = createRoute({
   component: ItemPage,
 });
 const me = createRoute({ getParentRoute: () => app, path: '/me', component: AccountPage });
-const activity = createRoute({ getParentRoute: () => app, path: '/activity', component: AccountActivity });
+// Account activity is a section of Account settings since 2026-11-28 (owner); old links land there
+const activity = createRoute({
+  getParentRoute: () => app,
+  path: '/activity',
+  beforeLoad: () => {
+    throw redirect({ href: '/me#set-activity', replace: true });
+  },
+  component: () => null,
+});
 const ServersPage = lazyRouteComponent(() => import('@/features/home/ServersPage'), 'ServersPage');
-const SharedPage = lazyRouteComponent(() => import('@/features/home/ServersPage'), 'SharedPage');
-const serversList = createRoute({ getParentRoute: () => app, path: '/servers', component: ServersPage });
-const sharedList = createRoute({ getParentRoute: () => app, path: '/shared', component: SharedPage });
+const serversList = createRoute({
+  getParentRoute: () => app,
+  path: '/servers',
+  // show: All, Mine or Shared (Shared shows what you can do on each server shared with you)
+  validateSearch: (s: Record<string, unknown>): { show?: 'mine' | 'shared' } => ({
+    show: s.show === 'mine' || s.show === 'shared' ? s.show : undefined,
+  }),
+  component: ServersPage,
+});
+// Shared is part of Servers since 2026-11-28 (owner)
+const sharedList = createRoute({
+  getParentRoute: () => app,
+  path: '/shared',
+  beforeLoad: () => {
+    throw redirect({ to: '/servers', search: { show: 'shared' }, replace: true });
+  },
+  component: () => null,
+});
 /** The admin area (`/manage`; classic `/admin/*` links redirect here). AppShell swaps in the admin shell here. */
 const manage = createRoute({ getParentRoute: () => app, path: '/manage' });
 const manageIndex = createRoute({ getParentRoute: () => manage, path: '/', component: AdminOverview });

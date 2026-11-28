@@ -165,6 +165,16 @@ export function MarketShell() {
                 ]}
               />
             </div>
+            {/* one row (owner 2026-11-28): title, category pills, search, library */}
+            <CatPills
+              cat={cat}
+              worlds={worlds}
+              countOf={countOf}
+              onPick={(id) => {
+                setQ('');
+                go(id === 'discover' ? undefined : id);
+              }}
+            />
             <form
               className="spill"
               role="search"
@@ -215,15 +225,6 @@ export function MarketShell() {
               ]}
             />
           </div>
-          <CatPills
-            cat={cat}
-            worlds={worlds}
-            countOf={countOf}
-            onPick={(id) => {
-              setQ('');
-              go(id === 'discover' ? undefined : id);
-            }}
-          />
         </div>
       </InDock>
       <PublishWizard
