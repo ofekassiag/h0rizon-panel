@@ -6,6 +6,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
+- **Networking (2026-11-28, built, not deployed; extension 1.7, D-042):** port pools, Admin › Networking and the OCI
+  NSG sync with Instance Principals. Never run against real OCI; needs your OCI console steps and a deploy.
 - **Live (since 2026-11-21, the fork cutover):** https://panel.ofekassiag.com is served entirely by our panel image
   `h0rizon/panel:<commit>`: Calagopus 1.2.9 with our extension compiled in and our app in place of the stock UI. It
   includes everything up to briefs A–H and phases A and B. old.ofekassiag.com only redirects to panel. (the stock UI
@@ -66,6 +68,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 ## Waiting on you
 | # | What | Why it matters | Where |
 |---|---|---|---|
+| — | **Networking (extension 1.7):** approve the deploy (it restarts the panel), then do the OCI console steps (NSG, dynamic group, policy), press Test, and approve the first pool 20000–30000 | new servers get ports that are already open in OCI | [oci-networking.md](runbooks/oci-networking.md) |
 | — | Try the new All servers drawer once signed in: Restart a test server, turn on an alert, and Update a server with a newer build (not Halevi first) | first real-account check of today's work | Admin › All servers |
 | — | After that: create one test proxy (Velocity) wired to a test server, not Halevi | first live check of the proxy wiring (velocity.toml, paper-global.yml, restarts) | Admin › All servers › Create server |
 | — | Review the open questions in REBUILD_PLAN §9 | they change later milestones | REBUILD_PLAN.md |

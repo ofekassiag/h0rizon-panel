@@ -17,6 +17,7 @@ import { bulkEggs, newEggBody } from './EggManage';
 import { repoCredentials, safeRepo } from './EggRepos';
 import { fillPreview, templateBody, templateName } from './EmailTemplates';
 import { badPath } from './Mounts';
+import { checkRange, checkSettings, rangeState } from './Networking';
 import { badNodeUrl, enrollCommand } from './NodeConnect';
 import { nodeForm, nodePatch } from './NodeSettings';
 import { parsePorts } from './Nodes';
@@ -199,6 +200,36 @@ const ADMIN_SETTINGS = {
   updates: { wings_release_token: 'WINGS-RELEASE-SECRET', db_agent_release_token: null },
 };
 
+const NET = {
+  settings: {
+    firewall: 'none',
+    oci_auth: 'instance_principal',
+    oci_region: null,
+    oci_nsg_id: null,
+    source_cidr: '0.0.0.0/0',
+  },
+  status: { last_sync: null, last_error: null, external_rules: null },
+  pools: [
+    {
+      uuid: 'p1',
+      node_uuid: 'n1',
+      node_name: 'node1',
+      name: 'Game ports',
+      ip: '10.0.0.1',
+      ip_alias: null,
+      start_port: 20000,
+      end_port: 30000,
+      enabled: true,
+      ports: 10001,
+      used: 3,
+    },
+  ],
+  exceptions: [],
+  rules: [],
+  max_rules: 100,
+  denied_ports: [22, 80, 443, 2022, 5432, 6379, 8000, 8080],
+};
+
 function setup() {
   const calls: { method: string; path: string; body: unknown }[] = [];
   const rec = async ({ request }: { request: Request }) => {
@@ -326,6 +357,33 @@ function setup() {
     http.get('*/api/admin/h0rizon/market/curseforge', () => HttpResponse.json({ configured: true })),
     http.put('*/api/admin/h0rizon/market/curseforge', rec),
     http.get('*/api/admin/h0rizon/selfserve', () => HttpResponse.json({ config: SS })),
+    // Networking (extension 1.7): no pools unless a test adds them
+    http.get('*/api/admin/h0rizon/networking/nodes/:id/pick', () =>
+      HttpResponse.json({ pools: false, allocation: null }),
+    ),
+    http.get('*/api/admin/h0rizon/networking', () => HttpResponse.json(NET)),
+    http.put('*/api/admin/h0rizon/networking/settings', rec),
+    http.post('*/api/admin/h0rizon/networking/pools', rec),
+    http.patch('*/api/admin/h0rizon/networking/pools/:id', rec),
+    http.delete('*/api/admin/h0rizon/networking/pools/:id', rec),
+    http.post('*/api/admin/h0rizon/networking/exceptions', rec),
+    http.delete('*/api/admin/h0rizon/networking/exceptions/:id', rec),
+    http.post('*/api/admin/h0rizon/networking/sync', () =>
+      HttpResponse.json({ ok: true, message: 'ok', added: 2, removed: 0, external: 1 }),
+    ),
+    http.get('*/api/admin/h0rizon/networking/activity', () =>
+      HttpResponse.json({
+        events: [
+          {
+            id: 1,
+            created: '2026-11-28T10:00:00Z',
+            level: 'info',
+            message: 'Opened TCP 20000–30000',
+            data: {},
+          },
+        ],
+      }),
+    ),
     http.put('*/api/admin/h0rizon/selfserve', rec),
     http.get('*/api/admin/h0rizon/quotas', () =>
       HttpResponse.json({ quotas: [{ user_uuid: 'u-alex', username: 'alex', max_servers: 2, used: 1 }] }),
@@ -3764,5 +3822,190 @@ describe('Admin area', { timeout: 20_000 }, () => {
       '/moderate/approve',
       '/moderate/official',
     ]);
+  });
+});
+
+describe('Admin › Networking', () => {
+  it('preselects a free pool port in Create server, even past the first page of free addresses', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/admin/nests', () =>
+        HttpResponse.json(page('nests', [{ uuid: 'ns', name: 'Minecraft' }])),
+      ),
+      http.get('*/api/admin/nests/ns/eggs', () =>
+        HttpResponse.json(
+          page('eggs', [{ uuid: 'e2', name: 'Minecraft', startup_commands: { Default: 'sh .h0/boot.sh' } }]),
+        ),
+      ),
+      http.get('*/api/admin/nests/ns/eggs/e2', () =>
+        HttpResponse.json({ egg: { startup_commands: { Default: 'x' }, docker_images: { J: 'j' } } }),
+      ),
+      http.get('*/api/admin/nests/ns/eggs/e2/variables', () => HttpResponse.json({ variables: [] })),
+      http.get('*/api/admin/nodes/n1/allocations/available', () =>
+        HttpResponse.json(page('allocations', [{ uuid: 'a1', ip: '10.0.0.1', port: 25565, created: '' }])),
+      ),
+      http.get('*/api/admin/h0rizon/networking/nodes/n1/pick', () =>
+        HttpResponse.json({
+          pools: true,
+          allocation: { uuid: 'a7', ip: '10.0.0.1', ip_alias: null, port: 24123 },
+        }),
+      ),
+    );
+    renderApp('/manage/servers');
+    await userEvent.click(await screen.findByRole('button', { name: 'Create server' }, T));
+    const d = await screen.findByRole('dialog', { name: 'What should it be called?' });
+    await userEvent.type(within(d).getByLabelText('Name'), 'newbie');
+    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    const h0 = await within(d).findByRole('radio', { name: /^Minecraft/ }, T);
+    await waitFor(() => expect(h0).toHaveAttribute('aria-checked', 'true'), T);
+    await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));
+    await userEvent.click(await within(d).findByRole('radio', { name: /steve/ }, T));
+    await userEvent.click(await within(d).findByRole('radio', { name: /node1/ }, T));
+    await waitFor(
+      () => expect(within(d).getByRole('combobox', { name: 'Address' })).toHaveTextContent('10.0.0.1:24123'),
+      T,
+    );
+    expect(within(d).getByText(/free port from the node’s pool/)).toBeInTheDocument();
+  }, 20_000);
+
+  it('checks ranges, settings and rule states like the extension does', () => {
+    const denied = NET.denied_ports;
+    expect(checkRange(20000, 30000, denied)).toBeNull();
+    expect(checkRange(30000, 20000, denied)).toMatch(/ends before/);
+    expect(checkRange(1000, 2000, denied)).toMatch(/1024/);
+    expect(checkRange(7000, 9000, denied)).toMatch(/8000/);
+    expect(checkRange(10000, 40000, denied)).toMatch(/20000 ports/);
+    const s = NET.settings as Parameters<typeof checkSettings>[0];
+    expect(checkSettings(s)).toBeNull();
+    expect(checkSettings({ ...s, firewall: 'oci' })).toMatch(/OCID/);
+    expect(
+      checkSettings({
+        ...s,
+        firewall: 'oci',
+        oci_nsg_id: 'ocid1.networksecuritygroup.oc1.il-jerusalem-1.aaaa',
+      }),
+    ).toBeNull();
+    expect(checkSettings({ ...s, oci_nsg_id: 'ocid1.vcn.oc1..x' })).toMatch(/networksecuritygroup/);
+    expect(checkSettings({ ...s, oci_region: 'Jerusalem' })).toMatch(/region/);
+    expect(checkSettings({ ...s, source_cidr: 'everyone' })).toMatch(/CIDR/);
+    const rule = (protocol: 'tcp' | 'udp', status: 'pending' | 'active' | 'failed') => ({
+      uuid: protocol,
+      protocol,
+      port_start: 20000,
+      port_end: 30000,
+      source_cidr: '0.0.0.0/0',
+      status,
+      last_error: null,
+      external_id: null,
+      updated: '',
+    });
+    expect(rangeState([], 20000, 30000)).toBe('none');
+    expect(rangeState([rule('tcp', 'active')], 20000, 30000)).toBe('pending');
+    expect(rangeState([rule('tcp', 'active'), rule('udp', 'active')], 20000, 30000)).toBe('active');
+    expect(rangeState([rule('tcp', 'active'), rule('udp', 'failed')], 20000, 30000)).toBe('failed');
+  });
+
+  it('makes a pool with the node’s IP prefilled', async () => {
+    const calls = setup();
+    renderApp('/manage/networking');
+    await userEvent.click(await screen.findByRole('tab', { name: /Pools/ }, T));
+    expect(await screen.findByText('20000–30000', {}, T)).toBeInTheDocument();
+    expect(screen.getByText('3 of 10001')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'New pool' }));
+    const dlg = await screen.findByRole('dialog', {}, T);
+    await waitFor(() => expect(within(dlg).getByLabelText('IP')).toHaveValue('10.0.0.1'), T);
+    const first = within(dlg).getByRole('textbox', { name: 'First port' });
+    const last = within(dlg).getByRole('textbox', { name: 'Last port' });
+    await userEvent.clear(last);
+    await userEvent.type(last, '9000');
+    await userEvent.clear(first);
+    await userEvent.type(first, '7000');
+    expect(within(dlg).getByText(/includes port 8000/)).toBeInTheDocument();
+    expect(within(dlg).getByRole('button', { name: 'Create' })).toBeDisabled();
+    await userEvent.clear(last);
+    await userEvent.type(last, '40999');
+    await userEvent.clear(first);
+    await userEvent.type(first, '40000');
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/networking/pools'))).toBe(true), T);
+    expect(calls.find((c) => c.path.endsWith('/networking/pools'))?.body).toEqual({
+      node_uuid: 'n1',
+      name: 'Game ports',
+      ip: '10.0.0.1',
+      ip_alias: null,
+      start_port: 40000,
+      end_port: 40999,
+    });
+  }, 20_000);
+
+  it('refuses an exception inside a pool or on a panel port', async () => {
+    const calls = setup();
+    renderApp('/manage/networking');
+    await userEvent.click(await screen.findByRole('tab', { name: /Exceptions/ }, T));
+    await userEvent.click(await screen.findByRole('button', { name: 'Open a port' }, T));
+    const dlg = await screen.findByRole('dialog', {}, T);
+    const port = within(dlg).getByLabelText('Port');
+    await userEvent.clear(port);
+    await userEvent.type(port, '25000');
+    expect(within(dlg).getByText(/in the pool “Game ports”/)).toBeInTheDocument();
+    await userEvent.clear(port);
+    await userEvent.type(port, '8080');
+    expect(within(dlg).getByText(/belongs to the panel/)).toBeInTheDocument();
+    expect(within(dlg).getByRole('button', { name: 'Open' })).toBeDisabled();
+    await userEvent.clear(port);
+    await userEvent.type(port, '35000');
+    await waitFor(() => expect(within(dlg).getByRole('button', { name: 'Open' })).toBeEnabled(), T);
+    await userEvent.click(within(dlg).getByRole('button', { name: 'Open' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/networking/exceptions'))?.body).toEqual({
+          node_uuid: 'n1',
+          ip: '10.0.0.1',
+          port: 35000,
+          reason: null,
+        }),
+      T,
+    );
+  }, 20_000);
+
+  it('switches the OCI firewall on only with an NSG, and runs the read-only test', async () => {
+    const calls = setup();
+    msw.use(
+      http.post('*/api/admin/h0rizon/networking/test', async (a) => {
+        await (async () => calls.push({ method: 'POST', path: '/test', body: await a.request.json() }))();
+        return HttpResponse.json({
+          ok: false,
+          steps: [{ name: 'Sign in', ok: false, detail: 'the instance metadata service didn’t answer' }],
+        });
+      }),
+    );
+    renderApp('/manage/networking');
+    await userEvent.click(await screen.findByRole('switch', { name: 'Manage the OCI firewall' }, T));
+    expect(screen.getByText(/Paste the NSG’s OCID/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'Network security group OCID' }),
+      'ocid1.networksecuritygroup.oc1.il-jerusalem-1.aaaa',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Test' }));
+    expect(await screen.findByText('the instance metadata service didn’t answer', {}, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(
+      () =>
+        expect(calls.find((c) => c.path.endsWith('/networking/settings'))?.body).toMatchObject({
+          firewall: 'oci',
+          oci_nsg_id: 'ocid1.networksecuritygroup.oc1.il-jerusalem-1.aaaa',
+          oci_region: null,
+          source_cidr: '0.0.0.0/0',
+        }),
+      T,
+    );
+  }, 20_000);
+
+  it('shows the activity log', async () => {
+    setup();
+    renderApp('/manage/networking');
+    await userEvent.click(await screen.findByRole('tab', { name: /Activity/ }, T));
+    expect(await screen.findByText('Opened TCP 20000–30000', {}, T)).toBeInTheDocument();
   });
 });

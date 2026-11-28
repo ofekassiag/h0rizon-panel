@@ -1,8 +1,8 @@
 [package]
 name = "com_ofekassiag_h0rizon"
-description = "H0rizon Panel backend: Minecraft status, player history, player lookups, self-serve server creation with quotas, first-run setup retry, marketplace catalog (Modrinth, Hangar, CurseForge, FTB and ATLauncher modpacks: search, project pages, authors, home, featured, security flags) and install engine (plans, dependency resolver, durable jobs with rollback, content manifests, updates, crash detective) and server presets (h0preset/1 manifests, create/replace/update with 3-way merges, save as preset, moderation queue) and community (reviews, reports, publisher profiles, collections) and extras (health score with history, notifications, creator follows, stop when empty, schedule run history, software build checks)."
+description = "H0rizon Panel backend: Minecraft status, player history, player lookups, self-serve server creation with quotas, first-run setup retry, marketplace catalog (Modrinth, Hangar, CurseForge, FTB and ATLauncher modpacks: search, project pages, authors, home, featured, security flags) and install engine (plans, dependency resolver, durable jobs with rollback, content manifests, updates, crash detective) and server presets (h0preset/1 manifests, create/replace/update with 3-way merges, save as preset, moderation queue) and community (reviews, reports, publisher profiles, collections) and extras (health score with history, notifications, creator follows, stop when empty, schedule run history, software build checks) and networking (port pools, OCI network security group rules with Instance Principals, reconcile)."
 authors = ["ofekassiag"]
-version = "1.6.0"
+version = "1.7.0"
 edition = { workspace = true }
 
 [dependencies]
@@ -34,6 +34,12 @@ zip = { version = "=9.2.2", default-features = false, features = ["deflate"] }
 sha1 = "=0.11.0"
 # pinned to the version already in Cargo.lock (ATLauncher archives are checked by md5; Wings fingerprints md5 too)
 md5 = "=0.8.1"
+# OCI request signing and Instance Principals (networking/oci): the versions shared/ and backend/ already lock
+rsa = { version = "=0.9.10", features = ["sha2"] }
+rand_core = { version = "=0.6.4", features = ["getrandom"] }
+x509-parser = "=0.18.1"
+pem = "=3.0.6"
+httpdate = "=1.0.3"
 
 [dev-dependencies]
 rmp-serde = { workspace = true }

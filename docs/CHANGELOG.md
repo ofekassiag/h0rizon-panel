@@ -3,6 +3,25 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-28: Port pools and the OCI firewall (built, not deployed; extension 1.7)
+- Owner brief (a ChatGPT prompt, "Implement OCI Automatic Port Management"), checked against the fork first:
+  [docs/design/port-allocator-oci.md](design/port-allocator-oci.md). Owner decisions: TCP + UDP per pool, the full
+  design, a first pool of 20000–30000, existing allocations left alone (D-042).
+- **Admin › Infrastructure › Networking** (`web/src/features/admin/Networking.tsx`): Overview (status, the cloud
+  firewall settings with a read-only **Test**), Pools, Exceptions, Firewall rules and Activity; Sync now.
+- **Extension 1.7** (`src/networking/`, `src/routes/networking.rs`, migration `20261128000000_h0_networking`):
+  pools fill core's `node_allocations` (`NodeAllocation::create_many`); one OCI network security group gets a TCP
+  and a UDP ingress rule per pool and per exception, tagged `h0rizon:<uuid>`; a sync every 10 minutes (task
+  `h0_networking`) and after each change adds missing rules, removes only owned unwanted ones and never touches
+  others. OCI request signing and Instance Principals are written by hand (Oracle has no Rust SDK), from the OCI
+  Go SDK. Ports below 1024 and the panel's own ports are refused; the panel keeps to 100 NSG rules.
+- **Create server** preselects a random free pool port (`GET …/networking/nodes/{node}/pick`); **self-serve** draws
+  from the node's pools (no pool: its own range as before). Nodes › Allocations says when it shows only 2000 rows.
+- Tests: 41 Rust unit tests (signer, token helpers, reconcile plan, deny-list, settings, and the NSG client and
+  sync against a local OCI stand-in: 401, 429, 5xx, timeouts, the 120-rule limit, external rules untouched);
+  Vitest: the page, its checks and the wizard's pool pick. **Never run against real OCI**; nothing deployed.
+- Owner steps: [runbooks/oci-networking.md](runbooks/oci-networking.md).
+
 ## 2026-11-27: Modpack zip upload as a popover, and drop a zip on the dialog (deployed as `h0rizon/panel:732b6206609e`)
 - Owner: "put this as a Popover … the button as in the photo, make animation, also do drop in files on the dialog".
   **Upload zip** now sits at the right of the Software / Modpack / Preset switch (icon-only on phones) and opens a

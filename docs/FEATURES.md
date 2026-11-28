@@ -508,6 +508,21 @@ The full target list, mapped to the design system, is the parity inventory in
   account menu in 3 themes × desktop/phone, axe 0 serious); `tools/visual/live.mjs` against the live site signed out
   (no CSP or script errors from the app, axe clean) [Verified 2026-11-15].
 
+### Added 2026-11-28 (not deployed yet): Networking, port pools and the OCI firewall (D-042, extension 1.7)
+- Admin › Infrastructure › Networking (`/manage/networking`, `nodes.read`; writes `nodes.allocations`, firewall
+  settings `settings.update`): **Overview** (firewall state, last sync and error, other rules on the NSG, rules used
+  of 100, free pool ports; settings: switch, NSG OCID, sign-in method, region, who may connect; **Test** signs in,
+  reads the NSG and lists its rules without changing anything), **Pools** (table with ports in use and the TCP+UDP
+  rule state, on/off switch, New pool dialog with the node's IP prefilled, Edit, Delete with the count of unused
+  ports removed), **Exceptions** (Open a port: refuses pool ports, ports below 1024 and the panel's ports; removal
+  refused while a server uses it), **Firewall rules** (the panel's own rules: Open, Waiting for OCI, Failed) and
+  **Activity** (newest first, Show older). Sync now in the header.
+- Create server's Address preselects a random free pool port and says it's open for TCP and UDP; a node without
+  pools keeps the first free address. Self-serve picks from the node's pools.
+- Extension routes: `GET /api/admin/h0rizon/networking`, `PUT …/settings`, `POST …/test`, `POST …/sync`,
+  `POST …/pools`, `PATCH|DELETE …/pools/{pool}`, `POST …/exceptions`, `DELETE …/exceptions/{exception}`,
+  `GET …/activity?before=`, `GET …/nodes/{node}/pick`.
+
 ### Added 2026-11-24 (not deployed yet): the dialog shell (D-040)
 - Every dialog (RichDialog, ConfirmDialog, and the shadcn Create wizard and Saved views) has the owner's look: flat
   charcoal "Glow" surface (light: near-white), radius 12, title in Fraunces, description and meta under it, the ×

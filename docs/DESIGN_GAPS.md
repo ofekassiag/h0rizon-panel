@@ -414,6 +414,11 @@ Places where the app intentionally differs from a preview because the preview ha
 - Devices and Egg repositories (T1 per D-031, no DS screen of their own): Devices mirrors Mounts. Egg repositories
   adds and edits public or private repositories (credentials typed once, never shown; editing sends them only when
   "Replace sign-in details" is on, and a sign-in inside the address is removed from the field) and installs eggs in bulk.
+- Networking (2026-11-28, D-042; T1 lists + a settings card per D-031, no DS screen of its own): line Tabs
+  (Overview, Pools, Exceptions, Firewall rules, Activity) under the page header, Self-serve's `.frow` settings card and
+  `.savebar`, Devices' `.atb` tables and dialogs, StatusChip for rule states. The Test result is a list of chips with a
+  line each, as no DS component shows check steps. The Activity tab is a plain `.atb` table, not the ActivityLog screen
+  (that one is for core's activity records).
 - Egg configurations (T1 per D-031): the editor covers flat rules (all servers or one list), startup, features and
   owner-picked ports as a form; combined and/or/not rules ("Applies to › Combined"), port deployment and page order
   are JSON blocks (`.cbk`), checked before saving. There is no form per rule node or a drag list for the page order.

@@ -159,6 +159,25 @@ sentence/map/catalog) and `GET|PUT /api/admin/h0rizon/settings/wizard` (`{"softw
 `servers.read`, PUT `settings.update`, logs `h0rizon:wizard.update`). Code: `routes/admin.rs` `mod wizard`.
 `cargo check --locked -p com_ofekassiag_h0rizon` passes in `upstream/`; the SQL has not run against a database.
 
+## What v1.7 adds (built 2026-11-28, not deployed: networking, D-042)
+Port pools, single-port exceptions and an OCI network security group kept in line with them. Design:
+`docs/design/port-allocator-oci.md`; owner steps: `docs/runbooks/oci-networking.md`. Code: `src/networking/`
+(`mod.rs`, `provider.rs`, `reconcile.rs`, `task.rs`, `oci/{sign,principal,nsg}.rs`), routes `src/routes/networking.rs`,
+migration `20261128000000_h0_networking` (tables `h0_port_pools`, `h0_port_exceptions`, `h0_firewall_rules`,
+`h0_network_events`; `h0_settings` columns `net_firewall`, `oci_auth`, `oci_region`, `oci_nsg_id`, `net_source_cidr`,
+`net_last_sync`, `net_last_error`, `net_external_rules`). New dependencies, all at versions already in Cargo.lock:
+`rsa 0.9.10` (feature `sha2`), `rand_core 0.6.4`, `x509-parser 0.18.1`, `pem 3.0.6`, `httpdate 1.0.3`.
+- Admin routes under `/api/admin/h0rizon/networking`: `GET /` (`nodes.read`), `PUT /settings` (`settings.update`),
+  `POST /test` and `POST /sync` (`nodes.allocations`, 6 a minute), `POST /pools`, `PATCH|DELETE /pools/{pool}`,
+  `POST /exceptions`, `DELETE /exceptions/{exception}` (`nodes.allocations`, 30 a minute), `GET /activity?before=`
+  and `GET /nodes/{node}/pick` (`nodes.read`). Admin actions log `h0rizon:networking.*`.
+- Task `h0_networking`: a sync 30 s after boot, then every 10 minutes or 3 s after a change. No OCI call while the
+  firewall setting is `none` (the default).
+- Self-serve (`routes/servers.rs`) takes its port from the node's enabled pools; a node without pools keeps the
+  self-serve range.
+- This version was written in `upstream/backend-extensions/com_ofekassiag_h0rizon/` (the compiled copy), like 1.6's
+  modpack work: `extension/com_ofekassiag_h0rizon/` is behind it, so don't rsync it over the compiled copy.
+
 ## What v1.6 adds (built and deployed 2026-11-25 as `h0rizon/panel:20f63c5f3cd5`: server alerts for admins)
 - Migration `20261125000000_h0_server_watches`: table `h0_server_watches (user_uuid, server_uuid, crash, memory_pct)`
   and notification kind `memory_high`.
