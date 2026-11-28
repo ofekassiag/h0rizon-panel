@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-28: Variant 9 built closer to the prototype (not deployed)
+## 2026-11-28: Variant 9 built closer to the prototype (deployed as `h0rizon/panel:2cbcccf86880`)
 - Owner: "Variant 9 wasn't implemented as it shows in the HTML file". Compared side by side with
   `tools/prototypes/consumer-shell-alt.html` (variant 9, 1440×900, dark) and brought the shell in line:
   - Title strip: a rail show/hide button before the logo (kept per browser, `h0.rail`); the prototype's search text.
