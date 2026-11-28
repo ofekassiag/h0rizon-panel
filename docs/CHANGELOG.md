@@ -3,6 +3,15 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-28: Smoother tab bar, steadier switcher, no rail toggle, search in the middle (not deployed)
+- Owner: "the animation is not smooth". The bar's row now takes or drops its height at once, and only transforms
+  move: the page (opaque for the moment) slides off the bar or over it, so the compositor runs it even while a server
+  page mounts (it held the first frame for ~300 ms, which also cut the old animation short). Cleared on animationend.
+- Owner: the switcher says "Running" or "Offline" without the software ("Minecraft"); until Wings sends the first
+  state it shows a skeleton instead of a guess that flipped a moment later ("Not connected" if the socket fails).
+- Owner: the rail's show/hide button is gone (and with it the hidden-rail mode).
+- Owner: the search box is in the middle of the strip; a long breadcrumb is cut short before it.
+
 ## 2026-11-28: Servers on the rail, Home without a tab bar (deployed as `7da3a9202ae1`)
 - Owner: the rail has a Servers button (under Home; also on the phone's bottom bar), so Home needs no tabs.
 - Owner: Home has no tab bar. Its row folds to nothing, and a page with tabs (a server, the Marketplace) slides the

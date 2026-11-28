@@ -169,12 +169,9 @@ function TitleStrip({
   current,
   servers = [],
   crumb,
-  rail,
 }: {
   /** Variant 9: the breadcrumb in place of the menubar (consumer shell) */
   crumb?: ReactNode;
-  /** Variant 9: the rail's show/hide button before the logo */
-  rail?: { hidden: boolean; toggle: () => void };
   onSearch: () => void;
   onHelp: () => void;
   /** the server whose pages are open: Edit acts on it */
@@ -205,18 +202,6 @@ function TitleStrip({
   );
   return (
     <header className="dk-top">
-      {rail ? (
-        <button
-          type="button"
-          className="h0-railtgl"
-          aria-label={rail.hidden ? 'Show the rail' : 'Hide the rail'}
-          aria-pressed={!rail.hidden}
-          title={rail.hidden ? 'Show the rail' : 'Hide the rail'}
-          onClick={rail.toggle}
-        >
-          <Icon name="panel" size={16} />
-        </button>
-      ) : null}
       <Link className="dk-logo" to="/" aria-label="Home">
         <BrandMark size={26} />
       </Link>
@@ -301,8 +286,6 @@ function NavBar({
   place,
   ctx,
   end,
-  className,
-  onAnimationEnd,
 }: {
   links: NavLink[];
   more?: NavLink[];
@@ -311,16 +294,13 @@ function NavBar({
   ctx?: ReactNode;
   /** actions after the tabs */
   end?: ReactNode;
-  /** `h0-barin` while the bar slides open (useBarMotion) */
-  className?: string;
-  onAnimationEnd?: (e: AnimationEvent<HTMLElement>) => void;
 }) {
   const loc = useLocation();
   const router = useRouter();
   const slide = useSlider<HTMLElement>(`${place}|${loc.pathname}`, 'nav');
   useHoverGlide(slide, 'a', 0);
   return (
-    <header className={`tnav dk-bar${className ?? ''}`} onAnimationEnd={onAnimationEnd}>
+    <header className="tnav dk-bar">
       {ctx ? (
         <>
           {ctx}
@@ -384,7 +364,7 @@ function NavBar({
   );
 }
 
-/** Variant 9 rail (owner 2026-11-28): Home, Marketplace, Activity; your servers, New server with the self-serve
+/** Variant 9 rail (owner 2026-11-28): Home, Servers, Marketplace; your servers, New server with the self-serve
  *  quota under it; servers shared with you. One sliding marker shows where you are; hover glides between items. */
 const RAIL_MAX = 12;
 
@@ -665,6 +645,8 @@ function Switcher({ current, servers }: { current: ApiServer; servers: ApiServer
   const live = useLiveState();
   const isLive = live.id === current.uuid_short || live.id === current.uuid;
   const st = serverState(current, isLive ? live.power : null);
+  // until Wings says (the socket's first status), a placeholder, not a guess that flips a moment later
+  const lost = isLive && (live.conn === 'denied' || live.conn === 'closed');
   return (
     <Menu
       align="start"
@@ -682,10 +664,19 @@ function Switcher({ current, servers }: { current: ApiServer; servers: ApiServer
               <bdi>{current.name}</bdi>
             </b>
             <small>
-              {st.key !== 'idle' ? <span className={`dot ${st.key}`} /> : null}
-              {[st.key !== 'idle' ? st.label : null, current.egg?.name, current.is_owner ? null : 'shared']
-                .filter(Boolean)
-                .join(' · ')}
+              {st.key !== 'idle' ? (
+                <>
+                  <span className={`dot ${st.key}`} />
+                  {[st.label, current.is_owner ? null : 'shared'].filter(Boolean).join(' · ')}
+                </>
+              ) : lost ? (
+                ['Not connected', current.is_owner ? null : 'shared'].filter(Boolean).join(' · ')
+              ) : (
+                <>
+                  <span className="skel h0-swsk" aria-hidden="true" />
+                  <span className="h0-sr">Checking its state</span>
+                </>
+              )}
             </small>
           </span>
           <span className="h0-sr">, switch server</span>
@@ -740,7 +731,12 @@ function useLiveState() {
     () => store?.getState() ?? null,
     () => null,
   );
-  return { id: live?.id, power: pick?.power ?? pick?.stats?.state ?? null, stats: pick?.stats ?? null };
+  return {
+    id: live?.id,
+    power: pick?.power ?? pick?.stats?.state ?? null,
+    stats: pick?.stats ?? null,
+    conn: pick?.conn ?? null,
+  };
 }
 
 function serverState(s: ApiServer, power: string | null): { key: string; label: string } {
@@ -968,19 +964,37 @@ function RouteAnnouncer() {
   );
 }
 
-/** The tab bar's open/close motion: `h0-barin` (folding open) or `h0-barout` (folding shut) on the bar that mounts when
- *  the page gains or loses a bar, until its animation ends. Not on first load. Set in a layout effect, so the first
- *  frame already has it. */
-function useBarMotion(open: boolean) {
+/**
+ * The tab bar's open/close motion (owner 2026-11-28: "not smooth"). The bar's grid row takes or drops its height at
+ * once; only a transform moves, which the compositor keeps running while the new page mounts: opening, the page
+ * (opaque for the moment) slides down off the bar from where it was; closing, it slides up over a dock-coloured strip
+ * (the shut bar's ::after). `--h0-barh` is the bar's measured height, so the page lands exactly. Returns the shell's class (` h0-barin` / ` h0-barout`) for one run, never on
+ * first load. Plain CSS keyframes (index.css), so reduced motion just drops them.
+ */
+function useBarMotion(open: boolean, shell: RefObject<HTMLDivElement | null>) {
   const was = useRef(open);
+  const h = useRef(52);
   const [cls, setCls] = useState('');
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
   useLayoutEffect(() => {
+    const el = shell.current;
+    const bar = el?.querySelector<HTMLElement>(':scope > .dk-bar');
+    if (open && bar?.offsetHeight) h.current = bar.offsetHeight;
     if (was.current === open) return;
     was.current = open;
+    el?.style.setProperty('--h0-barh', `${h.current}px`);
     setCls(open ? ' h0-barin' : ' h0-barout');
-  }, [open]);
-  const end = (e: AnimationEvent<HTMLElement>) => {
-    if (e.target === e.currentTarget) setCls('');
+    // cleared when the page's animation ends (it can start late: mounting a server page holds the first frame);
+    // the timer only covers an animation that never runs (reduced motion, a phone)
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCls(''), 1500);
+  });
+  const end = (e: AnimationEvent) => {
+    if (e.animationName === 'h0-bar-page-in' || e.animationName === 'h0-bar-page-out') {
+      clearTimeout(timer.current);
+      setCls('');
+    }
   };
   return { cls, end };
 }
@@ -1009,27 +1023,12 @@ export function AppShell() {
     enabled: false,
   });
   const [dock, setDock] = useState<HTMLElement | null>(null);
-  // the top strip's rail button hides the rail (kept per browser)
-  const [railOff, setRailOff] = useState(() => {
-    try {
-      return localStorage.getItem('h0.rail') === 'off';
-    } catch {
-      return false;
-    }
-  });
-  const toggleRail = () =>
-    setRailOff((o) => {
-      try {
-        localStorage.setItem('h0.rail', o ? 'on' : 'off');
-      } catch {}
-      return !o;
-    });
   const fleet = useFleet(servers.data ?? []);
   const live = useLiveState();
   const list = servers.data ?? [];
   const current = sid ? list.find((x) => x.uuid_short === sid || x.uuid === sid) : undefined;
   const market = /^\/market(\/|$)/.test(loc.pathname);
-  const bar = useBarMotion(market || !!current);
+  const bar = useBarMotion(market || !!current, shell);
   const u = account.data;
   if (!u) return null;
   const name = u.username;
@@ -1055,9 +1054,8 @@ export function AppShell() {
       ? 'Marketplace'
       : (HOME_LINKS.find((l) => l.to === loc.pathname)?.label ?? 'Home');
   return (
-    <div className={`dk h0-dk h0-v9${railOff ? ' h0-norail' : ''}`} ref={shell}>
+    <div className={`dk h0-dk h0-v9${bar.cls}`} ref={shell} onAnimationEnd={bar.end}>
       <TitleStrip
-        rail={{ hidden: railOff, toggle: toggleRail }}
         onSearch={() => setPalette(true)}
         onHelp={() => setHelp(true)}
         current={current}
@@ -1066,7 +1064,7 @@ export function AppShell() {
       />
       {market ? (
         // the marketplace's own bar is portalled in here (MarketShell › InDock)
-        <header className={`tnav dk-bar h0-mkdock${bar.cls}`} ref={setDock} onAnimationEnd={bar.end} />
+        <header className="tnav dk-bar h0-mkdock" ref={setDock} />
       ) : current ? (
         <NavBar
           {...serverLinks(
@@ -1075,8 +1073,6 @@ export function AppShell() {
             inst.data?.items.length || undefined,
           )}
           place={current.name}
-          className={bar.cls}
-          onAnimationEnd={bar.end}
           ctx={<Switcher current={current} servers={list} />}
           end={
             // the confirm dialogs show the server's icon, as on the server page (ServerLayout)
@@ -1092,9 +1088,9 @@ export function AppShell() {
       ) : (
         // Home needs no tabs (Overview and Servers are on the rail): the bar folds away and slides open again on a
         // page that has one (owner 2026-11-28)
-        <div className={`tnav dk-bar h0-barshut${bar.cls}`} onAnimationEnd={bar.end} />
+        <div className="tnav dk-bar h0-barshut" />
       )}
-      <div className="dk-side" inert={railOff || undefined}>
+      <div className="dk-side">
         <Rail servers={list} admin={u.admin} fleet={fleet} />
       </div>
       {/* re-keyed per page so each page fades up as it arrives (motion rule); pages stay direct children (.dk-c > .ov) */}
