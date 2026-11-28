@@ -4819,17 +4819,22 @@ button.h0-bare {
 }
 
 /* Variant 9: worst-case data fixes (break-ui, 2026-11-28) */
-/* 1. a long server name shrinks with an ellipsis, the switcher stays one line in the bar */
+/* 1. a long server name ends in an ellipsis inside the switcher's fixed max width; the switcher keeps one line and
+   never shrinks below its content (short names stay whole) */
 .tnav .h0-sw {
-  flex: 0 1 auto;
+  flex: none;
   flex-wrap: nowrap;
-  min-width: 0;
 }
 .tnav .h0-sw .tx {
   flex: 1 1 auto;
 }
 .tnav .h0-sw .tile {
   flex: none;
+}
+/* the sliding tab marker is placed from the active tab's own offset (useSlider), so the DS's top: 2px would put it
+   2px below the tab */
+.h0-v9 .tnav .tn > .ind {
+  top: 0;
 }
 /* 2. under 1100px the other tabs show only their icon; the label stays for screen readers */
 @container (max-width: 1100px) {
@@ -4868,11 +4873,10 @@ button.h0-bare {
 [dir="rtl"] .h0-mkcats {
   mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
 }
-/* 8. the rail shows that it scrolls; "+N" opens the full list */
+/* 8. the rail never scrolls (a scrolling box clipped the tooltips); AppShell fits the tiles and "+N" opens the rest */
 @media (min-width: 861px) {
   .h0-v9 > .dk-side > .dk-rail {
-    scrollbar-width: thin;
-    scrollbar-color: var(--w3) transparent;
+    overflow: visible;
   }
 }
 .h0-rail9 .h0-rmore {

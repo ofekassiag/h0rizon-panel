@@ -3,6 +3,14 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-28: Variant 9 rail and tab bar fixes (not deployed)
+- Owner: "I can scroll the rail, and the nav bar buttons look like the overlay is getting caught up".
+  The rail no longer scrolls (a scrolling rail also clipped every tile's tooltip to its arrow): it measures its column
+  and shows as many server tiles as fit, the open server always among them, with "+N" links to Servers and Shared.
+- The tab bar's sliding marker sat 2px below its tab (the DS `top: 2px` on top of the measured offset); the hover
+  highlight now follows a tab that moves or resizes under the pointer (`useHoverGlide` in `packages/ds/src/motion.ts`);
+  the server switcher no longer shrinks a short name to "surviva…".
+
 ## 2026-11-28: Port pools and the OCI firewall (deployed as `h0rizon/panel:d7c5e3f552f0`, extension 1.7)
 - Owner brief (a ChatGPT prompt, "Implement OCI Automatic Port Management"), checked against the fork first:
   [docs/design/port-allocator-oci.md](design/port-allocator-oci.md). Owner decisions: TCP + UDP per pool, the full

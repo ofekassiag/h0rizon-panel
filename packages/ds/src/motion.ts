@@ -83,7 +83,9 @@ export function useHoverGlide<T extends HTMLElement>(
     box.appendChild(pill);
     box.classList.add('h0-glider');
     let shown = false;
+    let cur: HTMLElement | null = null;
     const move = (el: HTMLElement) => {
+      cur = el;
       const b = box.getBoundingClientRect();
       const r = el.getBoundingClientRect();
       const x = r.left - b.left + box.scrollLeft + inset;
@@ -103,7 +105,22 @@ export function useHoverGlide<T extends HTMLElement>(
     const leave = () => {
       pill.style.opacity = '0';
       shown = false;
+      cur = null;
     };
+    // the hovered item can change size or place under the pointer (a click makes another tab current and the tabs
+    // re-flow): follow it instead of staying at the old box
+    const follow = () => {
+      if (cur?.isConnected) move(cur);
+    };
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(follow);
+    ro?.observe(box);
+    for (const el of box.querySelectorAll<HTMLElement>(selector)) ro?.observe(el);
+    // a tab becoming current moves the others without resizing the hovered one
+    const mo =
+      typeof MutationObserver === 'undefined'
+        ? null
+        : new MutationObserver(() => requestAnimationFrame(follow));
+    mo?.observe(box, { subtree: true, attributes: true, attributeFilter: ['aria-current', 'aria-selected'] });
     box.addEventListener('pointerover', over);
     box.addEventListener('focusin', over);
     box.addEventListener('pointerleave', leave);
@@ -113,6 +130,8 @@ export function useHoverGlide<T extends HTMLElement>(
       box.removeEventListener('focusin', over);
       box.removeEventListener('pointerleave', leave);
       box.removeEventListener('focusout', leave);
+      ro?.disconnect();
+      mo?.disconnect();
       pill.remove();
       box.classList.remove('h0-glider');
     };

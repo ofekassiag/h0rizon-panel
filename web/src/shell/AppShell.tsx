@@ -25,7 +25,15 @@ import {
 } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, Outlet, useLocation, useRouter } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { BrandMark } from '@/api/branding';
 import { mcStatusQuery, useSelfServeQuota } from '@/api/h0rizon';
 import { useAccount, useServers } from '@/api/queries';
@@ -356,6 +364,37 @@ function dotFor(s: ApiServer) {
  *  quota under it; servers shared with you. One sliding marker shows where you are; hover glides between items. */
 const RAIL_MAX = 12;
 
+/**
+ * How many server slots (a tile or a "+N") fit in the rail's column without it scrolling: the column's height minus
+ * everything that is not a slot, divided by one slot's height plus the gap. Re-measured when the window resizes.
+ */
+function useRailRoom(rail: RefObject<HTMLElement | null>, count: number): number {
+  const [room, setRoom] = useState(RAIL_MAX * 2);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure when the number of servers changes
+  useLayoutEffect(() => {
+    const el = rail.current;
+    const side = el?.parentElement;
+    if (!el || !side) return;
+    const measure = () => {
+      const slots = [...el.querySelectorAll<HTMLElement>(':scope > .tw')].filter((w) =>
+        w.querySelector(':scope > .st, :scope > .h0-rmore'),
+      );
+      const gap = Number.parseFloat(getComputedStyle(el).rowGap) || 0;
+      const step = (slots[0]?.offsetHeight ?? 40) + gap;
+      const cs = getComputedStyle(side);
+      const avail =
+        side.clientHeight - Number.parseFloat(cs.paddingTop) - Number.parseFloat(cs.paddingBottom);
+      const fixed = el.scrollHeight - slots.length * step;
+      setRoom(Math.max(0, Math.floor((avail - fixed + gap) / step)));
+    };
+    measure();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(side);
+    return () => ro?.disconnect();
+  }, [rail, count]);
+  return room;
+}
+
 function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
   const quota = useSelfServeQuota(!admin);
   const q = quota.data?.enabled ? quota.data : null;
@@ -377,6 +416,7 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
           : '';
   const slide = useSlider<HTMLElement>(activeKey);
   useHoverGlide(slide, '.b, .st', 0);
+  const room = useRailRoom(slide, mine.length + shared.length);
   const b = (key: string, label: string, node: (c: string) => ReactNode) => (
     <span key={key} className={`tw hov${activeKey === key ? ' on' : ''}`}>
       {node('b')}
@@ -385,22 +425,29 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
       </span>
     </span>
   );
-  // at most RAIL_MAX tiles per group, always including the open server; the rest sit behind "+N"
-  const cap = (list: ApiServer[]) => {
-    if (list.length <= RAIL_MAX) return list;
-    const head = list.slice(0, RAIL_MAX);
+  // The rail never scrolls (a scrolling rail clipped the tooltips): each group shows as many tiles as fit, at most
+  // RAIL_MAX, always including the open server; the rest sit behind "+N". Your servers get the room first.
+  const ownSlots = Math.min(RAIL_MAX, mine.length, Math.max(0, room - (shared.length ? 1 : 0)));
+  const sharedSlots = Math.min(RAIL_MAX, shared.length, Math.max(0, room - ownSlots));
+  const fit = (list: ApiServer[], slots: number) => {
+    if (list.length <= slots) return { show: list, extra: 0 };
+    const keep = Math.max(0, slots - 1);
+    const head = list.slice(0, keep);
     const open = list.find((s) => sid === s.uuid_short || sid === s.uuid);
-    return open && !head.includes(open) ? [...head.slice(0, RAIL_MAX - 1), open] : head;
+    const show = open && keep && !head.includes(open) ? [...head.slice(0, keep - 1), open] : head;
+    return { show, extra: list.length - show.length };
   };
-  const more = (n: number, to: '/servers' | '/shared', what: string) =>
-    n > RAIL_MAX
-      ? b(`more:${to}`, `All ${n} ${what}`, (c) => (
+  const own = fit(mine, ownSlots);
+  const shr = fit(shared, sharedSlots);
+  const more = (extra: number, total: number, to: '/servers' | '/shared', what: string) =>
+    extra > 0
+      ? b(`more:${to}`, `All ${total} ${what}`, (c) => (
           <Link
             className={`${c} h0-rmore`}
             to={to}
-            aria-label={`+${num.format(n - RAIL_MAX)} more, all ${n} ${what}`}
+            aria-label={`+${num.format(extra)} more, all ${total} ${what}`}
           >
-            +{num.format(n - RAIL_MAX)}
+            +{num.format(extra)}
           </Link>
         ))
       : null;
@@ -462,8 +509,8 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
         </Link>
       ))}
       {mine.length || admin || selfServe ? <hr /> : null}
-      {cap(mine).map(tile)}
-      {more(mine.length, '/servers', 'servers')}
+      {own.show.map(tile)}
+      {ownSlots ? more(own.extra, mine.length, '/servers', 'servers') : null}
       {admin
         ? b('new', 'Create server', (c) => (
             <Link className={c} to="/manage/servers" search={{ create: '1' }} aria-label="Create server">
@@ -493,9 +540,9 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
           {q.used}/{q.max_servers}
         </span>
       ) : null}
-      {shared.length ? <hr /> : null}
-      {cap(shared).map(tile)}
-      {more(shared.length, '/shared', 'shared servers')}
+      {sharedSlots ? <hr /> : null}
+      {shr.show.map(tile)}
+      {sharedSlots ? more(shr.extra, shared.length, '/shared', 'shared servers') : null}
     </nav>
   );
 }
