@@ -4892,3 +4892,9 @@ button.h0-bare {
     max-width: none;
   }
 }
+
+/* the rail's hover pill is absolutely placed inside the rail (useHoverGlide); something in the rail's cascade made it
+   position: relative, which dropped it into the flow below the last tile (owner screenshot 2026-11-28) */
+.h0-rail9.h0-glider > .h0-glide {
+  position: absolute;
+}

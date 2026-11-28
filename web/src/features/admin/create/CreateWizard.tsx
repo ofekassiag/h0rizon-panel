@@ -942,7 +942,9 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
                             placeholder={allocs.isLoading ? 'Loading…' : 'No free address on this node'}
                           />
                         </SelectTrigger>
-                        <SelectContent className="max-h-72">
+                        {/* a dropdown under the field, 18rem tall: aligned to the chosen item (the default) the list
+                            ignores the height and fills the window with a pool of thousands of ports */}
+                        <SelectContent position="popper" className="max-h-72">
                           {addrs.map((a) => (
                             <SelectItem key={a.uuid} value={a.uuid} className="font-mono">
                               {addrOf(a)}
