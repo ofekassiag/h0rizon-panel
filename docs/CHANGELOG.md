@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-28: Port pools and the OCI firewall (built, not deployed; extension 1.7)
+## 2026-11-28: Port pools and the OCI firewall (deployed as `h0rizon/panel:d7c5e3f552f0`, extension 1.7)
 - Owner brief (a ChatGPT prompt, "Implement OCI Automatic Port Management"), checked against the fork first:
   [docs/design/port-allocator-oci.md](design/port-allocator-oci.md). Owner decisions: TCP + UDP per pool, the full
   design, a first pool of 20000–30000, existing allocations left alone (D-043).
@@ -19,7 +19,11 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   from the node's pools (no pool: its own range as before). Nodes › Allocations says when it shows only 2000 rows.
 - Tests: 41 Rust unit tests (signer, token helpers, reconcile plan, deny-list, settings, and the NSG client and
   sync against a local OCI stand-in: 401, 429, 5xx, timeouts, the 120-rule limit, external rules untouched);
-  Vitest: the page, its checks and the wizard's pool pick. **Never run against real OCI**; nothing deployed.
+  Vitest: the page, its checks and the wizard's pool pick. **Never run against real OCI**: the firewall is off until
+  the owner's console steps and Test.
+- Deployed together with the Inset admin shell (D-041) and the Variant 9 consumer shell (D-042), merged into one
+  image: separate deploys from separate branches had been replacing each other (216dac845835 dropped Inset,
+  68302aedc8b7 dropped Variant 9). Branches should be merged into main before deploying.
 - Owner steps: [runbooks/oci-networking.md](runbooks/oci-networking.md).
 
 ## 2026-11-27: Admin sidebar and header redesigned, "Inset" (deployed as `h0rizon/panel:1f8eaaae7be8`)
@@ -37,7 +41,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   help and the bell instead of a toolbar. Tests: a shell case in `Admin.test.tsx` (fold, Ctrl B, a section in icon
   mode opens its first page); `tools/visual/app.mjs` adds `adminmini` and `adminsheet`, admin checks axe clean.
 
-## 2026-11-28: "Variant 9" consumer shell (not deployed)
+## 2026-11-28: "Variant 9" consumer shell (live since `h0rizon/panel:d7c5e3f552f0`)
 - Owner picked Variant 9 from `tools/prototypes/consumer-shell-alt.html` (D-042): breadcrumb strip, rail without the
   Admin button, server switcher, the Marketplace bar fused into the tab bar (version B), and a status bar with the
   profile picture in a notch and live server stats (shared from the server page's socket, `shell/liveServer.ts`).

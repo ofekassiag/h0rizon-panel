@@ -1,6 +1,6 @@
 # Automatic port allocation + OCI firewall: investigation and design
 
-**Status: built 2026-11-28 (extension 1.7 + app), not deployed, never run against real OCI.** See §6 for what
+**Status: built and deployed 2026-11-28 (extension 1.7 + app, `h0rizon/panel:d7c5e3f552f0`); firewall off, never run against real OCI.** See §6 for what
 changed from this design while building it. Owner steps: [runbooks/oci-networking.md](../runbooks/oci-networking.md).
 Source brief: the owner's ChatGPT prompt ("Implement OCI Automatic Port Management").
 Sources: panel 1.2.9 source (P = `/home/ubuntu/h0rizon-dev/calagopus-panel`), Wings 1.2.9 (W = `.../calagopus-wings`),

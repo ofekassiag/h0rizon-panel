@@ -159,7 +159,7 @@ sentence/map/catalog) and `GET|PUT /api/admin/h0rizon/settings/wizard` (`{"softw
 `servers.read`, PUT `settings.update`, logs `h0rizon:wizard.update`). Code: `routes/admin.rs` `mod wizard`.
 `cargo check --locked -p com_ofekassiag_h0rizon` passes in `upstream/`; the SQL has not run against a database.
 
-## What v1.7 adds (built 2026-11-28, not deployed: networking, D-043)
+## What v1.7 adds (deployed 2026-11-28 as `h0rizon/panel:d7c5e3f552f0`: networking, D-043)
 Port pools, single-port exceptions and an OCI network security group kept in line with them. Design:
 `docs/design/port-allocator-oci.md`; owner steps: `docs/runbooks/oci-networking.md`. Code: `src/networking/`
 (`mod.rs`, `provider.rs`, `reconcile.rs`, `task.rs`, `oci/{sign,principal,nsg}.rs`), routes `src/routes/networking.rs`,

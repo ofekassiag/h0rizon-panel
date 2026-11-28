@@ -6,8 +6,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
-- **Networking (2026-11-28, built, not deployed; extension 1.7, D-043):** port pools, Admin › Networking and the OCI
-  NSG sync with Instance Principals. Never run against real OCI; needs your OCI console steps and a deploy.
+- **Networking (2026-11-28, extension 1.7, D-043; live as `d7c5e3f552f0` with Inset and Variant 9):** port pools,
+  Admin › Networking and the OCI NSG sync with Instance Principals. Firewall off; never run against real OCI.
 - **Admin shell "Inset" (2026-11-27, D-041, deployed as `1f8eaaae7be8`):** new admin sidebar and header outside the design
   system (area switcher, node health card, Ctrl B icons-only, header with where you are, search, alerts, help).
 - **Live (since 2026-11-21, the fork cutover):** https://panel.ofekassiag.com is served entirely by our panel image
@@ -17,7 +17,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **Parity Phase A (live, release 20261121-004823):** A1 Mounts/Devices, A2 egg config, A3 captcha providers, A4 schedule conditions,
   A5 nested sign-in role-mapping rules, A6 unlimited swap, A7 assets paging, A9 SQLite viewer and file changes, A10 no classic hand-offs are on main. A8 (dashboard keyboard
   shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (live, release 20261121-092746):** Marketplace Worlds (CurseForge worlds once a key is set). The Browse genre facet (CATEGORY) came with extension v1.3.0 (2026-11-21).
-- **Consumer shell "Variant 9" (2026-11-28, D-042, not deployed):** breadcrumb strip, rail, server switcher,
+- **Consumer shell "Variant 9" (2026-11-28, D-042, live as `d7c5e3f552f0`):** breadcrumb strip, rail, server switcher,
   Marketplace bar in the tab bar, status bar with the profile notch and live stats. Worst-case tested; waits for the
   owner's go-ahead to deploy.
 - **All servers "Focus" (2026-11-23, D-039):** Admin › All servers rebuilt on shadcn + ReUI: sentence header,
@@ -73,7 +73,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 ## Waiting on you
 | # | What | Why it matters | Where |
 |---|---|---|---|
-| — | **Networking (extension 1.7):** approve the deploy (it restarts the panel), then do the OCI console steps (NSG, dynamic group, policy), press Test, and approve the first pool 20000–30000 | new servers get ports that are already open in OCI | [oci-networking.md](runbooks/oci-networking.md) |
+| — | **Networking (extension 1.7, live):** do the OCI console steps (NSG, dynamic group, policy), press Test, then approve the first pool 20000–30000 | new servers get ports that are already open in OCI | [oci-networking.md](runbooks/oci-networking.md) |
 | — | Try the new All servers drawer once signed in: Restart a test server, turn on an alert, and Update a server with a newer build (not Halevi first) | first real-account check of today's work | Admin › All servers |
 | — | After that: create one test proxy (Velocity) wired to a test server, not Halevi | first live check of the proxy wiring (velocity.toml, paper-global.yml, restarts) | Admin › All servers › Create server |
 | — | Review the open questions in REBUILD_PLAN §9 | they change later milestones | REBUILD_PLAN.md |
