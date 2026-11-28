@@ -11,6 +11,7 @@ import { hasAdmin } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
 import {
   Button,
+  DialogTileProvider,
   EmptyState,
   Icon,
   IconButton,
@@ -35,6 +36,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { BrandMark } from '@/api/branding';
+import { useSharedOwners } from '@/api/extras';
 import { mcStatusQuery, useSelfServeQuota } from '@/api/h0rizon';
 import { useAccount, useServers } from '@/api/queries';
 import { AdminContent } from '@/features/admin/AdminShell';
@@ -43,13 +45,18 @@ import { useAdminPalette } from '@/features/admin/palette';
 import { TwoFactorGate, VerifyEmailGate } from '@/features/auth/AccountGates';
 import { clearRemember, sessionShouldEnd } from '@/features/auth/remember';
 import { useLogout } from '@/features/auth/session';
+import { useBackups } from '@/features/home/insights';
 import { NewServerDialog, openNewServer, useNewServerOpener } from '@/features/home/NewServerDialog';
+import { PowerGroup } from '@/features/server/PowerGroup';
 import { accountMenuItems, editMenuItems, profilesMenuItems } from './accountMenu';
 import { CommandPalette, usePaletteHotkey } from './CommandPalette';
 import { DockSlot } from './dockSlot';
+import { LOOK_LABEL, look, memShare, type Res, useFleet } from './fleet';
 import { ini } from './initials';
 import { useLiveServer } from './liveServer';
 import { NotificationCenter } from './NotificationCenter';
+import { ServerIcon } from './ServerIcon';
+import { ServersFly } from './ServersFly';
 import { useHideOnScroll } from './useHideOnScroll';
 
 export interface NavLink {
@@ -98,6 +105,14 @@ function serverLinks(
 
 /** whole numbers in the user's locale ("1,284") */
 const num = new Intl.NumberFormat();
+
+/** a backup's time: "17:18" today, else "3 Nov" */
+function when(iso: string) {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString()
+    ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+}
 
 function ShellSkeleton() {
   return <div className="dk h0-dk" aria-busy="true" role="status" aria-label="Loading" />;
@@ -155,9 +170,12 @@ function TitleStrip({
   current,
   servers = [],
   crumb,
+  rail,
 }: {
   /** Variant 9: the breadcrumb in place of the menubar (consumer shell) */
   crumb?: ReactNode;
+  /** Variant 9: the rail's show/hide button before the logo */
+  rail?: { hidden: boolean; toggle: () => void };
   onSearch: () => void;
   onHelp: () => void;
   /** the server whose pages are open: Edit acts on it */
@@ -188,6 +206,18 @@ function TitleStrip({
   );
   return (
     <header className="dk-top">
+      {rail ? (
+        <button
+          type="button"
+          className="h0-railtgl"
+          aria-label={rail.hidden ? 'Show the rail' : 'Hide the rail'}
+          aria-pressed={!rail.hidden}
+          title={rail.hidden ? 'Show the rail' : 'Hide the rail'}
+          onClick={rail.toggle}
+        >
+          <Icon name="panel" size={16} />
+        </button>
+      ) : null}
       <Link className="dk-logo" to="/" aria-label="Home">
         <BrandMark size={26} />
       </Link>
@@ -251,7 +281,11 @@ function TitleStrip({
       )}
       <button className="dk-cc" type="button" onClick={onSearch}>
         <Icon name="search" size={14} />
-        <span>Search all: servers, players, files, commands…</span>
+        <span>
+          {crumb
+            ? 'Search servers, players, files, commands…'
+            : 'Search all: servers, players, files, commands…'}
+        </span>
         <kbd>Ctrl K</kbd>
       </button>
       <div className="dk-end">
@@ -280,7 +314,7 @@ function NavBar({
   const loc = useLocation();
   const router = useRouter();
   const slide = useSlider<HTMLElement>(`${place}|${loc.pathname}`, 'nav');
-  useHoverGlide(slide, 'a');
+  useHoverGlide(slide, 'a', 0);
   return (
     <header className="tnav dk-bar">
       {ctx ? (
@@ -346,20 +380,6 @@ function NavBar({
   );
 }
 
-/** the switcher's second line: software and where it runs */
-function stateLine(s: ApiServer) {
-  if (s.is_suspended) return 'Suspended';
-  if (s.status === 'installing') return 'Installing';
-  if (s.status === 'install_failed') return 'Install failed';
-  return s.egg?.name ?? s.node_name;
-}
-
-function dotFor(s: ApiServer) {
-  if (s.is_suspended || s.status === 'install_failed') return 'error';
-  if (s.status === 'installing' || s.is_transferring) return 'starting';
-  return '';
-}
-
 /** Variant 9 rail (owner 2026-11-28): Home, Marketplace, Activity; your servers, New server with the self-serve
  *  quota under it; servers shared with you. One sliding marker shows where you are; hover glides between items. */
 const RAIL_MAX = 12;
@@ -395,28 +415,60 @@ function useRailRoom(rail: RefObject<HTMLElement | null>, count: number): number
   return room;
 }
 
-function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
+/** the prototype's grid icon (four squares): the DS icon set has none */
+function GridIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden="true"
+    >
+      <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+      <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+      <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+    </svg>
+  );
+}
+
+function Rail({ servers, admin, fleet }: { servers: ApiServer[]; admin: boolean; fleet: Map<string, Res> }) {
   const quota = useSelfServeQuota(!admin);
   const q = quota.data?.enabled ? quota.data : null;
   const selfServe = !!q && q.used < q.max_servers;
+  const [fly, setFly] = useState(false);
+  const toggleFly = () => setFly((o) => !o);
   const loc = useLocation();
   const p = loc.pathname;
   const mine = servers.filter((s) => s.is_owner);
   const shared = servers.filter((s) => !s.is_owner);
   const sid = /^\/servers\/([^/]+)/.exec(p)?.[1];
   const homeOn = /^\/(servers|shared)?$/.test(p);
-  const activeKey = homeOn
-    ? 'home'
-    : p.startsWith('/market')
-      ? 'market'
-      : p === '/activity'
-        ? 'activity'
-        : sid
-          ? `s:${sid}`
-          : '';
+  const activeKey = fly
+    ? 'all'
+    : homeOn
+      ? 'home'
+      : p.startsWith('/market')
+        ? 'market'
+        : p === '/activity'
+          ? 'activity'
+          : sid
+            ? `s:${sid}`
+            : '';
   const slide = useSlider<HTMLElement>(activeKey);
   useHoverGlide(slide, '.b, .st', 0);
   const room = useRailRoom(slide, mine.length + shared.length);
+  // a page change closes the fly-out (its rows are links)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: close when the path changes
+  useEffect(() => setFly(false), [p]);
+  const owners = useSharedOwners(shared.length > 0).data;
+  const needs = servers.filter((s) => {
+    const l = look(s, fleet.get(s.uuid));
+    return l === 'attn' || l === 'error';
+  }).length;
   const b = (key: string, label: string, node: (c: string) => ReactNode) => (
     <span key={key} className={`tw hov${activeKey === key ? ' on' : ''}`}>
       {node('b')}
@@ -453,10 +505,11 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
       : null;
   const tile = (s: ApiServer) => {
     const on = sid === s.uuid_short || sid === s.uuid;
+    const l = look(s, fleet.get(s.uuid));
     return (
       <span key={s.uuid} className={`tw hov${on ? ' on' : ''}`}>
         <Link
-          className="st"
+          className={`st r-${l}`}
           to="/servers/$id"
           params={{ id: s.uuid_short }}
           aria-current={on ? 'page' : undefined}
@@ -467,26 +520,47 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
             {s.name}
             {s.is_owner ? '' : ' (shared with you)'}
           </span>
-          {dotFor(s) ? <span className={`dot ${dotFor(s)}`} /> : null}
           {s.is_owner ? null : (
             <span className="h0-shr" aria-hidden="true">
-              <Icon name="users" size={12} />
+              {owners?.[s.uuid]?.username ? (
+                ini(owners[s.uuid]?.username ?? '').charAt(0)
+              ) : (
+                <Icon name="users" size={12} />
+              )}
             </span>
           )}
         </Link>
         <span className="tt" data-side="right" role="tooltip">
-          {s.name}
+          {s.name} · {LOOK_LABEL[l]}
           {s.is_owner ? '' : ' · shared'}
         </span>
       </span>
     );
   };
-  return (
+  const nav = (
     <nav ref={slide} className="railv dk-rail h0-rail9" aria-label="Main">
       {b('home', 'Home', (c) => (
-        <Link className={c} to="/" aria-label="Home" aria-current={homeOn ? 'page' : undefined}>
+        <Link className={c} to="/" aria-label="Home" aria-current={homeOn && !fly ? 'page' : undefined}>
           <Icon name="home" size={20} />
         </Link>
+      ))}
+      {b('all', 'All servers', (c) => (
+        <button
+          type="button"
+          className={c}
+          data-fly=""
+          aria-label={needs ? `All servers, ${needs} need you` : 'All servers'}
+          aria-expanded={fly}
+          aria-haspopup="dialog"
+          onClick={toggleFly}
+        >
+          <GridIcon />
+          {needs ? (
+            <span className="cnt" aria-hidden="true">
+              {needs > 9 ? '9+' : needs}
+            </span>
+          ) : null}
+        </button>
       ))}
       {b('market', 'Marketplace', (c) => (
         <Link
@@ -511,25 +585,35 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
       {mine.length || admin || selfServe ? <hr /> : null}
       {own.show.map(tile)}
       {ownSlots ? more(own.extra, mine.length, '/servers', 'servers') : null}
-      {admin
-        ? b('new', 'Create server', (c) => (
-            <Link className={c} to="/manage/servers" search={{ create: '1' }} aria-label="Create server">
-              <Icon name="plus" size={20} />
-            </Link>
-          ))
-        : selfServe
-          ? b('new', `New server · ${q.max_servers - q.used} left`, (c) => (
-              <button type="button" className={c} aria-label="New server" onClick={openNewServer}>
+      {admin || selfServe
+        ? b(
+            'new',
+            admin
+              ? 'Servers and Create server'
+              : `Servers and self-serve · ${q ? q.max_servers - q.used : 0} left`,
+            (c) => (
+              <button
+                type="button"
+                className={c}
+                data-fly=""
+                aria-label={admin ? 'Servers and Create server' : 'Servers and New server'}
+                aria-expanded={fly}
+                aria-haspopup="dialog"
+                onClick={toggleFly}
+              >
                 <Icon name="plus" size={20} />
               </button>
-            ))
-          : null}
+            ),
+          )
+        : null}
       {q && !admin ? (
-        <span
+        <button
+          type="button"
           className="h0-rq"
-          role="img"
-          aria-label={`${q.used} of ${q.max_servers} self-serve servers used`}
+          data-fly=""
+          aria-label={`${q.used} of ${q.max_servers} self-serve servers used, open Servers`}
           title={`${q.used} of ${q.max_servers} self-serve servers`}
+          onClick={toggleFly}
         >
           <span className="bars" aria-hidden="true">
             {Array.from({ length: Math.min(q.max_servers, 8) }, (_, i) => (
@@ -538,12 +622,15 @@ function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
             ))}
           </span>
           {q.used}/{q.max_servers}
-        </span>
+        </button>
       ) : null}
       {sharedSlots ? <hr /> : null}
       {shr.show.map(tile)}
       {sharedSlots ? more(shr.extra, shared.length, '/shared', 'shared servers') : null}
     </nav>
+  );
+  return (
+    <ServersFly open={fly} onOpenChange={setFly} anchor={nav} servers={servers} fleet={fleet} current={sid} />
   );
 }
 
@@ -634,8 +721,11 @@ function Crumb({ place, addr }: { place: string; addr?: string | null }) {
 }
 
 /** The server switcher at the start of the tab bar: tile, name, state; opens a menu of your servers. */
-function Switcher({ current, servers, state }: { current: ApiServer; servers: ApiServer[]; state: string }) {
+function Switcher({ current, servers }: { current: ApiServer; servers: ApiServer[] }) {
   const router = useRouter();
+  const live = useLiveState();
+  const isLive = live.id === current.uuid_short || live.id === current.uuid;
+  const st = serverState(current, isLive ? live.power : null);
   return (
     <Menu
       align="start"
@@ -647,15 +737,16 @@ function Switcher({ current, servers, state }: { current: ApiServer; servers: Ap
             style={{ background: `hsl(${hue(current.name)} 50% 50% / .22)` }}
           >
             {ini(current.name)}
-            {dotFor(current) ? <span className={`dot ${dotFor(current)}`} /> : null}
           </span>
           <span className="tx">
             <b>
               <bdi>{current.name}</bdi>
             </b>
             <small>
-              {state}
-              {current.is_owner ? '' : ' · shared'}
+              {st.key !== 'idle' ? <span className={`dot ${st.key}`} /> : null}
+              {[st.key !== 'idle' ? st.label : null, current.egg?.name, current.is_owner ? null : 'shared']
+                .filter(Boolean)
+                .join(' · ')}
             </small>
           </span>
           <span className="h0-sr">, switch server</span>
@@ -675,6 +766,15 @@ function Switcher({ current, servers, state }: { current: ApiServer; servers: Ap
         })),
         { kind: 'separator' },
         { label: 'All servers', icon: 'box', onSelect: () => void router.navigate({ to: '/servers' }) },
+        {
+          label: 'Copy server ID',
+          icon: 'copy',
+          onSelect: () =>
+            void platform()
+              .copy(current.uuid)
+              .then(() => toast({ title: 'Server ID copied', tone: 'ok' }))
+              .catch(() => toast({ title: 'Couldn’t copy', tone: 'error' })),
+        },
       ]}
     />
   );
@@ -749,17 +849,21 @@ function StatusBar({
   admin,
   current,
   servers,
+  fleet,
 }: {
   name: string;
   admin: boolean;
   current?: ApiServer;
   servers: ApiServer[];
+  fleet: Map<string, Res>;
 }) {
   const live = useLiveState();
   const sid = current?.uuid_short ?? '';
   const mc = useQuery(mcStatusQuery(sid, false));
-  const own = servers.filter((s) => s.is_owner);
-  const shared = servers.length - own.length;
+  const backups = useBackups(current ? [current] : []);
+  const looks = servers.map((s) => ({ s, l: look(s, fleet.get(s.uuid)) }));
+  const online = looks.filter((x) => x.l === 'running' || x.l === 'attn').length;
+  const hot = looks.filter((x) => x.l === 'attn');
   const installing = servers.filter((s) => s.status === 'installing');
   const broken = servers.filter((s) => s.is_suspended || s.status === 'install_failed');
   let items: ReactNode;
@@ -797,6 +901,17 @@ function StatusBar({
             />
           </>
         ) : null}
+        {backups.latest ? (
+          <Link
+            className="si"
+            to="/servers/$id/files"
+            params={{ id: sid }}
+            search={{ tab: 'backups' } as never}
+          >
+            <Icon name="folder" size={13} />
+            Last backup <b>{when(backups.latest.created)}</b>
+          </Link>
+        ) : null}
       </>
     );
     end = (
@@ -809,15 +924,15 @@ function StatusBar({
     items = (
       <>
         <Link className="si" to="/servers">
-          <Icon name="box" size={13} />
-          <b>{own.length}</b> {own.length === 1 ? 'server' : 'servers'}
+          <span className={`dot ${online ? 'on' : 'off'}`} />
+          <b>{num.format(online)}</b> of {num.format(servers.length)} online
         </Link>
-        {shared ? (
-          <Link className="si" to="/shared">
-            <Icon name="users" size={13} />
-            <b>{shared}</b> shared
+        {hot.slice(0, 2).map(({ s }) => (
+          <Link key={s.uuid} className="si w" to="/servers/$id" params={{ id: s.uuid_short }}>
+            <Icon name="bolt" size={13} />
+            <bdi>{s.name}</bdi> memory <b>{Math.round(memShare(s, fleet.get(s.uuid)) * 100)} %</b>
           </Link>
-        ) : null}
+        ))}
         {installing.slice(0, 2).map((s) => (
           <Link key={s.uuid} className="si" to="/servers/$id" params={{ id: s.uuid_short }}>
             <span className="dot starting" />
@@ -910,6 +1025,24 @@ export function AppShell() {
     enabled: false,
   });
   const [dock, setDock] = useState<HTMLElement | null>(null);
+  // the top strip's rail button hides the rail (kept per browser)
+  const [railOff, setRailOff] = useState(() => {
+    try {
+      return localStorage.getItem('h0.rail') === 'off';
+    } catch {
+      return false;
+    }
+  });
+  const toggleRail = () =>
+    setRailOff((o) => {
+      try {
+        localStorage.setItem('h0.rail', o ? 'on' : 'off');
+      } catch {}
+      return !o;
+    });
+  const fleet = useFleet(servers.data ?? []);
+  const quota = useSelfServeQuota(!!account.data && !account.data.admin);
+  const live = useLiveState();
   const u = account.data;
   if (!u) return null;
   const name = u.username;
@@ -938,8 +1071,9 @@ export function AppShell() {
       ? 'Marketplace'
       : (HOME_LINKS.find((l) => l.to === loc.pathname)?.label ?? 'Home');
   return (
-    <div className="dk h0-dk h0-v9" ref={shell}>
+    <div className={`dk h0-dk h0-v9${railOff ? ' h0-norail' : ''}`} ref={shell}>
       <TitleStrip
+        rail={{ hidden: railOff, toggle: toggleRail }}
         onSearch={() => setPalette(true)}
         onHelp={() => setHelp(true)}
         current={current}
@@ -957,13 +1091,39 @@ export function AppShell() {
             inst.data?.items.length || undefined,
           )}
           place={current.name}
-          ctx={<Switcher current={current} servers={list} state={stateLine(current)} />}
+          ctx={<Switcher current={current} servers={list} />}
+          end={
+            // the confirm dialogs show the server's icon, as on the server page (ServerLayout)
+            <DialogTileProvider tile={<ServerIcon id={current.uuid_short} name={current.name} decorative />}>
+              <PowerGroup
+                s={current}
+                power={live.id === current.uuid_short || live.id === current.uuid ? live.power : null}
+                compact
+              />
+            </DialogTileProvider>
+          }
         />
       ) : (
-        <NavBar links={HOME_LINKS} place="Home" />
+        <NavBar
+          links={HOME_LINKS}
+          place="Home"
+          end={
+            u.admin ? (
+              <Link className="pbtn wh" to="/manage/servers" search={{ create: '1' }}>
+                <Icon name="plus" size={14} />
+                New server
+              </Link>
+            ) : quota.data?.enabled && quota.data.used < quota.data.max_servers ? (
+              <button type="button" className="pbtn wh" onClick={openNewServer}>
+                <Icon name="plus" size={14} />
+                New server
+              </button>
+            ) : null
+          }
+        />
       )}
-      <div className="dk-side">
-        <Rail servers={list} admin={u.admin} />
+      <div className="dk-side" inert={railOff || undefined}>
+        <Rail servers={list} admin={u.admin} fleet={fleet} />
       </div>
       {/* re-keyed per page so each page fades up as it arrives (motion rule); pages stay direct children (.dk-c > .ov) */}
       <DockSlot.Provider value={market ? dock : undefined}>
@@ -977,7 +1137,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </DockSlot.Provider>
-      <StatusBar name={name} admin={u.admin} current={current} servers={list} />
+      <StatusBar name={name} admin={u.admin} current={current} servers={list} fleet={fleet} />
       <PhoneNav name={name} admin={u.admin} />
       <RouteAnnouncer />
       <CommandPalette

@@ -37,7 +37,7 @@ import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { type ExtAttention, useAttention, useSharedOwners } from '@/api/extras';
-import { type MinecraftStatus, useSelfServeQuota } from '@/api/h0rizon';
+import type { MinecraftStatus } from '@/api/h0rizon';
 import { qk, useAccount, usePower, useServers } from '@/api/queries';
 import { Announcements } from '@/shell/Announcements';
 import { ServerIcon } from '@/shell/ServerIcon';
@@ -56,7 +56,6 @@ import {
   useServersActivity,
   WhenOnlineAll,
 } from './insights';
-import { openNewServer } from './NewServerDialog';
 import { PickedSection, UpdatesSection } from './sections';
 
 type Filter = 'all' | 'running' | 'stopped';
@@ -533,8 +532,6 @@ export function HomePage() {
   const lastRan = useLastRunning(list);
   const name = account.data?.name_first || account.data?.username || '';
   const admin = account.data?.admin ?? false;
-  const quota = useSelfServeQuota(!!account.data && !admin);
-  const selfServe = !!quota.data?.enabled && quota.data.used < quota.data.max_servers;
   const hot = list
     .map((s) => ({ s, pct: memPct(s, byId.get(s.uuid)) }))
     .filter((x) => on(x.s) && x.pct > 90)
@@ -569,17 +566,7 @@ export function HomePage() {
           <Icon name="store" size={14} />
           Marketplace
         </Link>
-        {admin ? (
-          <Link className="pbtn wh" to="/manage/servers" search={{ create: '1' }}>
-            <Icon name="plus" size={14} />
-            New server
-          </Link>
-        ) : selfServe ? (
-          <button type="button" className="pbtn wh" onClick={openNewServer}>
-            <Icon name="plus" size={14} />
-            New server
-          </button>
-        ) : null}
+        {/* New server sits at the end of the Variant 9 tab bar (shell, owner 2026-11-28) */}
       </div>
 
       <Announcements />

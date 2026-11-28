@@ -531,6 +531,7 @@ The full target list, mapped to the design system, is the parity inventory in
 - Tab bar: server pages start with a switcher (tile, name, software) that keeps you on the same tab; Marketplace pages show the marketplace's bar there (title, "for <server> ▾", search, My library ▾ with Publish preset, category pills).
 - Status bar (desktop): your profile picture in a notch; on a server live state, uptime, players, CPU and memory meters and the node; elsewhere your server count, shared count and any installing or broken servers.
 - Motion: sliding markers on the rail and category pills, press feedback, rotating chevrons, copy→check, easing meters, cross-fading status items; reduced motion keeps only the fades.
+- Closer to the prototype (2026-11-28, not deployed): rail show/hide button; All servers button and servers fly-out (summary, filter, yours and shared with state, software, memory); status rings on rail tiles; power buttons at the end of a server's tab bar and New server on Home's; the switcher shows the live state; an underline under the current tab; the server Overview has no page header; status bar shows online count, memory warnings and the last backup.
 
 ### Added 2026-11-24 (not deployed yet): the dialog shell (D-040)
 - Every dialog (RichDialog, ConfirmDialog, and the shadcn Create wizard and Saved views) has the owner's look: flat

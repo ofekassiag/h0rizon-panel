@@ -1,5 +1,6 @@
 // The server's main page, built to the design system's ServerOverview preview (design-system/components/
-// ServerOverview): header (icon, name, software · node · live, status, address, power group, More), four stat tiles,
+// ServerOverview): four stat tiles (the header's name, state, address and power live in the Variant 9 shell's tab bar
+// and title strip since 2026-11-28, owner; DESIGN_GAPS),
 // the console card with level tabs and the command line, the "Usage and players" chart, and the side column
 // (Instance, Players, Uptime, When players are online, Recent events).
 // Data: GET /api/client/servers/{s}, the Wings socket (console, live stats), resources/history [Verified: openapi
@@ -18,23 +19,17 @@ import { at } from '@h0/core/minecraft/gameRoot';
 import { bucketPlayers, readPlayerSamples } from '@h0/core/minecraft/playerHistory';
 import { detectSoftware } from '@h0/core/minecraft/software';
 import { can } from '@h0/core/permissions';
-import { platform } from '@h0/core/platform';
-import { describeStatus } from '@h0/core/status';
 import { ago } from '@h0/core/time';
 import {
-  Block,
   Chip,
   EmptyState,
   Head,
   HealthGauge,
   Heat,
   Icon,
-  IconButton,
-  Menu,
   Skeleton,
   Spark,
   TimeSeries,
-  toast,
   UptimeStrip,
   useSlider,
 } from '@h0/ds';
@@ -44,18 +39,15 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useExtHealth } from '@/api/extras';
 import { getPlayerHistory, type MinecraftStatus, useMinecraftStatus } from '@/api/h0rizon';
 import { listAll } from '@/features/files/queries';
-import { address } from '@/features/home/HomePage';
 import { useInstances } from '@/features/instances/api';
 import { Announcements } from '@/shell/Announcements';
 import { Console } from './console/Console';
-import { openConsolePopout } from './console/popout';
 import { HealthDialog } from './HealthDialog';
 import { type HealthView, healthView } from './health';
 import { axisLabels, blankPoints, type HistPoint, summarise, uptimeStates, weekHeat } from './history';
 import { dipIndex, USAGE_JUMP, type UsageJump } from './jump';
 import { atToday, joinTimes, lastBoot, type PluginError, pluginErrors } from './logFacts';
 import { OverviewSkeleton } from './OverviewSkeleton';
-import { PowerGroup } from './PowerGroup';
 import { readText, useGameRoot, useServer } from './queries';
 import { EulaPrompt, JavaPrompt, LockBanner, useServerStore } from './ServerLayout';
 import { type ConsoleState, useConsole } from './socket';
@@ -86,74 +78,6 @@ function useHistory(id: string, seconds: number, points: number, enabled = true)
     staleTime: 60_000,
     refetchInterval: Math.max(60_000, (seconds / points) * 1000),
   });
-}
-
-function copy(text: string, what: string) {
-  platform()
-    .copy(text)
-    .then(() => toast({ title: `${what} copied`, tone: 'ok' }))
-    .catch(() => toast({ title: 'Couldn’t copy', tone: 'error' }));
-}
-
-/* ---------------- header ---------------- */
-
-function Header({
-  s,
-  power,
-  conn,
-  software,
-}: {
-  s: ApiServer;
-  power: PowerState | null;
-  conn: string;
-  software: string;
-}) {
-  const status = describeStatus(s, power);
-  const addr = address(s);
-  return (
-    <div className="ov-h">
-      <span className="srvic" aria-hidden="true">
-        <Block size={56} />
-      </span>
-      <div className="grow">
-        <h2>{s.name}</h2>
-        <div className="meta">
-          {software} · {s.node_name} ·{' '}
-          {conn === 'live' ? (
-            <span className="live">Live</span>
-          ) : (
-            <span>
-              {conn === 'reconnecting'
-                ? 'Reconnecting…'
-                : conn === 'denied'
-                  ? 'No console access'
-                  : 'Connecting…'}
-            </span>
-          )}
-        </div>
-      </div>
-      <Chip tone={status.tone}>{status.label}</Chip>
-      {addr ? (
-        <button
-          type="button"
-          className="addr"
-          aria-label={`Copy address ${addr}`}
-          onClick={() => copy(addr, 'Address')}
-        >
-          <Icon name="copy" size={14} />
-          {addr}
-        </button>
-      ) : null}
-      <PowerGroup s={s} power={power} />
-      <Menu
-        trigger={<IconButton icon="dots" label="More" />}
-        items={[
-          { label: 'Pop out console', icon: 'panel', onSelect: () => openConsolePopout(s.uuid_short) },
-          { label: 'Copy server ID', icon: 'copy', onSelect: () => copy(s.uuid, 'Server ID') },
-        ]}
-      />
-    </div>
-  );
 }
 
 /* ---------------- stat tiles ---------------- */
@@ -1150,7 +1074,6 @@ export function ServerOverview() {
   const sub = `${software}${d.build ? ` · ${/^\d+$/.test(d.build) ? `build ${d.build}` : d.build}` : ''}`;
   return (
     <div className="ov">
-      <Header s={s} power={power} conn={conn} software={software} />
       <Announcements server={s.uuid} />
       <LockBanner s={s} />
       <EulaPrompt s={s} power={power} />

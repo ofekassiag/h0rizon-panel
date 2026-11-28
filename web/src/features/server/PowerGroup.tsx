@@ -7,7 +7,17 @@ import { ConfirmDialog, Icon, toast } from '@h0/ds';
 import { useRef, useState } from 'react';
 import { usePower } from '@/api/queries';
 
-export function PowerGroup({ s, power }: { s: ApiServer; power: PowerState | null }) {
+/** `compact` (the Variant 9 tab bar): only the buttons that do something now — Start when it is off, Restart and
+ *  Stop while it runs, Kill while it is stopping. */
+export function PowerGroup({
+  s,
+  power,
+  compact = false,
+}: {
+  s: ApiServer;
+  power: PowerState | null;
+  compact?: boolean;
+}) {
   const m = usePower(s.uuid_short);
   const [ask, setAsk] = useState<'stop' | 'kill' | 'restart' | null>(null);
   // the dialog stays mounted so it can animate out; while it does, it shows the last question asked
@@ -16,6 +26,8 @@ export function PowerGroup({ s, power }: { s: ApiServer; power: PowerState | nul
   const shown = ask ?? lastAsk.current;
   const locked = s.is_suspended || lockReason(s) !== null;
   const on = power === 'running' || power === 'starting';
+  // compact only once the state is known; without the console socket every button shows, as in the full group
+  const brief = compact && power !== null;
   const run = (action: 'start' | 'stop' | 'restart' | 'kill') =>
     m.mutate(action, {
       onSuccess: () =>
@@ -33,8 +45,9 @@ export function PowerGroup({ s, power }: { s: ApiServer; power: PowerState | nul
   } as const;
   return (
     <>
-      <div className="pgrp" role="group" aria-label="Power">
+      <div className={compact ? 'pgrp h0-pgc' : 'pgrp'} role="group" aria-label="Power">
         <button
+          hidden={brief && on}
           type="button"
           disabled={locked || on || !can(s, 'control.start') || m.isPending}
           onClick={() => run('start')}
@@ -45,6 +58,7 @@ export function PowerGroup({ s, power }: { s: ApiServer; power: PowerState | nul
         <button
           type="button"
           disabled={locked || !on || !can(s, 'control.restart') || m.isPending}
+          hidden={brief && !on}
           onClick={() => setAsk('restart')}
         >
           <Icon name="refresh" size={14} />
@@ -53,6 +67,7 @@ export function PowerGroup({ s, power }: { s: ApiServer; power: PowerState | nul
         <button
           type="button"
           disabled={locked || !on || !can(s, 'control.stop') || m.isPending}
+          hidden={brief && !on}
           onClick={() => setAsk('stop')}
         >
           <Icon name="stop" size={14} />
@@ -61,6 +76,7 @@ export function PowerGroup({ s, power }: { s: ApiServer; power: PowerState | nul
         <button
           type="button"
           className="kill"
+          hidden={brief && power !== 'stopping'}
           disabled={locked || power === 'offline' || !can(s, 'control.stop') || m.isPending}
           onClick={() => setAsk('kill')}
         >

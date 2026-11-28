@@ -383,7 +383,7 @@ Places where the app intentionally differs from a preview because the preview ha
 ## Consumer shell: "Variant 9" (owner, 2026-11-28, D-042)
 The owner chose a shell outside the DS `Dock`/`TitleStrip`/`NavBar` previews ("disregard the design system"). Left out or changed:
 - **Menubar** (File/Edit/View/Profiles) replaced by a breadcrumb and a copy-address button; its items live in the account menu and the command palette. The admin area keeps the menubar.
-- **Power buttons and the fly-out panel** in the tab bar: gone; power stays on the server page.
+- **Power buttons and the fly-out panel:** since the owner's 2026-11-28 fidelity pass they follow the prototype: power at the end of a server's tab bar (the Overview's page header is gone), the servers fly-out from the rail's All servers button, "+" and quota. The fly-out has no self-serve card (owner). Left out: per-server player counts in it (one Minecraft ping per server), the node's latency in the status bar (no endpoint), the exact Minecraft version in the switcher (the egg's name instead; the version is detected on the Overview).
 - **Admin button** on the rail: gone; Admin area is in the account menu.
 - **Status bar with the profile notch**: not in the DS; drawn with the DS tokens (`--bg`, `--w2`, `--w3`).
 - **Deliberate fixes** from the worst-case test: the switcher shrinks with an ellipsis; icon-only tabs under 1100px keep their label for screen readers; initials use any script (`shell/initials.ts`); status items and category pills fade at the edge; the rail shows "+N" past 12 servers and a thin scrollbar.

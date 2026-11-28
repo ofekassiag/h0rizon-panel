@@ -3,6 +3,24 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-28: Variant 9 built closer to the prototype (not deployed)
+- Owner: "Variant 9 wasn't implemented as it shows in the HTML file". Compared side by side with
+  `tools/prototypes/consumer-shell-alt.html` (variant 9, 1440×900, dark) and brought the shell in line:
+  - Title strip: a rail show/hide button before the logo (kept per browser, `h0.rail`); the prototype's search text.
+  - Rail: an All servers button with a count of servers that need you, opening a servers fly-out (summary, a bar per
+    server, filter, yours and shared with state, software and memory); "+" and the quota open it too; tiles have
+    status rings (running, memory past 85 %, installing, broken); shared tiles show the owner's initial.
+  - Tab bar: runs to the window edge; the switcher shows the live state and software; Restart/Stop (Start when off,
+    Kill while stopping, all four while the state is unknown) at its end on server pages, New server on Home; one
+    32px height for tabs, pill, hover and power, and an underline under the current tab (the strip was 26px from an
+    unrelated DS rule, so the pill and hover sat off the tabs).
+  - Server Overview has no page header any more (owner: remove it; name, state, address and power are in the shell).
+    Home's New server moved to the tab bar.
+  - Status bar: "N of M online" and memory warnings on Home; "Last backup" on server pages.
+- Owner: the fly-out has no self-serve card or New server button.
+- Not in the prototype's way yet: per-server player counts in the fly-out, the node's latency in the status bar, the
+  exact Minecraft version in the switcher (it shows the egg's name).
+
 ## 2026-11-28: Rail hover pill and Create server address list (deployed as `h0rizon/panel:9d084bc3d9f6`)
 - Owner screenshot: hovering a rail tile drew its hover pill far below the rail. Something in the rail's cascade made
   the pill `position: relative`, so it fell into the flow after the last tile; it is pinned absolute again.
