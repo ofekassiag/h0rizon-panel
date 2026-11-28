@@ -780,6 +780,18 @@ for (const theme of ['dark', 'light'])
   for (const size of SIZES)
     await check('admin', adminRoutes, '/manage', theme, size, (p) => p.getByText('Node health').first().waitFor());
 await check('adminservers', adminRoutes, '/manage/servers', 'dark', SIZES[0], (p) => p.getByText('griefer-mc').first().waitFor());
+// the Inset shell (owner, 2026-11-27): icons only (Ctrl B) on desktop, the sidebar as a sheet on phones
+await check('adminmini', adminRoutes, '/manage/servers', 'dark', SIZES[0], async (p) => {
+  await p.getByText('griefer-mc').first().waitFor();
+  await p.getByRole('button', { name: 'Toggle sidebar' }).click();
+  await p.waitForTimeout(400);
+});
+await check('adminsheet', adminRoutes, '/manage/servers', 'dark', SIZES[1], async (p) => {
+  await p.getByText('griefer-mc').first().waitFor();
+  await p.getByRole('button', { name: 'Toggle sidebar' }).click();
+  await p.getByRole('dialog', { name: 'Admin' }).waitFor();
+  await p.waitForTimeout(500);
+});
 await check('adminserver', adminRoutes, `/manage/servers/${aServers[0].uuid}`, 'dark', SIZES[0], (p) => p.getByText('Danger zone').first().waitFor());
 await check('adminusers', adminRoutes, '/manage/users', 'dark', SIZES[0], (p) => p.getByText('xx_pvp').first().waitFor());
 for (const size of SIZES)

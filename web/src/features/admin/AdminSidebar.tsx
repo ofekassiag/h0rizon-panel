@@ -1,11 +1,31 @@
-// AdminSidebar (design system AdminSidebar): node health header, Overview / Alerts / Activity, the Manage, H0rizon
-// and Platform groups with sections that fold open, and the account row. Sections the admin may not see are left
-// out.
+// AdminSidebar, the "Inset" direction (owner, 2026-11-27; outside the design system like All servers and the
+// Create server dialog, styles in adminShell.css): the area switcher, a node health card, Overview / Alerts /
+// Activity, the Manage, H0rizon and Platform groups with sections that fold open, and the account row. `mini` is
+// the icon-only sidebar (Ctrl B): labels stay for screen readers and a section opens its first page. Sections the
+// admin may not see are left out.
 
 import { canAdmin } from '@h0/core/permissions';
-import { Icon, type IconName, Menu, useTheme } from '@h0/ds';
+import { Menu, useTheme } from '@h0/ds';
 import { Link, useLocation, useRouter } from '@tanstack/react-router';
+import {
+  Activity,
+  Archive,
+  Bell,
+  Box,
+  ChevronRight,
+  ChevronsUpDown,
+  Egg,
+  Gauge,
+  List,
+  type LucideIcon,
+  Server,
+  Settings,
+  SquarePlus,
+  Store,
+  Users,
+} from 'lucide-react';
 import { type KeyboardEvent, useState } from 'react';
+import { BrandMark } from '@/api/branding';
 import { useAccount } from '@/api/queries';
 import { useLogout } from '@/features/auth/session';
 import { accountMenuItems } from '@/shell/accountMenu';
@@ -23,11 +43,11 @@ interface Sub {
 interface Item {
   id: string;
   label: string;
-  icon: IconName;
+  icon: LucideIcon;
   to?: string;
   adminPerm?: string;
   count?: number;
-  dot?: 'dt' | 'wdt';
+  dot?: 'bad' | 'warn';
   queue?: number;
   sub?: Sub[];
 }
@@ -40,31 +60,25 @@ export function useNodeHealth() {
   return { total: nodes.length, ok, warn, bad };
 }
 
-export function AdminSidebar() {
+export function AdminSidebar({ mini = false }: { mini?: boolean }) {
   const loc = useLocation();
+  const router = useRouter();
   const stats = useAdminStats().data;
   const queue = useMarketQueue().data;
-  const h0ver = useH0Version();
   const health = useNodeHealth();
   const alerts = useAlerts();
   const groups: { label?: string; items: Item[] }[] = [
     {
       items: [
-        { id: 'overview', label: 'Overview', icon: 'gauge', to: '/manage' },
+        { id: 'overview', label: 'Overview', icon: Gauge, to: '/manage' },
         {
           id: 'alerts',
           label: 'Alerts',
-          icon: 'bell',
+          icon: Bell,
           to: '/manage/alerts',
-          dot: alerts.unread ? 'dt' : undefined,
+          dot: alerts.unread ? 'bad' : undefined,
         },
-        {
-          id: 'activity',
-          label: 'Activity',
-          icon: 'list',
-          to: '/manage/activity',
-          adminPerm: 'activity.read',
-        },
+        { id: 'activity', label: 'Activity', icon: List, to: '/manage/activity', adminPerm: 'activity.read' },
       ],
     },
     {
@@ -73,7 +87,7 @@ export function AdminSidebar() {
         {
           id: 'servers',
           label: 'Servers',
-          icon: 'box',
+          icon: Box,
           adminPerm: 'servers.read',
           to: '/manage/servers',
           // one item, no sub-tabs (owner, 2026-11-25): the page's sentence and filters cover Install failed,
@@ -83,7 +97,7 @@ export function AdminSidebar() {
         {
           id: 'users',
           label: 'Users',
-          icon: 'users',
+          icon: Users,
           adminPerm: 'users.read',
           count: stats?.users,
           sub: [
@@ -95,9 +109,9 @@ export function AdminSidebar() {
         {
           id: 'infra',
           label: 'Infrastructure',
-          icon: 'panel',
+          icon: Server,
           adminPerm: 'nodes.read',
-          dot: health.bad || health.warn ? 'wdt' : undefined,
+          dot: health.bad || health.warn ? 'warn' : undefined,
           sub: [
             {
               label: 'Nodes',
@@ -116,7 +130,7 @@ export function AdminSidebar() {
         {
           id: 'software',
           label: 'Software',
-          icon: 'spark',
+          icon: Egg,
           adminPerm: 'nests.read',
           sub: [
             { label: 'Nests & eggs', to: '/manage/eggs' },
@@ -127,7 +141,7 @@ export function AdminSidebar() {
         {
           id: 'backups',
           label: 'Backups',
-          icon: 'archive',
+          icon: Archive,
           adminPerm: 'backup-configurations.read',
           sub: [
             { label: 'Storage targets', to: '/manage/backups' },
@@ -142,7 +156,7 @@ export function AdminSidebar() {
         {
           id: 'market',
           label: 'Marketplace',
-          icon: 'store',
+          icon: Store,
           adminPerm: 'settings.read',
           queue: queue ? queue.presets + queue.reports : undefined,
           sub: [
@@ -162,7 +176,7 @@ export function AdminSidebar() {
         {
           id: 'selfserve',
           label: 'Self-serve',
-          icon: 'plus-sq',
+          icon: SquarePlus,
           to: '/manage/selfserve',
           adminPerm: 'servers.read',
         },
@@ -174,7 +188,7 @@ export function AdminSidebar() {
         {
           id: 'settings',
           label: 'Settings',
-          icon: 'gear',
+          icon: Settings,
           adminPerm: 'settings.read',
           sub: [
             ...SETTINGS_SECTIONS.map((x) => ({ label: x.label, to: `/manage/settings/${x.id}` })),
@@ -184,7 +198,7 @@ export function AdminSidebar() {
         {
           id: 'system',
           label: 'System',
-          icon: 'bulb',
+          icon: Activity,
           sub: [
             { label: 'Health and updates', to: '/manage/system' },
             { label: 'Extensions', to: '/manage/extensions' },
@@ -227,9 +241,11 @@ export function AdminSidebar() {
       /* private mode */
     }
   };
-  // Up and Down move between rows; Left and Right fold a section (README)
+  // Up and Down move between rows; Left and Right fold a section
   const keys = (e: KeyboardEvent<HTMLElement>) => {
-    const rows = [...e.currentTarget.querySelectorAll<HTMLElement>('.asb-it, .asb-sub a')];
+    const rows = [...e.currentTarget.querySelectorAll<HTMLElement>('.ai-it')].filter(
+      (r) => !r.closest('[inert]'),
+    );
     const i = rows.indexOf(document.activeElement as HTMLElement);
     if (i < 0) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -237,122 +253,121 @@ export function AdminSidebar() {
       rows[(i + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]?.focus();
     }
     const id = rows[i]?.dataset.sec;
-    if (id && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    if (id && !mini && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
       e.preventDefault();
       toggle(id, e.key === 'ArrowRight');
     }
   };
   const nodesSentence = `Nodes: ${health.ok} online, ${health.warn} degraded, ${health.bad} offline. Open nodes`;
   return (
-    <aside className="asb">
-      <Link to="/manage/nodes" className="asb-hd">
-        <div className="row">
-          <b>Admin</b>
-          <span className="ver">H0rizon{h0ver ? ` ${h0ver}` : ''}</span>
-        </div>
+    <div className="ai-sb">
+      <AreaSwitch />
+      <Link to="/manage/nodes" className="ai-health">
         <span className="h0-sr">{nodesSentence}</span>
-        <div className="nh-bar" aria-hidden="true">
+        <span className="ai-hrow" aria-hidden="true">
+          <b>
+            {health.total} {health.total === 1 ? 'node' : 'nodes'}
+          </b>
+          <span className="ai-grow" />
+          <i className="ai-dot ok" />
+          {health.ok}
+          <i className="ai-dot warn" />
+          {health.warn}
+          <i className="ai-dot bad" />
+          {health.bad}
+        </span>
+        <span className="ai-hbar" aria-hidden="true">
           {health.ok ? <i className="ok" style={{ flex: health.ok }} /> : null}
-          {health.warn ? <i className="wn" style={{ flex: health.warn }} /> : null}
-          {health.bad ? <i className="bd" style={{ flex: health.bad }} /> : null}
-        </div>
-        <div className="nh-lg" aria-hidden="true">
-          <span>
-            <em>{health.total}</em> {health.total === 1 ? 'node' : 'nodes'}
-          </span>
-          <span className="sp" />
-          <span>
-            <i className="ok" />
-            {health.ok}
-          </span>
-          <span>
-            <i className="wn" />
-            {health.warn}
-          </span>
-          <span>
-            <i className="bd" />
-            {health.bad}
-          </span>
-        </div>
+          {health.warn ? <i className="warn" style={{ flex: health.warn }} /> : null}
+          {health.bad ? <i className="bad" style={{ flex: health.bad }} /> : null}
+          {health.total ? null : <i />}
+        </span>
       </Link>
-      <nav className="asb-nav" aria-label="Admin" onKeyDown={keys}>
+      <nav className="ai-nav" aria-label="Admin" onKeyDown={keys}>
         {visible.map((g) => (
-          <div key={g.label ?? 'top'} className="h0-contents">
-            {g.label ? <div className="asb-lb">{g.label}</div> : null}
+          <div key={g.label ?? 'top'} className="ai-group">
+            {g.label ? <div className="ai-gl">{g.label}</div> : null}
             {g.items.map((it) => {
+              const I = it.icon;
+              const dot = it.dot ? (
+                <i
+                  className={`ai-dot ${it.dot}`}
+                  role="img"
+                  aria-label={it.dot === 'bad' ? 'Unread' : 'Needs attention'}
+                />
+              ) : null;
               if (!it.sub) {
-                const tail = it.dot ? (
-                  <span className="tl2">
-                    <span
-                      className={it.dot}
-                      role="img"
-                      aria-label={it.dot === 'dt' ? 'Unread' : 'Needs attention'}
-                    />
-                  </span>
-                ) : it.queue ? (
-                  <span className="tl2">
-                    <span className="q">
-                      {it.queue}
-                      <span className="h0-sr"> waiting</span>
-                    </span>
-                  </span>
-                ) : null;
+                const cur = isCur(it.to ?? '');
                 return (
                   <Link
                     key={it.id}
                     to={it.to as never}
                     activeOptions={{ exact: true }}
-                    className="asb-it"
-                    aria-current={isCur(it.to ?? '') ? 'page' : undefined}
+                    className="ai-it"
+                    title={mini ? it.label : undefined}
+                    aria-current={cur ? 'page' : undefined}
                   >
-                    <Icon name={it.icon} size={16} />
-                    {it.label}
-                    {tail}
+                    <I aria-hidden />
+                    <span className="ai-l">{it.label}</span>
+                    {dot || it.count !== undefined ? (
+                      <span className="ai-tl">{dot ?? <span className="ai-cnt">{it.count}</span>}</span>
+                    ) : null}
                   </Link>
                 );
               }
               const expanded = open.has(it.id) || curSection === it.id;
+              const first = it.sub[0];
               return (
-                <div key={it.id} className="h0-contents">
+                <div key={it.id} className="ai-sec">
                   <button
                     type="button"
-                    className="asb-it"
+                    className="ai-it"
                     data-sec={it.id}
-                    aria-expanded={expanded}
-                    onClick={() => toggle(it.id, !expanded)}
+                    title={mini ? it.label : undefined}
+                    aria-current={mini && curSection === it.id ? 'page' : undefined}
+                    aria-expanded={mini ? undefined : expanded}
+                    onClick={() =>
+                      mini && first
+                        ? void router.navigate({
+                            to: first.to as never,
+                            search: (first.search ?? {}) as never,
+                          })
+                        : toggle(it.id, !expanded)
+                    }
                   >
-                    <Icon name={it.icon} size={16} />
-                    {it.label}
-                    <span className="tl2">
+                    <I aria-hidden />
+                    <span className="ai-l">{it.label}</span>
+                    <span className="ai-tl">
                       {it.queue ? (
-                        <span className="q">
+                        <span className="ai-q">
                           {it.queue}
                           <span className="h0-sr"> waiting</span>
                         </span>
                       ) : null}
-                      {!expanded && it.dot ? (
-                        <span className={it.dot} role="img" aria-label="Needs attention" />
-                      ) : null}
-                      {it.count !== undefined ? it.count : null}
-                      <Icon name="chevr" size={14} />
+                      {!expanded ? dot : null}
+                      {it.count !== undefined ? <span className="ai-cnt">{it.count}</span> : null}
+                      <ChevronRight className="ai-chev" aria-hidden />
                     </span>
                   </button>
-                  {expanded ? (
-                    <div className="asb-sub">
+                  <div className="ai-fold" data-open={expanded && !mini ? '' : undefined}>
+                    <div className="ai-subs" inert={!expanded || mini}>
                       {it.sub.map((s) => (
                         <Link
                           key={s.label}
                           to={s.to as never}
                           search={(s.search ?? {}) as never}
                           activeOptions={{ exact: true, includeSearch: true }}
+                          className="ai-it"
                           aria-current={isCur(s.to, s.search) ? 'page' : undefined}
                         >
-                          {s.label}
-                          {s.count !== undefined ? <small>{s.count}</small> : null}
+                          <span className="ai-l">{s.label}</span>
+                          {s.count !== undefined ? (
+                            <span className={`ai-tl ai-cnt${s.warn ? ' warn' : ''}`}>{s.count}</span>
+                          ) : null}
                         </Link>
                       ))}
                     </div>
-                  ) : null}
+                  </div>
                 </div>
               );
             })}
@@ -360,7 +375,41 @@ export function AdminSidebar() {
         ))}
       </nav>
       <AdminAccount unread={alerts.unread} />
-    </aside>
+    </div>
+  );
+}
+
+/** The top row: which area you are in (Admin), with the panel and the marketplace one click away. */
+function AreaSwitch() {
+  const router = useRouter();
+  const ver = useH0Version();
+  return (
+    <Menu
+      align="start"
+      items={[
+        { kind: 'label', label: 'Switch to' },
+        { kind: 'radio', label: 'Admin', checked: true, onSelect: () => undefined },
+        { kind: 'radio', label: 'Panel', checked: false, onSelect: () => void router.navigate({ to: '/' }) },
+        {
+          kind: 'radio',
+          label: 'Marketplace',
+          checked: false,
+          onSelect: () => void router.navigate({ to: '/market' as never }),
+        },
+      ]}
+      trigger={
+        <button type="button" className="ai-row">
+          <span className="ai-logo" aria-hidden="true">
+            <BrandMark size={20} />
+          </span>
+          <span className="ai-who">
+            <b>H0rizon</b>
+            <small>Admin{ver ? ` · ${ver}` : ''}</small>
+          </span>
+          <ChevronsUpDown className="ai-ud" aria-hidden />
+        </button>
+      }
+    />
   );
 }
 
@@ -370,6 +419,7 @@ function AdminAccount({ unread }: { unread: number }) {
   const logout = useLogout();
   const { choice, setChoice } = useTheme();
   const name = me?.username ?? '';
+  const role = me?.admin ? 'Owner' : (me?.role?.name ?? 'Staff');
   const ini =
     name
       .replace(/[^A-Za-z0-9]/g, '')
@@ -382,7 +432,7 @@ function AdminAccount({ unread }: { unread: number }) {
       items={accountMenuItems({
         name,
         email: me?.email,
-        role: me?.admin ? 'Owner' : (me?.role?.name ?? 'Staff'),
+        role,
         admin: true,
         choice,
         setChoice,
@@ -394,17 +444,17 @@ function AdminAccount({ unread }: { unread: number }) {
         logout: () => void logout(),
       })}
       trigger={
-        <button type="button" className="asb-acc">
-          <span className="av" aria-hidden="true">
+        <button type="button" className="ai-row ai-acc">
+          <span className="ai-av" aria-hidden="true">
             {ini}
             {unread ? <i /> : null}
           </span>
-          <span>
+          <span className="ai-who">
             <b>{name}</b>
-            <small>{me?.admin ? 'Owner' : (me?.role?.name ?? 'Staff')}</small>
+            <small>{role}</small>
             {unread ? <span className="h0-sr">, {unread} unread alerts</span> : null}
           </span>
-          <Icon name="chev" size={14} />
+          <ChevronsUpDown className="ai-ud" aria-hidden />
         </button>
       }
     />

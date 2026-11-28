@@ -8,6 +8,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
 - **Networking (2026-11-28, built, not deployed; extension 1.7, D-042):** port pools, Admin › Networking and the OCI
   NSG sync with Instance Principals. Never run against real OCI; needs your OCI console steps and a deploy.
+- **Admin shell "Inset" (2026-11-27, D-041, deployed as `1f8eaaae7be8`):** new admin sidebar and header outside the design
+  system (area switcher, node health card, Ctrl B icons-only, header with where you are, search, alerts, help).
 - **Live (since 2026-11-21, the fork cutover):** https://panel.ofekassiag.com is served entirely by our panel image
   `h0rizon/panel:<commit>`: Calagopus 1.2.9 with our extension compiled in and our app in place of the stock UI. It
   includes everything up to briefs A–H and phases A and B. old.ofekassiag.com only redirects to panel. (the stock UI

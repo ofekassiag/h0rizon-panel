@@ -461,6 +461,27 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(await screen.findByText('Captcha on sign-up', {}, T)).toBeInTheDocument();
   });
 
+  it('admin shell: a section folds open, Ctrl B leaves icons only and a section then opens its first page', async () => {
+    localStorage.removeItem('h0:admin-open');
+    localStorage.removeItem('h0:admin-mini');
+    setup();
+    renderApp('/manage');
+    const nav = await screen.findByRole('navigation', { name: 'Admin' }, T);
+    const users = within(nav).getByRole('button', { name: /^Users/ });
+    expect(users).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(users);
+    expect(users).toHaveAttribute('aria-expanded', 'true');
+    expect(within(nav).getByRole('link', { name: 'Roles' })).toBeInTheDocument();
+    const shell = nav.closest('.h0-ai');
+    await userEvent.keyboard('{Control>}b{/Control}');
+    expect(shell).toHaveAttribute('data-mini');
+    await userEvent.click(within(nav).getByRole('button', { name: /^Users/ }));
+    const here = screen.getByRole('navigation', { name: 'You are here' });
+    await waitFor(() => expect(here).toHaveTextContent('UsersAll users'), T);
+    await userEvent.click(screen.getByRole('button', { name: 'Toggle sidebar' }));
+    expect(shell).not.toHaveAttribute('data-mini');
+  });
+
   it('filters servers by state and suspends one', async () => {
     const calls = setup();
     renderApp('/manage/servers?state=install_failed');
@@ -1321,8 +1342,10 @@ describe('Admin area', { timeout: 20_000 }, () => {
       ),
     );
     renderApp('/manage/extensions');
-    expect(await screen.findByText('H0rizon', { selector: 'b' }, T)).toBeInTheDocument();
-    expect(screen.getByText('0.9.4')).toBeInTheDocument();
+    // the sidebar's area switcher says H0rizon too: look inside the page
+    const main = await screen.findByRole('main', {}, T);
+    expect(await within(main).findByText('H0rizon', { selector: 'b' }, T)).toBeInTheDocument();
+    expect(within(main).getByText('0.9.4')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Rebuild|Restart/ })).not.toBeInTheDocument();
   });
 
