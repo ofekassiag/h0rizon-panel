@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-28: Variant 9 rail and tab bar fixes (not deployed)
+## 2026-11-28: Variant 9 rail and tab bar fixes (deployed as `h0rizon/panel:a674eaf5f692`)
 - Owner: "I can scroll the rail, and the nav bar buttons look like the overlay is getting caught up".
   The rail no longer scrolls (a scrolling rail also clipped every tile's tooltip to its arrow): it measures its column
   and shows as many server tiles as fit, the open server always among them, with "+N" links to Servers and Shared.
