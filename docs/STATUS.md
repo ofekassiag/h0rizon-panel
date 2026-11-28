@@ -21,7 +21,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
   Marketplace bar in the tab bar, status bar with the profile notch and live stats. Worst-case tested. A fidelity
   pass to the prototype (rail toggle, tile rings, power in the tab bar, no Overview header) is live as
   `2cbcccf86880`. Then (live as `b7352612bb87`): no All servers/fly-out, Shared folded into Servers, Activity in Account
-  settings, node status in the status bar, a one-row Marketplace bar.
+  settings, node status in the status bar, a one-row Marketplace bar. Then (not deployed): Servers on the rail, Home without a tab bar (it slides open where needed).
 - **All servers "Focus" (2026-11-23, D-039):** Admin › All servers rebuilt on shadcn + ReUI: sentence header,
   segmented bar, restyled table, Focus sheet, pill action bar, saved views; extension 1.4 (fleet status, icons,
   views). Tested with worst-case data, phone to 1440 px, light and RTL, axe clean. Deployed 2026-11-24 as `cb7ec9e990d1`; the

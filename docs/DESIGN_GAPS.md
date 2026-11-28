@@ -383,6 +383,7 @@ Places where the app intentionally differs from a preview because the preview ha
 ## Consumer shell: "Variant 9" (owner, 2026-11-28, D-042)
 The owner chose a shell outside the DS `Dock`/`TitleStrip`/`NavBar` previews ("disregard the design system"). Left out or changed:
 - **Menubar** (File/Edit/View/Profiles) replaced by a breadcrumb and a copy-address button; its items live in the account menu and the command palette. The admin area keeps the menubar.
+- **Home without a tab bar (owner, 2026-11-28):** Overview and Servers are rail buttons (Home, Servers), not tabs; the prototype's Home has a tab bar. The bar slides open on pages that have tabs.
 - **Rail and Home tabs (owner, later 2026-11-28):** no All servers button and no fly-out (the prototype has both); no Activity on the rail or Home's tab bar (Activity is a section of Account settings); Shared is a filter on Servers. The Marketplace bar is one row (the prototype's version B has two). The status bar's node ms is the panel's round trip to the node's Wings, not a network ping.
 - **Power buttons:** since the owner's 2026-11-28 fidelity pass power sits at the end of a server's tab bar, as in the prototype (the Overview's page header is gone). Left out: the exact Minecraft version in the switcher (the egg's name instead; the version is detected on the Overview).
 - **Admin button** on the rail: gone; Admin area is in the account menu.

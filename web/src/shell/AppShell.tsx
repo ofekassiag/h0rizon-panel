@@ -27,6 +27,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, Outlet, useLocation, useRouter } from '@tanstack/react-router';
 import {
+  type AnimationEvent,
   type ReactNode,
   type RefObject,
   useEffect,
@@ -67,8 +68,8 @@ export interface NavLink {
   count?: number;
 }
 
-/** Home's pages in the NavBar: Overview (cards) and Servers (the table, with what's shared with you). Account activity
- *  is a section of Account settings (owner 2026-11-28). */
+/** Home's pages: Overview (cards) and Servers (the table, with what's shared with you). They are rail buttons, not tabs:
+ *  Home has no tab bar (owner 2026-11-28); this list only names the page in the breadcrumb. */
 const HOME_LINKS: NavLink[] = [
   { to: '/', label: 'Overview', icon: 'gauge' },
   { to: '/servers', label: 'Servers', icon: 'box' },
@@ -300,6 +301,8 @@ function NavBar({
   place,
   ctx,
   end,
+  className,
+  onAnimationEnd,
 }: {
   links: NavLink[];
   more?: NavLink[];
@@ -308,13 +311,16 @@ function NavBar({
   ctx?: ReactNode;
   /** actions after the tabs */
   end?: ReactNode;
+  /** `h0-barin` while the bar slides open (useBarMotion) */
+  className?: string;
+  onAnimationEnd?: (e: AnimationEvent<HTMLElement>) => void;
 }) {
   const loc = useLocation();
   const router = useRouter();
   const slide = useSlider<HTMLElement>(`${place}|${loc.pathname}`, 'nav');
   useHoverGlide(slide, 'a', 0);
   return (
-    <header className="tnav dk-bar">
+    <header className={`tnav dk-bar${className ?? ''}`} onAnimationEnd={onAnimationEnd}>
       {ctx ? (
         <>
           {ctx}
@@ -422,8 +428,17 @@ function Rail({ servers, admin, fleet }: { servers: ApiServer[]; admin: boolean;
   const mine = servers.filter((s) => s.is_owner);
   const shared = servers.filter((s) => !s.is_owner);
   const sid = /^\/servers\/([^/]+)/.exec(p)?.[1];
-  const homeOn = /^\/(servers)?$/.test(p);
-  const activeKey = homeOn ? 'home' : p.startsWith('/market') ? 'market' : sid ? `s:${sid}` : '';
+  const homeOn = p === '/';
+  const listOn = p === '/servers';
+  const activeKey = homeOn
+    ? 'home'
+    : listOn
+      ? 'servers'
+      : p.startsWith('/market')
+        ? 'market'
+        : sid
+          ? `s:${sid}`
+          : '';
   const slide = useSlider<HTMLElement>(activeKey);
   useHoverGlide(slide, '.b, .st', 0);
   const room = useRailRoom(slide, mine.length + shared.length);
@@ -502,6 +517,11 @@ function Rail({ servers, admin, fleet }: { servers: ApiServer[]; admin: boolean;
       {b('home', 'Home', (c) => (
         <Link className={c} to="/" aria-label="Home" aria-current={homeOn ? 'page' : undefined}>
           <Icon name="home" size={20} />
+        </Link>
+      ))}
+      {b('servers', 'Servers', (c) => (
+        <Link className={c} to="/servers" aria-label="Servers" aria-current={listOn ? 'page' : undefined}>
+          <Icon name="box" size={20} />
         </Link>
       ))}
       {b('market', 'Marketplace', (c) => (
@@ -907,11 +927,17 @@ function PhoneNav({ name, admin }: { name: string; admin: boolean }) {
   const loc = useLocation();
   return (
     <nav className="phn-nav h0-phnav" aria-label="Main">
-      <Link to="/" aria-current={/^\/(servers)?$/.test(loc.pathname) ? 'page' : undefined}>
+      <Link to="/" aria-current={loc.pathname === '/' ? 'page' : undefined}>
         <span className="pi2">
           <Icon name="home" size={20} />
         </span>
         Home
+      </Link>
+      <Link to="/servers" aria-current={loc.pathname === '/servers' ? 'page' : undefined}>
+        <span className="pi2">
+          <Icon name="box" size={20} />
+        </span>
+        Servers
       </Link>
       <Link to="/market" aria-current={loc.pathname.startsWith('/market') ? 'page' : undefined}>
         <span className="pi2">
@@ -940,6 +966,23 @@ function RouteAnnouncer() {
       {text}
     </div>
   );
+}
+
+/** The tab bar's open/close motion: `h0-barin` (folding open) or `h0-barout` (folding shut) on the bar that mounts when
+ *  the page gains or loses a bar, until its animation ends. Not on first load. Set in a layout effect, so the first
+ *  frame already has it. */
+function useBarMotion(open: boolean) {
+  const was = useRef(open);
+  const [cls, setCls] = useState('');
+  useLayoutEffect(() => {
+    if (was.current === open) return;
+    was.current = open;
+    setCls(open ? ' h0-barin' : ' h0-barout');
+  }, [open]);
+  const end = (e: AnimationEvent<HTMLElement>) => {
+    if (e.target === e.currentTarget) setCls('');
+  };
+  return { cls, end };
 }
 
 export function AppShell() {
@@ -982,12 +1025,14 @@ export function AppShell() {
       return !o;
     });
   const fleet = useFleet(servers.data ?? []);
-  const quota = useSelfServeQuota(!!account.data && !account.data.admin);
   const live = useLiveState();
+  const list = servers.data ?? [];
+  const current = sid ? list.find((x) => x.uuid_short === sid || x.uuid === sid) : undefined;
+  const market = /^\/market(\/|$)/.test(loc.pathname);
+  const bar = useBarMotion(market || !!current);
   const u = account.data;
   if (!u) return null;
   const name = u.username;
-  const list = servers.data ?? [];
   if (loc.pathname === '/manage' || loc.pathname.startsWith('/manage/'))
     return (
       <AdminContent
@@ -1003,8 +1048,6 @@ export function AppShell() {
         }
       />
     );
-  const current = sid ? list.find((x) => x.uuid_short === sid || x.uuid === sid) : undefined;
-  const market = /^\/market(\/|$)/.test(loc.pathname);
   const a = current?.allocation;
   const place = current
     ? current.name
@@ -1023,7 +1066,7 @@ export function AppShell() {
       />
       {market ? (
         // the marketplace's own bar is portalled in here (MarketShell › InDock)
-        <header className="tnav dk-bar h0-mkdock" ref={setDock} />
+        <header className={`tnav dk-bar h0-mkdock${bar.cls}`} ref={setDock} onAnimationEnd={bar.end} />
       ) : current ? (
         <NavBar
           {...serverLinks(
@@ -1032,6 +1075,8 @@ export function AppShell() {
             inst.data?.items.length || undefined,
           )}
           place={current.name}
+          className={bar.cls}
+          onAnimationEnd={bar.end}
           ctx={<Switcher current={current} servers={list} />}
           end={
             // the confirm dialogs show the server's icon, as on the server page (ServerLayout)
@@ -1045,23 +1090,9 @@ export function AppShell() {
           }
         />
       ) : (
-        <NavBar
-          links={HOME_LINKS}
-          place="Home"
-          end={
-            u.admin ? (
-              <Link className="pbtn wh" to="/manage/servers" search={{ create: '1' }}>
-                <Icon name="plus" size={14} />
-                New server
-              </Link>
-            ) : quota.data?.enabled && quota.data.used < quota.data.max_servers ? (
-              <button type="button" className="pbtn wh" onClick={openNewServer}>
-                <Icon name="plus" size={14} />
-                New server
-              </button>
-            ) : null
-          }
-        />
+        // Home needs no tabs (Overview and Servers are on the rail): the bar folds away and slides open again on a
+        // page that has one (owner 2026-11-28)
+        <div className={`tnav dk-bar h0-barshut${bar.cls}`} onAnimationEnd={bar.end} />
       )}
       <div className="dk-side" inert={railOff || undefined}>
         <Rail servers={list} admin={u.admin} fleet={fleet} />

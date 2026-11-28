@@ -5124,3 +5124,52 @@ button.h0-bare {
 .h0-mkcats::-webkit-scrollbar-button {
   display: none;
 }
+
+/* ==== Home has no tab bar (owner 2026-11-28) ====
+   Overview and Servers are rail buttons, so Home's bar folds to nothing; a page that has tabs (a server, the
+   Marketplace) slides it open, and leaving for Home folds it shut. Height is the one layout property animated here
+   (like an accordion: the page below has to follow it); the bar's contents only fade. Not on phones (no tab bar
+   animation there) and not with reduced motion. */
+.h0-v9 > .dk-bar.h0-barshut {
+  min-height: 0;
+  height: 0;
+  padding-block: 0;
+  overflow: hidden;
+}
+@media (max-width: 860px) {
+  .h0-v9 > .dk-bar.h0-barshut {
+    display: none;
+  }
+}
+@media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
+  .h0-v9 > .dk-bar.h0-barin {
+    overflow: hidden;
+    animation: h0-bar-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .h0-v9 > .dk-bar.h0-barin > * {
+    animation: h0-bar-fade 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .h0-v9 > .dk-bar.h0-barout {
+    animation: h0-bar-out 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes h0-bar-in {
+  from {
+    min-height: 0;
+    max-height: 0;
+  }
+  to {
+    min-height: 0;
+    max-height: 58px;
+  }
+}
+@keyframes h0-bar-out {
+  from {
+    height: 52px;
+  }
+}
+@keyframes h0-bar-fade {
+  from {
+    opacity: 0;
+  }
+}

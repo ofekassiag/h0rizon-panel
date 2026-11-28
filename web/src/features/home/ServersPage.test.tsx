@@ -32,14 +32,17 @@ function setup(list = [mine, friend]) {
 }
 
 describe('Home › Servers and Shared', () => {
-  it('the NavBar has Servers next to Overview; Shared is part of Servers, Activity of Account', async () => {
+  it('Home has no tab bar: Servers is a rail button; Shared is part of Servers, Activity of Account', async () => {
     setup();
     renderApp('/');
-    const nav = await screen.findByRole('navigation', { name: 'Home' }, { timeout: 5000 });
-    expect(within(nav).getByRole('link', { name: 'Servers' })).toHaveAttribute('href', '/servers');
-    expect(within(nav).queryByRole('link', { name: 'Shared' })).toBeNull();
-    expect(within(nav).queryByRole('link', { name: 'Activity' })).toBeNull();
-  });
+    const navs = await screen.findAllByRole('navigation', { name: 'Main' }, { timeout: 5000 });
+    for (const nav of navs) {
+      expect(within(nav).getByRole('link', { name: 'Servers' })).toHaveAttribute('href', '/servers');
+      expect(within(nav).queryByRole('link', { name: 'Shared' })).toBeNull();
+      expect(within(nav).queryByRole('link', { name: 'Activity' })).toBeNull();
+    }
+    expect(screen.queryByRole('navigation', { name: 'Home' })).toBeNull();
+  }, 10_000);
 
   it('lists every server in a table, filters mine/shared and searches', async () => {
     setup();
