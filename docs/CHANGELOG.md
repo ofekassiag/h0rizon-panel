@@ -13,6 +13,21 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   names, hard-cut status items and pills, My library wrapping on phones, unformatted player counts, hidden rail overflow.
 - Tests: three title-strip tests replaced by Variant 9 tests; Marketplace tests follow the new bar.
 
+## 2026-11-27: Admin sidebar and header redesigned, "Inset" (not deployed yet)
+- Owner: "redesign the sidebar + navbar … disregard the design system, regard the Servers page and the Create server
+  dialog". Three directions were prototyped (Inset, Rail, Tabs); the owner kept **Inset** (D-041).
+- The admin sidebar sits on the window; the page sits in a raised, rounded card. The sidebar has an area switcher
+  (Admin / Panel / Marketplace), a node health card, the same sections (they now fold open with a 220ms height
+  animation) and the account row. The card's header: sidebar toggle (**Ctrl B** leaves icons only, remembered in
+  this browser; a section then opens its first page), where you are (a detail page links back to its list), search
+  (Ctrl K), alerts with the unread count on the bell, help. On phones the toggle opens the same tree as a sheet from
+  the left and the header slides away while scrolling down.
+- The title strip with File / Edit / View / Profiles / Help is no longer shown in the admin area; the pages'
+  breadcrumb rows are hidden there (the header says where you are). Colours follow Dark, Charcoal and Light.
+- Files: `features/admin/AdminShell.tsx`, `AdminSidebar.tsx`, new `adminShell.css`; `AppShell.tsx` passes search,
+  help and the bell instead of a toolbar. Tests: a shell case in `Admin.test.tsx` (fold, Ctrl B, a section in icon
+  mode opens its first page); `tools/visual/app.mjs` adds `adminmini` and `adminsheet`, admin checks axe clean.
+
 ## 2026-11-27: Modpack zip upload as a popover, and drop a zip on the dialog (deployed as `h0rizon/panel:732b6206609e`)
 - Owner: "put this as a Popover … the button as in the photo, make animation, also do drop in files on the dialog".
   **Upload zip** now sits at the right of the Software / Modpack / Preset switch (icon-only on phones) and opens a

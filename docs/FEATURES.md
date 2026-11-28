@@ -137,8 +137,10 @@ The full target list, mapped to the design system, is the parity inventory in
   Calagopus condition (More checks: nested All / Any / Not, uptime, usage, files, variables; 2026-11-20, A4), Next runs,
   Run now, Delete, Ctrl S. Saves with core schedule and step routes (only changed steps are patched).
 - **Admin area (M6 started, 2026-11-16)** (`web/src/features/admin/`, `/manage`; rail Admin and account menu ›
-  Admin area): the AdminOverview shell (toolbar, AdminSidebar with node health, folding sections remembered per
-  browser, arrow keys, account row; `.anav-sel` sheet on phones). Overview: Needs attention (unreachable or
+  Admin area): the "Inset" shell (owner 2026-11-27, D-041): the sidebar on the window with
+  the area switcher (Admin / Panel / Marketplace), node health card, folding sections remembered per browser, arrow
+  keys and the account row; the page in a raised card whose header has the sidebar toggle (Ctrl B: icons only,
+  remembered), where you are, search, alerts and help; a sheet from the left on phones. Overview: Needs attention (unreachable or
   maintenance nodes, failed installs and restores, marketplace queue; Mark all read per browser), KPI tiles, servers
   by state (open the filtered list), Players online (extension history summed over up to 40 servers; 24 h / 30 days
   / 90 days), Backup runs (today, 7 and 30 days), Node health (CPU, memory, disk meters from each node's live stats),

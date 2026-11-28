@@ -144,7 +144,6 @@ export function RequireAccount({ children }: { children: ReactNode }) {
 function TitleStrip({
   onSearch,
   onHelp,
-  bell,
   current,
   servers = [],
   crumb,
@@ -153,8 +152,6 @@ function TitleStrip({
   crumb?: ReactNode;
   onSearch: () => void;
   onHelp: () => void;
-  /** the admin area's alerts popover in place of the notifications menu */
-  bell?: ReactNode;
   /** the server whose pages are open: Edit acts on it */
   current?: ApiServer;
   servers?: ApiServer[];
@@ -246,15 +243,11 @@ function TitleStrip({
       )}
       <button className="dk-cc" type="button" onClick={onSearch}>
         <Icon name="search" size={14} />
-        <span>
-          {bell
-            ? 'Search everything: servers, users, nodes, settings…'
-            : 'Search all: servers, players, files, commands…'}
-        </span>
+        <span>Search all: servers, players, files, commands…</span>
         <kbd>Ctrl K</kbd>
       </button>
       <div className="dk-end">
-        {bell ?? <NotificationCenter />}
+        <NotificationCenter />
         <IconButton icon="help" label="Help" onClick={onHelp} />
       </div>
     </header>
@@ -877,9 +870,9 @@ export function AppShell() {
   if (loc.pathname === '/manage' || loc.pathname.startsWith('/manage/'))
     return (
       <AdminContent
-        toolbar={
-          <TitleStrip onSearch={() => setPalette(true)} onHelp={() => setHelp(true)} bell={<AlertsBell />} />
-        }
+        onSearch={() => setPalette(true)}
+        onHelp={() => setHelp(true)}
+        bell={<AlertsBell />}
         extras={
           <>
             <RouteAnnouncer />
