@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-28: Rail hover pill and Create server address list (not deployed)
+## 2026-11-28: Rail hover pill and Create server address list (deployed as `h0rizon/panel:9d084bc3d9f6`)
 - Owner screenshot: hovering a rail tile drew its hover pill far below the rail. Something in the rail's cascade made
   the pill `position: relative`, so it fell into the flow after the last tile; it is pinned absolute again.
 - Owner: the Address picker in Create server took too much space. Radix's default item-aligned select ignores the
