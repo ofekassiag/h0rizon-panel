@@ -6,7 +6,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
-- **Networking (2026-11-28, built, not deployed; extension 1.7, D-042):** port pools, Admin › Networking and the OCI
+- **Networking (2026-11-28, built, not deployed; extension 1.7, D-043):** port pools, Admin › Networking and the OCI
   NSG sync with Instance Principals. Never run against real OCI; needs your OCI console steps and a deploy.
 - **Admin shell "Inset" (2026-11-27, D-041, deployed as `1f8eaaae7be8`):** new admin sidebar and header outside the design
   system (area switcher, node health card, Ctrl B icons-only, header with where you are, search, alerts, help).
@@ -17,6 +17,9 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **Parity Phase A (live, release 20261121-004823):** A1 Mounts/Devices, A2 egg config, A3 captcha providers, A4 schedule conditions,
   A5 nested sign-in role-mapping rules, A6 unlimited swap, A7 assets paging, A9 SQLite viewer and file changes, A10 no classic hand-offs are on main. A8 (dashboard keyboard
   shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (live, release 20261121-092746):** Marketplace Worlds (CurseForge worlds once a key is set). The Browse genre facet (CATEGORY) came with extension v1.3.0 (2026-11-21).
+- **Consumer shell "Variant 9" (2026-11-28, D-042, not deployed):** breadcrumb strip, rail, server switcher,
+  Marketplace bar in the tab bar, status bar with the profile notch and live stats. Worst-case tested; waits for the
+  owner's go-ahead to deploy.
 - **All servers "Focus" (2026-11-23, D-039):** Admin › All servers rebuilt on shadcn + ReUI: sentence header,
   segmented bar, restyled table, Focus sheet, pill action bar, saved views; extension 1.4 (fleet status, icons,
   views). Tested with worst-case data, phone to 1440 px, light and RTL, axe clean. Deployed 2026-11-24 as `cb7ec9e990d1`; the

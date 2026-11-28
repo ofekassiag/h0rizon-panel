@@ -131,39 +131,35 @@ describe('Search all (Ctrl K)', () => {
   });
 });
 
-describe('Title strip menus', () => {
-  it('Edit acts on the open server and disables what does not apply', async () => {
-    setup();
-    renderApp('/');
-    await screen.findAllByText('survival-smp', {}, { timeout: 5000 });
-    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    expect(await screen.findByRole('menuitem', { name: /Copy address/ })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
-    expect(screen.getByRole('menuitem', { name: /Undo/ })).toHaveAttribute('aria-disabled', 'true');
-  });
-
-  it('Edit on a server page copies the address and opens Rename', async () => {
+// Variant 9 (owner 2026-11-28): the consumer title strip has a breadcrumb instead of the menubar; the account menu
+// sits in the status bar; the tab bar starts with a server switcher. The admin area keeps the menubar.
+describe('Variant 9 shell', () => {
+  it('shows where you are in the breadcrumb and the address with a copy button on a server', async () => {
     setup();
     renderApp('/servers/a4ed0a21');
-    await screen.findAllByText('survival-smp', {}, { timeout: 5000 });
-    await userEvent.click(screen.getByRole('button', { name: 'Edit' }));
-    const copy = await screen.findByRole('menuitem', { name: /Copy address/ });
-    expect(copy).not.toHaveAttribute('aria-disabled');
-    expect(screen.getByRole('menuitem', { name: /Find in console/ })).not.toHaveAttribute('aria-disabled');
+    const crumb = await screen.findByRole('navigation', { name: 'Breadcrumb' }, { timeout: 5000 });
+    await waitFor(() => expect(crumb).toHaveTextContent('survival-smp'));
+    expect(within(crumb).getByRole('button', { name: /Copy address/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
   });
 
-  it('Profiles checks the signed-in account and offers Sign out', async () => {
+  it('switches servers from the tab bar', async () => {
     setup();
-    renderApp('/');
-    await screen.findAllByText('survival-smp', {}, { timeout: 5000 });
-    await userEvent.click(screen.getByRole('button', { name: 'Profiles' }));
-    expect(await screen.findByRole('menuitemradio', { name: new RegExp(user.username) })).toHaveAttribute(
+    renderApp('/servers/a4ed0a21');
+    const sw = await screen.findByRole('button', { name: /survival-smp.*switch server/ }, { timeout: 5000 });
+    await userEvent.click(sw);
+    expect(await screen.findByRole('menuitemcheckbox', { name: /survival-smp/ })).toHaveAttribute(
       'aria-checked',
       'true',
     );
-    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: /Add account/ })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'All servers' })).toBeInTheDocument();
+  });
+
+  it('opens the account menu from the profile picture in the status bar', async () => {
+    setup();
+    renderApp('/');
+    const bar = await screen.findByRole('contentinfo', {}, { timeout: 5000 });
+    await userEvent.click(within(bar).getByRole('button', { name: new RegExp(`Account: ${user.username}`) }));
+    expect(await screen.findByRole('menuitem', { name: 'Log out' })).toBeInTheDocument();
   });
 });

@@ -500,7 +500,7 @@ function presetFit(
 ): QuickCompat {
   const sw = p.software ?? '';
   const name = `${sw[0]?.toUpperCase() ?? ''}${sw.slice(1)} ${p.version ?? ''}`.trim();
-  if (!!sw && target?.software === sw && target?.version === p.version)
+  if (sw && target?.software === sw && target?.version === p.version)
     return { tone: 'ok', text: `Works on ${name}`, action: 'install' };
   return { tone: 'wn', text: `Sets up ${name} as a new instance`, action: 'setup' };
 }

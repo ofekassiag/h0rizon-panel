@@ -380,6 +380,14 @@ Places where the app intentionally differs from a preview because the preview ha
 - AdminModeration on phones: the generic `.atb .r` phone grid (a 28px tile column, `!important`) overrode `.mq-t`'s
   own phone columns and squeezed the item into 28px; `.mq-t` now wins (item + Review, as its README says; glue.css).
 
+## Consumer shell: "Variant 9" (owner, 2026-11-28, D-042)
+The owner chose a shell outside the DS `Dock`/`TitleStrip`/`NavBar` previews ("disregard the design system"). Left out or changed:
+- **Menubar** (File/Edit/View/Profiles) replaced by a breadcrumb and a copy-address button; its items live in the account menu and the command palette. The admin area keeps the menubar.
+- **Power buttons and the fly-out panel** in the tab bar: gone; power stays on the server page.
+- **Admin button** on the rail: gone; Admin area is in the account menu.
+- **Status bar with the profile notch**: not in the DS; drawn with the DS tokens (`--bg`, `--w2`, `--w3`).
+- **Deliberate fixes** from the worst-case test: the switcher shrinks with an ellipsis; icon-only tabs under 1100px keep their label for screen readers; initials use any script (`shell/initials.ts`); status items and category pills fade at the edge; the rail shows "+N" past 12 servers and a thin scrollbar.
+
 ## Admin area (M6, partial)
 - AdminOverview: Backup runs shows three bars (8–30 days ago, 2–7 days ago, today; disjoint, so heights compare): Calagopus keeps backup totals per period,
   not per night. Players online sums at most 40 servers' extension history. The shell is the "Inset" one since 2026-11-27
@@ -428,7 +436,7 @@ Places where the app intentionally differs from a preview because the preview ha
 - Devices and Egg repositories (T1 per D-031, no DS screen of their own): Devices mirrors Mounts. Egg repositories
   adds and edits public or private repositories (credentials typed once, never shown; editing sends them only when
   "Replace sign-in details" is on, and a sign-in inside the address is removed from the field) and installs eggs in bulk.
-- Networking (2026-11-28, D-042; T1 lists + a settings card per D-031, no DS screen of its own): line Tabs
+- Networking (2026-11-28, D-043; T1 lists + a settings card per D-031, no DS screen of its own): line Tabs
   (Overview, Pools, Exceptions, Firewall rules, Activity) under the page header, Self-serve's `.frow` settings card and
   `.savebar`, Devices' `.atb` tables and dialogs, StatusChip for rule states. The Test result is a list of chips with a
   line each, as no DS component shows check steps. The Activity tab is a plain `.atb` table, not the ActivityLog screen

@@ -4174,3 +4174,717 @@ button.h0-bare {
   color: var(--bad);
   font-size: 12.5px;
 }
+
+/* ==== Variant 9 shell (owner 2026-11-28, outside the design system; DESIGN_GAPS "Variant 9 shell") ====
+   Title strip with a breadcrumb; the rail runs from under the strip and joins the tab bar in one dock-coloured L;
+   the page sits inside it with a rounded corner; the status bar at the bottom holds the profile picture in a notch.
+   Motion: the codebase curve cubic-bezier(.2,.8,.2,1) (glue.css), 220ms for state, 150ms for hover; all of it is
+   transform / opacity, and reduced motion keeps only the fades (end of this block). */
+@media (min-width: 861px) {
+  .h0-dk.h0-v9 {
+    grid-template-columns: 72px minmax(0, 1fr);
+    grid-template-rows: 44px auto minmax(0, 1fr) 30px;
+  }
+  .h0-v9 > .dk-top {
+    grid-row: 1;
+    height: 44px;
+  }
+  .h0-v9 > .dk-bar {
+    grid-row: 2;
+    grid-column: 2;
+    align-self: stretch;
+    min-height: 52px;
+    height: auto;
+    margin-inline: 0 8px;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  .h0-v9 > .dk-side {
+    grid-row: 2 / 4;
+    grid-column: 1;
+    padding-bottom: 10px;
+  }
+  /* the rail starts flush under the strip (its top is the dock's top edge) */
+  .h0-v9 > .dk-side > .dk-rail {
+    padding-top: 14px;
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+  .h0-v9 > .dk-side > .dk-rail::before {
+    display: none;
+  }
+  .h0-v9 > .dk-c {
+    grid-row: 3;
+    grid-column: 2;
+  }
+  /* the inner corner where the rail meets the tab bar: the page's top-start corner, rounded */
+  .h0-dk.h0-v9::before {
+    content: "";
+    grid-row: 3;
+    grid-column: 2;
+    align-self: start;
+    justify-self: start;
+    width: var(--dk-r);
+    height: var(--dk-r);
+    background: radial-gradient(
+      circle at 100% 100%,
+      transparent calc(var(--dk-r) - 0.5px),
+      var(--dock) var(--dk-r)
+    );
+    z-index: 2;
+    pointer-events: none;
+  }
+  [dir="rtl"] .h0-dk.h0-v9::before {
+    background: radial-gradient(
+      circle at 0 100%,
+      transparent calc(var(--dk-r) - 0.5px),
+      var(--dock) var(--dk-r)
+    );
+  }
+}
+
+/* title strip: breadcrumb in place of the menubar */
+.h0-crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 8px;
+  min-width: 0;
+  font-size: 13.5px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.h0-crumb a {
+  color: var(--mute);
+  text-decoration: none;
+  border-radius: 6px;
+  padding: 2px 4px;
+  transition: color 150ms ease;
+}
+.h0-crumb a:hover {
+  color: var(--text);
+}
+.h0-crumb b {
+  color: var(--text);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 22ch;
+}
+.h0-addr {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  margin-inline-start: 4px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--mute);
+  background: var(--w1);
+  min-width: 0;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.h0-addr .mono {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 24ch;
+}
+.h0-addr:hover {
+  color: var(--text);
+  background: var(--w2);
+}
+.h0-addr:active {
+  transform: scale(0.97);
+}
+/* copy → check: the two icons cross-fade with a small scale (feedback) */
+.h0-swap {
+  display: inline-grid;
+  width: 13px;
+  height: 13px;
+}
+.h0-swap > svg {
+  grid-area: 1 / 1;
+  transition:
+    opacity 150ms ease,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.h0-swap > svg:last-child,
+.h0-swap.on > svg:first-child {
+  opacity: 0;
+  transform: scale(0.6);
+}
+.h0-swap.on > svg:last-child {
+  opacity: 1;
+  transform: none;
+  color: var(--ok);
+}
+@media (max-width: 1100px) {
+  .h0-addr {
+    display: none;
+  }
+}
+
+/* the search box sits in the strip's flow (centred in the space left), so a long breadcrumb never runs under it */
+@media (min-width: 861px) {
+  .h0-v9 > .dk-top > .dk-cc {
+    position: static;
+    transform: none;
+    flex: 0 1 420px;
+    min-width: 200px;
+    margin-inline: auto;
+  }
+  .h0-v9 > .dk-top > .dk-end {
+    margin-inline-start: 0;
+  }
+}
+
+/* tab bar: the server switcher at its start */
+.tnav .h0-sw {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 8px 0 4px;
+  margin-inline-start: -10px;
+  border-radius: 12px;
+  max-width: 240px;
+  color: var(--text);
+  transition:
+    background-color 150ms ease,
+    transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tnav .h0-sw:hover,
+.tnav .h0-sw[aria-expanded="true"] {
+  background: var(--w1);
+}
+.tnav .h0-sw:active {
+  transform: scale(0.98);
+}
+.tnav .h0-sw .tx {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+  text-align: start;
+}
+.tnav .h0-sw .tx b {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tnav .h0-sw .tx small {
+  font-size: 12px;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tnav .h0-sw > svg {
+  color: var(--mute);
+  flex: none;
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tnav .h0-sw[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+.h0-dact {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+/* rail: one sliding marker (a bar at the outer edge) instead of each item lighting up */
+.h0-rail9.h0-slide > .h0-ind {
+  background: transparent;
+}
+.h0-rail9.h0-slide > .h0-ind::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -8px;
+  top: 25%;
+  width: 4px;
+  height: 50%;
+  border-radius: 0 4px 4px 0;
+  background: var(--text);
+}
+[dir="rtl"] .h0-rail9.h0-slide > .h0-ind::before {
+  border-radius: 4px 0 0 4px;
+}
+.h0-rail9 .tw.on > .b {
+  background: var(--w2);
+  color: var(--text);
+}
+.h0-rail9 .tw.on > .st {
+  box-shadow:
+    0 0 0 2px var(--dock),
+    0 0 0 4px var(--w3);
+}
+.h0-rail9 .b,
+.h0-rail9 .st {
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.h0-rail9 .b:active,
+.h0-rail9 .st:active {
+  transform: scale(0.94);
+}
+.h0-rail9 .st {
+  position: relative;
+}
+.h0-shr {
+  position: absolute;
+  inset-inline-start: -3px;
+  bottom: -3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--w3);
+  color: var(--text);
+  box-shadow: 0 0 0 2px var(--dock);
+}
+.h0-rq {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  margin-top: -4px;
+}
+.h0-rq .bars {
+  display: flex;
+  gap: 2px;
+}
+.h0-rq .bars i {
+  width: 5px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--w3);
+  transition: background-color 220ms ease;
+}
+.h0-rq .bars i.on {
+  background: var(--text);
+}
+
+/* status bar with the profile picture in a notch */
+.h0-sbar {
+  display: none;
+}
+@media (min-width: 861px) {
+  .h0-sbar {
+    grid-row: 4;
+    grid-column: 1 / -1;
+    position: relative;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    padding-inline: 76px 8px;
+    font-size: 12px;
+    color: var(--mute);
+    background: var(--bg);
+    box-shadow: inset 0 1px var(--w2);
+    white-space: nowrap;
+    min-width: 0;
+  }
+  /* the line bows up around the picture: a circle with the bar's fill, its ring clipped to the part above the bar */
+  .h0-sbar .bump {
+    position: absolute;
+    inset-inline-start: 12px;
+    top: -17px;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1px var(--w2);
+    clip-path: inset(0 0 30px 0);
+    pointer-events: none;
+  }
+  .h0-sbar .h0-me {
+    position: absolute;
+    inset-inline-start: 18px;
+    top: -11px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--w2);
+    box-shadow: inset 0 0 0 1px var(--w3);
+    transition:
+      box-shadow 150ms ease,
+      transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .h0-sbar .h0-me:active {
+    transform: scale(0.94);
+  }
+  .h0-sbar .h0-me[aria-expanded="true"] {
+    box-shadow:
+      inset 0 0 0 1px var(--w3),
+      0 0 0 3px var(--w2);
+  }
+}
+@media (min-width: 861px) and (hover: hover) and (pointer: fine) {
+  .h0-sbar .h0-me:hover {
+    box-shadow:
+      inset 0 0 0 1px var(--w3),
+      0 0 0 3px var(--w2);
+  }
+}
+.h0-sbar .items {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  animation: h0-fade 180ms ease-out;
+}
+.h0-sbar .si {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--mute);
+  text-decoration: none;
+  flex: none;
+  min-width: 0;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+.h0-sbar .si bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.h0-sbar .si + .si::before {
+  content: "";
+  width: 1px;
+  height: 12px;
+  background: var(--w3);
+  margin-inline: -8px 2px;
+  position: relative;
+  inset-inline-start: -1px;
+}
+.h0-sbar .gap + .si::before {
+  display: none;
+}
+.h0-sbar a.si:hover {
+  color: var(--text);
+  background: var(--w1);
+}
+.h0-sbar .si b {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.h0-sbar .si.w,
+.h0-sbar .si.w b {
+  color: var(--warn);
+}
+.h0-sbar .mut {
+  color: var(--mute);
+}
+.h0-sbar .gap {
+  flex: 1;
+}
+.h0-sbar .dot {
+  width: 7px;
+  height: 7px;
+}
+.h0-sbar .dot.on {
+  background: var(--ok);
+}
+.h0-sbar .dot.off {
+  background: var(--mute);
+}
+.h0-sbar .dot.idle {
+  background: var(--w3);
+}
+.h0-sbar .mm {
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--w2);
+  overflow: hidden;
+  flex: none;
+}
+/* live meters: scaleX from the start edge, retargeted on every frame of stats (a transition, never keyframes) */
+.h0-sbar .mm i {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  opacity: 0.7;
+  transform-origin: left;
+  transition: transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[dir="rtl"] .h0-sbar .mm i {
+  transform-origin: right;
+}
+.h0-sbar .si.w .mm i {
+  background: var(--warn);
+  opacity: 1;
+}
+@keyframes h0-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Marketplace: its bar is the tab bar (InDock); two rows, title with the install target under it, search, library */
+.h0-mkdock {
+  padding-block: 10px 10px;
+}
+.h0-mkbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  animation: h0-fade 180ms ease-out;
+}
+.h0-mkrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.h0-mkhead {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: none;
+  max-width: 300px;
+}
+.h0-mkhead h2 {
+  font-size: 20px;
+  line-height: 26px;
+  color: var(--text);
+  margin: 0;
+}
+.h0-mksub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: -4px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--text);
+  min-width: 0;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+.h0-mksub bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 28ch;
+  display: inline-block;
+  vertical-align: bottom;
+}
+.h0-mksub .mute {
+  color: var(--mute);
+}
+.h0-mksub:hover,
+.h0-mksub[aria-expanded="true"] {
+  background: var(--w1);
+}
+.h0-mksub > svg {
+  color: var(--mute);
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.h0-mksub[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+.h0-mkrow .spill {
+  flex: 1;
+  min-width: 160px;
+  max-width: 560px;
+  height: 38px;
+  border-radius: 12px;
+  margin-inline-start: auto;
+}
+.h0-mklib {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  flex: none;
+}
+.h0-mklib > svg:last-child {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.h0-mklib[aria-expanded="true"] > svg:last-child {
+  transform: rotate(180deg);
+}
+/* category pills in one scrolling row with a sliding pill behind the current one */
+.h0-mkcats {
+  margin-top: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 6px;
+}
+.h0-mkcats button {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  background: transparent;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
+}
+.h0-mkcats button small {
+  color: var(--mute);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.h0-mkcats.h0-slide > .h0-ind {
+  background: var(--text);
+  border-radius: 9999px;
+}
+.h0-mkcats.h0-slide > button[aria-pressed="true"] {
+  background: transparent;
+  color: var(--bg);
+}
+.h0-mkcats.h0-slide > button[aria-pressed="true"] small {
+  color: inherit;
+}
+/* the market page no longer draws its own top row: content starts at the top */
+.h0-dk.h0-v9 .h0-mkshell {
+  padding-top: 4px;
+}
+@media (max-width: 860px) {
+  .h0-dk.h0-v9 {
+    grid-template-rows: 44px auto minmax(0, 1fr);
+  }
+  .h0-v9 > .h0-mkdock {
+    height: auto;
+    overflow: visible;
+    padding-block: 8px;
+  }
+  .h0-mkrow {
+    flex-wrap: wrap;
+  }
+  .h0-mkrow .spill {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .h0-crumb {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .h0-swap > svg,
+  .tnav .h0-sw > svg,
+  .h0-mksub > svg,
+  .h0-mklib > svg:last-child {
+    transition: opacity 150ms ease;
+    transform: none !important;
+  }
+  .h0-addr,
+  .tnav .h0-sw,
+  .h0-rail9 .b,
+  .h0-rail9 .st,
+  .h0-sbar .h0-me {
+    transform: none !important;
+  }
+  .h0-sbar .mm i {
+    transition: none;
+  }
+}
+
+/* Variant 9: worst-case data fixes (break-ui, 2026-11-28) */
+/* 1. a long server name shrinks with an ellipsis, the switcher stays one line in the bar */
+.tnav .h0-sw {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.tnav .h0-sw .tx {
+  flex: 1 1 auto;
+}
+.tnav .h0-sw .tile {
+  flex: none;
+}
+/* 2. under 1100px the other tabs show only their icon; the label stays for screen readers */
+@container (max-width: 1100px) {
+  .h0-dk.h0-v9 .tnav .tn a:not([aria-current="page"]) .lb,
+  .h0-dk.h0-v9 .tnav .tn a:not([aria-current="page"]) small {
+    display: inline;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* 4. status items yield and fade at the end edge; the trailing item is never cut */
+.h0-sbar .lft {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+[dir="rtl"] .h0-sbar .lft {
+  mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent);
+}
+.h0-sbar .end {
+  flex: none;
+  max-width: 220px;
+}
+/* 5. category pills that run past the bar fade out instead of being cut */
+.h0-mkcats {
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  padding-inline-end: 24px;
+}
+[dir="rtl"] .h0-mkcats {
+  mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
+}
+/* 8. the rail shows that it scrolls; "+N" opens the full list */
+@media (min-width: 861px) {
+  .h0-v9 > .dk-side > .dk-rail {
+    scrollbar-width: thin;
+    scrollbar-color: var(--w3) transparent;
+  }
+}
+.h0-rail9 .h0-rmore {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+/* 6. on phones My library stays beside the title; the search takes its own row */
+@media (max-width: 860px) {
+  .h0-mkhead {
+    flex: 1 1 0;
+    max-width: none;
+  }
+}
