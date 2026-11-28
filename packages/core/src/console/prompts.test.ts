@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EULA_LINE, imageForJava, JAVA_LINE, requiredJava } from './prompts';
+import { EULA_LINE, eulaPending, imageForJava, JAVA_LINE, requiredJava } from './prompts';
 
 describe('console prompts', () => {
   it('recognises unsupported Java and the version needed', () => {
@@ -19,6 +19,15 @@ describe('console prompts', () => {
       ),
     ).toBe(true);
     expect(EULA_LINE.test('Done (3.2s)!')).toBe(false);
+  });
+  it('reads eula.txt', () => {
+    const fresh =
+      '#By changing the setting below to TRUE you are indicating your agreement to our EULA (https://aka.ms/MinecraftEULA).\n#Sat Nov 28 22:27:59 UTC 2026\neula=false\n';
+    expect(eulaPending(fresh)).toBe(true);
+    expect(eulaPending('eula=true\n')).toBe(false);
+    expect(eulaPending('# Accepted\r\neula = TRUE\r\n')).toBe(false);
+    expect(eulaPending('#eula=true\neula=false')).toBe(true);
+    expect(eulaPending(null)).toBe(false);
   });
   it('finds the image for a Java version', () => {
     const images = { 'Java 17': 'ghcr.io/x/java:17', 'Java 21': 'ghcr.io/x/java:21' };

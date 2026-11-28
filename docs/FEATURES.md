@@ -61,7 +61,8 @@ The full target list, mapped to the design system, is the parity inventory in
 - **Server pages (M2, 2026-11-16)** (`web/src/features/server/`): a layout per server with one socket, the lock banner
   and the setup dialog; the overview's console (level tabs, filter, Share, ⋯ text size / timestamps / save / copy /
   pop out / clear, 1 000-line view, Jump to latest, power markers, command echo, completions, rejected commands);
-  EULA and Java prompts (`files.create`, `startup.docker-image`, honouring `allow_overwriting_custom_docker_image`);
+  EULA and Java prompts (the EULA one from the console or, after a reload, `eula.txt` saying anything but
+  `eula=true`; `files.create`, `startup.docker-image`, honouring `allow_overwriting_custom_docker_image`);
   usage card with four ranges and Network/Disk strips (shared hover); tiles highlight a measure; pop-out console at
   `/popout/:id`. Game files go through the game root (`.h0/active`).
 - **Files (M3, built 2026-11-16, not deployed yet)** (`web/src/features/files/`, `/servers/:id/files?path=&tab=`):

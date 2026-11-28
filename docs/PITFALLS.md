@@ -117,6 +117,10 @@ segment (`/servers/$id/$section/$`).
 - `ServerLayout` renders no element: pages must stay direct children of `main.dk-c` (the design system's `.dk-c > .ov`).
 - Console lines carry `kind` (`echo`, `marker`): anything that reads the log as server output (health, players,
   EULA/Java detection, boot facts) must skip lines with a `kind`.
+- **No console history for an offline server (2026-11-28):** our Wings has `send_offline_server_logs: false`, so
+  `send logs` returns nothing once the server stopped ([Verified: wings `message_handler.rs:93-96`, node config]).
+  A prompt that reads the console only works if the page watched the crash live; a reload, another tab or a
+  reconnect loses it. The EULA prompt also reads `eula.txt` in the game root when the server is offline.
 - Charts stacked on one time axis share `hover`/`onHover`; strips use `compact` or their plot is ~20 px tall (the
   bottom margin is for axis labels). A vertical SVG line has no width, so Playwright's `:visible` never matches it.
 - Smooth `scrollIntoView` moves the page after a click; measure positions only after it settles.
