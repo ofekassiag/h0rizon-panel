@@ -124,6 +124,7 @@ export function AdminSidebar({ mini = false }: { mini?: boolean }) {
             { label: 'Database agents', to: '/manage/database-agents' },
             { label: 'Mounts', to: '/manage/mounts' },
             { label: 'Devices', to: '/manage/devices' },
+            { label: 'Networking', to: '/manage/networking' },
           ],
         },
         {

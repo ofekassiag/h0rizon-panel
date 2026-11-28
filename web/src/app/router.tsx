@@ -33,6 +33,7 @@ const BackupTargetDetail = lazyRouteComponent(
 );
 const BackupTargets = lazyRouteComponent(() => import('@/features/admin/BackupTargets'), 'BackupTargets');
 const DeviceList = lazyRouteComponent(() => import('@/features/admin/Devices'), 'DeviceList');
+const Networking = lazyRouteComponent(() => import('@/features/admin/Networking'), 'Networking');
 const EggConfigList = lazyRouteComponent(() => import('@/features/admin/EggConfigs'), 'EggConfigList');
 const EggRepoList = lazyRouteComponent(() => import('@/features/admin/EggRepos'), 'EggRepoList');
 const EggDetail = lazyRouteComponent(() => import('@/features/admin/Eggs'), 'EggDetail');
@@ -282,6 +283,11 @@ const manageDevices = createRoute({
   path: '/devices',
   component: DeviceList,
 });
+const manageNetworking = createRoute({
+  getParentRoute: () => manage,
+  path: '/networking',
+  component: Networking,
+});
 const manageEggConfigs = createRoute({
   getParentRoute: () => manage,
   path: '/egg-configurations',
@@ -504,6 +510,7 @@ export const routeTree = root.addChildren([
       manageDatabases,
       manageDatabase,
       manageDevices,
+      manageNetworking,
       manageAssets,
       manageEggRepos,
       manageEggConfigs,

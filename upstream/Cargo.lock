@@ -1572,7 +1572,7 @@ dependencies = [
 
 [[package]]
 name = "com_ofekassiag_h0rizon"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -1582,10 +1582,14 @@ dependencies = [
  "compact_str 0.10.0",
  "futures-util",
  "hex",
+ "httpdate",
  "md5",
+ "pem",
+ "rand_core 0.6.4",
  "regex",
  "reqwest",
  "rmp-serde",
+ "rsa 0.9.10",
  "serde",
  "serde-saphyr",
  "serde_json",
@@ -1600,6 +1604,7 @@ dependencies = [
  "utoipa-axum",
  "uuid",
  "wings-api",
+ "x509-parser",
  "zip",
 ]
 
@@ -6847,6 +6852,7 @@ dependencies = [
  "pkcs1 0.7.5",
  "pkcs8 0.10.2",
  "rand_core 0.6.4",
+ "sha2 0.10.9",
  "signature 2.2.0",
  "spki 0.7.3",
  "subtle",

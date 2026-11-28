@@ -758,6 +758,12 @@ function Allocations({ node, write }: { node: AdminNode; write: boolean }) {
           </Button>
         ) : null}
       </div>
+      {(q.data?.length ?? 0) >= 2000 ? (
+        <span className="hint">
+          Showing the first 2000 addresses. Port pools (ranges of thousands) are in{' '}
+          <Link to="/manage/networking">Networking</Link>.
+        </span>
+      ) : null}
       <div className="acard atb" style={{ ['--cols' as string]: '28px minmax(0,1fr) 90px minmax(0,1fr)' }}>
         <div className="r h">
           <span />

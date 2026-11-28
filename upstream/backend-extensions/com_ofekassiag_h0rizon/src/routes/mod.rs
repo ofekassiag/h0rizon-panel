@@ -4,6 +4,7 @@ pub mod community;
 pub mod engine;
 pub mod extras;
 pub mod library;
+pub mod networking;
 pub mod presets;
 pub mod server;
 pub mod servers;

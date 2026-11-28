@@ -5,6 +5,8 @@
 // proxy) the network wiring in proxyWiring.ts. Core routes only [Verified: openapi 1.2.9]: GET /api/admin/nests,
 // /nests/{nest}/eggs, /nests/{nest}/eggs/{egg} (+ /variables), /api/admin/users?search,
 // /api/admin/nodes/{node}/allocations/available, POST /api/admin/servers, GET /api/admin/servers/{server}.
+// The address preselects a random free port from the node's port pools (extension 1.7, Networking:
+// GET /api/admin/h0rizon/networking/nodes/{node}/pick); a node without pools keeps the first free address.
 import { api, unwrap } from '@h0/core/api/client';
 import type { AdminUser } from '@h0/core/api/types';
 import { javaOfImage } from '@h0/core/instances';
@@ -34,7 +36,7 @@ import { importZip } from '@/features/instances/api';
 import { type FirstSetup, runFirstInstall } from '@/features/instances/firstSetup';
 import { installModpack, type Modpack } from '@/features/instances/modpack';
 import { Initials } from '@/shell/ServerIcon';
-import { adminKey, all, type NodeLive, useNodesLive } from '../api';
+import { adminKey, all, h0json, type NodeLive, useNodesLive } from '../api';
 import { Avatar, AvatarFallback } from '../ui-shad/avatar';
 import { Badge } from '../ui-shad/badge';
 import { Button } from '../ui-shad/button';
@@ -81,6 +83,11 @@ interface Alloc {
   ip: string;
   ip_alias?: string | null;
   port: number;
+}
+/** The extension's pool pick: `pools` false when the node has none; `allocation` null when they are full. */
+interface PoolPick {
+  pools: boolean;
+  allocation: Alloc | null;
 }
 
 interface Draft {
@@ -384,10 +391,31 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
         }),
       ).then((r) => r.allocations.data as Alloc[]),
   });
+  const pick = useQuery({
+    queryKey: ['admin', 'node', d.node?.node.uuid, 'allocations', 'pool-pick'],
+    enabled: open && !!d.node,
+    retry: false,
+    queryFn: () =>
+      h0json<PoolPick>(
+        'GET',
+        `/api/admin/h0rizon/networking/nodes/${encodeURIComponent(d.node?.node.uuid ?? '')}/pick`,
+      ),
+  });
+  // the pool's pick may sit past the first 100 free addresses: list it first
+  const addrs = useMemo(() => {
+    const list = allocs.data ?? [];
+    const p = pick.data?.allocation;
+    return p && !list.some((a) => a.uuid === p.uuid) ? [p, ...list] : list;
+  }, [allocs.data, pick.data]);
+  const poolsFull = !!pick.data?.pools && !pick.data.allocation;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `set`/`setSw` are plain setState wrappers; the listed values are the triggers
   useEffect(() => {
-    if (!d.alloc && allocs.data?.[0]) set({ alloc: allocs.data[0].uuid });
-  }, [allocs.data, d.alloc]);
+    if (d.alloc || !allocs.data || pick.isPending) return;
+    const p = pick.data?.allocation;
+    if (p) set({ alloc: p.uuid });
+    // a node without pools (or an extension without Networking) keeps the old choice: the first free address
+    else if (!pick.data?.pools && allocs.data[0]) set({ alloc: allocs.data[0].uuid });
+  }, [allocs.data, pick.data, pick.isPending, d.alloc]);
   const detail = useQuery({
     queryKey: ['admin', 'egg', d.egg?.uuid],
     enabled: open && !!d.egg,
@@ -558,7 +586,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
       );
       const s = (r as { server: { uuid: string; name: string } }).server;
       const preset = h0 && d.sw.start === 'preset' ? L.PRESETS.find((x) => x.id === d.sw.modpack) : null;
-      const alloc = allocs.data?.find((a) => a.uuid === d.alloc);
+      const alloc = addrs.find((a) => a.uuid === d.alloc);
       setCreated({
         uuid: s.uuid,
         name: s.name,
@@ -625,7 +653,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
     ].join(', '),
     where: d.node
       ? `${d.node.node.name} · ${(() => {
-          const a = allocs.data?.find((x) => x.uuid === d.alloc);
+          const a = addrs.find((x) => x.uuid === d.alloc);
           return a ? addrOf(a) : '—';
         })()}`
       : '—',
@@ -898,7 +926,15 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
                   {d.node ? (
                     <Field
                       label="Address"
-                      hint={allocs.data ? `${allocs.data.length} free on ${d.node.node.name}.` : undefined}
+                      hint={
+                        poolsFull
+                          ? `Every port pool on ${d.node.node.name} is full: add ports in Networking, or pick an address outside the pools.`
+                          : pick.data?.allocation && d.alloc === pick.data.allocation.uuid
+                            ? 'A free port from the node’s pool, open for TCP and UDP.'
+                            : allocs.data
+                              ? `${allocs.data.length} free on ${d.node.node.name}.`
+                              : undefined
+                      }
                     >
                       <Select value={d.alloc || undefined} onValueChange={(alloc) => set({ alloc })}>
                         <SelectTrigger className="w-full font-mono" aria-label="Address">
@@ -907,7 +943,7 @@ export function CreateWizard({ open, onOpenChange }: { open: boolean; onOpenChan
                           />
                         </SelectTrigger>
                         <SelectContent className="max-h-72">
-                          {(allocs.data ?? []).map((a) => (
+                          {addrs.map((a) => (
                             <SelectItem key={a.uuid} value={a.uuid} className="font-mono">
                               {addrOf(a)}
                             </SelectItem>

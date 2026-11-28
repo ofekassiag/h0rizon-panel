@@ -60,6 +60,11 @@
 //! v1.6 (server watches, owner 2026-11-25; table `h0_server_watches`, notification kind `memory_high`):
 //! - `GET|PUT /api/admin/h0rizon/servers/{server}/watch` `{crash, memory_pct}`: tell me when this server crashes or
 //!   its memory passes memory_pct % of its limit (`watches.rs`, checked by the `h0_extras` task once a minute).
+//! v1.7 (networking, owner 2026-11-28; tables `h0_port_pools`, `h0_port_exceptions`, `h0_firewall_rules`,
+//! `h0_network_events`; docs/design/port-allocator-oci.md): `GET /api/admin/h0rizon/networking`,
+//! `PUT .../settings`, `POST .../test|sync|pools|exceptions`, `PATCH|DELETE .../pools/{pool}`,
+//! `DELETE .../exceptions/{exception}`, `GET .../activity`, `GET .../nodes/{node}/pick`; the `h0_networking` task
+//! syncs the OCI network security group every 10 minutes; self-serve draws its port from the node's pools.
 //! - `GET|PUT /api/admin/h0rizon/selfserve`, `GET /api/admin/h0rizon/quotas`, `PUT /api/admin/h0rizon/quotas/{user}`.
 
 use shared::{
@@ -71,6 +76,7 @@ pub mod extras;
 pub mod fleet;
 pub mod market;
 pub mod mcstatus;
+pub mod networking;
 pub mod playerhistory;
 mod routes;
 pub mod selfserve;
@@ -100,6 +106,7 @@ impl Extension for ExtensionStruct {
         builder.add_task("h0_player_history", playerhistory::run).await;
         builder.add_task("h0_market_engine", market::engine::task::run).await;
         builder.add_task("h0_extras", extras::task::run).await;
+        builder.add_task("h0_networking", networking::task::run).await;
         builder
     }
 

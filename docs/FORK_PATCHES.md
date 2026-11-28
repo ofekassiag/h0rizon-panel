@@ -32,6 +32,9 @@ The extension's source of truth is `extension/com_ofekassiag_h0rizon/`. To ship 
 set the same version in the `com_ofekassiag_h0rizon` entry of `upstream/Cargo.lock` (the build is `--locked`),
 commit, and deploy with `deploy/deploy-panel.sh`. Unit tests: in `upstream/`,
 `SQLX_OFFLINE=true ~/.cargo/bin/cargo test --locked -j 2 -p com_ofekassiag_h0rizon`.
+**Drift (found 2026-11-28):** since the modpack work (ATLauncher, `pack.rs`) and extension 1.7 (networking), the
+compiled copy in `upstream/backend-extensions/` is ahead of `extension/com_ofekassiag_h0rizon/`. Until the two are
+brought back together, edit the compiled copy and do **not** run the rsync above (it would delete that work).
 
 ## Upgrading to a newer Calagopus release
 1. In the read-only checkout, fetch the new tag; `git diff release-1.2.9 <new-tag> --stat` to see what changed.

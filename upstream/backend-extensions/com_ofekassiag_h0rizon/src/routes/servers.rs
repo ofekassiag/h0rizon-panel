@@ -158,20 +158,34 @@ mod create {
             return deny(StatusCode::CONFLICT, "self-serve is misconfigured (egg has no startup or image)");
         };
 
-        let allocation = match NodeAllocation::get_random(
-            &state.database,
-            node_uuid,
-            config.port_start as u16,
-            config.port_end as u16,
-            1,
-            &[],
-        )
-        .await
-        {
-            Ok(a) if !a.is_empty() => a[0],
-            Ok(_) | Err(_) => {
+        // the node's port pools first (Networking, v1.7); a node without pools keeps the self-serve range
+        let pooled = match crate::networking::pick(&state.database, node_uuid).await {
+            Ok(p) => p,
+            Err(e) => {
+                tracing::warn!("h0rizon self-serve pool pick: {e}");
+                crate::networking::Pick::NoPools
+            }
+        };
+        let allocation = match pooled {
+            crate::networking::Pick::Found(a) => a,
+            crate::networking::Pick::Full => {
                 return deny(StatusCode::CONFLICT, "no free port is left for new servers; ask an administrator");
             }
+            crate::networking::Pick::NoPools => match NodeAllocation::get_random(
+                &state.database,
+                node_uuid,
+                config.port_start as u16,
+                config.port_end as u16,
+                1,
+                &[],
+            )
+            .await
+            {
+                Ok(a) if !a.is_empty() => a[0],
+                Ok(_) | Err(_) => {
+                    return deny(StatusCode::CONFLICT, "no free port is left for new servers; ask an administrator");
+                }
+            },
         };
 
         // built through serde like the admin route's payload: the struct carries an extension overlay field
