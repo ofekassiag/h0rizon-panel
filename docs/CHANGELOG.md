@@ -3,6 +3,16 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-28: "Variant 9" consumer shell (not deployed)
+- Owner picked Variant 9 from `tools/prototypes/consumer-shell-alt.html` (D-042): breadcrumb strip, rail without the
+  Admin button, server switcher, the Marketplace bar fused into the tab bar (version B), and a status bar with the
+  profile picture in a notch and live server stats (shared from the server page's socket, `shell/liveServer.ts`).
+- Animated (sliding markers, press feedback, chevrons, copy→check, meters, status cross-fade; reduced motion keeps fades).
+- Worst-case test (long, Hebrew, Greek and emoji names, 16 + 6 servers, 1,284 players, empty, one server; 1440, 1000,
+  phone) found 8 breaks, all fixed: switcher wrapping, unnamed icon-only tabs under 1100px, "?" initials for non-Latin
+  names, hard-cut status items and pills, My library wrapping on phones, unformatted player counts, hidden rail overflow.
+- Tests: three title-strip tests replaced by Variant 9 tests; Marketplace tests follow the new bar.
+
 ## 2026-11-27: Modpack zip upload as a popover, and drop a zip on the dialog (deployed as `h0rizon/panel:732b6206609e`)
 - Owner: "put this as a Popover … the button as in the photo, make animation, also do drop in files on the dialog".
   **Upload zip** now sits at the right of the Software / Modpack / Preset switch (icon-only on phones) and opens a

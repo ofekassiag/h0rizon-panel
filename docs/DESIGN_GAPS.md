@@ -366,6 +366,14 @@ Places where the app intentionally differs from a preview because the preview ha
 - AdminModeration on phones: the generic `.atb .r` phone grid (a 28px tile column, `!important`) overrode `.mq-t`'s
   own phone columns and squeezed the item into 28px; `.mq-t` now wins (item + Review, as its README says; glue.css).
 
+## Consumer shell: "Variant 9" (owner, 2026-11-28, D-042)
+The owner chose a shell outside the DS `Dock`/`TitleStrip`/`NavBar` previews ("disregard the design system"). Left out or changed:
+- **Menubar** (File/Edit/View/Profiles) replaced by a breadcrumb and a copy-address button; its items live in the account menu and the command palette. The admin area keeps the menubar.
+- **Power buttons and the fly-out panel** in the tab bar: gone; power stays on the server page.
+- **Admin button** on the rail: gone; Admin area is in the account menu.
+- **Status bar with the profile notch**: not in the DS; drawn with the DS tokens (`--bg`, `--w2`, `--w3`).
+- **Deliberate fixes** from the worst-case test: the switcher shrinks with an ellipsis; icon-only tabs under 1100px keep their label for screen readers; initials use any script (`shell/initials.ts`); status items and category pills fade at the edge; the rail shows "+N" past 12 servers and a thin scrollbar.
+
 ## Admin area (M6, partial)
 - AdminOverview: Backup runs shows three bars (8–30 days ago, 2–7 days ago, today; disjoint, so heights compare): Calagopus keeps backup totals per period,
   not per night. Players online sums at most 40 servers' extension history. The toolbar keeps the panel's File /

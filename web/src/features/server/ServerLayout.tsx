@@ -29,6 +29,7 @@ import type { StoreApi } from 'zustand';
 import { retrySetup, useSetupState } from '@/api/h0rizon';
 import { useAccount, usePublicSettings } from '@/api/queries';
 import { forgetFirst, pendingFirst, runFirstInstall } from '@/features/instances/firstSetup';
+import { publishLiveServer } from '@/shell/liveServer';
 import { ServerIcon } from '@/shell/ServerIcon';
 import { openConsolePopout } from './console/popout';
 import { useGameRoot, useServer, writeText } from './queries';
@@ -52,6 +53,8 @@ function ServerScope({ id }: { id: string }) {
   const server = useServer(id);
   const s = server.data;
   const store = useServerSocket(id, !!s && !s.is_suspended);
+  // the shell's status bar reads the same live state (shell/liveServer.ts)
+  useEffect(() => publishLiveServer(id, store), [id, store]);
   return (
     <Ctx.Provider value={store}>
       <DialogTileProvider tile={s ? <ServerIcon id={s.uuid_short} name={s.name} decorative /> : null}>

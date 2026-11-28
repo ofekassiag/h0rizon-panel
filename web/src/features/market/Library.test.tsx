@@ -106,9 +106,16 @@ describe('Publish preset', () => {
       ),
     );
     renderApp('/market/library');
-    const open = await screen.findByRole('button', { name: 'Publish preset' }, T);
-    await waitFor(() => expect(open).toBeEnabled(), T);
-    await userEvent.click(open);
+    // Publish preset lives in the My library menu (Variant 9 market bar); it needs the install target loaded
+    await waitFor(
+      () =>
+        expect(screen.getByRole('button', { name: /change where to install/ })).not.toHaveTextContent(
+          /Loading|No server/,
+        ),
+      T,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /My library/ }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Publish preset' }));
     const d = await screen.findByRole('dialog', { name: 'Publish preset' });
     await userEvent.type(within(d).getByLabelText('Name'), 'My SMP');
     await userEvent.click(within(d).getByRole('button', { name: 'Continue' }));

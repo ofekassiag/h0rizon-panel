@@ -152,7 +152,9 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     expect(await screen.findByRole('heading', { name: 'Popular for Paper' }, T)).toBeInTheDocument();
     expect(await screen.findByText('Fabric only', {}, T)).toBeInTheDocument();
     expect(screen.getAllByText('Works on 1.21.4').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: /Install into survival-smp/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /for survival-smp.*change where to install/ }),
+    ).toBeInTheDocument();
     expect(await screen.findByText('LuckPerms', {}, T)).toBeInTheDocument();
   });
 

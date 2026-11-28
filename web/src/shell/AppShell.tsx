@@ -1,11 +1,14 @@
-// The signed-in frame (design system AppShell): title strip (Menubar) → NavBar (bar + rail fused in one `dock` shape)
-// → page. No contextual sidebar. Phones (<860px): strip with mark, search and bell; NavBar as a scrolling strip; a
-// bottom nav instead of the rail. Signed-out visitors go to /login?next=…; account gates (email, 2FA) come first.
+// The signed-in frame, Variant 9 (owner 2026-11-28, outside the design system; DESIGN_GAPS): title strip with a
+// breadcrumb → tab bar (server switcher, tabs; on Marketplace the market's own bar) fused with the rail → page →
+// status bar with the profile picture in a notch. Phones (<860px): strip, scrolling tab strip, bottom nav.
+// Signed-out visitors go to /login?next=…; account gates (email, 2FA) come first.
 
 import { ApiError } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
+import { bytes, uptime } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
 import { hasAdmin } from '@h0/core/permissions';
+import { platform } from '@h0/core/platform';
 import {
   Button,
   EmptyState,
@@ -15,13 +18,14 @@ import {
   Menu,
   type MenuEntry,
   RichDialog,
+  toast,
   useHoverGlide,
   useSlider,
   useTheme,
 } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, Outlet, useLocation, useRouter } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { BrandMark } from '@/api/branding';
 import { mcStatusQuery, useSelfServeQuota } from '@/api/h0rizon';
 import { useAccount, useServers } from '@/api/queries';
@@ -34,6 +38,9 @@ import { useLogout } from '@/features/auth/session';
 import { NewServerDialog, openNewServer, useNewServerOpener } from '@/features/home/NewServerDialog';
 import { accountMenuItems, editMenuItems, profilesMenuItems } from './accountMenu';
 import { CommandPalette, usePaletteHotkey } from './CommandPalette';
+import { DockSlot } from './dockSlot';
+import { ini } from './initials';
+import { useLiveServer } from './liveServer';
 import { NotificationCenter } from './NotificationCenter';
 import { useHideOnScroll } from './useHideOnScroll';
 
@@ -81,14 +88,8 @@ function serverLinks(
   };
 }
 
-function initials(name: string) {
-  return (
-    name
-      .replace(/[^A-Za-z0-9]/g, '')
-      .slice(0, 2)
-      .toUpperCase() || '?'
-  );
-}
+/** whole numbers in the user's locale ("1,284") */
+const num = new Intl.NumberFormat();
 
 function ShellSkeleton() {
   return <div className="dk h0-dk" aria-busy="true" role="status" aria-label="Loading" />;
@@ -146,7 +147,10 @@ function TitleStrip({
   bell,
   current,
   servers = [],
+  crumb,
 }: {
+  /** Variant 9: the breadcrumb in place of the menubar (consumer shell) */
+  crumb?: ReactNode;
   onSearch: () => void;
   onHelp: () => void;
   /** the admin area's alerts popover in place of the notifications menu */
@@ -186,54 +190,60 @@ function TitleStrip({
         <IconButton icon="arrl" label="Back" onClick={() => router.history.back()} />
         <IconButton icon="arrr" label="Forward" onClick={() => router.history.forward()} />
       </span>
-      <nav className="dk-mb" aria-label="Menu">
-        <Menu
-          align="start"
-          trigger={mt('File')}
-          items={[
-            {
-              label: 'New server…',
-              icon: 'plus',
-              // admins get the admin stepper; everyone else the self-serve New server (same software step)
-              onSelect: () =>
-                me.data?.admin
-                  ? void router.navigate({ to: '/manage/servers', search: { create: '1' } as never })
-                  : openNewServer(),
-            },
-            { kind: 'separator' },
-            {
-              label: 'Account settings',
-              icon: 'gear',
-              onSelect: () => void router.navigate({ to: '/me' }),
-            },
-          ]}
-        />
-        <Menu
-          align="start"
-          trigger={mt('Edit')}
-          items={editMenuItems({
-            current,
-            go: (to, search) => void router.navigate({ to: to as never, search: search as never }),
-          })}
-        />
-        <Menu align="start" trigger={mt('View')} items={[{ kind: 'label', label: 'Theme' }, ...themeItems]} />
-        <Menu
-          align="start"
-          trigger={mt('Profiles')}
-          items={profilesMenuItems({
-            name: me.data?.username ?? '',
-            email: me.data?.email,
-            shared: servers.filter((x) => !x.is_owner).length,
-            go: (to) => void router.navigate({ to: to as never }),
-            logout: () => void logout(),
-          })}
-        />
-        <Menu
-          align="start"
-          trigger={mt('Help')}
-          items={[{ label: 'Keyboard shortcuts', icon: 'help', shortcut: ['?'], onSelect: onHelp }]}
-        />
-      </nav>
+      {crumb ?? (
+        <nav className="dk-mb" aria-label="Menu">
+          <Menu
+            align="start"
+            trigger={mt('File')}
+            items={[
+              {
+                label: 'New server…',
+                icon: 'plus',
+                // admins get the admin stepper; everyone else the self-serve New server (same software step)
+                onSelect: () =>
+                  me.data?.admin
+                    ? void router.navigate({ to: '/manage/servers', search: { create: '1' } as never })
+                    : openNewServer(),
+              },
+              { kind: 'separator' },
+              {
+                label: 'Account settings',
+                icon: 'gear',
+                onSelect: () => void router.navigate({ to: '/me' }),
+              },
+            ]}
+          />
+          <Menu
+            align="start"
+            trigger={mt('Edit')}
+            items={editMenuItems({
+              current,
+              go: (to, search) => void router.navigate({ to: to as never, search: search as never }),
+            })}
+          />
+          <Menu
+            align="start"
+            trigger={mt('View')}
+            items={[{ kind: 'label', label: 'Theme' }, ...themeItems]}
+          />
+          <Menu
+            align="start"
+            trigger={mt('Profiles')}
+            items={profilesMenuItems({
+              name: me.data?.username ?? '',
+              email: me.data?.email,
+              shared: servers.filter((x) => !x.is_owner).length,
+              go: (to) => void router.navigate({ to: to as never }),
+              logout: () => void logout(),
+            })}
+          />
+          <Menu
+            align="start"
+            trigger={mt('Help')}
+            items={[{ label: 'Keyboard shortcuts', icon: 'help', shortcut: ['?'], onSelect: onHelp }]}
+          />
+        </nav>
+      )}
       <button className="dk-cc" type="button" onClick={onSearch}>
         <Icon name="search" size={14} />
         <span>
@@ -255,12 +265,16 @@ function NavBar({
   links,
   more,
   place,
-  tile,
+  ctx,
+  end,
 }: {
   links: NavLink[];
   more?: NavLink[];
   place: string;
-  tile: ReactNode;
+  /** the switcher before the tabs (server pages); Home has none, the rail already says where you are */
+  ctx?: ReactNode;
+  /** actions after the tabs */
+  end?: ReactNode;
 }) {
   const loc = useLocation();
   const router = useRouter();
@@ -268,11 +282,12 @@ function NavBar({
   useHoverGlide(slide, 'a');
   return (
     <header className="tnav dk-bar">
-      <span className="ctx">
-        {tile}
-        <bdi>{place}</bdi>
-      </span>
-      <span className="vr" aria-hidden="true" />
+      {ctx ? (
+        <>
+          {ctx}
+          <span className="vr" aria-hidden="true" />
+        </>
+      ) : null}
       <nav ref={slide} className="tn" aria-label={place}>
         {links.map((l) =>
           l.external ? (
@@ -325,8 +340,17 @@ function NavBar({
           />
         </span>
       ) : null}
+      {end ? <span className="h0-dact">{end}</span> : null}
     </header>
   );
+}
+
+/** the switcher's second line: software and where it runs */
+function stateLine(s: ApiServer) {
+  if (s.is_suspended) return 'Suspended';
+  if (s.status === 'installing') return 'Installing';
+  if (s.status === 'install_failed') return 'Install failed';
+  return s.egg?.name ?? s.node_name;
 }
 
 function dotFor(s: ApiServer) {
@@ -335,90 +359,150 @@ function dotFor(s: ApiServer) {
   return '';
 }
 
+/** Variant 9 rail (owner 2026-11-28): Home, Marketplace, Activity; your servers, New server with the self-serve
+ *  quota under it; servers shared with you. One sliding marker shows where you are; hover glides between items. */
+const RAIL_MAX = 12;
+
 function Rail({ servers, admin }: { servers: ApiServer[]; admin: boolean }) {
   const quota = useSelfServeQuota(!admin);
-  const selfServe = !!quota.data?.enabled && quota.data.used < quota.data.max_servers;
+  const q = quota.data?.enabled ? quota.data : null;
+  const selfServe = !!q && q.used < q.max_servers;
   const loc = useLocation();
-  const glide = useRef<HTMLElement>(null);
-  useHoverGlide(glide, '.b, .st', 0);
-  const b = (label: string, node: (c: string) => ReactNode) => (
-    <span key={label} className="tw hov">
+  const p = loc.pathname;
+  const mine = servers.filter((s) => s.is_owner);
+  const shared = servers.filter((s) => !s.is_owner);
+  const sid = /^\/servers\/([^/]+)/.exec(p)?.[1];
+  const homeOn = /^\/(servers|shared)?$/.test(p);
+  const activeKey = homeOn
+    ? 'home'
+    : p.startsWith('/market')
+      ? 'market'
+      : p === '/activity'
+        ? 'activity'
+        : sid
+          ? `s:${sid}`
+          : '';
+  const slide = useSlider<HTMLElement>(activeKey);
+  useHoverGlide(slide, '.b, .st', 0);
+  const b = (key: string, label: string, node: (c: string) => ReactNode) => (
+    <span key={key} className={`tw hov${activeKey === key ? ' on' : ''}`}>
       {node('b')}
       <span className="tt" data-side="right" role="tooltip">
         {label}
       </span>
     </span>
   );
-  return (
-    <nav ref={glide} className="railv dk-rail" aria-label="Main">
-      {b('Home', (c) => (
+  // at most RAIL_MAX tiles per group, always including the open server; the rest sit behind "+N"
+  const cap = (list: ApiServer[]) => {
+    if (list.length <= RAIL_MAX) return list;
+    const head = list.slice(0, RAIL_MAX);
+    const open = list.find((s) => sid === s.uuid_short || sid === s.uuid);
+    return open && !head.includes(open) ? [...head.slice(0, RAIL_MAX - 1), open] : head;
+  };
+  const more = (n: number, to: '/servers' | '/shared', what: string) =>
+    n > RAIL_MAX
+      ? b(`more:${to}`, `All ${n} ${what}`, (c) => (
+          <Link
+            className={`${c} h0-rmore`}
+            to={to}
+            aria-label={`+${num.format(n - RAIL_MAX)} more, all ${n} ${what}`}
+          >
+            +{num.format(n - RAIL_MAX)}
+          </Link>
+        ))
+      : null;
+  const tile = (s: ApiServer) => {
+    const on = sid === s.uuid_short || sid === s.uuid;
+    return (
+      <span key={s.uuid} className={`tw hov${on ? ' on' : ''}`}>
         <Link
-          className={c}
-          to="/"
-          aria-label="Home"
-          aria-current={/^\/(servers|shared)?$/.test(loc.pathname) ? 'page' : undefined}
+          className="st"
+          to="/servers/$id"
+          params={{ id: s.uuid_short }}
+          aria-current={on ? 'page' : undefined}
+          style={{ background: `hsl(${hue(s.name)} 50% 50% / .22)` }}
         >
+          <span aria-hidden="true">{ini(s.name)}</span>
+          <span className="h0-sr">
+            {s.name}
+            {s.is_owner ? '' : ' (shared with you)'}
+          </span>
+          {dotFor(s) ? <span className={`dot ${dotFor(s)}`} /> : null}
+          {s.is_owner ? null : (
+            <span className="h0-shr" aria-hidden="true">
+              <Icon name="users" size={12} />
+            </span>
+          )}
+        </Link>
+        <span className="tt" data-side="right" role="tooltip">
+          {s.name}
+          {s.is_owner ? '' : ' · shared'}
+        </span>
+      </span>
+    );
+  };
+  return (
+    <nav ref={slide} className="railv dk-rail h0-rail9" aria-label="Main">
+      {b('home', 'Home', (c) => (
+        <Link className={c} to="/" aria-label="Home" aria-current={homeOn ? 'page' : undefined}>
           <Icon name="home" size={20} />
         </Link>
       ))}
-      {b('Marketplace', (c) => (
+      {b('market', 'Marketplace', (c) => (
         <Link
           className={c}
           to="/market"
           aria-label="Marketplace"
-          aria-current={loc.pathname.startsWith('/market') ? 'page' : undefined}
+          aria-current={p.startsWith('/market') ? 'page' : undefined}
         >
           <Icon name="store" size={20} />
         </Link>
       ))}
-      {b('Activity', (c) => (
+      {b('activity', 'Activity', (c) => (
         <Link
           className={c}
           to="/activity"
           aria-label="Activity"
-          aria-current={loc.pathname === '/activity' ? 'page' : undefined}
+          aria-current={p === '/activity' ? 'page' : undefined}
         >
           <Icon name="clock" size={20} />
         </Link>
       ))}
+      {mine.length || admin || selfServe ? <hr /> : null}
+      {cap(mine).map(tile)}
+      {more(mine.length, '/servers', 'servers')}
       {admin
-        ? b('Admin', (c) => (
-            <Link className={c} to="/manage" aria-label="Admin">
-              <Icon name="shield" size={20} />
-            </Link>
-          ))
-        : null}
-      <hr />
-      {servers.slice(0, 12).map((s) => (
-        <span key={s.uuid} className="tw hov">
-          <Link
-            className={`st${loc.pathname.startsWith(`/servers/${s.uuid_short}`) ? ' on' : ''}`}
-            to="/servers/$id"
-            params={{ id: s.uuid_short }}
-            style={{ background: `hsl(${hue(s.name)} 50% 50% / .22)` }}
-          >
-            <span aria-hidden="true">{initials(s.name)}</span>
-            <span className="h0-sr">{s.name}</span>
-            {dotFor(s) ? <span className={`dot ${dotFor(s)}`} /> : null}
-          </Link>
-          <span className="tt" data-side="right" role="tooltip">
-            {s.name}
-          </span>
-        </span>
-      ))}
-      {admin
-        ? b('Create server', (c) => (
+        ? b('new', 'Create server', (c) => (
             <Link className={c} to="/manage/servers" search={{ create: '1' }} aria-label="Create server">
               <Icon name="plus" size={20} />
             </Link>
           ))
         : selfServe
-          ? b('New server', (c) => (
+          ? b('new', `New server · ${q.max_servers - q.used} left`, (c) => (
               <button type="button" className={c} aria-label="New server" onClick={openNewServer}>
                 <Icon name="plus" size={20} />
               </button>
             ))
           : null}
+      {q && !admin ? (
+        <span
+          className="h0-rq"
+          role="img"
+          aria-label={`${q.used} of ${q.max_servers} self-serve servers used`}
+          title={`${q.used} of ${q.max_servers} self-serve servers`}
+        >
+          <span className="bars" aria-hidden="true">
+            {Array.from({ length: Math.min(q.max_servers, 8) }, (_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: fixed slots
+              <i key={i} className={i < q.used ? 'on' : undefined} />
+            ))}
+          </span>
+          {q.used}/{q.max_servers}
+        </span>
+      ) : null}
+      {shared.length ? <hr /> : null}
+      {cap(shared).map(tile)}
+      {more(shared.length, '/shared', 'shared servers')}
     </nav>
   );
 }
@@ -430,7 +514,7 @@ function AccountButton({
 }: {
   name: string;
   admin: boolean;
-  placement: 'rail' | 'phone';
+  placement: 'bar' | 'phone';
 }) {
   const logout = useLogout();
   const { choice, setChoice } = useTheme();
@@ -438,8 +522,8 @@ function AccountButton({
   const me = useAccount().data;
   return (
     <Menu
-      side={placement === 'rail' ? 'right' : 'top'}
-      align="end"
+      side="top"
+      align={placement === 'bar' ? 'start' : 'end'}
       items={accountMenuItems({
         name,
         email: me?.email,
@@ -452,9 +536,9 @@ function AccountButton({
         logout: () => void logout(),
       })}
       trigger={
-        placement === 'rail' ? (
-          <button className="dk-me" type="button">
-            <span aria-hidden="true">{initials(name)}</span>
+        placement === 'bar' ? (
+          <button className="h0-me" type="button">
+            <span aria-hidden="true">{ini(name)}</span>
             <span className="h0-sr">Account: {name}</span>
           </button>
         ) : (
@@ -467,6 +551,259 @@ function AccountButton({
         )
       }
     />
+  );
+}
+
+/** Variant 9 title strip: H0rizon › where you are, and the server's address with a copy button. */
+function Crumb({ place, addr }: { place: string; addr?: string | null }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 1400);
+    return () => clearTimeout(t);
+  }, [copied]);
+  return (
+    <nav className="h0-crumb" aria-label="Breadcrumb">
+      <Link to="/">H0rizon</Link>
+      <Icon name="chevr" size={14} />
+      <b>
+        <bdi>{place}</bdi>
+      </b>
+      {addr ? (
+        <button
+          type="button"
+          className="h0-addr"
+          title="Copy address"
+          aria-label={copied ? 'Address copied' : `Copy address ${addr}`}
+          onClick={() =>
+            platform()
+              .copy(addr)
+              .then(() => setCopied(true))
+              .catch(() => toast({ title: 'Couldn’t copy', tone: 'error' }))
+          }
+        >
+          <span className="mono">{addr}</span>
+          <span className={`h0-swap${copied ? ' on' : ''}`} aria-hidden="true">
+            <Icon name="copy" size={13} />
+            <Icon name="check" size={13} />
+          </span>
+        </button>
+      ) : null}
+    </nav>
+  );
+}
+
+/** The server switcher at the start of the tab bar: tile, name, state; opens a menu of your servers. */
+function Switcher({ current, servers, state }: { current: ApiServer; servers: ApiServer[]; state: string }) {
+  const router = useRouter();
+  return (
+    <Menu
+      align="start"
+      trigger={
+        <button type="button" className="ctx h0-sw">
+          <span
+            className="tile"
+            aria-hidden="true"
+            style={{ background: `hsl(${hue(current.name)} 50% 50% / .22)` }}
+          >
+            {ini(current.name)}
+            {dotFor(current) ? <span className={`dot ${dotFor(current)}`} /> : null}
+          </span>
+          <span className="tx">
+            <b>
+              <bdi>{current.name}</bdi>
+            </b>
+            <small>
+              {state}
+              {current.is_owner ? '' : ' · shared'}
+            </small>
+          </span>
+          <span className="h0-sr">, switch server</span>
+          <Icon name="chev" size={14} />
+        </button>
+      }
+      items={[
+        { kind: 'label', label: 'Switch server' },
+        ...servers.slice(0, 30).map((s) => ({
+          kind: 'check' as const,
+          label: s.name,
+          checked: s.uuid === current.uuid,
+          onCheckedChange: () =>
+            void router.navigate({
+              to: loc0(router.state.location.pathname, current.uuid_short, s.uuid_short) as never,
+            }),
+        })),
+        { kind: 'separator' },
+        { label: 'All servers', icon: 'box', onSelect: () => void router.navigate({ to: '/servers' }) },
+      ]}
+    />
+  );
+}
+
+/** the same page on another server (Files stays Files), else its Overview */
+function loc0(path: string, from: string, to: string) {
+  const rest = path.slice(`/servers/${from}`.length);
+  return `/servers/${to}${/^\/[a-z]+$/.test(rest) ? rest : ''}`;
+}
+
+const STATE_LABEL: Record<string, string> = {
+  running: 'Running',
+  starting: 'Starting',
+  stopping: 'Stopping',
+  offline: 'Offline',
+};
+
+function useLiveState() {
+  const live = useLiveServer();
+  const store = live?.store;
+  const pick = useSyncExternalStore(
+    (f) => store?.subscribe(f) ?? (() => {}),
+    () => store?.getState() ?? null,
+    () => null,
+  );
+  return { id: live?.id, power: pick?.power ?? pick?.stats?.state ?? null, stats: pick?.stats ?? null };
+}
+
+function serverState(s: ApiServer, power: string | null): { key: string; label: string } {
+  if (s.is_suspended) return { key: 'error', label: 'Suspended' };
+  if (s.status === 'install_failed') return { key: 'error', label: 'Install failed' };
+  if (s.status === 'installing') return { key: 'starting', label: 'Installing' };
+  if (s.is_transferring) return { key: 'starting', label: 'Moving' };
+  if (!power) return { key: 'idle', label: '—' };
+  return {
+    key: power === 'running' ? 'on' : power === 'offline' ? 'off' : 'starting',
+    label: STATE_LABEL[power] ?? power,
+  };
+}
+
+function Meter({
+  label,
+  value,
+  of,
+  warnAt = 0.85,
+}: {
+  label: string;
+  value: string;
+  of: number;
+  warnAt?: number;
+}) {
+  const f = Math.max(0, Math.min(1, of));
+  const warn = f >= warnAt;
+  return (
+    <span className={`si${warn ? ' w' : ''}`}>
+      {label} <b>{value}</b>
+      <span className="mm" aria-hidden="true">
+        <i style={{ transform: `scaleX(${f})` }} />
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Variant 9 status bar (owner 2026-11-28, from Variant 3): the profile picture sits in a notch at the start, then
+ * what matters on this page. A server page: state, uptime, players, CPU and memory (live, from the page's own
+ * socket), and its node. Elsewhere: your servers at a glance, with anything that needs you.
+ */
+function StatusBar({
+  name,
+  admin,
+  current,
+  servers,
+}: {
+  name: string;
+  admin: boolean;
+  current?: ApiServer;
+  servers: ApiServer[];
+}) {
+  const live = useLiveState();
+  const sid = current?.uuid_short ?? '';
+  const mc = useQuery(mcStatusQuery(sid, false));
+  const own = servers.filter((s) => s.is_owner);
+  const shared = servers.length - own.length;
+  const installing = servers.filter((s) => s.status === 'installing');
+  const broken = servers.filter((s) => s.is_suspended || s.status === 'install_failed');
+  let items: ReactNode;
+  let end: ReactNode = null;
+  if (current) {
+    const isLive = live.id === current.uuid_short || live.id === current.uuid;
+    const st = serverState(current, isLive ? live.power : null);
+    const stats = isLive && live.power && live.power !== 'offline' ? live.stats : null;
+    const cpuMax = current.limits.cpu || 100;
+    items = (
+      <>
+        <span className="si">
+          <span className={`dot ${st.key}`} />
+          <b>{st.label}</b>
+          {stats?.uptime ? <span className="mut">up {uptime(stats.uptime)}</span> : null}
+        </span>
+        {mc.data?.reachable && mc.data.players_online != null ? (
+          <Link className="si" to="/servers/$id/players" params={{ id: sid }}>
+            <Icon name="users" size={13} />
+            <b>{num.format(mc.data.players_online)}</b>
+            {mc.data.players_max ? `/ ${num.format(mc.data.players_max)}` : ''}
+          </Link>
+        ) : null}
+        {stats ? (
+          <>
+            <Meter
+              label="CPU"
+              value={`${Math.round(stats.cpu_absolute)} %`}
+              of={stats.cpu_absolute / cpuMax}
+            />
+            <Meter
+              label="Memory"
+              value={bytes(stats.memory_bytes)}
+              of={stats.memory_limit_bytes ? stats.memory_bytes / stats.memory_limit_bytes : 0}
+            />
+          </>
+        ) : null}
+      </>
+    );
+    end = (
+      <span className="si mut end" title={`Node ${current.node_name} · ${current.location_name}`}>
+        <Icon name="globe" size={13} />
+        <bdi>{current.node_name}</bdi>
+      </span>
+    );
+  } else {
+    items = (
+      <>
+        <Link className="si" to="/servers">
+          <Icon name="box" size={13} />
+          <b>{own.length}</b> {own.length === 1 ? 'server' : 'servers'}
+        </Link>
+        {shared ? (
+          <Link className="si" to="/shared">
+            <Icon name="users" size={13} />
+            <b>{shared}</b> shared
+          </Link>
+        ) : null}
+        {installing.slice(0, 2).map((s) => (
+          <Link key={s.uuid} className="si" to="/servers/$id" params={{ id: s.uuid_short }}>
+            <span className="dot starting" />
+            <bdi>{s.name}</bdi> installing
+          </Link>
+        ))}
+        {broken.slice(0, 2).map((s) => (
+          <Link key={s.uuid} className="si w" to="/servers/$id" params={{ id: s.uuid_short }}>
+            <Icon name="bolt" size={13} />
+            <bdi>{s.name}</bdi> {s.is_suspended ? 'suspended' : 'install failed'}
+          </Link>
+        ))}
+      </>
+    );
+  }
+  return (
+    <footer className="h0-sbar">
+      <span className="bump" aria-hidden="true" />
+      <AccountButton name={name} admin={admin} placement="bar" />
+      {/* re-keyed per place so the items cross-fade in when you move between Home and a server */}
+      <span key={current ? current.uuid : 'home'} className="items">
+        {/* the left items yield and fade at the edge; the node on the right always stays whole */}
+        <span className="lft">{items}</span>
+        {end}
+      </span>
+    </footer>
   );
 }
 
@@ -532,6 +869,7 @@ export function AppShell() {
     queryFn: () => null,
     enabled: false,
   });
+  const [dock, setDock] = useState<HTMLElement | null>(null);
   const u = account.data;
   if (!u) return null;
   const name = u.username;
@@ -552,15 +890,26 @@ export function AppShell() {
       />
     );
   const current = sid ? list.find((x) => x.uuid_short === sid || x.uuid === sid) : undefined;
+  const market = /^\/market(\/|$)/.test(loc.pathname);
+  const a = current?.allocation;
+  const place = current
+    ? current.name
+    : market
+      ? 'Marketplace'
+      : (HOME_LINKS.find((l) => l.to === loc.pathname)?.label ?? 'Home');
   return (
-    <div className="dk h0-dk" ref={shell}>
+    <div className="dk h0-dk h0-v9" ref={shell}>
       <TitleStrip
         onSearch={() => setPalette(true)}
         onHelp={() => setHelp(true)}
         current={current}
         servers={list}
+        crumb={<Crumb place={place} addr={a ? `${a.ip_alias || a.ip}:${a.port}` : null} />}
       />
-      {current ? (
+      {market ? (
+        // the marketplace's own bar is portalled in here (MarketShell › InDock)
+        <header className="tnav dk-bar h0-mkdock" ref={setDock} />
+      ) : current ? (
         <NavBar
           {...serverLinks(
             current.uuid_short,
@@ -568,38 +917,27 @@ export function AppShell() {
             inst.data?.items.length || undefined,
           )}
           place={current.name}
-          tile={
-            <span className="tile" style={{ background: `hsl(${hue(current.name)} 50% 50% / .22)` }}>
-              {initials(current.name)}
-              {dotFor(current) ? <span className={`dot ${dotFor(current)}`} /> : null}
-            </span>
-          }
+          ctx={<Switcher current={current} servers={list} state={stateLine(current)} />}
         />
       ) : (
-        <NavBar
-          links={HOME_LINKS}
-          place="Home"
-          tile={
-            <span className="tile">
-              <Icon name="home" size={16} />
-            </span>
-          }
-        />
+        <NavBar links={HOME_LINKS} place="Home" />
       )}
       <div className="dk-side">
         <Rail servers={list} admin={u.admin} />
-        <AccountButton name={name} admin={u.admin} placement="rail" />
       </div>
       {/* re-keyed per page so each page fades up as it arrives (motion rule); pages stay direct children (.dk-c > .ov) */}
-      <main
-        key={/^\/market(\/|$)/.test(loc.pathname) ? '/market' : loc.pathname}
-        id="main"
-        className="dk-c h0-in-up"
-        tabIndex={-1}
-        data-scroll-restoration-id="main"
-      >
-        <Outlet />
-      </main>
+      <DockSlot.Provider value={market ? dock : undefined}>
+        <main
+          key={market ? '/market' : loc.pathname}
+          id="main"
+          className="dk-c h0-in-up"
+          tabIndex={-1}
+          data-scroll-restoration-id="main"
+        >
+          <Outlet />
+        </main>
+      </DockSlot.Provider>
+      <StatusBar name={name} admin={u.admin} current={current} servers={list} />
       <PhoneNav name={name} admin={u.admin} />
       <RouteAnnouncer />
       <CommandPalette
