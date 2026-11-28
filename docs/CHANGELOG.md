@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-28: EULA prompt after a reload (not deployed yet)
+## 2026-11-28: EULA prompt after a reload (deployed as `88736d0a8b44`)
 - Owner: on a first start the EULA prompt didn't show, so the server kept stopping. Wings sends no console
   history for an offline server (`send_offline_server_logs: false`), so after a reload or reconnect the console was
   empty and the prompt, which only read the console, never appeared. It now also reads `eula.txt` in the game root
