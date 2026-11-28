@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-28: Smoother tab bar, steadier switcher, no rail toggle, search in the middle (not deployed)
+## 2026-11-28: Smoother tab bar, steadier switcher, no rail toggle, search in the middle (deployed as `4e604d144cd4`)
 - Owner: "the animation is not smooth". The bar's row now takes or drops its height at once, and only transforms
   move: the page (opaque for the moment) slides off the bar or over it, so the compositor runs it even while a server
   page mounts (it held the first frame for ~300 ms, which also cut the old animation short). Cleared on animationend.
