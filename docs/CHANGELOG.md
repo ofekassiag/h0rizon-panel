@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-28: Rail, Servers, Account activity, node status and a one-row Marketplace bar (not deployed)
+## 2026-11-28: Rail, Servers, Account activity, node status and a one-row Marketplace bar (deployed as `b7352612bb87`)
 - Owner: the rail has no All servers button any more (and no servers fly-out); "+" creates a server again.
 - Owner: Shared is part of Servers: the All / Mine / Shared control on Servers shows the access-pass cards under
   Shared (`/servers?show=shared`); `/shared` redirects there. Home's tab bar is Overview and Servers.

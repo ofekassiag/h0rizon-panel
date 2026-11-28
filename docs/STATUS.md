@@ -17,10 +17,10 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **Parity Phase A (live, release 20261121-004823):** A1 Mounts/Devices, A2 egg config, A3 captcha providers, A4 schedule conditions,
   A5 nested sign-in role-mapping rules, A6 unlimited swap, A7 assets paging, A9 SQLite viewer and file changes, A10 no classic hand-offs are on main. A8 (dashboard keyboard
   shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (live, release 20261121-092746):** Marketplace Worlds (CurseForge worlds once a key is set). The Browse genre facet (CATEGORY) came with extension v1.3.0 (2026-11-21).
-- **Consumer shell "Variant 9" (2026-11-28, D-042, live as `d7c5e3f552f0`, fixes through `2cbcccf86880`):** breadcrumb strip, rail, server switcher,
+- **Consumer shell "Variant 9" (2026-11-28, D-042, live as `d7c5e3f552f0`, fixes through `b7352612bb87`):** breadcrumb strip, rail, server switcher,
   Marketplace bar in the tab bar, status bar with the profile notch and live stats. Worst-case tested. A fidelity
   pass to the prototype (rail toggle, tile rings, power in the tab bar, no Overview header) is live as
-  `2cbcccf86880`. Then (not deployed): no All servers/fly-out, Shared folded into Servers, Activity in Account
+  `2cbcccf86880`. Then (live as `b7352612bb87`): no All servers/fly-out, Shared folded into Servers, Activity in Account
   settings, node status in the status bar, a one-row Marketplace bar.
 - **All servers "Focus" (2026-11-23, D-039):** Admin › All servers rebuilt on shadcn + ReUI: sentence header,
   segmented bar, restyled table, Focus sheet, pill action bar, saved views; extension 1.4 (fleet status, icons,
