@@ -6,7 +6,7 @@
 import { parseAnsi } from '@h0/core/ansi';
 import { api, unwrap } from '@h0/core/api/client';
 import type { ApiServer, PowerState } from '@h0/core/api/types';
-import { EULA_LINE, imageForJava, JAVA_LINE, requiredJava } from '@h0/core/console/prompts';
+import { EULA_LINE, eulaPending, imageForJava, JAVA_LINE, requiredJava } from '@h0/core/console/prompts';
 import { at } from '@h0/core/minecraft/gameRoot';
 import { serverTypeLabel } from '@h0/core/minecraft/software';
 import { can } from '@h0/core/permissions';
@@ -22,7 +22,7 @@ import {
   Select,
   toast,
 } from '@h0/ds';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Outlet, useParams } from '@tanstack/react-router';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { StoreApi } from 'zustand';
@@ -32,7 +32,7 @@ import { forgetFirst, pendingFirst, runFirstInstall } from '@/features/instances
 import { publishLiveServer } from '@/shell/liveServer';
 import { ServerIcon } from '@/shell/ServerIcon';
 import { openConsolePopout } from './console/popout';
-import { useGameRoot, useServer, writeText } from './queries';
+import { readText, useGameRoot, useServer, writeText } from './queries';
 import { type ConsoleState, useConsole, useServerSocket } from './socket';
 
 const Ctx = createContext<StoreApi<ConsoleState> | null>(null);
@@ -238,10 +238,17 @@ export function EulaPrompt({ s, power }: { s: ApiServer; power: PowerState | nul
   const game = useGameRoot(s);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  const needed =
-    !done && power === 'offline' && lines.slice(-200).some((l) => !l.kind && EULA_LINE.test(l.text));
-  if (!needed || !can(s, 'files.create') || !game.root) return null;
-  const file = at(game.root, 'eula.txt');
+  const file = game.root ? at(game.root, 'eula.txt') : null;
+  const inConsole = lines.slice(-200).some((l) => !l.kind && EULA_LINE.test(l.text));
+  // Wings sends no history for an offline server, so after a reload or reconnect the console is empty: ask the file
+  const onDisk = useQuery({
+    queryKey: ['server', s.uuid_short, 'eula', file],
+    queryFn: () => readText(s.uuid_short, file ?? ''),
+    enabled: power === 'offline' && !inConsole && !done && !!file && can(s, 'files.read-content'),
+    retry: false,
+  });
+  const needed = !done && power === 'offline' && (inConsole || eulaPending(onDisk.data));
+  if (!needed || !can(s, 'files.create') || !file) return null;
   const start = can(s, 'control.start');
   const accept = async () => {
     setBusy(true);

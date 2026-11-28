@@ -6,6 +6,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
+- **EULA prompt (2026-11-28, live as `88736d0a8b44`):** it also reads `eula.txt`, so it shows after a reload (CHANGELOG).
 - **Networking (2026-11-28, extension 1.7, D-043; live as `d7c5e3f552f0` with Inset and Variant 9):** port pools,
   Admin › Networking and the OCI NSG sync with Instance Principals. Firewall off; never run against real OCI.
 - **Admin shell "Inset" (2026-11-27, D-041, deployed as `1f8eaaae7be8`):** new admin sidebar and header outside the design

@@ -12,6 +12,12 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
 - Owner: the rail's show/hide button is gone (and with it the hidden-rail mode).
 - Owner: the search box is in the middle of the strip; a long breadcrumb is cut short before it.
 
+## 2026-11-28: EULA prompt after a reload (deployed as `88736d0a8b44`)
+- Owner: on a first start the EULA prompt didn't show, so the server kept stopping. Wings sends no console
+  history for an offline server (`send_offline_server_logs: false`), so after a reload or reconnect the console was
+  empty and the prompt, which only read the console, never appeared. It now also reads `eula.txt` in the game root
+  while the server is offline and shows when the file says anything but `eula=true` (PITFALLS "Server pages").
+
 ## 2026-11-28: Servers on the rail, Home without a tab bar (deployed as `7da3a9202ae1`)
 - Owner: the rail has a Servers button (under Home; also on the phone's bottom bar), so Home needs no tabs.
 - Owner: Home has no tab bar. Its row folds to nothing, and a page with tabs (a server, the Marketplace) slides the
