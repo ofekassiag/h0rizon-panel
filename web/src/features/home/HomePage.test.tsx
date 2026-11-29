@@ -63,22 +63,56 @@ describe('Home', () => {
     expect(localStorage.getItem('h0:ann:7d1a1c56-0000-4000-8000-000000000001')).toBe('null');
   });
 
-  it('reorders Home with Customize and keeps the order in this browser', async () => {
+  it('lets an admin reorder and hide sections and save one Home for everyone', async () => {
     setup('running');
-    localStorage.removeItem('h0:home-layout');
+    const puts: unknown[] = [];
+    msw.use(
+      http.get('*/api/client/account', () => HttpResponse.json({ user: { ...user, admin: true } })),
+      http.get('*/api/client/h0rizon/home/layout', () => HttpResponse.json({ layout: null })),
+      http.put('*/api/admin/h0rizon/home/layout', async ({ request }) => {
+        const body = (await request.json()) as { layout: unknown };
+        puts.push(body.layout);
+        return HttpResponse.json(body);
+      }),
+    );
     renderApp('/');
     await userEvent.click(await screen.findByRole('button', { name: 'Customize' }));
     expect(screen.getByRole('button', { name: 'Reset layout' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save layout for everyone' })).toBeDisabled();
     await userEvent.click(screen.getByRole('button', { name: 'Move Players and memory up' }));
-    const saved = JSON.parse(localStorage.getItem('h0:home-layout') ?? '{}');
-    expect(saved.main.slice(0, 2)).toEqual(['usage', 'servers']);
     const where = screen.getByRole('radiogroup', { name: 'Where Updates goes' });
     await userEvent.click(within(where).getByRole('radio', { name: 'Side' }));
-    expect(JSON.parse(localStorage.getItem('h0:home-layout') ?? '{}').side).toContain('updates');
-    await userEvent.click(screen.getByRole('button', { name: 'Reset layout' }));
-    expect(localStorage.getItem('h0:home-layout')).toBeNull();
-    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
-    expect(screen.getByRole('button', { name: 'Customize' })).toBeInTheDocument();
+    const hide = screen.getByRole('button', { name: 'Hide Recent activity' });
+    await userEvent.click(hide);
+    expect(hide).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Save layout for everyone' }));
+    await waitFor(() => expect(puts).toHaveLength(1));
+    const saved = puts[0] as { main: string[]; side: string[]; hidden: string[] };
+    expect(saved.main.slice(0, 2)).toEqual(['usage', 'servers']);
+    expect(saved.side).toContain('updates');
+    expect(saved.hidden).toEqual(['activity']);
+    expect(await screen.findByRole('button', { name: 'Customize' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Recent activity' })).not.toBeInTheDocument();
+  });
+
+  it('shows everyone the admin’s layout and no Customize to non-admins', async () => {
+    setup('running');
+    msw.use(
+      http.get('*/api/client/h0rizon/home/layout', () =>
+        HttpResponse.json({
+          layout: {
+            wide: ['stats', 'columns'],
+            main: ['servers'],
+            side: ['attention'],
+            hidden: ['shared', 'activity', 'heat'],
+          },
+        }),
+      ),
+    );
+    renderApp('/');
+    await screen.findAllByRole('link', { name: 'survival-smp' });
+    expect(screen.queryByRole('button', { name: 'Customize' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Recent activity')).not.toBeInTheDocument();
   });
 
   it('lists servers with live status and stops one after a confirm', async () => {

@@ -3,6 +3,28 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-29: Home layout set by admins for everyone, Hide, and a recommendation engine (not deployed yet, D-045)
+- Owner: "customizable only to Admins, add a feature to disable a container", plus "a system of recommendations,
+  so the Spotlight would be accurate, and also for the marketplace itself". The owner's answers: admins set one
+  layout for everyone; "disable" hides a Home section; the engine runs server-side in the extension.
+- **Customize is admins only** (`features/home/layout.tsx`): edits are a draft until **Save**, which stores the
+  layout in the extension (`PUT /api/admin/h0rizon/home/layout`); everyone reads it
+  (`GET /api/client/h0rizon/home/layout`) and falls back to the default. Each section has a **Hide** switch; hidden
+  sections keep their place and are not drawn for anyone. Cancel drops the draft; Reset layout goes back to the
+  default (saved as `null`). The per-browser `h0:home-layout` key is no longer read.
+- **Recommendation engine** (extension `src/market/recommend.rs`, route `.../market/recommendations`): scores
+  Modrinth add-ons per install target from its software and version (loader and release must fit), what it already
+  has (manifest, unknown files, indexed titles; e.g. Prism or LogBlock count as a block logger), 24-hour memory,
+  crashes and OOM kills in 7 days, peak players in 7 days, and co-installs on this panel's other servers (counts
+  of distinct other servers only, from 2 up; this server's own instances never count). The top 12 are checked
+  against their real versions for the target's loader and version together, so every suggestion installs. Results
+  are cached 5 minutes, keyed by the target's manifest, so an install changes them at once. Home's Suggestion card shows its headline and reasons; Home's Marketplace shelf starts with a
+  "For <server>" chip; the Marketplace page has a "Recommended for <server>" row above its shelves.
+- Tests: Rust `market::recommend` (6) and `routes::home` (1); Home (admin save with Hide, non-admin view),
+  layout logic. Visual mocks for the new routes. Reviewed by the opus reviewer; its findings (instances counted as
+  servers, loader and version checked apart, stale results after an install, Customize before the layout loaded)
+  were fixed.
+
 ## 2026-11-29: Home: Marketplace Shelf, a Spotlight suggestion and Customize (deployed as `e674912f63d4`)
 - Owner picked two of four prototype directions (`tools/prototypes/home-marketplace.html`): "Shelf" and
   "Spotlight", "with the option to reorder the entire page".

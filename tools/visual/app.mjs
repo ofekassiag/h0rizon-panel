@@ -110,6 +110,12 @@ const homeMarket = [
   [/^\/api\/client\/h0rizon\/market\/home/, { sections: [{ id: 'popular', title: 'Popular', items: hmHits }, { id: 'new', title: 'New this week', items: [...hmHits].reverse() }] }],
   [/^\/api\/client\/h0rizon\/market\/modrinth\/search/, { hits: hmHits, total_hits: 6, offset: 0 }],
   [/^\/api\/client\/servers\/10000000\/h0rizon\/market\/targets$/, { targets: [{ instance: null, name: 'survival', root: '/', software: 'paper', version: '1.21.4', active: true }] }],
+  [/^\/api\/client\/servers\/10000000\/h0rizon\/market\/recommendations/, { software: 'paper', version: '1.21.4', category: 'plugin', items: [
+    { provider: 'modrinth', project_id: 'coreprotect', slug: 'coreprotect', title: 'CoreProtect', description: 'Fast block logging and rollback.', icon_url: null, downloads: 6200000, category: 'plugin', score: 50, signal: 'missing', headline: 'No block logger found on Survival', reason: 'CoreProtect records who placed and broke every block, so griefing can be rolled back.', reasons: ['CoreProtect records who placed and broke every block, so griefing can be rolled back.', 'Up to 14 players were online this week.', 'Has a release for Paper 1.21.4.'] },
+    { provider: 'modrinth', project_id: 'chunky', slug: 'chunky', title: 'Chunky', description: 'Pre-generates chunks so new areas load without lag.', icon_url: null, downloads: 3100000, category: 'plugin', score: 50, signal: 'missing', headline: 'Pre-generate Survival’s world', reason: 'Chunky builds chunks ahead of time, so exploring doesn’t lag the server.', reasons: ['Has a release for Paper 1.21.4.'] },
+    { provider: 'modrinth', project_id: 'geyser', slug: 'geyser', title: 'Geyser', description: 'Lets Bedrock players join your Java server.', icon_url: null, downloads: 6000000, category: 'plugin', score: 50, signal: 'peers', headline: 'Popular with servers like Survival', reason: 'Installed on 3 other servers here that share add-ons with Survival.', reasons: ['Installed on 3 other servers here that share add-ons with Survival.', 'Has a release for Paper 1.21.4.'] },
+  ] }],
+  [/^\/api\/client\/h0rizon\/home\/layout$/, { layout: null }],
 ];
 const serverRoutes = [
   ...signedIn,
@@ -638,7 +644,7 @@ for (const theme of ['dark', 'light'])
     await check('content', [[/^\/api\/client\/servers\/10000000\/files\/list$/, (req) => new URL(req.url()).searchParams.get('directory') === '/plugins/.disabled' ? { entries: { total: 1, per_page: 500, page: 1, data: [{ name: 'WorldEdit-7.3.6.jar', file: true, directory: false, size: 3_100_000 }] } } : files(req)], ...serverRoutes], '/servers/10000000/content', theme, size, (p) => p.getByText('Warp Master').first().waitFor());
 for (const theme of ['dark', 'light'])
   for (const size of SIZES)
-    await check('market', marketRoutes, '/market', theme, size, (p) => p.getByText('New this week').waitFor());
+    await check('market', [homeMarket.find(([r]) => String(r).includes('recommendations')), ...marketRoutes], '/market', theme, size, (p) => p.getByText('New this week').waitFor());
 const creatorRoutes = [
   [/^\/api\/client\/h0rizon\/market\/publishers\/[^/]+$/, { publisher: { uuid: 'u1', name: 'NovaDev', bio: 'We build small, fast presets for survival and skyblock servers.', verified: true, joined: '2024-03-02T00:00:00Z' }, presets: [
     { id: 'p1', slug: 'skyblock', name: 'Skyblock Classic', summary: 'One island, challenges and a shop, ready in one click.', downloads: 2100, updated_at: new Date().toISOString() },

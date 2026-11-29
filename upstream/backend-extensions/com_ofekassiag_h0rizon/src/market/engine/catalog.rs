@@ -369,6 +369,45 @@ pub async fn modrinth_meta(state: &State, ids: &[String]) -> anyhow::Result<Hash
     Ok(out)
 }
 
+/// Projects by id or slug (`/v2/projects?ids=[…]` takes both), for recommendations; unknown ones are left out.
+pub async fn modrinth_projects(state: &State, keys: &[String]) -> anyhow::Result<Vec<crate::market::recommend::Project>> {
+    let mut out = vec![];
+    for chunk in keys.chunks(100) {
+        let list = serde_json::to_string(chunk)?;
+        let url = format!("{}/projects?ids={}", market::modrinth::API, urlencode(&list));
+        let parsed = get_cached(state, Provider::Modrinth, url, None, "projects-rec", |b| {
+            let v: Value = serde_json::from_slice(b)?;
+            let mut m: Vec<crate::market::recommend::Project> = vec![];
+            for p in v.as_array().cloned().unwrap_or_default() {
+                let s = |k: &str| p.get(k).and_then(Value::as_str).map(str::to_string);
+                let list = |k: &str| {
+                    p.get(k).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default()
+                };
+                let (Some(id), Some(slug), Some(title)) = (s("id"), s("slug"), s("title")) else { continue };
+                if !market::valid_project_id(Provider::Modrinth, &id) {
+                    continue;
+                }
+                m.push(crate::market::recommend::Project {
+                    id,
+                    slug: market::cap_str(slug, 100),
+                    title: market::cap_str(title, 200),
+                    description: market::cap_str(s("description").unwrap_or_default(), 300),
+                    icon_url: market::safe_https(p.get("icon_url").and_then(Value::as_str)),
+                    downloads: p.get("downloads").and_then(Value::as_i64).unwrap_or(0),
+                    loaders: list("loaders"),
+                    game_versions: list("game_versions"),
+                    server_side: s("server_side"),
+                });
+            }
+            Ok(m)
+        })
+        .await?
+        .unwrap_or_default();
+        out.extend(parsed);
+    }
+    Ok(out)
+}
+
 fn urlencode(s: &str) -> String {
     s.bytes()
         .map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") })

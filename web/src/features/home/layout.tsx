@@ -1,9 +1,11 @@
-// Home › Customize: every Home section is a block the person can reorder: drag it, or use its Move up / Move down
-// buttons, and put it full width, in the main column or in the side column. The order is kept per browser under
-// `h0:home-layout` (a convenience: a missing or old value falls back to the default, and new sections join it).
-import { storage } from '@h0/core/storage';
+// Home › Customize (admins only, D-045): every Home section is a block an admin can reorder (drag it, or use its
+// Move up / Move down buttons), put full width, in the main column or in the side column, or hide. Save stores one
+// layout for everyone in the extension: GET /api/client/h0rizon/home/layout, PUT /api/admin/h0rizon/home/layout
+// [Verified: extension src/routes/home.rs]. A missing or old value falls back to the default, and new sections join it.
 import { Icon } from '@h0/ds';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, type DragEvent, type ReactNode, useContext, useState } from 'react';
+import { h0json } from '@/features/admin/api';
 
 export const BLOCKS = {
   stats: 'Stat cards',
@@ -27,13 +29,16 @@ export interface HomeLayout {
   wide: Slot[];
   main: BlockId[];
   side: BlockId[];
+  /** sections nobody sees on Home (they keep their place for when they are shown again) */
+  hidden: BlockId[];
 }
 
-const KEY = 'h0:home-layout';
+export const LAYOUT_KEY = ['home', 'layout'] as const;
 export const DEFAULT_LAYOUT: HomeLayout = {
   wide: ['stats', 'columns'],
   main: ['servers', 'usage', 'spotlight', 'updates', 'shelf'],
   side: ['attention', 'uptime', 'heat', 'coming', 'activity', 'shared'],
+  hidden: [],
 };
 const isBlock = (x: unknown): x is BlockId => typeof x === 'string' && Object.hasOwn(BLOCKS, x);
 
@@ -51,6 +56,7 @@ export function normalize(raw: unknown): HomeLayout {
     wide: take(r.wide, true),
     main: take(r.main, false) as BlockId[],
     side: take(r.side, false) as BlockId[],
+    hidden: [...new Set((Array.isArray(r.hidden) ? r.hidden : []).filter(isBlock))],
   };
   if (!seen.size) return DEFAULT_LAYOUT;
   if (!seen.has('columns')) out.wide.push('columns');
@@ -68,7 +74,12 @@ export function normalize(raw: unknown): HomeLayout {
 /** Puts a block at `index` of `zone`, taking it out of wherever it was. */
 export function moveTo(l: HomeLayout, id: BlockId, zone: Zone, index: number): HomeLayout {
   const strip = <T extends Slot>(a: T[]) => a.filter((x) => x !== id);
-  const next: HomeLayout = { wide: strip(l.wide), main: strip(l.main), side: strip(l.side) };
+  const next: HomeLayout = {
+    wide: strip(l.wide),
+    main: strip(l.main),
+    side: strip(l.side),
+    hidden: l.hidden,
+  };
   const into = next[zone] as Slot[];
   into.splice(Math.max(0, Math.min(index, into.length)), 0, id);
   return next;
@@ -80,6 +91,14 @@ export function step(l: HomeLayout, id: BlockId, d: -1 | 1): HomeLayout {
   const at = (l[zone] as Slot[]).indexOf(id);
   return moveTo(l, id, zone, at + d);
 }
+
+/** Hides a section, or shows it again. */
+export const toggleHidden = (l: HomeLayout, id: BlockId): HomeLayout => ({
+  ...l,
+  hidden: l.hidden.includes(id) ? l.hidden.filter((x) => x !== id) : [...l.hidden, id],
+});
+
+const same = (a: HomeLayout, b: HomeLayout) => JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
 
 export const zoneOf = (l: HomeLayout, id: BlockId): Zone =>
   l.main.includes(id) ? 'main' : l.side.includes(id) ? 'side' : 'wide';
@@ -95,22 +114,50 @@ interface Ctx {
 }
 const LayoutCtx = createContext<Ctx | null>(null);
 
-export function useHomeLayout() {
-  const [layout, setLayout] = useState<HomeLayout>(() => normalize(storage.json<unknown>(KEY, null)));
-  const [editing, setEditing] = useState(false);
+/** The layout everyone sees; admins edit a draft and Save it for everyone. */
+export function useHomeLayout(admin: boolean) {
+  const qc = useQueryClient();
+  const saved = useQuery({
+    queryKey: LAYOUT_KEY,
+    queryFn: () => h0json<{ layout: unknown }>('GET', '/api/client/h0rizon/home/layout'),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const live = normalize(saved.data?.layout ?? null);
+  const [draft, setDraft] = useState<HomeLayout | null>(null);
   const [drag, setDrag] = useState<BlockId | null>(null);
   const [over, setOver] = useState<{ zone: Zone; index: number } | null>(null);
-  const set = (l: HomeLayout) => {
-    setLayout(l);
-    storage.setJson(KEY, l);
+  const save = useMutation({
+    mutationFn: (l: HomeLayout) =>
+      h0json<{ layout: unknown }>('PUT', '/api/admin/h0rizon/home/layout', {
+        layout: same(l, DEFAULT_LAYOUT) ? null : l,
+      }),
+    onSuccess: (d) => {
+      qc.setQueryData(LAYOUT_KEY, d);
+      setDraft(null);
+    },
+  });
+  const editing = admin && draft !== null;
+  const layout = editing && draft ? draft : live;
+  const setEditing = (on: boolean) => {
+    save.reset();
+    setDraft(on ? live : null);
   };
-  const reset = () => {
-    setLayout(DEFAULT_LAYOUT);
-    storage.remove(KEY);
+  const ctx: Ctx = { layout, editing, set: setDraft, drag, setDrag, over, setOver };
+  return {
+    layout,
+    editing,
+    setEditing,
+    reset: () => setDraft(DEFAULT_LAYOUT),
+    isDefault: same(layout, DEFAULT_LAYOUT),
+    changed: !!draft && !same(draft, live),
+    /** Customize waits for the saved layout, so a draft never starts from the default by mistake */
+    ready: saved.isSuccess,
+    save: () => draft && save.mutate(draft),
+    saving: save.isPending,
+    error: save.error ? (save.error as Error).message : null,
+    ctx,
   };
-  const ctx: Ctx = { layout, editing, set, drag, setDrag, over, setOver };
-  const isDefault = JSON.stringify(layout) === JSON.stringify(DEFAULT_LAYOUT);
-  return { layout, editing, setEditing, reset, isDefault, ctx };
 }
 
 export function LayoutProvider({ value, children }: { value: Ctx; children: ReactNode }) {
@@ -164,7 +211,8 @@ const ZONES: [Zone, string][] = [
 /** One block. Outside edit mode it adds nothing to the page (display: contents). */
 export function Block({ id, children }: { id: BlockId; children: ReactNode }) {
   const c = useContext(LayoutCtx);
-  if (!c?.editing) return <div className="hx-blk">{children}</div>;
+  const hidden = !!c?.layout.hidden.includes(id);
+  if (!c?.editing) return hidden ? null : <div className="hx-blk">{children}</div>;
   const zone = zoneOf(c.layout, id);
   const list = c.layout[zone] as Slot[];
   const index = list.indexOf(id);
@@ -178,7 +226,7 @@ export function Block({ id, children }: { id: BlockId; children: ReactNode }) {
     c.over?.zone === zone && c.over.index === index + 1 && index === list.length - 1 && c.drag !== id;
   return (
     <div
-      className={`hx-blk edit${c.drag === id ? ' dragging' : ''}${before ? ' drop-before' : ''}${after ? ' drop-after' : ''}`}
+      className={`hx-blk edit${hidden ? ' off' : ''}${c.drag === id ? ' dragging' : ''}${before ? ' drop-before' : ''}${after ? ' drop-after' : ''}`}
       role="group"
       aria-label={label}
       draggable
@@ -261,6 +309,16 @@ export function Block({ id, children }: { id: BlockId; children: ReactNode }) {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          className={`hx-btn xs${hidden ? ' pri' : ''}`}
+          aria-pressed={hidden}
+          aria-label={`Hide ${label}`}
+          onClick={() => c.set(toggleHidden(c.layout, id))}
+        >
+          <Icon name="eye" size={14} />
+          <span>{hidden ? 'Hidden' : 'Hide'}</span>
+        </button>
       </div>
       <div className="hx-blk-body" inert>
         {children}

@@ -562,9 +562,11 @@ The full target list, mapped to the design system, is the parity inventory in
   cards show the slot count from server.properties; Coming up adds "· keeps N" to backup schedules; Recent activity
   words marketplace installs. (Picked for your servers was removed from Home on 2026-11-29, D-044: Home now matches
   the "Coded" prototype, which has no picks.) Since 2026-11-29 Home has a Marketplace shelf (add-ons for the
-  marketplace's chosen server, Modpacks, Presets), a Suggestion card (spark, CoreProtect/Ledger, Chunky or Geyser,
-  each with a reason read from the server: live memory, installed add-ons), and Customize: drag or move any section,
-  Wide/Main/Side, saved per browser (`h0:home-layout`), Reset layout. Since 2026-11-29 a stopped card shows CPU, Memory and Disk; only a
+  marketplace's chosen server, Modpacks, Presets), a Suggestion card, and Customize: drag or move any section,
+  Wide/Main/Side, Reset layout. Since D-045 (not deployed yet) Customize is admins only and saves one layout for
+  everyone in the extension, with a Hide switch per section; the Suggestion card, the shelf's "For <server>" chip and
+  the Marketplace's "Recommended for <server>" row come from the extension's recommendation engine (software and
+  version, installed add-ons, memory, crashes, players, co-installs on this panel). Since 2026-11-29 a stopped card shows CPU, Memory and Disk; only a
   starting one reads its slots from server.properties.
 - Server overview: Instance card with the active instance, Folder, All instances and "N more · Switch" on
   multi-instance servers, and "build N". HealthScoreDialog: "See when"/"See usage" open the usage chart's last 24 h

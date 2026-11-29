@@ -1,18 +1,17 @@
 // Home › Marketplace: "Shelf" (a scrolling row of add-ons, modpacks and presets for the chosen server, by the
-// marketplace's own home sections) and "Spotlight" (one suggestion at a time, each with a reason taken from that
-// server's real state: its live memory, and which add-ons it already has). Both install through InstallDialog for
-// the marketplace target, as the Marketplace page does. Prototype: tools/prototypes/home-marketplace.html.
-import type { ApiServer, ResourceUsage } from '@h0/core/api/types';
-import { contentRows } from '@h0/core/content';
-import { compactNumber, getHome, httpsOnly, type Listing, searchCatalog } from '@h0/core/marketCatalog';
+// marketplace's own home sections, led by "For <server>") and "Spotlight" (one suggestion at a time, each with a
+// reason taken from that server's real state). Both use the extension's recommendation engine
+// (features/market/recommend.ts) and install through InstallDialog for the marketplace target, as the Marketplace page does. Prototype: tools/prototypes/home-marketplace.html.
+import type { ApiServer } from '@h0/core/api/types';
+import { compactNumber, getHome, httpsOnly, type Listing } from '@h0/core/marketCatalog';
 import { hueOf, loadersFor, quickCompat, softwareName } from '@h0/core/marketCompat';
 import { listPresets, type PresetCard } from '@h0/core/marketPresets';
 import { Icon, type IconName, Skeleton } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type CSSProperties, useRef, useState } from 'react';
-import { fetchInstalled } from '@/features/content/api';
 import { InstallDialog, type InstallItem } from '@/features/market/InstallDialog';
+import { type Rec, recInstall, recListing, useRecommendations } from '@/features/market/recommend';
 import { useMarketTarget } from '@/features/market/target';
 import { Card } from './HomeCard';
 
@@ -123,9 +122,11 @@ export function MarketShelf({ list }: { list: ApiServer[] }) {
     retry: false,
     enabled: on && chip === 'presets',
   });
+  const recs = useRecommendations(on ? t.server?.uuid_short : undefined, target?.instance ?? null);
   if (!on || home.isError) return null;
   const sections = (home.data ?? []).filter((s) => s.items.length);
-  const pick = chip ?? sections[0]?.id ?? null;
+  const forYou = recs.data?.items ?? [];
+  const pick = chip ?? (forYou.length ? 'for' : (sections[0]?.id ?? null));
   const fits = (l: Listing) => quickCompat(l, kind, target).tone !== 'no';
   const unique = (ls: Listing[]) =>
     ls.filter((l, k, all) => all.findIndex((y) => y.project_id === l.project_id) === k);
@@ -157,6 +158,26 @@ export function MarketShelf({ list }: { list: ApiServer[] }) {
         ),
     };
   };
+  // the engine already checked the loader and the version, so these always install
+  const recTile = (r: Rec): Tile => ({
+    key: `r-${r.project_id}`,
+    name: r.title,
+    by: '',
+    about: r.reason,
+    icon: httpsOnly(r.icon_url),
+    glyph: r.category === 'mod' ? 'box' : 'plug',
+    downloads: r.downloads,
+    action: (
+      <button
+        type="button"
+        className="hx-btn xs"
+        aria-label={`Install ${r.title}`}
+        onClick={() => setInstall(recInstall(r))}
+      >
+        Install
+      </button>
+    ),
+  });
   const packTile = (l: Listing): Tile => ({
     key: `m-${l.project_id}`,
     name: l.title,
@@ -192,18 +213,27 @@ export function MarketShelf({ list }: { list: ApiServer[] }) {
   });
 
   const pending =
-    pick === 'modpacks' ? packs.isPending : pick === 'presets' ? presets.isPending : home.isPending;
-  const tiles: Tile[] =
     pick === 'modpacks'
-      ? unique((packs.data ?? []).flatMap((s) => s.items))
-          .slice(0, 10)
-          .map(packTile)
+      ? packs.isPending
       : pick === 'presets'
-        ? (presets.data?.presets ?? []).slice(0, 10).map(presetTile)
-        : unique((sections.find((s) => s.id === pick)?.items ?? []).filter(fits))
+        ? presets.isPending
+        : pick === 'for'
+          ? recs.isPending
+          : home.isPending;
+  const tiles: Tile[] =
+    pick === 'for'
+      ? forYou.map(recTile)
+      : pick === 'modpacks'
+        ? unique((packs.data ?? []).flatMap((s) => s.items))
             .slice(0, 10)
-            .map(addonTile);
+            .map(packTile)
+        : pick === 'presets'
+          ? (presets.data?.presets ?? []).slice(0, 10).map(presetTile)
+          : unique((sections.find((s) => s.id === pick)?.items ?? []).filter(fits))
+              .slice(0, 10)
+              .map(addonTile);
   const chips: [string, string][] = [
+    ...(forYou.length && t.server ? [['for', `For ${t.server.name}`] as [string, string]] : []),
     ...sections.map((s) => [s.id, s.title] as [string, string]),
     ['modpacks', 'Modpacks'],
     ['presets', 'Presets'],
@@ -266,7 +296,7 @@ export function MarketShelf({ list }: { list: ApiServer[] }) {
               <Pic src={c.icon} name={c.name} glyph={c.glyph} size={40} />
               <div>
                 <div className="t">{c.name}</div>
-                <div className="by">{`by ${c.by}`}</div>
+                {c.by ? <div className="by">{`by ${c.by}`}</div> : null}
               </div>
               <p>{c.about}</p>
               <div className="f">
@@ -289,197 +319,58 @@ export function MarketShelf({ list }: { list: ApiServer[] }) {
 
 /* ---------------- Spotlight ---------------- */
 
-/** A suggestion: the Modrinth project it points at, when it applies, and the reason in plain words. */
-interface Rule {
-  slug: string;
-  title: string;
-  /** add-ons whose presence means the need is already covered (matched against installed names) */
-  covered: RegExp;
-  plugin: boolean;
-  mod: boolean;
-  /** null when it doesn't apply to this server right now */
-  why: (f: Facts) => { head: string; body: string } | null;
-}
-interface Facts {
-  name: string;
-  memPct: number | null;
-  running: boolean;
-}
-export const RULES: Rule[] = [
-  {
-    slug: 'spark',
-    title: 'spark',
-    covered: /\bspark\b/i,
-    plugin: true,
-    mod: true,
-    why: (f) =>
-      f.memPct != null && f.memPct >= 80
-        ? {
-            head: `${f.name} is using ${Math.round(f.memPct)} % of its memory`,
-            body: 'spark is a profiler: it shows which add-on, chunk or entity is using the memory and the CPU, so you know what to fix before adding more.',
-          }
-        : null,
-  },
-  {
-    slug: 'coreprotect',
-    title: 'CoreProtect',
-    covered: /coreprotect|prism|logblock|ledger/i,
-    plugin: true,
-    mod: false,
-    why: (f) => ({
-      head: `No block logger found on ${f.name}`,
-      body: 'None of its add-ons is CoreProtect, Prism or LogBlock. CoreProtect logs every block placed, broken or taken from a chest, so you can see who did it and roll griefing back with one command.',
-    }),
-  },
-  {
-    slug: 'ledger',
-    title: 'Ledger',
-    covered: /ledger|coreprotect|prism/i,
-    plugin: false,
-    mod: true,
-    why: (f) => ({
-      head: `No block logger found on ${f.name}`,
-      body: 'None of its mods is Ledger or CoreProtect. Ledger logs every block placed, broken or taken from a chest, so you can see who did it and roll griefing back.',
-    }),
-  },
-  {
-    slug: 'chunky',
-    title: 'Chunky',
-    covered: /chunky|chunk-?pregen/i,
-    plugin: true,
-    mod: true,
-    why: (f) => ({
-      head: `Pre-generate ${f.name}’s world`,
-      body: 'Chunky isn’t installed. It generates the world ahead of time, at a quiet hour, so exploring players don’t make the server build new chunks while they play.',
-    }),
-  },
-  {
-    slug: 'geyser',
-    title: 'Geyser',
-    covered: /geyser/i,
-    plugin: true,
-    mod: false,
-    why: (f) => ({
-      head: `Let Bedrock players join ${f.name}`,
-      body: 'Geyser isn’t installed. It lets Bedrock players (phones, Xbox, PlayStation, Switch) join this Java server and play in the same world.',
-    }),
-  },
-];
-
-/** The suggestions that apply: the rule fits the server's software, isn't covered, and has a reason now. */
-export function spotlights(
-  kind: 'plugin' | 'mod',
-  installed: string[],
-  f: Facts,
-): { rule: Rule; head: string; body: string }[] {
-  const out: { rule: Rule; head: string; body: string }[] = [];
-  for (const rule of RULES) {
-    if (!(kind === 'plugin' ? rule.plugin : rule.mod)) continue;
-    if (installed.some((n) => rule.covered.test(n))) continue;
-    const w = rule.why(f);
-    if (w) out.push({ rule, ...w });
-  }
-  return out;
-}
-
-export function Spotlight({
-  list,
-  byId,
-}: {
-  list: ApiServer[];
-  byId: Map<string, ResourceUsage | undefined>;
-}) {
+/** One suggestion at a time for the chosen server, ranked by the extension's engine (software and version, what
+ *  the server already has, its memory, crashes and players, and what servers like it on this panel use). */
+export function Spotlight({ list }: { list: ApiServer[] }) {
   const t = useMarketTarget();
   const target = t.target;
   const s = t.server;
-  const kind = addonKind(target);
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
   const [install, setInstall] = useState<InstallItem | null>(null);
-  const loaders = target ? (loadersFor(kind, target.software) ?? []) : [];
-  const canLoad = !!target && loaders.length > 0;
-  const installed = useQuery({
-    queryKey: ['home', 'installed', s?.uuid_short, target?.instance ?? null],
-    queryFn: async () => contentRows(await fetchInstalled(s?.uuid_short ?? '', target?.instance ?? null), []),
-    enabled: !!s && canLoad,
-    staleTime: MIN,
-    retry: false,
-  });
-  const r = s ? byId.get(s.uuid) : undefined;
-  const running = r?.state === 'running';
-  const memPct =
-    s && r && running && s.limits.memory > 0
-      ? (r.memory_bytes / (s.limits.memory * 1024 * 1024)) * 100
-      : null;
-  const all =
-    s && installed.data
-      ? spotlights(
-          kind,
-          installed.data.map((x) => x.name),
-          { name: s.name, memPct, running },
-        )
-      : [];
-  const cur = all.length ? all[((i % all.length) + all.length) % all.length] : undefined;
-  const hit = useQuery({
-    queryKey: ['home', 'spotlight', cur?.rule.slug, kind, loaders.join(','), target?.version ?? ''],
-    queryFn: async () => {
-      const res = await searchCatalog('modrinth', {
-        category: kind,
-        q: cur?.rule.title ?? '',
-        loaders,
-        gameVersion: target?.version ?? undefined,
-      });
-      return res?.hits.find((h) => h.slug === cur?.rule.slug) ?? null;
-    },
-    enabled: !!cur,
-    staleTime: 30 * MIN,
-    retry: false,
-  });
-  if (!list.length || !s || !canLoad || installed.isError || (installed.data && !cur)) return null;
-  if (installed.isPending || !cur) return null;
-  const l = hit.data;
+  const recs = useRecommendations(s?.uuid_short, target?.instance ?? null);
+  const all = recs.data?.items ?? [];
+  if (!list.length || !s || !all.length) return null;
+  const n = ((i % all.length) + all.length) % all.length;
+  const cur = all[n] as Rec;
   const go = (d: number) => {
     setDir(d);
     setI((x) => x + d);
   };
   const sw = swLabel(target);
-  const n = ((i % all.length) + all.length) % all.length;
+  const more = cur.reasons.filter((r) => r !== cur.reason);
 
   return (
     <section
       className="hx-card hx-spot"
       aria-label="Marketplace suggestion"
-      style={{ ['--h' as string]: hueOf(cur.rule.title) } as CSSProperties}
+      style={{ ['--h' as string]: hueOf(cur.title) } as CSSProperties}
     >
-      <div key={`l-${cur.rule.slug}`} className={`l hx-swap${dir < 0 ? ' back' : ''}`} aria-live="polite">
+      <div key={`l-${cur.project_id}`} className={`l hx-swap${dir < 0 ? ' back' : ''}`} aria-live="polite">
         <div className="kick">{`Suggested for ${s.name}`}</div>
-        <h3>{cur.head}</h3>
-        <p className="why">{cur.body}</p>
+        <h3>{cur.headline}</h3>
+        <p className="why">{cur.reason}</p>
+        {more.length ? (
+          <ul className="hx-why">
+            {more.map((r) => (
+              <li key={r}>{r}</li>
+            ))}
+          </ul>
+        ) : null}
         <div className="row">
-          {l && !l.external ? (
-            <button
-              type="button"
-              className="hx-btn sm pri"
-              aria-label={`Install ${l.title} on ${s.name}`}
-              onClick={() => setInstall(toInstall(l, kind))}
-            >
-              {`Install ${l.title}`}
-            </button>
-          ) : hit.isPending ? (
-            <button type="button" className="hx-btn sm pri" disabled>
-              <span className="hx-spin" aria-hidden="true" />
-              {`Install ${cur.rule.title}`}
-            </button>
-          ) : (
-            <Link className="hx-btn sm" to="/market" search={{ category: kind, q: cur.rule.title } as never}>
-              {`Find ${cur.rule.title}`}
-            </Link>
-          )}
+          <button
+            type="button"
+            className="hx-btn sm pri"
+            aria-label={`Install ${cur.title} on ${s.name}`}
+            onClick={() => setInstall(recInstall(cur))}
+          >
+            {`Install ${cur.title}`}
+          </button>
           {all.length > 1 ? (
             <>
               <span className="dots" aria-hidden="true">
                 {all.map((x, k) => (
-                  <b key={x.rule.slug} className={k === n ? 'on' : ''} />
+                  <b key={x.project_id} className={k === n ? 'on' : ''} />
                 ))}
               </span>
               <span className="hx-sr">{`Suggestion ${n + 1} of ${all.length}`}</span>
@@ -503,32 +394,29 @@ export function Spotlight({
           ) : null}
         </div>
       </div>
-      <div key={`r-${cur.rule.slug}`} className={`r hx-swap${dir < 0 ? ' back' : ''}`}>
+      <div key={`r-${cur.project_id}`} className={`r hx-swap${dir < 0 ? ' back' : ''}`}>
         <div className="who">
           <Pic
-            src={l ? httpsOnly(l.icon_url) : null}
-            name={cur.rule.title}
-            glyph={kind === 'mod' ? 'box' : 'plug'}
+            src={httpsOnly(cur.icon_url)}
+            name={cur.title}
+            glyph={cur.category === 'mod' ? 'box' : 'plug'}
             size={56}
           />
           <div>
-            <div className="t">{l?.title ?? cur.rule.title}</div>
-            {l ? <div className="by">{`by ${l.author}`}</div> : null}
+            <Link className="t" {...itemLink(recListing(cur), cur.category)}>
+              {cur.title}
+            </Link>
           </div>
         </div>
-        {l ? <p className="about">{l.description}</p> : null}
+        <p className="about">{cur.description}</p>
         <dl>
-          {l ? (
-            <>
-              <dt>Downloads</dt>
-              <dd>{compactNumber(l.downloads)}</dd>
-            </>
-          ) : null}
+          <dt>Downloads</dt>
+          <dd>{compactNumber(cur.downloads)}</dd>
           {sw ? (
             <>
               <dt>Works with</dt>
               <dd>
-                <span className={`hx-badge ${l ? 'green' : 'sec'}`}>{sw}</span>
+                <span className="hx-badge green">{sw}</span>
               </dd>
             </>
           ) : null}

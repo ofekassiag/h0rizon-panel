@@ -809,7 +809,7 @@ export function HomePage() {
     .map((s) => ({ s, pct: memPct(s, byId.get(s.uuid)) }))
     .filter((x) => on(x.s) && x.pct > 90)
     .sort((a, b) => b.pct - a.pct)[0];
-  const L = useHomeLayout();
+  const L = useHomeLayout(admin);
   const stats = list.length ? (
     <div className="hx-kpis">
       <Kpi
@@ -1153,22 +1153,34 @@ export function HomePage() {
               <Icon name="refresh" size={16} />
               <span className="lbx">Reset layout</span>
             </button>
-            <button type="button" className="hx-btn pri" onClick={() => L.setEditing(false)}>
-              <Icon name="check" size={16} />
-              Done
+            <button type="button" className="hx-btn" onClick={() => L.setEditing(false)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="hx-btn pri"
+              disabled={L.saving || !L.changed}
+              aria-label="Save layout for everyone"
+              onClick={L.save}
+            >
+              {L.saving ? <span className="hx-spin" aria-hidden="true" /> : <Icon name="check" size={16} />}
+              Save
             </button>
           </>
         ) : (
           <>
-            <button
-              type="button"
-              className="hx-btn ghost"
-              aria-label="Customize"
-              onClick={() => L.setEditing(true)}
-            >
-              <Icon name="edit" size={16} />
-              <span className="lbx">Customize</span>
-            </button>
+            {admin ? (
+              <button
+                type="button"
+                className="hx-btn ghost"
+                aria-label="Customize"
+                disabled={!L.ready}
+                onClick={() => L.setEditing(true)}
+              >
+                <Icon name="edit" size={16} />
+                <span className="lbx">Customize</span>
+              </button>
+            ) : null}
             <Link className="hx-btn" to="/market" aria-label="Marketplace">
               <Icon name="store" size={16} />
               <span className="lbx">Marketplace</span>
@@ -1189,8 +1201,9 @@ export function HomePage() {
 
       {L.editing ? (
         <p className="hx-edit-hint" role="status">
-          Drag a section, or use its arrows, to reorder Home. Wide, Main and Side choose where it sits. Saved
-          in this browser.
+          {L.error
+            ? `Couldn’t save the layout: ${L.error}`
+            : 'Drag a section, or use its arrows, to reorder Home. Wide, Main and Side choose where it sits, and Hide takes it off Home. Save sets this Home for everyone.'}
         </p>
       ) : null}
 
@@ -1235,7 +1248,7 @@ export function HomePage() {
       case 'usage':
         return list.length ? <PlayersMemoryCard list={list} /> : null;
       case 'spotlight':
-        return <Spotlight list={list} byId={byId} />;
+        return <Spotlight list={list} />;
       case 'updates':
         return <UpdatesSection list={list} />;
       case 'shelf':

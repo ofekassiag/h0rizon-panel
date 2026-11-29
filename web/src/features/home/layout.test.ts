@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LAYOUT, moveTo, normalize, step } from './layout';
-import { spotlights } from './market';
+import { DEFAULT_LAYOUT, moveTo, normalize, step, toggleHidden } from './layout';
 
 describe('Home layout', () => {
   it('falls back to the default for missing or broken values', () => {
@@ -27,17 +26,16 @@ describe('Home layout', () => {
   });
 });
 
-describe('Spotlight suggestions', () => {
-  const f = { name: 'Halevi', memPct: 40, running: true };
-  it('skips what is already installed and what the software cannot load', () => {
-    const ids = spotlights('plugin', ['CoreProtect', 'Chunky'], f).map((x) => x.rule.slug);
-    expect(ids).toEqual(['geyser']);
-    expect(spotlights('mod', [], f).map((x) => x.rule.slug)).toEqual(['ledger', 'chunky']);
+describe('Hiding sections', () => {
+  it('hides and shows a section and keeps its place', () => {
+    const l = toggleHidden(DEFAULT_LAYOUT, 'shelf');
+    expect(l.hidden).toEqual(['shelf']);
+    expect(l.main).toContain('shelf');
+    expect(toggleHidden(l, 'shelf').hidden).toEqual([]);
+    expect(moveTo(l, 'shelf', 'side', 0).hidden).toEqual(['shelf']);
   });
-  it('suggests spark only when memory is high', () => {
-    expect(spotlights('plugin', [], f)[0]?.rule.slug).toBe('coreprotect');
-    const hot = spotlights('plugin', [], { ...f, memPct: 93 })[0];
-    expect(hot?.rule.slug).toBe('spark');
-    expect(hot?.head).toBe('Halevi is using 93 % of its memory');
+  it('keeps only known, unrepeated hidden ids', () => {
+    expect(normalize({ ...DEFAULT_LAYOUT, hidden: ['heat', 'heat', 'nope', 3] }).hidden).toEqual(['heat']);
+    expect(normalize({ wide: ['stats'], main: [], side: [] }).hidden).toEqual([]);
   });
 });
