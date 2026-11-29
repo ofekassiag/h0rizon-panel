@@ -89,13 +89,25 @@ export function copyAddress(addr: string) {
     .catch(() => toast({ title: 'Couldn’t copy', tone: 'error' }));
 }
 
+/** "3.7 GiB / 4.0 GiB" → "3.7 / 4.0 GiB" when both share a unit, so it fits beside the meter's label. */
+function pair(used: number, limit: number): string {
+  const a = bytes(used);
+  if (!limit) return a;
+  const b = bytes(limit);
+  const ua = a.split(' ')[1];
+  return ua && ua === b.split(' ')[1] ? `${a.split(' ')[0]} / ${b}` : `${a} / ${b}`;
+}
+
 /** A meter in the server's metric colour (chart slot 1-5, as on the server page). */
 function Meter({ label, pct, text, c }: { label: string; pct: number; text: string; c: number }) {
   const w = Math.max(0, Math.min(100, pct));
   return (
     <div style={{ '--mc': `var(--chart-${c})` } as CSSProperties}>
       <small>
-        {label}
+        <span className="mk">
+          <i aria-hidden="true" />
+          {label}
+        </span>
         <em>{text}</em>
       </small>
       <span className="mtr2" role="img" aria-label={`${label} ${text}`}>
@@ -223,18 +235,13 @@ function ServerCard({
           pct={r ? (r.cpu_absolute / cpuOf) * 100 : 0}
           text={r ? `${Math.round(r.cpu_absolute)} %` : '–'}
         />
-        <Meter
-          label="Memory"
-          c={1}
-          pct={memPct(s, r)}
-          text={r ? `${bytes(r.memory_bytes)}${memLimit ? ` / ${bytes(memLimit)}` : ''}` : '–'}
-        />
+        <Meter label="Memory" c={1} pct={memPct(s, r)} text={r ? pair(r.memory_bytes, memLimit) : '–'} />
         {players ? null : (
           <Meter
             label="Disk"
             c={4}
             pct={r && diskLimit ? (r.disk_bytes / diskLimit) * 100 : 0}
-            text={r ? `${bytes(r.disk_bytes)}${diskLimit ? ` / ${bytes(diskLimit)}` : ''}` : '–'}
+            text={r ? pair(r.disk_bytes, diskLimit) : '–'}
           />
         )}
       </div>
@@ -569,7 +576,7 @@ function Blocks({ items, label }: { items: { tone: string; title: string }[]; la
     <div className="hk-blocks" role="img" aria-label={label}>
       {items.map((b, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: fixed slots, never reordered
-        <i key={i} className={b.tone} title={b.title} />
+        <i key={i} className={b.tone ? `t-${b.tone}` : undefined} title={b.title} />
       ))}
     </div>
   );
@@ -666,160 +673,164 @@ export function HomePage() {
 
       <Announcements />
 
-      <div className="tiles4">
-        <Kpi
-          label="Servers online"
-          c="var(--ok)"
-          badge={busy ? { tone: 'info', text: `${busy} ${busyLabel}` } : null}
-          value={online}
-          unit={`of ${list.length}`}
-          strong={
-            stopped.length
-              ? `${stopped
-                  .slice(0, 2)
-                  .map((s) => s.name)
-                  .join(', ')}${stopped.length > 2 ? ` and ${stopped.length - 2} more` : ''} stopped`
-              : list.length
-                ? 'Every server is running'
-                : 'No servers yet'
-          }
-          mute={nodes ? `On ${nodes} ${nodes === 1 ? 'node' : 'nodes'}` : undefined}
-        >
-          {list.length ? (
-            <Blocks
-              label={`${online} of ${list.length} servers online`}
-              items={list.map((s) => {
-                const r = byId.get(s.uuid);
-                const st = describeStatus(s, (r?.state ?? null) as PowerState | null);
-                const tone =
-                  st.tone === 'running'
-                    ? memPct(s, r) > 90
-                      ? 'warn'
-                      : 'ok'
-                    : st.tone === 'error'
-                      ? 'bad'
-                      : st.tone === 'idle'
-                        ? 'off'
-                        : 'info';
-                return { tone, title: `${s.name}: ${st.label.toLowerCase()}` };
-              })}
-            />
-          ) : null}
-        </Kpi>
-        {players.known ? (
+      {list.length ? (
+        <div className="tiles4">
           <Kpi
-            label="Players now"
-            c="var(--chart-3)"
+            label="Servers online"
+            c="var(--ok)"
+            badge={busy ? { tone: 'info', text: `${busy} ${busyLabel}` } : null}
+            value={online}
+            unit={`of ${list.length}`}
+            strong={
+              stopped.length
+                ? `${stopped
+                    .slice(0, 2)
+                    .map((s) => s.name)
+                    .join(', ')}${stopped.length > 2 ? ` and ${stopped.length - 2} more` : ''} stopped`
+                : list.length
+                  ? 'Every server is running'
+                  : 'No servers yet'
+            }
+            mute={nodes ? `On ${nodes} ${nodes === 1 ? 'node' : 'nodes'}` : undefined}
+          >
+            {list.length ? (
+              <Blocks
+                label={`${online} of ${list.length} servers online`}
+                items={list.map((s) => {
+                  const r = byId.get(s.uuid);
+                  const st = describeStatus(s, (r?.state ?? null) as PowerState | null);
+                  const tone =
+                    st.tone === 'running'
+                      ? memPct(s, r) > 90
+                        ? 'warn'
+                        : 'ok'
+                      : st.tone === 'error'
+                        ? 'bad'
+                        : st.tone === 'idle'
+                          ? 'off'
+                          : 'info';
+                  return { tone, title: `${s.name}: ${st.label.toLowerCase()}` };
+                })}
+              />
+            ) : null}
+          </Kpi>
+          {players.known ? (
+            <Kpi
+              label="Players now"
+              c="var(--chart-3)"
+              badge={
+                day?.trend != null
+                  ? {
+                      tone: '',
+                      icon: day.trend >= 0 ? 'up' : 'chev',
+                      text: `${day.trend >= 0 ? '+' : ''}${day.trend} %`,
+                    }
+                  : null
+              }
+              value={players.total}
+              strong={
+                day?.peak != null && day.peakAt
+                  ? `Peak ${day.peak} at ${day.peakAt}`
+                  : `On ${online} running ${online === 1 ? 'server' : 'servers'}`
+              }
+              mute="Across all servers, last 24 h"
+            >
+              {day ? (
+                <div className="sp">
+                  <Spark values={day.spark} c={3} />
+                </div>
+              ) : null}
+            </Kpi>
+          ) : null}
+          <Kpi
+            label="Memory"
+            c="var(--chart-1)"
             badge={
-              day?.trend != null
-                ? {
-                    tone: '',
-                    icon: day.trend >= 0 ? 'up' : 'chev',
-                    text: `${day.trend >= 0 ? '+' : ''}${day.trend} %`,
-                  }
+              memLimit
+                ? { tone: hot ? 'warn' : '', text: `${Math.round((memUsed / memLimit) * 100)} %` }
                 : null
             }
-            value={players.total}
+            value={bytes(memUsed)}
+            unit={memLimit ? `of ${bytes(memLimit)}` : 'no limit'}
             strong={
-              day?.peak != null && day.peakAt
-                ? `Peak ${day.peak} at ${day.peakAt}`
-                : `On ${online} running ${online === 1 ? 'server' : 'servers'}`
+              fullest ? (
+                <>
+                  {fullest.s.name} at{' '}
+                  <span className={fullest.pct > 90 ? 'wn' : undefined}>{Math.round(fullest.pct)} %</span>
+                </>
+              ) : (
+                'Nothing running'
+              )
             }
-            mute="Across all servers, last 24 h"
+            mute={fullest ? 'The fullest server right now' : undefined}
           >
-            {day ? (
+            {fleetDay?.mem ? (
               <div className="sp">
-                <Spark values={day.spark} c={3} />
+                <Spark values={fleetDay.mem} c={1} />
               </div>
-            ) : null}
-          </Kpi>
-        ) : null}
-        <Kpi
-          label="Memory"
-          c="var(--chart-1)"
-          badge={
-            memLimit ? { tone: hot ? 'warn' : '', text: `${Math.round((memUsed / memLimit) * 100)} %` } : null
-          }
-          value={bytes(memUsed)}
-          unit={memLimit ? `of ${bytes(memLimit)}` : 'no limit'}
-          strong={
-            fullest ? (
-              <>
-                {fullest.s.name} at{' '}
-                <span className={fullest.pct > 90 ? 'wn' : undefined}>{Math.round(fullest.pct)} %</span>
-              </>
             ) : (
-              'Nothing running'
-            )
-          }
-          mute={fullest ? 'The fullest server right now' : undefined}
-        >
-          {fleetDay?.mem ? (
-            <div className="sp">
-              <Spark values={fleetDay.mem} c={1} />
-            </div>
-          ) : (
-            <div className="bar">
-              <i style={{ width: `${memLimit ? Math.min(100, (memUsed / memLimit) * 100) : 0}%` }} />
-            </div>
-          )}
-        </Kpi>
-        {backups.loaded ? (
-          <Kpi
-            label="Backups"
-            c="var(--chart-4)"
-            badge={
-              backups.failed
-                ? { tone: 'bad', icon: 'x', text: 'Failed' }
-                : backups.limit && backups.count >= backups.limit * 0.9
-                  ? { tone: 'warn', text: `${backups.count} / ${backups.limit}` }
-                  : backups.count
-                    ? { tone: 'ok', icon: 'check', text: 'OK' }
-                    : null
-            }
-            value={backups.count}
-            strong={`${bytes(backups.size)}${backups.latest ? ` · last ${shortWhen(backups.latest.created)}` : ''}`}
-            mute={
-              backups.limit
-                ? backups.count >= backups.limit
-                  ? 'Every slot is used'
-                  : `${backups.limit - backups.count} of ${backups.limit} slots free`
-                : 'No backup limit'
-            }
-          >
-            {backups.limit && backups.limit <= 40 ? (
-              <Blocks
-                label={`${backups.count} of ${backups.limit} backup slots used`}
-                items={Array.from({ length: backups.limit }, (_, k) => ({
-                  tone: k < backups.count ? 'bk' : '',
-                  title: k < backups.count ? `Backup ${k + 1}` : 'Free slot',
-                }))}
-              />
-            ) : backups.limit ? (
-              <div className="bar bk">
-                <i style={{ width: `${Math.min(100, (backups.count / backups.limit) * 100)}%` }} />
+              <div className="hk-bar">
+                <i style={{ width: `${memLimit ? Math.min(100, (memUsed / memLimit) * 100) : 0}%` }} />
               </div>
-            ) : null}
+            )}
           </Kpi>
-        ) : null}
-        {players.known && backups.loaded ? null : (
-          <Kpi
-            label="Disk"
-            c="var(--chart-5)"
-            badge={diskLimit ? { tone: '', text: `${Math.round((diskUsed / diskLimit) * 100)} %` } : null}
-            value={bytes(diskUsed)}
-            unit={diskLimit ? `of ${bytes(diskLimit)}` : 'no limit'}
-            strong="Across all servers"
-          >
-            <div className="bar dk">
-              <i style={{ width: `${diskLimit ? Math.min(100, (diskUsed / diskLimit) * 100) : 0}%` }} />
-            </div>
-          </Kpi>
-        )}
-        {!players.known && !backups.loaded ? (
-          <Kpi label="Nodes" c="var(--mute)" value={nodes} unit="in use" strong="Where your servers run" />
-        ) : null}
-      </div>
+          {backups.loaded ? (
+            <Kpi
+              label="Backups"
+              c="var(--chart-4)"
+              badge={
+                backups.failed
+                  ? { tone: 'bad', icon: 'x', text: 'Failed' }
+                  : backups.limit && backups.count >= backups.limit * 0.9
+                    ? { tone: 'warn', text: `${backups.count} / ${backups.limit}` }
+                    : backups.count
+                      ? { tone: 'ok', icon: 'check', text: 'OK' }
+                      : null
+              }
+              value={backups.count}
+              strong={`${bytes(backups.size)}${backups.latest ? ` · last ${shortWhen(backups.latest.created)}` : ''}`}
+              mute={
+                backups.limit
+                  ? backups.count >= backups.limit
+                    ? 'Every slot is used'
+                    : `${backups.limit - backups.count} of ${backups.limit} slots free`
+                  : 'No backup limit'
+              }
+            >
+              {backups.limit && backups.limit <= 40 ? (
+                <Blocks
+                  label={`${backups.count} of ${backups.limit} backup slots used`}
+                  items={Array.from({ length: backups.limit }, (_, k) => ({
+                    tone: k < backups.count ? 'bk' : '',
+                    title: k < backups.count ? `Backup ${k + 1}` : 'Free slot',
+                  }))}
+                />
+              ) : backups.limit ? (
+                <div className="hk-bar t-bk">
+                  <i style={{ width: `${Math.min(100, (backups.count / backups.limit) * 100)}%` }} />
+                </div>
+              ) : null}
+            </Kpi>
+          ) : null}
+          {players.known && backups.loaded ? null : (
+            <Kpi
+              label="Disk"
+              c="var(--chart-5)"
+              badge={diskLimit ? { tone: '', text: `${Math.round((diskUsed / diskLimit) * 100)} %` } : null}
+              value={bytes(diskUsed)}
+              unit={diskLimit ? `of ${bytes(diskLimit)}` : 'no limit'}
+              strong="Across all servers"
+            >
+              <div className="hk-bar t-dk">
+                <i style={{ width: `${diskLimit ? Math.min(100, (diskUsed / diskLimit) * 100) : 0}%` }} />
+              </div>
+            </Kpi>
+          )}
+          {!players.known && !backups.loaded ? (
+            <Kpi label="Nodes" c="var(--mute)" value={nodes} unit="in use" />
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="ov-g">
         <div>
@@ -845,7 +856,13 @@ export function HomePage() {
 
           <div className="hm-sec">
             <h2 className="h0-h3">Your servers</h2>
-            <div ref={filterSlide} className="tabs" role="radiogroup" aria-label="Filter servers">
+            <div
+              ref={filterSlide}
+              className="tabs"
+              role="radiogroup"
+              aria-label="Filter servers"
+              hidden={!list.length}
+            >
               {(
                 [
                   ['all', 'All', list.length],
@@ -880,15 +897,17 @@ export function HomePage() {
                 <span className="lbx">New group</span>
               </Button>
             ) : null}
-            <Segmented
-              label="Layout"
-              value={layout}
-              onChange={setLayout}
-              options={[
-                { value: 'cards', label: 'Cards' },
-                { value: 'list', label: 'List' },
-              ]}
-            />
+            {list.length ? (
+              <Segmented
+                label="Layout"
+                value={layout}
+                onChange={setLayout}
+                options={[
+                  { value: 'cards', label: 'Cards' },
+                  { value: 'list', label: 'List' },
+                ]}
+              />
+            ) : null}
           </div>
 
           {servers.isPending ? (

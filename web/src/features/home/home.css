@@ -137,22 +137,22 @@
   border-radius: 3px;
   background: var(--w2);
 }
-.hm .hk-blocks i.ok {
+.hm .hk-blocks i.t-ok {
   background: var(--ok);
 }
-.hm .hk-blocks i.warn {
+.hm .hk-blocks i.t-warn {
   background: var(--warn);
 }
-.hm .hk-blocks i.bad {
+.hm .hk-blocks i.t-bad {
   background: var(--bad);
 }
-.hm .hk-blocks i.info {
+.hm .hk-blocks i.t-info {
   background: var(--chart-1);
 }
-.hm .hk-blocks i.off {
+.hm .hk-blocks i.t-off {
   background: var(--w3);
 }
-.hm .hk-blocks i.bk {
+.hm .hk-blocks i.t-bk {
   background: var(--chart-4);
 }
 
@@ -178,19 +178,22 @@
 .hk-x .sp .s0 {
   stop-color: var(--cc);
 }
-.hk-x .bar {
+.hm .hk-bar {
   height: 6px;
-  margin: 0;
   border-radius: 99px;
+  background: var(--w2);
+  overflow: hidden;
 }
-.hk-x .bar i {
+.hm .hk-bar i {
+  display: block;
+  height: 100%;
   background: var(--chart-1);
   border-radius: inherit;
 }
-.hk-x .bar.bk i {
+.hm .hk-bar.t-bk i {
   background: var(--chart-4);
 }
-.hk-x .bar.dk i {
+.hm .hk-bar.t-dk i {
   background: var(--chart-5);
 }
 /* ── Server cards: coloured meters and a status ring on the icon ── */
@@ -307,4 +310,117 @@
   .hk-x .sp {
     margin: 0 -14px -14px;
   }
+}
+
+/* an empty state inside a card is plain text and its icon, not a second box */
+.hm .hcard .acard {
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+/* ── Closer to the prototype (owner, 2026-11-29) ─────── */
+/* filter tabs sit in one segmented track, like shadcn Tabs */
+.hm .hm-sec .tabs {
+  gap: 0;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--w1);
+  box-shadow: inset 0 0 0 1px var(--w1);
+}
+.hm .hm-sec .tabs .tab {
+  padding: 3px 10px;
+  border-radius: 7px;
+}
+.hm .hm-sec .tabs .tab.on,
+.hm .hm-sec .tabs.h0-slide > .h0-ind {
+  border-radius: 7px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--w3);
+}
+.hm .hm-sec .tabs.h0-slide > .tab.on {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* server cards: a colour key before each meter's label, a line above the footer, status pills in their colour */
+.hm .hsc-m small .mk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+.hm .hsc-m small em {
+  flex: none;
+}
+.hm .hsc-m small .mk i {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--mc, var(--mute));
+  flex: none;
+}
+.hm .hsc-f {
+  margin: 4px -18px -16px;
+  padding: 10px 18px;
+  box-shadow: inset 0 1px var(--w2);
+}
+.hm .hsc-h .chip {
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--w3);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--mute);
+}
+.hm .hsc-h .chip .dot {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+}
+.hm .hsc-h .chip:has(.dot.running) {
+  color: var(--ok);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 35%, transparent);
+}
+.hm .hsc-h .chip:has(.dot.starting),
+.hm .hsc-h .chip:has(.dot.stopping) {
+  color: var(--chart-1);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chart-1) 35%, transparent);
+}
+.hm .hsc-h .chip:has(.dot.error) {
+  color: var(--bad);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 35%, transparent);
+}
+.hm .hsc-h .chip:has(.dot.idle) {
+  color: var(--mute);
+}
+
+/* Coming up: an icon tile per schedule */
+.hm .hcard .ev {
+  align-items: center;
+}
+.hm-ic {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--chart-1);
+  background: color-mix(in srgb, var(--chart-1) 14%, transparent);
+}
+
+/* an empty state in a side card is small, like the rest of the card's text */
+.hm .hcard .acard {
+  padding: 10px 0 6px;
+}
+.hm .hcard .acard b {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--mute);
 }

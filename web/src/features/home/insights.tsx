@@ -9,7 +9,16 @@ import { can } from '@h0/core/permissions';
 import { backupKeeps } from '@h0/core/schedules/keeps';
 import type { Step } from '@h0/core/schedules/model';
 import { nextCronRun } from '@h0/core/schedules/next';
-import { EmptyState, Heat, Skeleton, TimeSeries, type UptimeState, UptimeStrip, useSlider } from '@h0/ds';
+import {
+  EmptyState,
+  Heat,
+  Icon,
+  Skeleton,
+  TimeSeries,
+  type UptimeState,
+  UptimeStrip,
+  useSlider,
+} from '@h0/ds';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -158,7 +167,8 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
       values: memPct,
       kind: 'area' as const,
       fill: 1,
-      max: 100,
+      // scaled to its own peak (like the prototype), so a fleet at 30 % still reads as a shape; the tooltip says the %
+      max: Math.min(100, Math.max(10, ...memPct.map((v) => v ?? 0)) * 1.3),
       fmt: (v: number) => `Memory ${Math.round(v)} %`,
     },
     {
@@ -283,34 +293,44 @@ export function UptimeAll({ list }: { list: ApiServer[] }) {
     .map(runningShare)
     .filter((v): v is number => v != null);
   const share = sampled.length ? sampled.reduce((a, b) => a + b, 0) / sampled.length : 0;
+  const pending = q.some((h) => h.isPending) && !sampled.length;
   return (
     <>
       <div className="side-h">
         <h3>Uptime</h3>
-        <span className="hint">Last 30 days · {(share * 100).toFixed(1)} %</span>
+        <span className="hint">
+          {sampled.length ? `Last 30 days · ${(share * 100).toFixed(1)} %` : pending ? '' : 'No history yet'}
+        </span>
       </div>
-      {q.some((h) => h.isPending) && !sampled.length ? (
+      {pending ? (
         <Skeleton w="100%" h={24} />
       ) : (
         <>
+          {/* no samples at all: a neutral strip, not 30 red "Offline" days */}
           <UptimeStrip
-            states={states}
-            label={`Uptime across all servers, last 30 days: ${(share * 100).toFixed(1)} %`}
+            states={sampled.length ? states : states.map(() => null)}
+            label={
+              sampled.length
+                ? `Uptime across all servers, last 30 days: ${(share * 100).toFixed(1)} %`
+                : 'Uptime across all servers: no history yet'
+            }
           />
-          <div className="ulg" aria-hidden="true">
-            <span>
-              <i style={{ background: 'var(--ok)' }} />
-              Online
-            </span>
-            <span>
-              <i style={{ background: 'var(--warn)' }} />
-              Restarted
-            </span>
-            <span>
-              <i style={{ background: 'var(--bad)' }} />
-              Offline
-            </span>
-          </div>
+          {sampled.length ? (
+            <div className="ulg" aria-hidden="true">
+              <span>
+                <i style={{ background: 'var(--ok)' }} />
+                Online
+              </span>
+              <span>
+                <i style={{ background: 'var(--warn)' }} />
+                Restarted
+              </span>
+              <span>
+                <i style={{ background: 'var(--bad)' }} />
+                Offline
+              </span>
+            </div>
+          ) : null}
         </>
       )}
     </>
@@ -441,7 +461,9 @@ export function ComingUp({ list }: { list: ApiServer[] }) {
       <div className="kvl">
         {items.map((x) => (
           <div key={x.key} className="ev">
-            <span className="dot" />
+            <span className="hm-ic" aria-hidden="true">
+              <Icon name="clock" size={14} />
+            </span>
             <div className="grow">
               {x.name}
               <small>

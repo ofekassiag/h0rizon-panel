@@ -331,6 +331,10 @@ for (const theme of THEMES) {
       await p.getByRole('heading', { name: 'Two-step check' }).waitFor();
     });
     await check('home', serverRoutes, '/', theme, size, (p) => p.getByText('Your servers').waitFor());
+    // empty states (owner, 2026-11-29: "when empty it's bugged"): no servers at all; one stopped server with no history,
+    // no backups, no extension (everything that feeds the stat cards and side cards missing)
+    await check('home-empty', [[/^\/api\/client\/servers$/, { servers: { total: 0, per_page: 100, page: 1, data: [] } }], ...serverRoutes], '/', theme, size, (p) => p.getByText('No servers yet').first().waitFor());
+    await check('home-bare', [[/^\/api\/client\/servers$/, { servers: { total: 1, per_page: 100, page: 1, data: [{ ...servers[1], feature_limits: { ...servers[1].feature_limits, backups: 0 } }] } }], [/^\/api\/client\/servers\/[0-9]+\/resources$/, res('offline', 0)], [/\/(resources\/history|backups|schedules|activity|h0rizon\/.*)$/, { status: 404, body: { errors: ['not mocked'] } }], ...serverRoutes], '/', theme, size, (p) => p.getByText('Your servers').waitFor());
     await check('server', serverRoutes, '/servers/10000000', theme, size, (p) => p.getByText('Usage and players').waitFor());
     await check('files', serverRoutes, '/servers/10000000/files?path=%2Fplugins%2FEssentials', theme, size, async (p) => {
       await p.getByRole('checkbox', { name: 'Select config.yml' }).click();

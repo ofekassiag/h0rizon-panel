@@ -3,6 +3,19 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-29: Home fixes after "Coded" (not deployed yet)
+- Owner: "a lot of visual bugs", "when empty it's bugged". The Memory, Backups and Disk bars used the classes `bar`,
+  `bk` and `dk`; `.dk` is the dock's own class, so with no history the Disk/Memory cards drew an 800 px black shape
+  (status blocks used `ok`/`bad`/`info` too; `.bad` is a text style). They have their own names now.
+- With no servers the stat cards (all zeros) and the filter tabs are hidden; the empty state says it.
+- Uptime with no history at all says "No history yet" over a neutral strip, not 30 red "Offline" days.
+- Empty states inside side cards are small text, not a second box.
+- Closer to the prototype: filter tabs in one segmented track; a colour key before each meter's label and shorter
+  values ("3.7 / 4.0 GiB"); a line above each server card's buttons; status pills in their colour; Coming up has a
+  clock tile per schedule; the chart scales Memory to its own peak so it isn't buried under CPU.
+- `tools/visual/app.mjs` checks two new Home states: no servers (`home-empty`) and one server with no history,
+  backups, schedules or extension (`home-bare`).
+
 ## 2026-11-29: Home restyled as "Coded" (deployed as `e9d18b0b67ec`, D-044)
 - Owner: Home takes the "Coded" look from the prototypes (outside the design system): cards in the server page's
   colours. The four stat cards each have a colour key, a badge, the number, two lines and a picture: a block per
