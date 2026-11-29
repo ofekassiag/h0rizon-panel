@@ -4329,20 +4329,6 @@ button.h0-bare {
   }
 }
 
-/* the search box sits in the strip's flow (centred in the space left), so a long breadcrumb never runs under it */
-@media (min-width: 861px) {
-  .h0-v9 > .dk-top > .dk-cc {
-    position: static;
-    transform: none;
-    flex: 0 1 420px;
-    min-width: 200px;
-    margin-inline: auto;
-  }
-  .h0-v9 > .dk-top > .dk-end {
-    margin-inline-start: 0;
-  }
-}
-
 /* tab bar: the server switcher at its start */
 .tnav .h0-sw {
   display: inline-flex;
@@ -4908,44 +4894,7 @@ button.h0-bare {
     margin-inline: 0;
     border-radius: 0;
   }
-  .h0-dk.h0-v9 {
-    transition: grid-template-columns 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .h0-dk.h0-v9.h0-norail {
-    grid-template-columns: 0 minmax(0, 1fr);
-  }
-  .h0-v9.h0-norail > .dk-side {
-    visibility: hidden;
-  }
-  .h0-v9.h0-norail .h0-sbar {
-    padding-inline-start: 80px;
-  }
 }
-.h0-railtgl {
-  display: none;
-}
-@media (min-width: 861px) {
-  .h0-v9 > .dk-top > .h0-railtgl {
-    display: inline-grid;
-    background: none;
-    box-shadow: none;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    margin-inline: 4px 2px;
-    border-radius: 8px;
-    color: var(--mute);
-    flex: none;
-    transition:
-      background-color 150ms ease,
-      color 150ms ease;
-  }
-  .h0-v9 > .dk-top > .h0-railtgl:hover {
-    background: var(--w1);
-    color: var(--text);
-  }
-}
-
 /* the current tab: the pill plus a short line on the tab bar's bottom edge (the strip clips sideways only) */
 .h0-v9 .tnav .tn {
   overflow-x: clip;
@@ -5127,14 +5076,14 @@ button.h0-bare {
 
 /* ==== Home has no tab bar (owner 2026-11-28) ====
    Overview and Servers are rail buttons, so Home's bar folds to nothing; a page that has tabs (a server, the
-   Marketplace) slides it open, and leaving for Home folds it shut. Height is the one layout property animated here
-   (like an accordion: the page below has to follow it); the bar's contents only fade. Not on phones (no tab bar
-   animation there) and not with reduced motion. */
+   Marketplace) opens it, and leaving for Home folds it shut. The row takes or drops its height at once; only a
+   transform moves (useBarMotion), so the motion stays smooth while the new page mounts. Desktop only,
+   and none with reduced motion. */
 .h0-v9 > .dk-bar.h0-barshut {
   min-height: 0;
   height: 0;
   padding-block: 0;
-  overflow: hidden;
+  position: relative;
 }
 @media (max-width: 860px) {
   .h0-v9 > .dk-bar.h0-barshut {
@@ -5142,34 +5091,78 @@ button.h0-bare {
   }
 }
 @media (min-width: 861px) and (prefers-reduced-motion: no-preference) {
-  .h0-v9 > .dk-bar.h0-barin {
-    overflow: hidden;
-    animation: h0-bar-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* the page, opaque for the moment, slides off the bar (opening) or over the bar's strip (closing): one transform,
+     which the compositor runs even while the new page is still mounting */
+  .h0-v9.h0-barin > .dk-c,
+  .h0-v9.h0-barout > .dk-c {
+    position: relative;
+    z-index: 2;
+    background: var(--bg);
   }
-  .h0-v9 > .dk-bar.h0-barin > * {
-    animation: h0-bar-fade 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  .h0-v9.h0-barin > .dk-c,
+  .h0-v9.h0-barin::before {
+    animation: h0-bar-page-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  .h0-v9 > .dk-bar.h0-barout {
-    animation: h0-bar-out 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  .h0-v9.h0-barin::before {
+    z-index: 3;
   }
-}
-@keyframes h0-bar-in {
-  from {
-    min-height: 0;
-    max-height: 0;
+  .h0-v9.h0-barin > .dk-bar > * {
+    animation: h0-bar-fade 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  to {
-    min-height: 0;
-    max-height: 58px;
+  .h0-v9.h0-barout > .dk-bar.h0-barshut::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: var(--h0-barh, 52px);
+    background: var(--dock);
+    z-index: 1;
   }
-}
-@keyframes h0-bar-out {
-  from {
-    height: 52px;
+  .h0-v9.h0-barout > .dk-c,
+  .h0-v9.h0-barout::before {
+    animation: h0-bar-page-out 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .h0-v9.h0-barout::before {
+    z-index: 3;
   }
 }
 @keyframes h0-bar-fade {
   from {
     opacity: 0;
+  }
+}
+@keyframes h0-bar-page-in {
+  from {
+    transform: translateY(calc(-1 * var(--h0-barh, 52px)));
+  }
+}
+@keyframes h0-bar-page-out {
+  from {
+    transform: translateY(var(--h0-barh, 52px));
+  }
+}
+
+/* the server switcher's state line, before Wings has said (owner 2026-11-28: it flipped while loading) */
+.tnav .h0-sw .h0-swsk {
+  display: inline-block;
+  width: 84px;
+  height: 9px;
+  vertical-align: middle;
+}
+
+/* the search box in the middle of the strip (owner 2026-11-28); the breadcrumb stops short of it */
+@media (min-width: 861px) {
+  .h0-v9 > .dk-top > .dk-cc {
+    position: absolute;
+    top: 8px;
+    width: min(420px, 34%);
+    margin: 0;
+  }
+  .h0-v9 > .dk-top > .h0-crumb {
+    max-width: calc(50% - min(210px, 17%) - 156px);
+    overflow: hidden;
+  }
+  .h0-v9 > .dk-top > .dk-end {
+    margin-inline-start: auto;
   }
 }

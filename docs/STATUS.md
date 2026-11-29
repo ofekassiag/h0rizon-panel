@@ -21,11 +21,11 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **Home "Coded" (2026-11-29, D-044, live as `9338cb0f4745`):** Home restyled outside the DS: cards in the server page's
   metric colours, colour-coded stat cards, meters and chart. Checked in Chromium with the mocked API (dark, light,
   charcoal; desktop and phone), axe clean.
-- **Consumer shell "Variant 9" (2026-11-28, D-042, live as `d7c5e3f552f0`, fixes through `7da3a9202ae1`):** breadcrumb strip, rail, server switcher,
+- **Consumer shell "Variant 9" (2026-11-28, D-042, live as `d7c5e3f552f0`, fixes through `4e604d144cd4`):** breadcrumb strip, rail, server switcher,
   Marketplace bar in the tab bar, status bar with the profile notch and live stats. Worst-case tested. A fidelity
   pass to the prototype (rail toggle, tile rings, power in the tab bar, no Overview header) is live as
   `2cbcccf86880`. Then (live as `b7352612bb87`): no All servers/fly-out, Shared folded into Servers, Activity in Account
-  settings, node status in the status bar, a one-row Marketplace bar. Then (live as `7da3a9202ae1`): Servers on the rail, Home without a tab bar (it slides open where needed).
+  settings, node status in the status bar, a one-row Marketplace bar. Then (live as `7da3a9202ae1`): Servers on the rail, Home without a tab bar (it slides open where needed). Then (live as `4e604d144cd4`): smoother bar, switcher skeleton, no rail toggle, centred search.
 - **All servers "Focus" (2026-11-23, D-039):** Admin › All servers rebuilt on shadcn + ReUI: sentence header,
   segmented bar, restyled table, Focus sheet, pill action bar, saved views; extension 1.4 (fleet status, icons,
   views). Tested with worst-case data, phone to 1440 px, light and RTL, axe clean. Deployed 2026-11-24 as `cb7ec9e990d1`; the

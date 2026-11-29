@@ -14,6 +14,15 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   and Players dashed, with the CPU average. The side column and the Updates and picks are cards; the "When players
   are online" heatmap is green.
 
+## 2026-11-28: Smoother tab bar, steadier switcher, no rail toggle, search in the middle (deployed as `4e604d144cd4`)
+- Owner: "the animation is not smooth". The bar's row now takes or drops its height at once, and only transforms
+  move: the page (opaque for the moment) slides off the bar or over it, so the compositor runs it even while a server
+  page mounts (it held the first frame for ~300 ms, which also cut the old animation short). Cleared on animationend.
+- Owner: the switcher says "Running" or "Offline" without the software ("Minecraft"); until Wings sends the first
+  state it shows a skeleton instead of a guess that flipped a moment later ("Not connected" if the socket fails).
+- Owner: the rail's show/hide button is gone (and with it the hidden-rail mode).
+- Owner: the search box is in the middle of the strip; a long breadcrumb is cut short before it.
+
 ## 2026-11-28: EULA prompt after a reload (deployed as `88736d0a8b44`)
 - Owner: on a first start the EULA prompt didn't show, so the server kept stopping. Wings sends no console
   history for an offline server (`send_offline_server_logs: false`), so after a reload or reconnect the console was
