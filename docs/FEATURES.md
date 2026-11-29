@@ -560,8 +560,9 @@ The full target list, mapped to the design system, is the parity inventory in
   console commands ("Commands"); picking one opens console mode with it.
 - Home: starting servers' cards read their console for the boot step ("Loading 112 mods…"); stopped and starting
   cards show the slot count from server.properties; Coming up adds "· keeps N" to backup schedules; Recent activity
-  words marketplace installs; Picked for your servers: an add-on that fits the marketplace target (compatibility
-  line, Install in a dialog right on Home), a server preset and a modpack.
+  words marketplace installs. (Picked for your servers was removed from Home on 2026-11-29, D-044: Home now matches
+  the "Coded" prototype, which has no picks.) Since 2026-11-29 a stopped card shows CPU, Memory and Disk; only a
+  starting one reads its slots from server.properties.
 - Server overview: Instance card with the active instance, Folder, All instances and "N more · Switch" on
   multi-instance servers, and "build N". HealthScoreDialog: "See when"/"See usage" open the usage chart's last 24 h
   at the dip; "View crash"/"Open in console" filter the console.

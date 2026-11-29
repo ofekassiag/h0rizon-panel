@@ -393,6 +393,17 @@ The owner chose a look outside the HomeOverview preview ("disregard the design s
 - **Usage chart:** "Usage and players" with Memory and CPU areas and Players dashed (the preview: Players area and
   Memory dashed), plus a CPU average figure.
 - **Order:** the memory warning sits above Your servers, not above the stat cards.
+- **One-to-one with the prototype (owner, 2026-11-29: "the exact same as in the prototype"):** every section uses the
+  prototype's markup and sizes (`.hx-*` in home.css): New server back in the greeting row (admins: the admin
+  stepper; others: self-serve while their quota allows, as the rail), no meta line under the greeting, segmented
+  filter tabs and a bordered Cards/List toggle, server cards with a status ring, 3 meters (running: Players, CPU,
+  Memory; otherwise CPU, Memory, Disk) and a footer of console, copy and a small Stop/Start ("Installing" with a
+  spinner), side cards with a title and a muted description, Uptime as 30 bars, the heat map as short cells, Coming
+  up as "Today 06:00"/"Tomorrow 03:00", activity as "steve started the server", and waiting updates as one Needs
+  attention row. **Picked for your servers is gone from Home** (the prototype has no such section; the marketplace
+  still has its picks). Kept from our data, not the prototype's mock: "Average over the last week" (the heat map
+  reads 7 days, not 4 weeks), "On node1" instead of "node1 is answering" (Home has no node ping), "No backup limit"
+  when there is no limit, and no software version or logo in a card's subtitle (the server list doesn't carry them).
 
 ## Consumer shell: "Variant 9" (owner, 2026-11-28, D-042)
 The owner chose a shell outside the DS `Dock`/`TitleStrip`/`NavBar` previews ("disregard the design system"). Left out or changed:

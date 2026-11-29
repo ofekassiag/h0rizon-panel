@@ -70,7 +70,7 @@ describe('Home', () => {
       .map((l) => l.closest('article'))
       .find(Boolean) as HTMLElement;
     await waitFor(() => expect(within(card).getByText('Running')).toBeInTheDocument());
-    expect(screen.getByText(/1 of 1 servers online/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: '1 of 1 servers online' })).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Stop' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Stop server' }));
     await waitFor(() => expect(power).toEqual([{ id: 'a4ed0a21', action: 'stop' }]));
@@ -165,94 +165,13 @@ describe('Home', () => {
     );
     renderApp('/');
     const ups = await screen.findByRole('region', { name: 'Updates' }, { timeout: 5000 });
-    expect(within(ups).getByText('LuckPerms 5.4.141 → 5.4.145')).toBeInTheDocument();
+    expect(within(ups).getByText('LuckPerms')).toBeInTheDocument();
+    expect(within(ups).getByText('5.4.141 → 5.4.145')).toBeInTheDocument();
     expect(within(ups).getByRole('link', { name: 'Update LuckPerms' })).toHaveAttribute(
       'href',
       '/servers/a4ed0a21/content',
     );
     expect(screen.getAllByRole('link', { name: 'Marketplace' }).length).toBeGreaterThan(1);
-  });
-
-  it('picks an add-on, a preset and a modpack for your software and installs in place', async () => {
-    setup('running');
-    const hit = (o: Record<string, unknown>) => ({
-      project_id: 'x',
-      slug: 'x',
-      title: 'X',
-      description: 'Does things.',
-      author: 'someone',
-      downloads: 1000,
-      categories: ['paper'],
-      versions: ['1.21.4'],
-      provider: 'modrinth',
-      ...o,
-    });
-    const planned: unknown[] = [];
-    msw.use(
-      http.get('*/api/client/servers/:id/h0rizon/market/targets', () =>
-        HttpResponse.json({
-          targets: [
-            {
-              instance: null,
-              name: 'survival-smp',
-              root: '/',
-              software: 'paper',
-              version: '1.21.4',
-              active: true,
-            },
-          ],
-        }),
-      ),
-      http.get('*/api/client/h0rizon/market/home', ({ request }) =>
-        HttpResponse.json({
-          sections: [
-            {
-              id: 'featured',
-              title: 'Popular',
-              items:
-                new URL(request.url).searchParams.get('category') === 'modpack'
-                  ? [hit({ project_id: 'fo', title: 'Fabulously Optimized', categories: ['fabric'] })]
-                  : [hit({ project_id: 'wm', title: 'Warp Master' })],
-            },
-          ],
-        }),
-      ),
-      http.get('*/api/client/h0rizon/market/presets', () =>
-        HttpResponse.json({
-          presets: [
-            {
-              id: 'p1',
-              slug: 'skyblock-classic',
-              name: 'Skyblock Classic',
-              summary: 'One island.',
-              tags: [],
-              kind: 'preset',
-              software: 'paper',
-              version: '1.21.4',
-              publisher: { uuid: 'u', name: 'steve', verified: false },
-              downloads: 2100,
-              rating: { avg: null, count: 0 },
-              health: null,
-              verified_build: false,
-            },
-          ],
-        }),
-      ),
-      http.post('*/api/client/servers/:id/h0rizon/market/plan', async ({ request }) => {
-        planned.push(await request.json());
-        return HttpResponse.json({ error: 'stop here' }, { status: 409 });
-      }),
-    );
-    renderApp('/');
-    const sec = await screen.findByRole('region', { name: 'Picked for your servers' }, { timeout: 5000 });
-    await within(sec).findByText('Skyblock Classic');
-    expect(within(sec).getByText('Works on Paper 1.21.4')).toBeInTheDocument();
-    expect(within(sec).getAllByText('Works on 1.21.4')).toHaveLength(2);
-    expect(within(sec).getByText('New Fabric instance')).toBeInTheDocument();
-    expect(within(sec).getByRole('link', { name: 'Set up Fabulously Optimized' })).toBeInTheDocument();
-    await userEvent.click(within(sec).getByRole('button', { name: 'Install Warp Master' }));
-    expect(await screen.findByRole('dialog')).toBeInTheDocument();
-    await waitFor(() => expect(planned.length).toBeGreaterThan(0));
   });
 
   it('says what a starting server is loading, read from its console', async () => {
@@ -401,8 +320,8 @@ describe('Home', () => {
     expect(await screen.findByText(/survival-smp · keeps 3/, {}, { timeout: 5000 })).toBeInTheDocument();
   });
 
-  it('shows the slots of a stopped server from server.properties', async () => {
-    setup('offline');
+  it('shows the slots of a starting server from server.properties, and Disk on a stopped one', async () => {
+    setup('starting');
     msw.use(
       http.get('*/api/client/servers/:id/files/contents', ({ request }) =>
         new URL(request.url).searchParams.get('file')?.endsWith('server.properties')
@@ -412,5 +331,12 @@ describe('Home', () => {
     );
     renderApp('/');
     expect(await screen.findByRole('img', { name: 'Players 0 / 20' }, { timeout: 5000 })).toBeInTheDocument();
+  });
+
+  it('shows CPU, Memory and Disk on a stopped server', async () => {
+    setup('offline');
+    renderApp('/');
+    expect(await screen.findByRole('img', { name: /^Disk / }, { timeout: 5000 })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /^Players \d/ })).toBeNull();
   });
 });

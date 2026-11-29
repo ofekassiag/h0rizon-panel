@@ -9,22 +9,14 @@ import { can } from '@h0/core/permissions';
 import { backupKeeps } from '@h0/core/schedules/keeps';
 import type { Step } from '@h0/core/schedules/model';
 import { nextCronRun } from '@h0/core/schedules/next';
-import {
-  EmptyState,
-  Heat,
-  Icon,
-  Skeleton,
-  TimeSeries,
-  type UptimeState,
-  UptimeStrip,
-  useSlider,
-} from '@h0/ds';
+import { EmptyState, Icon, Skeleton, TimeSeries } from '@h0/ds';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { type CSSProperties, Fragment, useState } from 'react';
 import { type MinecraftStatus, mcStatusQuery } from '@/api/h0rizon';
 import { axisLabels, blankPoints, type HistPoint, runningShare, weekHeat } from '@/features/server/history';
 import { historyQuery, playersQuery } from '@/features/server/queries';
+import { Card } from './HomeCard';
 
 const MiB = 1024 * 1024;
 
@@ -69,8 +61,8 @@ export function useBackups(list: ApiServer[]) {
 
 const RANGES = [
   { id: '1h', label: 'Last hour', seconds: 3_600 },
-  { id: '24h', label: 'Last 24 hours', seconds: 86_400 },
-  { id: '7d', label: 'Last 7 days', seconds: 604_800 },
+  { id: '24h', label: '24 hours', seconds: 86_400 },
+  { id: '7d', label: '7 days', seconds: 604_800 },
 ] as const;
 const POINTS = 96;
 
@@ -94,7 +86,6 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
   const [range, setRange] = useState<(typeof RANGES)[number]['id']>('24h');
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
   const r = RANGES.find((x) => x.id === range) ?? RANGES[1];
-  const rangeSlide = useSlider<HTMLDivElement>(range);
   const hist = useQueries({
     queries: list.map((s) => historyQuery(s.uuid_short, r.seconds, POINTS, !s.is_suspended)),
   });
@@ -201,68 +192,66 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
       hour12: false,
     }),
   );
+  const said = { '1h': 'last hour', '24h': 'last 24 hours', '7d': 'last 7 days' }[range];
   return (
-    <div className="ccard">
-      <div className="ccard-h">
-        <div className="grow">
-          <h3>Usage and players</h3>
-          <small>All servers, {r.label.toLowerCase()}</small>
-        </div>
-        <div ref={rangeSlide} className="rng" role="radiogroup" aria-label="Range">
+    <Card
+      title="Usage and players"
+      label="Usage and players"
+      desc={`All servers, ${said}`}
+      action={
+        <div className="hx-toggle" role="radiogroup" aria-label="Range">
           {RANGES.map((x) => (
             <button
               key={x.id}
               type="button"
               role="radio"
               aria-checked={range === x.id}
-              className={range === x.id ? 'on' : undefined}
               onClick={() => setRange(x.id)}
             >
               {x.label}
             </button>
           ))}
         </div>
-      </div>
-      <div className="ex" style={{ gap: 8 }}>
-        <div className="figs">
-          <div>
-            <small>Player peak</small>
-            <b>{peak ?? '—'}</b>
-          </div>
-          <div>
-            <small>Memory peak</small>
-            <b>{memPeak == null ? '—' : bytes(memPeak)}</b>
-          </div>
-          <div>
-            <small>CPU average</small>
-            <b>{cpuAvg == null ? '—' : `${Math.round(cpuAvg)} %`}</b>
-          </div>
-          <div>
-            <small>Online</small>
-            <b>{online == null ? '—' : `${Math.round(online * 100)} %`}</b>
-          </div>
+      }
+    >
+      <div className="hx-figs">
+        <div>
+          <span className="hx-d">Player peak</span>
+          <b>{peak ?? '—'}</b>
         </div>
-        <span className="grow" />
-        <div className="lg">
+        <div>
+          <span className="hx-d">Memory peak</span>
+          <b>{memPeak == null ? '—' : bytes(memPeak)}</b>
+        </div>
+        <div>
+          <span className="hx-d">CPU average</span>
+          <b>{cpuAvg == null ? '—' : `${Math.round(cpuAvg)} %`}</b>
+        </div>
+        <div>
+          <span className="hx-d">Online</span>
+          <b>{online == null ? '—' : `${Math.round(online * 100)} %`}</b>
+        </div>
+        <div className="hx-chips">
           {series.map((x) => (
             <button
               key={x.key}
               type="button"
               aria-pressed={!hidden[x.key]}
+              style={{ '--mc': `var(--chart-${x.c})` } as CSSProperties}
               onClick={() => setHidden((h) => ({ ...h, [x.key]: !h[x.key] }))}
             >
-              <i className={`k c${x.c}${x.kind === 'dash' ? ' kd' : ''}`} />
+              <i className={x.kind === 'dash' ? 'dash' : undefined} aria-hidden="true" />
               {x.name}
             </button>
           ))}
         </div>
       </div>
       {pending ? (
-        <Skeleton w="100%" h={190} />
+        <Skeleton w="100%" h={200} />
       ) : visible.length ? (
         <TimeSeries
-          height={190}
-          label={`Memory, CPU and players across all servers, ${r.label.toLowerCase()}`}
+          height={200}
+          label={`Memory, CPU and players across all servers, ${said}`}
           series={visible}
           labels={axisLabels(base.start, base.end)}
           times={times}
@@ -270,53 +259,70 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
       ) : (
         <EmptyState icon="gauge" small title="Every series is hidden" />
       )}
-    </div>
+    </Card>
   );
 }
 
-/** Uptime across all servers, one segment per day: up when every sampled server ran all day. */
+type Day = 'up' | 'part' | 'down' | null;
+
+/** Uptime across all servers, one bar per day (as the prototype): green when every sampled server ran all day,
+ *  amber when one restarted or stopped for part of it, red when none ran, grey with no history. */
 export function UptimeAll({ list }: { list: ApiServer[] }) {
   const q = useQueries({
     queries: list.map((s) => historyQuery(s.uuid_short, 30 * 86_400, 30, !s.is_suspended)),
   });
   const per = q.map((h) => h.data?.points ?? []);
-  const states: UptimeState[] = Array.from({ length: 30 }, (_, i) => {
-    const shares = per
-      .map((pts) => (pts[i] ? runningShare(pts[i] as HistPoint) : null))
-      .filter((v): v is number => v != null);
-    if (!shares.length) return 'down';
-    const low = Math.min(...shares);
-    return low >= 0.99 ? 'up' : shares.some((v) => v > 0) ? 'part' : 'down';
-  });
   const sampled = per
     .flat()
     .map(runningShare)
     .filter((v): v is number => v != null);
+  const days: Day[] = Array.from({ length: 30 }, (_, i) => {
+    const shares = per
+      .map((pts) => (pts[i] ? runningShare(pts[i] as HistPoint) : null))
+      .filter((v): v is number => v != null);
+    if (!shares.length) return null;
+    const low = Math.min(...shares);
+    return low >= 0.99 ? 'up' : shares.some((v) => v > 0) ? 'part' : 'down';
+  });
   const share = sampled.length ? sampled.reduce((a, b) => a + b, 0) / sampled.length : 0;
   const pending = q.some((h) => h.isPending) && !sampled.length;
+  const word = { up: 'online all day', part: 'restarted or stopped for a while', down: 'offline' };
   return (
-    <>
-      <div className="side-h">
-        <h3>Uptime</h3>
-        <span className="hint">
-          {sampled.length ? `Last 30 days · ${(share * 100).toFixed(1)} %` : pending ? '' : 'No history yet'}
-        </span>
-      </div>
+    <Card
+      title="Uptime"
+      label="Uptime"
+      desc={
+        sampled.length
+          ? `Last 30 days · ${(share * 100).toFixed(1)} %`
+          : pending
+            ? 'Last 30 days'
+            : 'No history yet'
+      }
+    >
       {pending ? (
-        <Skeleton w="100%" h={24} />
+        <Skeleton w="100%" h={30} />
       ) : (
         <>
-          {/* no samples at all: a neutral strip, not 30 red "Offline" days */}
-          <UptimeStrip
-            states={sampled.length ? states : states.map(() => null)}
-            label={
+          <div
+            className="hx-uptime"
+            role="img"
+            aria-label={
               sampled.length
                 ? `Uptime across all servers, last 30 days: ${(share * 100).toFixed(1)} %`
                 : 'Uptime across all servers: no history yet'
             }
-          />
+          >
+            {days.map((d, k) => (
+              <i
+                // biome-ignore lint/suspicious/noArrayIndexKey: one bar per day, fixed
+                key={k}
+                className={d === 'part' ? 'r' : d === 'down' ? 'd' : d == null ? 'n' : undefined}
+                title={`${30 - k} ${30 - k === 1 ? 'day' : 'days'} ago: ${d ? word[d] : 'no history'}`}
+              />
+            ))}
+          </div>
           {sampled.length ? (
-            <div className="ulg" aria-hidden="true">
+            <div className="hx-legend" aria-hidden="true">
               <span>
                 <i style={{ background: 'var(--ok)' }} />
                 Online
@@ -325,19 +331,22 @@ export function UptimeAll({ list }: { list: ApiServer[] }) {
                 <i style={{ background: 'var(--warn)' }} />
                 Restarted
               </span>
-              <span>
-                <i style={{ background: 'var(--bad)' }} />
-                Offline
-              </span>
+              {days.includes('down') ? (
+                <span>
+                  <i style={{ background: 'var(--bad)' }} />
+                  Offline
+                </span>
+              ) : null}
             </div>
           ) : null}
         </>
       )}
-    </>
+    </Card>
   );
 }
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const WEEKDAYS_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const HOURS = ['00', '', '', '06', '', '', '12', '', '', '18', '', ''];
 
 export function WhenOnlineAll({ list }: { list: ApiServer[] }) {
@@ -348,20 +357,33 @@ export function WhenOnlineAll({ list }: { list: ApiServer[] }) {
     (x.data ?? []).map((p): [number, number] => [new Date(p.start).getTime(), p.players]),
   );
   const rows = weekHeat(samples) ?? Array.from({ length: 7 }, () => new Array<number>(12).fill(0));
+  const top = Math.max(1, ...rows.flat());
   return (
-    <>
-      <div className="side-h">
-        <h3>When players are online</h3>
-        <span className="hint">All servers</span>
+    <Card title="When players are online" label="When players are online" desc="Average over the last week">
+      <div className="hx-heat" role="img" aria-label="Players by weekday and hour, all servers">
+        {rows.map((row, r) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: seven fixed weekdays
+          <Fragment key={r}>
+            <span>{WEEKDAYS[r]}</span>
+            {row.map((v, c) => (
+              <i
+                // biome-ignore lint/suspicious/noArrayIndexKey: twelve fixed 2-hour slots
+                key={c}
+                style={{ opacity: Math.max(0.08, Math.min(1, v / top)) }}
+                title={`${WEEKDAYS_LONG[r]} ${String(c * 2).padStart(2, '0')}:00 · ${Math.round(v * 10) / 10} players on average`}
+              />
+            ))}
+          </Fragment>
+        ))}
+        <span />
+        {HOURS.map((t, k) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: fixed hour labels
+          <span key={k} className="h">
+            {t}
+          </span>
+        ))}
       </div>
-      <Heat
-        c={3}
-        rows={rows}
-        rowLabels={WEEKDAYS}
-        colLabels={HOURS}
-        label="Players by weekday and hour, all servers"
-      />
-    </>
+    </Card>
   );
 }
 
@@ -439,43 +461,46 @@ export function ComingUp({ list }: { list: ApiServer[] }) {
     return all.length && all.every((n) => n != null && n === all[0]) ? all[0] : null;
   };
   if (!items.length) return null;
-  const when = (d: Date) =>
-    d.toDateString() === now.toDateString()
-      ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false })
-      : d.toLocaleDateString(undefined, {
-          weekday: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        });
+  const tomorrow = new Date(now.getTime() + 86_400_000);
+  const when = (d: Date) => {
+    const hm = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false });
+    if (d.toDateString() === now.toDateString()) return `Today ${hm}`;
+    if (d.toDateString() === tomorrow.toDateString()) return `Tomorrow ${hm}`;
+    return `${d.toLocaleDateString(undefined, { weekday: 'short' })} ${hm}`;
+  };
+  const first = items[0]?.servers[0];
   return (
-    <>
-      <div className="side-h">
-        <h3>Coming up</h3>
-        {items[0]?.servers[0] ? (
-          <Link to="/servers/$id/schedules" params={{ id: items[0].servers[0].uuid_short }}>
+    <Card
+      title="Coming up"
+      label="Coming up"
+      action={
+        first ? (
+          <Link to="/servers/$id/schedules" params={{ id: first.uuid_short }}>
             Schedules
           </Link>
-        ) : null}
-      </div>
-      <div className="kvl">
+        ) : null
+      }
+    >
+      <div className="hx-items">
         {items.map((x) => (
-          <div key={x.key} className="ev">
-            <span className="hm-ic" aria-hidden="true">
-              <Icon name="clock" size={14} />
+          <div key={x.key} className="hx-item">
+            <span className="hx-ic blue" aria-hidden="true">
+              <Icon name="clock" size={16} />
             </span>
-            <div className="grow">
-              {x.name}
+            <span className="grow">
+              <div className="t">{x.name}</div>
               <small>
                 {x.servers.map((v) => v.name).join(', ')}
                 {keepsOf(x) != null ? ` · keeps ${keepsOf(x)}` : ''}
               </small>
-            </div>
-            <time dateTime={x.next.toISOString()}>{when(x.next)}</time>
+            </span>
+            <time className="when m" dateTime={x.next.toISOString()}>
+              {when(x.next)}
+            </time>
           </div>
         ))}
       </div>
-    </>
+    </Card>
   );
 }
 
@@ -534,7 +559,7 @@ export function usePlayersDay(list: ApiServer[]) {
 export function useFleetDay(list: ApiServer[]) {
   const q = useQueries({ queries: list.map((s) => historyQuery(s.uuid_short, 86_400, 24, !s.is_suspended)) });
   const per = q.map((h) => h.data?.points ?? []);
-  const states: UptimeState[] = Array.from({ length: 24 }, (_, i) => {
+  const states: Day[] = Array.from({ length: 24 }, (_, i) => {
     const shares = per
       .map((pts) => (pts[i] ? runningShare(pts[i] as HistPoint) : null))
       .filter((v): v is number => v != null);
@@ -623,7 +648,7 @@ export function useServersActivity(list: ApiServer[]) {
   );
   return {
     pending: q.some((x) => x.isPending),
-    items: all.sort((a, b) => (a.created < b.created ? 1 : -1)).slice(0, 3),
+    items: all.sort((a, b) => (a.created < b.created ? 1 : -1)).slice(0, 4),
   };
 }
 

@@ -3,6 +3,19 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-29: Home made the same as the "Coded" prototype (not deployed yet)
+- Owner: "make the Home page the exact same as in the prototype", naming When players are online and the
+  marketplace section. The prototype (deleted earlier) was rebuilt from this session's history and compared side by
+  side at 1440 px.
+- Every section now uses the prototype's markup and sizes (`web/src/features/home/home.css`, `.hx-*`; new
+  `HomeCard.tsx`): greeting with Marketplace and New server, no meta line; stat cards with the prototype's spacing
+  and backup blocks; a plain memory notice; segmented tabs and a Cards/List toggle; server cards with a status ring,
+  three meters, console/copy icons and a small Stop/Start; the usage chart's toggle and legend chips; Updates with
+  muted versions; side cards with a description line; Uptime as 30 bars; the heat map as short cells; Coming up
+  with "Today"/"Tomorrow"; activity in words ("steve started the server"); waiting updates in Needs attention.
+- **Removed from Home: Picked for your servers** (not in the prototype) and its test.
+- Tests: 22 Home tests (a stopped card shows Disk, not Players; a starting one reads its slots).
+
 ## 2026-11-29: Home fixes after "Coded" (deployed as `90124ef40980`)
 - Owner: "a lot of visual bugs", "when empty it's bugged". The Memory, Backups and Disk bars used the classes `bar`,
   `bk` and `dk`; `.dk` is the dock's own class, so with no history the Disk/Memory cards drew an 800 px black shape
