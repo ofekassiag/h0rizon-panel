@@ -43,6 +43,7 @@ import { useFollow, useSetFollow } from '@/api/extras';
 import { useAccount } from '@/api/queries';
 import { ReportDialog, type ReportTarget } from './Community';
 import { compat, useChecks } from './checked';
+import { Mosaic } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { useMarketTarget } from './target';
 
@@ -253,7 +254,14 @@ export function CreatorPage() {
   const reportRef = provider === 'h0rizon' ? id : `${provider}/${id}`;
   return (
     <div className="cpf">
-      <div className="cpf-ban cov" style={{ ['--h' as string]: hue }} />
+      {/* the pixel banner of the fused Marketplace (D-046) */}
+      <div
+        className="cpf-ban cov mkf"
+        style={{ ['--h' as string]: hue, position: 'relative', overflow: 'hidden' }}
+        aria-hidden="true"
+      >
+        <Mosaic seed={p.name} cols={48} rows={8} />
+      </div>
       <div className="cpf-hd">
         <span className="cpf-av cov" style={{ ['--h' as string]: hue }}>
           {avatar ? <img src={avatar} alt="" width={112} height={112} /> : initials(p.name)}

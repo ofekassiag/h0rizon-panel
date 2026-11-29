@@ -1,24 +1,27 @@
 // The marketplace's own frame (owner 2026-11-17: on a plugin/mod/preset page the bar with Marketplace, Search,
 // Install into, My library and Publish preset stays). A layout route around /market, item and creator pages: the
 // bar and category pills stay mounted, only the content under them changes (with the page fade).
+
+import { softwareLogo } from '@h0/core/logos';
 import type { CategoryId } from '@h0/core/marketCatalog';
 import { compactNumber, getCategories, searchCatalog } from '@h0/core/marketCatalog';
 import { softwareName } from '@h0/core/marketCompat';
 import { listPresets } from '@h0/core/marketPresets';
-import { Icon, type IconName, Menu, useSlider } from '@h0/ds';
+import { Icon, type IconName, Menu } from '@h0/ds';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { InDock } from '@/shell/dockSlot';
+import './market.css';
 import { PublishWizard } from './PublishWizard';
-import { targetLabel, useMarketTarget } from './target';
+import { useMarketTarget } from './target';
 
 export const CATS: { id: CategoryId | 'discover'; label: string; icon: IconName; soon?: boolean }[] = [
   { id: 'discover', label: 'Discover', icon: 'spark' },
   { id: 'plugin', label: 'Plugins', icon: 'plug' },
   { id: 'mod', label: 'Mods', icon: 'box' },
   { id: 'modpack', label: 'Modpacks', icon: 'archive' },
-  { id: 'datapack', label: 'Datapacks', icon: 'file' },
+  { id: 'datapack', label: 'Data packs', icon: 'file' },
   { id: 'resourcepack', label: 'Resource packs', icon: 'star' },
   { id: 'preset', label: 'Presets', icon: 'layers' },
   { id: 'world', label: 'Worlds', icon: 'globe' },
@@ -126,64 +129,54 @@ export function MarketShell() {
   }, [q, cat, home, search.q, navigate]);
   const browse = cat && cat !== 'discover' && cat !== 'preset' ? cat : null;
   const lib = loc.pathname === '/market/library';
+  const tab = lib ? 'library' : home && cat && cat !== 'discover' ? 'browse' : home ? 'discover' : null;
+  const logo = target?.software ? softwareLogo(target.software) : null;
   return (
-    <div className="mk3 h0-mkshell">
-      {/* Variant 9 (owner 2026-11-28): this bar is the shell's tab bar on Marketplace pages (shell/dockSlot) */}
+    <div className="mk3 h0-mkshell mkf mf-shell">
+      {/* Variant 9 (owner 2026-11-28): this bar is the shell's tab bar on Marketplace pages (shell/dockSlot);
+          "Console + Storefront" (owner 2026-11-29, D-046): title, tabs, one search, For <server> */}
       <InDock>
         <div className="h0-mkbar">
-          <div className="h0-mkrow">
-            <div className="h0-mkhead">
-              <h2>Marketplace</h2>
-              <Menu
-                align="start"
-                trigger={
-                  <button type="button" className="h0-mksub" aria-haspopup="menu">
-                    <span className="mute">for</span>{' '}
-                    <b>
-                      <bdi>{target ? targetLabel(target) : t.loading ? 'Loading…' : 'No server'}</bdi>
-                    </b>
-                    <span className="h0-sr">, change where to install</span>
-                    <Icon name="chev" size={14} />
-                  </button>
-                }
-                items={[
-                  { kind: 'label', label: 'Install into' },
-                  ...t.servers.map((s) => ({
-                    kind: 'check' as const,
-                    label: s.name,
-                    checked: s.uuid_short === target?.server && !target?.instance,
-                    onCheckedChange: () => t.set({ server: s.uuid_short, instance: null }),
-                  })),
-                  ...t.targets
-                    .filter((x) => x.instance)
-                    .map((x) => ({
-                      kind: 'check' as const,
-                      label: `› ${x.name}`,
-                      checked: x.instance === target?.instance,
-                      onCheckedChange: () => t.set({ server: x.server, instance: x.instance }),
-                    })),
-                ]}
-              />
-            </div>
-            {/* one row (owner 2026-11-28): title, category pills, search, library */}
-            <CatPills
-              cat={cat}
-              worlds={worlds}
-              countOf={countOf}
-              onPick={(id) => {
-                setQ('');
-                go(id === 'discover' ? undefined : id);
-              }}
-            />
+          <div className="mkf mf-bar">
+            <h2>Marketplace</h2>
+            <nav className="mf-tabs" aria-label="Marketplace">
+              <button
+                type="button"
+                className="mf-tab"
+                aria-current={tab === 'discover' ? 'page' : undefined}
+                onClick={() => {
+                  setQ('');
+                  go(undefined);
+                }}
+              >
+                Discover
+              </button>
+              <button
+                type="button"
+                className="mf-tab"
+                aria-current={tab === 'browse' ? 'page' : undefined}
+                onClick={() => go(cat && cat !== 'discover' ? cat : defaultKind(target?.software))}
+              >
+                Browse
+              </button>
+              <button
+                type="button"
+                className="mf-tab"
+                aria-current={tab === 'library' ? 'page' : undefined}
+                onClick={() => void navigate({ to: '/market/library' })}
+              >
+                My library
+              </button>
+            </nav>
             <form
-              className="spill"
+              className="mf-search"
               role="search"
               onSubmit={(e) => {
                 e.preventDefault();
-                go(cat && cat !== 'discover' ? cat : 'plugin', q);
+                go(cat && cat !== 'discover' ? cat : defaultKind(target?.software), q);
               }}
             >
-              <Icon name="search" size={14} />
+              <Icon name="search" size={16} />
               <input
                 ref={box}
                 placeholder={
@@ -203,18 +196,43 @@ export function MarketShell() {
             <Menu
               align="end"
               trigger={
-                <button type="button" className={`pbtn ol h0-mklib${lib ? ' on' : ''}`} aria-haspopup="menu">
-                  <Icon name="list" size={14} />
-                  My library
+                <button type="button" className="mf-for" aria-haspopup="menu">
+                  {logo ? <img src={logo} alt="" width={18} height={18} /> : <Icon name="box" size={16} />}
+                  <span className="mf-dim">For</span>{' '}
+                  <bdi>
+                    {target
+                      ? target.instance
+                        ? `${target.serverName} › ${target.name}`
+                        : target.serverName
+                      : t.loading
+                        ? 'Loading…'
+                        : 'No server'}
+                  </bdi>
+                  {target?.software ? (
+                    <span className="mc">
+                      {softwareName(target.software)} {target.version ?? ''}
+                    </span>
+                  ) : null}
+                  <span className="h0-sr">, change where to install</span>
                   <Icon name="chev" size={14} />
                 </button>
               }
               items={[
-                {
-                  label: 'Installed and published',
-                  icon: 'check',
-                  onSelect: () => void navigate({ to: '/market/library' }),
-                },
+                { kind: 'label', label: 'Install into' },
+                ...t.servers.map((s) => ({
+                  kind: 'check' as const,
+                  label: s.name,
+                  checked: s.uuid_short === target?.server && !target?.instance,
+                  onCheckedChange: () => t.set({ server: s.uuid_short, instance: null }),
+                })),
+                ...t.targets
+                  .filter((x) => x.instance)
+                  .map((x) => ({
+                    kind: 'check' as const,
+                    label: `› ${x.name}`,
+                    checked: x.instance === target?.instance,
+                    onCheckedChange: () => t.set({ server: x.server, instance: x.instance }),
+                  })),
                 { kind: 'separator' },
                 {
                   label: 'Publish preset',
@@ -242,6 +260,17 @@ export function MarketShell() {
             : null
         }
       />
+      {tab === 'browse' ? (
+        <CatPills
+          cat={cat}
+          worlds={worlds}
+          countOf={countOf}
+          onPick={(id) => {
+            setQ('');
+            go(id);
+          }}
+        />
+      ) : null}
       <div key={loc.pathname} className="h0-mk-body h0-in-up">
         <Outlet />
       </div>
@@ -249,8 +278,11 @@ export function MarketShell() {
   );
 }
 
-/** The category pills with a sliding pill behind the current one. Its own component so the slider attaches when the
- *  pills mount inside the shell's dock (they mount one frame after the page, once the dock exists). */
+/** Browse opens on the kind that fits the server: mods on a mod loader, plugins otherwise. */
+export const defaultKind = (software: string | null | undefined): CategoryId =>
+  software && ['fabric', 'quilt', 'forge', 'neoforge'].includes(software) ? 'mod' : 'plugin';
+
+/** The kind pills over Browse (Plugins, Mods … Worlds) with their counts. */
 function CatPills({
   cat,
   worlds,
@@ -262,19 +294,18 @@ function CatPills({
   countOf: (id: string) => string | null;
   onPick: (id: string) => void;
 }) {
-  const pills = useSlider<HTMLElement>(cat);
   return (
-    <nav ref={pills} className="mk3-cats h0-mkcats" aria-label="Categories">
-      {CATS.map((c) => (
+    <nav className="mf-kinds" aria-label="Kinds">
+      {CATS.filter((c) => c.id !== 'discover').map((c) => (
         <button
           key={c.id}
           type="button"
+          className="mf-kind"
           aria-pressed={cat === c.id}
-          className={cat === c.id ? 'on' : undefined}
           disabled={isSoon(c.id, worlds)}
           onClick={() => onPick(c.id)}
         >
-          <Icon name={c.icon} size={14} />
+          <Icon name={c.icon} size={16} />
           {c.label}
           {isSoon(c.id, worlds) ? <small>soon</small> : countOf(c.id) ? <small>{countOf(c.id)}</small> : null}
         </button>

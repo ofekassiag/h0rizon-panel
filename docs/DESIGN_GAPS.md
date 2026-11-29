@@ -409,6 +409,28 @@ The owner chose a look outside the HomeOverview preview ("disregard the design s
   `tools/prototypes/home-marketplace.html`, not the Coded prototype, which has no marketplace section or layout
   editor. The prototype's made-up reasons ("CPU reached 92 % at 19:40") were replaced by plain facts Home can read:
   live memory (spark) and which add-ons are installed (the others say "isn’t installed" / "no block logger found").
+## Marketplace: "Console + Storefront" (owner, 2026-11-29, D-046)
+The owner chose the fused prototype (`tools/prototypes/market/fused.html`) over the MarketplaceHome, MarketItemPage
+and CreatorProfile previews ("lets replace the current marketplace with this"). Styles in
+`web/src/features/market/market.css`, scoped under `.mkf` with `mf-` names. Changed against the previews:
+- **Bar:** Discover / Browse / My library tabs instead of the category pills; one search; "For <server>" with the
+  software's logo and its version in Monocraft. Publish preset moved from the My library menu into the For menu.
+- **Discover:** a pixel-mosaic hero with progress bars instead of dots and a tilted art tile; seven kind tiles with
+  counts; the layout's Trending shelf is a two-column ranked list in Monocraft with kind chips; shelf cards are
+  bordered cards with a verdict chip. Discover no longer has the Browse table under it (Browse is its own tab).
+- **Browse:** kind pills; a sidebar of folding boxes (Views, Server software with REC tags, Platform, Category with
+  an exclude button per row, Minecraft version with snapshots) instead of the `.flt` checklist; results are a table
+  with verdict, runs on, Minecraft range, a downloads bar and updated, instead of `.brw` rows.
+- **Item page:** a mosaic banner, a 116 px icon over it, the title with the latest version in the accent colour, a
+  meta row (kind, by, stars and reviews, downloads, followers, updated, sources) and an install card with a full-width
+  "Install <version>" button. Tabs and their panels stay the preview's.
+- **Creator page:** the banner is the pixel mosaic; the rest stays the preview's.
+- **Left for later phases (need the extension):** the prototype's in-page Discover editor, custom sections and
+  trending modes, the weekly ▲ movement, votes, SpigotMC review import, the Moderation tab and world submissions.
+  Until then admins arrange Discover in Admin › Marketplace › Home layout (the Discover note links there).
+- **Data the prototype mocks that the API lacks:** ratings on cards and table rows (reviews exist per item only),
+  RAM and tick cost, conflicts, size; these columns are left out.
+
 ## Consumer shell: "Variant 9" (owner, 2026-11-28, D-042)
 The owner chose a shell outside the DS `Dock`/`TitleStrip`/`NavBar` previews ("disregard the design system"). Left out or changed:
 - **Menubar** (File/Edit/View/Profiles) replaced by a breadcrumb and a copy-address button; its items live in the account menu and the command palette. The admin area keeps the menubar.

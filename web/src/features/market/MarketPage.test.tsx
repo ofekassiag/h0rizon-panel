@@ -153,9 +153,46 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     expect(await screen.findByText('Fabric only', {}, T)).toBeInTheDocument();
     expect(screen.getAllByText('Works on 1.21.4').length).toBeGreaterThan(0);
     expect(
-      screen.getByRole('button', { name: /for survival-smp.*change where to install/ }),
+      screen.getByRole('button', { name: /for survival-smp.*change where to install/i }),
     ).toBeInTheDocument();
-    expect(await screen.findByText('LuckPerms', {}, T)).toBeInTheDocument();
+    // Discover has no table of its own (D-046): the Browse tab opens on the kind that fits the server
+    await userEvent.click(screen.getByRole('button', { name: 'Browse' }));
+    expect(await screen.findByRole('link', { name: 'LuckPerms' }, T)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Plugins/, pressed: true })).toBeInTheDocument();
+  });
+
+  it('ranks Trending this week in the Minecraft face and switches kind', async () => {
+    setup();
+    const asked: string[] = [];
+    msw.use(
+      http.get('*/api/client/h0rizon/market/home', ({ request }) => {
+        const c = new URL(request.url).searchParams.get('category') ?? '';
+        asked.push(c);
+        return HttpResponse.json({
+          sections: [
+            {
+              id: 'trending',
+              title: 'Trending',
+              items: [
+                hit({ project_id: `${c}-a`, slug: `${c}-a`, title: `Top ${c}` }),
+                hit({ project_id: `${c}-b`, slug: `${c}-b`, title: `Next ${c}` }),
+              ],
+            },
+          ],
+        });
+      }),
+    );
+    renderApp('/market');
+    const trend = await screen.findByRole('region', { name: 'Trending this week' }, T);
+    // All: plugins, mods and modpacks taken in turn, numbered from 1
+    await waitFor(() => expect(within(trend).getAllByRole('listitem')).toHaveLength(6), T);
+    const first = within(trend).getAllByRole('listitem')[0] as HTMLElement;
+    expect(within(first).getByText('1')).toHaveClass('mf-rank');
+    expect(within(first).getByText('Top plugin')).toBeInTheDocument();
+    await userEvent.click(within(trend).getByRole('button', { name: 'Mods' }));
+    await waitFor(() => expect(within(trend).getAllByRole('listitem')).toHaveLength(2), T);
+    expect(within(trend).getByText('Top mod')).toBeInTheDocument();
+    expect(within(trend).getByRole('button', { name: 'Mods' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('installs with its dependency through a plan and a job', async () => {
@@ -227,7 +264,7 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     const rows = await screen.findAllByTitle('Where it’s published', {}, T);
     expect(rows.map((r) => r.textContent)).toContain('Modrinth · Hangar · SpigotMC');
     expect(screen.getAllByRole('link', { name: 'LuckPerms' })).toHaveLength(1);
-    expect(await screen.findByText('by pop4959', {}, T)).toBeInTheDocument();
+    expect(await screen.findByText(/^by pop4959 ·/, {}, T)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Install Chunky' }));
     const dlg = await screen.findByRole('dialog', { name: 'Install Chunky' });
     expect(within(dlg).getByText('plugins/Chunky.jar')).toBeInTheDocument();
@@ -310,7 +347,7 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     );
     renderApp('/market?category=plugin');
     const filters = await screen.findByRole('complementary', { name: 'Filters' }, T);
-    expect(await within(filters).findByRole('heading', { name: 'CATEGORY' }, T)).toBeInTheDocument();
+    expect(await within(filters).findByText('Category', {}, T)).toBeInTheDocument();
     await waitFor(() => expect(spiget).toBeGreaterThan(0), T);
     await userEvent.click(within(filters).getByRole('checkbox', { name: 'Protection' }));
     // Protection is Hangar-only: Modrinth and SpigotMC aren't asked
@@ -329,7 +366,19 @@ describe('Marketplace', { timeout: 20_000 }, () => {
       T,
     );
     expect(spiget).toBe(s);
-    expect(screen.getByText(/Economy, Protection/)).toBeInTheDocument();
+    const active = screen.getByRole('group', { name: 'Active filters' });
+    expect(within(active).getByRole('button', { name: /Protection/ })).toBeInTheDocument();
+    expect(within(active).getByRole('button', { name: /Economy/ })).toBeInTheDocument();
+    // excluding a category drops the rows that carry it and asks the sources nothing new
+    const m = asked.length;
+    await userEvent.click(within(filters).getByRole('button', { name: 'Exclude Economy' }));
+    expect(within(active).queryByRole('button', { name: /^Economy/ })).toBeNull();
+    expect(await within(active).findByRole('button', { name: /Not Economy/ })).toBeInTheDocument();
+    expect(within(filters).getByRole('checkbox', { name: 'Economy' })).toHaveAttribute(
+      'aria-checked',
+      'mixed',
+    );
+    await waitFor(() => expect(asked.length).toBeGreaterThan(m), T);
   });
 
   it('opens a mod-and-plugin project as a plugin: Paper versions, every platform, named dependencies', async () => {

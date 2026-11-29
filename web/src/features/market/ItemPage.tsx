@@ -18,7 +18,7 @@ import {
   providerPage,
   searchCatalog,
 } from '@h0/core/marketCatalog';
-import { hueOf, loadersFor, softwareName } from '@h0/core/marketCompat';
+import { loadersFor, softwareName } from '@h0/core/marketCompat';
 import { fuse, PLATFORM } from '@h0/core/marketFuse';
 import { getReviews } from '@h0/core/marketPresets';
 import { cleanDescription } from '@h0/core/marketText';
@@ -37,8 +37,10 @@ import {
   ReportDialog,
   type ReportTarget,
   ReviewsPanel,
+  Stars,
 } from './Community';
 import { compat, useChecks } from './checked';
+import { ItemIcon, KIND_LOOK, Mosaic, Verdict } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { SpigotItemPage } from './Spigot';
 import { targetLabel, useMarketTarget } from './target';
@@ -228,7 +230,7 @@ function ProviderItemPage() {
       icon,
     });
   return (
-    <div className="scr">
+    <div className="scr mkf mf-item">
       <nav className="crumb" aria-label="Breadcrumb">
         <Link className="cr" to="/market">
           Marketplace
@@ -240,26 +242,25 @@ function ProviderItemPage() {
         <Icon name="chevr" size={12} />
         <span>{d.title}</span>
       </nav>
-      <div className="itm-h">
-        <span
-          className="ptile"
-          style={{
-            background: `linear-gradient(135deg,hsl(${hueOf(d.title)} 55% 45%/.45),hsl(${(hueOf(d.title) + 60) % 360} 55% 35%/.2))`,
-          }}
-        >
-          {icon ? (
-            <img src={icon} alt="" width={40} height={40} style={{ borderRadius: 10 }} />
-          ) : (
-            <Icon name="plug" size={26} />
-          )}
-        </span>
-        <div className="grow">
-          <h2>{d.title}</h2>
-          <BadgeTags item={`${provider}:${d.project_id}`} max={6} />
-          <div className="mute">{d.description}</div>
-          <div className="ex" style={{ marginTop: 6, gap: 14, fontSize: 13 }}>
+      {/* banner, big icon, title with the latest version (D-046, prototype item page) */}
+      <div className="mf-banner" aria-hidden="true">
+        <Mosaic seed={d.title} cols={48} rows={9} />
+      </div>
+      <div className="mf-ihead">
+        <ItemIcon title={d.title} url={icon} icon={KIND_LOOK[cat]?.icon ?? 'plug'} />
+        <div className="grow" style={{ minWidth: 0, paddingBottom: 4 }}>
+          <h1>
+            {d.title}
+            {latest ? <span className="v"> {latest.version_number}</span> : null}
+          </h1>
+          <div className="mf-meta" style={{ marginTop: 6 }}>
+            <span className="mf-chip">
+              <Icon name={KIND_LOOK[cat]?.icon ?? 'plug'} size={12} />
+              {CAT_LABEL[cat]?.replace(/s$/, '') ?? 'Item'}
+            </span>
             {d.authors[0] ? (
               <span style={{ color: 'var(--text)' }}>
+                by&nbsp;
                 {d.authors.map((a, i) => (
                   <span key={a.id || a.name}>
                     {i ? ', ' : ''}
@@ -278,25 +279,26 @@ function ProviderItemPage() {
                 ))}
               </span>
             ) : null}
+            {reviews.data?.summary.count && reviews.data.summary.avg != null ? (
+              <button type="button" className="mute h0-bare" onClick={() => setTab('reviews')}>
+                <Stars value={reviews.data.summary.avg} /> {reviews.data.summary.avg.toFixed(1)} ·{' '}
+                {reviews.data.summary.count} {reviews.data.summary.count === 1 ? 'review' : 'reviews'}
+              </button>
+            ) : null}
             {provider !== 'atlauncher' && typeof d.downloads === 'number' ? (
-              <span className="mute">
+              <span>
                 <Icon name="download" size={12} /> {compactNumber(d.downloads)} downloads
               </span>
             ) : null}
-            {reviews.data?.summary.count && reviews.data.summary.avg != null ? (
-              <button type="button" className="mute h0-bare" onClick={() => setTab('reviews')}>
-                <Icon name="star" size={12} /> {reviews.data.summary.avg.toFixed(1)}
-              </button>
-            ) : null}
             {d.followers != null ? (
-              <span className="mute" title="Followers">
+              <span title="Followers">
                 <Icon name="users" size={12} /> {compactNumber(d.followers)}
               </span>
             ) : null}
-            {d.updated ? <span className="mute">Updated {ago(d.updated)}</span> : null}
+            {d.updated ? <span>Updated {ago(d.updated)}</span> : null}
             {(sources.length ? sources : [{ provider, slug: id, project_id: id }]).map((x) =>
               x.provider === provider ? (
-                <span key={x.provider} className="chip">
+                <span key={x.provider} className="mf-chip">
                   {platformLogo(x.provider) ? (
                     <img src={platformLogo(x.provider) ?? ''} alt="" width={12} height={12} />
                   ) : null}
@@ -305,7 +307,7 @@ function ProviderItemPage() {
               ) : (
                 <Link
                   key={x.provider}
-                  className="chip h0-plain"
+                  className="mf-chip"
                   to="/market/$provider/$id"
                   params={{ provider: x.provider, id: x.slug || x.project_id }}
                   search={{ category: cat } as never}
@@ -317,6 +319,10 @@ function ProviderItemPage() {
             )}
           </div>
         </div>
+      </div>
+      <div className="mf-idesc">
+        <BadgeTags item={`${provider}:${d.project_id}`} max={6} />
+        <p>{d.description}</p>
       </div>
       <Tabs
         label="Item"
@@ -434,33 +440,17 @@ function ProviderItemPage() {
               )}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div
-                className="card"
-                style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 16 }}
-              >
-                <b>Install</b>
-                <div className="ex" style={{ gap: 10 }}>
-                  <span className="mute">Into</span>
-                  <span className="strig" style={{ flex: 1, minWidth: 0 }}>
-                    <span>{targetLabel(target)}</span>
-                  </span>
-                </div>
+              <div className="mf-icard">
+                <span className="mf-dim">Install on</span>
+                <b className="mf-into">{targetLabel(target)}</b>
                 <div className="ex" style={{ gap: 8 }}>
-                  <span
-                    className="chip"
-                    style={{
-                      color: v.tone === 'ok' ? 'var(--ok)' : v.tone === 'no' ? 'var(--bad)' : 'var(--warn)',
-                    }}
-                  >
-                    <Icon name={v.tone === 'ok' ? 'check' : v.tone === 'no' ? 'x' : 'help'} size={13} />
-                    {v.tone === 'ok' ? 'Compatible' : v.text}
-                  </span>
-                  {latest ? <span className="cap">{latest.version_number}</span> : null}
+                  <Verdict v={v} />
+                  {v.tone !== 'ok' ? <span className="mf-dim">{v.text}</span> : null}
                 </div>
                 {v.action === 'install' ? (
-                  <Button variant="primary" className="wfull" onClick={doInstall}>
-                    Install
-                  </Button>
+                  <button type="button" className="mf-btn pri lg" onClick={doInstall}>
+                    Install{latest ? ` ${latest.version_number}` : ''}
+                  </button>
                 ) : v.action === 'setup' &&
                   target &&
                   (provider === 'modrinth' ||
@@ -469,7 +459,7 @@ function ProviderItemPage() {
                     provider === 'atlauncher') ? (
                   <>
                     <Link
-                      className="pbtn wh wfull"
+                      className="mf-btn pri lg"
                       to="/servers/$id/instances"
                       params={{ id: target.server }}
                       search={{ modpack: `${provider}/${d.project_id}` } as never}

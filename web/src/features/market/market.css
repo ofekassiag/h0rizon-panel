@@ -1,0 +1,1282 @@
+/* Marketplace, "Console + Storefront" (owner, 2026-11-29): outside the design system (docs/DESIGN_GAPS.md, D-046).
+   Built to tools/prototypes/market/fused.html: a pixel-mosaic hero, kind tiles, "Trending this week" in the
+   Minecraft face, a console-style Browse table with server-software and include/exclude category filters, and the
+   item page's banner. Every colour is a theme token, so dark, light and charcoal all work. Scoped under .mkf with
+   mf- names, so no design-system class reaches in. */
+
+@font-face {
+  font-family: "Monocraft";
+  src: url("../../fonts/monocraft.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+.mkf {
+  --mf-bd: var(--w2);
+  --mf-sep: var(--w1);
+  --mf-dim: color-mix(in srgb, var(--mute) 75%, transparent);
+  --mf-gold: #f5c542;
+  --mf-r: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.mkf .mc {
+  font-family: "Monocraft", var(--font-mono);
+  letter-spacing: 0;
+}
+.mkf .num {
+  font-variant-numeric: tabular-nums;
+}
+.mkf .mf-dim {
+  color: var(--mute);
+}
+
+/* ── Buttons ─────────────────────────────────────────── */
+.mkf .mf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--w3);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+.mkf .mf-btn:hover {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.mkf .mf-btn:focus-visible,
+.mkf .mf-tab:focus-visible,
+.mkf .mf-kind:focus-visible,
+.mkf .mf-tile:focus-visible,
+.mkf .mf-row button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.mkf .mf-btn.pri {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+.mkf .mf-btn.pri:hover {
+  background: color-mix(in srgb, var(--text) 88%, var(--bg));
+}
+.mkf .mf-btn.lg {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.mkf .mf-btn.sm {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12.5px;
+}
+.mkf .mf-btn.on {
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  color: var(--ok);
+}
+.mkf .mf-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ── Chips (verdicts, tags) ──────────────────────────── */
+.mkf .mf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--w2);
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--mute);
+}
+.mkf .mf-chip.ok {
+  color: color-mix(in srgb, var(--ok) 62%, var(--text));
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+  background: color-mix(in srgb, var(--ok) 8%, transparent);
+}
+.mkf .mf-chip.wn {
+  color: color-mix(in srgb, var(--warn) 62%, var(--text));
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+}
+.mkf .mf-chip.no {
+  color: var(--mute);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.mkf .mf-chip.in {
+  color: color-mix(in srgb, var(--accent) 60%, var(--text));
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+/* ── Mosaic (pixel backdrop drawn from the item's hue) ── */
+.mkf .mf-mosaic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* ── Shell: title, tabs, search, "For <server>" ──────── */
+.mkf.mf-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.mf-bar {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  min-width: 0;
+  width: 100%;
+}
+.mf-bar h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.mf-tabs {
+  position: relative;
+  display: flex;
+  gap: 18px;
+}
+.mf-tab {
+  position: relative;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur-fast) ease;
+}
+.mf-tab:hover {
+  color: var(--text);
+}
+.mf-tab[aria-current="page"] {
+  color: var(--text);
+}
+.mf-tab[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--text);
+  animation: mf-grow var(--dur-base) ease;
+}
+@keyframes mf-grow {
+  from {
+    transform: scaleX(0.4);
+    opacity: 0;
+  }
+}
+.mf-search {
+  flex: 1;
+  min-width: 140px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--w2);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 2%, transparent);
+  color: var(--mute);
+}
+.mf-search:focus-within {
+  border-color: var(--w3);
+  color: var(--text);
+}
+.mf-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+}
+.mf-search kbd {
+  font: 11px var(--font-mono);
+  padding: 1px 6px;
+  border: 1px solid var(--w3);
+  border-radius: 5px;
+  color: var(--mute);
+}
+.mf-for {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--w2);
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 340px;
+}
+.mf-for:hover,
+.mf-for[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.mf-for bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mf-for .mc {
+  font-size: 11px;
+  color: var(--mute);
+}
+.mf-for img {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+}
+.mf-for > svg:last-child {
+  color: var(--mute);
+  transition: transform var(--dur-fast) ease;
+}
+.mf-for[aria-expanded="true"] > svg:last-child {
+  transform: rotate(180deg);
+}
+
+/* ── Kind pills (Browse) ─────────────────────────────── */
+.mf-kinds {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.mf-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--w2);
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+.mf-kind:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.mf-kind small {
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 10.5px;
+  color: var(--mute);
+}
+.mf-kind[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+.mf-kind[aria-pressed="true"] small {
+  color: color-mix(in srgb, var(--bg) 65%, transparent);
+}
+.mf-kind:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ── Admin note (Discover) ───────────────────────────── */
+.mkf .mf-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 14px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--w3));
+  border-radius: 10px;
+  color: var(--mute);
+  font-size: 13.5px;
+}
+.mkf .mf-note > span {
+  flex: 1;
+}
+
+/* ── Hero ────────────────────────────────────────────── */
+.mkf .mf-hero {
+  position: relative;
+  overflow: hidden;
+  min-height: 340px;
+  border: 1px solid var(--mf-bd);
+  border-radius: 16px;
+  background: var(--card);
+  isolation: isolate;
+}
+.mkf .mf-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(
+    90deg,
+    var(--card) 0%,
+    color-mix(in srgb, var(--card) 85%, transparent) 38%,
+    color-mix(in srgb, var(--card) 40%, transparent) 100%
+  );
+  pointer-events: none;
+}
+.mkf .mf-hero-in {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+  padding: 48px 44px 40px;
+  animation: mf-fade var(--dur-slow) ease;
+}
+@keyframes mf-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.mkf .mf-kick {
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+}
+.mkf .mf-hero h3 {
+  margin: 0;
+  font-size: 48px;
+  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.mkf .mf-hero p {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mkf .mf-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.mkf .mf-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mkf .mf-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.mkf .mf-art {
+  position: absolute;
+  z-index: 1;
+  right: 9%;
+  top: 50%;
+  width: 168px;
+  height: 168px;
+  border-radius: 28px;
+  transform: translateY(-50%) rotate(-6deg);
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.45);
+  display: grid;
+  place-items: center;
+  background: linear-gradient(140deg, hsl(var(--h, 260) 60% 58%), hsl(var(--h, 260) 55% 36%));
+  border: 2px solid rgb(255 255 255 / 0.28);
+  color: #fff;
+  animation: mf-fade var(--dur-slow) ease;
+}
+.mkf .mf-art > svg {
+  width: 76px;
+  height: 76px;
+}
+.mkf .mf-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mkf .mf-prog {
+  position: absolute;
+  z-index: 2;
+  left: 44px;
+  right: 44px;
+  top: 20px;
+  display: flex;
+  gap: 6px;
+}
+.mkf .mf-prog button {
+  flex: 1;
+  height: 14px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.mkf .mf-prog button > i {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+  overflow: hidden;
+}
+.mkf .mf-prog button > i > b {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--text);
+}
+.mkf .mf-prog button.seen > i > b {
+  width: 100%;
+}
+.mkf .mf-prog button[aria-current="true"] > i > b {
+  animation: mf-fill 7s linear forwards;
+}
+.mkf .mf-prog.hold button > i > b {
+  animation-play-state: paused;
+}
+@keyframes mf-fill {
+  to {
+    width: 100%;
+  }
+}
+.mkf .mf-hctl {
+  position: absolute;
+  z-index: 2;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  gap: 6px;
+}
+.mkf .mf-hctl .mf-btn {
+  width: 30px;
+  padding: 0;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+}
+
+/* ── Kind tiles ──────────────────────────────────────── */
+.mkf .mf-tiles {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+.mkf .mf-tile {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 102px;
+  padding: 14px;
+  border: 1px solid var(--mf-bd);
+  border-radius: var(--mf-r);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) ease,
+    transform var(--dur-fast) ease;
+}
+.mkf .mf-tile::before {
+  content: "";
+  position: absolute;
+  right: -30px;
+  top: -10px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--k) 55%, transparent), transparent);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.mkf .mf-tile:hover {
+  border-color: var(--w3);
+  transform: translateY(-1px);
+}
+.mkf .mf-tile > svg {
+  color: var(--k);
+  margin-bottom: auto;
+}
+.mkf .mf-tile b {
+  margin-top: 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.mkf .mf-tile small {
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 11px;
+  color: var(--mute);
+}
+.mkf .mf-tile:disabled {
+  opacity: 0.5;
+  cursor: default;
+  transform: none;
+}
+
+/* ── Section headers ─────────────────────────────────── */
+.mkf .mf-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mkf .mf-sec-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+}
+.mkf .mf-sec-h h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+.mkf .mf-sec-h h3.mc {
+  font-weight: 400;
+  font-size: 19px;
+}
+.mkf .mf-sec-h .hint {
+  font-size: 13px;
+  color: var(--mute);
+}
+.mkf .mf-sec-h .grow {
+  flex: 1;
+}
+.mkf .mf-filt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mkf .mf-filt button {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--w2);
+  border-radius: 6px;
+  background: none;
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+.mkf .mf-filt button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--text);
+}
+
+/* ── Trending list ───────────────────────────────────── */
+.mkf .mf-trend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 28px;
+}
+.mkf .mf-trow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 72px;
+  padding: 10px 6px 10px 22px;
+  border-bottom: 1px solid var(--mf-sep);
+  border-radius: 8px;
+  transition: background-color var(--dur-fast) ease;
+}
+.mkf .mf-trow:hover {
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+.mkf .mf-rank {
+  width: 26px;
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 24px;
+  text-align: center;
+  color: var(--mute);
+}
+.mkf .mf-rank.r1,
+.mkf .mf-rank.r2,
+.mkf .mf-rank.r3 {
+  color: var(--mf-gold);
+}
+.mkf .mf-ico {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: hsl(var(--h, 200) 40% 32%);
+  color: #fff;
+}
+.mkf .mf-ico img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mkf .mf-ico.lg {
+  width: 52px;
+  height: 52px;
+  border-radius: 11px;
+}
+.mkf .mf-ico.sm {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+}
+.mkf .mf-tmain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mkf .mf-tmain > b {
+  font-family: "Monocraft", var(--font-mono);
+  font-weight: 400;
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mkf .mf-tmain > small {
+  font-size: 12.5px;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mkf .mf-cardbtn {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: inherit;
+}
+.mkf .mf-trow > :not(.mf-cardbtn),
+.mkf .mf-card > :not(.mf-cardbtn) {
+  position: relative;
+  z-index: 1;
+}
+.mkf .mf-trow .mf-tmain,
+.mkf .mf-trow .mf-rank,
+.mkf .mf-trow .mf-ico {
+  pointer-events: none;
+}
+
+/* ── Shelf cards ─────────────────────────────────────── */
+.mkf .mf-shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(250px, 1fr);
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.mkf .mf-card {
+  position: relative;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--mf-bd);
+  border-radius: var(--mf-r);
+  background: var(--card);
+  transition: border-color var(--dur-fast) ease;
+}
+.mkf .mf-card:hover {
+  border-color: var(--w3);
+}
+.mkf .mf-card-h {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+  pointer-events: none;
+}
+.mkf .mf-card-h > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mkf .mf-card-h b {
+  font-weight: 600;
+  font-size: 14.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mkf .mf-card-h small {
+  font-size: 12.5px;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mkf .mf-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--text) 80%, transparent);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.9em;
+  pointer-events: none;
+}
+.mkf .mf-card-f {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.mkf .mf-card-f .grow {
+  flex: 1;
+}
+.mkf .mf-card-f .dl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+/* ── Browse: sidebar + table ─────────────────────────── */
+.mkf.mf-br {
+  display: grid;
+  grid-template-columns: 258px minmax(0, 1fr);
+  gap: 26px;
+  align-items: start;
+}
+.mkf .mf-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: sticky;
+  top: 12px;
+}
+.mkf .mf-box {
+  border: 1px solid var(--mf-bd);
+  border-radius: var(--mf-r);
+  background: var(--card);
+  padding: 6px;
+}
+.mkf .mf-box > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 6px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.mkf .mf-box > summary::-webkit-details-marker {
+  display: none;
+}
+.mkf .mf-box > summary > svg {
+  color: var(--mute);
+  transition: transform var(--dur-fast) ease;
+}
+.mkf .mf-box:not([open]) > summary > svg {
+  transform: rotate(-90deg);
+}
+.mkf .mf-grp {
+  padding: 8px 8px 2px;
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 10.5px;
+  color: var(--mute);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mkf .mf-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: color-mix(in srgb, var(--text) 90%, transparent);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: start;
+  cursor: pointer;
+}
+.mkf .mf-opt:hover {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+.mkf .mf-opt[aria-pressed="true"],
+.mkf .mf-opt[aria-checked="true"] {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text);
+}
+.mkf .mf-opt > img {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+}
+.mkf .mf-opt > svg {
+  color: var(--mute);
+}
+.mkf .mf-opt > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mkf .mf-opt .rec {
+  flex: none;
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 9.5px;
+  padding: 0 4px;
+  border-radius: 4px;
+  color: color-mix(in srgb, var(--ok) 62%, var(--text));
+  border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent);
+}
+.mkf .mf-opt .tick {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--w3);
+  display: grid;
+  place-items: center;
+}
+.mkf .mf-opt[aria-checked="true"] .tick {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+.mkf .mf-opt.ex > span {
+  text-decoration: line-through;
+  color: var(--bad);
+}
+.mkf .mf-opt.ex .tick {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: var(--on-bad, #fff);
+}
+/* the exclude button sits inside the row, on the right */
+.mkf .mf-catrow {
+  position: relative;
+}
+.mkf .mf-catrow .mf-opt {
+  padding-right: 34px;
+}
+.mkf .mf-exbtn {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+.mkf .mf-catrow:hover .mf-exbtn,
+.mkf .mf-exbtn:focus-visible,
+.mkf .mf-exbtn[aria-pressed="true"] {
+  opacity: 1;
+}
+.mkf .mf-exbtn:hover,
+.mkf .mf-exbtn[aria-pressed="true"] {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+}
+.mkf .mf-boxin {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 8px 8px;
+}
+.mkf .mf-swr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.mkf .mf-res {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.mkf .mf-tool {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--mute);
+}
+.mkf .mf-tool b {
+  color: var(--text);
+}
+.mkf .mf-tool .grow {
+  flex: 1;
+}
+.mkf .mf-active {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mkf .mf-active button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--w2);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.mkf .mf-active button.ex {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 35%, transparent);
+}
+.mkf .mf-table {
+  border: 1px solid var(--mf-bd);
+  border-radius: var(--mf-r);
+  background: var(--card);
+  overflow-x: auto;
+}
+.mkf .mf-thead,
+.mkf .mf-row {
+  display: grid;
+  grid-template-columns: minmax(240px, 2.4fr) 112px 108px 118px 128px 110px 104px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  min-width: 940px;
+}
+.mkf .mf-thead {
+  height: 40px;
+  font-size: 12.5px;
+  color: var(--mute);
+  border-bottom: 1px solid var(--mf-sep);
+}
+.mkf .mf-row {
+  position: relative;
+  min-height: 58px;
+  border-bottom: 1px solid var(--mf-sep);
+  transition: background-color var(--dur-fast) ease;
+}
+.mkf .mf-row:last-child {
+  border-bottom: 0;
+}
+.mkf .mf-row:hover {
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+.mkf .mf-name {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.mkf .mf-name > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mkf .mf-name a {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mkf .mf-name a:hover {
+  text-decoration: underline;
+}
+.mkf .mf-name small {
+  font-size: 12.5px;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mkf .mf-runs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11.5px;
+  color: var(--mute);
+}
+.mkf .mf-runs img {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+}
+.mkf .mf-ver {
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 11px;
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mkf .mf-dlc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.mkf .mf-dlc > i {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+  overflow: hidden;
+}
+.mkf .mf-dlc > i > b {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  border-radius: 2px;
+}
+.mkf .mf-upd {
+  font-size: 12.5px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.mkf .mf-act {
+  display: flex;
+  justify-content: flex-end;
+}
+.mkf .mf-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+/* ── Item page: banner + header ──────────────────────── */
+.mkf .mf-banner {
+  position: relative;
+  overflow: hidden;
+  height: 190px;
+  border: 1px solid var(--mf-bd);
+  border-radius: 16px;
+  background: var(--card);
+}
+.mkf .mf-ihead {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  margin: -64px 0 0 22px;
+  position: relative;
+  z-index: 1;
+  flex-wrap: wrap;
+}
+.mkf .mf-ihead .mf-ico {
+  width: 116px;
+  height: 116px;
+  border-radius: 22px;
+  border: 4px solid var(--bg);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+}
+.mkf .mf-ihead h1 {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.mkf .mf-ihead h1 .v {
+  color: color-mix(in srgb, var(--accent) 80%, var(--text));
+  font-weight: 400;
+}
+
+/* ── Phones and narrow windows ───────────────────────── */
+@media (max-width: 1180px) {
+  .mkf .mf-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .mf-bar {
+    flex-wrap: wrap;
+    gap: 12px 18px;
+  }
+  .mf-search {
+    order: 5;
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 900px) {
+  .mkf.mf-br {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mkf .mf-side {
+    position: static;
+  }
+  .mkf .mf-trend {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mkf .mf-art {
+    display: none;
+  }
+  .mkf .mf-hero::after {
+    background: linear-gradient(90deg, var(--card), color-mix(in srgb, var(--card) 80%, transparent));
+  }
+}
+@media (max-width: 600px) {
+  .mkf .mf-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mkf .mf-hero-in {
+    padding: 40px 20px 64px;
+  }
+  .mkf .mf-hero h3 {
+    font-size: 34px;
+  }
+  .mkf .mf-prog {
+    left: 20px;
+    right: 20px;
+  }
+  .mf-for {
+    max-width: 100%;
+  }
+  .mf-tabs {
+    gap: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .mkf .mf-ihead {
+    margin-left: 10px;
+  }
+  .mkf .mf-ihead .mf-ico {
+    width: 84px;
+    height: 84px;
+  }
+  .mkf .mf-ihead h1 {
+    font-size: 30px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mkf *,
+  .mf-tab::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ── Item page: description and install card ─────────── */
+.mkf .mf-idesc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 760px;
+}
+.mkf .mf-idesc p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--text) 88%, transparent);
+}
+.mkf .mf-icard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--mf-bd);
+  border-radius: 14px;
+  background: var(--card);
+}
+.mkf .mf-icard .mf-into {
+  font-weight: 500;
+  padding: 9px 12px;
+  border: 1px solid var(--w2);
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.mkf .mf-icard .mf-btn.lg {
+  width: 100%;
+  height: 46px;
+  border-radius: 10px;
+}
+.mkf .mf-item .mf-meta .lnk {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

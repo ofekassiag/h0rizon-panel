@@ -24,26 +24,17 @@ import { type Fused, fuse, PLATFORM } from '@h0/core/marketFuse';
 import { listPresets, type PresetCard } from '@h0/core/marketPresets';
 import { getSpigotAuthor, searchSpigot, toListing } from '@h0/core/spiget';
 import { ago } from '@h0/core/time';
-import {
-  Button,
-  Dot,
-  EmptyState,
-  Icon,
-  IconButton,
-  type IconName,
-  Select,
-  Skeleton,
-  Switch,
-  toast,
-} from '@h0/ds';
+import { Button, EmptyState, Icon, IconButton, type IconName, Select, Skeleton, Switch, toast } from '@h0/ds';
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
+import { useAccount } from '@/api/queries';
 import { useMcVersions } from '@/features/instances/mcjarsQueries';
 import { BadgeTags, useHomeLayout } from './Badges';
 import { compat, useChecks } from './checked';
+import { ItemIcon, KIND_LOOK, Mosaic, mcRange, RunsOn, Verdict } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
-import { CATS, isSoon, TYPE, useWorldsOn } from './MarketShell';
+import { CATS, isSoon, TYPE, useCatCounts, useWorldsOn } from './MarketShell';
 import { recListing, useRecommendations } from './recommend';
 import { SpigotInstallDialog, type SpigotItem } from './Spigot';
 import { useMarketTarget } from './target';
@@ -55,7 +46,6 @@ type Search = { category?: string; q?: string };
 const ENGINE: ProviderId[] = ['modrinth', 'hangar'];
 /** Hangar's platform names (it has no Purpur/Spigot/Folia tags). */
 const HANGAR_LOADERS = ['paper', 'velocity', 'waterfall'];
-const PLUGIN_ALL = ['paper', 'purpur', 'spigot', 'bukkit', 'folia', 'velocity', 'bungeecord', 'waterfall'];
 const MOD_ALL = ['fabric', 'forge', 'neoforge', 'quilt'];
 
 /** Icons for the CATEGORY (genre) rows; ids come from the extension's `categories` (v1.3). */
@@ -85,36 +75,6 @@ const GENRE_ICON: Record<string, string> = {
   decoration: 'home',
   magic: 'star',
 };
-
-/** A design-system filter row (`.flt .fr` with a `.cb` checkbox). */
-function Check({
-  label,
-  icon,
-  logo,
-  on,
-  onChange,
-}: {
-  label: string;
-  icon: string;
-  /** a real logo (software or source); the icon is the fallback */
-  logo?: string | null;
-  on: boolean;
-  onChange: () => void;
-}) {
-  return (
-    <button type="button" className="fr" role="checkbox" aria-checked={on} onClick={onChange}>
-      <span className={`cb h0-cb${on ? ' on' : ''}`} aria-hidden="true">
-        {on ? <Icon name="check" size={12} /> : null}
-      </span>
-      {logo ? (
-        <img className="h0-logo" src={logo} alt="" width={16} height={16} loading="lazy" />
-      ) : (
-        <Icon name={icon as never} size={14} />
-      )}
-      {label}
-    </button>
-  );
-}
 
 export function MarketPage() {
   useChecks();
@@ -206,17 +166,17 @@ export function MarketPage() {
       ) : null}
       {cat === 'preset' ? (
         <PresetBrowse q={search.q ?? ''} target={target} onPreset={openPreset} />
-      ) : (
+      ) : cat !== 'discover' || search.q ? (
         <Browse
           key={browseCat}
           cat={browseCat}
           q={search.q ?? ''}
           target={target}
-          full={cat !== 'discover' || !!search.q}
+          full
           has={has}
           onAct={act}
         />
-      )}
+      ) : null}
       <InstallDialog item={install} onClose={() => setInstall(null)} />
       <SpigotInstallDialog item={spigot} target={target} onClose={() => setSpigot(null)} />
     </>
@@ -225,28 +185,6 @@ export function MarketPage() {
 
 type Act = (l: Listing, c: CategoryId) => void;
 type T = ReturnType<typeof useMarketTarget>['target'];
-
-function Cover({ l, icon, style }: { l: Listing; icon: IconName; style?: React.CSSProperties }) {
-  const img = httpsOnly(l.icon_url);
-  return (
-    <span className="cov" style={{ ['--h' as string]: hueOf(l.title), ...style }}>
-      {img ? (
-        <img src={img} alt="" loading="lazy" width={48} height={48} style={{ borderRadius: 10 }} />
-      ) : (
-        <Icon name={icon} size={24} />
-      )}
-    </span>
-  );
-}
-
-function Cmp({ v }: { v: QuickCompat }) {
-  return (
-    <span className={`cmp ${v.tone}`}>
-      <Icon name={v.tone === 'ok' ? 'check' : v.tone === 'no' ? 'x' : 'help'} size={13} />
-      {v.text}
-    </span>
-  );
-}
 
 function ActBtn({
   v,
@@ -262,18 +200,19 @@ function ActBtn({
   if (v.action === 'none' && v.tone === 'no') return null;
   if (external)
     return (
-      <Button variant="outline" onClick={onClick} aria-label={`View ${label}`}>
+      <button type="button" className="mf-btn sm" onClick={onClick} aria-label={`View ${label}`}>
         View
-      </Button>
+      </button>
     );
   return v.action === 'setup' ? (
-    <Button variant="outline" onClick={onClick} aria-label={`Set up ${label}`}>
+    <button type="button" className="mf-btn sm" onClick={onClick} aria-label={`Set up ${label}`}>
       Set up
-    </Button>
+    </button>
   ) : (
-    <Button variant="accent" onClick={onClick} aria-label={`Install ${label}`}>
+    <button type="button" className="mf-btn sm" onClick={onClick} aria-label={`Install ${label}`}>
+      <Icon name="plus" size={12} />
       Install
-    </Button>
+    </button>
   );
 }
 
@@ -305,6 +244,9 @@ function Discover({
     retry: false,
   });
   const layout = useHomeLayout();
+  const admin = useAccount().data?.admin ?? false;
+  const worlds = useWorldsOn();
+  const countOf = useCatCounts();
   const all = (home.data ?? []).filter((s) => s.items.length);
   // The hero always shows the first non-empty shelf's top 4, as before; the admin's layout (Admin › Marketplace ›
   // Home layout) only orders, renames and hides the shelves below it, and can hide the hero.
@@ -338,134 +280,129 @@ function Discover({
       </EmptyState>
     );
   const f = feat[i % Math.max(feat.length, 1)];
-  const dots = (
-    <div className={`dots h0-tdots${hold ? ' hold' : ''}`} role="group" aria-label="Featured items">
-      {feat.map((x, k) => (
-        <button
-          key={slideKey(x)}
-          type="button"
-          className={k === i ? 'on' : k < i ? 'seen' : undefined}
-          aria-label={`${'preset' in x ? x.preset.name : x.l.title}${k === i ? ', showing' : ''}`}
-          aria-current={k === i ? 'true' : undefined}
-          onClick={() => setI(k)}
-        >
-          {k === i && auto ? <b onAnimationEnd={next} /> : null}
-        </button>
-      ))}
-    </div>
-  );
+  const fit = f ? ('preset' in f ? presetFit(f.preset, target) : compat(f.l, cat, target)) : null;
   return (
     <>
+      {admin ? (
+        <div className="mf-note">
+          <Icon name="shield" size={16} />
+          <span>You’re an admin: you decide which shelves this page shows, in what order, for everyone.</span>
+          <Link to="/manage/market/layout" className="mf-btn sm">
+            <Icon name="edit" size={13} />
+            Edit Discover
+          </Link>
+        </div>
+      ) : null}
       {f ? (
         <section
-          className="mk3-hero"
+          className="mf-hero"
           aria-label="Featured"
+          aria-roledescription="carousel"
           onMouseEnter={() => setHold(true)}
           onMouseLeave={() => setHold(false)}
         >
-          {'preset' in f ? (
-            <div
-              key={`preset:${f.preset.id}`}
-              className="hero-main cov h0-hero-in"
-              style={{ ['--h' as string]: hueOf(f.preset.name) }}
-            >
-              <Icon name="layers" size={30} />
-              <div className="in">
-                <span className="kick">
-                  <Icon name="star" size={12} />
-                  FEATURED PRESET
-                </span>
-                <h3>{f.preset.name}</h3>
-                <p>{f.preset.summary}</p>
-                <div className="meta">
-                  <span>by {f.preset.publisher.name}</span>
-                  <span>
-                    <Icon name="box" size={12} />
-                    {softwareLabel(f.preset.software)} {f.preset.version}
-                  </span>
-                  <span>
-                    <Icon name="download" size={12} />
-                    {compactNumber(f.preset.downloads)} {f.preset.downloads === 1 ? 'install' : 'installs'}
-                  </span>
-                </div>
-                <div className="acts">
-                  <button type="button" className="pbtn" onClick={() => onPreset(f.preset)}>
-                    View preset
-                  </button>
-                  {presetFit(f.preset, target).tone === 'ok' ? (
-                    <span className="ok2">
-                      <Icon name="check" size={13} />
-                      {presetFit(f.preset, target).text}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-              {dots}
+          <Mosaic seed={'preset' in f ? f.preset.name : f.l.title} cols={36} rows={12} />
+          {feat.length > 1 ? (
+            <div className={`mf-prog${hold ? ' hold' : ''}`} role="group" aria-label="Featured items">
+              {feat.map((x, k) => (
+                <button
+                  key={slideKey(x)}
+                  type="button"
+                  className={k < i ? 'seen' : undefined}
+                  aria-label={`${'preset' in x ? x.preset.name : x.l.title}${k === i ? ', showing' : ''}`}
+                  aria-current={k === i ? 'true' : undefined}
+                  onClick={() => setI(k)}
+                >
+                  <i>{k === i && auto ? <b onAnimationEnd={next} /> : <b />}</i>
+                </button>
+              ))}
             </div>
-          ) : (
-            <div
-              key={f.l.project_id}
-              className="hero-main cov h0-hero-in"
-              style={{ ['--h' as string]: hueOf(f.l.title) }}
-            >
-              <Icon name="plug" size={30} />
-              <div className="in">
-                <span className="kick">
-                  <Icon name="star" size={12} />
-                  FEATURED {TYPE[cat]?.toUpperCase()}
-                </span>
-                <h3>{f.l.title}</h3>
-                <p>{f.l.description}</p>
-                <div className="meta">
-                  <span>by {f.l.author}</span>
-                  <span>
-                    <Icon name="download" size={12} />
-                    {compactNumber(f.l.downloads)} downloads
-                  </span>
-                </div>
-                <div className="acts">
-                  <button type="button" className="pbtn" onClick={() => onOpen(f.l, cat)}>
-                    View {TYPE[cat]?.toLowerCase()}
-                  </button>
-                  {compat(f.l, cat, target).tone === 'ok' ? (
-                    <span className="ok2">
-                      <Icon name="check" size={13} />
-                      {compat(f.l, cat, target).text}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-              {dots}
-            </div>
-          )}
-          <div className="hero-list">
-            {feat.map((x, k) => (
-              <button
-                key={slideKey(x)}
-                type="button"
-                aria-current={k === i ? 'true' : undefined}
-                onClick={() => setI(k)}
-              >
-                {'preset' in x ? (
-                  <span className="cov" style={{ ['--h' as string]: hueOf(x.preset.name) }}>
-                    <Icon name="layers" size={24} />
-                  </span>
-                ) : (
-                  <Cover l={x.l} icon="plug" />
-                )}
+          ) : null}
+          <div key={slideKey(f)} className="mf-hero-in">
+            <span className="mf-kick">
+              {'preset' in f
+                ? f.preset.official
+                  ? 'Official preset'
+                  : 'Featured preset'
+                : `Featured ${TYPE[cat]?.toLowerCase() ?? ''}`}
+            </span>
+            <h3>{'preset' in f ? f.preset.name : f.l.title}</h3>
+            <p>{'preset' in f ? f.preset.summary : f.l.description}</p>
+            <div className="mf-meta">
+              <span>by {'preset' in f ? f.preset.publisher.name : f.l.author}</span>
+              {'preset' in f ? (
                 <span>
-                  <b>{'preset' in x ? x.preset.name : x.l.title}</b>
-                  <small>
-                    {'preset' in x
-                      ? `Preset · ${compactNumber(x.preset.downloads)} installs`
-                      : `${TYPE[cat]} · by ${x.l.author}`}
-                  </small>
+                  <Icon name="box" size={12} />
+                  {softwareLabel(f.preset.software)} {f.preset.version}
                 </span>
+              ) : null}
+              <span>
+                <Icon name="download" size={12} />
+                {'preset' in f
+                  ? `${compactNumber(f.preset.downloads)} ${f.preset.downloads === 1 ? 'install' : 'installs'}`
+                  : `${compactNumber(f.l.downloads)} downloads`}
+              </span>
+              {fit?.tone === 'ok' ? (
+                <span className="mf-chip ok">
+                  <Icon name="check" size={12} />
+                  {fit.text}
+                </span>
+              ) : null}
+            </div>
+            <div className="mf-acts">
+              <button
+                type="button"
+                className="mf-btn lg"
+                onClick={() => ('preset' in f ? onPreset(f.preset) : onOpen(f.l, cat))}
+              >
+                {'preset' in f ? 'View preset' : 'Learn more'}
               </button>
-            ))}
+            </div>
           </div>
+          <span
+            key={`art:${slideKey(f)}`}
+            className="mf-art"
+            style={{ ['--h' as string]: hueOf('preset' in f ? f.preset.name : f.l.title) }}
+          >
+            {'preset' in f || !httpsOnly(f.l.icon_url) ? (
+              <Icon name={'preset' in f ? 'layers' : 'plug'} size={30} />
+            ) : (
+              <img src={httpsOnly(f.l.icon_url) ?? ''} alt="" />
+            )}
+          </span>
+          {feat.length > 1 ? (
+            <div className="mf-hctl">
+              <button
+                type="button"
+                className="mf-btn"
+                aria-label="Previous"
+                onClick={() => setI((x) => (x - 1 + feat.length) % feat.length)}
+              >
+                <Icon name="arrl" size={14} />
+              </button>
+              <button type="button" className="mf-btn" aria-label="Next" onClick={next}>
+                <Icon name="arrr" size={14} />
+              </button>
+            </div>
+          ) : null}
         </section>
       ) : null}
+      <nav className="mf-tiles" aria-label="Kinds">
+        {CATS.filter((c) => c.id !== 'discover').map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className="mf-tile"
+            style={{ ['--k' as string]: KIND_LOOK[c.id]?.color }}
+            disabled={isSoon(c.id, worlds)}
+            onClick={() => onSeeAll(c.id as CategoryId)}
+          >
+            <Icon name={c.icon} size={20} />
+            <b>{c.label}</b>
+            <small>{isSoon(c.id, worlds) ? 'soon' : (countOf(c.id) ?? ' ')}</small>
+          </button>
+        ))}
+      </nav>
       <RecShelf target={target} has={has} onOpen={onOpen} onAct={onAct} onSeeAll={onSeeAll} />
       {sections.map((s, k) =>
         !('items' in s) ? (
@@ -475,6 +412,15 @@ function Discover({
             target={target}
             onPreset={onPreset}
             onSeeAll={() => onSeeAll('preset')}
+          />
+        ) : s.id === 'trending' ? (
+          <Trending
+            key={s.id}
+            title={s.title === 'Trending' ? 'Trending this week' : s.title}
+            target={target}
+            has={has}
+            onOpen={onOpen}
+            onAct={onAct}
           />
         ) : (
           <Shelf
@@ -528,6 +474,120 @@ function RecShelf({
   );
 }
 
+const TREND_KINDS: CategoryId[] = ['plugin', 'mod', 'modpack', 'datapack', 'resourcepack'];
+
+/**
+ * "Trending this week" in the Minecraft face (owner 2026-11-29): the catalog's trending shelf (most followed lately)
+ * for one kind, or the top of plugins, mods and modpacks taken in turn. Rank numbers only: the weekly ▲ movement
+ * needs the daily rank history planned for phase 2.
+ */
+function Trending({
+  title,
+  target,
+  has,
+  onOpen,
+  onAct,
+}: {
+  title: string;
+  target: T;
+  has: (l: Listing) => boolean;
+  onOpen: Act;
+  onAct: Act;
+}) {
+  const [kind, setKind] = useState<CategoryId | 'all'>('all');
+  const kinds: CategoryId[] = kind === 'all' ? ['plugin', 'mod', 'modpack'] : [kind];
+  const qs = useQueries({
+    queries: kinds.map((c) => ({
+      queryKey: ['market', 'home', c],
+      queryFn: () => getHome(c),
+      staleTime: 5 * 60_000,
+      retry: false,
+    })),
+  });
+  const lists = qs.map((q, n) => {
+    const secs = q.data ?? [];
+    const s = secs.find((x) => x.id === 'trending' && x.items.length) ?? secs.find((x) => x.items.length);
+    return (s?.items ?? []).map((l) => ({ l, c: kinds[n] as CategoryId }));
+  });
+  const rows: { l: Listing; c: CategoryId }[] = [];
+  for (let n = 0; rows.length < 10 && lists.some((x) => x[n]); n++)
+    for (const x of lists) {
+      const r = x[n];
+      if (r && rows.length < 10) rows.push(r);
+    }
+  return (
+    <section className="mf-sec" aria-label={title}>
+      <div className="mf-sec-h">
+        <h3 className="mc">{title}</h3>
+        <span className="hint">Most followed lately</span>
+        <span className="grow" />
+        <div className="mf-filt" role="group" aria-label="Trending kind">
+          {(['all', ...TREND_KINDS] as const).map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
+              {k === 'all' ? 'All' : (CATS.find((c) => c.id === k)?.label ?? k)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {qs.some((q) => q.isPending) && !rows.length ? (
+        <Skeleton w="100%" h={220} />
+      ) : rows.length ? (
+        <ol className="mf-trend">
+          {rows.map(({ l, c }, n) => {
+            const v = compat(l, c, target);
+            const mine = has(l);
+            return (
+              <li key={`${c}:${l.project_id}`} className="mf-trow">
+                <button
+                  type="button"
+                  className="mf-cardbtn"
+                  aria-label={`Open ${l.title}`}
+                  onClick={() => onOpen(l, c)}
+                />
+                <span className={`mf-rank${n < 3 ? ` r${n + 1}` : ''}`}>{n + 1}</span>
+                <ItemIcon title={l.title} url={l.icon_url} icon={KIND_LOOK[c]?.icon} />
+                <span className="mf-tmain">
+                  <b>{l.title}</b>
+                  <small>
+                    {TYPE[c]} · {l.author}
+                  </small>
+                </span>
+                {mine ? (
+                  <span className="mf-chip in">
+                    <Icon name="check" size={12} />
+                    Installed
+                  </span>
+                ) : v.action === 'install' && v.tone !== 'no' ? (
+                  <button
+                    type="button"
+                    className="mf-btn sm"
+                    aria-label={`Install ${l.title}`}
+                    onClick={() => onAct(l, c)}
+                  >
+                    <Icon name="plus" size={12} />
+                    Install
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="mf-btn sm"
+                    aria-label={`View ${l.title}`}
+                    onClick={() => onOpen(l, c)}
+                  >
+                    View
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <p className="mf-dim">Nothing trending here yet.</p>
+      )}
+    </section>
+  );
+}
+
 function Shelf({
   title,
   hint,
@@ -553,75 +613,62 @@ function Shelf({
   const scroll = (d: number) =>
     row.current?.scrollBy({ left: d * row.current.clientWidth * 0.8, behavior: 'smooth' });
   return (
-    <section className="shelf" aria-label={title}>
-      <div className="shelf-h">
+    <section className="mf-sec" aria-label={title}>
+      <div className="mf-sec-h">
         <h3>{title}</h3>
         {hint ? <span className="hint">{hint}</span> : null}
         <span className="grow" />
         <IconButton icon="arrl" label="Previous" onClick={() => scroll(-1)} />
         <IconButton icon="arrr" label="Next" onClick={() => scroll(1)} />
-        <Button variant="outline" onClick={onSeeAll}>
+        <button type="button" className="mf-btn" onClick={onSeeAll}>
           See all
-        </Button>
+        </button>
       </div>
-      <div className="shelf-row" ref={row}>
+      <div className="mf-shelf" ref={row}>
         {items.slice(0, 12).map((l) => {
           const v = compat(l, cat, target);
           const mine = has(l);
           return (
-            <article className="gc" key={l.project_id}>
+            <article className="mf-card" key={l.project_id}>
               <button
                 type="button"
-                className="h0-cardbtn"
+                className="mf-cardbtn"
                 aria-label={`Open ${l.title}`}
                 onClick={() => onOpen(l, cat)}
               />
-              <span className="cov" style={{ ['--h' as string]: hueOf(l.title) }}>
-                {httpsOnly(l.icon_url) ? (
-                  <img
-                    src={httpsOnly(l.icon_url) ?? ''}
-                    alt=""
-                    loading="lazy"
-                    width={56}
-                    height={56}
-                    style={{ borderRadius: 12 }}
-                  />
-                ) : (
-                  <Icon name="plug" size={26} />
-                )}
-                <span className="typ">{TYPE[cat]}</span>
+              <div className="mf-card-h">
+                <ItemIcon title={l.title} url={l.icon_url} icon={KIND_LOOK[cat]?.icon} size="lg" />
+                <span>
+                  <b>{l.title}</b>
+                  {l.author ? <small>by {l.author}</small> : null}
+                </span>
+              </div>
+              <BadgeTags item={`${l.provider ?? 'modrinth'}:${l.project_id}`} small />
+              <p>{l.description}</p>
+              <div className="mf-card-f">
+                <Verdict v={v} installed={mine} />
+                <span className="dl">
+                  <Icon name="download" size={12} />
+                  {compactNumber(l.downloads)}
+                </span>
+                <span className="grow" />
                 {mine ? (
-                  <span className="own">
-                    <span className="dot running" />
-                    Installed
-                  </span>
-                ) : null}
-              </span>
-              <div className="gc-b">
-                <b>{l.title}</b>
-                {l.author ? <span className="by">by {l.author}</span> : null}
-                <BadgeTags item={`${l.provider ?? 'modrinth'}:${l.project_id}`} small />
-                <p>{l.description}</p>
-                <Cmp v={v} />
-                <div className="gc-f">
-                  <span className="dl">
-                    <Icon name="download" size={12} />
-                    {compactNumber(l.downloads)}
-                  </span>
-                  <span className="grow" />
-                  {mine ? (
-                    <Button variant="outline" onClick={() => onOpen(l, cat)} aria-label={`Open ${l.title}`}>
-                      Open
-                    </Button>
-                  ) : (
-                    <ActBtn
-                      v={v}
-                      label={l.title}
-                      external={l.provider === 'spigot' && l.external}
-                      onClick={() => onAct(l, cat)}
-                    />
-                  )}
-                </div>
+                  <button
+                    type="button"
+                    className="mf-btn sm"
+                    onClick={() => onOpen(l, cat)}
+                    aria-label={`Open ${l.title}`}
+                  >
+                    Open
+                  </button>
+                ) : (
+                  <ActBtn
+                    v={v}
+                    label={l.title}
+                    external={l.provider === 'spigot' && l.external}
+                    onClick={() => onAct(l, cat)}
+                  />
+                )}
               </div>
             </article>
           );
@@ -663,21 +710,20 @@ function Browse({
   });
   const genreRows = cats.data?.find((c) => c.id === cat)?.genres ?? [];
   const [genres, setGenres] = useState<string[]>([]);
+  const [ex, setEx] = useState<string[]>([]);
+  const [mineOnly, setMineOnly] = useState(false);
+  const [snaps, setSnaps] = useState(false);
   // a source is asked only when it can filter by at least one picked genre (SpigotMC search can't filter at all)
   const genreOk = (p: string) =>
     !genres.length || genreRows.some((g) => genres.includes(g.id) && (g.providers as string[]).includes(p));
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new search starts on page one
   useEffect(() => setPage(0), [q]);
-  const allLoaders = cat === 'plugin' ? PLUGIN_ALL : cat === 'mod' || cat === 'modpack' ? MOD_ALL : [];
-  const loaderRows = onlyOk && fits?.length ? fits : allLoaders;
   const loaders = picked ?? (onlyOk && fits?.length ? fits : []);
   const toggle = (list: string[], x: string) =>
     list.includes(x) ? list.filter((y) => y !== x) : [...list, x];
   const mc = useMcVersions('VANILLA');
-  const mcList = (mc.data ?? [])
-    .filter((v) => !v.snapshot)
-    .map((v) => v.id)
-    .slice(0, 60);
+  // every release back to 1.7.10 (owner 2026-11-29: "add more versions"), snapshots on request
+  const mcList = (mc.data ?? []).filter((v) => snaps || !v.snapshot).map((v) => v.id);
   const gameVersion = ver || (onlyOk ? (target?.version ?? '') : '');
   const res = useQuery({
     queryKey: ['market', 'search', cat, q, loaders, gameVersion, sort, page, plats, onlyOk, genres],
@@ -763,148 +809,293 @@ function Browse({
     const k = spigotOnly.findIndex((x) => x.project_id === l.project_id);
     return k >= 0 ? (names[k]?.data ?? 'a SpigotMC author') : l.author;
   };
-  const hits = res.data?.hits ?? [];
+  // Excluded categories and "Installed here" filter the page the sources sent (their searches can't exclude)
+  const hits = (res.data?.hits ?? []).filter(
+    (l) => !ex.some((g) => (l.categories ?? []).includes(g)) && (!mineOnly || has(l)),
+  );
   const total = res.data?.total ?? 0;
   const label = TYPE[cat]?.toLowerCase() ?? 'items';
+  const top = Math.max(1, ...hits.map((l) => l.downloads || 0));
+  const groups =
+    cat === 'plugin'
+      ? [
+          { name: 'Plugins', ids: ['paper', 'purpur', 'folia', 'spigot', 'bukkit'] },
+          { name: 'Proxy', ids: ['velocity', 'bungeecord', 'waterfall'] },
+        ]
+      : cat === 'mod' || cat === 'modpack'
+        ? [{ name: 'Mods', ids: MOD_ALL }]
+        : [];
+  const genreName = (id: string) => genreRows.find((g) => g.id === id)?.label ?? id;
+  const resetPage = () => setPage(0);
   return (
     <section
-      className="mk3-br"
+      className="mkf mf-br"
       aria-label={`Browse ${label}s`}
       style={full ? { minHeight: '60vh' } : undefined}
     >
-      <aside className="flt" aria-label="Filters">
-        {genreRows.length ? (
-          <div>
-            <h4>CATEGORY</h4>
-            {genreRows.map((g) => (
-              <Check
-                key={g.id}
-                label={g.label}
-                icon={GENRE_ICON[g.id] ?? 'layers'}
-                on={genres.includes(g.id)}
-                onChange={() => {
-                  setGenres(toggle(genres, g.id));
-                  setPage(0);
-                }}
-              />
+      <aside className="mf-side" aria-label="Filters">
+        <details className="mf-box" open>
+          <summary>
+            Views
+            <Icon name="chev" size={14} />
+          </summary>
+          <button
+            type="button"
+            className="mf-opt"
+            aria-pressed={!onlyOk && !mineOnly}
+            onClick={() => {
+              setOnlyOk(false);
+              setMineOnly(false);
+              setPicked(null);
+              resetPage();
+            }}
+          >
+            <Icon name="layers" size={14} />
+            <span>Everything</span>
+          </button>
+          <button
+            type="button"
+            className="mf-opt"
+            aria-pressed={onlyOk && !mineOnly}
+            disabled={!target}
+            onClick={() => {
+              setOnlyOk(true);
+              setMineOnly(false);
+              setPicked(null);
+              resetPage();
+            }}
+          >
+            <Icon name="check" size={14} />
+            <span>Works on my server</span>
+          </button>
+          <button
+            type="button"
+            className="mf-opt"
+            aria-pressed={mineOnly}
+            disabled={!target}
+            onClick={() => {
+              setMineOnly(!mineOnly);
+              resetPage();
+            }}
+          >
+            <Icon name="box" size={14} />
+            <span>Installed here</span>
+          </button>
+        </details>
+        {groups.length ? (
+          <details className="mf-box" open>
+            <summary>
+              Server software
+              <Icon name="chev" size={14} />
+            </summary>
+            {groups.map((g) => (
+              <div key={g.name}>
+                <div className="mf-grp">{g.name}</div>
+                {g.ids.map((l) => {
+                  const logo = softwareLogo(l);
+                  return (
+                    <button
+                      key={l}
+                      type="button"
+                      className="mf-opt"
+                      role="checkbox"
+                      aria-checked={loaders.includes(l)}
+                      onClick={() => {
+                        setPicked(toggle(loaders, l));
+                        resetPage();
+                      }}
+                    >
+                      {logo ? <img src={logo} alt="" width={18} height={18} loading="lazy" /> : null}
+                      <span>{softwareName(l)}</span>
+                      {fits?.includes(l) ? (
+                        <span className="rec" title="Fits this server" aria-hidden="true">
+                          REC
+                        </span>
+                      ) : null}
+                      <span className="tick" aria-hidden="true">
+                        {loaders.includes(l) ? <Icon name="check" size={12} /> : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             ))}
-          </div>
-        ) : null}
-        {loaderRows.length ? (
-          <div>
-            <h4>LOADER</h4>
-            {loaderRows.map((l) => (
-              <Check
-                key={l}
-                label={softwareName(l)}
-                icon="box"
-                logo={softwareLogo(l)}
-                on={loaders.includes(l)}
-                onChange={() => {
-                  setPicked(toggle(loaders, l));
-                  setPage(0);
-                }}
-              />
-            ))}
-          </div>
+          </details>
         ) : null}
         {cat === 'plugin' ? (
-          <div>
-            <h4>PLATFORM</h4>
-            {(['modrinth', 'hangar', 'spigot'] as const).map((p) => (
-              <Check
-                key={p}
-                label={PLATFORM[p] ?? p}
-                icon="globe"
-                logo={platformLogo(p)}
-                on={plats.includes(p)}
-                onChange={() => {
-                  const next = toggle(plats, p);
-                  setPlats(next.length ? next : [p]);
-                  setPage(0);
-                }}
-              />
-            ))}
-          </div>
+          <details className="mf-box" open>
+            <summary>
+              Platform
+              <Icon name="chev" size={14} />
+            </summary>
+            {(['modrinth', 'hangar', 'spigot'] as const).map((p) => {
+              const logo = platformLogo(p);
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  className="mf-opt"
+                  role="checkbox"
+                  aria-checked={plats.includes(p)}
+                  onClick={() => {
+                    const next = toggle(plats, p);
+                    setPlats(next.length ? next : [p]);
+                    resetPage();
+                  }}
+                >
+                  {logo ? <img src={logo} alt="" width={18} height={18} loading="lazy" /> : null}
+                  <span>{PLATFORM[p] ?? p}</span>
+                  <span className="tick" aria-hidden="true">
+                    {plats.includes(p) ? <Icon name="check" size={12} /> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </details>
         ) : null}
-        <div>
-          <h4>MINECRAFT VERSION</h4>
-          <Select
-            label="Minecraft version"
-            value={ver}
-            onChange={(v) => {
-              setVer(v);
-              setPage(0);
-            }}
-            width="100%"
-            options={[
-              { value: '', label: target?.version ? `${target.version} (this server)` : 'Any' },
-              ...(mcList.length
-                ? mcList
-                : [
-                    '1.21.10',
-                    '1.21.8',
-                    '1.21.4',
-                    '1.21.1',
-                    '1.20.6',
-                    '1.20.4',
-                    '1.20.1',
-                    '1.19.4',
-                    '1.18.2',
-                    '1.16.5',
-                    '1.12.2',
-                  ]
-              )
-                .filter((v) => v !== target?.version)
-                .map((v) => ({ value: v, label: v })),
-            ]}
-          />
-        </div>
-        <div className="swr">
-          Only compatible
-          <Switch
-            label="Only compatible"
-            checked={onlyOk}
-            onChange={(v) => {
-              setOnlyOk(v);
-              setPicked(null);
-              setPage(0);
-            }}
-          />
-        </div>
+        {genreRows.length ? (
+          <details className="mf-box" open>
+            <summary>
+              Category
+              <Icon name="chev" size={14} />
+            </summary>
+            {genreRows.map((g) => {
+              const inc = genres.includes(g.id);
+              const exc = ex.includes(g.id);
+              return (
+                <div key={g.id} className="mf-catrow">
+                  <button
+                    type="button"
+                    className={`mf-opt${exc ? ' ex' : ''}`}
+                    role="checkbox"
+                    aria-checked={inc ? true : exc ? 'mixed' : false}
+                    onClick={() => {
+                      setEx(ex.filter((x) => x !== g.id));
+                      setGenres(exc ? genres : toggle(genres, g.id));
+                      resetPage();
+                    }}
+                  >
+                    <Icon name={(GENRE_ICON[g.id] ?? 'layers') as IconName} size={14} />
+                    <span>{g.label}</span>
+                    <span className="tick" aria-hidden="true">
+                      {inc ? <Icon name="check" size={12} /> : exc ? <Icon name="minus" size={12} /> : null}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="mf-exbtn"
+                    aria-pressed={exc}
+                    aria-label={exc ? `Stop excluding ${g.label}` : `Exclude ${g.label}`}
+                    title={exc ? 'Stop excluding' : 'Exclude'}
+                    onClick={() => {
+                      setGenres(genres.filter((x) => x !== g.id));
+                      setEx(toggle(ex, g.id));
+                      resetPage();
+                    }}
+                  >
+                    <Icon name="minus" size={12} />
+                  </button>
+                </div>
+              );
+            })}
+          </details>
+        ) : null}
+        <details className="mf-box" open>
+          <summary>
+            Minecraft version
+            <Icon name="chev" size={14} />
+          </summary>
+          <div className="mf-boxin">
+            <Select
+              label="Minecraft version"
+              value={ver}
+              onChange={(v) => {
+                setVer(v);
+                resetPage();
+              }}
+              width="100%"
+              options={[
+                {
+                  value: '',
+                  label: onlyOk && target?.version ? `${target.version} (this server)` : 'Any version',
+                },
+                ...(mcList.length ? mcList : FALLBACK_MC)
+                  .filter((v) => !(onlyOk && v === target?.version))
+                  .map((v) => ({ value: v, label: v })),
+              ]}
+            />
+            <div className="mf-swr">
+              Show snapshots
+              <Switch label="Show snapshots" checked={snaps} onChange={setSnaps} />
+            </div>
+          </div>
+        </details>
       </aside>
-      <div className="res">
-        <div className="shelf-h">
-          <h3>{q ? `Results for “${q}”` : `Browse ${label}s`}</h3>
-          <span className="hint">
-            {[
-              genres.length
-                ? genreRows
-                    .filter((g) => genres.includes(g.id))
-                    .map((g) => g.label)
-                    .join(', ')
-                : null,
-              loaders.length ? loaders.map(softwareName).join(', ') : null,
-              gameVersion || null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+      <div className="mf-res">
+        <div className="mf-tool">
+          <span>
+            {total ? (
+              <>
+                <b className="num">
+                  {(res.data?.platforms.length ?? 0) > 1 ? 'About ' : ''}
+                  {compactNumber(total)}
+                </b>{' '}
+                {label}s{q ? ` for “${q}”` : ''}
+              </>
+            ) : (
+              `${label[0]?.toUpperCase() ?? ''}${label.slice(1)}s`
+            )}
+            {target && onlyOk ? ` · checked against ${target.serverName}` : ''}
           </span>
-        </div>
-        <div className="res-t">
-          <span className="res-c grow">
-            {total
-              ? `${(res.data?.platforms.length ?? 0) > 1 ? 'About ' : ''}${compactNumber(total)} ${label}s`
-              : ''}
-          </span>
-          <span className="lbl">Sort by</span>
+          <span className="grow" />
           <Select
             label="Sort by"
             value={sort}
             onChange={(v) => setSort(v as SortId)}
-            options={SORTS.map((s) => ({ value: s.id, label: s.label }))}
+            options={SORTS.map((s) => ({ value: s.id, label: `Sort: ${s.label}` }))}
           />
         </div>
+        {genres.length || ex.length || picked?.length || ver ? (
+          <div className="mf-active" role="group" aria-label="Active filters">
+            {genres.map((g) => (
+              <button key={`i${g}`} type="button" onClick={() => setGenres(genres.filter((x) => x !== g))}>
+                {genreName(g)}
+                <Icon name="x" size={12} />
+                <span className="h0-sr">, remove</span>
+              </button>
+            ))}
+            {ex.map((g) => (
+              <button
+                key={`e${g}`}
+                type="button"
+                className="ex"
+                onClick={() => setEx(ex.filter((x) => x !== g))}
+              >
+                Not {genreName(g)}
+                <Icon name="x" size={12} />
+                <span className="h0-sr">, remove</span>
+              </button>
+            ))}
+            {(picked ?? []).map((l) => (
+              <button
+                key={`l${l}`}
+                type="button"
+                onClick={() => setPicked((picked ?? []).filter((x) => x !== l))}
+              >
+                {softwareName(l)}
+                <Icon name="x" size={12} />
+                <span className="h0-sr">, remove</span>
+              </button>
+            ))}
+            {ver ? (
+              <button type="button" onClick={() => setVer('')}>
+                {ver}
+                <Icon name="x" size={12} />
+                <span className="h0-sr">, remove</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {res.isPending ? (
           <Skeleton w="100%" h={240} />
         ) : res.isError ? (
@@ -912,125 +1103,119 @@ function Browse({
             {(res.error as Error).message}
           </EmptyState>
         ) : hits.length ? (
-          hits.map((l) => {
-            const v = compat(l, cat, target);
-            return (
-              <article className="brw" key={l.project_id}>
-                <Cover l={l} icon={cat === 'world' ? 'globe' : 'plug'} />
-                <div className="brw-m">
-                  <div className="t">
-                    <Link
-                      to="/market/$provider/$id"
-                      params={{ provider: l.provider ?? 'modrinth', id: l.slug || l.project_id }}
-                      search={{ category: cat } as never}
-                      className="h0-plain"
-                    >
-                      <b>{l.title}</b>
-                    </Link>
-                    <small>by {authorOf(l)}</small>
-                    <BadgeTags item={`${l.provider ?? 'modrinth'}:${l.project_id}`} small />
-                  </div>
-                  <p>{l.description}</p>
-                  <div className="ln">
-                    {(l.categories ?? [])
-                      .filter(
-                        (c) =>
-                          !loadersFor('plugin', 'paper')?.includes(c) &&
-                          ![
-                            'fabric',
-                            'forge',
-                            'neoforge',
-                            'quilt',
-                            'folia',
-                            'velocity',
-                            'bungeecord',
-                            'waterfall',
-                            'purpur',
-                            'datapack',
-                            'minecraft',
-                          ].includes(c),
-                      )
-                      .slice(0, 3)
-                      .map((c) => (
-                        <span key={c} className="atag">
-                          {c[0]?.toUpperCase()}
-                          {c.slice(1).replace(/-/g, ' ')}
-                        </span>
-                      ))}
-                    <span className="sx">
-                      <Icon name="download" size={12} />
-                      <b>{compactNumber(l.downloads)}</b>
+          <div className="mf-table">
+            <div className="mf-thead" aria-hidden="true">
+              <span>{TYPE[cat] ?? 'Item'}</span>
+              <span>Verdict</span>
+              <span>Runs on</span>
+              <span>Minecraft</span>
+              <span>Downloads</span>
+              <span>Updated</span>
+              <span />
+            </div>
+            {hits.map((l) => {
+              const v = compat(l, cat, target);
+              const mine = has(l);
+              return (
+                <div className="mf-row" key={l.project_id}>
+                  <span className="mf-name">
+                    <ItemIcon
+                      title={l.title}
+                      url={l.icon_url}
+                      icon={cat === 'world' ? 'globe' : (KIND_LOOK[cat]?.icon ?? 'plug')}
+                      size="sm"
+                    />
+                    <span>
+                      <span style={{ display: 'flex', gap: 6, alignItems: 'center', minWidth: 0 }}>
+                        <Link
+                          to="/market/$provider/$id"
+                          params={{ provider: l.provider ?? 'modrinth', id: l.slug || l.project_id }}
+                          search={{ category: cat } as never}
+                        >
+                          {l.title}
+                        </Link>
+                        <BadgeTags item={`${l.provider ?? 'modrinth'}:${l.project_id}`} small />
+                      </span>
+                      <small>
+                        by {authorOf(l)} · {l.description}
+                      </small>
                     </span>
-                    {l.follows != null ? (
-                      <span className="sx">
-                        <Icon name="star" size={12} />
-                        {compactNumber(l.follows)}
-                      </span>
-                    ) : null}
-                    {l.date_modified ? (
-                      <span className="sx">
-                        <Icon name="clock" size={12} />
-                        Updated {ago(l.date_modified)}
-                      </span>
-                    ) : null}
+                  </span>
+                  <span>
+                    <Verdict v={v} installed={mine} />
+                  </span>
+                  <span>
+                    <RunsOn l={l} />
+                  </span>
+                  <span className="mf-ver">{mcRange(l.versions)}</span>
+                  <span className="mf-dlc">
+                    <i aria-hidden="true">
+                      <b style={{ width: `${Math.max(4, Math.round(((l.downloads || 0) / top) * 100))}%` }} />
+                    </i>
+                    <span className="num">{compactNumber(l.downloads)}</span>
+                  </span>
+                  <span className="mf-upd">
+                    {l.date_modified ? ago(l.date_modified) : '—'}
                     {(res.data?.platforms.length ?? 0) > 1 ? (
-                      <span className="sx" title="Where it’s published">
-                        {l.sources.map((x, k) => {
+                      <span
+                        title="Where it’s published"
+                        style={{ display: 'inline-flex', gap: 3, marginLeft: 6 }}
+                      >
+                        <span className="h0-sr">
+                          {l.sources.map((x) => PLATFORM[x.provider] ?? x.provider).join(' · ')}
+                        </span>
+                        {l.sources.map((x) => {
                           const src = platformLogo(x.provider);
-                          return (
-                            <span key={x.provider} className="h0-src">
-                              {k ? ' · ' : null}
-                              {src ? (
-                                <img
-                                  className="h0-logo"
-                                  src={src}
-                                  alt=""
-                                  width={12}
-                                  height={12}
-                                  loading="lazy"
-                                />
-                              ) : null}
-                              {PLATFORM[x.provider] ?? x.provider}
-                            </span>
-                          );
+                          return src ? (
+                            <img
+                              key={x.provider}
+                              className="h0-logo"
+                              src={src}
+                              alt=""
+                              width={12}
+                              height={12}
+                              loading="lazy"
+                            />
+                          ) : null;
                         })}
                       </span>
                     ) : null}
-                    {v.tone !== 'ok' ? <Cmp v={v} /> : null}
-                  </div>
+                  </span>
+                  <span className="mf-act">
+                    {mine ? (
+                      <Link
+                        className="mf-btn sm"
+                        to="/market/$provider/$id"
+                        params={{ provider: l.provider ?? 'modrinth', id: l.slug || l.project_id }}
+                        search={{ category: cat } as never}
+                        aria-label={`Open ${l.title}`}
+                      >
+                        Open
+                      </Link>
+                    ) : (
+                      <ActBtn
+                        v={v}
+                        label={l.title}
+                        external={l.provider === 'spigot' && l.external}
+                        onClick={() => onAct(l, cat)}
+                      />
+                    )}
+                  </span>
                 </div>
-                {has(l) ? (
-                  <span className="chip">
-                    <Dot tone="running" />
-                    Installed
-                  </span>
-                ) : v.tone === 'no' ? (
-                  <span className="chip">
-                    <Dot tone="idle" />
-                    {v.text}
-                  </span>
-                ) : (
-                  <ActBtn
-                    v={v}
-                    label={l.title}
-                    external={l.provider === 'spigot' && l.external}
-                    onClick={() => onAct(l, cat)}
-                  />
-                )}
-              </article>
-            );
-          })
+              );
+            })}
+          </div>
         ) : (
           <EmptyState icon="search" title="Nothing found">
-            {genres.length
-              ? 'Try other words, tick more categories, loaders or platforms, or turn off Only compatible.'
-              : 'Try other words, tick more loaders or platforms, or turn off Only compatible.'}
+            {genres.length || ex.length
+              ? 'Try other words, change the categories, loaders or platforms, or pick Everything.'
+              : 'Try other words, tick more loaders or platforms, or pick Everything.'}
           </EmptyState>
         )}
-        <div className="ex" style={{ justifyContent: 'space-between' }}>
-          <span className="res-c">
+        <div className="mf-pager">
+          <span>
             {total
-              ? `Showing ${page * PER + 1}–${page * PER + hits.length} of ${(res.data?.platforms.length ?? 0) > 1 ? 'about ' : ''}${total.toLocaleString()}`
+              ? `Showing ${page * PER + 1}–${page * PER + (res.data?.hits.length ?? 0)} of ${(res.data?.platforms.length ?? 0) > 1 ? 'about ' : ''}${total.toLocaleString()}`
               : ''}
           </span>
           <div className="pager">
@@ -1052,6 +1237,21 @@ function Browse({
     </section>
   );
 }
+
+const FALLBACK_MC = [
+  '1.21.10',
+  '1.21.8',
+  '1.21.4',
+  '1.21.1',
+  '1.20.6',
+  '1.20.4',
+  '1.20.1',
+  '1.19.4',
+  '1.18.2',
+  '1.16.5',
+  '1.12.2',
+  '1.8.9',
+];
 
 const MINI: IconName[] = ['layers', 'store', 'star', 'plug'];
 

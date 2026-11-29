@@ -330,6 +330,8 @@ async function check(name, routes, path, theme, [width, height, tag], act) {
   await page.goto(`${ORIGIN}${path}`, { waitUntil: 'networkidle' });
   if (act) await act(page).catch(async (e) => { errors.push(`act: ${e.message.split("\n")[0]}`); console.log(await page.evaluate(() => document.body.innerText.slice(0, 600))); });
   await page.waitForTimeout(300);
+  // EVAL='js expression' prints what it returns on the page (a debugging aid)
+  if (process.env.EVAL) console.log(name, JSON.stringify(await page.evaluate(process.env.EVAL)));
   // the desktop frame scrolls only its content area (round 4); for a full-page picture let it grow (FRAME=1 keeps it)
   // an open dialog is shot at viewport size, after its enter animation: a full-page shot can catch it half-faded
   const dlgOpen = await page.locator('[role=dialog]').count() > 0;
@@ -443,7 +445,7 @@ const marketRoutes = [
   [/^\/api\/client\/h0rizon\/market\/hangar\/search$/, { hits: [], total_hits: 0, offset: 0 }],
   [/^\/api\/client\/servers\/10000000\/h0rizon\/market\/targets$/, { targets: [{ instance: null, name: 'survival-smp', root: '/', software: 'paper', version: '1.21.4', active: true }] }],
   [/^\/api\/client\/servers\/[0-9]+\/h0rizon\/market\/targets$/, { targets: [] }],
-  [/^\/api\/client\/h0rizon\/market\/home$/, { sections: [{ id: 'featured', title: 'Popular for Paper 1.21.4', items: mHits }, { id: 'new', title: 'New this week', items: [...mHits].reverse() }] }],
+  [/^\/api\/client\/h0rizon\/market\/home$/, { sections: [{ id: 'featured', title: 'Popular for Paper 1.21.4', items: mHits }, { id: 'trending', title: 'Trending', items: [...mHits].slice(1) }, { id: 'new', title: 'New this week', items: [...mHits].reverse() }] }],
   [/^\/api\/client\/h0rizon\/market\/modrinth\/search$/, { hits: mHits.slice(0, 4), total_hits: 4212, offset: 0 }],
   [/^\/api\/client\/h0rizon\/market\/modrinth\/projects\/warpmaster$/, { provider: 'modrinth', project_id: 'warpmaster', slug: 'warpmaster', title: 'Warp Master', description: 'Warps, homes and teleport requests with GUIs.', body: 'Warp Master gives your players **warps**, homes and teleport requests.\n\n- Warps menu with icons and categories\n- Homes with per-rank limits\n- Teleport requests with a cooldown you control\n\nRestart the server after installing.', body_format: 'markdown', icon_url: null, gallery: [], authors: [{ id: 'nova', name: 'NovaDev' }], license: { id: 'MIT', name: 'MIT' }, links: { page: 'https://modrinth.com/plugin/warpmaster', source: 'https://github.com/example/warpmaster', issues: null }, categories: ['utility'], game_versions: ['1.20.6', '1.21.1', '1.21.4'], loaders: ['paper', 'purpur'], downloads: 320_000, followers: 4800, published: '2025-01-01T00:00:00Z', updated: new Date(Date.now() - 3 * 86_400_000).toISOString(), category: 'plugin' }],
   [/^\/api\/client\/h0rizon\/market\/modrinth\/projects\/warpmaster\/versions$/, { versions: [{ id: 'v241', name: '2.4.1', version_number: '2.4.1', version_type: 'release', game_versions: ['1.21.4'], loaders: ['paper', 'purpur'], date_published: new Date(Date.now() - 3 * 86_400_000).toISOString(), files: [], dependencies: [{ project_id: 'vault', dependency_type: 'required', name: 'Vault' }] }, { id: 'v240', name: '2.4.0', version_number: '2.4.0', version_type: 'beta', game_versions: ['1.21.1'], loaders: ['paper'], date_published: new Date(Date.now() - 30 * 86_400_000).toISOString(), files: [] }] }],
@@ -502,12 +504,14 @@ for (const size of SIZES) {
 for (const size of SIZES) {
   const pubRoutes = [...marketRoutes, [/\/h0rizon\/market\/presets\/capture$/, { manifest: { software: { id: 'paper', version: '1.21.4' }, components: [{ id: 'essentialsx', title: 'EssentialsX', category: 'plugin' }, { id: 'vault', title: 'Vault', category: 'plugin' }] }, secrets: [], unmatched: [] }]];
   await check('pubwiz', pubRoutes, '/market', 'dark', size, async (p) => {
-    await p.getByRole('button', { name: 'Publish preset' }).click();
+    await p.getByRole('button', { name: /change where to install/ }).click();
+    await p.getByRole('menuitem', { name: 'Publish preset' }).click();
     await p.getByRole('dialog', { name: 'Publish preset' }).waitFor();
     await p.waitForTimeout(500);
   });
   await check('pubwiz2', pubRoutes, '/market', 'dark', size, async (p) => {
-    await p.getByRole('button', { name: 'Publish preset' }).click();
+    await p.getByRole('button', { name: /change where to install/ }).click();
+    await p.getByRole('menuitem', { name: 'Publish preset' }).click();
     const d = p.getByRole('dialog', { name: 'Publish preset' });
     await d.getByLabel('Name').fill('Skyblock Classic');
     await d.getByRole('button', { name: 'Continue' }).click();

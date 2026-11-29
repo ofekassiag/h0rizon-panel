@@ -409,6 +409,12 @@ The full target list, mapped to the design system, is the parity inventory in
   SpigotMC). Item pages show cleaned descriptions (`marketText.ts`), whole screenshots, versions for the target's
   loaders, a Dependencies container and every platform the project is on; Browse has one search box and Loader /
   Platform / Minecraft version filters.
+- **Marketplace "Console + Storefront" (2026-11-29, D-046, phase 1)**: Discover / Browse / My library tabs and a For
+  <server> pill; Discover has a pixel hero, kind tiles, Recommended, the admin's shelves and Trending this week in the
+  Minecraft face with kind chips; Browse has Views, Server software (REC for what fits), Platform, Category with
+  include and exclude, all Minecraft releases plus snapshots, and a table (verdict, runs on, Minecraft range,
+  downloads, updated, sources); item pages have a banner, the latest version in the title and an Install <version>
+  card. Exclude filters the page the sources return (their searches can't exclude).
 - **Marketplace (M4, 2026-11-16)** (`web/src/features/market/`, `/market`, `/market/:provider/:id`, side rail
   Marketplace): MarketplaceHome with search (`/` focuses it), Install into (servers and their instances, from the
   engine's targets, remembered per browser), category pills, a featured hero (rotates every 7 s, pauses on hover and

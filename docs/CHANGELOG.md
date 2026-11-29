@@ -3,6 +3,23 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-29: Marketplace replaced by the "Console + Storefront" design, phase 1 (not deployed yet, D-046)
+- Owner: "lets replace the current marketplace with this" (the fused prototype). Phase 1 is frontend only on
+  today's extension API; nothing in the extension or the database changed.
+- **Bar:** Discover, Browse and My library tabs, one search, and "For <server>" with the software logo and its version
+  in the Minecraft face (Publish preset is in that menu now).
+- **Discover:** pixel-mosaic hero, kind tiles with counts, an admin note linking to Home layout, the Recommended row,
+  shelves as cards with verdict chips, and **Trending this week** in Monocraft with All / Plugins / Mods / Modpacks /
+  Data packs / Resource packs chips (from the catalog's trending shelf; no weekly movement yet).
+- **Browse:** kind pills; Views (Everything, Works on my server, Installed here); Server software with logos and REC
+  for what fits the server; Platform; Category with **include and exclude**; every Minecraft release and snapshots on
+  request; a table with verdict, runs on, Minecraft range, downloads bar, updated and sources; active filter chips.
+- **Item page:** banner, big icon, title with the latest version, meta row with stars, and an install card with
+  "Install <version>". **Creator page:** pixel banner.
+- Tests: MarketPage (Trending ranks and kind switch; exclude a category; Browse tab), Community and Library updated;
+  267 tests in market, admin and home pass. Checked in Chromium with the mocked API (`tools/visual` market,
+  marketbrowse, marketitem, creator), axe clean in dark and light.
+
 ## 2026-11-29: Home layout set by admins for everyone, Hide, and a recommendation engine (not deployed yet, D-045)
 - Owner: "customizable only to Admins, add a feature to disable a container", plus "a system of recommendations,
   so the Spotlight would be accurate, and also for the marketplace itself". The owner's answers: admins set one

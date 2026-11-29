@@ -259,7 +259,7 @@ describe('Marketplace community', { timeout: 30_000 }, () => {
     );
     renderApp('/market');
     const hero = await screen.findByRole('region', { name: 'Featured' }, T);
-    expect(within(hero).getByText('FEATURED PRESET')).toBeInTheDocument();
+    expect(within(hero).getByText(/featured preset/i)).toBeInTheDocument();
     expect(within(hero).getAllByText(/2\.1K installs/).length).toBeGreaterThan(0);
     expect(within(hero).getByRole('button', { name: 'View preset' })).toBeInTheDocument();
   });
