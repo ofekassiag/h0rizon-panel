@@ -125,6 +125,18 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
   );
   const slots = Math.max(1, ...players.map((v) => v ?? 0));
   const memPct = memBytes.map((v) => (v == null || !memLimit ? null : (v / memLimit) * 100));
+  // CPU: the average across the servers that report a slice (each server's own %), like the server page's CPU line
+  const cpuRows = hist.map((h) =>
+    (h.data?.points ?? []).map((p) =>
+      p.states && p.states.running + p.states.starting === 0 ? null : (p.cpu_average ?? null),
+    ),
+  );
+  const cpu = Array.from({ length: n }, (_, i) => {
+    const vs = cpuRows.map((r) => r[i]).filter((v): v is number => v != null);
+    return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null;
+  });
+  const cpuSeen = cpu.filter((v): v is number => v != null);
+  const cpuAvg = cpuSeen.length ? cpuSeen.reduce((a, b) => a + b, 0) / cpuSeen.length : null;
   const peak = players.some((v) => v != null) ? Math.max(...players.map((v) => v ?? 0)) : null;
   const memPeak = memBytes.some((v) => v != null) ? Math.max(...memBytes.map((v) => v ?? 0)) : null;
   let run = 0;
@@ -137,24 +149,36 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
       all += s.running + s.offline + s.starting + s.stopping;
     }
   const online = all ? run / all : null;
+  // the server page's colours: Memory blue (chart-1), CPU orange (chart-2), Players green dashed (chart-3)
   const series = [
-    {
-      key: 'pl',
-      name: 'Players',
-      c: 3,
-      values: players,
-      kind: 'area' as const,
-      fill: 1,
-      max: Math.ceil(slots * 1.1),
-      fmt: (v: number) => `${Math.round(v)} players`,
-    },
     {
       key: 'mem',
       name: 'Memory',
       c: 1,
       values: memPct,
+      kind: 'area' as const,
+      fill: 1,
+      max: 100,
+      fmt: (v: number) => `Memory ${Math.round(v)} %`,
+    },
+    {
+      key: 'cpu',
+      name: 'CPU',
+      c: 2,
+      values: cpu,
+      kind: 'area' as const,
+      fill: 1,
+      max: Math.max(100, ...cpuSeen),
+      fmt: (v: number) => `CPU ${Math.round(v)} %`,
+    },
+    {
+      key: 'pl',
+      name: 'Players',
+      c: 3,
+      values: players,
       kind: 'dash' as const,
-      fmt: (v: number) => `${Math.round(v)} %`,
+      max: Math.ceil(slots * 1.1),
+      fmt: (v: number) => `${Math.round(v)} players`,
     },
   ];
   const visible = series.filter((x) => !hidden[x.key]);
@@ -171,7 +195,7 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
     <div className="ccard">
       <div className="ccard-h">
         <div className="grow">
-          <h3>Players and memory</h3>
+          <h3>Usage and players</h3>
           <small>All servers, {r.label.toLowerCase()}</small>
         </div>
         <div ref={rangeSlide} className="rng" role="radiogroup" aria-label="Range">
@@ -200,6 +224,10 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
             <b>{memPeak == null ? '—' : bytes(memPeak)}</b>
           </div>
           <div>
+            <small>CPU average</small>
+            <b>{cpuAvg == null ? '—' : `${Math.round(cpuAvg)} %`}</b>
+          </div>
+          <div>
             <small>Online</small>
             <b>{online == null ? '—' : `${Math.round(online * 100)} %`}</b>
           </div>
@@ -224,7 +252,7 @@ export function PlayersMemoryCard({ list }: { list: ApiServer[] }) {
       ) : visible.length ? (
         <TimeSeries
           height={190}
-          label={`Players and memory across all servers, ${r.label.toLowerCase()}`}
+          label={`Memory, CPU and players across all servers, ${r.label.toLowerCase()}`}
           series={visible}
           labels={axisLabels(base.start, base.end)}
           times={times}
@@ -307,6 +335,7 @@ export function WhenOnlineAll({ list }: { list: ApiServer[] }) {
         <span className="hint">All servers</span>
       </div>
       <Heat
+        c={3}
         rows={rows}
         rowLabels={WEEKDAYS}
         colLabels={HOURS}
@@ -478,7 +507,8 @@ export function usePlayersDay(list: ApiServer[]) {
   };
 }
 
-/** Today's uptime strip across servers (24 hourly slices): up when every sampled server ran the whole hour. */
+/** Today across servers (24 hourly slices): the uptime strip (up when every sampled server ran the whole hour) and
+ *  the memory in use (sum of the running servers' averages), for the Memory card's line. */
 export function useFleetDay(list: ApiServer[]) {
   const q = useQueries({ queries: list.map((s) => historyQuery(s.uuid_short, 86_400, 24, !s.is_suspended)) });
   const per = q.map((h) => h.data?.points ?? []);
@@ -489,7 +519,16 @@ export function useFleetDay(list: ApiServer[]) {
     if (!shares.length) return null;
     return Math.min(...shares) >= 0.99 ? 'up' : shares.some((v) => v > 0) ? 'part' : 'down';
   });
-  return states.some((x) => x) ? states : null;
+  const mem = Array.from({ length: 24 }, (_, i) =>
+    per.reduce((a, pts) => {
+      const p = pts[i];
+      return (
+        a +
+        (p && !(p.states && p.states.running + p.states.starting === 0) ? (p.memory_average_bytes ?? 0) : 0)
+      );
+    }, 0),
+  );
+  return states.some((x) => x) ? { states, mem: mem.some((v) => v > 0) ? mem : null } : null;
 }
 
 /**

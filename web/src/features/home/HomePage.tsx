@@ -1,8 +1,9 @@
-// Home, built to the design system's HomeOverview preview (design-system/components/HomeOverview/preview.html):
-// header (greeting, meta, New server), a warning alert when a server is near its memory limit, four stat tiles,
-// then the .ov-g grid: "Your servers" (All/Running/Stopped tabs, Cards/List) on the left; the side column with
-// Needs attention, Recent activity and Shared with me on the right. Sections the preview shows that have no data
-// source yet (players, uptime, usage chart, schedules, updates, picks) come with later milestones (REBUILD_PLAN §2.2).
+// Home, laid out as the design system's HomeOverview preview (design-system/components/HomeOverview/preview.html)
+// and restyled outside the design system as "Coded" (owner, 2026-11-29; home.css, DESIGN_GAPS): shadcn-style cards,
+// coloured by the server page's metric colours (Memory chart-1 blue, CPU chart-2 orange, Players chart-3 green,
+// Backups chart-4 violet). Header (greeting, meta), four stat cards, then the .ov-g grid: the memory warning,
+// "Your servers" (All/Running/Stopped tabs, Cards/List), the usage chart, Updates and picks on the left; the side
+// column with Needs attention, Uptime, When players are online, Coming up, Recent activity and Shared with me.
 
 import { eventLabel } from '@h0/core/activity';
 import { api, unwrap } from '@h0/core/api/client';
@@ -30,12 +31,11 @@ import {
   Spark,
   Tile,
   toast,
-  UptimeStrip,
   useSlider,
 } from '@h0/ds';
 import { useQueries } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { type CSSProperties, type ReactNode, useState } from 'react';
 import { type ExtAttention, useAttention, useSharedOwners } from '@/api/extras';
 import type { MinecraftStatus } from '@/api/h0rizon';
 import { qk, useAccount, usePower, useServers } from '@/api/queries';
@@ -57,6 +57,7 @@ import {
   WhenOnlineAll,
 } from './insights';
 import { PickedSection, UpdatesSection } from './sections';
+import './home.css';
 
 type Filter = 'all' | 'running' | 'stopped';
 type Layout = 'cards' | 'list';
@@ -88,10 +89,11 @@ export function copyAddress(addr: string) {
     .catch(() => toast({ title: 'Couldn’t copy', tone: 'error' }));
 }
 
-function Meter({ label, pct, text }: { label: string; pct: number; text: string }) {
+/** A meter in the server's metric colour (chart slot 1-5, as on the server page). */
+function Meter({ label, pct, text, c }: { label: string; pct: number; text: string; c: number }) {
   const w = Math.max(0, Math.min(100, pct));
   return (
-    <div>
+    <div style={{ '--mc': `var(--chart-${c})` } as CSSProperties}>
       <small>
         {label}
         <em>{text}</em>
@@ -193,7 +195,9 @@ function ServerCard({
   return (
     <article className={`hsc${isOn(r) ? '' : ' off'}`}>
       <div className="hsc-h">
-        <Tile name={s.name} hue={hue(s.name)} />
+        <span className={`hm-av ${status.tone}`}>
+          <Tile name={s.name} hue={hue(s.name)} />
+        </span>
         <div className="grow">
           <Link to="/servers/$id" params={{ id: s.uuid_short }} className="h0-cardlink">
             <b>{s.name}</b>
@@ -208,23 +212,27 @@ function ServerCard({
         {players ? (
           <Meter
             label="Players"
+            c={3}
             pct={players.max ? (players.n / players.max) * 100 : 0}
             text={`${players.n} / ${players.max}`}
           />
         ) : null}
         <Meter
           label="CPU"
+          c={2}
           pct={r ? (r.cpu_absolute / cpuOf) * 100 : 0}
           text={r ? `${Math.round(r.cpu_absolute)} %` : '–'}
         />
         <Meter
           label="Memory"
+          c={1}
           pct={memPct(s, r)}
           text={r ? `${bytes(r.memory_bytes)}${memLimit ? ` / ${bytes(memLimit)}` : ''}` : '–'}
         />
         {players ? null : (
           <Meter
             label="Disk"
+            c={4}
             pct={r && diskLimit ? (r.disk_bytes / diskLimit) * 100 : 0}
             text={r ? `${bytes(r.disk_bytes)}${diskLimit ? ` / ${bytes(diskLimit)}` : ''}` : '–'}
           />
@@ -385,72 +393,83 @@ function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> 
   const shared = list.filter((s) => !s.is_owner);
   const owners = useSharedOwners(shared.length > 0).data;
   const activity = useServersActivity(list);
+  // each section is a card (home.css .hcard); a section that has nothing to show renders nothing and its card hides
   return (
-    <div>
-      <div className="side-h">
-        <h3>Needs attention</h3>
-        <span className="hint">{items.length || ''}</span>
-      </div>
-      {items.length ? (
-        <div className="igrp">
-          {items.map((a) => (
-            <Link key={a.key} to="/servers/$id" params={{ id: a.id }} className="irow sm">
-              <span className={`irow-m ${a.tone}`}>
-                <Icon name={a.icon} size={16} />
-              </span>
-              <span className="irow-c">
-                <b>{a.title}</b>
-                <small>{a.sub}</small>
-              </span>
-              <span className="irow-a">
-                <Icon name="chevr" size={16} />
-              </span>
-            </Link>
-          ))}
+    <div className="hm-side">
+      <section className="hcard">
+        <div className="side-h">
+          <h3>Needs attention</h3>
+          {items.length ? <span className="hk-b">{items.length}</span> : null}
         </div>
-      ) : (
-        <EmptyState icon="check" small title="Nothing needs you" />
-      )}
+        {items.length ? (
+          <div className="igrp">
+            {items.map((a) => (
+              <Link key={a.key} to="/servers/$id" params={{ id: a.id }} className="irow sm">
+                <span className={`irow-m ${a.tone}`}>
+                  <Icon name={a.icon} size={16} />
+                </span>
+                <span className="irow-c">
+                  <b>{a.title}</b>
+                  <small>{a.sub}</small>
+                </span>
+                <span className="irow-a">
+                  <Icon name="chevr" size={16} />
+                </span>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <EmptyState icon="check" small title="Nothing needs you" />
+        )}
+      </section>
 
       {list.length ? (
         <>
-          <UptimeAll list={list} />
-          <WhenOnlineAll list={list} />
-          <ComingUp list={list} />
+          <section className="hcard">
+            <UptimeAll list={list} />
+          </section>
+          <section className="hcard">
+            <WhenOnlineAll list={list} />
+          </section>
+          <section className="hcard">
+            <ComingUp list={list} />
+          </section>
         </>
       ) : null}
 
-      <div className="side-h">
-        <h3>Recent activity</h3>
-        <Link to="/me" hash="set-activity">
-          Activity
-        </Link>
-      </div>
-      {activity.pending && !activity.items.length ? (
-        <Skeleton w="100%" h={48} />
-      ) : !activity.items.length ? (
-        <EmptyState icon="clock" small title="No recent activity" />
-      ) : (
-        <div className="kvl">
-          {activity.items.map((a) => (
-            <div key={`${a.server.uuid}-${a.created}-${a.event}`} className="ev">
-              <span
-                className={`dot ${/crash|fail|error|kill/.test(a.event) ? 'error' : 'running'}`}
-                aria-hidden="true"
-              />
-              <div className="grow">
-                {marketSentence(a.event, a.data, a.user?.username) ??
-                  `${a.user?.username ? `${a.user.username}: ` : ''}${eventLabel(a.event)}`}
-                <small>{a.server.name}</small>
-              </div>
-              <time dateTime={a.created}>{ago(a.created)}</time>
-            </div>
-          ))}
+      <section className="hcard">
+        <div className="side-h">
+          <h3>Recent activity</h3>
+          <Link to="/me" hash="set-activity">
+            Activity
+          </Link>
         </div>
-      )}
+        {activity.pending && !activity.items.length ? (
+          <Skeleton w="100%" h={48} />
+        ) : !activity.items.length ? (
+          <EmptyState icon="clock" small title="No recent activity" />
+        ) : (
+          <div className="kvl">
+            {activity.items.map((a) => (
+              <div key={`${a.server.uuid}-${a.created}-${a.event}`} className="ev">
+                <span
+                  className={`dot ${/crash|fail|error|kill/.test(a.event) ? 'error' : 'running'}`}
+                  aria-hidden="true"
+                />
+                <div className="grow">
+                  {marketSentence(a.event, a.data, a.user?.username) ??
+                    `${a.user?.username ? `${a.user.username}: ` : ''}${eventLabel(a.event)}`}
+                  <small>{a.server.name}</small>
+                </div>
+                <time dateTime={a.created}>{ago(a.created)}</time>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {shared.length ? (
-        <>
+        <section className="hcard">
           <div className="side-h">
             <h3>Shared with me</h3>
           </div>
@@ -474,7 +493,7 @@ function SideColumn({ list, byId }: { list: ApiServer[]; byId: Map<string, Res> 
               );
             })}
           </div>
-        </>
+        </section>
       ) : null}
     </div>
   );
@@ -493,6 +512,67 @@ function shortWhen(iso: string): string {
 
 function sum(list: Res[], k: 'memory_bytes' | 'disk_bytes') {
   return list.reduce((a, r) => a + (r?.[k] ?? 0), 0);
+}
+
+type BadgeTone = '' | 'ok' | 'warn' | 'bad' | 'info';
+
+/** One of the four stat cards: colour key and label, a badge, the big number, two lines, then a picture. */
+function Kpi({
+  label,
+  c,
+  badge,
+  value,
+  unit,
+  strong,
+  mute,
+  children,
+}: {
+  label: string;
+  c: string;
+  badge?: { tone: BadgeTone; text: string; icon?: IconName } | null;
+  value: ReactNode;
+  unit?: string;
+  strong?: ReactNode;
+  mute?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="hk" aria-label={label}>
+      <div className="hk-h">
+        <span className="hk-l">
+          <i style={{ background: c }} aria-hidden="true" />
+          {label}
+        </span>
+        {badge ? (
+          <span className={`hk-b ${badge.tone}`}>
+            {badge.icon ? <Icon name={badge.icon} size={12} /> : null}
+            {badge.text}
+          </span>
+        ) : null}
+      </div>
+      <b className="hk-v">
+        {value}
+        {unit ? <small>{unit}</small> : null}
+      </b>
+      <div className="hk-f">
+        {strong ? <span className="hk-s">{strong}</span> : null}
+        {mute ? <span>{mute}</span> : null}
+      </div>
+      {children ? <div className="hk-x">{children}</div> : null}
+    </section>
+  );
+}
+
+/** A row of blocks, one per server or backup slot, each in its state's colour; a title on each for hover. */
+function Blocks({ items, label }: { items: { tone: string; title: string }[]; label: string }) {
+  return (
+    <div className="hk-blocks" role="img" aria-label={label}>
+      {items.map((b, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: fixed slots, never reordered
+        <i key={i} className={b.tone} title={b.title} />
+      ))}
+    </div>
+  );
 }
 
 export function HomePage() {
@@ -534,6 +614,19 @@ export function HomePage() {
   const lastRan = useLastRunning(list);
   const name = account.data?.name_first || account.data?.username || '';
   const admin = account.data?.admin ?? false;
+  const stopped = list.filter((s) => {
+    const r = byId.get(s.uuid);
+    return !s.is_suspended && serverStatus(s) == null && (!r || r.state === 'offline');
+  });
+  const busy = list.filter((s) => {
+    const st = describeStatus(s, (byId.get(s.uuid)?.state ?? null) as PowerState | null);
+    return st.tone === 'starting' || st.tone === 'stopping';
+  }).length;
+  const busyLabel = list.some((s) => serverStatus(s) === 'installing') ? 'installing' : 'busy';
+  const fullest = list
+    .map((s) => ({ s, pct: memPct(s, byId.get(s.uuid)) }))
+    .filter((x) => on(x.s))
+    .sort((a, b) => b.pct - a.pct)[0];
   const hot = list
     .map((s) => ({ s, pct: memPct(s, byId.get(s.uuid)) }))
     .filter((x) => on(x.s) && x.pct > 90)
@@ -572,132 +665,184 @@ export function HomePage() {
       </div>
 
       <Announcements />
-      {hot ? (
-        <Alert
-          tone="warn"
-          title={`${hot.s.name} is using ${Math.round(hot.pct)} % of its memory`}
-          action={
-            admin ? (
-              <Link to="/manage/servers/$id" params={{ id: hot.s.uuid }} className="pbtn ol">
-                Add memory
-              </Link>
-            ) : (
-              <Link to="/servers/$id" params={{ id: hot.s.uuid_short }} className="pbtn ol">
-                Open server
-              </Link>
-            )
-          }
-        >
-          It may lag when more players join. Add memory or restart it at a quiet time.
-        </Alert>
-      ) : null}
 
       <div className="tiles4">
-        <div className="st2 pad">
-          <div className="top2">
-            Servers online<span>{list.length ? `${online} / ${list.length}` : '–'}</span>
-          </div>
-          <b>
-            {online}
-            <small>of {list.length} servers</small>
-          </b>
-          {fleetDay ? (
-            <div style={{ marginTop: 'auto' }}>
-              <UptimeStrip states={fleetDay} small label="Servers online, last 24 hours" />
-            </div>
+        <Kpi
+          label="Servers online"
+          c="var(--ok)"
+          badge={busy ? { tone: 'info', text: `${busy} ${busyLabel}` } : null}
+          value={online}
+          unit={`of ${list.length}`}
+          strong={
+            stopped.length
+              ? `${stopped
+                  .slice(0, 2)
+                  .map((s) => s.name)
+                  .join(', ')}${stopped.length > 2 ? ` and ${stopped.length - 2} more` : ''} stopped`
+              : list.length
+                ? 'Every server is running'
+                : 'No servers yet'
+          }
+          mute={nodes ? `On ${nodes} ${nodes === 1 ? 'node' : 'nodes'}` : undefined}
+        >
+          {list.length ? (
+            <Blocks
+              label={`${online} of ${list.length} servers online`}
+              items={list.map((s) => {
+                const r = byId.get(s.uuid);
+                const st = describeStatus(s, (r?.state ?? null) as PowerState | null);
+                const tone =
+                  st.tone === 'running'
+                    ? memPct(s, r) > 90
+                      ? 'warn'
+                      : 'ok'
+                    : st.tone === 'error'
+                      ? 'bad'
+                      : st.tone === 'idle'
+                        ? 'off'
+                        : 'info';
+                return { tone, title: `${s.name}: ${st.label.toLowerCase()}` };
+              })}
+            />
           ) : null}
-        </div>
+        </Kpi>
         {players.known ? (
-          <div className={day ? 'st2' : 'st2 pad'}>
-            <div className="top2">
-              Players now
-              {day?.trend != null ? (
-                <span className="trend">
-                  <Icon name={day.trend >= 0 ? 'up' : 'chev'} size={12} />
-                  {day.trend >= 0 ? '+' : ''}
-                  {day.trend} %
-                </span>
-              ) : null}
-            </div>
-            <b>
-              {players.total}
-              <small>
-                {day?.peak != null && day.peakAt
-                  ? `peak ${day.peak} at ${day.peakAt}`
-                  : `on ${online} running ${online === 1 ? 'server' : 'servers'}`}
-              </small>
-            </b>
+          <Kpi
+            label="Players now"
+            c="var(--chart-3)"
+            badge={
+              day?.trend != null
+                ? {
+                    tone: '',
+                    icon: day.trend >= 0 ? 'up' : 'chev',
+                    text: `${day.trend >= 0 ? '+' : ''}${day.trend} %`,
+                  }
+                : null
+            }
+            value={players.total}
+            strong={
+              day?.peak != null && day.peakAt
+                ? `Peak ${day.peak} at ${day.peakAt}`
+                : `On ${online} running ${online === 1 ? 'server' : 'servers'}`
+            }
+            mute="Across all servers, last 24 h"
+          >
             {day ? (
               <div className="sp">
                 <Spark values={day.spark} c={3} />
               </div>
             ) : null}
-          </div>
+          </Kpi>
         ) : null}
-        <div className="st2 pad">
-          <div className="top2">
-            Memory<span>{memLimit ? `${Math.round((memUsed / memLimit) * 100)} %` : ''}</span>
-          </div>
-          <b>
-            {bytes(memUsed)}
-            <small>{memLimit ? `of ${bytes(memLimit)}` : 'no limit'}</small>
-          </b>
-          <div className="bar">
-            <i style={{ width: `${memLimit ? Math.min(100, (memUsed / memLimit) * 100) : 0}%` }} />
-          </div>
-        </div>
-        {backups.loaded ? (
-          <div className="st2 pad">
-            <div className="top2">
-              Backups
-              {backups.count ? (
-                <span className="trend">
-                  <Icon name={backups.failed ? 'x' : 'check'} size={12} />
-                  {backups.failed ? 'Failed' : 'OK'}
-                </span>
-              ) : null}
+        <Kpi
+          label="Memory"
+          c="var(--chart-1)"
+          badge={
+            memLimit ? { tone: hot ? 'warn' : '', text: `${Math.round((memUsed / memLimit) * 100)} %` } : null
+          }
+          value={bytes(memUsed)}
+          unit={memLimit ? `of ${bytes(memLimit)}` : 'no limit'}
+          strong={
+            fullest ? (
+              <>
+                {fullest.s.name} at{' '}
+                <span className={fullest.pct > 90 ? 'wn' : undefined}>{Math.round(fullest.pct)} %</span>
+              </>
+            ) : (
+              'Nothing running'
+            )
+          }
+          mute={fullest ? 'The fullest server right now' : undefined}
+        >
+          {fleetDay?.mem ? (
+            <div className="sp">
+              <Spark values={fleetDay.mem} c={1} />
             </div>
-            <b>
-              {backups.count}
-              <small>
-                {bytes(backups.size)}
-                {backups.latest ? ` · last ${shortWhen(backups.latest.created)}` : ''}
-              </small>
-            </b>
-            {backups.limit ? (
-              <div className="bar">
+          ) : (
+            <div className="bar">
+              <i style={{ width: `${memLimit ? Math.min(100, (memUsed / memLimit) * 100) : 0}%` }} />
+            </div>
+          )}
+        </Kpi>
+        {backups.loaded ? (
+          <Kpi
+            label="Backups"
+            c="var(--chart-4)"
+            badge={
+              backups.failed
+                ? { tone: 'bad', icon: 'x', text: 'Failed' }
+                : backups.limit && backups.count >= backups.limit * 0.9
+                  ? { tone: 'warn', text: `${backups.count} / ${backups.limit}` }
+                  : backups.count
+                    ? { tone: 'ok', icon: 'check', text: 'OK' }
+                    : null
+            }
+            value={backups.count}
+            strong={`${bytes(backups.size)}${backups.latest ? ` · last ${shortWhen(backups.latest.created)}` : ''}`}
+            mute={
+              backups.limit
+                ? backups.count >= backups.limit
+                  ? 'Every slot is used'
+                  : `${backups.limit - backups.count} of ${backups.limit} slots free`
+                : 'No backup limit'
+            }
+          >
+            {backups.limit && backups.limit <= 40 ? (
+              <Blocks
+                label={`${backups.count} of ${backups.limit} backup slots used`}
+                items={Array.from({ length: backups.limit }, (_, k) => ({
+                  tone: k < backups.count ? 'bk' : '',
+                  title: k < backups.count ? `Backup ${k + 1}` : 'Free slot',
+                }))}
+              />
+            ) : backups.limit ? (
+              <div className="bar bk">
                 <i style={{ width: `${Math.min(100, (backups.count / backups.limit) * 100)}%` }} />
               </div>
             ) : null}
-          </div>
+          </Kpi>
         ) : null}
         {players.known && backups.loaded ? null : (
-          <div className="st2 pad">
-            <div className="top2">
-              Disk<span>{diskLimit ? `${Math.round((diskUsed / diskLimit) * 100)} %` : ''}</span>
-            </div>
-            <b>
-              {bytes(diskUsed)}
-              <small>{diskLimit ? `of ${bytes(diskLimit)}` : 'no limit'}</small>
-            </b>
-            <div className="bar">
+          <Kpi
+            label="Disk"
+            c="var(--chart-5)"
+            badge={diskLimit ? { tone: '', text: `${Math.round((diskUsed / diskLimit) * 100)} %` } : null}
+            value={bytes(diskUsed)}
+            unit={diskLimit ? `of ${bytes(diskLimit)}` : 'no limit'}
+            strong="Across all servers"
+          >
+            <div className="bar dk">
               <i style={{ width: `${diskLimit ? Math.min(100, (diskUsed / diskLimit) * 100) : 0}%` }} />
             </div>
-          </div>
+          </Kpi>
         )}
         {!players.known && !backups.loaded ? (
-          <div className="st2 pad">
-            <div className="top2">Nodes</div>
-            <b>
-              {nodes}
-              <small>in use</small>
-            </b>
-          </div>
+          <Kpi label="Nodes" c="var(--mute)" value={nodes} unit="in use" strong="Where your servers run" />
         ) : null}
       </div>
 
       <div className="ov-g">
         <div>
+          {hot ? (
+            <Alert
+              tone="warn"
+              title={`${hot.s.name} is using ${Math.round(hot.pct)} % of its memory`}
+              action={
+                admin ? (
+                  <Link to="/manage/servers/$id" params={{ id: hot.s.uuid }} className="pbtn ol">
+                    Add memory
+                  </Link>
+                ) : (
+                  <Link to="/servers/$id" params={{ id: hot.s.uuid_short }} className="pbtn ol">
+                    Open server
+                  </Link>
+                )
+              }
+            >
+              It may lag when more players join. Add memory or restart it at a quiet time.
+            </Alert>
+          ) : null}
+
           <div className="hm-sec">
             <h2 className="h0-h3">Your servers</h2>
             <div ref={filterSlide} className="tabs" role="radiogroup" aria-label="Filter servers">
@@ -716,7 +861,9 @@ export function HomePage() {
                   className={`tab${filter === v ? ' on' : ''}`}
                   onClick={() => setFilter(v)}
                 >
-                  {v === 'running' ? <span className="dot running" aria-hidden="true" /> : null}
+                  {v === 'all' ? null : (
+                    <span className={`dot${v === 'running' ? ' running' : ''}`} aria-hidden="true" />
+                  )}
                   {label} <small>{n}</small>
                 </button>
               ))}
@@ -825,8 +972,12 @@ export function HomePage() {
           )}
           <GroupDialogs list={list} a={ga} />
           {list.length ? <PlayersMemoryCard list={list} /> : null}
-          <UpdatesSection list={list} />
-          <PickedSection list={list} />
+          <section className="hcard">
+            <UpdatesSection list={list} />
+          </section>
+          <section className="hcard">
+            <PickedSection list={list} />
+          </section>
         </div>
         <SideColumn list={list} byId={byId} />
       </div>

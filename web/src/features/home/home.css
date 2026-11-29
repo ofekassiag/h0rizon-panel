@@ -1,0 +1,310 @@
+/* Home, "Coded" (owner, 2026-11-29): outside the design system (docs/DESIGN_GAPS.md). shadcn-style cards, coloured
+   by the server page's metric colours: Memory --chart-1 blue, CPU --chart-2 orange, Players --chart-3 green,
+   Backups --chart-4 violet, Disk --chart-5 pink. Every colour is a theme token, so light and dark both work. */
+
+.hm {
+  --hm-bd: var(--w2);
+  --hm-shadow: inset 0 0 0 1px var(--hm-bd), 0 1px 2px rgb(0 0 0 / 0.18);
+}
+
+/* one card look for the stat cards, side sections, server cards and the usage chart */
+.hm .hk,
+.hm .hcard,
+.hm .hsc,
+.hm .ccard {
+  background: linear-gradient(to top, var(--w1), var(--card) 70%);
+  border-radius: 12px;
+  box-shadow: var(--hm-shadow);
+}
+.hm .hsc:hover {
+  box-shadow:
+    inset 0 0 0 1px var(--w3),
+    0 1px 2px rgb(0 0 0 / 0.18);
+}
+.hm .hsc,
+.hm .ccard {
+  padding: 16px 18px;
+}
+
+/* ── The four stat cards ─────────────────────────────── */
+.hm .tiles4 {
+  gap: 14px;
+}
+.hm .hk {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 176px;
+  padding: 18px 20px;
+  overflow: hidden;
+}
+.hk-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 20px;
+}
+.hk-l {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.hk-l i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex: none;
+}
+.hm .hk-b {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--w3);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hm .hk-b.ok {
+  color: var(--ok);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ok) 35%, transparent);
+}
+.hm .hk-b.warn {
+  color: var(--warn);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 35%, transparent);
+}
+.hm .hk-b.bad {
+  color: var(--bad);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bad) 35%, transparent);
+}
+.hm .hk-b.info {
+  color: var(--chart-1);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chart-1) 35%, transparent);
+}
+.hk-v {
+  margin-top: 6px;
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hk-v small {
+  margin-inline-start: 6px;
+  color: var(--mute);
+  font-size: 14px;
+  font-weight: 400;
+}
+.hk-f {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 19px;
+  min-width: 0;
+}
+.hk-f > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hk-f .hk-s {
+  color: var(--text);
+  font-weight: 500;
+}
+.hk-f .wn {
+  color: var(--warn);
+}
+.hk-blocks {
+  display: flex;
+  gap: 3px;
+  height: 26px;
+}
+.hm .hk-blocks i {
+  flex: 1;
+  min-width: 3px;
+  border-radius: 3px;
+  background: var(--w2);
+}
+.hm .hk-blocks i.ok {
+  background: var(--ok);
+}
+.hm .hk-blocks i.warn {
+  background: var(--warn);
+}
+.hm .hk-blocks i.bad {
+  background: var(--bad);
+}
+.hm .hk-blocks i.info {
+  background: var(--chart-1);
+}
+.hm .hk-blocks i.off {
+  background: var(--w3);
+}
+.hm .hk-blocks i.bk {
+  background: var(--chart-4);
+}
+
+.hk-x {
+  margin-top: auto;
+  padding-top: 14px;
+}
+/* the line runs to the card's edges, like the server page's metric cards */
+.hk-x .sp {
+  height: 44px;
+  margin: 0 -20px -18px;
+}
+.hk-x .sp svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hk-x .sp .ln {
+  fill: none;
+  stroke: var(--cc);
+  stroke-width: 1.5;
+}
+.hk-x .sp .s0 {
+  stop-color: var(--cc);
+}
+.hk-x .bar {
+  height: 6px;
+  margin: 0;
+  border-radius: 99px;
+}
+.hk-x .bar i {
+  background: var(--chart-1);
+  border-radius: inherit;
+}
+.hk-x .bar.bk i {
+  background: var(--chart-4);
+}
+.hk-x .bar.dk i {
+  background: var(--chart-5);
+}
+/* ── Server cards: coloured meters and a status ring on the icon ── */
+.hm .hsc-m .mtr2 {
+  height: 6px;
+  border-radius: 99px;
+}
+.hm .hsc-m .mtr2 i {
+  background: var(--mc, var(--text));
+  border-radius: inherit;
+}
+.hm .hsc-m .mtr2 i.wn {
+  background: var(--warn);
+}
+.hm-av {
+  display: inline-grid;
+  flex: none;
+  border-radius: 12px;
+  padding: 2px;
+  box-shadow: inset 0 0 0 2px var(--ring, transparent);
+}
+.hm-av.running {
+  --ring: color-mix(in srgb, var(--ok) 70%, transparent);
+}
+.hm-av.starting,
+.hm-av.stopping {
+  --ring: color-mix(in srgb, var(--chart-1) 70%, transparent);
+}
+.hm-av.error {
+  --ring: color-mix(in srgb, var(--bad) 70%, transparent);
+}
+.hm-av.idle {
+  --ring: var(--w3);
+}
+.hm-av .tile {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+/* ── Side column and lower sections as cards ───────── */
+.hm-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.hm .hcard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  min-width: 0;
+}
+.hm .hcard:empty {
+  display: none;
+}
+.hm .hcard .side-h h3,
+.hm .hcard .hm-sec h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.hm .hcard .hm-sec {
+  min-height: 0;
+}
+/* lists inside a card drop their own box and run to the card's edges */
+.hm .hcard .igrp,
+.hm .hcard .kvl {
+  margin: -4px -18px -8px;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+.hm .hcard .irow-m.warn {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+.hm .hcard .irow-m.bad {
+  background: color-mix(in srgb, var(--bad) 14%, transparent);
+}
+.hm .hcard .irow:is(a):hover {
+  background: var(--w1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hm .hsc,
+  .hm .hcard .irow {
+    transition:
+      box-shadow 150ms var(--ease-out, ease-out),
+      background-color 150ms var(--ease-out, ease-out);
+  }
+}
+
+/* phones: two cards a row, so the badge drops under the label and the number shrinks */
+@media (max-width: 640px) {
+  .hm .hk {
+    min-height: 0;
+    padding: 14px;
+  }
+  .hk-h {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .hk-l {
+    flex: 1 1 100%;
+  }
+  .hk-v {
+    font-size: 22px;
+    line-height: 28px;
+    white-space: normal;
+  }
+  .hk-v small {
+    font-size: 13px;
+  }
+  .hk-x .sp {
+    margin: 0 -14px -14px;
+  }
+}

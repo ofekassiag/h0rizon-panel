@@ -380,6 +380,20 @@ Places where the app intentionally differs from a preview because the preview ha
 - AdminModeration on phones: the generic `.atb .r` phone grid (a 28px tile column, `!important`) overrode `.mq-t`'s
   own phone columns and squeezed the item into 28px; `.mq-t` now wins (item + Review, as its README says; glue.css).
 
+## Home: "Coded" (owner, 2026-11-29, D-044)
+The owner chose a look outside the HomeOverview preview ("disregard the design system"; picked "Coded" from
+`tools/prototypes/home-overview-tweaks.html`). The preview's layout and sections stay; changed:
+- **Cards:** shadcn-style (12px radius, 1px line, soft gradient) for the stat cards, server cards, chart and every side
+  section, in `web/src/features/home/home.css`; the preview has flat `.st2` tiles and loose side sections.
+- **Colours:** the server page's metric colours (`--chart-1..5`) for keys, meters, lines and blocks; the preview's
+  tiles and meters are monochrome.
+- **Stat cards:** a badge and two lines on each; Servers online shows a block per server instead of today's uptime
+  strip; Memory shows today's memory line instead of a bar (the bar when there's no history); Backups shows its slots
+  (a bar past 40) and an amber "n / limit" badge at 90 % instead of "OK".
+- **Usage chart:** "Usage and players" with Memory and CPU areas and Players dashed (the preview: Players area and
+  Memory dashed), plus a CPU average figure.
+- **Order:** the memory warning sits above Your servers, not above the stat cards.
+
 ## Consumer shell: "Variant 9" (owner, 2026-11-28, D-042)
 The owner chose a shell outside the DS `Dock`/`TitleStrip`/`NavBar` previews ("disregard the design system"). Left out or changed:
 - **Menubar** (File/Edit/View/Profiles) replaced by a breadcrumb and a copy-address button; its items live in the account menu and the command palette. The admin area keeps the menubar.

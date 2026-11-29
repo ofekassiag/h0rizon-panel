@@ -3,6 +3,17 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-29: Home restyled as "Coded" (not deployed yet, D-044)
+- Owner: Home takes the "Coded" look from the prototypes (outside the design system): cards in the server page's
+  colours. The four stat cards each have a colour key, a badge, the number, two lines and a picture: a block per
+  server in its state's colour, the players line (green), the memory line for today (blue) and the backup slots
+  (violet; amber "15 / 16" when nearly full instead of "OK").
+- Server cards: Players green, CPU orange, Memory blue, Disk violet meters, and a status ring around the icon.
+  Running and Stopped tabs have their dots.
+- The memory warning sits above Your servers. The usage chart ("Usage and players") draws Memory and CPU as areas
+  and Players dashed, with the CPU average. The side column and the Updates and picks are cards; the "When players
+  are online" heatmap is green.
+
 ## 2026-11-28: EULA prompt after a reload (deployed as `88736d0a8b44`)
 - Owner: on a first start the EULA prompt didn't show, so the server kept stopping. Wings sends no console
   history for an offline server (`send_offline_server_logs: false`), so after a reload or reconnect the console was
