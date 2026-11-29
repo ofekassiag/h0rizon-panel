@@ -244,12 +244,13 @@ textarea.ta:focus { border-color: rgba(96,165,250,.6); }
 .trendtabs button { font: 11px var(--mono); height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: none; color: var(--muted); }
 .trendtabs button[aria-pressed="true"] { background: #2b3a1f; border-color: #4f7a2e; color: #b7f08a; }
 .trend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 28px; }
-.tr { display: grid; grid-template-columns: 40px 44px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 9px 6px; border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 8px; transition: background-color 120ms ease-out; }
+.tr { display: grid; grid-template-columns: 40px 44px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 6px; border-bottom: 1px solid var(--line); cursor: pointer; border-radius: 8px; transition: background-color 120ms ease-out; }
 .tr .rank { font: 24px var(--mono); color: #52525b; text-align: right; text-shadow: 2px 2px 0 #000; }
 .tr:nth-child(-n+3) .rank { color: #fcdb05; }
 .tr .nm { font: 13px var(--mono); color: var(--fg); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 1px 1px 0 #000; }
 .tr small { color: var(--dim); font-size: 12px; }
-.tr .mv { font: 10px var(--mono); }
+.mv { display: inline-flex; align-items: center; gap: 4px; font: 12px var(--mono); vertical-align: -2px; margin-left: 4px; }
+.mv.up { color: #55ff55; text-shadow: 1px 1px 0 #153f15; } .mv.down { color: #ff5555; text-shadow: 1px 1px 0 #3f1515; } .mv.same { color: #aaaaaa; text-shadow: 1px 1px 0 #2a2a2a; }
 @media (hover: hover) { .tr:hover { background: rgba(255,255,255,.03); } }
 .vote { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .vote button { border: 0; background: none; padding: 2px; border-radius: 4px; line-height: 0; transition: transform 140ms var(--ease-out); }
@@ -512,6 +513,90 @@ table.m { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 
 @media (max-width: 1200px) { .types { grid-template-columns: repeat(4, 1fr); } .trend { grid-template-columns: 1fr; } .cols3 { grid-template-columns: 1fr 1fr; } .ilayout { grid-template-columns: 1fr; } .ibox { position: static; } }
 @media (max-width: 1000px) { .blayout { grid-template-columns: 1fr; } .facets { position: static; max-height: none; flex-direction: row; overflow-x: auto; align-items: flex-start; } .fbox { min-width: 240px; } .xbody { grid-template-columns: 1fr; padding-left: 18px; } .jars .grp + .grp { border-left: 0; } }
 @media (max-width: 760px) { .page { padding: 16px 12px 110px; } .ssearch { width: 100%; order: 5; } .hero { height: 400px; } .hero .copy { padding: 40px 20px; } .hero .floaticon { display: none; } .types { grid-template-columns: repeat(2, 1fr); } .cols3 { grid-template-columns: 1fr; } .rsum { grid-template-columns: 1fr; } .gallery { grid-template-columns: 1fr 1fr; } .ihead { margin-left: 12px; } .ihead .big { font-size: 30px; } .tr { grid-template-columns: 30px 36px minmax(0, 1fr) auto; } .tr .gt { display: none; } }
+
+/* ═════ creators, Discover editor, source reviews, moderation ═════ */
+.ta { width: 100%; border: 1px solid var(--line-2); border-radius: 10px; background: transparent; padding: 10px 12px; outline: 0; resize: vertical; font: inherit; color: var(--fg); }
+.trendh { font-size: 17px; letter-spacing: .02em; text-shadow: 2px 2px 0 #000; }
+.mv svg { flex: none; }
+.adminhint { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 7px 7px 7px 14px; border: 1px dashed rgba(167,139,250,.4); border-radius: 12px; margin-bottom: 14px; color: var(--muted); font-size: 13px; }
+.adminhint span { display: inline-flex; gap: 8px; align-items: center; } .adminhint span svg { color: var(--violet); }
+.edbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; margin: 0 0 8px; background: rgba(23,23,27,.94); backdrop-filter: blur(8px); border: 1px solid rgba(96,165,250,.4); border-radius: 14px; font-size: 13px; }
+.edbar .muted { color: var(--dim); } .sp { flex: 1; }
+.dotlive { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 4px rgba(96,165,250,.2); }
+.edsec { border: 1px dashed var(--line-2); border-radius: 16px; padding: 10px 14px 16px; transition: border-color 150ms ease-out; }
+@media (hover: hover) { .edsec:hover { border-color: rgba(96,165,250,.55); } }
+.edsec.hid .edbody { opacity: .35; }
+.edtools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.edtools b { font-weight: 600; }
+.edbody > .sec:first-child { margin-top: 14px; } .edbody > .hero, .edbody > .types { margin-top: 12px; }
+.addsec { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 26px; margin: 4px 0; border: 0; background: none; color: var(--dim); font-size: 12px; border-radius: 8px; opacity: .45; transition: opacity 120ms ease-out, background-color 120ms ease-out, color 120ms ease-out; }
+.addsec:hover, .addsec:focus-visible { opacity: 1; background: rgba(96,165,250,.08); color: var(--blue); }
+.ed { width: min(700px, calc(100vw - 24px)); }
+.edform { display: flex; flex-direction: column; gap: 14px; }
+.lf { display: flex; flex-direction: column; gap: 6px; min-width: 0; } .lf > span { font-size: 12px; color: var(--dim); }
+.in { height: 36px; border: 1px solid var(--line-2); border-radius: 9px; background: transparent; padding: 0 10px; outline: 0; color: var(--fg); font: inherit; font-size: 13.5px; width: 100%; }
+.in:focus { border-color: rgba(96,165,250,.6); } .in.sm { height: 28px; font-size: 12.5px; }
+.hintx { color: var(--dim); font-size: 11.5px; margin-top: -8px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row3 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; } .row3 select.sel { width: 100%; height: 36px; }
+.kchips { display: flex; gap: 6px; flex-wrap: wrap; } .catchip.on { background: rgba(96,165,250,.12); border-color: rgba(96,165,250,.5); color: var(--fg); }
+.picker { display: flex; flex-direction: column; gap: 8px; }
+.pres { border: 1px solid var(--line-2); border-radius: 10px; padding: 4px; background: var(--pop); }
+.pres button { width: 100%; display: flex; gap: 9px; align-items: center; padding: 6px 8px; border: 0; background: none; border-radius: 7px; text-align: left; font-size: 13px; }
+.pres button small { margin-left: auto; color: var(--dim); font-size: 11.5px; } .pres button[disabled] { opacity: .45; }
+@media (hover: hover) { .pres button:not([disabled]):hover { background: rgba(255,255,255,.06); } }
+.plist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 270px; overflow: auto; }
+.plist li { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 8px; border: 1px solid var(--line); border-radius: 10px; }
+.plist .pn { font: 11px var(--mono); color: var(--dim); width: 18px; text-align: right; flex: none; }
+.plist .pm { flex: 1; min-width: 0; display: flex; gap: 8px; align-items: center; } .plist .pm b { font-weight: 500; white-space: nowrap; font-size: 13px; } .plist .pm .in { flex: 1; min-width: 80px; }
+.plist li.empty { justify-content: center; color: var(--dim); border-style: dashed; padding: 14px; font-size: 13px; }
+.prevrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--dim); padding-top: 10px; border-top: 1px solid var(--line); } .prevrow .mini { display: flex; gap: 4px; flex-wrap: wrap; }
+.modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mode { text-align: left; border: 1px solid var(--line-2); border-radius: 12px; background: none; padding: 12px; display: flex; flex-direction: column; gap: 4px; transition: border-color 120ms ease-out, background-color 120ms ease-out; }
+.mode b { font-weight: 600; font-size: 13.5px; } .mode small { color: var(--muted); font-size: 12px; line-height: 1.4; } .mode.on { border-color: rgba(96,165,250,.7); background: rgba(96,165,250,.08); }
+.tprev { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 16px; font-size: 13px; } .tprev li { display: flex; gap: 8px; align-items: center; min-width: 0; } .tprev li > span:nth-child(3) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tprev .pn { font: 12px var(--mono); color: #fcdb05; width: 18px; text-align: right; flex: none; }
+.ranked { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 28px; }
+.tr .nm2 { font-weight: 600; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tr .nm2 small { font-weight: 400; }
+.tr .note { display: block; color: var(--muted); font-size: 12px; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr > span > small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crgrid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.crcard { border: 1px solid var(--line); border-radius: 14px; background: var(--card); overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-bottom: 14px; cursor: pointer; text-align: center; transition: border-color 150ms ease-out, transform 220ms var(--ease-out); }
+.crcard .crcv { height: 54px; width: 100%; } .crcard .crav { margin-top: -30px; line-height: 0; } .crcard .crav svg { border-radius: 14px; box-shadow: 0 0 0 4px var(--card); }
+.crcard b { font-weight: 600; display: inline-flex; gap: 5px; align-items: center; padding: 0 8px; } .crcard small { color: var(--dim); font-size: 11.5px; padding: 0 8px; } .crcard .crmini { display: flex; gap: 4px; margin: 2px 0 4px; }
+@media (hover: hover) { .crcard:hover { border-color: var(--line-2); transform: translateY(-2px); } }
+.verb { display: inline-grid; place-items: center; border-radius: 50%; background: var(--blue); color: #0b0b0d; flex: none; } .verb svg { stroke-width: 3.5; }
+.ckinds { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.links { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.adminp { border-color: rgba(167,139,250,.35); padding: 14px 16px; } .adminp .eyebrow { color: var(--violet); display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+.abtns { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn.danger, .ra button.danger { color: var(--red); border-color: rgba(248,113,113,.35); }
+.blk { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 10px; background: rgba(248,113,113,.1); color: var(--red); font-size: 13px; margin-bottom: 10px; }
+.srcs { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin: -6px 0 18px; }
+.srow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: none; text-align: left; font-size: 13px; min-width: 0; transition: border-color 120ms ease-out, background-color 120ms ease-out; }
+.srow > span:nth-child(2) { min-width: 0; } .srow b { font-weight: 600; display: block; } .srow small { color: var(--dim); font-size: 12px; display: block; }
+.srow .sa { margin-left: auto; font: 12px var(--mono); color: var(--amber); white-space: nowrap; } .srow.on { border-color: rgba(96,165,250,.6); background: rgba(96,165,250,.07); } .srow.none { border-style: dashed; } .srow[disabled] { opacity: .5; }
+.rv .rh .when { color: var(--dim); font-size: 12px; margin-left: auto; }
+.imp { font-size: 11.5px; color: var(--dim); display: inline-flex; gap: 5px; align-items: center; } .hzn { display: inline-grid; place-items: center; flex: none; }
+.mtiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.mtile { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 14px; text-align: left; display: flex; flex-direction: column; gap: 4px; transition: border-color 120ms ease-out; }
+.mtile b { font: 26px var(--mono); text-shadow: 2px 2px 0 #000; } .mtile small { color: var(--muted); font-size: 12.5px; } .mtile.hot b { color: #fcdb05; }
+@media (hover: hover) { .mtile:hover { border-color: var(--line-2); } }
+.mcard { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 14px 16px; margin-bottom: 10px; animation: rise 200ms var(--ease-out); }
+.mh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13.5px; } .mh b { font-weight: 500; } .mh a { color: var(--blue); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; } .mh .mt { margin-left: auto; color: var(--dim); font-size: 12px; }
+.mreason { margin: 10px 0 12px 26px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.mreason blockquote { margin: 0; padding: 8px 12px; border-left: 2px solid var(--line-2); color: #d4d4d8; font-size: 13.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .mreason p { margin: 0; color: var(--muted); font-size: 13px; }
+.ma { display: flex; gap: 6px; flex-wrap: wrap; margin-left: 26px; }
+.alog { list-style: none; margin: 0; padding: 0; } .alog li { display: grid; grid-template-columns: 110px 70px 1fr; gap: 12px; padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 13px; } .alog li span:first-child { color: var(--dim); } .alog li b { font-weight: 500; }
+.setrow { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); } .setrow:last-child { border-bottom: 0; } .setrow b { font-weight: 500; display: block; } .setrow small { color: var(--dim); font-size: 12.5px; } .setrow .sw, .setrow .sw2 { margin-left: auto; }
+.sw { position: relative; width: 38px; height: 22px; flex: none; } .sw input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; z-index: 1; }
+.sw i { position: absolute; inset: 0; border-radius: 999px; background: #3f3f46; transition: background-color 150ms ease-out; pointer-events: none; }
+.sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 200ms var(--ease-out); }
+.sw input:checked + i { background: var(--blue); } .sw input:checked + i::after { transform: translateX(16px); } .sw input:focus-visible + i { box-shadow: 0 0 0 2px var(--blue); }
+.toast.on { pointer-events: auto; } .tbtn { border: 0; background: none; color: var(--blue); font-weight: 600; margin-left: 10px; padding: 0; }
+.top .role { height: 28px; padding: 2px; margin-right: 6px; } .top .role button { font-size: 11.5px; height: 22px; padding: 0 9px; }
+@media (max-width: 760px) { .ihead { flex-wrap: wrap; } .ihead > div:last-child { width: 100%; } }
+@media (max-width: 1200px) { .crgrid { grid-template-columns: repeat(3, 1fr); } .ranked { grid-template-columns: 1fr; } .mtiles { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 760px) { .crgrid { grid-template-columns: repeat(2, 1fr); } .row2, .modes { grid-template-columns: 1fr; } .row3, .tprev { grid-template-columns: 1fr 1fr; } .alog li { grid-template-columns: 1fr; gap: 2px; } .mh .mt { margin-left: 0; width: 100%; } .adminhint { flex-direction: column; align-items: stretch; } }
 </style>
 </head>
 <body>
@@ -522,6 +607,7 @@ table.m { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 
     <button class="tab" data-route="browse">Browse</button>
     <button class="tab" data-route="collections">Collections <small id="colCount"></small></button>
     <button class="tab" data-route="watching">Watching <small id="watchCount"></small></button>
+    <button class="tab" data-route="mod" id="modTab">Moderation <small id="modCount"></small></button>
     <div class="ssearch"><label class="field"><span id="sqi"></span><span class="vis">Search</span><input id="sq" placeholder="Search everything, or press Ctrl K" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugg"><kbd>/</kbd></label><div class="sugg" id="sugg" role="listbox"></div></div>
     <button class="forpill" id="forBtn" data-popanchor aria-haspopup="menu"></button>
   </nav>
@@ -533,6 +619,7 @@ table.m { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 
 <div class="scrim" id="scrim"></div>
 <aside class="drawer cmp" id="cmp" role="dialog" aria-modal="true" aria-label="Compare" inert></aside>
 <div class="dlgw" id="mxw"><div class="dlg mx" id="mx" role="dialog" aria-modal="true" aria-labelledby="mxT"></div></div>
+<div class="dlgw" id="edw"><div class="dlg ed" id="ed" role="dialog" aria-modal="true" aria-labelledby="edT"></div></div>
 <div class="dlgw" id="palw"><div class="dlg pal" id="pal" role="dialog" aria-modal="true" aria-label="Command palette"></div></div>
 
 <script>
@@ -887,6 +974,7 @@ const hueOf = (id) => byId[id]?.hue ?? 0;
 
 /* verdict of an item for a server */
 function verdict(it, s) {
+  if (S.blocked?.has(it.id) && !s.installed[it.id]) return { k: 'no', t: 'Blocked by an admin: ' + S.blocked.get(it.id), short: 'Blocked' };
   if (s.installed[it.id]) return s.updates[it.id] ? { k: 'upd', t: `Update ${s.installed[it.id]} → ${s.updates[it.id]}`, short: 'Update' } : { k: 'in', t: 'Installed', short: 'Installed' };
   if (it.kind === 'modpack' || it.kind === 'preset') return { k: 'info', t: 'Installs as a new instance', short: 'New instance' };
   const jar = jarById[s.jar];
@@ -936,6 +1024,7 @@ const HERO = [
 /* ───────── helpers ───────── */
 const voteScore = (it) => it.votes + (S.votes[it.id] || 0);
 const goto = (route, extra = {}) => { closePop(); Object.assign(S, { route }, extra); if (route === 'item' && !extra.tab) S.tab = 'overview'; render(); $('#wrap').scrollTo({ top: 0 }); };
+const mvBadge = (m) => m > 0 ? `<span class="mv up" title="Up ${m} places this week">${pxArrow('up', true, 12)}${m}</span>` : m < 0 ? `<span class="mv down" title="Down ${-m} places this week">${pxArrow('down', true, 12)}${-m}</span>` : `<span class="mv same" title="Same place as last week">=</span>`;
 function voteWidget(it, row) { const v = S.votes[it.id] || 0; return `<span class="vote${row ? ' row' : ''}"><button data-vote="${it.id}" data-dir="1" aria-pressed="${v === 1}" aria-label="Upvote ${esc(it.name)}">${pxArrow('up', v === 1)}</button><b class="${v === 1 ? 'up' : v === -1 ? 'down' : ''}">${voteScore(it).toLocaleString('en')}</b><button data-vote="${it.id}" data-dir="-1" aria-pressed="${v === -1}" aria-label="Downvote ${esc(it.name)}">${pxArrow('down', v === -1)}</button></span>`; }
 function jarStack(it, n = 4) { const js = it.jars.filter((j) => LOGO[j]); if (!js.length || it.kind === 'datapack' || it.kind === 'resourcepack' || it.kind === 'world') return `<span class="chip px">Any server</span>`; const first = js.includes(S.server.jar) ? [S.server.jar, ...js.filter((j) => j !== S.server.jar)] : js; return `<span class="jstack" title="${js.map((j) => jarById[j].name).join(', ')}">${first.slice(0, n).map((j) => jarImg(j, 20)).join('')}${js.length > n ? `<small>+${js.length - n}</small>` : ''}</span>`; }
 function actBtn(it, cls = 'btn xs') {
@@ -951,10 +1040,10 @@ function card(i) { return `<article class="sc${S.sel.has(i.id) ? ' queued' : ''}
 /* ───────── render ───────── */
 function render() {
   $$('.snav .tab').forEach((t) => t.setAttribute('aria-current', String(t.dataset.route === S.route || (S.route === 'coll' && t.dataset.route === 'collections'))));
-  $('#colCount').textContent = S.collections.length; $('#watchCount').textContent = S.watch.size;
+  $('#colCount').textContent = S.collections.length; $('#watchCount').textContent = S.watch.size; extNav();
   const s = S.server; $('#forBtn').innerHTML = `${jarImg(s.jar, 22)}For ${s.name}<span class="px2">${s.loader} ${s.mc}</span>${ic('chevD', 13)}`;
   const v = $('#view');
-  v.innerHTML = S.route === 'home' ? home() : S.route === 'browse' ? browse() : S.route === 'item' ? itemPage() : S.route === 'collections' ? collections() : S.route === 'coll' ? collPage() : watching();
+  v.innerHTML = S.route === 'home' ? home() : S.route === 'browse' ? browse() : S.route === 'item' ? itemPage() : S.route === 'collections' ? collections() : S.route === 'coll' ? collPage() : S.route === 'creator' ? creatorPage() : S.route === 'mod' ? modPage() : watching();
   if (S.route === 'home') startHero();
   renderBulk(); shellServer(S.server);
   statusBar(`<span><i class="dot" style="background:var(--green)"></i>${s.name}</span><span>${s.loader} ${s.mc}</span><span>${S.sel.size} selected</span><span>${S.watch.size} watched</span>`);
@@ -962,40 +1051,6 @@ function render() {
 }
 
 /* Discover */
-function home() {
-  const s = S.server;
-  const hero = HERO.map((h, n) => { const i = byId[h.id]; const v = verdict(i, s); return `<div class="slide${n === S.hero ? ' on' : ''}" aria-hidden="${n !== S.hero}"><div class="art">${cover(i.name + 'hero', i.hue, 40, 14)}</div><div class="copy"><span class="eyebrow" style="color:#d4d4d8">${h.kicker}</span><div class="big">${i.name}</div><p>${h.why}</p><div style="display:flex;gap:10px;align-items:center;font-size:13px;color:#d4d4d8;flex-wrap:wrap">${stars(i.rating)} ${i.rating} · ${fmt(i.dl)} downloads ${vChip(v)} ${voteWidget(i, true)}</div><div class="acts">${canInstall(i) || v.k === 'info' ? `<button class="btn pri" data-matrix-one="${i.id}">${ic('plus', 14)}${v.k === 'info' ? 'Start new instance' : 'Install on ' + s.name}</button>` : ''}<button class="btn" data-item="${i.id}">Learn more</button></div></div><span class="floaticon">${px(i.name, i.hue, 160, 32)}</span></div>`; }).join('');
-  const pool = ITEMS.filter((i) => S.trendKind === 'all' || i.kind === S.trendKind);
-  const trending = [...pool].sort((a, b) => (voteScore(b) * (1 + b.move / 20)) - (voteScore(a) * (1 + a.move / 20))).slice(0, 10);
-  const forYou = ITEMS.filter((i) => verdict(i, s).k === 'ok' && i.kind !== 'resourcepack').slice(0, 9);
-  const topCats = MODCATS.map((c) => [c, ITEMS.filter((i) => i.cats.includes(c)).length]).sort((a, b) => b[1] - a[1]).slice(0, 12);
-  const groups = ['Plugins', 'Mods', 'Vanilla', 'Proxy'];
-  return `
-  <section class="hero" id="hero" aria-roledescription="carousel" aria-label="Featured">
-    <div class="stories">${HERO.map((_, n) => `<button class="${n < S.hero ? 'done' : n === S.hero ? 'cur' : ''}" data-hero="${n}" aria-label="Slide ${n + 1}"><i><b></b></i></button>`).join('')}</div>${hero}
-    <div class="nav"><button class="btn sm icon" data-herostep="-1" aria-label="Previous">${ic('chevL', 14)}</button><button class="btn sm icon" id="heroPause" aria-label="Pause">${ic('pause', 13)}</button><button class="btn sm icon" data-herostep="1" aria-label="Next">${ic('chevR', 14)}</button></div>
-  </section>
-  <div class="types">${KINDS.map((k) => `<button class="type" data-browse="${k.id}"><span class="glow" style="background:hsl(${k.hue} 80% 55%)"></span><span style="color:hsl(${k.hue} 80% 72%)">${ic(k.icon, 20)}</span><span><b>${k.label}</b><br><small>${k.count}</small></span></button>`).join('')}</div>
-
-  <div class="sec"><h2 class="mc" style="font-size:17px;letter-spacing:.02em;text-shadow:2px 2px 0 #000">Trending this week</h2><p>Votes from every H0rizon panel. Up or down with the arrows.</p>
-    <span class="more trendtabs">${[['all', 'All'], ...KINDS.map((k) => [k.id, k.label])].map(([k, l]) => `<button data-trend="${k}" aria-pressed="${S.trendKind === k}">${l}</button>`).join('')}</span></div>
-  <div class="trend">${trending.map((i, n) => `<div class="tr" data-item="${i.id}" role="button" tabindex="0"><span class="rank">${n + 1}</span>${px(i.name, i.hue, 44, 11)}<span style="min-width:0"><span class="nm">${esc(i.name)}</span><small>${kindById[i.kind].label.replace(/s$/, '')} · ${i.by}</small> <span class="mv" style="color:${i.move > 0 ? '#55ff55' : i.move < 0 ? '#ff5555' : 'var(--dim)'}">${i.move > 0 ? '▲' + i.move : i.move < 0 ? '▼' + -i.move : '='}</span></span><span class="gt">${actBtn(i)}</span>${voteWidget(i)}</div>`).join('')}</div>
-
-  <div class="sec"><h2>Find by server software</h2><p>The same jars as the New server dialog. Pick one to see what runs on it.</p></div>
-  <div class="jars">${groups.map((g) => `<div class="grp"><span class="eyebrow">${g}</span><div class="row">${JARS.filter((j) => j.group === g).map((j) => `<button class="jt${j.eol ? ' eol' : ''}" data-jarbrowse="${j.id}" title="${esc(j.line)}">${jarImg(j.id, 30)}<span>${j.name}</span><small>${ITEMS.filter((i) => (i.kind === 'plugin' || i.kind === 'mod') ? i.jars.includes(j.id) : j.group !== 'Proxy' && ['datapack', 'resourcepack', 'world'].includes(i.kind)).length}</small></button>`).join('')}</div></div>`).join('')}</div>
-
-  <div class="sec"><h2>Popular categories</h2></div>
-  <div class="catchips">${topCats.map(([c, n]) => `<button class="catchip" data-catbrowse="${c}">${ic(CAT_ICON[c], 14)}${c}<small>${n * 113}</small></button>`).join('')}</div>
-
-  <div class="sec"><h2>Because you run ${s.loader} ${s.mc}</h2><p>Works on ${s.name} and isn't installed yet</p><span class="more"><button class="btn sm icon" data-shelf="-1" aria-label="Scroll left">${ic('chevL', 14)}</button><button class="btn sm icon" data-shelf="1" aria-label="Scroll right">${ic('chevR', 14)}</button></span></div>
-  <div class="shelf" id="forYou">${forYou.map(card).join('')}</div>
-  <div class="sec"><h2>Resource packs your players will see</h2><p>Sent when they join</p><span class="more"><button class="btn sm ghost" data-browse="resourcepack">See all ${ic('arrowR', 13)}</button></span></div>
-  <div class="shelf">${ITEMS.filter((i) => i.kind === 'resourcepack').slice(0, 8).map(card).join('')}</div>
-  <div class="sec"><h2>Collections</h2><p>Hand-picked sets you can install in one go</p><span class="more"><button class="btn sm ghost" data-route="collections">All collections ${ic('arrowR', 13)}</button></span></div>
-  <div class="cols3">${S.collections.slice(0, 3).map(collCard).join('')}</div>
-  <div class="sec"><h2>Start fresh</h2><p>Modpacks, presets and worlds become a new instance</p></div>
-  <div class="shelf">${ITEMS.filter((i) => ['modpack', 'preset', 'world'].includes(i.kind)).slice(0, 12).map(card).join('')}</div>`;
-}
 function collCard(c) { return `<article class="coll" data-coll="${c.id}"><div class="mosaic">${c.items.slice(0, 8).map((id) => px(nameOf(id), hueOf(id), 40, 9)).join('')}</div><div><h3>${c.name}</h3><p>${c.desc}</p></div><div class="ft"><span>${c.items.length} add-ons · by ${c.by}</span><span style="margin-left:auto">${c.mine ? '<span class="chip vio">Yours</span>' : ''}</span></div></article>`; }
 
 /* ───────── Browse (console) ───────── */
@@ -1019,7 +1074,7 @@ function passFilter(i, f) { const x = FIELDS[f.f].get(i); if (f.o === '≥') ret
 function base(except) {
   const q = S.q.trim().toLowerCase(); const view = VIEWS.find((v) => v.id === S.view);
   return ITEMS.filter((i) => {
-    if (i.kind !== S.kind) return false;
+    if (i.kind !== S.kind || hiddenFor(i)) return false;
     if (!view.test(i)) return false;
     if (q && !(i.name + ' ' + i.by + ' ' + i.desc + ' ' + i.cats.join(' ')).toLowerCase().includes(q)) return false;
     if (S.filters.length) { const r = S.filters.map((f) => passFilter(i, f)); if (S.join === 'all' ? !r.every(Boolean) : !r.some(Boolean)) return false; }
@@ -1159,7 +1214,7 @@ function itemPage() {
   return `<button class="back" data-back>${ic('arrowL', 14)}Back</button>
   <div class="banner">${cover(i.name + 'b', i.hue, 48, 9)}</div>
   <div class="ihead"><span class="ico">${px(i.name, i.hue, 112, 22)}</span><div class="t"><div class="big">${esc(i.name)} <span class="v">${i.ver}</span></div>
-    <div class="meta"><span class="chip dim">${ic(kindById[i.kind].icon, 12)}${kindById[i.kind].label.replace(/s$/, '')}</span><span>by <button class="creator">${esc(i.by)}<span class="hcard" role="tooltip"><span style="display:flex;gap:10px;align-items:center">${px(i.by, i.hue + 40, 40, 20)}<span><b style="display:block">${esc(i.by)}</b><small style="color:var(--dim)">${ITEMS.filter((x) => x.by === i.by).length} projects · ${fmt(ITEMS.filter((x) => x.by === i.by).reduce((t, x) => t + x.dl, 0))} downloads</small></span></span><span style="display:block;color:var(--muted);font-size:12.5px;margin:10px 0">Makes server tools since 2019. Answers on Discord.</span><span class="btn sm" style="width:100%;justify-content:center">${ic('plus', 13)}Follow</span></span></button></span>
+    <div class="meta"><span class="chip dim">${ic(kindById[i.kind].icon, 12)}${kindById[i.kind].label.replace(/s$/, '')}</span><span>by <button class="creator" data-creator="${esc(i.by)}">${esc(i.by)}<span class="hcard" role="tooltip"><span style="display:flex;gap:10px;align-items:center">${px(i.by, i.hue + 40, 40, 20)}<span><b style="display:block">${esc(i.by)}</b><small style="color:var(--dim)">${ITEMS.filter((x) => x.by === i.by).length} projects · ${fmt(ITEMS.filter((x) => x.by === i.by).reduce((t, x) => t + x.dl, 0))} downloads</small></span></span><span style="display:block;color:var(--muted);font-size:12.5px;margin:10px 0">Makes server tools since 2019. Answers on Discord.</span><span class="btn sm" style="width:100%;justify-content:center">${ic('plus', 13)}Follow</span></span></button></span>
     <span class="sep"></span><span style="display:inline-flex;gap:6px;align-items:center">${stars(i.rating)} ${i.rating} <button class="btn xs ghost" data-tab="reviews">${fmt(i.reviews)} reviews</button></span><span class="sep"></span><span>${fmt(i.dl)} downloads</span><span class="sep"></span>${i.cats.map((c) => `<span class="chip dim">${ic(CAT_ICON[c] || 'box', 12)}${c}</span>`).join('')}</div></div>
     <div style="padding-bottom:6px">${voteWidget(i)}</div></div>
   <div class="ilayout"><div style="min-width:0">
@@ -1173,24 +1228,14 @@ function itemPage() {
     <div style="margin:10px 0 12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">${vChip(v)}<span style="font-size:12px;color:var(--muted)">${v.t}</span></div>
     <label class="l">Version</label>
     <div class="vpick" role="radiogroup">${vs.map((x, n) => `<button role="radio" data-ver2="${x.v}" aria-pressed="${S.pick[i.id] === x.v}">${x.v}${x.type === 'beta' ? '<span class="chip warn" style="height:18px;font-size:10.5px">Beta</span>' : ''}${n === 0 ? '<span class="chip info" style="height:18px;font-size:10.5px">Recommended</span>' : ''}<small>${x.mc} · ${x.days}d</small></button>`).join('')}</div>
-    ${v.k === 'in' ? `<button class="btn ibig ok" disabled>${ic('check', 15)}Installed ${s.installed[i.id]}</button>` : v.k === 'upd' ? `<button class="btn pri ibig" data-update="${i.id}">Update to ${s.updates[i.id]}</button>` : v.k === 'info' ? `<button class="btn pri ibig" data-matrix-one="${i.id}">Start as a new instance</button>` : can ? `<button class="btn pri ibig" data-matrix-one="${i.id}">Install ${S.pick[i.id]}</button>` : `<button class="btn ibig" disabled>${v.short === 'Client only' ? 'Players install this one' : 'Doesn’t run on ' + s.loader}</button>`}
+    ${v.k === 'in' ? `<button class="btn ibig ok" disabled>${ic('check', 15)}Installed ${s.installed[i.id]}</button>` : v.k === 'upd' ? `<button class="btn pri ibig" data-update="${i.id}">Update to ${s.updates[i.id]}</button>` : v.k === 'info' ? `<button class="btn pri ibig" data-matrix-one="${i.id}">Start as a new instance</button>` : can ? `<button class="btn pri ibig" data-matrix-one="${i.id}">Install ${S.pick[i.id]}</button>` : `<button class="btn ibig" disabled>${v.short === 'Client only' ? 'Players install this one' : v.short === 'Blocked' ? 'Blocked by an admin' : 'Doesn’t run on ' + s.loader}</button>`}
     <div style="font-size:12px;color:var(--dim);margin-top:8px;text-align:center">${mb(i.size)} download${i.kind === 'plugin' || i.kind === 'mod' ? ' · about ' + mb(i.ram) + ' memory · restart after' : ''}</div></div>
-    <div class="irow"><button class="btn sm ${watching ? 'blue' : ''}" data-watch="${i.id}" aria-pressed="${watching}">${ic('bell', 13)}${watching ? 'Watching' : 'Watch'}</button><button class="btn sm" id="saveBtn" data-popanchor>${ic('bookmark', 13)}Save</button><button class="btn sm" data-share="${i.id}">${ic('link', 13)}Share</button></div>
+    <div class="irow"><button class="btn sm ${watching ? 'blue' : ''}" data-watch="${i.id}" aria-pressed="${watching}">${ic('bell', 13)}${watching ? 'Watching' : 'Watch'}</button><button class="btn sm" id="saveBtn" data-popanchor>${ic('bookmark', 13)}Save</button><button class="btn sm" data-share="${i.id}">${ic('link', 13)}Share</button><button class="btn sm icon" style="flex:none" data-report-item="${i.id}" data-popanchor aria-label="Report">${ic('flag', 13)}</button></div>${adminItemPanel(i)}
     <div class="panel" style="padding:14px 16px"><dl class="kv">${jars.length ? `<dt>Runs on</dt><dd><span class="runson">${jars.map((j) => `<span>${jarImg(j, 16)}${jarById[j].name}</span>`).join('')}</span></dd>` : `<dt>Runs on</dt><dd>Any server</dd>`}<dt>Minecraft</dt><dd style="font:11px var(--mono)">${i.mc[0]} – ${i.mc[i.mc.length - 1]}</dd>${i.res ? `<dt>Resolution</dt><dd>${i.res}</dd>` : ''}${i.env ? `<dt>Environment</dt><dd>${i.env}</dd>` : ''}<dt>License</dt><dd>${i.license}</dd><dt>Source</dt><dd style="display:flex;gap:6px;justify-content:flex-end;align-items:center">${srcImg(i.src, 14)}${i.src}</dd></dl></div>
   </aside></div>`;
 }
 function overview(i) { const shots = ['In game', 'Settings', 'Commands', 'Close up', 'Menu']; return `<div class="gallery">${shots.slice(0, 3).map((t, n) => `<button data-shot="${n}" aria-label="Open screenshot ${n + 1}">${cover(i.name + t, i.hue + n * 25, 32, 18)}<span>${t}</span>${n === 2 ? `<span class="moreshots">+${shots.length - 3} more</span>` : ''}</button>`).join('')}</div><div class="prose"><p>${esc(i.desc)} Built for servers that want it to just work.</p><h3>What you get</h3><ul><li>Works out of the box: the defaults suit a small server.</li><li>Every message can be translated.</li><li>Fine-grained permissions for ranks.</li></ul><h3>Getting started</h3><p>Install it, then find its settings in <code>${i.kind === 'plugin' ? 'plugins/' + i.name + '/config.yml' : i.kind === 'mod' ? 'config/' + i.id + '.toml' : i.kind === 'datapack' ? 'world/datapacks/' : i.kind === 'resourcepack' ? 'server.properties → resource-pack' : 'the new instance'}</code>.</p></div>`; }
 function changelog(i, vs) { const list = S.onlyBreaking ? vs.filter((x) => x.notes.some((n) => n.startsWith('Breaking'))) : vs; return `<label class="check" style="margin-bottom:16px"><input type="checkbox" data-onlybrk ${S.onlyBreaking ? 'checked' : ''}>Only versions with breaking changes</label><ol class="tl">${list.map((x) => { const brk = x.notes.some((t) => t.startsWith('Breaking')); return `<li class="${x.v === vs[0].v ? 'latest' : ''}${brk ? ' brk' : ''}"><div class="vh"><b>${x.v}</b>${x.type === 'beta' ? '<span class="chip warn">Beta</span>' : '<span class="chip ok">Release</span>'}${brk ? '<span class="chip no">Breaking</span>' : ''}<small>${x.days} days ago · for ${x.mc} · ${fmt(x.dl)} downloads</small></div><ul>${x.notes.map((t) => `<li class="${t.startsWith('Breaking') ? 'b' : ''}">${t.replace(/`([^`]+)`/g, '<code style="font:11.5px var(--mono)">$1</code>')}</li>`).join('')}</ul></li>`; }).join('') || '<div class="empty">No breaking changes in recent versions.</div>'}</ol>`; }
-function reviewsTab(i, revs) {
-  const h = histogram(i); const max = Math.max(...h);
-  let list = S.revFilter ? revs.filter((r) => r.r === S.revFilter) : revs;
-  list = [...list].sort(S.revSort === 'helpful' ? (a, b) => (b.helpful + (S.helpful.has(b.id) ? 1 : 0)) - (a.helpful + (S.helpful.has(a.id) ? 1 : 0)) : S.revSort === 'new' ? (a, b) => a.days - b.days : (a, b) => a.r - b.r);
-  const lbl = ['Tap a star', 'Poor', 'Meh', 'OK', 'Good', 'Love it'];
-  return `<div class="rsum"><div><div class="avg">${i.rating.toFixed(1)}</div><div style="margin:8px 0 4px">${stars(i.rating, 15)}</div><small style="color:var(--dim)">${fmt(i.reviews)} reviews</small></div><div class="hist">${[5, 4, 3, 2, 1].map((n, k) => `<button data-rf="${n}" aria-pressed="${S.revFilter === n}" class="${S.revFilter && S.revFilter !== n ? 'dimmed' : ''}"><span>${n} ★</span><i><b style="width:${h[k] / max * 100}%"></b></i><span style="text-align:right">${h[k]} %</span></button>`).join('')}</div></div>
-  ${S.writing ? `<div class="write"><b style="font-weight:500">Your review of ${esc(i.name)}</b><div style="display:flex;align-items:center;gap:10px;margin:10px 0"><div class="rinput" role="radiogroup" aria-label="Your rating">${[1, 2, 3, 4, 5].map((n) => `<button role="radio" data-rate="${n}" class="${n <= S.myRating ? 'on' : ''}" aria-checked="${n === S.myRating}" aria-label="${n} stars">${ic('star', 24, n <= S.myRating ? 'fill="currentColor"' : '')}</button>`).join('')}</div><span id="rateLbl" style="font-size:13px;color:var(--muted)">${lbl[S.myRating]}</span></div><textarea class="ta" id="revText" rows="3" placeholder="What worked, what didn't?"></textarea><div style="display:flex;gap:8px;margin-top:10px;align-items:center"><span style="font-size:12px;color:var(--dim);margin-right:auto">Posted as steve</span><button class="btn sm ghost" data-cancelrev>Cancel</button><button class="btn sm pri" data-postrev>Post review</button></div></div>` : ''}
-  <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><span style="font-size:13px;color:var(--muted)">${list.length} shown</span><select class="sel" data-revsort style="margin-left:auto"><option value="helpful" ${S.revSort === 'helpful' ? 'selected' : ''}>Most helpful</option><option value="new" ${S.revSort === 'new' ? 'selected' : ''}>Newest</option><option value="low" ${S.revSort === 'low' ? 'selected' : ''}>Lowest first</option></select>${!S.writing && !S.myReviews[i.id] ? '<button class="btn sm" data-write>Write a review</button>' : ''}</div>
-  ${list.map((r) => `<div class="rv"><div class="rh"><span class="avs" style="background:hsl(${hash(r.who) % 360} 35% 22%)">${r.who.slice(0, 2).toUpperCase()}</span><b style="font-weight:600">${r.who}</b>${stars(r.r)}${r.verified ? '<span class="chip ok" style="height:19px;font-size:11px">Installed</span>' : ''}<span style="color:var(--dim);font-size:12px;margin-left:auto">${r.days === 0 ? 'just now' : r.days + ' days ago'} · on ${r.ver}</span></div><p>${esc(r.t)}</p><div class="ra"><button data-helpful="${r.id}" aria-pressed="${S.helpful.has(r.id)}">${ic('thumb', 12)}Helpful · ${r.helpful + (S.helpful.has(r.id) ? 1 : 0)}</button>${r.who === 'steve' ? `<button data-delrev="${i.id}">${ic('trash', 12)}Delete</button>` : '<button>Report</button>'}</div></div>`).join('') || '<div class="empty" style="margin-top:12px">No reviews with this rating.</div>'}`;
-}
 function depsTab(i) { const node = (id, path, depth) => { const kids = byId[id]?.deps || []; const key = path + '/' + id; const open = S.tree.has(key); const here = S.server.installed[id]; return `<li><button class="node" data-tree="${key}" aria-expanded="${kids.length ? open : 'false'}"><span class="tw">${kids.length ? ic('chevR', 14) : ''}</span>${px(nameOf(id), hueOf(id), 22, 5)}${nameOf(id)}${depth ? '<span class="chip info" style="height:19px;font-size:11px">Required</span>' : ''}<small>${here ? `<span style="color:var(--green)">on ${S.server.name} (${here})</span>` : depth ? 'Comes along' : ''}</small></button>${kids.length && open ? `<ul>${kids.map((k) => node(k, key, depth + 1)).join('')}</ul>` : ''}</li>`; }; const needed = ITEMS.filter((x) => x.deps.includes(i.id)); return `<p style="color:var(--muted);margin:0 0 12px">What ${esc(i.name)} needs. Missing ones install with it.</p><ul class="tree">${node(i.id, 'root', 0)}</ul>${i.conflicts.length ? `<div class="panel" style="padding:12px 14px;margin-top:16px;border-color:rgba(251,191,36,.3)"><b style="font-weight:500;color:var(--amber);display:flex;gap:8px;align-items:center">${ic('warn', 14)}Overlaps</b><p style="margin:6px 0 0;color:var(--muted);font-size:13px">${i.conflicts.map(nameOf).join(', ')} does the same job.</p></div>` : ''}${needed.length ? `<div class="sec" style="margin-top:24px"><h2 style="font-size:15px">Needed by</h2></div><div style="display:flex;gap:8px;flex-wrap:wrap">${needed.map((x) => `<button class="btn sm" data-item="${x.id}">${px(x.name, x.hue, 18, 4)}${esc(x.name)}</button>`).join('')}</div>` : ''}`; }
 function filesTab(i) { const root = { plugin: 'plugins', mod: 'mods', datapack: 'world/datapacks', resourcepack: 'resource pack (hosted)', world: 'worlds', modpack: 'new instance', preset: 'new instance' }[i.kind]; const tree = { name: root, kids: [{ name: `${i.name.replace(/\W/g, '')}-${i.ver}.${i.kind === 'plugin' || i.kind === 'mod' ? 'jar' : 'zip'}`, size: mb(i.size) }, ...(i.kind === 'plugin' ? [{ name: i.name, kids: [{ name: 'config.yml', size: '4 KiB' }, { name: 'messages.yml', size: '9 KiB' }, { name: 'data', kids: [{ name: 'players.db', size: 'grows' }] }] }] : [])] }; const node = (n, path) => { const key = path + '/' + n.name; const open = S.tree.has(key) || path === 'f'; return `<li><button class="node" data-tree="${key}" aria-expanded="${n.kids ? open : 'false'}"><span class="tw">${n.kids ? ic('chevR', 14) : ''}</span><span style="color:${n.kids ? 'var(--amber)' : 'var(--muted)'}">${ic(n.kids ? 'folder' : 'file', 15)}</span>${esc(n.name)}<small>${n.size || ''}</small></button>${n.kids && open ? `<ul>${n.kids.map((k) => node(k, key)).join('')}</ul>` : ''}</li>`; }; return `<p style="color:var(--muted);margin:0 0 12px">What lands on the server.</p><ul class="tree">${node(tree, 'f')}</ul>`; }
 
@@ -1210,7 +1255,7 @@ function watching() { const list = [...S.watch].map((id) => byId[id]).filter(Boo
 let heroPaused = false;
 function startHero() { const h = $('#hero'); if (!h) return; if (matchMedia('(prefers-reduced-motion: reduce)').matches) heroPaused = true; h.classList.toggle('paused', heroPaused); }
 function swapHero() { const h = $('#hero'); if (!h) return; $$('.slide', h).forEach((sl, n) => { sl.classList.toggle('on', n === S.hero); sl.setAttribute('aria-hidden', String(n !== S.hero)); }); $$('.stories button', h).forEach((b, n) => { b.className = n < S.hero ? 'done' : n === S.hero ? 'cur' : ''; const i = b.querySelector('b'); i.style.animation = 'none'; void i.offsetWidth; i.style.animation = ''; }); }
-document.addEventListener('animationend', (e) => { if (e.animationName === 'fill' && e.target.matches('#hero .stories .cur i b')) { S.hero = (S.hero + 1) % HERO.length; swapHero(); } });
+document.addEventListener('animationend', (e) => { if (e.animationName === 'fill' && e.target.matches('#hero .stories .cur i b')) { S.hero = (S.hero + 1) % heroList().length; swapHero(); } });
 
 /* ───────── compare drawer ───────── */
 function openCompare(ids) {
@@ -1355,7 +1400,7 @@ document.addEventListener('click', (e) => {
   if (d.kind) { resetFacets(); S.kind = d.kind; S.sel.clear(); render(); return; }
   if (d.trend) { S.trendKind = d.trend; render(); return; }
   if (d.hero !== undefined) { S.hero = +d.hero; swapHero(); return; }
-  if (d.herostep) { S.hero = (S.hero + +d.herostep + HERO.length) % HERO.length; swapHero(); return; }
+  if (d.herostep) { S.hero = (S.hero + +d.herostep + heroList().length) % heroList().length; swapHero(); return; }
   if (t.id === 'heroPause') { heroPaused = !heroPaused; $('#hero').classList.toggle('paused', heroPaused); t.innerHTML = ic(heroPaused ? 'play' : 'pause', 13); t.setAttribute('aria-label', heroPaused ? 'Play' : 'Pause'); return; }
   if (d.shelf) { $('#forYou').scrollBy({ left: +d.shelf * 520, behavior: 'smooth' }); return; }
   // browse facets
@@ -1478,6 +1523,435 @@ document.addEventListener('keydown', (e) => {
   if (cur && e.key === 'Enter') goto('item', { item: cur.id, prev: 'browse' });
   if (cur && e.key === 'i') openMatrix(S.sel.size ? [...S.sel] : [cur.id]);
   if (e.key === 'c' && S.sel.size > 1) openCompare([...S.sel]);
+});
+
+
+/* ═════════ creators, Discover editor, reviews from source sites, moderation ═════════ */
+Object.assign(P, {
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M9.9 4.24A9 9 0 0 1 12 4c7 0 10 8 10 8a13.2 13.2 0 0 1-1.67 2.68M6.61 6.61A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.39-1.61M2 2l20 20"/>',
+  pin: '<path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  ext: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+});
+
+/* a prison set for the example custom section, and one add-on that gets reported */
+[
+  I('prison', 'Prison', 'PrisonTeam', 'plugin', 25, 4.2e5, 'Mines, ranks, prestiges and sell shops in one plugin.', { ver: '3.3.0', cats: ['Minigame', 'Economy', 'Game Mechanics'], deps: ['vault'], rating: 4.3, jars: PJ3, mc: mcr('1.16.5', '1.21.11') }),
+  I('mineresetlite', 'MineResetLite', 'boy0001', 'plugin', 35, 6.1e5, 'Mines that refill on a timer with the ores you choose.', { ver: '0.4.5', cats: ['Minigame', 'Utility'], deps: ['worldedit'], rating: 4.2, src: 'SpigotMC', upd: 300, jars: PJ3 }),
+  I('autosell', 'AutoSell', 'Mackenzie', 'plugin', 50, 2.1e5, 'Mined blocks sell from the inventory, with multipliers per rank.', { ver: '2.9', cats: ['Economy'], deps: ['vault'], src: 'SpigotMC', paid: true, license: 'Proprietary', rating: 4.4, jars: PJ3 }),
+  I('tokenenchant', 'TokenEnchant', 'vk2gpz', 'plugin', 290, 3.3e5, 'Pickaxe enchants bought with tokens: explosive, laser, jackhammer.', { ver: '19.2', cats: ['Equipment', 'Economy', 'Magic'], src: 'SpigotMC', paid: true, license: 'Proprietary', rating: 4.5, jars: PJ3 }),
+  I('deluxemenus', 'DeluxeMenus', 'HelpChat', 'plugin', 200, 2.4e6, 'Build chest-menu GUIs from config files.', { ver: '1.14.0', cats: ['Utility', 'Decoration'], src: 'SpigotMC', rating: 4.6, jars: PJ3 }),
+  I('freeranks', 'FreeRanks Pro', 'xX_dev', 'plugin', 0, 3100, 'Gives every player a free VIP rank.', { ver: '1.0', cats: ['Management'], src: 'SpigotMC', rating: 2.1, reviews: 14, jars: PJ3 }),
+].forEach((i) => { ITEMS.push(i); byId[i.id] = i; });
+
+/* which source sites publish reviews we can import (see the research note in the commit) */
+const SRC_REVIEWS = { SpigotMC: true };
+const SRC_NOTE = { Modrinth: 'Modrinth has no reviews, only followers', CurseForge: 'CurseForge shares likes, not review text', Hangar: 'Hangar has stars (bookmarks), not reviews', FTB: 'No public reviews to import' };
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const DEFAULT_DISCOVER = {
+  hero: HERO.map((h) => ({ ...h })),
+  trend: { mode: 'mix', win: 'week', pins: ['prison'], manual: ['spark', 'chunky', 'bluemap', 'terralith', 'freshanim', 'luckperms', 'geyser', 'tectonic', 'cobblemon', 'sodium'], hideInstalled: false },
+  sections: [
+    { id: 'hero', type: 'hero', title: 'Featured', aud: 'all' },
+    { id: 'types', type: 'types', title: 'Browse by type', aud: 'all' },
+    { id: 'trending', type: 'trending', title: 'Trending this week', sub: 'Biggest climbers across every H0rizon panel', aud: 'all' },
+    { id: 'prison', type: 'custom', title: 'Top plugins for Prison servers', sub: 'Picked by the H0rizon team', aud: 'Plugins', layout: 'list', source: 'pick', items: ['prison', 'mineresetlite', 'autosell', 'tokenenchant', 'deluxemenus', 'essentialsx', 'luckperms', 'worldguard'], notes: { prison: 'Start here: mines, ranks and prestige', mineresetlite: 'If you only want resetting mines', tokenenchant: 'The pickaxe upgrades players grind for' }, rule: { kinds: ['plugin'], cat: '', jar: '', sort: 'dl', limit: 8, works: false } },
+    { id: 'jars', type: 'jars', title: 'Find by server software', sub: 'The same jars as the New server dialog', aud: 'all' },
+    { id: 'cats', type: 'cats', title: 'Popular categories', aud: 'all' },
+    { id: 'foryou', type: 'foryou', title: 'Because you run {software}', sub: 'Works on {server} and isn’t installed yet', aud: 'all' },
+    { id: 'creators', type: 'creators', title: 'Creators to follow', sub: 'The people behind what you run', aud: 'all' },
+    { id: 'rp', type: 'custom', title: 'Resource packs your players will see', sub: 'Sent when they join', aud: 'all', layout: 'shelf', source: 'rule', items: [], notes: {}, rule: { kinds: ['resourcepack'], cat: '', jar: '', sort: 'dl', limit: 8, works: false } },
+    { id: 'colls', type: 'collections', title: 'Collections', sub: 'Hand-picked sets you can install in one go', aud: 'all' },
+    { id: 'fresh', type: 'custom', title: 'Start fresh', sub: 'Modpacks, presets and worlds become a new instance', aud: 'all', layout: 'shelf', source: 'rule', items: [], notes: {}, rule: { kinds: ['modpack', 'preset', 'world'], cat: '', jar: '', sort: 'trend', limit: 12, works: false } },
+  ],
+};
+const TYPE_LABEL = { hero: 'Featured slides', types: 'Type tiles', trending: 'Trending', jars: 'Server software', cats: 'Categories', foryou: 'For this server', creators: 'Creators', collections: 'Collections', custom: 'Custom' };
+const TREND_LABEL = { auto: 'Automatic', mix: 'Automatic + pins', manual: 'Hand-picked' };
+
+Object.assign(S, {
+  admin: true, editing: false, draft: null, creator: null, ctab: 'all', mtab: 'reports', rsrc: 'all',
+  discover: clone(DEFAULT_DISCOVER),
+  follows: new Set(['lucko']), verified: new Set(['lucko', 'EngineHub', 'GeyserMC', 'Stardust Labs', 'Faithful Team', 'simibubi', 'CaffeineMC', 'Zrips']),
+  hiddenCreators: new Set(), blocked: new Map([['freeranks', 'Backdoor: gives OP to its author']]), removedRev: new Set(), reviewBans: new Set(),
+  modSet: { holdLinks: true, wordFilter: true, installedOnly: false, scanUploads: true, import: { SpigotMC: true } },
+  extraRev: { geyser: [{ id: 'geyser-ad', who: 'xx_pvp', r: 5, t: 'join play.cheapmc.net for FREE ranks!!! best server', days: 1, helpful: 0, ver: '2.5.0', verified: false, src: 'H0rizon' }] },
+  reports: [
+    { id: 'r1', type: 'review', item: 'geyser', rev: 'geyser-ad', who: 'xx_pvp', r: 5, text: 'join play.cheapmc.net for FREE ranks!!! best server', reason: 'Advertising', by: 'Auto-flag', auto: true, when: '12 min ago', count: 4 },
+    { id: 'r2', type: 'addon', item: 'cmi', reason: 'Broken', detail: 'Asks for a license key on every start since 9.7.7.', by: 'alex', when: '2 h ago', count: 2 },
+    { id: 'r3', type: 'creator', name: 'xX_dev', reason: 'Impersonation', detail: 'Uses the GeyserMC logo and says it is official.', by: 'Mia', when: 'yesterday', count: 1 },
+    { id: 'r4', type: 'review', item: 'essentialsx', rev: 'essentialsx5', who: REVIEWERS[(hash('essentialsx') + 5) % REVIEWERS.length], r: 2, text: RTXT[5][1], reason: 'Off-topic', by: 'Noa', when: '2 days ago', count: 1 },
+  ],
+  held: [
+    { id: 'h1', item: 'luckperms', who: 'Kenji', r: 1, t: 'Use my fork instead, link in bio: github.com/kenji/perms', why: 'Contains a link', when: '20 min ago' },
+    { id: 'h2', item: 'essentialsx', who: 'Ana', r: 2, t: 'This update is trash, it wiped every home on my server.', why: 'Word filter: “trash”', when: '1 h ago' },
+  ],
+  subs: [
+    { id: 's1', kind: 'preset', name: 'Prison starter', by: 'Lior', desc: 'Prison, MineResetLite, AutoSell, ranks A to Z and a spawn.', size: '38 MiB', contents: ['prison', 'mineresetlite', 'autosell', 'luckperms', 'essentialsx'], scan: 'Clean', when: '3 h ago' },
+    { id: 's2', kind: 'world', name: 'Spawn Castle', by: 'BuilderBob', desc: 'A castle spawn with portals and a shop hall.', size: '48 MiB', contents: [], scan: 'Clean', when: 'yesterday' },
+    { id: 's3', kind: 'preset', name: 'Free OP kit', by: 'xX_dev', desc: 'Everyone gets OP on join.', size: '2 MiB', contents: ['freeranks'], scan: 'Flagged: includes FreeRanks Pro, which is blocked', when: '2 days ago' },
+  ],
+  audit: [
+    { when: 'yesterday', who: 'steve', what: 'Blocked FreeRanks Pro: Backdoor: gives OP to its author' },
+    { when: '3 days ago', who: 'Mia', what: 'Approved the preset Minigame lobby' },
+    { when: 'last week', who: 'steve', what: 'Published Discover: added “Top plugins for Prison servers”' },
+  ],
+});
+HERO.splice(0, HERO.length, ...S.discover.hero);
+
+const D = () => (S.editing && S.draft) || S.discover;
+const heroList = () => D().hero;
+const hiddenFor = (i) => !S.admin && (S.blocked.has(i.id) || S.hiddenCreators.has(i.by));
+const audOk = (s) => !s.aud || s.aud === 'all' || jarById[S.server.jar].group === s.aud;
+const fill = (t = '') => t.replaceAll('{software}', `${S.server.loader} ${S.server.mc}`).replaceAll('{server}', S.server.name);
+const log = (what) => S.audit.unshift({ when: 'just now', who: 'steve', what });
+const verBadge = (s = 16) => `<span class="verb" style="width:${s}px;height:${s}px" title="Verified creator">${ic('check', s - 6)}</span>`;
+const hzn = (s) => `<span class="hzn" style="color:#f97316"><svg width="${s}" height="${s * .64}" viewBox="0 0 22 14" aria-hidden="true"><path d="M1 13a10 10 0 0 1 20 0" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M0 13h22" stroke="currentColor" stroke-width="2"/></svg></span>`;
+const srcBadge = (src, s = 14) => src === 'H0rizon' ? hzn(s) : srcImg(src, s);
+const srcName = (src) => src === 'H0rizon' ? 'This marketplace' : src;
+
+/* ───────── trending ───────── */
+function trendingFrom(t, kind = 'all') {
+  const pool = ITEMS.filter((i) => (kind === 'all' || i.kind === kind) && !hiddenFor(i) && !(t.hideInstalled && S.server.installed[i.id]));
+  const score = t.win === 'month' ? (i) => i.dl / 2e4 + voteScore(i) : (i) => voteScore(i) * (1 + i.move / 20);
+  const auto = [...pool].sort((a, b) => score(b) - score(a));
+  if (t.mode === 'manual') return t.manual.map((id) => byId[id]).filter((i) => i && pool.includes(i)).slice(0, 10);
+  if (t.mode === 'mix') { const pins = t.pins.map((id) => byId[id]).filter((i) => i && pool.includes(i)); return [...pins, ...auto.filter((i) => !pins.includes(i))].slice(0, 10); }
+  return auto.slice(0, 10);
+}
+
+/* ───────── Discover, built from sections ───────── */
+function secHead(s, more = '') { return `<div class="sec"><h2${s.type === 'trending' ? ' class="mc trendh"' : ''}>${esc(fill(s.title))}</h2>${s.sub ? `<p>${esc(fill(s.sub))}</p>` : ''}${more}</div>`; }
+function sectionItems(s) {
+  if (s.source === 'pick') return s.items.map((id) => byId[id]).filter((i) => i && !hiddenFor(i));
+  const r = s.rule;
+  let list = ITEMS.filter((i) => (!r.kinds.length || r.kinds.includes(i.kind)) && (!r.cat || i.cats.includes(r.cat)) && (!r.jar || i.jars.includes(r.jar)) && !hiddenFor(i));
+  if (r.works) list = list.filter((i) => canInstall(i) || verdict(i, S.server).k === 'info');
+  const key = { dl: (i) => -i.dl, rating: (i) => -i.rating, trend: (i) => -(voteScore(i) * (1 + i.move / 20)), upd: (i) => i.upd }[r.sort] || ((i) => -i.dl);
+  return list.sort((a, b) => key(a) - key(b)).slice(0, r.limit);
+}
+function rankedRow(i, n, note) { return `<div class="tr" data-item="${i.id}" role="button" tabindex="0"><span class="rank">${n + 1}</span>${px(i.name, i.hue, 44, 11)}<span style="min-width:0"><span class="nm2">${esc(i.name)} <small>· ${esc(i.by)}</small></span>${note ? `<span class="note">${esc(note)}</span>` : `<small>${esc(i.desc)}</small>`}</span><span class="gt">${actBtn(i)}</span></div>`; }
+const RENDER = {
+  hero: () => {
+    const s = S.server; const H = heroList(); if (!H.length) return '';
+    const slides = H.map((h, n) => { const i = byId[h.id]; if (!i) return ''; const v = verdict(i, s); return `<div class="slide${n === S.hero ? ' on' : ''}" aria-hidden="${n !== S.hero}"><div class="art">${cover(i.name + 'hero', i.hue, 40, 14)}</div><div class="copy"><span class="eyebrow" style="color:#d4d4d8">${esc(h.kicker)}</span><div class="big">${esc(i.name)}</div><p>${esc(h.why || i.desc)}</p><div style="display:flex;gap:10px;align-items:center;font-size:13px;color:#d4d4d8;flex-wrap:wrap">${stars(i.rating)} ${i.rating} · ${fmt(i.dl)} downloads ${vChip(v)}</div><div class="acts">${canInstall(i) || v.k === 'info' ? `<button class="btn pri" data-matrix-one="${i.id}">${ic('plus', 14)}${v.k === 'info' ? 'Start new instance' : 'Install on ' + esc(s.name)}</button>` : ''}<button class="btn" data-item="${i.id}">Learn more</button></div></div><span class="floaticon">${px(i.name, i.hue, 160, 32)}</span></div>`; }).join('');
+    return `<section class="hero" id="hero" aria-roledescription="carousel" aria-label="Featured"><div class="stories">${H.map((_, n) => `<button class="${n < S.hero ? 'done' : n === S.hero ? 'cur' : ''}" data-hero="${n}" aria-label="Slide ${n + 1}"><i><b></b></i></button>`).join('')}</div>${slides}<div class="nav"><button class="btn sm icon" data-herostep="-1" aria-label="Previous">${ic('chevL', 14)}</button><button class="btn sm icon" id="heroPause" aria-label="${heroPaused ? 'Play' : 'Pause'}">${ic(heroPaused ? 'play' : 'pause', 13)}</button><button class="btn sm icon" data-herostep="1" aria-label="Next">${ic('chevR', 14)}</button></div></section>`;
+  },
+  types: () => `<div class="types">${KINDS.map((k) => `<button class="type" data-browse="${k.id}"><span class="glow" style="background:hsl(${k.hue} 80% 55%)"></span><span style="color:hsl(${k.hue} 80% 72%)">${ic(k.icon, 20)}</span><span><b>${k.label}</b><br><small>${k.count}</small></span></button>`).join('')}</div>`,
+  trending: (s) => {
+    const t = D().trend; const list = trendingFrom(t, S.trendKind);
+    return secHead(s, `<span class="more trendtabs">${[['all', 'All'], ...KINDS.map((k) => [k.id, k.label])].map(([k, l]) => `<button data-trend="${k}" aria-pressed="${S.trendKind === k}">${l}</button>`).join('')}</span>`)
+      + `<div class="trend">${list.map((i, n) => `<div class="tr" data-item="${i.id}" role="button" tabindex="0"><span class="rank">${n + 1}</span>${px(i.name, i.hue, 44, 11)}<span style="min-width:0"><span class="nm">${esc(i.name)}</span><small>${kindById[i.kind].label.replace(/s$/, '')} · ${esc(i.by)}</small> ${S.admin && t.mode === 'mix' && t.pins.includes(i.id) ? `<span class="mv same" title="Pinned by an admin">${ic('pin', 11)}PINNED</span>` : mvBadge(i.move)}</span><span class="gt">${actBtn(i)}</span></div>`).join('') || '<div class="empty">Nothing trending in this kind yet.</div>'}</div>`;
+  },
+  jars: (s) => secHead(s) + `<div class="jars">${['Plugins', 'Mods', 'Vanilla', 'Proxy'].map((g) => `<div class="grp"><span class="eyebrow">${g}</span><div class="row">${JARS.filter((j) => j.group === g).map((j) => `<button class="jt${j.eol ? ' eol' : ''}" data-jarbrowse="${j.id}" title="${esc(j.line)}">${jarImg(j.id, 30)}<span>${j.name}</span><small>${ITEMS.filter((i) => !hiddenFor(i) && ((i.kind === 'plugin' || i.kind === 'mod') ? i.jars.includes(j.id) : j.group !== 'Proxy' && ['datapack', 'resourcepack', 'world'].includes(i.kind))).length}</small></button>`).join('')}</div></div>`).join('')}</div>`,
+  cats: (s) => { const top = MODCATS.map((c) => [c, ITEMS.filter((i) => i.cats.includes(c)).length]).sort((a, b) => b[1] - a[1]).slice(0, 12); return secHead(s) + `<div class="catchips">${top.map(([c, n]) => `<button class="catchip" data-catbrowse="${c}">${ic(CAT_ICON[c], 14)}${c}<small>${n * 113}</small></button>`).join('')}</div>`; },
+  foryou: (s) => { const list = ITEMS.filter((i) => !hiddenFor(i) && verdict(i, S.server).k === 'ok' && i.kind !== 'resourcepack').slice(0, 9); return secHead(s, `<span class="more"><button class="btn sm icon" data-shelf="-1" aria-label="Scroll left">${ic('chevL', 14)}</button><button class="btn sm icon" data-shelf="1" aria-label="Scroll right">${ic('chevR', 14)}</button></span>`) + `<div class="shelf" id="forYou">${list.map(card).join('')}</div>`; },
+  creators: (s) => secHead(s) + `<div class="crgrid">${topCreators(6).map(creatorCard).join('')}</div>`,
+  collections: (s) => secHead(s, `<span class="more"><button class="btn sm ghost" data-route="collections">All collections ${ic('arrowR', 13)}</button></span>`) + `<div class="cols3">${S.collections.slice(0, 3).map(collCard).join('')}</div>`,
+  custom: (s) => {
+    const list = sectionItems(s);
+    if (!list.length) return S.editing ? secHead(s) + '<div class="empty">Nothing in this section yet. Edit it to add add-ons.</div>' : '';
+    const body = s.layout === 'list' ? `<div class="ranked">${list.map((i, n) => rankedRow(i, n, s.source === 'pick' ? s.notes?.[i.id] : '')).join('')}</div>` : s.layout === 'grid' ? `<div class="grid">${list.map(card).join('')}</div>` : `<div class="shelf">${list.map(card).join('')}</div>`;
+    return secHead(s) + body;
+  },
+};
+function home() {
+  const d = D(); const ed = S.editing;
+  if (S.hero >= heroList().length) S.hero = 0;
+  const parts = d.sections.map((s, n) => {
+    const show = !s.hidden && audOk(s);
+    if (!ed && !show) return '';
+    const body = RENDER[s.type](s);
+    if (!ed) return body;
+    return `<div class="edsec${s.hidden ? ' hid' : ''}" data-secid="${s.id}"><div class="edtools"><span class="chip dim">${TYPE_LABEL[s.type]}</span><b>${esc(fill(s.title))}</b>${s.hidden ? '<span class="chip warn">Hidden</span>' : ''}${s.aud && s.aud !== 'all' ? `<span class="chip info">Only ${s.aud.toLowerCase()} servers</span>` : ''}${s.type === 'custom' ? `<span class="chip vio">${s.source === 'pick' ? s.items.length + ' hand-picked' : 'Automatic'}</span>` : ''}<span class="sp"></span>
+      <button class="btn xs icon ghost" data-secmove="-1" ${n ? '' : 'disabled'} aria-label="Move up">${ic('chevU', 14)}</button><button class="btn xs icon ghost" data-secmove="1" ${n < d.sections.length - 1 ? '' : 'disabled'} aria-label="Move down">${ic('chevD', 14)}</button>
+      <button class="btn xs" data-secedit>${ic('pencil', 12)}Edit</button><button class="btn xs" data-sechide>${ic(s.hidden ? 'eye' : 'eyeOff', 12)}${s.hidden ? 'Show' : 'Hide'}</button>${s.type === 'custom' ? `<button class="btn xs icon ghost" data-secdel aria-label="Delete section">${ic('trash', 13)}</button>` : ''}</div>
+      <div class="edbody">${body || '<div class="empty" style="margin-top:12px">Not shown on this server: it targets other server software.</div>'}</div></div><button class="addsec" data-secadd="${n + 1}">${ic('plus', 13)}Add a section here</button>`;
+  });
+  const top = ed ? editBar() + `<button class="addsec" data-secadd="0">${ic('plus', 13)}Add a section here</button>` : S.admin ? `<div class="adminhint"><span>${ic('shield', 14)} You're an admin: you decide what's on this page for everyone.</span><button class="btn sm" data-edstart>${ic('layout', 14)}Edit Discover</button></div>` : '';
+  return top + parts.join('');
+}
+function editBar() {
+  const d = S.draft; const changed = JSON.stringify(d) !== JSON.stringify(S.discover);
+  return `<div class="edbar"><span class="dotlive"></span><b>Editing Discover</b><span class="muted">${changed ? 'Unpublished changes' : 'No changes yet'} · players still see the published page</span><span class="sp"></span>
+    <button class="btn sm" data-edtrend>${ic('flame', 14)}Trending: ${TREND_LABEL[d.trend.mode]}</button><button class="btn sm" data-edhero>${ic('image', 14)}Featured slides · ${d.hero.length}</button>
+    <button class="btn sm ghost" data-edreset>Reset to default</button><button class="btn sm ghost" data-edcancel>Discard</button><button class="btn sm pri" data-edpublish ${changed ? '' : 'disabled'}>Publish</button></div>`;
+}
+
+/* ───────── editor dialog (sections, trending, featured) ───────── */
+let ED = null;
+function openEd(mode, extra = {}) { ED = { mode, q: '', ...extra }; drawEd(); $('#edw').classList.add('open'); $('#scrim').classList.add('open'); setTimeout(() => $('#ed input.in, #ed #edq')?.focus(), 40); }
+function closeEd() { $('#edw').classList.remove('open'); if (!$('#cmp').classList.contains('open') && !$('#mxw').classList.contains('open') && !$('#palw').classList.contains('open')) $('#scrim').classList.remove('open'); ED = null; }
+function curArr() { return ED.mode === 'hero' ? ED.hero : ED.mode === 'trend' ? (ED.trend.mode === 'manual' ? ED.trend.manual : ED.trend.pins) : ED.sec.items; }
+const curIds = () => ED.mode === 'hero' ? ED.hero.map((h) => h.id) : curArr();
+function pickResults() {
+  const q = ED.q.trim().toLowerCase(); if (!q) return ''; const cur = curIds();
+  const hits = ITEMS.filter((i) => (i.name + ' ' + i.by + ' ' + i.cats.join(' ')).toLowerCase().includes(q)).slice(0, 6);
+  return `<div class="pres">${hits.map((i) => `<button data-edadd="${i.id}" ${cur.includes(i.id) ? 'disabled' : ''}>${px(i.name, i.hue, 18, 4)}${esc(i.name)}<small>${kindById[i.kind].label.replace(/s$/, '')}${cur.includes(i.id) ? ' · added' : ''}</small></button>`).join('') || '<div class="empty" style="border:0;padding:8px">No match</div>'}</div>`;
+}
+function pickEditor(label, opts = {}) {
+  const ids = curIds();
+  return `<div class="lf"><span>${label}</span><div class="picker"><label class="field" style="height:34px">${ic('search', 14)}<input id="edq" placeholder="Search add-ons to add" value="${esc(ED.q)}" autocomplete="off"></label><div id="edres">${pickResults()}</div>
+    <ol class="plist">${ids.map((id, n) => { const i = byId[id]; if (!i) return ''; return `<li><span class="pn">${n + 1}</span>${px(i.name, i.hue, 22, 5)}<span class="pm"><b>${esc(i.name)}</b>${opts.kicker ? `<input class="in sm" data-edkick="${n}" value="${esc(ED.hero[n].kicker)}" aria-label="Label for ${esc(i.name)}">` : opts.notes ? `<input class="in sm" data-ednote="${id}" value="${esc(ED.sec.notes?.[id] || '')}" placeholder="Note shown under it (optional)" aria-label="Note for ${esc(i.name)}">` : ''}</span><button class="btn xs icon ghost" data-edup="${n}" ${n ? '' : 'disabled'} aria-label="Up">${ic('chevU', 13)}</button><button class="btn xs icon ghost" data-eddown="${n}" ${n < ids.length - 1 ? '' : 'disabled'} aria-label="Down">${ic('chevD', 13)}</button><button class="btn xs icon ghost" data-edrem="${n}" aria-label="Remove">${ic('x', 13)}</button></li>`; }).join('') || '<li class="empty">Nothing yet. Search above to add.</li>'}</ol></div></div>`;
+}
+function ruleEditor(r) {
+  const cats = [...new Set(Object.values(FACETS_BY_KIND).flatMap((fs) => fs.filter((f) => f[0] === 'cat').flatMap((f) => f[2])))].sort();
+  return `<div class="lf"><span>Kinds</span><div class="kchips">${KINDS.map((k) => `<button class="catchip${r.kinds.includes(k.id) ? ' on' : ''}" data-edkind="${k.id}" aria-pressed="${r.kinds.includes(k.id)}">${ic(k.icon, 13)}${k.label}</button>`).join('')}</div></div>
+  <div class="row3"><label class="lf"><span>Category</span><select class="sel" data-edrule="cat"><option value="">Any</option>${cats.map((c) => `<option ${r.cat === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+  <label class="lf"><span>Runs on</span><select class="sel" data-edrule="jar"><option value="">Any software</option>${JARS.map((j) => `<option value="${j.id}" ${r.jar === j.id ? 'selected' : ''}>${j.name}</option>`).join('')}</select></label>
+  <label class="lf"><span>Order</span><select class="sel" data-edrule="sort">${[['dl', 'Most downloaded'], ['rating', 'Best rated'], ['trend', 'Trending'], ['upd', 'Recently updated']].map(([k, l]) => `<option value="${k}" ${r.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+  <label class="lf"><span>How many</span><input class="in" type="number" min="3" max="24" data-edrule="limit" value="${r.limit}"></label></div>
+  <label class="check"><input type="checkbox" data-edworks ${r.works ? 'checked' : ''}>Only what works on the player's server</label>`;
+}
+function drawEd() {
+  const d = $('#ed'); const close = `<button class="btn icon sm ghost x" data-edclose aria-label="Close">${ic('x', 16)}</button>`;
+  if (ED.mode === 'section') {
+    const s = ED.sec; const custom = s.type === 'custom'; const prev = custom ? sectionItems(s) : [];
+    d.innerHTML = `<div class="dh"><h2 id="edT">${ED.isNew ? 'New section' : 'Edit section'}</h2><p>${custom ? 'Hand-pick add-ons, or let a rule keep it filled.' : TYPE_LABEL[s.type] + ': rename it, choose who sees it, or move it on the page.'}</p></div>${close}
+    <div class="db edform">
+      <div class="row2"><label class="lf"><span>Title</span><input class="in" data-edf="title" value="${esc(s.title)}" placeholder="Top plugins for Prison servers"></label><label class="lf"><span>Subtitle</span><input class="in" data-edf="sub" value="${esc(s.sub || '')}" placeholder="Optional"></label></div>
+      <small class="hintx">You can write {software} and {server}: they become the player's ${esc(S.server.loader)} ${esc(S.server.mc)} and ${esc(S.server.name)}.</small>
+      <div class="lf"><span>Show to</span><div class="seg">${[['all', 'Everyone'], ['Plugins', 'Plugin servers'], ['Mods', 'Modded servers'], ['Vanilla', 'Vanilla'], ['Proxy', 'Proxies']].map(([k, l]) => `<button aria-pressed="${(s.aud || 'all') === k}" data-edaud="${k}">${l}</button>`).join('')}</div></div>
+      ${custom ? `<div class="row2"><div class="lf"><span>Layout</span><div class="seg">${[['shelf', 'Shelf'], ['grid', 'Grid'], ['list', 'Ranked list']].map(([k, l]) => `<button aria-pressed="${s.layout === k}" data-edlayout="${k}">${l}</button>`).join('')}</div></div>
+      <div class="lf"><span>Fill it</span><div class="seg"><button aria-pressed="${s.source === 'pick'}" data-edsource="pick">By hand</button><button aria-pressed="${s.source === 'rule'}" data-edsource="rule">With a rule</button></div></div></div>
+      ${s.source === 'pick' ? pickEditor('Add-ons, in order', { notes: s.layout === 'list' }) : ruleEditor(s.rule)}
+      <div class="prevrow"><span>Players on ${esc(S.server.name)} see ${prev.length} add-on${prev.length === 1 ? '' : 's'}</span><span class="mini">${prev.slice(0, 14).map((i) => px(i.name, i.hue, 22, 5)).join('')}</span></div>` : ''}
+    </div>
+    <div class="df"><span class="hint">Goes into your draft. Players see it after Publish.</span><button class="btn ghost" data-edclose>Cancel</button><button class="btn pri" data-edsave>${ED.isNew ? 'Add section' : 'Save'}</button></div>`;
+  } else if (ED.mode === 'trend') {
+    const t = ED.trend; const res = trendingFrom(t);
+    d.innerHTML = `<div class="dh"><h2 id="edT">Trending</h2><p>Choose how the Trending list is made.</p></div>${close}
+    <div class="db edform">
+      <div class="modes">${[['auto', 'Automatic', 'Ranked by installs and how fast they climbed, across every H0rizon panel.'], ['mix', 'Automatic + pins', 'Your pins stay on top in your order; the rest fills in by itself.'], ['manual', 'Hand-picked', 'You choose all ten and their order.']].map(([k, l, p]) => `<button class="mode${t.mode === k ? ' on' : ''}" data-edtmode="${k}" aria-pressed="${t.mode === k}"><b>${l}</b><small>${p}</small></button>`).join('')}</div>
+      ${t.mode !== 'manual' ? `<div class="row2"><div class="lf"><span>Look back over</span><div class="seg"><button aria-pressed="${t.win === 'week'}" data-edtwin="week">This week</button><button aria-pressed="${t.win === 'month'}" data-edtwin="month">This month</button></div></div><label class="check" style="align-self:end"><input type="checkbox" data-edthide ${t.hideInstalled ? 'checked' : ''}>Leave out what the player already has</label></div>` : ''}
+      ${t.mode !== 'auto' ? pickEditor(t.mode === 'manual' ? 'Your ten, in order' : 'Pinned to the top') : ''}
+      <div class="prevrow"><span>Result for ${esc(S.server.name)}</span></div>
+      <ol class="tprev">${res.map((i, n) => `<li><span class="pn">${n + 1}</span>${px(i.name, i.hue, 20, 5)}<span>${esc(i.name)}</span>${t.mode === 'mix' && t.pins.includes(i.id) ? `<span class="chip info" style="height:18px;font-size:10.5px">Pinned</span>` : ''}</li>`).join('')}</ol>
+    </div>
+    <div class="df"><span class="hint">Rename the section with Edit on the page.</span><button class="btn ghost" data-edclose>Cancel</button><button class="btn pri" data-edsave>Save</button></div>`;
+  } else {
+    d.innerHTML = `<div class="dh"><h2 id="edT">Featured slides</h2><p>The big carousel at the top. Each slide gets a small label.</p></div>${close}
+    <div class="db edform">${pickEditor('Slides, in order', { kicker: true })}</div>
+    <div class="df"><span class="hint">${ED.hero.length ? ED.hero.length + ' slide' + (ED.hero.length === 1 ? '' : 's') : 'Add at least one slide'}</span><button class="btn ghost" data-edclose>Cancel</button><button class="btn pri" data-edsave ${ED.hero.length ? '' : 'disabled'}>Save</button></div>`;
+  }
+}
+
+/* ───────── creators ───────── */
+const CREATOR_BIO = { lucko: 'Writes the server tools most networks start with: LuckPerms and spark.', EngineHub: 'The team behind WorldEdit and WorldGuard.', GeyserMC: 'Bridges Bedrock and Java so everyone can play together.', 'Stardust Labs': 'World generation with only vanilla blocks: Terralith, Incendium, Nullscape.', 'Faithful Team': 'Keeps the default look, at a higher resolution.', Zrips: 'Big all-in-one plugins: CMI and Jobs Reborn.', simibubi: 'Makes Create, the mod about gears and contraptions.', Mia: 'Runs a minigame network and shares its setups as presets.', xX_dev: 'New account.' };
+function creator(name) {
+  const items = ITEMS.filter((i) => i.by === name); const dl = items.reduce((t, i) => t + i.dl, 0);
+  return { name, items, dl, hue: hash(name) % 360, followers: Math.round(dl / 900) + 40 + (S.follows.has(name) ? 1 : 0), rating: items.reduce((t, i) => t + i.rating, 0) / Math.max(1, items.length), verified: S.verified.has(name),
+    bio: CREATOR_BIO[name] || `Makes ${[...new Set(items.map((i) => kindById[i.kind].label.toLowerCase()))].join(' and ')} for Minecraft servers.`, joined: 2012 + hash(name) % 12, links: hash(name) % 2 ? ['GitHub', 'Discord', 'Donate'] : ['Discord', 'Website'], sources: [...new Set(items.map((i) => i.src))] };
+}
+function topCreators(n) { const m = {}; ITEMS.forEach((i) => { if (hiddenFor(i) || i.src === 'This panel' || S.blocked.has(i.id)) return; m[i.by] = (m[i.by] || 0) + i.dl; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, n).map((x) => x[0]); }
+function creatorCard(name) { const c = creator(name); const f = S.follows.has(name); return `<article class="crcard" data-creator="${esc(name)}" role="button" tabindex="0"><div class="crcv">${cover(name + 'cr', c.hue, 24, 6)}</div><span class="crav">${px(name, c.hue, 52, 13)}</span><b>${esc(name)}${c.verified ? verBadge(15) : ''}</b><small>${c.items.length} project${c.items.length === 1 ? '' : 's'} · ${fmt(c.dl)} downloads</small><div class="crmini">${c.items.slice(0, 4).map((i) => px(i.name, i.hue, 22, 5)).join('')}</div><button class="btn xs ${f ? 'blue' : ''}" data-follow="${esc(name)}">${f ? 'Following' : 'Follow'}</button></article>`; }
+function creatorPage() {
+  const c = creator(S.creator); if (!c.items.length) return '<div class="empty">No such creator.</div>';
+  const kinds = [...new Set(c.items.map((i) => i.kind))];
+  const list = c.items.filter((i) => (S.ctab === 'all' || i.kind === S.ctab) && !hiddenFor(i)).sort((a, b) => b.dl - a.dl);
+  const revs = c.items.flatMap((i) => allReviews(i).slice(0, 2).map((r) => ({ ...r, item: i }))).sort((a, b) => a.days - b.days).slice(0, 4);
+  const jars = [...new Set(c.items.flatMap((i) => ['plugin', 'mod', 'modpack'].includes(i.kind) ? i.jars : []))].filter((j) => jarById[j]);
+  const f = S.follows.has(c.name); const top = [...c.items].sort((a, b) => b.dl - a.dl)[0];
+  return `<button class="back" data-back>${ic('arrowL', 14)}Back</button>
+  ${S.admin && S.hiddenCreators.has(c.name) ? `<div class="blk">${ic('eyeOff', 14)}Hidden from players by an admin</div>` : ''}
+  <div class="banner">${cover(c.name + 'banner', c.hue, 48, 9)}</div>
+  <div class="ihead"><span class="ico">${px(c.name, c.hue, 112, 22)}</span><div class="t"><div class="big" style="display:flex;align-items:center;gap:12px">${esc(c.name)}${c.verified ? verBadge(24) : ''}</div>
+    <div class="meta"><span>${c.items.length} project${c.items.length === 1 ? '' : 's'}</span><span class="sep"></span><span>${fmt(c.dl)} downloads</span><span class="sep"></span><span>${fmt(c.followers)} followers</span><span class="sep"></span><span style="display:inline-flex;gap:6px;align-items:center">${stars(c.rating)} ${c.rating.toFixed(1)} average</span><span class="sep"></span><span style="display:inline-flex;gap:8px;align-items:center">${c.sources.map((s) => `<span style="display:inline-flex;gap:4px;align-items:center">${srcImg(s, 13)}${s}</span>`).join('')}</span></div></div>
+    <div style="display:flex;gap:8px;padding-bottom:6px"><button class="btn ${f ? 'blue' : 'pri'}" data-follow="${esc(c.name)}">${ic(f ? 'check' : 'plus', 14)}${f ? 'Following' : 'Follow'}</button><button class="btn" data-share="creator/${esc(c.name)}">${ic('link', 14)}Share</button><button class="btn icon" data-report-creator="${esc(c.name)}" data-popanchor aria-label="Report creator">${ic('flag', 14)}</button></div></div>
+  <div class="ilayout"><div style="min-width:0">
+    <div class="ckinds">${[['all', 'Everything', c.items.length], ...kinds.map((k) => [k, kindById[k].label, c.items.filter((i) => i.kind === k).length])].map(([k, l, n]) => `<button class="kind" data-ckind="${k}" aria-pressed="${S.ctab === k}">${ic(k === 'all' ? 'grid' : kindById[k].icon, 15)}${l}<small>${n}</small></button>`).join('')}</div>
+    <div class="grid">${list.map(card).join('') || '<div class="empty">Nothing here.</div>'}</div>
+    ${revs.length ? `<div class="sec"><h2>What server owners say</h2><p>Recent reviews across ${esc(c.name)}'s projects</p></div>${revs.map((r) => `<div class="rv"><div class="rh"><span class="avs" style="background:hsl(${hash(r.who) % 360} 35% 22%)">${esc(r.who.slice(0, 2).toUpperCase())}</span><b style="font-weight:600">${esc(r.who)}</b>${stars(r.r)}<span class="chip dim" data-item="${r.item.id}" style="cursor:pointer">${esc(r.item.name)}</span><span class="imp">${srcBadge(r.src, 13)}${srcName(r.src)}</span><span class="when">${r.days} days ago</span></div><p>${esc(r.t)}</p></div>`).join('')}` : ''}
+  </div>
+  <aside class="ibox"><div class="panel"><b style="font-weight:600">About</b><p style="color:var(--muted);font-size:13.5px;margin:8px 0 12px">${esc(c.bio)}</p>
+    <dl class="kv"><dt>Joined</dt><dd>${c.joined}</dd><dt>Projects</dt><dd>${c.items.length}</dd><dt>Most popular</dt><dd>${esc(top.name)}</dd>${jars.length ? `<dt>Builds for</dt><dd><span class="runson">${jars.slice(0, 6).map((j) => `<span>${jarImg(j, 16)}${jarById[j].name}</span>`).join('')}</span></dd>` : ''}</dl>
+    <div class="links">${c.links.map((l) => `<button class="btn sm" data-extlink="${l}">${ic(l === 'Discord' ? 'message' : l === 'GitHub' ? 'braces' : l === 'Donate' ? 'heart' : 'globe', 13)}${l}${ic('ext', 11)}</button>`).join('')}</div></div>
+    ${S.admin ? `<div class="panel adminp"><div class="eyebrow">${ic('shield', 13)}Admin</div><div class="abtns"><button class="btn sm" data-averify="${esc(c.name)}">${c.verified ? 'Remove verified badge' : 'Mark as verified'}</button><button class="btn sm ${S.hiddenCreators.has(c.name) ? '' : 'danger'}" data-ahidecr="${esc(c.name)}">${S.hiddenCreators.has(c.name) ? 'Show their projects' : 'Hide their projects'}</button></div></div>` : ''}
+  </aside></div>`;
+}
+
+/* ───────── reviews: this marketplace + the source site ───────── */
+function allReviews(i) {
+  const imp = SRC_REVIEWS[i.src] && S.modSet.import[i.src];
+  const base = reviews(i).map((r, n) => ({ ...r, src: imp && n % 2 ? i.src : 'H0rizon' })).filter((r) => r.src === 'H0rizon' || imp);
+  const mine = S.myReviews[i.id] ? [{ ...S.myReviews[i.id], src: 'H0rizon' }] : [];
+  return [...mine, ...(S.extraRev[i.id] || []), ...base].filter((r) => !S.removedRev.has(r.id));
+}
+function sourceStats(i) {
+  const out = [{ src: 'H0rizon', n: Math.max(3, Math.round(i.reviews * .3)) + (S.myReviews[i.id] ? 1 : 0), avg: Math.min(5, i.rating + ((hash(i.id) % 5) - 2) / 20) }];
+  if (SRC_REVIEWS[i.src]) out.push({ src: i.src, n: Math.round(i.reviews * .7), avg: Math.min(5, i.rating - (hash(i.id + 's') % 4) / 20), off: !S.modSet.import[i.src] });
+  return out;
+}
+function reviewsTab(i) {
+  const stats = sourceStats(i); const on = stats.filter((s) => !s.off); const total = on.reduce((t, s) => t + s.n, 0); const avg = on.reduce((t, s) => t + s.avg * s.n, 0) / Math.max(1, total);
+  const h = histogram(i); const max = Math.max(...h);
+  if (S.rsrc !== 'all' && !on.some((s) => s.src === S.rsrc)) S.rsrc = 'all';
+  let list = allReviews(i);
+  if (S.rsrc !== 'all') list = list.filter((r) => r.src === S.rsrc);
+  if (S.revFilter) list = list.filter((r) => r.r === S.revFilter);
+  list = [...list].sort(S.revSort === 'helpful' ? (a, b) => (b.helpful + (S.helpful.has(b.id) ? 1 : 0)) - (a.helpful + (S.helpful.has(a.id) ? 1 : 0)) : S.revSort === 'new' ? (a, b) => a.days - b.days : (a, b) => a.r - b.r);
+  const lbl = ['Tap a star', 'Poor', 'Meh', 'OK', 'Good', 'Love it'];
+  const srcs = [{ src: 'all', label: 'All sources', n: total, avg }, ...stats.map((s) => ({ ...s, label: srcName(s.src) }))].map((s) => `<button class="srow${S.rsrc === s.src ? ' on' : ''}" data-rsrc="${s.src}" ${s.off ? 'disabled' : ''} aria-pressed="${S.rsrc === s.src}">${s.src === 'all' ? `<span style="color:var(--amber)">${ic('star', 16, 'fill="currentColor"')}</span>` : srcBadge(s.src, 16)}<span><b>${s.label}</b><small>${s.off ? 'Import turned off by an admin' : fmt(s.n) + ' reviews'}</small></span><span class="sa">${s.off ? '—' : s.avg.toFixed(1) + ' ★'}</span></button>`).join('')
+    + (!SRC_REVIEWS[i.src] && i.src !== 'This panel' ? `<div class="srow none">${srcBadge(i.src, 16)}<span><b>${i.src}</b><small>${SRC_NOTE[i.src] || 'No public reviews to import'}</small></span></div>` : '');
+  const banned = S.reviewBans.has('steve');
+  return `<div class="rsum"><div><div class="avg">${avg.toFixed(1)}</div><div style="margin:8px 0 4px">${stars(avg, 15)}</div><small style="color:var(--dim)">${fmt(total)} reviews · ${on.length} source${on.length === 1 ? '' : 's'}</small></div><div class="hist">${[5, 4, 3, 2, 1].map((n, k) => `<button data-rf="${n}" aria-pressed="${S.revFilter === n}" class="${S.revFilter && S.revFilter !== n ? 'dimmed' : ''}"><span>${n} ★</span><i><b style="width:${h[k] / max * 100}%"></b></i><span style="text-align:right">${h[k]} %</span></button>`).join('')}</div></div>
+  <div class="srcs">${srcs}</div>
+  ${S.writing ? `<div class="write"><b style="font-weight:500">Your review of ${esc(i.name)}</b><div style="display:flex;align-items:center;gap:10px;margin:10px 0"><div class="rinput" role="radiogroup" aria-label="Your rating">${[1, 2, 3, 4, 5].map((n) => `<button role="radio" data-rate="${n}" class="${n <= S.myRating ? 'on' : ''}" aria-checked="${n === S.myRating}" aria-label="${n} stars">${ic('star', 24, n <= S.myRating ? 'fill="currentColor"' : '')}</button>`).join('')}</div><span id="rateLbl" style="font-size:13px;color:var(--muted)">${lbl[S.myRating]}</span></div><textarea class="ta" id="revText" rows="3" placeholder="What worked, what didn't?"></textarea><div style="display:flex;gap:8px;margin-top:10px;align-items:center"><span style="font-size:12px;color:var(--dim);margin-right:auto">Posted here as steve${S.modSet.holdLinks ? ' · reviews with links wait for a moderator' : ''}</span><button class="btn sm ghost" data-cancelrev>Cancel</button><button class="btn sm pri" data-postrev>Post review</button></div></div>` : ''}
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px"><span style="font-size:13px;color:var(--muted)">${list.length} shown</span><select class="sel" data-revsort style="margin-left:auto"><option value="helpful" ${S.revSort === 'helpful' ? 'selected' : ''}>Most helpful</option><option value="new" ${S.revSort === 'new' ? 'selected' : ''}>Newest</option><option value="low" ${S.revSort === 'low' ? 'selected' : ''}>Lowest first</option></select>${!S.writing && !S.myReviews[i.id] ? (banned ? '<span class="chip warn">You can’t post reviews</span>' : '<button class="btn sm" data-write>Write a review</button>') : ''}</div>
+  ${list.map((r) => `<div class="rv"><div class="rh"><span class="avs" style="background:hsl(${hash(r.who) % 360} 35% 22%)">${esc(r.who.slice(0, 2).toUpperCase())}</span><b style="font-weight:600">${esc(r.who)}</b>${stars(r.r)}${r.verified ? '<span class="chip ok" style="height:19px;font-size:11px">Installed</span>' : ''}<span class="imp" title="${r.src === 'H0rizon' ? 'Written on this marketplace' : 'Imported from ' + r.src}">${srcBadge(r.src, 13)}${r.src === 'H0rizon' ? 'Here' : 'From ' + r.src}</span><span class="when">${r.days === 0 ? 'just now' : r.days + ' days ago'} · on ${r.ver}</span></div><p>${esc(r.t)}</p>
+    <div class="ra"><button data-helpful="${r.id}" aria-pressed="${S.helpful.has(r.id)}">${ic('thumb', 12)}Helpful · ${r.helpful + (S.helpful.has(r.id) ? 1 : 0)}</button>${r.who === 'steve' ? `<button data-delrev="${i.id}">${ic('trash', 12)}Delete</button>` : `<button data-report-rev="${r.id}" data-popanchor>${ic('flag', 12)}Report</button>`}${r.src !== 'H0rizon' ? `<button data-extlink="${r.src}">Reply on ${r.src}${ic('ext', 11)}</button>` : ''}${S.admin && r.who !== 'steve' ? `<button class="danger" data-modrem="${r.id}">${ic('shield', 12)}Remove</button>` : ''}</div></div>`).join('') || '<div class="empty" style="margin-top:12px">No reviews match.</div>'}`;
+}
+
+/* ───────── moderation ───────── */
+function reportCard(r) {
+  const i = r.item && byId[r.item];
+  const head = r.type === 'review' ? `Review of <a data-item="${r.item}">${esc(i.name)}</a> by ${esc(r.who)}` : r.type === 'addon' ? `Add-on <a data-item="${r.item}">${esc(i.name)}</a> by ${esc(i.by)}` : `Creator <a data-creator="${esc(r.name)}">${esc(r.name)}</a>`;
+  const icn = { review: 'message', addon: 'box', creator: 'users' }[r.type];
+  const acts = r.type === 'review' ? [['remrev', 'Remove review', 'danger'], ['banrev', `Remove and stop ${esc(r.who)} reviewing`, 'danger'], ['dismiss', 'Keep it', '']]
+    : r.type === 'addon' ? [['block', 'Block add-on', 'danger'], ['dismiss', 'Dismiss', '']] : [['hidecr', 'Hide their projects', 'danger'], ['dismiss', 'Dismiss', '']];
+  return `<article class="mcard"><div class="mh"><span style="color:var(--muted)">${ic(icn, 16)}</span><b>${head}</b>${r.auto ? '<span class="chip info">Auto-flagged</span>' : ''}<span class="mt">${r.when} · ${r.count || 1} report${(r.count || 1) === 1 ? '' : 's'} · from ${esc(r.by)}</span></div>
+    <div class="mreason"><span class="chip no">${esc(r.reason)}</span>${r.text ? `<blockquote>${stars(r.r)} ${esc(r.text)}</blockquote>` : ''}${r.detail ? `<p>${esc(r.detail)}</p>` : ''}</div>
+    <div class="ma">${acts.map(([a, l, c]) => `<button class="btn sm ${c}" data-mact="${a}" data-rid="${r.id}">${l}</button>`).join('')}</div></article>`;
+}
+function modPage() {
+  if (!S.admin) return '<div class="empty">Only admins can see moderation.</div>';
+  const tabs = [['reports', 'Reports', S.reports.length, 'flag'], ['held', 'Held reviews', S.held.length, 'inbox'], ['subs', 'Submissions', S.subs.length, 'upload'], ['blocked', 'Blocked', S.blocked.size, 'ban'], ['audit', 'Audit log', null, 'clock'], ['settings', 'Rules', null, 'sliders']];
+  const t = S.mtab; let body = '';
+  if (t === 'reports') body = S.reports.map(reportCard).join('') || '<div class="empty">No open reports. Nice.</div>';
+  if (t === 'held') body = S.held.map((h) => `<article class="mcard"><div class="mh"><span style="color:var(--muted)">${ic('message', 16)}</span><b>${esc(h.who)} on <a data-item="${h.item}">${esc(nameOf(h.item))}</a></b><span class="chip warn">${esc(h.why)}</span><span class="mt">${h.when}</span></div><div class="mreason"><blockquote>${stars(h.r)} ${esc(h.t)}</blockquote></div><div class="ma"><button class="btn sm" data-hact="ok" data-hid="${h.id}">${ic('check', 13)}Publish</button><button class="btn sm danger" data-hact="no" data-hid="${h.id}">Reject</button></div></article>`).join('') || '<div class="empty">No reviews waiting.</div>';
+  if (t === 'subs') body = S.subs.map((s) => { const bad = s.scan !== 'Clean'; return `<article class="mcard"><div class="mh"><span style="color:var(--muted)">${ic(s.kind === 'preset' ? 'template' : 'map', 16)}</span><b>${esc(s.name)}</b><span class="chip dim">${s.kind === 'preset' ? 'Preset' : 'World'}</span><span class="chip ${bad ? 'no' : 'ok'}">${ic(bad ? 'warn' : 'shield', 12)}${esc(s.scan)}</span><span class="mt">${s.when} · ${s.size} · by <a data-creator="${esc(s.by)}">${esc(s.by)}</a></span></div><div class="mreason"><p>${esc(s.desc)}</p>${s.contents.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap">${s.contents.map((id) => `<span class="chip ${S.blocked.has(id) ? 'no' : 'dim'}">${px(nameOf(id), hueOf(id), 14, 4)}${esc(nameOf(id))}</span>`).join('')}</div>` : ''}</div><div class="ma"><button class="btn sm ${bad ? '' : 'pri'}" data-sact="ok" data-sid="${s.id}">${ic('check', 13)}Approve and publish</button><button class="btn sm danger" data-sact="no" data-sid="${s.id}">Reject</button></div></article>`; }).join('') || '<div class="empty">Nothing to review.</div>';
+  if (t === 'blocked') body = [...S.blocked].map(([id, why]) => { const i = byId[id]; return `<div class="crow"><span class="n">${ic('ban', 14)}</span>${px(i.name, i.hue, 40, 10)}<span style="min-width:0;cursor:pointer" data-item="${id}"><b>${esc(i.name)}</b> <small>${esc(i.by)} · ${esc(why)}</small></span><span class="chip no">Can't be installed</span><button class="btn xs" data-unblock="${id}">Unblock</button></div>`; }).join('') || '<div class="empty">Nothing is blocked.</div>';
+  if (t === 'audit') body = `<ol class="alog">${S.audit.map((a) => `<li><span>${a.when}</span><b>${esc(a.who)}</b><span>${esc(a.what)}</span></li>`).join('')}</ol>`;
+  if (t === 'settings') { const m = S.modSet; const sw = (k, on, attr = 'data-modset') => `<label class="sw"><input type="checkbox" ${attr}="${k}" ${on ? 'checked' : ''} aria-label="${k}"><i></i></label>`;
+    body = `<div class="panel" style="padding:4px 16px">${[['holdLinks', 'Hold reviews that contain links', 'They wait in Held reviews until someone publishes them.'], ['wordFilter', 'Word filter', 'Reviews with words on the list are held, not posted.'], ['installedOnly', 'Only people who installed it can review', 'Blocks drive-by reviews. Imported reviews aren’t affected.'], ['scanUploads', 'Scan uploaded presets and worlds', 'Flags uploads that contain blocked add-ons or unknown jars.']].map(([k, l, p]) => `<div class="setrow"><span><b>${l}</b><small>${p}</small></span>${sw(k, m[k])}</div>`).join('')}</div>
+    <div class="sec"><h2 style="font-size:15px">Reviews from source sites</h2><p>Shown next to this marketplace's own reviews</p></div><div class="panel" style="padding:4px 16px">${['SpigotMC', 'Modrinth', 'CurseForge', 'Hangar'].map((s) => `<div class="setrow">${srcBadge(s, 18)}<span><b>${s}</b><small>${SRC_REVIEWS[s] ? 'Imports reviews and ratings' : SRC_NOTE[s]}</small></span>${SRC_REVIEWS[s] ? sw(s, m.import[s], 'data-modimport') : '<span class="chip dim sw2">Nothing to import</span>'}</div>`).join('')}</div>`; }
+  return `<div class="sec" style="margin-top:0"><h2>Moderation</h2><p>Reports, reviews, uploads and blocked add-ons for this panel</p></div>
+  <div class="mtiles">${tabs.slice(0, 4).map(([k, l, n, icn]) => `<button class="mtile${n ? ' hot' : ''}" data-mtab="${k}"><span style="color:var(--muted)">${ic(icn, 16)}</span><b>${n}</b><small>${l}</small></button>`).join('')}</div>
+  <div class="itabs" role="tablist">${tabs.map(([k, l, n]) => `<button role="tab" aria-selected="${t === k}" data-mtab="${k}">${l}${n !== null ? `<small>${n}</small>` : ''}</button>`).join('')}</div>${body}`;
+}
+let UNDO = null;
+function snap() { return { reports: [...S.reports], held: [...S.held], subs: [...S.subs], audit: [...S.audit], removedRev: new Set(S.removedRev), reviewBans: new Set(S.reviewBans), blocked: new Map(S.blocked), hiddenCreators: new Set(S.hiddenCreators), extraRev: clone(S.extraRev), nItems: ITEMS.length }; }
+function undo() { if (!UNDO) return; const u = UNDO; UNDO = null; ITEMS.splice(u.nItems).forEach((i) => delete byId[i.id]); delete u.nItems; Object.assign(S, u); toast('Undone'); render(); }
+const done = (msg) => { toast(`${msg}<button class="tbtn" data-undo>Undo</button>`, 6000); render(); };
+
+/* admin tools on the item page */
+function adminItemPanel(i) {
+  if (!S.admin) return ''; const b = S.blocked.get(i.id); const d = D();
+  const secs = d.sections.filter((s) => s.type === 'custom' && s.source === 'pick');
+  return `<div class="panel adminp"><div class="eyebrow">${ic('shield', 13)}Admin</div>${b ? `<div class="blk">${ic('ban', 14)}Blocked: ${esc(b)}</div>` : ''}
+  <div class="abtns"><button class="btn sm" data-afeature="${i.id}">${ic('image', 13)}${d.hero.some((h) => h.id === i.id) ? 'Remove from slides' : 'Feature in slides'}</button><button class="btn sm" data-apin="${i.id}">${ic('pin', 13)}${d.trend.pins.includes(i.id) ? 'Unpin from Trending' : 'Pin to Trending'}</button>${secs.length ? `<button class="btn sm" data-atosec="${i.id}" data-popanchor>${ic('plus', 13)}Add to a section</button>` : ''}<button class="btn sm ${b ? '' : 'danger'}" data-ablock="${i.id}" data-popanchor>${ic('ban', 13)}${b ? 'Unblock' : 'Block'}</button></div>
+  <small style="display:block;color:var(--dim);font-size:11.5px;margin-top:8px">${S.editing ? 'Changes go into your Discover draft.' : 'Changes go live right away.'}</small></div>`;
+}
+function reasonPop(anchor, title, reasons, onPick, withText) {
+  const pop = popMenu(anchor, `<div class="lab">${title}</div>${reasons.map((r) => `<button class="mi" data-reason="${esc(r)}">${esc(r)}</button>`).join('')}${withText ? `<div class="sep"></div><div style="display:flex;gap:6px;padding:4px"><input id="rsnTxt" placeholder="Or type a reason" style="flex:1;height:30px;border:1px solid var(--line-2);border-radius:8px;background:none;padding:0 8px;outline:0"><button class="btn sm" data-rsnok>OK</button></div>` : ''}`, { align: 'right', width: 260 });
+  pop.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.reason) { closePop(); onPick(b.dataset.reason); } if ('rsnok' in b.dataset) { const v = $('#rsnTxt').value.trim(); if (v) { closePop(); onPick(v); } } };
+  pop.onkeydown = (e) => { if (e.key === 'Enter' && e.target.id === 'rsnTxt') pop.querySelector('[data-rsnok]').click(); };
+}
+
+function extNav() {
+  if (!$('.top .role')) $('.top .gsearch').insertAdjacentHTML('afterend', '<div class="seg role" role="group" aria-label="View as"><button data-role="admin">Admin</button><button data-role="player">Player</button></div>');
+  $('#modTab').hidden = !S.admin; $('#modCount').textContent = S.reports.length + S.held.length + S.subs.length || '';
+  $$('[data-role]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.role === 'admin') === S.admin)));
+}
+
+/* ───────── events for the new parts ───────── */
+const BAD_WORDS = ['trash', 'idiot', 'scam'];
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-postrev]'); if (!b) return;
+  const txt = ($('#revText')?.value || '').trim(); const it = byId[S.item];
+  if (!S.myRating) return; // the base handler shakes the stars
+  if (S.modSet.installedOnly && !S.server.installed[S.item]) { e.stopImmediatePropagation(); toast(`Only servers with ${esc(it.name)} installed can review it`); return; }
+  const why = S.modSet.holdLinks && /(https?:\/\/|www\.|\b[\w-]+\.(com|net|org|gg|io)\b)/i.test(txt) ? 'Contains a link' : S.modSet.wordFilter && BAD_WORDS.find((w) => txt.toLowerCase().includes(w)) ? 'Word filter' : '';
+  if (why) { e.stopImmediatePropagation(); S.held.unshift({ id: 'h' + Date.now(), item: S.item, who: 'steve', r: S.myRating, t: txt, why, when: 'just now' }); S.writing = false; render(); toast('Thanks! A moderator will check it before it shows.'); }
+}, true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#edw').classList.contains('open') && !__popClose) { e.stopImmediatePropagation(); closeEd(); } if (e.key === 'Enter' && e.target.matches('.crcard')) e.target.click(); }, true);
+$('#scrim').addEventListener('click', (e) => { if ($('#edw').classList.contains('open')) { e.stopImmediatePropagation(); closeEd(); } }, true);
+document.addEventListener('input', (e) => {
+  if (!ED) return; const t = e.target; const dd = t.dataset;
+  if (dd.edf) ED.sec[dd.edf] = t.value;
+  if (dd.ednote) { ED.sec.notes = ED.sec.notes || {}; ED.sec.notes[dd.ednote] = t.value; }
+  if (dd.edkick) ED.hero[+dd.edkick].kicker = t.value;
+  if (t.id === 'edq') { ED.q = t.value; $('#edres').innerHTML = pickResults(); }
+});
+document.addEventListener('change', (e) => {
+  const t = e.target; const dd = t.dataset;
+  if (ED && dd.edrule) { ED.sec.rule[dd.edrule] = dd.edrule === 'limit' ? Math.max(3, Math.min(24, +t.value || 8)) : t.value; drawEd(); }
+  if (ED && 'edworks' in dd) { ED.sec.rule.works = t.checked; drawEd(); }
+  if (ED && 'edthide' in dd) { ED.trend.hideInstalled = t.checked; drawEd(); }
+  if (dd.modset) { S.modSet[dd.modset] = t.checked; log(`${t.checked ? 'Turned on' : 'Turned off'} “${t.closest('.setrow').querySelector('b').textContent}”`); }
+  if (dd.modimport) { S.modSet.import[dd.modimport] = t.checked; log(`${t.checked ? 'Turned on' : 'Turned off'} importing reviews from ${dd.modimport}`); toast(`${dd.modimport} reviews ${t.checked ? 'shown' : 'hidden'} on every add-on`); }
+});
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, a, [data-creator], input[type=checkbox]'); if (!t) return; const d = t.dataset;
+  // roles + nav
+  if (d.role) { S.admin = d.role === 'admin'; if (!S.admin) { S.editing = false; S.draft = null; if (S.route === 'mod') S.route = 'home'; } toast(S.admin ? 'Viewing as admin' : 'Viewing as a player: blocked add-ons and admin tools are hidden'); render(); return; }
+  if (d.undo !== undefined) { undo(); return; }
+  if (d.extlink) { toast(`Opens ${esc(d.extlink)} in a new tab`); return; }
+  // creators
+  if (d.follow) { e.stopPropagation(); const n = d.follow; S.follows.has(n) ? S.follows.delete(n) : S.follows.add(n); toast(S.follows.has(n) ? `Following ${esc(n)} · new projects show up in Watching` : `Unfollowed ${esc(n)}`); render(); return; }
+  if (d.creator && !e.target.closest('[data-follow]')) { goto('creator', { creator: d.creator, ctab: 'all', prev: S.route === 'creator' ? S.prev : S.route }); return; }
+  if (d.ckind) { S.ctab = d.ckind; render(); return; }
+  if (d.averify) { const n = d.averify; S.verified.has(n) ? S.verified.delete(n) : S.verified.add(n); log(`${S.verified.has(n) ? 'Verified' : 'Removed verified badge from'} ${n}`); render(); return; }
+  if (d.ahidecr) { const n = d.ahidecr; UNDO = snap(); S.hiddenCreators.has(n) ? S.hiddenCreators.delete(n) : S.hiddenCreators.add(n); log(`${S.hiddenCreators.has(n) ? 'Hid' : 'Showed'} every project by ${n}`); done(S.hiddenCreators.has(n) ? `${esc(n)}'s projects are hidden from players` : `${esc(n)}'s projects are back`); return; }
+  if (d.reportCreator) { reasonPop(t, `Report ${esc(d.reportCreator)}`, ['Impersonation', 'Spam', 'Stolen projects', 'Abusive'], (why) => { S.reports.unshift({ id: 'r' + Date.now(), type: 'creator', name: d.reportCreator, reason: why, by: 'steve', when: 'just now' }); toast('Reported. A moderator will look at it.'); render(); }, true); return; }
+  // reviews
+  if (d.rsrc) { S.rsrc = d.rsrc; render(); return; }
+  if (d.reportRev) { const r = allReviews(byId[S.item]).find((x) => x.id === d.reportRev); reasonPop(t, 'Report this review', ['Spam or advertising', 'Off-topic', 'Abusive', 'About a different add-on'], (why) => { S.reports.unshift({ id: 'r' + Date.now(), type: 'review', item: S.item, rev: r.id, who: r.who, r: r.r, text: r.t, reason: why, by: 'steve', when: 'just now' }); toast('Reported. A moderator will look at it.'); render(); }, true); return; }
+  if (d.modrem) { UNDO = snap(); const r = allReviews(byId[S.item]).find((x) => x.id === d.modrem); S.removedRev.add(d.modrem); S.reports = S.reports.filter((x) => x.rev !== d.modrem); log(`Removed a review by ${r.who} on ${nameOf(S.item)}`); done('Review removed'); return; }
+  if (d.reportItem) { reasonPop(t, `Report ${esc(nameOf(d.reportItem))}`, ['Malware or backdoor', 'Broken on current versions', 'Stolen or re-uploaded', 'Wrong information'], (why) => { S.reports.unshift({ id: 'r' + Date.now(), type: 'addon', item: d.reportItem, reason: why, by: 'steve', when: 'just now' }); toast('Reported. A moderator will look at it.'); render(); }, true); return; }
+  // admin on item page
+  if (d.afeature) { const dd = D(); const n = dd.hero.findIndex((h) => h.id === d.afeature); if (n >= 0) dd.hero.splice(n, 1); else dd.hero.unshift({ id: d.afeature, kicker: 'Featured', why: byId[d.afeature].desc }); if (!S.editing) HERO.splice(0, HERO.length, ...dd.hero); S.hero = 0; log(`${n >= 0 ? 'Removed' : 'Featured'} ${nameOf(d.afeature)} ${n >= 0 ? 'from' : 'in'} the Discover slides`); toast(n >= 0 ? 'Removed from the slides' : 'Now the first slide on Discover'); render(); return; }
+  if (d.apin) { const tr = D().trend; const n = tr.pins.indexOf(d.apin); if (n >= 0) tr.pins.splice(n, 1); else { tr.pins.push(d.apin); if (tr.mode === 'auto') tr.mode = 'mix'; } log(`${n >= 0 ? 'Unpinned' : 'Pinned'} ${nameOf(d.apin)} ${n >= 0 ? 'from' : 'to'} Trending`); toast(n >= 0 ? 'Unpinned' : 'Pinned to the top of Trending'); render(); return; }
+  if (d.atosec) { const secs = D().sections.filter((s) => s.type === 'custom' && s.source === 'pick'); const pop = popMenu(t, `<div class="lab">Add ${esc(nameOf(d.atosec))} to</div>${secs.map((s) => `<button class="mi" data-tosec="${s.id}">${s.items.includes(d.atosec) ? ic('check', 14) : '<span style="width:14px"></span>'}${esc(s.title)}<small>${s.items.length}</small></button>`).join('')}`, { align: 'right', width: 280 }); pop.onclick = (ev) => { const bb = ev.target.closest('[data-tosec]'); if (!bb) return; const s = secs.find((x) => x.id === bb.dataset.tosec); const has = s.items.includes(d.atosec); s.items = has ? s.items.filter((x) => x !== d.atosec) : [...s.items, d.atosec]; log(`${has ? 'Removed' : 'Added'} ${nameOf(d.atosec)} ${has ? 'from' : 'to'} “${s.title}”`); bb.innerHTML = `${!has ? ic('check', 14) : '<span style="width:14px"></span>'}${esc(s.title)}<small>${s.items.length}</small>`; toast(has ? `Removed from ${esc(s.title)}` : `Added to ${esc(s.title)}`); }; return; }
+  if (d.ablock) { const id = d.ablock; if (S.blocked.has(id)) { UNDO = snap(); S.blocked.delete(id); log(`Unblocked ${nameOf(id)}`); done(`${esc(nameOf(id))} can be installed again`); return; } reasonPop(t, `Block ${esc(nameOf(id))} on this panel`, ['Malware or backdoor', 'Breaks servers', 'License problem', 'Replaced by something better'], (why) => { UNDO = snap(); S.blocked.set(id, why); log(`Blocked ${nameOf(id)}: ${why}`); done(`${esc(nameOf(id))} is blocked: players can't see or install it`); }, true); return; }
+  if (d.unblock) { UNDO = snap(); S.blocked.delete(d.unblock); log(`Unblocked ${nameOf(d.unblock)}`); done(`${esc(nameOf(d.unblock))} can be installed again`); return; }
+  // moderation queue
+  if (d.mtab) { S.mtab = d.mtab; render(); return; }
+  if (d.mact) { const r = S.reports.find((x) => x.id === d.rid); UNDO = snap(); S.reports = S.reports.filter((x) => x !== r); let msg = 'Dismissed';
+    if (d.mact === 'remrev' || d.mact === 'banrev') { S.removedRev.add(r.rev); msg = 'Review removed'; log(`Removed a review by ${r.who} on ${nameOf(r.item)} (${r.reason})`); if (d.mact === 'banrev') { S.reviewBans.add(r.who); msg += ` · ${esc(r.who)} can't review any more`; log(`Stopped ${r.who} from reviewing`); } }
+    else if (d.mact === 'block') { S.blocked.set(r.item, r.reason); msg = `${esc(nameOf(r.item))} blocked`; log(`Blocked ${nameOf(r.item)}: ${r.reason}`); }
+    else if (d.mact === 'hidecr') { S.hiddenCreators.add(r.name); msg = `${esc(r.name)}'s projects hidden`; log(`Hid every project by ${r.name}`); }
+    else log(`Dismissed a report about ${r.type === 'creator' ? r.name : nameOf(r.item)}`);
+    done(msg); return; }
+  if (d.hact) { const h = S.held.find((x) => x.id === d.hid); UNDO = snap(); S.held = S.held.filter((x) => x !== h); if (d.hact === 'ok') { (S.extraRev[h.item] = S.extraRev[h.item] || []).unshift({ id: h.id, who: h.who, r: h.r, t: h.t, days: 0, helpful: 0, ver: byId[h.item].ver, verified: false, src: 'H0rizon' }); log(`Published a held review by ${h.who} on ${nameOf(h.item)}`); done('Review published'); } else { log(`Rejected a review by ${h.who} on ${nameOf(h.item)}`); done('Review rejected'); } return; }
+  if (d.sact) { const s = S.subs.find((x) => x.id === d.sid); UNDO = snap(); S.subs = S.subs.filter((x) => x !== s); if (d.sact === 'ok') { const it = I(s.id + Date.now(), s.name, s.by, s.kind, hash(s.name) % 360, 0, s.desc, { src: 'This panel', jars: ['paper'], cats: s.kind === 'preset' ? ['SMP'] : ['Creation'], reviews: 1, rating: 5, ver: s.kind === 'preset' ? 'Paper 1.21.4' : '1.21', size: parseInt(s.size, 10) || 10 }); ITEMS.push(it); byId[it.id] = it; log(`Approved the ${s.kind} ${s.name}`); done(`${esc(s.name)} is published in ${s.kind === 'preset' ? 'Presets' : 'Worlds'}`); } else { log(`Rejected the ${s.kind} ${s.name}`); done(`${esc(s.name)} rejected`); } return; }
+  // Discover editing
+  if ('edstart' in d) { S.editing = true; S.draft = clone(S.discover); render(); return; }
+  if ('edcancel' in d) { S.editing = false; S.draft = null; render(); toast('Draft discarded'); return; }
+  if ('edreset' in d) { const keep = S.draft.sections.filter((s) => s.type === 'custom' && !DEFAULT_DISCOVER.sections.some((x) => x.id === s.id)).length; S.draft = clone(DEFAULT_DISCOVER); render(); toast(`Draft reset to the default page${keep ? ` (${keep} custom section${keep === 1 ? '' : 's'} removed)` : ''}. Publish to apply.`); return; }
+  if ('edpublish' in d) { S.discover = S.draft; S.draft = null; S.editing = false; HERO.splice(0, HERO.length, ...S.discover.hero); S.hero = 0; log('Published changes to Discover'); render(); toast(`${ic('check', 14)} Published. Everyone sees the new Discover page.`); return; }
+  if ('edtrend' in d) { openEd('trend', { trend: clone(S.draft.trend) }); return; }
+  if ('edhero' in d) { openEd('hero', { hero: clone(S.draft.hero) }); return; }
+  if (d.secadd) { openEd('section', { isNew: true, at: +d.secadd, sec: { id: 'c' + Date.now(), type: 'custom', title: '', sub: '', aud: 'all', layout: 'shelf', source: 'pick', items: [], notes: {}, rule: { kinds: ['plugin'], cat: '', jar: '', sort: 'dl', limit: 8, works: false } } }); return; }
+  const secEl = t.closest('[data-secid]');
+  if (secEl && (d.secmove || 'secedit' in d || 'sechide' in d || 'secdel' in d)) {
+    const list = S.draft.sections; const n = list.findIndex((s) => s.id === secEl.dataset.secid); const s = list[n];
+    if (d.secmove) { const m = n + +d.secmove; [list[n], list[m]] = [list[m], list[n]]; render(); $(`[data-secid="${s.id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+    if ('sechide' in d) { s.hidden = !s.hidden; render(); return; }
+    if ('secdel' in d) { list.splice(n, 1); render(); toast(`Removed “${esc(s.title)}” from the draft`); return; }
+    if (s.type === 'hero') { openEd('hero', { hero: clone(S.draft.hero) }); return; }
+    openEd('section', { isNew: false, sec: clone(s) }); return;
+  }
+  if (!ED) return;
+  if ('edclose' in d) { closeEd(); return; }
+  const arr = curArr();
+  if (d.edadd) { if (ED.mode === 'hero') ED.hero.push({ id: d.edadd, kicker: 'Featured', why: byId[d.edadd].desc }); else arr.push(d.edadd); drawEd(); const q = $('#edq'); q?.focus(); q?.setSelectionRange(q.value.length, q.value.length); return; }
+  if (d.edup) { const n = +d.edup; [arr[n - 1], arr[n]] = [arr[n], arr[n - 1]]; drawEd(); return; }
+  if (d.eddown) { const n = +d.eddown; [arr[n + 1], arr[n]] = [arr[n], arr[n + 1]]; drawEd(); return; }
+  if (d.edrem) { arr.splice(+d.edrem, 1); drawEd(); return; }
+  if (d.edaud) { ED.sec.aud = d.edaud; drawEd(); return; }
+  if (d.edlayout) { ED.sec.layout = d.edlayout; drawEd(); return; }
+  if (d.edsource) { ED.sec.source = d.edsource; drawEd(); return; }
+  if (d.edkind) { const k = ED.sec.rule.kinds; const n = k.indexOf(d.edkind); n >= 0 ? k.splice(n, 1) : k.push(d.edkind); drawEd(); return; }
+  if (d.edtmode) { ED.trend.mode = d.edtmode; drawEd(); return; }
+  if (d.edtwin) { ED.trend.win = d.edtwin; drawEd(); return; }
+  if ('edsave' in d) {
+    if (ED.mode === 'section') { const s = ED.sec; if (!s.title.trim()) { const f = $('[data-edf="title"]'); f.style.borderColor = 'var(--red)'; f.focus(); return; } const list = S.draft.sections; if (ED.isNew) list.splice(ED.at, 0, s); else list[list.findIndex((x) => x.id === s.id)] = s; closeEd(); render(); $(`[data-secid="${s.id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); toast(ED === null ? `“${esc(s.title)}” is in the draft` : ''); return; }
+    if (ED.mode === 'trend') { S.draft.trend = ED.trend; closeEd(); render(); return; }
+    if (ED.mode === 'hero') { S.draft.hero = ED.hero; S.hero = 0; closeEd(); render(); return; }
+  }
 });
 
 mountShell({ page: 'fused', server: S.server });
