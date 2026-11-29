@@ -63,6 +63,24 @@ describe('Home', () => {
     expect(localStorage.getItem('h0:ann:7d1a1c56-0000-4000-8000-000000000001')).toBe('null');
   });
 
+  it('reorders Home with Customize and keeps the order in this browser', async () => {
+    setup('running');
+    localStorage.removeItem('h0:home-layout');
+    renderApp('/');
+    await userEvent.click(await screen.findByRole('button', { name: 'Customize' }));
+    expect(screen.getByRole('button', { name: 'Reset layout' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Move Players and memory up' }));
+    const saved = JSON.parse(localStorage.getItem('h0:home-layout') ?? '{}');
+    expect(saved.main.slice(0, 2)).toEqual(['usage', 'servers']);
+    const where = screen.getByRole('radiogroup', { name: 'Where Updates goes' });
+    await userEvent.click(within(where).getByRole('radio', { name: 'Side' }));
+    expect(JSON.parse(localStorage.getItem('h0:home-layout') ?? '{}').side).toContain('updates');
+    await userEvent.click(screen.getByRole('button', { name: 'Reset layout' }));
+    expect(localStorage.getItem('h0:home-layout')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByRole('button', { name: 'Customize' })).toBeInTheDocument();
+  });
+
   it('lists servers with live status and stops one after a confirm', async () => {
     const power = setup('running');
     renderApp('/');

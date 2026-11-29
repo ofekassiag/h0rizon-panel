@@ -405,6 +405,10 @@ The owner chose a look outside the HomeOverview preview ("disregard the design s
   reads 7 days, not 4 weeks), "On node1" instead of "node1 is answering" (Home has no node ping), "No backup limit"
   when there is no limit, and no software version or logo in a card's subtitle (the server list doesn't carry them).
 
+- Marketplace Shelf, Suggestion (Spotlight) and Customize (owner, 2026-11-29) come from
+  `tools/prototypes/home-marketplace.html`, not the Coded prototype, which has no marketplace section or layout
+  editor. The prototype's made-up reasons ("CPU reached 92 % at 19:40") were replaced by plain facts Home can read:
+  live memory (spark) and which add-ons are installed (the others say "isn’t installed" / "no block logger found").
 ## Consumer shell: "Variant 9" (owner, 2026-11-28, D-042)
 The owner chose a shell outside the DS `Dock`/`TitleStrip`/`NavBar` previews ("disregard the design system"). Left out or changed:
 - **Menubar** (File/Edit/View/Profiles) replaced by a breadcrumb and a copy-address button; its items live in the account menu and the command palette. The admin area keeps the menubar.

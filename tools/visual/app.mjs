@@ -95,6 +95,22 @@ const files = (req) => {
     : dir?.startsWith('/world') ? [e('level.dat'), e('region', true)] : [];
   return { is_filesystem_primary: true, is_filesystem_writable: true, is_filesystem_fast: true, uploads: [], entries: { total: data.length, per_page: 500, page: 1, data } };
 };
+// Home › Marketplace (Shelf and Spotlight): the market home sections, modrinth search (Spotlight looks its pick up by
+// slug) and the targets of server 10000000; installed add-ons come from serverRoutes (no CoreProtect, so it's suggested)
+const hmHit = (id, title, author, description, downloads, categories = ['paper', 'spigot']) => ({ project_id: id, slug: id, title, author, description, downloads, categories, versions: ['1.21.4'], provider: 'modrinth' });
+const hmHits = [
+  hmHit('coreprotect', 'CoreProtect', 'Intelli', 'Fast block logging and rollback, so grief can be undone in one command.', 6_200_000),
+  hmHit('chunky', 'Chunky', 'pop4959', 'Pre-generates chunks so new areas load without lag.', 3_100_000, ['paper', 'fabric']),
+  hmHit('geyser', 'Geyser', 'GeyserMC', 'Lets Bedrock players on phones and consoles join your Java server.', 6_000_000),
+  hmHit('spark', 'spark', 'lucko', 'A profiler that shows which plugin or chunk is causing lag.', 9_300_000),
+  hmHit('bluemap', 'BlueMap', 'Blue', 'A 3D map of your world in the browser, updated live, with an unusually long description that wraps.', 1_380_000),
+  hmHit('luckperms', 'LuckPerms', 'lucko', 'Permissions with groups, tracks and a web editor.', 9_800_000),
+];
+const homeMarket = [
+  [/^\/api\/client\/h0rizon\/market\/home/, { sections: [{ id: 'popular', title: 'Popular', items: hmHits }, { id: 'new', title: 'New this week', items: [...hmHits].reverse() }] }],
+  [/^\/api\/client\/h0rizon\/market\/modrinth\/search/, { hits: hmHits, total_hits: 6, offset: 0 }],
+  [/^\/api\/client\/servers\/10000000\/h0rizon\/market\/targets$/, { targets: [{ instance: null, name: 'survival', root: '/', software: 'paper', version: '1.21.4', active: true }] }],
+];
 const serverRoutes = [
   ...signedIn,
   [/^\/api\/client\/servers\/10000000$/, { server: { ...servers[0], feature_limits: { allocations: 3, databases: 3, backups: 5, schedules: 10 }, startup: 'java -Xms128M -Xmx{{SERVER_MEMORY}}M -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 -jar {{SERVER_JARFILE}} --nogui', egg: { name: 'Paper', docker_images: { 'Java 17': 'ghcr.io/pterodactyl/yolks:java_17', 'Java 21': 'ghcr.io/pterodactyl/yolks:java_21', 'Java 22': 'ghcr.io/pterodactyl/yolks:java_22' }, startup_commands: { Default: 'java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}' } }, auto_kill: { enabled: true, seconds: 60 }, auto_start_behavior: 'unless_stopped', timezone: 'Europe/Berlin', trash: { custom: false, defaults: { retention: 604800, usage_threshold: 90 } }, node_name: 'node1', sftp_host: 'node1.example.com', sftp_port: 2022, name: 'Survival', image: 'ghcr.io/pterodactyl/yolks:java_21', limits: { cpu: 400, memory: 4096, swap: 0, disk: 10240 } } }],
@@ -330,7 +346,12 @@ for (const theme of THEMES) {
       await p.getByRole('button', { name: 'Sign in', exact: true }).click();
       await p.getByRole('heading', { name: 'Two-step check' }).waitFor();
     });
-    await check('home', serverRoutes, '/', theme, size, (p) => p.getByText('Your servers').waitFor());
+    await check('home', [...homeMarket, ...serverRoutes], '/', theme, size, (p) => p.getByText('Your servers').waitFor());
+    await check('home-edit', [...homeMarket, ...serverRoutes], '/', theme, size, async (p) => {
+      await p.getByText('Your servers').waitFor();
+      await p.getByRole('button', { name: 'Customize' }).click();
+      await p.getByRole('button', { name: 'Move Marketplace up' }).click();
+    });
     // empty states (owner, 2026-11-29: "when empty it's bugged"): no servers at all; one stopped server with no history,
     // no backups, no extension (everything that feeds the stat cards and side cards missing)
     await check('home-empty', [[/^\/api\/client\/servers$/, { servers: { total: 0, per_page: 100, page: 1, data: [] } }], ...serverRoutes], '/', theme, size, (p) => p.getByText('No servers yet').first().waitFor());

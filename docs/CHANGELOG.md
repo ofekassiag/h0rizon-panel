@@ -3,6 +3,22 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-29: Home: Marketplace Shelf, a Spotlight suggestion and Customize (not deployed yet)
+- Owner picked two of four prototype directions (`tools/prototypes/home-marketplace.html`): "Shelf" and
+  "Spotlight", "with the option to reorder the entire page".
+- **Marketplace (Shelf)** (`features/home/market.tsx`): a scrolling row of add-ons for the marketplace's chosen
+  server (the same "Install into" choice as the Marketplace page), with chips for the marketplace's home sections,
+  Modpacks and Presets. Install opens InstallDialog in place; items the server can't load are left out.
+- **Suggestion (Spotlight)**: one suggestion at a time with a reason taken from the server's real state: spark when
+  its live memory is at 80 % or more; CoreProtect (Ledger on mod servers) when no block logger is installed; Chunky
+  when no pre-generator is installed; Geyser (plugin servers) when Geyser isn't installed. The pick is found by
+  slug in the Modrinth search for that server's loaders and version; if it isn't found the button opens a search
+  in the Marketplace instead. Hidden when nothing applies or the server can't load add-ons.
+- **Customize** (`features/home/layout.tsx`): every Home section can be dragged, or moved with its arrows, and put
+  Wide, in the Main column or in the Side column. Saved per browser under `h0:home-layout`; Reset layout goes back
+  to the default. An empty section shows a note in edit mode so it can still be moved.
+- Tests: layout logic and Spotlight rules (`layout.test.ts`), Customize on Home. Visual check `home-edit` added.
+
 ## 2026-11-29: Home made the same as the "Coded" prototype (not deployed yet)
 - Owner: "make the Home page the exact same as in the prototype", naming When players are online and the
   marketplace section. The prototype (deleted earlier) was rebuilt from this session's history and compared side by

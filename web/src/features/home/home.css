@@ -232,7 +232,6 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-  margin: 18px 0 26px;
 }
 .hm .hx-k {
   overflow: hidden;
@@ -880,6 +879,390 @@
 .hm .hx-heat .h {
   color: var(--mute);
   font-size: 10.5px;
+}
+
+/* ── Customize: blocks, zones and the edit frame ─────── */
+.hm .hx-wide {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  margin-top: 18px;
+}
+.hm .hx-blk {
+  display: contents;
+}
+.hm .hx-edit-hint {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border: 1px dashed var(--w3);
+  border-radius: 10px;
+  color: var(--mute);
+  font-size: 13px;
+}
+.hm .hx-zone {
+  min-height: 72px;
+  border-radius: 14px;
+}
+.hm .hx-zone.drop-end {
+  box-shadow: inset 0 -3px 0 var(--text);
+}
+.hm .hx-blk.edit {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px dashed var(--w3);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--card) 60%, transparent);
+  cursor: grab;
+  transition: opacity 150ms ease-out;
+}
+.hm .hx-blk.edit:active {
+  cursor: grabbing;
+}
+.hm .hx-blk.edit.dragging {
+  opacity: 0.4;
+}
+.hm .hx-blk.edit.drop-before::before,
+.hm .hx-blk.edit.drop-after::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--text);
+}
+.hm .hx-blk.edit.drop-before::before {
+  top: -12px;
+}
+.hm .hx-blk.edit.drop-after::after {
+  bottom: -12px;
+}
+.hm .hx-blk-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 2px 0 4px;
+  font-size: 13px;
+}
+.hm .hx-blk-bar b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hm .hx-blk-bar .grip {
+  color: var(--mute);
+  display: grid;
+}
+.hm .hx-blk-body {
+  user-select: none;
+}
+.hm .hx-blk-body:empty::after {
+  content: "Nothing to show right now. It appears here when it has something.";
+  display: block;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--w1);
+  color: var(--mute);
+  font-size: 13px;
+}
+.hm .hx-toggle.sm button {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.hm .hx-btn.xs {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.hm .hx-btn.xs.icon {
+  width: 26px;
+  padding: 0;
+}
+.hm .hx-btn[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+.hm .hx-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Marketplace: Shelf ─────────────────────────────── */
+.hm .hx-sel {
+  height: 30px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--w2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.hm .hx-sel option {
+  background: var(--card);
+}
+.hm .hx-mpic {
+  border-radius: 10px;
+  flex: none;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: oklch(0.42 0.09 var(--h, 250));
+  color: oklch(0.95 0.03 var(--h, 250));
+}
+.hm .hx-chips2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.hm .hx-chips2 button {
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--w2);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--mute);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out;
+}
+.hm .hx-chips2 button[aria-checked="true"] {
+  background: var(--text);
+  color: var(--bg);
+  border-color: transparent;
+}
+.hm .hx-shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 214px;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.hm .hx-shelf::-webkit-scrollbar {
+  display: none;
+}
+.hm .hx-tile {
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--w2);
+  border-radius: 12px;
+  background: linear-gradient(180deg, oklch(0.5 0.12 var(--h, 250) / 0.1), transparent 60%);
+  transition: border-color 150ms ease-out;
+}
+.hm .hx-tile .t {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hm .hx-tile .by {
+  font-size: 12px;
+  color: var(--mute);
+}
+.hm .hx-tile p {
+  margin: 0;
+  min-height: 35px;
+  font-size: 12.5px;
+  color: var(--mute);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hm .hx-tile .f {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--mute);
+}
+.hm .hx-tile .dl {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hm .hx-tile:hover {
+    border-color: var(--w3);
+  }
+}
+
+/* ── Marketplace: Spotlight ─────────────────────────── */
+.hm .hx-spot {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  background:
+    radial-gradient(600px 220px at 0% 0%, oklch(0.55 0.13 var(--h, 250) / 0.16), transparent 70%), var(--card);
+}
+.hm .hx-spot .l {
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.hm .hx-spot .kick {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.hm .hx-spot h3 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+  max-width: 32ch;
+}
+.hm .hx-spot .why {
+  margin: 0;
+  color: var(--mute);
+  font-size: 13.5px;
+  max-width: 58ch;
+}
+.hm .hx-spot .row {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hm .hx-spot .dots {
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+}
+.hm .hx-spot .dots b {
+  width: 6px;
+  height: 6px;
+  border-radius: 99px;
+  background: var(--w3);
+  transition:
+    width 240ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 200ms ease-out;
+}
+.hm .hx-spot .dots b.on {
+  width: 18px;
+  background: var(--text);
+}
+.hm .hx-spot .r {
+  border-left: 1px solid var(--w2);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.hm .hx-spot .who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hm .hx-spot .who .hx-mpic {
+  border-radius: 14px;
+}
+.hm .hx-spot .r .t {
+  font-weight: 600;
+  font-size: 15px;
+}
+.hm .hx-spot .r .by {
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.hm .hx-spot .about {
+  margin: 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+.hm .hx-spot dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  font-size: 12.5px;
+}
+.hm .hx-spot dt {
+  color: var(--mute);
+}
+.hm .hx-spot dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.hm .hx-swap {
+  animation: hx-swap 240ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+.hm .hx-swap.back {
+  animation-name: hx-swap-back;
+}
+@keyframes hx-swap {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+}
+@keyframes hx-swap-back {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+.hm .hx-side .hx-spot {
+  grid-template-columns: minmax(0, 1fr);
+}
+.hm .hx-side .hx-spot .r {
+  border-left: 0;
+  border-top: 1px solid var(--w2);
+}
+.hm .hx-side .hx-spot h3 {
+  font-size: 17px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hm .hx-swap {
+    animation: none;
+  }
+  .hm .hx-shelf {
+    scroll-behavior: auto;
+  }
+  .hm .hx-spot .dots b,
+  .hm .hx-blk.edit {
+    transition: none;
+  }
+}
+@media (max-width: 900px) {
+  .hm .hx-spot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hm .hx-spot .r {
+    border-left: 0;
+    border-top: 1px solid var(--w2);
+  }
 }
 
 /* ── Phones and narrow windows ───────────────────────── */
