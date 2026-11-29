@@ -18,7 +18,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **Parity Phase A (live, release 20261121-004823):** A1 Mounts/Devices, A2 egg config, A3 captcha providers, A4 schedule conditions,
   A5 nested sign-in role-mapping rules, A6 unlimited swap, A7 assets paging, A9 SQLite viewer and file changes, A10 no classic hand-offs are on main. A8 (dashboard keyboard
   shortcuts) is not planned: the owner doesn't need it (2026-11-21). Phase A is done and live. **Phase B (live, release 20261121-092746):** Marketplace Worlds (CurseForge worlds once a key is set). The Browse genre facet (CATEGORY) came with extension v1.3.0 (2026-11-21).
-- **Home "Coded" (2026-11-29, D-044, live as `e9d18b0b67ec`):** Home restyled outside the DS: cards in the server page's
+- **Home "Coded" (2026-11-29, D-044, live as `90124ef40980`, with the empty-state fixes):** Home restyled outside the DS: cards in the server page's
   metric colours, colour-coded stat cards, meters and chart. Checked in Chromium with the mocked API (dark, light,
   charcoal; desktop and phone), axe clean.
 - **Consumer shell "Variant 9" (2026-11-28, D-042, live as `d7c5e3f552f0`, fixes through `4e604d144cd4`):** breadcrumb strip, rail, server switcher,

@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-29: Home fixes after "Coded" (not deployed yet)
+## 2026-11-29: Home fixes after "Coded" (deployed as `90124ef40980`)
 - Owner: "a lot of visual bugs", "when empty it's bugged". The Memory, Backups and Disk bars used the classes `bar`,
   `bk` and `dk`; `.dk` is the dock's own class, so with no history the Disk/Memory cards drew an 800 px black shape
   (status blocks used `ok`/`bad`/`info` too; `.bad` is a text style). They have their own names now.
