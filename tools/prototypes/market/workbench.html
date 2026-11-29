@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype C · Marketplace Workbench</title>
+<link rel="stylesheet" href="common.css">
+<style>
+.page { padding: 22px 26px 60px; max-width: 1700px; margin: 0 auto; }
+.hd { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.hd h1 { margin: 0; font-size: 26px; font-weight: 600; }
+.hd .sub { color: var(--muted); font-size: 13.5px; margin-top: 4px; }
+.stabs { display: flex; gap: 6px; margin-left: auto; }
+.stab { display: flex; align-items: center; gap: 10px; padding: 7px 12px 7px 7px; border: 1px solid var(--line); border-radius: 12px; background: none; text-align: left; transition: border-color 150ms ease-out, background-color 150ms ease-out; }
+.stab b { font-weight: 600; font-size: 13px; display: block; }
+.stab small { font: 10px var(--mono); color: var(--dim); }
+.stab[aria-pressed="true"] { border-color: var(--line-2); background: var(--card-2); }
+.stab .st { width: 7px; height: 7px; border-radius: 50%; margin-left: 4px; }
+
+/* impact budget strip */
+.budget { margin: 18px 0 16px; padding: 14px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 22px; align-items: center; }
+.budget .bn { display: flex; gap: 22px; }
+.budget .bn div small { display: block; color: var(--dim); font-size: 11.5px; }
+.budget .bn div b { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.budget .bn div b span { font-size: 12px; color: var(--muted); font-weight: 400; }
+.tickbar { position: relative; height: 26px; border-radius: 7px; background: #1a1a1e; display: flex; overflow: hidden; }
+.tickbar i { height: 100%; border-right: 1px solid #0b0b0d; transition: width 400ms var(--ease-out), opacity 200ms ease-out; position: relative; cursor: pointer; }
+.tickbar i:hover { filter: brightness(1.25); }
+.tickbar .limit { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--red); left: 100%; }
+.budget .legend { display: flex; gap: 12px; font-size: 11.5px; color: var(--dim); margin-top: 7px; flex-wrap: wrap; }
+.budget .legend span { display: inline-flex; gap: 5px; align-items: center; }
+.budget .legend i { width: 8px; height: 8px; border-radius: 2px; }
+
+/* quick add */
+.qa { position: relative; display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+.qa .field { flex: 1 1 360px; height: 40px; border-radius: 11px; }
+.qres { position: absolute; top: 46px; left: 0; width: min(620px, 100%); z-index: 25; background: var(--pop); border: 1px solid var(--line-2); border-radius: 12px; padding: 6px; box-shadow: 0 20px 50px rgba(0,0,0,.5); display: none; }
+.qres.on { display: block; animation: rise 160ms var(--ease-out); }
+.qres .qr { display: flex; gap: 10px; align-items: center; padding: 7px 8px; border-radius: 8px; }
+.qres .qr.act { background: rgba(255,255,255,.06); }
+.qres .qr .t { flex: 1; min-width: 0; font-size: 13px; }
+.qres .qr .t small { display: block; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sugchips { display: flex; gap: 6px; flex-wrap: wrap; }
+.sugchip { display: inline-flex; gap: 7px; align-items: center; height: 30px; padding: 0 10px 0 4px; border-radius: 999px; border: 1px dashed var(--line-2); background: none; font-size: 12.5px; color: var(--muted); }
+.sugchip b { color: var(--amber); font-weight: 500; }
+
+/* board (ReUI kanban idea, with drop rules) */
+.board { display: grid; grid-template-columns: repeat(5, minmax(250px, 1fr)); gap: 12px; align-items: start; overflow-x: auto; padding-bottom: 8px; }
+.col { border: 1px solid var(--line); border-radius: 14px; background: #0e0e10; display: flex; flex-direction: column; min-height: 420px; transition: border-color 150ms ease-out, background-color 150ms ease-out; }
+.col.over { border-color: rgba(96,165,250,.6); background: rgba(96,165,250,.04); }
+.col.reject { border-color: rgba(248,113,113,.6); background: rgba(248,113,113,.04); }
+.col .ch { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; }
+.col .ch b { font-weight: 600; font-size: 13.5px; }
+.col .ch .n { font-size: 11.5px; color: var(--muted); border: 1px solid var(--line-2); border-radius: 6px; padding: 0 6px; }
+.col .ch .dt { width: 8px; height: 8px; border-radius: 50%; }
+.col .ch .hint { margin-left: auto; font-size: 11px; color: var(--dim); }
+.col .cards { display: flex; flex-direction: column; gap: 8px; padding: 4px 10px 10px; flex: 1; max-height: calc(100vh - 380px); min-height: 300px; overflow-y: auto; }
+.col .cf { padding: 10px; border-top: 1px solid var(--line); display: flex; gap: 6px; flex-wrap: wrap; }
+.col .cf .btn { flex: 1; justify-content: center; }
+.col .zero { border: 1px dashed var(--line-2); border-radius: 10px; padding: 18px 10px; text-align: center; color: var(--dim); font-size: 12.5px; }
+
+.kc { border: 1px solid var(--line); border-radius: 11px; background: var(--card); padding: 10px; display: flex; flex-direction: column; gap: 8px; cursor: grab; position: relative; transition: border-color 150ms ease-out, opacity 200ms ease-out, transform 200ms var(--ease-out), box-shadow 200ms ease-out; animation: rise 220ms var(--ease-out); }
+.kc:active { cursor: grabbing; }
+.kc.dragging { opacity: .35; transform: scale(.98); }
+.kc.shake { animation: shake 320ms; border-color: var(--red); }
+.kc:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.kc .top1 { display: flex; gap: 9px; align-items: center; }
+.kc .top1 .t { flex: 1; min-width: 0; }
+.kc .top1 b { font-weight: 600; font-size: 13px; display: block; }
+.kc .top1 small { color: var(--dim); font-size: 11.5px; }
+.kc .grip { color: #3f3f46; }
+.kc .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.kc .acts { display: flex; gap: 4px; }
+.kc.off { opacity: .55; }
+.kc.off .top1 b { text-decoration: line-through; text-decoration-color: #71717a; }
+.kc .meter { display: grid; grid-template-columns: 52px 1fr 54px; gap: 8px; align-items: center; font-size: 11px; color: var(--dim); }
+.kc .meter i { height: 4px; border-radius: 2px; background: #27272a; overflow: hidden; }
+.kc .meter i b { display: block; height: 100%; }
+.kc .meter span:last-child { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.kc .pbar { height: 3px; border-radius: 2px; background: #27272a; overflow: hidden; }
+.kc .pbar b { display: block; height: 100%; background: var(--blue); transition: width 300ms linear; }
+.kc.att { border-color: rgba(251,191,36,.3); }
+.kc.att.red { border-color: rgba(248,113,113,.35); }
+.kc .when { font: 11px var(--mono); color: var(--violet); display: flex; gap: 6px; align-items: center; }
+.switch { position: relative; width: 30px; height: 18px; border-radius: 9px; background: #3f3f46; border: 0; padding: 0; transition: background-color 150ms ease-out; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fafafa; transition: transform 200ms var(--ease-out); }
+.switch[aria-checked="true"] { background: var(--green); }
+.switch[aria-checked="true"]::after { transform: translateX(12px); }
+
+/* heatmap scheduler */
+.heat { display: grid; grid-template-columns: 26px repeat(24, 1fr); gap: 3px; font: 9.5px var(--mono); color: var(--dim); }
+.heat button { aspect-ratio: 1; border: 0; border-radius: 3px; padding: 0; cursor: pointer; transition: transform 120ms var(--ease-out); }
+.heat button:hover { transform: scale(1.25); position: relative; z-index: 1; }
+.heat button[aria-pressed="true"] { outline: 2px solid #fff; outline-offset: 1px; }
+.heat button.best { box-shadow: 0 0 0 1.5px var(--green) inset; }
+.heat span { text-align: center; }
+.slot { margin-top: 14px; display: flex; gap: 12px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; font-size: 13px; }
+.slot b { font-weight: 600; }
+
+/* drawers: history, config */
+.drawer .dhd { padding: 18px 20px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+.drawer .dhd h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.drawer .dbd { flex: 1; overflow: auto; padding: 16px 20px; }
+.drawer .dft { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+.hist { list-style: none; padding: 0; margin: 0; position: relative; }
+.hist::before { content: ""; position: absolute; left: 11px; top: 6px; bottom: 6px; width: 1px; background: var(--line-2); }
+.hist li { position: relative; padding: 0 0 18px 34px; }
+.hist li .dot2 { position: absolute; left: 4px; top: 2px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; background: var(--page); border: 2px solid #52525b; }
+.hist li.rp .dot2 { border-color: var(--violet); background: rgba(167,139,250,.15); }
+.hist li.now .dot2 { border-color: var(--green); background: var(--green); }
+.hist li b { font-weight: 500; font-size: 13.5px; }
+.hist li small { display: block; color: var(--dim); font-size: 12px; }
+.hist li .rb { margin-top: 6px; }
+.hist li.future { opacity: .4; }
+.diff { font: 12px/1.6 var(--mono); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.diff div { padding: 0 10px; white-space: pre; }
+.diff .a { background: rgba(74,222,128,.1); color: var(--green); }
+.diff .r { background: rgba(248,113,113,.1); color: var(--red); }
+.ed { display: grid; grid-template-columns: 38px 1fr; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; font: 12.5px/1.6 var(--mono); background: #0c0c0e; }
+.ed .ln { padding: 10px 6px; text-align: right; color: #52525b; background: #101013; user-select: none; white-space: pre; }
+.ed textarea { border: 0; outline: 0; background: none; padding: 10px; resize: none; font: inherit; min-height: 380px; white-space: pre; overflow: auto; }
+.ed .ln .bad { color: var(--red); }
+.yerr { color: var(--red); font-size: 12.5px; margin-top: 8px; display: flex; gap: 6px; align-items: center; }
+
+@media (max-width: 760px) { .page { padding: 16px 10px 80px; } .budget { grid-template-columns: 1fr; } .stabs { margin-left: 0; overflow-x: auto; width: 100%; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap"><div class="page">
+  <div class="hd">
+    <div><h1>Add-on workbench</h1><div class="sub" id="sub"></div></div>
+    <div class="stabs" id="stabs" role="group" aria-label="Server"></div>
+    <button class="btn" id="histBtn">${'{'}{h}{'}'}</button>
+  </div>
+  <section class="panel budget" id="budget" aria-label="Server budget"></section>
+  <div class="qa">
+    <label class="field"><span id="qi"></span><span class="vis">Add from the marketplace</span><input id="qa" placeholder="Add from the marketplace: try “map”, “claims”, “bedrock”" autocomplete="off" role="combobox" aria-expanded="false"><kbd>/</kbd></label>
+    <div class="sugchips" id="sugs"></div>
+    <div class="qres" id="qres" role="listbox"></div>
+  </div>
+  <div class="board" id="board"></div>
+</div></div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="hd" role="dialog" aria-modal="true" aria-label="History" inert></aside>
+<aside class="drawer" id="cd" role="dialog" aria-modal="true" aria-label="Configure" inert style="width:min(720px,calc(100vw - 16px))"></aside>
+<div class="dlgw" id="dw"><div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dT" style="width:min(720px,calc(100vw - 24px))"></div></div>
+
+<script src="common.js"></script>
+<script>
+$('#qi').outerHTML = ic('search', 15);
+$('#histBtn').innerHTML = `${ic('clock', 14)}History`;
+
+/* ───────── per-server board state ───────── */
+const TICK_HUES = [350, 30, 200, 120, 260, 45, 170, 300, 90, 10, 230, 140, 330, 60];
+function initBoard(s, wish, load) {
+  return { wish, load, sched: [], disabled: new Set(), busy: {}, history: [
+    { id: 'h3', t: 'Restore point', sub: 'Before updating Geyser · automatic', rp: true, days: 2, snap: { ...s.installed } },
+    { id: 'h2', t: 'Installed Geyser 2.5.0', sub: 'by steve · with Floodgate', days: 2 },
+    { id: 'h1', t: 'Restore point', sub: 'Weekly · automatic', rp: true, days: 6, snap: (() => { const x = { ...s.installed }; delete x.geyser; x.oldcombat = '2.0.4'; return x; })() },
+  ], configs: {} };
+}
+const B = { su: initBoard(SERVERS[0], ['squaremap', 'coreprotect'], ['spark', 'chunky']), cr: initBoard(SERVERS[1], ['axiom'], []), mo: initBoard(SERVERS[2], ['distanthorizons'], ['c2me']) };
+const S = { server: SERVERS[0], drag: null, slot: null, hist: null };
+const st = () => B[S.server.id];
+const meta = (id) => byId[id] || { id, name: nameOf(id), hue: hueOf(id), by: '—', tick: [0.3, 0.15, 0.2, 0.4, 0.1][hash(id) % 5], ram: [40, 25, 60, 15, 90][hash(id) % 5], loaders: PAPER, mc: MC, deps: [], conflicts: [], kind: 'plugin', ver: S.server.installed[id], desc: '', cats: [] };
+
+/* attention = installed with an update, broken marking or a clash with another installed one */
+function issue(id) {
+  const s = S.server, m = meta(id);
+  if (s.broken[id]) return { k: 'red', t: s.broken[id] + `; not marked for ${s.mc}`, fix: 'replace' };
+  const clash = (m.conflicts || []).find((c) => s.installed[c]);
+  if (clash) return { k: 'amber', t: `Overlaps with ${nameOf(clash)}`, fix: 'pick', other: clash };
+  if (s.updates[id]) return { k: 'amber', t: `Update ${s.installed[id]} → ${s.updates[id]}`, fix: 'update' };
+  return null;
+}
+const columns = () => {
+  const s = S.server, b = st();
+  const inst = Object.keys(s.installed);
+  return {
+    wish: b.wish, load: b.load, sched: b.sched.map((x) => x.id),
+    inst: inst.filter((id) => !issue(id)), att: inst.filter((id) => issue(id)),
+  };
+};
+
+/* drop rules */
+function canDrop(id, to) {
+  const s = S.server, m = meta(id), b = st();
+  const from = Object.entries(columns()).find(([, ids]) => ids.includes(id))?.[0];
+  if (from === to) return { ok: false, quiet: true };
+  if (from === 'att') return { ok: false, why: 'Fix it with the buttons on the card first' };
+  if (to === 'att') return { ok: false, why: 'Needs attention fills itself' };
+  if ((to === 'load' || to === 'sched' || to === 'inst') && !s.installed[id]) {
+    if (!m.loaders.includes(s.loader)) return { ok: false, why: `${m.name} doesn't run on ${s.loader}` };
+    if (m.kind === 'modpack' || m.kind === 'preset') return { ok: false, why: `${m.name} starts as a new instance, not an add-on` };
+  }
+  if (from === 'inst' && to !== 'wish') return { ok: false, why: 'Drag to Wishlist to remove it' };
+  return { ok: true, from };
+}
+
+/* ───────── render ───────── */
+function render() { renderHead(); renderBudget(); renderSugs(); renderBoard(); shellServer(S.server); const b = st(); statusBar(`<span><i class="dot" style="background:${S.server.state === 'Running' ? 'var(--green)' : '#71717a'}"></i>${S.server.name}</span><span>${Object.keys(S.server.installed).length} installed</span><span>${b.load.length} next</span><span>${b.sched.length} scheduled</span>`); }
+
+function renderHead() {
+  const s = S.server;
+  $('#stabs').innerHTML = SERVERS.map((x) => `<button class="stab" data-srv="${x.id}" aria-pressed="${x === s}">${px(x.name + x.loader, x.hue, 30, 8)}<span><b>${x.name}<i class="st" style="display:inline-block;background:${x.state === 'Running' ? 'var(--green)' : '#71717a'}"></i></b><small>${x.loader} ${x.mc}</small></span></button>`).join('');
+  $('#sub').textContent = `Plan, test and roll back what runs on ${s.name}. Drag cards between columns.`;
+}
+
+function renderBudget() {
+  const s = S.server, b = st();
+  const live = Object.keys(s.installed).filter((id) => !b.disabled.has(id));
+  const base = 14; // vanilla tick
+  const parts = live.map((id, n) => ({ id, ms: Math.max(0, meta(id).tick * 6), hue: TICK_HUES[n % TICK_HUES.length] }));
+  const total = base + parts.reduce((t, p) => t + p.ms, 0);
+  const tps = Math.min(20, 1000 / Math.max(50, total)).toFixed(1);
+  const memUsed = (1.6 + live.reduce((t, id) => t + meta(id).ram, 0) / 1024).toFixed(1);
+  const pending = [...b.load, ...b.sched.map((x) => x.id)].reduce((t, id) => t + Math.max(0, meta(id).tick * 6), 0);
+  $('#budget').innerHTML = `<div class="bn"><div><small>Tick</small><b>${total.toFixed(1)}<span> / 50 ms</span></b></div><div><small>TPS</small><b style="color:${tps < 19.5 ? 'var(--amber)' : 'var(--green)'}">${tps}</b></div><div><small>Memory</small><b>${memUsed}<span> / ${s.memMax} GiB</span></b></div></div>
+  <div><div class="tickbar" role="img" aria-label="Tick time by add-on"><i style="width:${base / 50 * 100}%;background:#3f3f46" title="Minecraft itself · ${base} ms"></i>${parts.map((p) => `<i style="width:${p.ms / 50 * 100}%;background:hsl(${p.hue} 60% 55%)" title="${nameOf(p.id)} · ${p.ms.toFixed(1)} ms" data-pick="${p.id}"></i>`).join('')}${pending ? `<i style="width:${pending / 50 * 100}%;background:repeating-linear-gradient(45deg,rgba(96,165,250,.5) 0 4px,transparent 4px 8px)" title="After next install · +${pending.toFixed(1)} ms"></i>` : ''}</div>
+    <div class="legend"><span><i style="background:#3f3f46"></i>Minecraft ${base} ms</span>${parts.sort((a, b2) => b2.ms - a.ms).slice(0, 5).map((p) => `<span><i style="background:hsl(${p.hue} 60% 55%)"></i>${nameOf(p.id)} ${p.ms.toFixed(1)} ms</span>`).join('')}${pending ? `<span><i style="background:rgba(96,165,250,.6)"></i>Planned +${pending.toFixed(1)} ms</span>` : ''}${b.disabled.size ? `<span style="color:var(--amber)">${b.disabled.size} turned off for testing</span>` : ''}</div></div>
+  <div style="display:flex;gap:6px;flex-direction:column;align-items:flex-end"><span style="font-size:11.5px;color:var(--dim)">Estimated from spark samples</span>${b.disabled.size ? '<button class="btn sm" data-allon>Turn all back on</button>' : '<button class="btn sm" data-profile>Profile for 60 s</button>'}</div>`;
+}
+
+function renderSugs() {
+  const s = S.server; const out = [];
+  if (s.mem / s.memMax > .85 && !s.installed.spark) out.push(['spark', `<b>${Math.round(s.mem / s.memMax * 100)} % memory</b> · find the cause`]);
+  if (!s.installed.coreprotect && s.loader === 'Paper') out.push(['coreprotect', 'No rollback tool yet']);
+  if (s.loader === 'Fabric' && !s.installed.c2me) out.push(['c2me', 'Chunks load on one core']);
+  const b = st();
+  $('#sugs').innerHTML = out.filter(([id]) => !b.wish.includes(id) && !b.load.includes(id)).map(([id, why]) => `<button class="sugchip" data-qadd="${id}" data-to="load">${px(nameOf(id), hueOf(id), 22, 11)}${nameOf(id)} · ${why}</button>`).join('');
+}
+
+const COLS = [
+  ['wish', 'Wishlist', '#71717a', 'Ideas for later'],
+  ['load', 'Next install', 'var(--blue)', 'One restart for all'],
+  ['sched', 'Scheduled', 'var(--violet)', 'At a quiet time'],
+  ['inst', 'Installed', 'var(--green)', 'Running now'],
+  ['att', 'Needs attention', 'var(--amber)', 'Fills itself'],
+];
+function renderBoard() {
+  const c = columns(), b = st(), s = S.server;
+  $('#board').innerHTML = COLS.map(([k, label, color, hint]) => `<section class="col" data-col="${k}" aria-label="${label}"><div class="ch"><i class="dt" style="background:${color}"></i><b>${label}</b><span class="n">${c[k].length}</span><span class="hint">${hint}</span></div>
+    <div class="cards">${c[k].length ? c[k].map((id) => kcard(id, k)).join('') : `<div class="zero">${{ wish: 'Search above or drag here to keep for later', load: 'Drag from Wishlist. Everything here installs together.', sched: 'Nothing waiting', inst: 'Nothing installed', att: `${ic('check', 14, 'style="margin:0 auto 6px;color:var(--green)"')}All good on ${s.name}` }[k]}</div>`}</div>
+    ${k === 'load' && c.load.length ? `<div class="cf"><button class="btn sm" data-schedule>${ic('calendar', 13)}Schedule</button><button class="btn sm pri" data-installall>${ic('dl', 13)}Install ${c.load.length + depsFor(c.load).length}</button></div>` : ''}
+    ${k === 'sched' && c.sched.length ? `<div class="cf"><button class="btn sm" data-runnow>${ic('play', 12)}Run now</button><button class="btn sm ghost" data-unsched>Cancel</button></div>` : ''}
+    ${k === 'att' && c.att.length > 1 ? `<div class="cf"><button class="btn sm" data-fixall>Fix what's safe</button></div>` : ''}
+  </section>`).join('');
+}
+function depsFor(ids) { const s = S.server; const out = []; ids.forEach((id) => meta(id).deps.forEach((d) => { if (!s.installed[d] && !ids.includes(d) && !out.includes(d)) out.push(d); })); return out; }
+
+function kcard(id, col) {
+  const s = S.server, b = st(), m = meta(id);
+  const v = byId[id] ? verdict(m, s) : { k: 'in', short: 'Installed', t: '' };
+  const busy = b.busy[id];
+  const head = `<div class="top1"><span class="grip">${ic('grip', 14)}</span>${px(m.name, m.hue, 30, 7)}<span class="t"><b>${m.name}</b><small>${s.installed[id] ? s.installed[id] : m.ver} · ${m.by}</small></span><button class="btn xs icon ghost" data-menu="${id}" data-popanchor aria-label="More for ${m.name}">${ic('more', 14)}</button></div>`;
+  let body = '';
+  if (busy !== undefined) body = `<div class="pbar"><b style="width:${busy}%"></b></div><small style="color:var(--blue);font-size:11.5px">Installing… ${busy}%</small>`;
+  else if (col === 'wish' || col === 'load') {
+    const deps = m.deps.filter((d) => !s.installed[d]);
+    const clash = (m.conflicts || []).find((c2) => s.installed[c2] || b.load.includes(c2));
+    body = `<div class="row">${vChip(v)}${deps.length ? `<span class="chip info">+ ${deps.map(nameOf).join(', ')}</span>` : ''}${clash && v.k !== 'warn' ? `<span class="chip warn">${ic('warn', 11)}vs ${nameOf(clash)}</span>` : ''}</div>
+      <div class="meter"><span>Tick</span><i><b style="width:${Math.min(100, Math.abs(m.tick) * 100)}%;background:${m.tick < 0 ? 'var(--green)' : '#a1a1aa'}"></b></i><span>${m.tick > 0 ? '+' : ''}${(m.tick * 6).toFixed(1)} ms</span></div>
+      ${col === 'wish' ? `<div class="acts"><button class="btn xs" data-move="${id}" data-to="load" ${v.k === 'no' ? 'disabled' : ''}>Next install ${ic('arrowR', 12)}</button><button class="btn xs ghost" data-drop="${id}">Remove</button></div>` : `<div class="acts"><button class="btn xs ghost" data-move="${id}" data-to="wish">${ic('arrowL', 12)} Later</button></div>`}`;
+  } else if (col === 'sched') {
+    const sc = b.sched.find((x) => x.id === id);
+    body = `<div class="when">${ic('clock', 12)}${sc.label}</div>`;
+  } else if (col === 'inst') {
+    const off = b.disabled.has(id);
+    body = `<div class="meter"><span>Tick</span><i><b style="width:${Math.min(100, Math.abs(m.tick) * 100)}%;background:${m.tick > 0.4 ? 'var(--amber)' : '#a1a1aa'}"></b></i><span>${(m.tick * 6).toFixed(1)} ms</span></div>
+      <div class="meter"><span>Memory</span><i><b style="width:${Math.min(100, m.ram / 2)}%;background:#a1a1aa"></b></i><span>${mb(m.ram)}</span></div>
+      <div class="row" style="justify-content:space-between"><span style="display:flex;gap:7px;align-items:center;font-size:12px;color:var(--muted)"><button class="switch" role="switch" aria-checked="${!off}" data-toggleon="${id}" aria-label="${m.name} on"></button>${off ? 'Off for testing' : 'On'}</span><button class="btn xs" data-config="${id}">${ic('code', 12)}Config</button></div>`;
+  } else if (col === 'att') {
+    const is = issue(id);
+    body = `<div style="font-size:12.5px;color:${is.k === 'red' ? 'var(--red)' : 'var(--amber)'};display:flex;gap:6px;align-items:flex-start">${ic('warn', 13, 'style="margin-top:2px"')}${is.t}</div>
+      <div class="acts" style="flex-wrap:wrap">${is.fix === 'update' ? `<button class="btn xs warn" data-fixupd="${id}">Update</button><button class="btn xs ghost" data-cl="${id}">What changed</button>` : is.fix === 'replace' ? `<button class="btn xs" data-replace="${id}">Find a replacement</button><button class="btn xs ghost" data-uninstall="${id}">Remove</button>` : `<button class="btn xs" data-keep="${id}" data-other="${is.other}">Keep ${m.name}</button><button class="btn xs" data-keep="${is.other}" data-other="${id}">Keep ${nameOf(is.other)}</button>`}</div>`;
+  }
+  const off = col === 'inst' && b.disabled.has(id);
+  const att = col === 'att' ? ` att${issue(id).k === 'red' ? ' red' : ''}` : '';
+  return `<article class="kc${off ? ' off' : ''}${att}" draggable="${col !== 'att' && busy === undefined}" data-card="${id}" data-from="${col}" tabindex="0" aria-label="${m.name}, ${col}">${head}${body}</article>`;
+}
+
+/* ───────── moves ───────── */
+function move(id, to, { silent } = {}) {
+  const r = canDrop(id, to);
+  if (!r.ok) { if (!r.quiet) { const el = $(`[data-card="${id}"]`); el?.classList.add('shake'); setTimeout(() => el?.classList.remove('shake'), 340); toast(`${ic('x', 14)} ${r.why}`); } return false; }
+  const b = st(), s = S.server, from = r.from;
+  const undo = { wish: [...b.wish], load: [...b.load], sched: b.sched.map((x) => ({ ...x })) };
+  b.wish = b.wish.filter((x) => x !== id); b.load = b.load.filter((x) => x !== id); b.sched = b.sched.filter((x) => x.id !== id);
+  if (to === 'wish' && from === 'inst') { uninstall(id); b.wish.unshift(id); render(); return true; }
+  if (to === 'wish') b.wish.unshift(id);
+  if (to === 'load') b.load.push(id);
+  if (to === 'sched') { if (!S.slot) { b.load.push(id); render(); openSchedule(); return true; } b.sched.push({ id, label: S.slot.label }); }
+  if (to === 'inst') { render(); installCards([id]); return true; }
+  render();
+  if (!silent) toast(`${nameOf(id)} → ${COLS.find((c) => c[0] === to)[1]} <button data-undo>Undo</button>`);
+  window.__undo = () => { Object.assign(b, undo); render(); };
+  return true;
+}
+function installCards(ids) {
+  const b = st(), s = S.server; const all = [...depsFor(ids), ...ids];
+  b.history.unshift({ id: 'h' + Date.now(), t: 'Restore point', sub: `Before installing ${all.map(nameOf).join(', ')} · automatic`, rp: true, days: 0, snap: { ...s.installed } });
+  b.load = b.load.filter((x) => !all.includes(x)); b.wish = b.wish.filter((x) => !all.includes(x)); b.sched = b.sched.filter((x) => !all.includes(x.id));
+  all.forEach((id) => { s.installed[id] = meta(id).ver; b.busy[id] = 0; });
+  render();
+  const t = setInterval(() => {
+    let done = true; all.forEach((id) => { if (b.busy[id] !== undefined) { b.busy[id] = Math.min(100, b.busy[id] + 9 + (hash(id) % 9)); if (b.busy[id] < 100) done = false; } });
+    if (done) { clearInterval(t); all.forEach((id) => delete b.busy[id]); b.history.unshift({ id: 'h' + Date.now() + 1, t: `Installed ${all.map(nameOf).join(', ')}`, sub: `by steve${s.state === 'Running' ? ' · restarted with a 60 s warning' : ''}`, days: 0 }); render(); toast(`${ic('check', 14)} Installed ${all.length} on ${s.name}`); }
+    else if (S.server === s) { all.forEach((id) => { const el = $(`[data-card="${id}"] .pbar b`); if (el) el.style.width = b.busy[id] + '%'; const sm = el?.parentElement.nextElementSibling; if (sm) sm.textContent = `Installing… ${b.busy[id]}%`; }); }
+  }, 180);
+}
+function uninstall(id) { const s = S.server, b = st(); b.history.unshift({ id: 'h' + Date.now(), t: 'Restore point', sub: `Before removing ${nameOf(id)} · automatic`, rp: true, days: 0, snap: { ...s.installed } }); delete s.installed[id]; delete s.updates[id]; delete s.broken[id]; b.disabled.delete(id); b.history.unshift({ id: 'h' + Date.now() + 1, t: `Removed ${nameOf(id)}`, sub: 'Jar deleted, settings folder kept', days: 0 }); toast(`Removed ${nameOf(id)}. Its settings folder is kept.`); }
+
+/* ───────── drag and drop ───────── */
+document.addEventListener('dragstart', (e) => { const c = e.target.closest?.('.kc'); if (!c) return; S.drag = c.dataset.card; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', S.drag); });
+document.addEventListener('dragend', (e) => { e.target.closest?.('.kc')?.classList.remove('dragging'); $$('.col').forEach((c) => c.classList.remove('over', 'reject')); S.drag = null; });
+document.addEventListener('dragover', (e) => { const col = e.target.closest?.('.col'); if (!col || !S.drag) return; e.preventDefault(); const r = canDrop(S.drag, col.dataset.col); $$('.col').forEach((c) => { if (c !== col) c.classList.remove('over', 'reject'); }); col.classList.toggle('over', r.ok); col.classList.toggle('reject', !r.ok && !r.quiet); e.dataTransfer.dropEffect = r.ok ? 'move' : 'none'; });
+document.addEventListener('drop', (e) => { const col = e.target.closest?.('.col'); if (!col || !S.drag) return; e.preventDefault(); const id = S.drag; col.classList.remove('over', 'reject'); if (col.dataset.col === 'wish' && st().wish && S.server.installed[id] && !issue(id)) confirmRemove(id); else move(id, col.dataset.col); });
+
+/* keyboard: focus a card, press 1–4 to move it */
+document.addEventListener('keydown', (e) => {
+  if (e.target.matches?.('.kc') && /^[1-4]$/.test(e.key)) { const id = e.target.dataset.card; const to = ['wish', 'load', 'sched', 'inst'][+e.key - 1]; if (to === 'wish' && S.server.installed[id]) confirmRemove(id); else move(id, to); setTimeout(() => $(`[data-card="${id}"]`)?.focus(), 30); }
+});
+
+/* ───────── quick add ───────── */
+let QA = { act: 0, list: [] };
+function drawQA() {
+  const q = $('#qa').value.trim().toLowerCase(); const box = $('#qres'); const s = S.server, b = st();
+  if (!q) { box.classList.remove('on'); $('#qa').setAttribute('aria-expanded', 'false'); return; }
+  QA.list = ITEMS.filter((i) => i.kind !== 'modpack' && i.kind !== 'preset' && (i.name + ' ' + i.desc + ' ' + i.cats.join(' ')).toLowerCase().includes(q)).slice(0, 7);
+  box.innerHTML = QA.list.length ? QA.list.map((i, n) => { const v = verdict(i, s); const where = s.installed[i.id] ? 'Installed' : b.wish.includes(i.id) ? 'In wishlist' : b.load.includes(i.id) ? 'Next install' : null; return `<div class="qr${n === QA.act ? ' act' : ''}" role="option">${px(i.name, i.hue, 30, 7)}<span class="t">${i.name} ${vChip(v)}<small>${i.desc}</small></span>${where ? `<span class="chip dim">${where}</span>` : `<button class="btn xs" data-qadd="${i.id}" data-to="wish">Wishlist</button><button class="btn xs ${v.k === 'no' ? '' : 'pri'}" data-qadd="${i.id}" data-to="load" ${v.k === 'no' ? 'disabled' : ''}>Next install</button>`}</div>`; }).join('') + '<div style="font-size:11px;color:var(--dim);padding:6px 8px 2px"><kbd>↵</kbd> next install · <kbd>Shift</kbd>+<kbd>↵</kbd> wishlist</div>' : `<div class="empty" style="border:0;padding:14px">Nothing matches “${esc(q)}”</div>`;
+  box.classList.add('on'); $('#qa').setAttribute('aria-expanded', 'true');
+}
+function qadd(id, to) {
+  const b = st(), s = S.server, m = meta(id);
+  if (s.installed[id]) { toast(`${m.name} is already installed`); return; }
+  if (to === 'load' && !m.loaders.includes(s.loader)) { toast(`${ic('x', 14)} ${m.name} doesn't run on ${s.loader}`); return; }
+  b.wish = b.wish.filter((x) => x !== id); b.load = b.load.filter((x) => x !== id);
+  (to === 'load' ? b.load : b.wish).push(id);
+  $('#qa').value = ''; drawQA(); render(); toast(`${m.name} → ${to === 'load' ? 'Next install' : 'Wishlist'}${m.deps.some((d) => !s.installed[d]) ? ` (${m.deps.map(nameOf).join(', ')} comes along)` : ''}`);
+}
+
+/* ───────── schedule dialog (heatmap like Home's “When players are online”) ───────── */
+function players(d, h) { const base = [2, 1, 1, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 15, 18, 20, 19, 15, 9, 4][h]; const wk = d >= 5 ? 1.4 : 1; return Math.round(base * wk * (0.8 + (hash(d + '-' + h) % 40) / 100)); }
+function openSchedule() {
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; let best = null;
+  for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) { const p = players(d, h); if (!best || p < best.p) best = { d, h, p }; }
+  S.pick = S.pick || { d: best.d, h: best.h };
+  const draw = () => {
+    const p = players(S.pick.d, S.pick.h);
+    $('#dlg').innerHTML = `<div class="dh"><h2 id="dT">When should it install?</h2><p>Average players on ${S.server.name} over the last 4 weeks. Darker is quieter. The green box is the quietest hour.</p></div><button class="btn icon sm ghost x" data-dclose aria-label="Close">${ic('x', 16)}</button>
+    <div class="db"><div class="heat"><span></span>${Array.from({ length: 24 }, (_, h) => `<span>${h % 3 === 0 ? String(h).padStart(2, '0') : ''}</span>`).join('')}${days.map((dn, d) => `<span style="align-self:center">${dn[0]}</span>${Array.from({ length: 24 }, (_, h) => { const v = players(d, h); return `<button data-slot="${d}-${h}" aria-pressed="${S.pick.d === d && S.pick.h === h}" class="${best.d === d && best.h === h ? 'best' : ''}" style="background:rgba(74,222,128,${0.08 + v / 28})" title="${dn} ${String(h).padStart(2, '0')}:00 · ${v} players" aria-label="${dn} ${h}:00, ${v} players"></button>`; }).join('')}`).join('')}</div>
+    <div class="slot">${ic('calendar', 18)}<span><b>${days[S.pick.d]} at ${String(S.pick.h).padStart(2, '0')}:00</b><br><span style="color:var(--muted)">About ${p} player${p === 1 ? '' : 's'} usually online · they get a 5 min warning in chat</span></span><label class="check" style="margin-left:auto"><input type="checkbox" checked>Repeat weekly for updates</label></div></div>
+    <div class="df"><span class="hint">${st().load.length} add-ons · one restore point · one restart</span><button class="btn ghost" data-dclose>Cancel</button><button class="btn pri" data-schedok>Schedule</button></div>`;
+  };
+  draw(); $('#dw').classList.add('open'); $('#scrim').classList.add('open');
+  $('#dlg').onclick = (e) => {
+    const sl = e.target.closest('[data-slot]'); if (sl) { const [d, h] = sl.dataset.slot.split('-').map(Number); S.pick = { d, h }; draw(); return; }
+    if (e.target.closest('[data-schedok]')) { const label = `${days[S.pick.d]} ${String(S.pick.h).padStart(2, '0')}:00`; S.slot = { label }; const b = st(); b.load.forEach((id) => b.sched.push({ id, label })); const n = b.load.length; b.load = []; closeDlg(); render(); toast(`${n} add-on${n === 1 ? '' : 's'} scheduled for ${label}`); }
+  };
+}
+const closeDlg = () => { $('#dw').classList.remove('open'); if (!$('#hd').classList.contains('open') && !$('#cd').classList.contains('open')) $('#scrim').classList.remove('open'); };
+
+function confirmRemove(id) {
+  const m = meta(id), s = S.server; const needers = Object.keys(s.installed).filter((x) => meta(x).deps.includes(id));
+  $('#dlg').innerHTML = `<div class="dh"><h2 id="dT">Remove ${m.name} from ${s.name}?</h2><p>A restore point is taken first. The jar is deleted; ${m.name}'s settings folder stays so a reinstall picks up where you left off.</p></div><button class="btn icon sm ghost x" data-dclose aria-label="Close">${ic('x', 16)}</button>
+  <div class="db">${needers.length ? `<div class="panel" style="padding:12px;border-color:rgba(248,113,113,.35);color:var(--red);display:flex;gap:8px;font-size:13px">${ic('warn', 15)}${needers.map(nameOf).join(', ')} need${needers.length === 1 ? 's' : ''} ${m.name} and will stop working.</div>` : `<div style="color:var(--muted);font-size:13px">Nothing else depends on it. Frees about ${mb(m.ram)} and ${(m.tick * 6).toFixed(1)} ms per tick.</div>`}</div>
+  <div class="df"><span class="hint">It goes back to the Wishlist</span><button class="btn ghost" data-dclose>Cancel</button><button class="btn danger" data-rmok="${id}">Remove</button></div>`;
+  $('#dw').classList.add('open'); $('#scrim').classList.add('open');
+  $('#dlg').onclick = (e) => { const b2 = e.target.closest('[data-rmok]'); if (b2) { closeDlg(); uninstall(id); st().wish.unshift(id); render(); } };
+}
+
+/* ───────── history drawer ───────── */
+function openHistory() {
+  const b = st(), s = S.server;
+  const d = $('#hd');
+  d.innerHTML = `<div class="dhd"><h2>History of ${s.name}</h2><button class="btn icon sm ghost" data-hclose aria-label="Close" style="margin-left:auto">${ic('x', 16)}</button></div>
+  <div class="dbd"><ul class="hist"><li class="now"><span class="dot2"></span><b>Now</b><small>${Object.keys(s.installed).length} add-ons running</small></li>
+  ${b.history.map((h, n) => `<li class="${h.rp ? 'rp' : ''}"><span class="dot2"></span><b>${h.t}</b><small>${h.sub} · ${h.days === 0 ? 'just now' : h.days + ' days ago'}</small>${h.rp ? `<div class="rb"><button class="btn xs" data-rbview="${h.id}">${ic('undo', 12)}Roll back to here</button></div>` : ''}</li>`).join('')}</ul></div>
+  <div class="dft"><span style="font-size:12px;color:var(--dim)">Restore points cover plugins/ and configs, not worlds.</span></div>`;
+  openLayer($('#scrim'), d); d.querySelector('[data-hclose]').focus();
+}
+function rollbackDialog(hid) {
+  const b = st(), s = S.server, h = b.history.find((x) => x.id === hid); const snap = h.snap;
+  const now = s.installed; const ids = [...new Set([...Object.keys(now), ...Object.keys(snap)])];
+  const rows = ids.map((id) => now[id] && !snap[id] ? ['r', `- ${nameOf(id)} ${now[id]}   (removed)`] : !now[id] && snap[id] ? ['a', `+ ${nameOf(id)} ${snap[id]}   (comes back)`] : now[id] !== snap[id] ? ['r', `~ ${nameOf(id)} ${now[id]} → ${snap[id]}`] : null).filter(Boolean);
+  $('#dlg').innerHTML = `<div class="dh"><h2 id="dT">Roll back to “${h.sub.split(' · ')[0]}”?</h2><p>${s.name} restarts. Configs go back to how they were ${h.days === 0 ? 'a moment ago' : h.days + ' days ago'}. A new restore point of now is taken first, so this can be undone too.</p></div><button class="btn icon sm ghost x" data-dclose aria-label="Close">${ic('x', 16)}</button>
+  <div class="db">${rows.length ? `<div class="diff">${rows.map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('')}</div>` : '<div class="empty">Same add-ons as now; only configs change.</div>'}<label class="check" style="margin-top:14px"><input type="checkbox" id="rbType">Type the server name to confirm</label><input id="rbName" placeholder="${s.name}" style="margin-top:8px;width:100%;height:34px;border:1px solid var(--line-2);border-radius:8px;background:none;padding:0 10px;outline:0" autocomplete="off"></div>
+  <div class="df"><span class="hint"></span><button class="btn ghost" data-dclose>Cancel</button><button class="btn danger" data-rbok disabled>Roll back</button></div>`;
+  $('#dw').classList.add('open');
+  $('#rbName').addEventListener('input', (e) => { $('[data-rbok]').disabled = e.target.value !== s.name; $('#rbType').checked = e.target.value === s.name; });
+  $('#dlg').onclick = (e) => { if (e.target.closest('[data-rbok]')) { b.history.unshift({ id: 'h' + Date.now(), t: 'Restore point', sub: 'Before rolling back · automatic', rp: true, days: 0, snap: { ...s.installed } }); Object.keys(s.installed).forEach((k) => delete s.installed[k]); Object.assign(s.installed, snap); Object.keys(s.updates).forEach((k) => { if (!s.installed[k]) delete s.updates[k]; }); b.history.unshift({ id: 'h' + Date.now() + 1, t: 'Rolled back', sub: `to ${h.sub.split(' · ')[0]}`, days: 0 }); closeDlg(); render(); openHistory(); toast(`${ic('undo', 14)} Rolled back. ${s.name} is restarting.`); } };
+}
+
+/* ───────── config editor ───────── */
+const DEFAULT_CFG = (m) => `# ${m.name} ${m.ver || ''} configuration\n# Changes apply after /${m.name.toLowerCase().replace(/\W/g, '')} reload\n\nenabled: true\nlanguage: en\n\nsettings:\n  check-updates: true\n  debug: false\n  save-interval: 300\n\nmessages:\n  prefix: '&8[&b${m.name}&8]&r '\n  no-permission: '&cYou cannot do that.'\n\nlimits:\n  default: 3\n  vip: 5\n  staff: 10\n`;
+function openConfig(id) {
+  const m = meta(id), b = st(); const orig = b.configs[id] ?? DEFAULT_CFG(m);
+  const d = $('#cd');
+  d.innerHTML = `<div class="dhd">${px(m.name, m.hue, 28, 7)}<h2>${m.name} <span style="color:var(--dim);font: 12px var(--mono)">plugins/${m.name}/config.yml</span></h2><button class="btn icon sm ghost" data-cclose aria-label="Close" style="margin-left:auto">${ic('x', 16)}</button></div>
+  <div class="dbd"><div class="ed"><div class="ln" id="ln"></div><textarea id="cfg" spellcheck="false" aria-label="config.yml">${esc(orig)}</textarea></div><div id="yerr"></div><div id="dview" style="margin-top:14px"></div></div>
+  <div class="dft"><span style="font-size:12px;color:var(--dim);margin-right:auto" id="cstat">No changes</span><button class="btn ghost" data-creset>Reset</button><button class="btn pri" data-csave disabled>Save and reload</button></div>`;
+  const ta = $('#cfg');
+  const sync = () => {
+    const lines = ta.value.split('\n'); const bad = [];
+    lines.forEach((l, n) => { if (/\t/.test(l)) bad.push([n, 'Tabs are not allowed in YAML; use spaces']); else if (l.trim() && !l.trim().startsWith('#') && !/:/.test(l) && !l.trim().startsWith('-')) bad.push([n, 'Missing “:”']); else if ((l.match(/'/g) || []).length % 2) bad.push([n, 'Unclosed quote']); });
+    $('#ln').innerHTML = lines.map((_, n) => bad.some(([b2]) => b2 === n) ? `<span class="bad">${n + 1}</span>` : n + 1).join('\n');
+    $('#yerr').innerHTML = bad.length ? `<div class="yerr">${ic('warn', 13)}Line ${bad[0][0] + 1}: ${bad[0][1]}</div>` : '';
+    const o = orig.split('\n'); const changed = [];
+    const max = Math.max(o.length, lines.length); for (let n = 0; n < max; n++) if (o[n] !== lines[n]) { if (o[n] !== undefined) changed.push(['r', `${n + 1}  - ${o[n]}`]); if (lines[n] !== undefined) changed.push(['a', `${n + 1}  + ${lines[n]}`]); }
+    $('#dview').innerHTML = changed.length ? `<div class="eyebrow" style="margin-bottom:6px">Your changes</div><div class="diff">${changed.slice(0, 16).map(([k, t]) => `<div class="${k}">${esc(t)}</div>`).join('')}</div>` : '';
+    $('#cstat').textContent = bad.length ? 'Fix the error to save' : changed.length ? `${changed.filter((c) => c[0] === 'a').length} line${changed.length === 2 ? '' : 's'} changed` : 'No changes';
+    $('[data-csave]').disabled = !changed.length || !!bad.length;
+  };
+  ta.addEventListener('input', sync); ta.addEventListener('scroll', () => { $('#ln').scrollTop = ta.scrollTop; });
+  ta.addEventListener('keydown', (e) => { if (e.key === 'Tab') { e.preventDefault(); const p = ta.selectionStart; ta.setRangeText('  ', p, ta.selectionEnd, 'end'); sync(); } if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); $('[data-csave]').click(); } });
+  sync(); openLayer($('#scrim'), d); ta.focus();
+  d.onclick = (e) => {
+    if (e.target.closest('[data-creset]')) { ta.value = orig; sync(); }
+    if (e.target.closest('[data-csave]') && !$('[data-csave]').disabled) { b.history.unshift({ id: 'h' + Date.now(), t: `Edited ${m.name} config`, sub: `${$('#cstat').textContent} · reloaded without a restart`, days: 0 }); b.configs[id] = ta.value; closeLayer($('#scrim'), d); toast(`${ic('check', 14)} Saved. ${m.name} reloaded.`); }
+    if (e.target.closest('[data-cclose]')) closeLayer($('#scrim'), d);
+  };
+}
+
+/* ───────── events ───────── */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, [data-pick]'); if (!t) return; const d = t.dataset;
+  if (d.srv || d.server) { S.server = SERVERS.find((s) => s.id === (d.srv || d.server)); S.slot = null; S.pick = null; render(); return; }
+  if (t.id === 'histBtn') { openHistory(); return; }
+  if ('hclose' in d) { closeLayer($('#scrim'), $('#hd')); return; }
+  if (d.rbview) { rollbackDialog(d.rbview); return; }
+  if (d.qadd) { qadd(d.qadd, d.to); return; }
+  if (d.move) { move(d.move, d.to); return; }
+  if (d.drop) { st().wish = st().wish.filter((x) => x !== d.drop); render(); toast(`Removed ${nameOf(d.drop)} from the wishlist`); return; }
+  if ('undo' in d) { window.__undo?.(); $('#toast').classList.remove('on'); return; }
+  if ('installall' in d) { installCards([...st().load]); return; }
+  if ('schedule' in d) { openSchedule(); return; }
+  if ('runnow' in d) { installCards(st().sched.map((x) => x.id)); return; }
+  if ('unsched' in d) { const b = st(); b.load.push(...b.sched.map((x) => x.id)); b.sched = []; render(); return; }
+  if (d.toggleon) { const b = st(); const off = !b.disabled.has(d.toggleon); off ? b.disabled.add(d.toggleon) : b.disabled.delete(d.toggleon); render(); toast(off ? `${nameOf(d.toggleon)} turned off until the next restart. Watch the tick bar.` : `${nameOf(d.toggleon)} is back on`); return; }
+  if ('allon' in d) { st().disabled.clear(); render(); return; }
+  if ('profile' in d) { t.disabled = true; let n = 60; const tm = setInterval(() => { n -= 6; t.textContent = `Profiling… ${n}s`; if (n <= 0) { clearInterval(tm); render(); toast('Profile done. The bar now uses fresh numbers.'); } }, 120); return; }
+  if (d.config) { openConfig(d.config); return; }
+  if (d.fixupd) { const s = S.server; st().history.unshift({ id: 'h' + Date.now(), t: `Updated ${nameOf(d.fixupd)} to ${s.updates[d.fixupd]}`, sub: 'by steve', days: 0 }); s.installed[d.fixupd] = s.updates[d.fixupd]; delete s.updates[d.fixupd]; render(); toast(`${nameOf(d.fixupd)} updated · restart to load it`); return; }
+  if ('fixall' in d) { const s = S.server; const ups = Object.keys(s.updates); ups.forEach((id) => { s.installed[id] = s.updates[id]; delete s.updates[id]; }); if (ups.length) st().history.unshift({ id: 'h' + Date.now(), t: `Updated ${ups.map(nameOf).join(', ')}`, sub: 'by steve · one restart', days: 0 }); render(); toast(`Updated ${ups.length}. Conflicts and broken ones still need you.`); return; }
+  if (d.cl) { const m = meta(d.cl); const v = byId[d.cl] ? versions(m)[0] : { notes: ['Bug fixes'] }; toast(`${m.name} ${S.server.updates[d.cl]}: ${v.notes.join(' · ')}`, 6000); return; }
+  if (d.replace) { $('#qa').value = 'pvp'; $('#qa').focus(); drawQA(); toast(`Searching for something like ${nameOf(d.replace)} that runs on ${S.server.mc}`); return; }
+  if (d.uninstall) { confirmRemove(d.uninstall); return; }
+  if (d.keep) { const s = S.server; uninstall(d.other); st().wish.unshift(d.other); render(); toast(`Kept ${nameOf(d.keep)}; ${nameOf(d.other)} moved to Wishlist`); return; }
+  if (d.menu) {
+    const id = d.menu, s = S.server, inst = !!s.installed[id];
+    popMenu(t, `<div class="lab">${nameOf(id)}</div>${inst ? `<button class="mi" data-config="${id}">${ic('code', 14)}Edit config</button><button class="mi" data-mrm="${id}">${ic('trash', 14)}Remove…</button>` : `<button class="mi" data-move="${id}" data-to="wish">${ic('bookmark', 14)}Move to Wishlist<small>1</small></button><button class="mi" data-move="${id}" data-to="load">${ic('layers', 14)}Move to Next install<small>2</small></button><button class="mi" data-move="${id}" data-to="inst">${ic('dl', 14)}Install right now<small>4</small></button>`}<div class="sep"></div><button class="mi" data-mopen="${id}">${ic('ext', 14)}Open in marketplace</button>`, { align: 'right' });
+    $('#pop').onclick = (ev) => { const b2 = ev.target.closest('.mi'); if (!b2) return; closePop(); if (b2.dataset.mrm) confirmRemove(b2.dataset.mrm); if (b2.dataset.mopen) toast('Opens the item page in the marketplace'); };
+    return;
+  }
+  if (d.pick) { const el = $(`[data-card="${d.pick}"]`); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.focus({ preventScroll: true }); return; }
+  if ('dclose' in d) { closeDlg(); return; }
+});
+$('#qa').addEventListener('input', () => { QA.act = 0; drawQA(); });
+$('#qa').addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); QA.act = Math.min(QA.list.length - 1, QA.act + 1); drawQA(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); QA.act = Math.max(0, QA.act - 1); drawQA(); }
+  if (e.key === 'Enter' && QA.list[QA.act]) { e.preventDefault(); qadd(QA.list[QA.act].id, e.shiftKey ? 'wish' : 'load'); }
+  if (e.key === 'Escape') { $('#qa').value = ''; drawQA(); $('#qa').blur(); }
+});
+$('#qa').addEventListener('blur', () => setTimeout(() => { if (!document.activeElement?.closest?.('#qres')) $('#qres').classList.remove('on'); }, 150));
+$('#scrim').addEventListener('click', () => { if ($('#dw').classList.contains('open')) closeDlg(); else { closeLayer($('#scrim'), $('#hd')); closeLayer($('#scrim'), $('#cd')); } });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { if ($('#dw').classList.contains('open')) closeDlg(); else if ($('#cd').classList.contains('open')) closeLayer($('#scrim'), $('#cd')); else if ($('#hd').classList.contains('open')) closeLayer($('#scrim'), $('#hd')); return; }
+  if (e.key === '/' && !e.target.matches('input, textarea, select')) { e.preventDefault(); $('#qa').focus(); }
+});
+
+mountShell({ page: 'workbench', server: S.server });
+render();
+</script>
+</body>
+</html>
