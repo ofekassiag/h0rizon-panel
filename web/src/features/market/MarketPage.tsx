@@ -44,6 +44,7 @@ import { BadgeTags, useHomeLayout } from './Badges';
 import { compat, useChecks } from './checked';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { CATS, isSoon, TYPE, useWorldsOn } from './MarketShell';
+import { recListing, useRecommendations } from './recommend';
 import { SpigotInstallDialog, type SpigotItem } from './Spigot';
 import { useMarketTarget } from './target';
 
@@ -465,6 +466,7 @@ function Discover({
           </div>
         </section>
       ) : null}
+      <RecShelf target={target} has={has} onOpen={onOpen} onAct={onAct} onSeeAll={onSeeAll} />
       {sections.map((s, k) =>
         !('items' in s) ? (
           <PresetShelf
@@ -490,6 +492,39 @@ function Discover({
         ),
       )}
     </>
+  );
+}
+
+/** "Recommended for <server>": the extension's engine ranks add-ons for the "Install into" target (D-045). */
+function RecShelf({
+  target,
+  has,
+  onOpen,
+  onAct,
+  onSeeAll,
+}: {
+  target: T;
+  has: (l: Listing) => boolean;
+  onOpen: Act;
+  onAct: Act;
+  onSeeAll: (c: CategoryId) => void;
+}) {
+  const recs = useRecommendations(target?.server || undefined, target?.instance ?? null);
+  const items = recs.data?.items ?? [];
+  const first = items[0];
+  if (!target || !first) return null;
+  return (
+    <Shelf
+      title={`Recommended for ${target.serverName}`}
+      hint="From its software, add-ons and stats"
+      items={items.map((r) => recListing(r, target.version))}
+      cat={first.category}
+      target={target}
+      has={has}
+      onOpen={onOpen}
+      onAct={onAct}
+      onSeeAll={() => onSeeAll(first.category)}
+    />
   );
 }
 
@@ -564,7 +599,7 @@ function Shelf({
               </span>
               <div className="gc-b">
                 <b>{l.title}</b>
-                <span className="by">by {l.author}</span>
+                {l.author ? <span className="by">by {l.author}</span> : null}
                 <BadgeTags item={`${l.provider ?? 'modrinth'}:${l.project_id}`} small />
                 <p>{l.description}</p>
                 <Cmp v={v} />

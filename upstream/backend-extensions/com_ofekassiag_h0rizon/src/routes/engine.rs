@@ -335,6 +335,62 @@ mod h {
         ApiResponse::new_serialized(service::installed_view(&c, &m, unknown).await?).ok()
     }
 
+    /* ---------------- recommendations (2026-11-29, D-045) ---------------- */
+
+    /// Add-ons this target is missing, scored from its software and version, what it has, its memory, crashes and
+    /// players, and what other targets on this panel with the same add-ons also have (`market::recommend`).
+    /// Cached 5 minutes per target.
+    #[utoipa::path(get, path = "/", responses(
+        (status = OK, body = crate::market::recommend::Recommendations),
+        (status = CONFLICT, body = ApiError),
+    ), params(("target" = Option<String>, Query, description = "Instance slug")))]
+    pub async fn recommendations(state: GetState, permissions: GetPermissionManager, user: GetUser, server: GetServer, Query(q): Query<TargetQuery>) -> ApiResponseResult {
+        use crate::market::recommend as rec;
+        need(&permissions, READ)?;
+        available(&server)?;
+        let c = service::ctx(&state, &server, user.uuid, q.target.as_deref()).await?;
+        // the manifest is read every time so an install or removal changes the cache key at once
+        let m = service::read_manifest(&c).await.unwrap_or_default();
+        let mut ids: Vec<&str> = m.items.iter().map(|i| i.project_id.as_str()).collect();
+        ids.sort_unstable();
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        std::hash::Hash::hash(&ids, &mut h);
+        let key = format!("h0rizon::recommend::v2::{}::{}::{:x}", server.uuid, c.slug(), std::hash::Hasher::finish(&h));
+        let st = state.clone();
+        let out: rec::Recommendations = state
+            .cache
+            .cached(&key, 300, || async move {
+                let software = c.profile.software.clone();
+                let category = rec::kind(software.as_deref());
+                let mut f = rec::Facts { name: c.target.name.clone(), software, version: c.profile.version.clone(), ..Default::default() };
+                let Some(cat) = category else {
+                    return Ok::<_, anyhow::Error>(rec::Recommendations { software: f.software, version: f.version, category: None, items: vec![] });
+                };
+                // what it has: the manifest, files it doesn't list, and indexed titles
+                for i in &m.items {
+                    f.installed_ids.insert(i.project_id.clone());
+                    f.installed_names.push(i.project_id.to_ascii_lowercase());
+                    f.installed_names.push(rec::file_name(&i.path));
+                }
+                if let Ok(files) = service::content_files(&c).await {
+                    f.installed_names.extend(service::unknown_files(&m, &files).iter().map(|u| rec::file_name(&u.path)));
+                }
+                for r in store::installs(&st.database, server.uuid, &c.slug()).await? {
+                    f.installed_ids.insert(r.item.project_id.clone());
+                    f.installed_names.extend(r.title.map(|t| t.to_ascii_lowercase()));
+                }
+                (f.mem_avg, f.mem_peak) = rec::memory(&c.client, &server).await;
+                (f.crashes_7d, f.oom_7d, f.peak_players_7d) = rec::history(&st.database, server.uuid).await?;
+                let peers = rec::peers(&st.database, server.uuid, &c.slug(), cat.id()).await?;
+                let projects = rec::resolve(&st, &rec::keys(&f, &peers)).await?;
+                let items = rec::verified(&st, rec::rank(&f, &peers, &projects), &c.profile).await;
+                Ok(rec::Recommendations { software: f.software, version: f.version, category: Some(cat.id().to_string()), items })
+            })
+            .await
+            .map_err(|e| err(StatusCode::BAD_GATEWAY, format!("recommendations failed: {e}")))?;
+        ApiResponse::new_serialized(out).ok()
+    }
+
     async fn no_active_job(state: &GetState, server: uuid::Uuid, slug: &str) -> Result<(), ApiResponse> {
         let jobs = store::list_jobs(&state.database, server, 20).await?;
         if jobs.iter().any(|j| j.instance_slug == slug && store::ACTIVE_STATES.contains(&j.state.as_str())) {
@@ -471,5 +527,6 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .nest("/market/updates/check", r(OpenApiRouter::new().routes(routes!(h::updates_check))))
         .nest("/market/settings", r(OpenApiRouter::new().routes(routes!(h::settings))))
         .nest("/market/diagnose", r(OpenApiRouter::new().routes(routes!(h::diagnose))))
+        .nest("/market/recommendations", r(OpenApiRouter::new().routes(routes!(h::recommendations))))
         .with_state(state.clone())
 }

@@ -150,6 +150,8 @@ export function InstallDialog({ item, onClose }: { item: InstallItem | null; onC
         tone: 'ok',
       });
       await qc.invalidateQueries({ queryKey: ['server', target.server, 'content'] });
+      // recommendations leave out what is installed (D-045)
+      void qc.invalidateQueries({ queryKey: ['market', 'recommendations', target.server] });
     } catch (e) {
       toast({ title: 'Install failed', description: (e as Error)?.message, tone: 'error' });
     } finally {

@@ -159,6 +159,24 @@ sentence/map/catalog) and `GET|PUT /api/admin/h0rizon/settings/wizard` (`{"softw
 `servers.read`, PUT `settings.update`, logs `h0rizon:wizard.update`). Code: `routes/admin.rs` `mod wizard`.
 `cargo check --locked -p com_ofekassiag_h0rizon` passes in `upstream/`; the SQL has not run against a database.
 
+## Added 2026-11-29 (not deployed yet: Home layout and recommendations, D-045)
+Compiled copy only (`upstream/backend-extensions/com_ofekassiag_h0rizon/`, see FORK_PATCHES on the drift); the
+crate version stays 1.7.0. Migration `20261129000000_h0_home_layout` adds `h0_settings.home_layout jsonb` (NULL =
+the app's default).
+- `GET /api/client/h0rizon/home/layout` (any signed-in user) → `{layout}`; `PUT /api/admin/h0rizon/home/layout`
+  `{layout|null}` (`settings.update`, logs `h0rizon:home-layout.update`). The layout is `{wide, main, side, hidden}`
+  of section ids (lower-case letters and dashes, at most 32 per list); the app drops ids it doesn't know.
+  Code: `src/routes/home.rs`.
+- `GET /api/client/servers/{server}/h0rizon/market/recommendations?target=<instance>` (`files.read` and
+  `files.read-content`, like `installed`) → `{software, version, category, items: [{provider, project_id, slug,
+  title, description, icon_url, downloads, category, score, signal, headline, reason, reasons}]}`, at most 8,
+  cached 5 minutes per target. Engine: `src/market/recommend.rs` (signals: software and version, installed content
+  from the manifest, unknown files and the index, 24-hour memory from Wings' utilization history, crashes and OOM in
+  7 days, peak players in 7 days, co-installs in `h0_market_installs` from 2 distinct other servers up; candidates resolved with
+  one cached Modrinth `/v2/projects?ids=[…]` call, `catalog::modrinth_projects`; the top 12 are kept only when
+  `catalog::versions` has a release that fits the target, `compat::version_fits`). The cache key includes a hash
+  of the manifest's project ids.
+
 ## What v1.7 adds (deployed 2026-11-28 as `h0rizon/panel:d7c5e3f552f0`: networking, D-043)
 Port pools, single-port exceptions and an OCI network security group kept in line with them. Design:
 `docs/design/port-allocator-oci.md`; owner steps: `docs/runbooks/oci-networking.md`. Code: `src/networking/`

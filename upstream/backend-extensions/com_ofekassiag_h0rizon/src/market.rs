@@ -28,6 +28,7 @@ pub mod engine;
 pub mod ftb;
 pub mod community;
 pub mod presets;
+pub mod recommend;
 pub mod showcase;
 
 pub use categories::{Category, Genre, InstallState, Sort, parse_genres};

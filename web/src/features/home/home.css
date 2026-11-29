@@ -924,6 +924,14 @@
 .hm .hx-blk.edit.dragging {
   opacity: 0.4;
 }
+.hm .hx-blk.edit.off > .hx-blk-body {
+  opacity: 0.35;
+  max-height: 120px;
+  overflow: hidden;
+}
+.hm .hx-blk.edit.off {
+  border-style: dotted;
+}
 .hm .hx-blk.edit.drop-before::before,
 .hm .hx-blk.edit.drop-after::after {
   content: "";
@@ -1146,6 +1154,14 @@
   color: var(--mute);
   font-size: 13.5px;
   max-width: 58ch;
+}
+.hm .hx-spot .hx-why {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--mute);
+  font-size: 12.5px;
+  display: grid;
+  gap: 2px;
 }
 .hm .hx-spot .row {
   margin-top: auto;
