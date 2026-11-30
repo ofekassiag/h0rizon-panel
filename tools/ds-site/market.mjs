@@ -35,8 +35,8 @@ export const COMPONENTS = [
   { name: 'MarketWatching', summary: 'Marketplace › Watching: add-ons you follow and what changed in them.', main: 'marketwatch' },
   { name: 'AdminModeration', summary: 'Admin › Marketplace › Moderation: submissions (flag scan, J/K/A review), reports, blocked and the audit log.',
     main: 'adminmod', states: [['Reviewing a submission', 'adminmod-review']] },
-  { name: 'AdminMarketCuration', summary: 'Admin › Marketplace curation: featured items, security flags, sources, badges, the Discover layout and official presets.',
-    main: 'adminfeatured', states: [['Flags', 'adminflags'], ['Sources', 'adminsources'], ['Badges', 'r4-badges'], ['Discover layout', 'r4-homelayout'], ['Official presets', 'r4-officialpresets']] },
+  { name: 'AdminMarketCuration', summary: 'Admin › Marketplace curation: security flags, sources, badges and official presets, in the Marketplace look.',
+    main: 'adminflags', states: [['Sources', 'adminsources'], ['Badges', 'r4-badges'], ['Official presets', 'r4-officialpresets']] },
 ];
 
 const SHEETS = ['index', 'MarketShell', 'MarketPage', 'social', 'ItemPage', 'CreatorPage', 'Library', 'Moderation'];

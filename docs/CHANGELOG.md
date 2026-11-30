@@ -13,7 +13,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   `web/src/app/router.tsx`.
 - **Design system, Marketplace:** MarketplaceHome, MarketItemPage and AdminModeration now show the live pages;
   MarketBrowse, MarketJarStack, MarketPresets, MarketCreator, MarketLibrary, MarketCollections, MarketWatching and
-  AdminMarketCuration are new, 11 components with 21 states, captured from the app by `tools/ds-site/market.mjs`
+  AdminMarketCuration are new, 11 components with 17 states, captured from the app by `tools/ds-site/market.mjs`
   (`CAPTURE=<dir>` in `tools/visual/app.mjs`; new checks `marketpresets`, `marketjars`, `marketlib`). Styles in
   `components/market.css`; logos, Monocraft/Fraunces fonts and pixel covers in `assets/market/`. `ref.mjs` loads
   market.css for these cards.

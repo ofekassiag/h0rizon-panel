@@ -138,7 +138,7 @@
     {
       "name": "AdminMarketCuration",
       "group": "Marketplace",
-      "summary": "Admin › Marketplace curation: featured items, security flags, sources, badges, the Discover layout and official presets."
+      "summary": "Admin › Marketplace curation: security flags, sources, badges and official presets, in the Marketplace look."
     },
     {
       "name": "AdminModeration",
