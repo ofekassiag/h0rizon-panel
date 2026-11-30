@@ -3,6 +3,21 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-30: the design system at /design, with the live Marketplace (D-047)
+- Owner: put the design system at https://panel.ofekassiag.com/design and update it with the latest Marketplace.
+- **Site:** `/design` (and `/design/`) opens `/design/index.html`, a viewer for every design-system component: grouped
+  nav with search, Overview, Colour tokens, Icons; each component's preview in an iframe the way the DS viewer builds
+  it (tokens.css + bundle.css + bundle.js + the preview's script), with Dark / Light / Charcoal, Fit / 1024 / Phone
+  and a state picker, and its README. Files: `web/ds-site/{index.html,viewer.css,viewer.js,build.mjs}`, the `dsSite`
+  plugin in `web/vite.config.ts`, `COPY design-system` in `deploy/image/Dockerfile`, the `/design` route in
+  `web/src/app/router.tsx`.
+- **Design system, Marketplace:** MarketplaceHome, MarketItemPage and AdminModeration now show the live pages;
+  MarketBrowse, MarketJarStack, MarketPresets, MarketCreator, MarketLibrary, MarketCollections, MarketWatching and
+  AdminMarketCuration are new, 11 components with 21 states, captured from the app by `tools/ds-site/market.mjs`
+  (`CAPTURE=<dir>` in `tools/visual/app.mjs`; new checks `marketpresets`, `marketjars`, `marketlib`). Styles in
+  `components/market.css`; logos, Monocraft/Fraunces fonts and pixel covers in `assets/market/`. `ref.mjs` loads
+  market.css for these cards.
+
 ## 2026-11-30: Marketplace one-to-one with the prototype, votes, Watching and Collections (D-046 phase 4, live as `6c56323cc777`)
 - Owner: "i want the marketplace and all the pages to be exactly the same as the prototype" (every Marketplace page,
   `tools/prototypes/market/fused.html`). Rebuilt to its markup and sizes, each page in its own file and stylesheet:

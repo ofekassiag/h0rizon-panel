@@ -174,6 +174,16 @@ Hebrew reads right to left, and in Hebrew the **whole panel mirrors**: `lang="he
 - Open Sans with the `hebrew` subset, set on the element that carries `lang="he"` (not `:lang(he)`, which would override `mono`).
 - Put user text of unknown direction in `<bdi>` or `dir="auto"`. See the **Hebrew** component for a full mirrored panel.
 
+## Marketplace
+
+The Marketplace is the "Console + Storefront" design (D-046), and these components describe it as it is live (D-047, 2026-11-30): **MarketplaceHome** (Discover), **MarketBrowse**, **MarketJarStack**, **MarketPresets**, **MarketItemPage**, **MarketCreator**, **MarketLibrary**, **MarketCollections**, **MarketWatching**, **AdminModeration** and **AdminMarketCuration**. Their previews are captured from the app by `tools/ds-site/market.mjs`, so they match it one-to-one; their styles are `components/market.css` (scoped `.mkf`, `mf-` names, tokens only), loaded after `bundle.css` for cards that say `css="market"`. Some cards have states in `components/<Comp>/states/`.
+
+- **Votes, not ratings.** Add-ons have up and down votes with a score; there are no stars or reviews.
+- **Verdict first.** Every add-on says whether it works on the server you picked in **For <server>** (Works, Installed, Elsewhere, Needs …), as an icon and words.
+- **Minecraft face for labels.** Kickers, counts and software versions use Monocraft (`assets/market/fonts/`, OFL); body text stays Open Sans.
+- **Generated art.** Covers, banners and avatars are pixel mosaics in the item's hue (`assets/market/covers/`); software logos are in `assets/market/logos/`.
+- The browsable site is at https://panel.ofekassiag.com/design.
+
 ## Admin area
 
 `/manage` keeps the panel toolbar on top (logo, menus, search with Ctrl K for the admin palette, alerts bell) and uses **AdminSidebar** as its one navigation: a node-health header that scales to any number of nodes (one bar split by share plus counts), Overview, Alerts and Activity, then Manage, H0rizon and Platform with sections that fold open into sub-pages, and the account row that opens **AccountMenu**. There is no rail or NavBar in admin. On phones the sidebar becomes a section trigger that opens the same tree as a sheet. Five page templates: list (T1, **AdminServerList**), detail with tabs (T2, **AdminServerDetail**), settings form (T3, **AdminSettings**), dashboard (T4, **AdminOverview**), empty section (T5, **AdminStates**). Dialog templates D1–D9 are the Dialog, **AdminCreateServer** (stepper), **AdminDialogs** (picker, reveal-once secret, import, progress tray) and **AdminModeration** (media dialog). **AdminStatusBadges** draws every status value, **PermissionMatrix** the role editor, **AdminSearch** the admin palette and alerts. It reuses every panel rule: one white button per view, floating selection bar, save bar as glass, danger zone with typed confirms, secrets write-only, and "Open in classic admin" on every page.

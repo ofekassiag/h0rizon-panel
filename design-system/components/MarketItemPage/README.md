@@ -1,8 +1,11 @@
-A marketplace item page, laid out like the live H0rizon page: header with icon, title, summary and stats; tabs; the content on the left; an Install card, a Details card and secondary actions in a right column.
+An add-on's page (`/market/:provider/:id`).
 
-**Built from:** `.scr`, `.itm-h` (64px `.ptile`, `h2`, summary, meta row with the author link, downloads, rating, updated and a source chip), line Tabs (`.tline`: Overview, Gallery, Versions, Dependencies, Alternatives, Reviews), `.two` grid. Left: a gallery strip and `.prose` card (features, a commands table, a tip). Right (320px): Install card (Install into Select trigger, compatibility badge, version meta, a full-width white Install button, an "Open Survival" link), Details `.kvl` (category, runs on, Minecraft, license, published, project links), then outline Add to collection and Report.
+- **Header:** Back, a pixel banner, the 112px icon on a ring, the title with the newest version in blue, a meta row (kind, creator with a hover card, downloads, updated, tags) and **votes** on the right.
+- **Tabs:** Overview (the description, cleaned and rendered as safe Markdown), Changelog (a version timeline with Release/Beta chips), Dependencies, Files.
+- **Install box** (sticky, right): target picker, the verdict for that server, version picker, size, **Save** (to a collection, a popover), Share, Watch, Report, admin tools and details.
+- **Installed together:** cover cards of what servers with this add-on also run.
+- **Install** opens the install dialog with required dependencies ("Needs 1 dependency").
 
-**Consumer provides:** project data, sanitized description, gallery, versions, dependencies, the compat result for the chosen target, and the install handler (opens InstallDialog).
+**States:** Default, Versions, Dependencies, Save to collection, Install.
 
-- The Install card always shows the verdict in words with an icon, and the fix when it is not compatible.
-- Admin security flags show a `bad` Banner above the tabs and disable Install when the item is malicious.
+**Source:** captured from the live app with mocked data by `tools/ds-site/market.mjs` (D-047). The markup is the app's own; its styles are in `components/market.css`, loaded after `bundle.css` (the card says `css="market"`). Everything is scoped under `.mkf` with `mf-` names, uses theme tokens only, and works in dark, light and charcoal. To change it, change the app and capture again; don't edit the preview by hand.

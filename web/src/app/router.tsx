@@ -186,6 +186,15 @@ const classicRoutes = ['/auth/$', '/server/$', '/account/$', '/admin/$'].map((pa
 const status = createRoute({ getParentRoute: () => root, path: '/status', component: StatusPage });
 const terms = createRoute({ getParentRoute: () => root, path: '/terms', component: TermsPage });
 const privacy = createRoute({ getParentRoute: () => root, path: '/privacy', component: PrivacyPage });
+/** The design system site (D-047) is static files at /design/index.html (web/ds-site); /design and /design/ land there. */
+const design = createRoute({
+  getParentRoute: () => root,
+  path: '/design',
+  beforeLoad: () => {
+    window.location.replace(`/design/index.html${window.location.hash}`);
+  },
+  component: () => null,
+});
 
 /** Everything behind sign-in shares the AppShell. */
 const app = createRoute({
@@ -512,6 +521,7 @@ const bare = createRoute({ getParentRoute: () => root, id: 'bare', component: Po
 const popout = createRoute({ getParentRoute: () => bare, path: '/popout/$id', component: PopoutConsole });
 
 export const routeTree = root.addChildren([
+  design,
   login,
   ds,
   resetPassword,

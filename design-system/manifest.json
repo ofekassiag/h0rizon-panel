@@ -8,6 +8,7 @@
     "components/ActivityHeatmap/README.md",
     "components/AdminCreateServer/README.md",
     "components/AdminDialogs/README.md",
+    "components/AdminMarketCuration/README.md",
     "components/AdminModeration/README.md",
     "components/AdminOverview/README.md",
     "components/AdminSearch/README.md",
@@ -51,8 +52,15 @@
     "components/List/README.md",
     "components/LoginPage/README.md",
     "components/Marker/README.md",
+    "components/MarketBrowse/README.md",
     "components/MarketCard/README.md",
+    "components/MarketCollections/README.md",
+    "components/MarketCreator/README.md",
     "components/MarketItemPage/README.md",
+    "components/MarketJarStack/README.md",
+    "components/MarketLibrary/README.md",
+    "components/MarketPresets/README.md",
+    "components/MarketWatching/README.md",
     "components/MarketplaceHome/README.md",
     "components/Menu/README.md",
     "components/Menubar/README.md",
@@ -102,6 +110,7 @@
     "components/Worlds/README.md",
     "components/bundle.css",
     "components/bundle.js",
+    "components/market.css",
     "tokens.css"
   ],
   "libraries": [],
@@ -127,9 +136,14 @@
       "summary": "The admin dialog templates that the panel didn't have yet."
     },
     {
+      "name": "AdminMarketCuration",
+      "group": "Marketplace",
+      "summary": "Admin › Marketplace curation: featured items, security flags, sources, badges, the Discover layout and official presets."
+    },
+    {
       "name": "AdminModeration",
-      "group": "Admin",
-      "summary": "Marketplace moderation: a queue page in the admin shell, and a review dialog you move through with the keyboard."
+      "group": "Marketplace",
+      "summary": "Admin › Marketplace › Moderation: submissions (flag scan, J/K/A review), reports, blocked and the audit log."
     },
     {
       "name": "AdminOverview",
@@ -342,19 +356,54 @@
       "summary": "Inline notes inside a feed, after shadcn's Marker: a status line, a system note, a bordered row, or a labelled separator."
     },
     {
+      "name": "MarketBrowse",
+      "group": "Marketplace",
+      "summary": "Marketplace › Browse: the console table with server-software, source and category filters, verdicts, votes, bulk select and compare."
+    },
+    {
       "name": "MarketCard",
       "group": "Marketplace",
       "summary": "A marketplace item, shaped like the server cards on the home page: a tinted icon tile, name and author, a status chip on the right, two lines of description, t…"
     },
     {
+      "name": "MarketCollections",
+      "group": "Marketplace",
+      "summary": "Collections (yours, followed, staff picks) and a collection's page with notes."
+    },
+    {
+      "name": "MarketCreator",
+      "group": "Marketplace",
+      "summary": "A creator's page: profile header, their presets and add-ons, and stats."
+    },
+    {
       "name": "MarketItemPage",
-      "group": "Screens",
-      "summary": "A marketplace item page, laid out like the live H0rizon page: header with icon, title, summary and stats; tabs; the content on the left; an Install card, a Det…"
+      "group": "Marketplace",
+      "summary": "An add-on's page: banner, verdict for your server, description, versions, dependencies, votes, Watch and Save, and the install flow."
+    },
+    {
+      "name": "MarketJarStack",
+      "group": "Marketplace",
+      "summary": "The \"Runs on\" jar stack: loader icons fanned out, and on hover a grouped compatibility deck that marks your server's software and filters Browse on click."
+    },
+    {
+      "name": "MarketLibrary",
+      "group": "Marketplace",
+      "summary": "Marketplace › My library: KPI filter tiles, every add-on across your servers with updates and security flags, history and your presets."
+    },
+    {
+      "name": "MarketPresets",
+      "group": "Marketplace",
+      "summary": "Marketplace › Presets: preset cards with mosaic covers, and the publish wizard that captures a server into a preset."
+    },
+    {
+      "name": "MarketWatching",
+      "group": "Marketplace",
+      "summary": "Marketplace › Watching: add-ons you follow and what changed in them."
     },
     {
       "name": "MarketplaceHome",
-      "group": "Screens",
-      "summary": "The marketplace home: a storefront for finding things to install."
+      "group": "Marketplace",
+      "summary": "Marketplace › Discover: the pixel-mosaic hero, kind tiles, the Jars strip, Trending this week and curated sections, with the admin editor."
     },
     {
       "name": "Menu",
