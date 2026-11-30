@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-30: the design system's Admin brought up to date (D-047)
+## 2026-11-30: the design system's Admin brought up to date (D-047, live as `d75beda24a6d`)
 - Owner: "AdminCreateServer and AdminDialogs and AdminSidebar and alot of the admin is not updated."
 - **Updated from the app:** AdminOverview, AdminSidebar, AdminSearch, AdminServerList, AdminServerDetail,
   AdminCreateServer (now the seven-step wizard), AdminSettings, AdminDialogs, PermissionMatrix. **New:** AdminUsers,
