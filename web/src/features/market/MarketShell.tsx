@@ -13,11 +13,46 @@ import { Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-rou
 import { useEffect, useRef, useState } from 'react';
 import { InDock } from '@/shell/dockSlot';
 import './market.css';
-import { useModerationCount } from './modCount';
 import { useAllCollections, useWatches } from './social';
 import './social.css';
 import { PublishWizard } from './PublishWizard';
 import { useMarketTarget } from './target';
+
+const RECENT_KEY = 'h0:market:recent';
+const QUICK_JUMPS: { label: string; sub: string; category: CategoryId; loader?: string; icon: IconName }[] = [
+  { label: 'Paper plugins', sub: 'Server software', category: 'plugin', loader: 'paper', icon: 'plug' },
+  { label: 'Purpur plugins', sub: 'Server software', category: 'plugin', loader: 'purpur', icon: 'plug' },
+  { label: 'Folia plugins', sub: 'Server software', category: 'plugin', loader: 'folia', icon: 'plug' },
+  { label: 'Fabric mods', sub: 'Mod loader', category: 'mod', loader: 'fabric', icon: 'box' },
+  { label: 'NeoForge mods', sub: 'Mod loader', category: 'mod', loader: 'neoforge', icon: 'box' },
+  { label: 'Forge mods', sub: 'Mod loader', category: 'mod', loader: 'forge', icon: 'box' },
+  { label: 'Velocity proxies', sub: 'Proxy', category: 'plugin', loader: 'velocity', icon: 'plug' },
+  { label: 'Modpacks', sub: 'Category', category: 'modpack', icon: 'archive' },
+  { label: 'Data packs', sub: 'Category', category: 'datapack', icon: 'file' },
+  { label: 'Server presets', sub: 'Category', category: 'preset', icon: 'layers' },
+];
+
+function readRecent(): string[] {
+  try {
+    const raw = window.localStorage.getItem(RECENT_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter((x): x is string => typeof x === 'string').slice(0, 4) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecent(term: string): string[] {
+  const clean = term.trim();
+  if (!clean) return readRecent();
+  const next = [clean, ...readRecent().filter((x) => x.toLowerCase() !== clean.toLowerCase())].slice(0, 4);
+  try {
+    window.localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+  } catch {
+    // ignore quota/private mode errors
+  }
+  return next;
+}
 
 export const CATS: { id: CategoryId | 'discover'; label: string; icon: IconName; soon?: boolean }[] = [
   { id: 'discover', label: 'Discover', icon: 'spark' },
@@ -100,6 +135,9 @@ export function MarketShell() {
     (home ? 'discover' : null)) as CategoryId | 'discover' | null;
   const countOf = useCatCounts();
   const [q, setQ] = useState(home ? (search.q ?? '') : '');
+  const [suggOpen, setSuggOpen] = useState(false);
+  const [suggIdx, setSuggIdx] = useState(-1);
+  const [recent, setRecent] = useState<string[]>(() => (typeof window === 'undefined' ? [] : readRecent()));
   const box = useRef<HTMLInputElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: the box follows the address when you navigate
   useEffect(() => setQ(home ? (search.q ?? '') : ''), [loc.pathname, search.category]);
@@ -114,8 +152,15 @@ export function MarketShell() {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, []);
-  const go = (category: string | undefined, query?: string) =>
-    void navigate({ to: '/market', search: { category, q: query || undefined } as never });
+  const go = (category: string | undefined, query?: string, loader?: string) => {
+    if (query?.trim()) setRecent(saveRecent(query));
+    setSuggOpen(false);
+    setSuggIdx(-1);
+    void navigate({
+      to: '/market',
+      search: { category, q: query?.trim() || undefined, loader: loader || undefined } as never,
+    });
+  };
   // one search box (owner, 2026-11-17: no second bar): inside a category on /market it searches as you type
   useEffect(() => {
     if (!home || !cat || cat === 'discover' || q.trim() === (search.q ?? '')) return;
@@ -132,7 +177,6 @@ export function MarketShell() {
   }, [q, cat, home, search.q, navigate]);
   const browse = cat && cat !== 'discover' && cat !== 'preset' ? cat : null;
   const lib = loc.pathname === '/market/library';
-  const modPage = loc.pathname === '/market/moderation';
   const colls = loc.pathname === '/market/collections' || loc.pathname.startsWith('/market/collections/');
   const watchPage = loc.pathname === '/market/watching';
   const tab = lib
@@ -141,17 +185,36 @@ export function MarketShell() {
       ? 'collections'
       : watchPage
         ? 'watching'
-        : modPage
-          ? 'mod'
-          : home && cat && cat !== 'discover'
-            ? 'browse'
-            : home
-              ? 'discover'
-              : null;
-  const modCount = useModerationCount();
+        : home && cat && cat !== 'discover'
+          ? 'browse'
+          : home
+            ? 'discover'
+            : null;
   const collCount = useAllCollections().list.length;
   const watches = useWatches().data;
   const logo = target?.software ? softwareLogo(target.software) : null;
+  const needle = q.trim().toLowerCase();
+  const matchedRecent = needle ? recent.filter((x) => x.toLowerCase().includes(needle)) : recent;
+  const matchedJumps = needle
+    ? QUICK_JUMPS.filter((j) => j.label.toLowerCase().includes(needle) || j.loader?.includes(needle)).slice(
+        0,
+        5,
+      )
+    : QUICK_JUMPS.slice(0, 5);
+  type SuggItem = { kind: 'recent'; term: string } | { kind: 'jump'; jump: (typeof QUICK_JUMPS)[number] };
+  const suggItems: SuggItem[] = [
+    ...matchedRecent.map((term) => ({ kind: 'recent' as const, term })),
+    ...matchedJumps.map((jump) => ({ kind: 'jump' as const, jump })),
+  ];
+  const pickSugg = (it: SuggItem) => {
+    if (it.kind === 'recent') {
+      setQ(it.term);
+      go(cat && cat !== 'discover' ? cat : defaultKind(target?.software), it.term);
+    } else {
+      setQ('');
+      go(it.jump.category, undefined, it.jump.loader);
+    }
+  };
   return (
     <div className="mk3 h0-mkshell mkf mf-shell">
       {/* Variant 9 (owner 2026-11-28): this bar is the shell's tab bar on Marketplace pages (shell/dockSlot);
@@ -208,28 +271,16 @@ export function MarketShell() {
               >
                 My library
               </button>
-              {modCount !== null ? (
-                <button
-                  type="button"
-                  className="mf-tab"
-                  aria-current={tab === 'mod' ? 'page' : undefined}
-                  onClick={() => void navigate({ to: '/market/moderation' })}
-                >
-                  Moderation
-                  {modCount ? (
-                    <small className="mf-tabn num">
-                      {modCount}
-                      <span className="h0-sr"> waiting</span>
-                    </small>
-                  ) : null}
-                </button>
-              ) : null}
             </nav>
             <form
               className="mf-search"
               role="search"
               onSubmit={(e) => {
                 e.preventDefault();
+                if (suggOpen && suggIdx >= 0 && suggItems[suggIdx]) {
+                  pickSugg(suggItems[suggIdx]);
+                  return;
+                }
                 go(cat && cat !== 'discover' ? cat : defaultKind(target?.software), q);
               }}
             >
@@ -246,9 +297,91 @@ export function MarketShell() {
                 }
                 aria-label="Search the marketplace"
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onFocus={() => setSuggOpen(true)}
+                onBlur={() => window.setTimeout(() => setSuggOpen(false), 140)}
+                onChange={(e) => {
+                  setQ(e.target.value);
+                  setSuggOpen(true);
+                  setSuggIdx(-1);
+                }}
+                onKeyDown={(e) => {
+                  if (!suggOpen || !suggItems.length) return;
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setSuggIdx((i) => (i + 1) % suggItems.length);
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setSuggIdx((i) => (i <= 0 ? suggItems.length - 1 : i - 1));
+                  } else if (e.key === 'Escape') {
+                    setSuggOpen(false);
+                    setSuggIdx(-1);
+                  }
+                }}
               />
               <kbd>/</kbd>
+              {suggOpen && suggItems.length ? (
+                <div className="mf-sugg" role="listbox" aria-label="Search suggestions">
+                  {matchedRecent.length ? (
+                    <div className="mf-sugg-h">
+                      <span>Recent</span>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          setRecent([]);
+                          try {
+                            window.localStorage.removeItem(RECENT_KEY);
+                          } catch {
+                            // ignore
+                          }
+                        }}
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  ) : null}
+                  {suggItems.map((it, idx) => {
+                    const isFirstJump = it.kind === 'jump' && idx === matchedRecent.length;
+                    const jLogo = it.kind === 'jump' && it.jump.loader ? softwareLogo(it.jump.loader) : null;
+                    return (
+                      <div key={it.kind === 'recent' ? `r:${it.term}` : `j:${it.jump.label}`}>
+                        {isFirstJump ? (
+                          <div className="mf-sugg-h">
+                            <span>Quick jump</span>
+                          </div>
+                        ) : null}
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={suggIdx === idx}
+                          className={`mf-sugg-r${suggIdx === idx ? ' on' : ''}`}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onMouseEnter={() => setSuggIdx(idx)}
+                          onClick={() => pickSugg(it)}
+                        >
+                          {it.kind === 'recent' ? (
+                            <>
+                              <Icon name="clock" size={14} />
+                              <span className="lbl">{it.term}</span>
+                              <small>Search</small>
+                            </>
+                          ) : (
+                            <>
+                              {jLogo ? (
+                                <img src={jLogo} alt="" width={16} height={16} />
+                              ) : (
+                                <Icon name={it.jump.icon} size={14} />
+                              )}
+                              <span className="lbl">{it.jump.label}</span>
+                              <small>{it.jump.sub}</small>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : null}
             </form>
             <Menu
               align="end"

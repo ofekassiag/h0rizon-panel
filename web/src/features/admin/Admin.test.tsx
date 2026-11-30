@@ -630,11 +630,12 @@ describe('Admin area', { timeout: 20_000 }, () => {
     await userEvent.click(await screen.findByRole('tab', { name: /Reports/ }, T));
     await userEvent.click(await screen.findByRole('button', { name: 'Resolve report rp1' }, T));
     const d = await screen.findByRole('dialog', { name: 'Resolve report' });
-    await userEvent.type(within(d).getByRole('textbox'), 'Hid the spam');
-    await userEvent.click(within(d).getByRole('checkbox', { name: 'Also hide the review' }));
+    await userEvent.type(within(d).getByRole('textbox'), 'Checked and resolved');
     await userEvent.click(within(d).getByRole('button', { name: 'Resolve' }));
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/reports/rp1/resolve'))).toBe(true), T);
-    expect(calls.find((c) => c.path.endsWith('/reviews/rv1/hide'))?.body).toEqual({ reason: 'Hid the spam' });
+    expect(calls.find((c) => c.path.endsWith('/reports/rp1/resolve'))?.body).toEqual({
+      resolution: 'Checked and resolved',
+    });
   });
 
   it('creates a server through the stepper', async () => {

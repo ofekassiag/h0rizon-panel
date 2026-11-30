@@ -694,21 +694,6 @@
   font-size: 11px;
   color: var(--mute);
 }
-.mkf .mf-jstack {
-  display: inline-flex;
-  align-items: center;
-}
-.mkf .mf-jstack img {
-  margin-right: -5px;
-  border-radius: 5px;
-  box-shadow: 0 0 0 2px var(--card);
-  background: color-mix(in srgb, var(--text) 6%, var(--card));
-}
-.mkf .mf-jstack small {
-  margin-left: 10px;
-  color: var(--mf-dim);
-  font-size: 11.5px;
-}
 .mkf .mf-dlbar {
   display: inline-block;
   width: 46px;
@@ -723,14 +708,6 @@
   display: block;
   height: 100%;
   background: color-mix(in srgb, var(--text) 82%, transparent);
-}
-.mkf .mf-rate {
-  display: inline-flex;
-  gap: 5px;
-  align-items: center;
-}
-.mkf .mf-rate .s {
-  color: var(--warn);
 }
 .mkf .mf-old {
   color: var(--warn);

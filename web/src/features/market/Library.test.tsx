@@ -60,11 +60,14 @@ describe('My library', () => {
   it('lists each project once with its servers and update, and shows the history', async () => {
     setup();
     renderApp('/market/library');
-    const row = (await screen.findByText('LuckPerms 5.4.141 → 5.4.145', {}, T)).closest(
-      '.irow',
+    const card = (await screen.findByRole('link', { name: 'LuckPerms' }, T)).closest(
+      'article',
     ) as HTMLElement;
-    expect(within(row).getByText('Plugin · survival-smp, lobby › hub')).toBeInTheDocument();
-    expect(within(row).getByText('Update')).toBeInTheDocument();
+    expect(within(card).getByText('5.4.141 → 5.4.145')).toBeInTheDocument();
+    expect(within(card).getByText('Plugin')).toBeInTheDocument();
+    expect(within(card).getByText('survival-smp')).toBeInTheDocument();
+    expect(within(card).getByText('lobby › hub')).toBeInTheDocument();
+    expect(within(card).getByText('Update ready')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'History' }));
     expect(await screen.findByText('Installed Chunky', {}, T)).toBeInTheDocument();
   });

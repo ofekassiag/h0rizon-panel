@@ -4,27 +4,23 @@
 // the dialog says so. External and premium resources can't be downloaded and open on SpigotMC instead.
 
 import { api, unwrap } from '@h0/core/api/client';
-import { compactNumber } from '@h0/core/marketCatalog';
-import { hueOf, type MarketTarget } from '@h0/core/marketCompat';
-import { getReviewRules } from '@h0/core/marketPresets';
+import { platformLogo } from '@h0/core/logos';
+import { compactNumber, httpsOnly } from '@h0/core/marketCatalog';
+import type { MarketTarget } from '@h0/core/marketCompat';
 import { cleanDescription } from '@h0/core/marketText';
 import { platform } from '@h0/core/platform';
-import {
-  getSpigot,
-  getSpigotAuthor,
-  getSpigotReviews,
-  spigotDownload,
-  spigotPage,
-  toListing,
-} from '@h0/core/spiget';
+import { getSpigot, getSpigotAuthor, spigotDownload, spigotPage, toListing } from '@h0/core/spiget';
 import { ago } from '@h0/core/time';
 import { Button, EmptyState, Icon, RichDialog, Skeleton, toast } from '@h0/ds';
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useParams } from '@tanstack/react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useState } from 'react';
 import { Markdown } from '@/shell/Markdown';
-import { Stars } from './Community';
+import { ReportDialog, type ReportTarget } from './Community';
+import { hueFor, Px } from './CreatorPage';
 import { compat, useChecks } from './checked';
+import { Mosaic, Verdict } from './Fused';
+import { SavePop, VoteWidget, WatchButton } from './SocialParts';
 import { targetLabel, useMarketTarget } from './target';
 
 export interface SpigotItem {
@@ -118,13 +114,15 @@ export function SpigotInstallDialog({
   );
 }
 
-/** `/market/spigot/:id`: a SpigotMC resource on the MarketItemPage layout (header, description, Install card). */
+/** `/market/spigot/:id`: a SpigotMC resource styled on the fused `.mf-item` layout (votes, watch, save, install). */
 export function SpigotItemPage() {
   useChecks();
   const { id } = useParams({ strict: false }) as { id: string };
+  const navigate = useNavigate();
   const rid = Number.parseInt(id, 10);
   const t = useMarketTarget();
   const [install, setInstall] = useState<SpigotItem | null>(null);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const q = useQuery({
     queryKey: ['market', 'spigot', rid],
     queryFn: ({ signal }) => getSpigot(rid, signal),
@@ -138,77 +136,142 @@ export function SpigotItemPage() {
     staleTime: 3_600_000,
     retry: false,
   });
-  if (q.isPending) return <Skeleton w="100%" h={320} />;
+  if (q.isPending)
+    return (
+      <div className="scr">
+        <Skeleton w="100%" h={320} />
+      </div>
+    );
   const d = q.data;
   if (q.isError || !d)
     return (
-      <EmptyState icon="store" title="This plugin isn’t here">
-        {q.isError ? (q.error as Error).message : null}{' '}
-        <Link className="lnk" to="/market" search={{ category: 'plugin' } as never}>
-          Back to plugins
-        </Link>
-      </EmptyState>
+      <div className="scr">
+        <EmptyState icon="store" title="This plugin isn’t here">
+          {q.isError ? (q.error as Error).message : null}{' '}
+          <Link className="lnk" to="/market" search={{ category: 'plugin' } as never}>
+            Back to plugins
+          </Link>
+        </EmptyState>
+      </div>
     );
   const l = toListing(d, author.data);
   const v = compat(l, 'plugin', t.target);
   const canGet = !d.external && !d.premium;
+  const icon = httpsOnly(d.icon);
+  const pid = String(d.id);
+  const logo = platformLogo('spigot');
+  const back = () => {
+    if (window.history.length > 1) window.history.back();
+    else void navigate({ to: '/market', search: { category: 'plugin' } as never });
+  };
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast({ title: 'Link copied', tone: 'ok' });
+    } catch {
+      toast({ title: 'Couldn’t copy the link', description: window.location.href, tone: 'error' });
+    }
+  };
+  const opts: { value: string; label: string }[] = [];
+  for (const s of t.servers) {
+    if (s.uuid_short === t.server?.uuid_short && t.targets.length)
+      for (const x of t.targets)
+        opts.push({ value: `${s.uuid_short}|${x.instance ?? ''}`, label: targetLabel(x) });
+    else opts.push({ value: `${s.uuid_short}|`, label: s.name });
+  }
+  const targetVal = t.target ? `${t.target.server}|${t.target.instance ?? ''}` : (opts[0]?.value ?? '');
+
   return (
-    <div className="scr">
-      <nav className="crumb" aria-label="Breadcrumb">
-        <Link className="cr" to="/market">
-          Marketplace
-        </Link>
-        <Icon name="chevr" size={12} />
-        <Link className="cr" to="/market" search={{ category: 'plugin' } as never}>
-          Plugins
-        </Link>
-        <Icon name="chevr" size={12} />
-        <span className="cr cur">{d.name}</span>
-      </nav>
-      <div className="itm-h">
-        <span className="ptile cov" style={{ ['--h' as string]: hueOf(d.name) }}>
-          {d.icon ? (
-            <img src={d.icon} alt="" width={64} height={64} style={{ borderRadius: 12 }} />
+    <div className="scr mkf mf-item">
+      <button type="button" className="mf-back" onClick={back}>
+        <Icon name="arrl" size={14} />
+        Back
+      </button>
+      <div className="mf-banner" aria-hidden="true">
+        <Mosaic seed={`${d.name}b`} cols={48} rows={9} />
+      </div>
+      <div className="mf-ihead">
+        <span className="mf-iico">
+          {icon ? (
+            <img className="mf-px" src={icon} alt="" width={112} height={112} style={{ borderRadius: 22 }} />
           ) : (
-            <Icon name="plug" size={26} />
+            <Px name={d.name} hue={hueFor(d.name)} size={112} r={22} />
           )}
         </span>
-        <div className="grow">
-          <h2>{d.name}</h2>
-          <div className="mute">{d.tag}</div>
-          <div className="ex" style={{ marginTop: 6, gap: 14, fontSize: 13 }}>
-            <span className="mute">by {author.data ?? 'a SpigotMC author'}</span>
-            <span className="mute">
-              <Icon name="download" size={12} /> {compactNumber(d.downloads)}
+        <div className="t">
+          <h1 className="mf-big">{d.name}</h1>
+          <div className="mf-imeta">
+            <span className="mf-chip">
+              <Icon name="plug" size={12} />
+              Plugin
             </span>
-            {d.rating ? (
-              <span className="mute">
-                <Icon name="star" size={12} /> {d.rating.average.toFixed(1)} ({compactNumber(d.rating.count)})
+            <span className="mf-mi">
+              <span className="by">by {author.data ?? 'a SpigotMC author'}</span>
+            </span>
+            <span className="mf-mi">
+              <span className="sep" aria-hidden="true" />
+              <span>{compactNumber(d.downloads)} downloads</span>
+            </span>
+            {d.updated ? (
+              <span className="mf-mi">
+                <span className="sep" aria-hidden="true" />
+                <span>Updated {ago(d.updated)}</span>
               </span>
             ) : null}
-            {d.updated ? <span className="mute">Updated {ago(d.updated)}</span> : null}
-            <span className="chip">SpigotMC</span>
+            <span className="sep" aria-hidden="true" />
+            <span className="mf-chip">SpigotMC</span>
           </div>
         </div>
-      </div>
-      <div className="two" style={{ gridTemplateColumns: 'minmax(0,1fr) 320px' }}>
-        <div className="card prose" style={{ padding: '16px 20px' }}>
-          <Markdown
-            rich
-            text={cleanDescription(d.html, d.name, 20_000, { rich: true }) || d.tag || 'No description.'}
-          />
-          <SpigotReviews id={d.id} rating={d.rating} />
+        <div className="mf-ivote">
+          <VoteWidget k={{ provider: 'spigot', project_id: pid }} name={d.name} fetch />
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div className="card" style={{ padding: 16, display: 'grid', gap: 10 }}>
-            <span className={`cmp ${v.tone}`}>
-              <Icon name={v.tone === 'ok' ? 'check' : v.tone === 'no' ? 'x' : 'help'} size={13} />
-              {v.text}
-            </span>
+      </div>
+
+      <div className="mf-ilayout">
+        <div className="mf-imain">
+          <div className="mf-ipanel">
+            <div className="mf-prose">
+              <Markdown
+                rich
+                text={cleanDescription(d.html, d.name, 20_000, { rich: true }) || d.tag || 'No description.'}
+              />
+            </div>
+          </div>
+        </div>
+
+        <aside className="mf-ibox" aria-label="Install">
+          <div className="mf-ipan">
+            <label className="l" htmlFor="mf-sp-srv">
+              Install on
+            </label>
+            <select
+              id="mf-sp-srv"
+              className="mf-isel"
+              value={targetVal}
+              disabled={!opts.length}
+              onChange={(e) => {
+                const [server = '', instance = ''] = e.target.value.split('|');
+                t.set({ server, instance: instance || null });
+              }}
+            >
+              {opts.length ? (
+                opts.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))
+              ) : (
+                <option value="">{t.loading ? 'Loading servers…' : 'No server you can install on'}</option>
+              )}
+            </select>
+            <div className="mf-iverd">
+              <Verdict v={v} />
+              {v.tone === 'ok' || v.unchecked ? <span>{v.text}</span> : null}
+            </div>
             {canGet ? (
-              <Button
-                variant="primary"
-                className="wfull"
+              <button
+                type="button"
+                className="mf-btn pri mf-ibig"
                 disabled={!t.target || v.action === 'none'}
                 onClick={() =>
                   setInstall({
@@ -220,138 +283,72 @@ export function SpigotItemPage() {
                   })
                 }
               >
-                Install
-              </Button>
+                {t.target ? 'Install' : 'Pick a server first'}
+              </button>
             ) : (
-              <span className="hint">
+              <p className="mf-isize" style={{ textAlign: 'left', margin: 0 }}>
                 {d.premium
                   ? 'A paid plugin: buy it on SpigotMC.'
                   : 'Hosted outside SpigotMC: download it from its page.'}
-              </span>
+              </p>
             )}
-            <Button
-              variant="outline"
-              icon="out"
-              className="wfull"
+            <button
+              type="button"
+              className="mf-btn mf-ibig"
               onClick={() => platform().openExternal(spigotPage(d.id))}
             >
+              <Icon name="out" size={14} />
               Open on SpigotMC
-            </Button>
+            </button>
           </div>
-          <div className="card" style={{ padding: 16 }}>
-            <div className="side-h" style={{ marginBottom: 8 }}>
-              <h3>Tested on</h3>
-            </div>
-            <span className="mute">{d.tested.length ? d.tested.join(', ') : 'Not stated'}</span>
+          <div className="mf-irow">
+            <WatchButton
+              k={{ provider: 'spigot', project_id: pid }}
+              meta={{ category: 'plugin', title: d.name, icon_url: icon }}
+              className="mf-btn sm"
+            />
+            <SavePop
+              items={[
+                { provider: 'spigot', project_id: pid, category: 'plugin', title: d.name, icon_url: icon },
+              ]}
+              trigger={
+                <button type="button" className="mf-btn sm">
+                  <Icon name="layers" size={13} />
+                  Save
+                </button>
+              }
+            />
+            <button type="button" className="mf-btn sm" onClick={() => void share()}>
+              <Icon name="copy" size={13} />
+              Share
+            </button>
+            <button
+              type="button"
+              className="mf-btn sm icon"
+              aria-label={`Report ${d.name}`}
+              title="Report"
+              onClick={() => setReporting({ kind: 'listing', ref: `spigot/${d.id}`, name: d.name })}
+            >
+              <Icon name="shield" size={13} />
+            </button>
           </div>
-        </div>
+          <div className="mf-ipan mf-ikv">
+            <dl>
+              <dt>Tested on</dt>
+              <dd className="mcv">{d.tested.length ? d.tested.join(', ') : 'Not stated'}</dd>
+              <dt>Source</dt>
+              <dd className="src">
+                {logo ? <img src={logo} alt="" width={14} height={14} /> : null}
+                <a href={spigotPage(d.id)} target="_blank" rel="noreferrer noopener">
+                  SpigotMC
+                </a>
+              </dd>
+            </dl>
+          </div>
+        </aside>
       </div>
       <SpigotInstallDialog item={install} target={t.target} onClose={() => setInstall(null)} />
+      <ReportDialog target={reporting} onClose={() => setReporting(null)} />
     </div>
-  );
-}
-
-/** SpigotMC's own reviews (D-046 phase 3), read by the browser from Spiget like the rest of this page; an admin can
- * turn them off (Marketplace › Moderation › Rules). Replies go to SpigotMC: this panel can't post there. */
-function SpigotReviews({ id, rating }: { id: number; rating: { count: number; average: number } | null }) {
-  const [page, setPage] = useState(1);
-  const rules = useQuery({
-    queryKey: ['market', 'review-rules'],
-    queryFn: getReviewRules,
-    staleTime: 300_000,
-  });
-  const on = rules.data?.import_spigot ?? false;
-  const q = useQuery({
-    queryKey: ['market', 'spigot', id, 'reviews', page],
-    queryFn: ({ signal }) => getSpigotReviews(id, page, 10, signal),
-    enabled: on,
-    retry: false,
-    staleTime: 600_000,
-  });
-  const authors = [...new Set((q.data?.reviews ?? []).map((r) => r.author).filter((a): a is number => !!a))];
-  const names = useQueries({
-    queries: authors.map((a) => ({
-      queryKey: ['market', 'spigot', 'author', a],
-      queryFn: ({ signal }: { signal: AbortSignal }) => getSpigotAuthor(a, signal),
-      staleTime: 3_600_000,
-      retry: false,
-    })),
-  });
-  const nameOf = (a: number | null) => (a ? names[authors.indexOf(a)]?.data : null) ?? 'A SpigotMC member';
-  if (rules.isPending) return null;
-  return (
-    <section className="spr" aria-label="Reviews from SpigotMC">
-      <div className="spr-h">
-        <h3>Reviews</h3>
-        {rating ? (
-          <span className="mute">
-            <Stars value={rating.average} /> {rating.average.toFixed(1)} · {compactNumber(rating.count)} on
-            SpigotMC
-          </span>
-        ) : null}
-      </div>
-      {!on ? (
-        <p className="mute">SpigotMC reviews are turned off on this panel.</p>
-      ) : q.isPending ? (
-        <Skeleton w="100%" h={120} />
-      ) : q.isError ? (
-        <p className="mute">SpigotMC’s reviews couldn’t be loaded. {(q.error as Error).message}</p>
-      ) : !q.data.reviews.length ? (
-        <p className="mute">No reviews on SpigotMC yet.</p>
-      ) : (
-        <>
-          {q.data.reviews.map((r) => (
-            <article key={r.id} className="spr-r">
-              <div className="ex" style={{ gap: 10 }}>
-                <span className="h0-rv-av" aria-hidden="true">
-                  {nameOf(r.author).slice(0, 1).toUpperCase()}
-                </span>
-                <b>{nameOf(r.author)}</b>
-                <Stars value={r.rating} />
-                <span className="mf-chip" title="Imported from SpigotMC">
-                  From SpigotMC
-                </span>
-                <span className="mute" style={{ marginInlineStart: 'auto' }}>
-                  {r.date ? ago(r.date) : ''}
-                  {r.version ? ` · on ${r.version}` : ''}
-                </span>
-              </div>
-              {r.text ? <p style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap' }}>{r.text}</p> : null}
-              {r.reply ? (
-                <blockquote className="spr-reply">
-                  <b>The author replied</b>
-                  <span style={{ whiteSpace: 'pre-wrap' }}>{r.reply}</span>
-                </blockquote>
-              ) : null}
-            </article>
-          ))}
-          <div className="ex" style={{ gap: 8 }}>
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-              Newer
-            </Button>
-            <span className="mute">
-              Page {page} of {q.data.pages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= q.data.pages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Older
-            </Button>
-            <Button
-              variant="link"
-              size="sm"
-              icon="out"
-              style={{ marginInlineStart: 'auto' }}
-              onClick={() => platform().openExternal(`${spigotPage(id)}reviews`)}
-            >
-              Reply on SpigotMC
-            </Button>
-          </div>
-        </>
-      )}
-    </section>
   );
 }

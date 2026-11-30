@@ -24,7 +24,7 @@ import {
 import { hueOf, loadersFor, softwareName } from '@h0/core/marketCompat';
 import { getInstalled } from '@h0/core/marketEngine';
 import { fuse, PLATFORM } from '@h0/core/marketFuse';
-import { blockListing, getModeration, getReviews, unblockListing } from '@h0/core/marketPresets';
+import { blockListing, getModeration, unblockListing } from '@h0/core/marketPresets';
 import { type AddonKey, getTogether } from '@h0/core/marketSocial';
 import { cleanDescription } from '@h0/core/marketText';
 import { searchSpigot, toListing } from '@h0/core/spiget';
@@ -37,7 +37,7 @@ import { useFollow, useSetFollow } from '@/api/extras';
 import { useAccount } from '@/api/queries';
 import { Markdown } from '@/shell/Markdown';
 import { BadgeTags } from './Badges';
-import { ReportDialog, type ReportTarget, ReviewsPanel, Stars } from './Community';
+import { ReportDialog, type ReportTarget } from './Community';
 import { compat, useChecks } from './checked';
 import { KIND_LOOK, Mosaic, mcRange, Verdict } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
@@ -129,7 +129,7 @@ const newestMc = (vs: string[]) => {
   return r.includes('–') ? (r.split('–')[1] ?? r) : r;
 };
 
-type Tab = 'overview' | 'changelog' | 'reviews' | 'deps' | 'files';
+type Tab = 'overview' | 'changelog' | 'deps' | 'files';
 
 /** The prototype's `px()`: a 6×6 mirrored pixel identicon in the item's hue, for items without an icon. */
 export function PixelIcon({ seed, size, radius }: { seed: string; size: number; radius: number }) {
@@ -299,19 +299,12 @@ function ProviderItemPage() {
   const body = useMemo(() => (d ? cleanDescription(d.body || '', d.title, 20_000, { rich: true }) : ''), [d]);
   // ?tab=changelog opens on that tab (Watching's Changelog)
   const [tab, setTab] = useState<Tab>(
-    (['overview', 'changelog', 'reviews', 'deps', 'files'] as const).find((x) => x === search.tab) ??
-      'overview',
+    (['overview', 'changelog', 'deps', 'files'] as const).find((x) => x === search.tab) ?? 'overview',
   );
   const [pick, setPick] = useState<string | null>(null);
   const [install, setInstall] = useState<InstallItem | null>(null);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const [shot, setShot] = useState<number | null>(null);
-  const reviews = useQuery({
-    queryKey: ['market', 'reviews', provider, d?.project_id],
-    queryFn: () => getReviews(provider, d?.project_id ?? id),
-    enabled: !!d,
-    retry: false,
-  });
   const installed = useQuery({
     queryKey: ['server', target?.server, 'content', 'market-installed', target?.instance ?? null],
     queryFn: () => getInstalled(target?.server ?? '', target?.instance ?? null),
@@ -358,7 +351,6 @@ function ProviderItemPage() {
   const mine = (installed.data?.items ?? []).find(
     (x) => x.provider === provider && x.project_id === d.project_id,
   );
-  const sum = reviews.data?.summary;
   const back = () => {
     if (window.history.length > 1) window.history.back();
     else void navigate({ to: '/market' });
@@ -385,7 +377,6 @@ function ProviderItemPage() {
   const tabs: [Tab, string, number | undefined][] = [
     ['overview', 'Overview', undefined],
     ['changelog', 'Changelog', vs.length || undefined],
-    ['reviews', 'Reviews', sum?.count || undefined],
     ['deps', 'Dependencies', deps.length],
     ['files', 'Files', undefined],
   ];
@@ -416,16 +407,6 @@ function ProviderItemPage() {
             <Creator provider={provider} id={a.id} name={a.name} />
           </span>
         ))}
-      </span>,
-    );
-  if (sum?.count && sum.avg != null)
-    meta.push(
-      <span key="rate" className="rate">
-        <Stars value={sum.avg} size={12} />
-        {sum.avg.toFixed(1)}
-        <button type="button" className="mf-ghost" onClick={() => setTab('reviews')}>
-          {compactNumber(sum.count)} {sum.count === 1 ? 'review' : 'reviews'}
-        </button>
       </span>,
     );
   if (provider !== 'atlauncher' && typeof d.downloads === 'number')
@@ -523,13 +504,6 @@ function ProviderItemPage() {
                     ? `Nothing published for ${vLoaders.map(softwareName).join(' or ')}.`
                     : 'Nothing published yet.'
                 }
-              />
-            ) : tab === 'reviews' ? (
-              <ReviewsPanel
-                provider={provider}
-                project={d.project_id}
-                title={d.title}
-                onReport={setReporting}
               />
             ) : tab === 'deps' ? (
               <Deps

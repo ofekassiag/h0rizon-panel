@@ -1,0 +1,509 @@
+/* Marketplace › My library (/market/library): Console + Storefront redesign with interactive KPI filter cards,
+   search & server filtering, rich installed add-on cards, activity timeline, and mosaic preset cards. */
+
+.mkf.mf-lib {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-bottom: 32px;
+}
+
+.mkf.mf-lib .mf-lib-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.mkf.mf-lib .mf-lib-head h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.mkf.mf-lib .mf-lib-head p {
+  margin: 5px 0 0;
+  font-size: 13.5px;
+  color: var(--mute);
+}
+
+/* ── Interactive KPI tiles ── */
+.mkf.mf-lib .mf-lib-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .mkf.mf-lib .mf-lib-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .mkf.mf-lib .mf-lib-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mkf.mf-lib .mf-lkpi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 15px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--mf-bd);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-color 150ms ease-out,
+    background-color 150ms ease-out,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mkf.mf-lib .mf-lkpi::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: transparent;
+  transition: background-color 150ms ease-out;
+}
+
+.mkf.mf-lib .mf-lkpi:hover {
+  border-color: var(--w3);
+  transform: translateY(-1px);
+}
+
+.mkf.mf-lib .mf-lkpi[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--mf-bd));
+  background: color-mix(in srgb, var(--accent) 7%, var(--card));
+}
+
+.mkf.mf-lib .mf-lkpi[aria-pressed="true"]::before {
+  background: var(--accent);
+}
+
+.mkf.mf-lib .mf-lkpi.tone-warn.has::before {
+  background: var(--warn);
+}
+
+.mkf.mf-lib .mf-lkpi.tone-bad.has::before {
+  background: var(--bad);
+}
+
+.mkf.mf-lib .mf-lkpi-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mkf.mf-lib .mf-lkpi-lbl {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mute);
+}
+
+.mkf.mf-lib .mf-lkpi-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--w1);
+  color: var(--mute);
+}
+
+.mkf.mf-lib .mf-lkpi.tone-warn.has .mf-lkpi-ico {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--warn);
+}
+
+.mkf.mf-lib .mf-lkpi.tone-bad.has .mf-lkpi-ico {
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
+  color: var(--bad);
+}
+
+.mkf.mf-lib .mf-lkpi-val {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mkf.mf-lib .mf-lkpi-sub {
+  font-size: 12px;
+  color: var(--mute);
+}
+
+/* ── Tabs & Filter toolbar ── */
+.mkf.mf-lib .mf-lib-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--mf-bd);
+  padding-bottom: 12px;
+}
+
+.mkf.mf-lib .mf-lib-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mkf.mf-lib .mf-lib-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--mute);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color 140ms ease-out,
+    background-color 140ms ease-out,
+    border-color 140ms ease-out;
+}
+
+.mkf.mf-lib .mf-lib-tab:hover {
+  color: var(--text);
+  background: var(--w1);
+}
+
+.mkf.mf-lib .mf-lib-tab[aria-selected="true"] {
+  color: var(--text);
+  background: var(--card);
+  border-color: var(--w3);
+}
+
+.mkf.mf-lib .mf-lib-tab small {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--w2);
+  color: var(--mute);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mkf.mf-lib .mf-lib-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mkf.mf-lib .mf-lib-pills {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 9px;
+  border: 1px solid var(--mf-bd);
+  background: var(--card);
+}
+
+.mkf.mf-lib .mf-lib-pills button {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mute);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mkf.mf-lib .mf-lib-pills button[aria-pressed="true"] {
+  background: var(--w2);
+  color: var(--text);
+}
+
+.mkf.mf-lib .mf-lib-find {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px;
+  min-width: 210px;
+  border-radius: 9px;
+  border: 1px solid var(--mf-bd);
+  background: var(--card);
+  color: var(--mute);
+}
+
+.mkf.mf-lib .mf-lib-find:focus-within {
+  border-color: var(--w3);
+  color: var(--text);
+}
+
+.mkf.mf-lib .mf-lib-find input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.mkf.mf-lib .mf-lib-sel {
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--mf-bd);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+/* ── Installed cards ── */
+.mkf.mf-lib .mf-lib-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mkf.mf-lib .mf-lib-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--mf-bd);
+  background: var(--card);
+  flex-wrap: wrap;
+  transition: border-color 140ms ease-out;
+}
+
+.mkf.mf-lib .mf-lib-card:hover {
+  border-color: var(--w3);
+}
+
+.mkf.mf-lib .mf-lib-card.is-flag {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--mf-bd));
+  background: color-mix(in srgb, var(--bad) 4%, var(--card));
+}
+
+.mkf.mf-lib .mf-lib-card.is-upd {
+  border-color: color-mix(in srgb, var(--warn) 38%, var(--mf-bd));
+}
+
+.mkf.mf-lib .mf-lib-ico {
+  flex: none;
+  line-height: 0;
+}
+
+.mkf.mf-lib .mf-lib-main {
+  flex: 1;
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mkf.mf-lib .mf-lib-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mkf.mf-lib .mf-lib-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.mkf.mf-lib a.mf-lib-name:hover {
+  text-decoration: underline;
+}
+
+.mkf.mf-lib .mf-lib-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--w2);
+  background: var(--w1);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--mute);
+}
+
+.mkf.mf-lib .mf-lib-ver.upd {
+  border-color: color-mix(in srgb, var(--warn) 38%, transparent);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--warn);
+}
+
+.mkf.mf-lib .mf-lib-srvs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mkf.mf-lib .mf-lib-srv {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--w2);
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  color: var(--mute);
+  font-size: 12px;
+  text-decoration: none;
+  transition:
+    border-color 140ms ease-out,
+    color 140ms ease-out;
+}
+
+.mkf.mf-lib a.mf-lib-srv:hover {
+  border-color: var(--w3);
+  color: var(--text);
+}
+
+.mkf.mf-lib .mf-lib-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mkf.mf-lib .mf-lib-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bad) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--bad) 36%, transparent);
+  color: var(--bad);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* ── History timeline ── */
+.mkf.mf-lib .mf-lib-tl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid var(--mf-bd);
+  background: var(--card);
+  overflow: hidden;
+}
+
+.mkf.mf-lib .mf-lib-tl li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--w1);
+  flex-wrap: wrap;
+}
+
+.mkf.mf-lib .mf-lib-tl li:last-child {
+  border-bottom: 0;
+}
+
+.mkf.mf-lib .mf-tl-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mute);
+  flex: none;
+}
+
+.mkf.mf-lib .mf-tl-dot.ok {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent);
+}
+
+.mkf.mf-lib .mf-tl-dot.bad {
+  background: var(--bad);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--bad) 20%, transparent);
+}
+
+.mkf.mf-lib .mf-tl-body {
+  flex: 1;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mkf.mf-lib .mf-tl-body b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mkf.mf-lib .mf-tl-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.mkf.mf-lib .mf-tl-time {
+  font-size: 12px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+/* ── My presets grid ── */
+.mkf.mf-lib .mf-lib-pgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.mkf.mf-lib .mf-lp-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mkf.mf-lib .mf-lkpi {
+    transition: none;
+  }
+  .mkf.mf-lib .mf-lkpi:hover {
+    transform: none;
+  }
+}

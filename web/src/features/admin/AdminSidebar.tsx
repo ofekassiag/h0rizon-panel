@@ -161,7 +161,7 @@ export function AdminSidebar({ mini = false }: { mini?: boolean }) {
           queue: queue ? queue.presets + queue.reports : undefined,
           sub: [
             {
-              label: 'Queue',
+              label: 'Moderation',
               to: '/manage/market',
               count: queue ? queue.presets + queue.reports : undefined,
             },

@@ -1,6 +1,6 @@
 // Community pieces of the marketplace (extension v0.9 routes, docs/marketplace-api-presets-community.md):
-// the item page's Reviews and Alternatives tabs, Add to collection, and the one Report dialog used for listings,
-// reviews and creators. Reports land in Admin → Moderation (its Reports tab lists every open report).
+// the item page's Alternatives panel, Add to collection, and the Report dialog used for listings, presets and
+// creators. Reports land in Admin → Marketplace → Moderation (its Reports tab lists every open report).
 
 import type { ProviderId } from '@h0/core/market';
 import type { CategoryId, Listing } from '@h0/core/marketCatalog';
@@ -8,19 +8,13 @@ import { compactNumber, httpsOnly, searchCatalog } from '@h0/core/marketCatalog'
 import { hueOf } from '@h0/core/marketCompat';
 import {
   type Collection,
-  deleteReview,
   getCollection,
-  getReviewRules,
-  getReviews,
   listCollections,
   PresetError,
-  putReview,
   type ReportReason,
-  type Review,
   report,
   saveCollection,
 } from '@h0/core/marketPresets';
-import { ago } from '@h0/core/time';
 import { Button, EmptyState, Field, Icon, Input, RichDialog, Select, Skeleton, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -40,29 +34,10 @@ const errMsg = (e: unknown) =>
     ? 'You did that a moment ago. Try again in a minute.'
     : (e as Error).message;
 
-/** Stars as text glyphs with a label for screen readers. */
-export function Stars({ value, size = 13 }: { value: number; size?: number }) {
-  const full = Math.round(value);
-  return (
-    <span
-      className="h0-stars"
-      role="img"
-      aria-label={`${value.toFixed(1)} out of 5`}
-      style={{ fontSize: size }}
-    >
-      {[1, 2, 3, 4, 5].map((i) => (
-        <span key={i} aria-hidden="true" className={i <= full ? 'on' : undefined}>
-          ★
-        </span>
-      ))}
-    </span>
-  );
-}
-
 export type ReportTarget = {
-  kind: 'listing' | 'review' | 'preset' | 'publisher';
+  kind: 'listing' | 'preset' | 'publisher';
   ref: string;
-  /** What people see: "Warp Master", "Alex's review", "the creator Alex" */
+  /** What people see: "Warp Master", "the creator Alex" */
   name: string;
 };
 
@@ -134,234 +109,6 @@ export function ReportDialog({ target, onClose }: { target: ReportTarget | null;
         )}
       </Field>
     </RichDialog>
-  );
-}
-
-/** The Reviews tab: average, how many of each star, everyone's reviews, and yours to write or change. */
-export function ReviewsPanel({
-  provider,
-  project,
-  title,
-  onReport,
-}: {
-  provider: string;
-  project: string;
-  title: string;
-  onReport: (t: ReportTarget) => void;
-}) {
-  const qc = useQueryClient();
-  const key = ['market', 'reviews', provider, project];
-  const q = useQuery({ queryKey: key, queryFn: () => getReviews(provider, project), retry: false });
-  const rules = useQuery({
-    queryKey: ['market', 'review-rules'],
-    queryFn: getReviewRules,
-    staleTime: 300_000,
-  }).data;
-  const [edit, setEdit] = useState<{ rating: number; body: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  if (q.isPending) return <Skeleton w="100%" h={200} />;
-  if (q.isError)
-    return (
-      <EmptyState icon="star" title="Reviews couldn’t be loaded">
-        {(q.error as Error).message}
-      </EmptyState>
-    );
-  if (!q.data)
-    return (
-      <EmptyState icon="star" title="Reviews come with the marketplace update">
-        Ask the panel's admin to update the H0rizon extension.
-      </EmptyState>
-    );
-  const { summary, reviews } = q.data;
-  const mine = reviews.find((r) => r.mine);
-  const save = async () => {
-    if (!edit) return;
-    setBusy(true);
-    setError('');
-    try {
-      const saved = await putReview(provider, project, { rating: edit.rating, body: edit.body.trim() });
-      toast(
-        saved?.held
-          ? {
-              title: 'Your review waits for a moderator',
-              description: `${saved.held_reason || 'The panel’s rules hold it'}. Only you see it until then.`,
-              tone: 'info',
-            }
-          : { title: mine ? 'Review updated' : 'Thanks for the review', tone: 'ok' },
-      );
-      setEdit(null);
-      qc.invalidateQueries({ queryKey: key });
-    } catch (e) {
-      setError(errMsg(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const remove = async () => {
-    try {
-      await deleteReview(provider, project);
-      toast({ title: 'Your review was removed', tone: 'ok' });
-      qc.invalidateQueries({ queryKey: key });
-    } catch (e) {
-      toast({ title: errMsg(e), tone: 'error' });
-    }
-  };
-  const max = Math.max(1, ...summary.dist);
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div className="card h0-rvs">
-        <div className="h0-rvs-avg">
-          <b>{summary.avg != null ? summary.avg.toFixed(1) : '—'}</b>
-          <Stars value={summary.avg ?? 0} size={15} />
-          <span className="mute">
-            {summary.count} {summary.count === 1 ? 'review' : 'reviews'}
-          </span>
-        </div>
-        <div className="h0-rvs-dist">
-          {[5, 4, 3, 2, 1].map((n) => (
-            <div key={n} className="h0-rvs-row">
-              <span className="mute">{n}★</span>
-              <span className="h0-rvs-bar">
-                <span style={{ width: `${((summary.dist[n - 1] ?? 0) / max) * 100}%` }} />
-              </span>
-              <span className="mute">{summary.dist[n - 1] ?? 0}</span>
-            </div>
-          ))}
-        </div>
-        <div>
-          <Button
-            variant={mine ? 'outline' : 'primary'}
-            icon={mine ? 'edit' : 'star'}
-            onClick={() => setEdit({ rating: mine?.rating ?? 5, body: mine?.body ?? '' })}
-          >
-            {mine ? 'Edit your review' : 'Write a review'}
-          </Button>
-          {rules?.installed_only ? (
-            <small className="hint" style={{ display: 'block', marginTop: 6 }}>
-              Only people who installed it through this panel can review it.
-            </small>
-          ) : null}
-        </div>
-      </div>
-      {reviews.length ? (
-        reviews.map((r) => (
-          <ReviewRow
-            key={r.id}
-            r={r}
-            onDelete={remove}
-            onReport={() => onReport({ kind: 'review', ref: r.id, name: `${r.user_name}'s review` })}
-          />
-        ))
-      ) : (
-        <EmptyState icon="star" title="No reviews yet" small>
-          Be the first to say how {title} worked for you.
-        </EmptyState>
-      )}
-      <RichDialog
-        open={!!edit}
-        onOpenChange={(o) => !o && setEdit(null)}
-        title={mine ? 'Edit your review' : `Review ${title}`}
-        icon="star"
-        size="sm"
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setEdit(null)}>
-              Cancel
-            </Button>
-            <Button variant="primary" busy={busy} onClick={save}>
-              {mine ? 'Save' : 'Post review'}
-            </Button>
-          </>
-        }
-      >
-        <div className="fl">
-          <span id="h0-rate-l" className="h0-lbl">
-            Your rating
-          </span>
-          <div className="h0-rate" role="radiogroup" aria-labelledby="h0-rate-l">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <button
-                key={n}
-                type="button"
-                role="radio"
-                aria-checked={edit?.rating === n}
-                aria-label={`${n} ${n === 1 ? 'star' : 'stars'}`}
-                className={edit && n <= edit.rating ? 'on' : undefined}
-                onClick={() => setEdit((e) => (e ? { ...e, rating: n } : e))}
-              >
-                ★
-              </button>
-            ))}
-          </div>
-        </div>
-        <Field
-          label="What did you think? (optional)"
-          error={error || undefined}
-          aside={<small className="mute">{edit?.body.length ?? 0} / 2000</small>}
-          hint={
-            rules?.hold_links || rules?.word_filter
-              ? 'Reviews with links or filtered words wait for a moderator.'
-              : undefined
-          }
-        >
-          {({ id, describedBy }) => (
-            <textarea
-              id={id}
-              aria-describedby={describedBy}
-              className="inp"
-              rows={5}
-              maxLength={2000}
-              value={edit?.body ?? ''}
-              placeholder="What it does well, what could be better"
-              onChange={(e) => {
-                const body = e.target.value;
-                setEdit((x) => (x ? { ...x, body } : x));
-              }}
-            />
-          )}
-        </Field>
-      </RichDialog>
-    </div>
-  );
-}
-
-function ReviewRow({ r, onDelete, onReport }: { r: Review; onDelete: () => void; onReport: () => void }) {
-  return (
-    <div className="card h0-rv">
-      <div className="ex" style={{ gap: 10 }}>
-        <span className="h0-rv-av" aria-hidden="true">
-          {(r.user_name || '?').slice(0, 1).toUpperCase()}
-        </span>
-        <b>{r.user_name || 'Someone'}</b>
-        <Stars value={r.rating} />
-        {r.held ? (
-          <span className="mf-chip wn" title={r.held_reason || undefined}>
-            Waiting for a moderator
-          </span>
-        ) : null}
-        {r.verified_install ? (
-          <span className="chip" title="Installed it through this panel">
-            <Icon name="check" size={12} /> Installed it
-          </span>
-        ) : null}
-        <span className="mute" style={{ marginInlineStart: 'auto' }}>
-          {ago(r.created_at)}
-        </span>
-      </div>
-      {r.body ? <p style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap' }}>{r.body}</p> : null}
-      <div className="ex" style={{ gap: 6, marginTop: 8 }}>
-        {r.mine ? (
-          <Button variant="link" size="sm" onClick={onDelete}>
-            Remove
-          </Button>
-        ) : (
-          <Button variant="link" size="sm" onClick={onReport}>
-            Report
-          </Button>
-        )}
-      </div>
-    </div>
   );
 }
 

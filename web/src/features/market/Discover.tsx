@@ -1009,37 +1009,66 @@ const JARS: {
 ];
 const JAR_GROUPS = ['Plugins', 'Mods', 'Vanilla', 'Proxy'] as const;
 
-/** "Find by server software": a jar opens Browse for what runs on it. */
+/** "Find by server software": a jar opens Browse for what runs on it; hovering previews its ecosystem & summary. */
 function Jars({ onPick }: { onPick: (c: CategoryId, loader?: string) => void }) {
   const title = 'Find by server software';
+  const [spot, setSpot] = useState<string | null>(null);
+  const active = spot ? (JARS.find((j) => j.id === spot) ?? null) : null;
+  const activeLogo = active ? softwareLogo(active.id) : null;
   return (
     <section className="dv-s" aria-label={title}>
       <SecHead title={title} sub="The same jars as the New server dialog" />
-      <div className="dv-jars">
-        {JAR_GROUPS.map((g) => (
-          <div className="dv-grp" key={g}>
-            <span className="dv-eyebrow">{g}</span>
-            <div className="dv-row">
-              {JARS.filter((j) => j.group === g).map((j) => {
-                const src = softwareLogo(j.id);
-                return (
-                  <button
-                    key={j.id}
-                    type="button"
-                    className={`dv-jt${j.eol ? ' dv-eol' : ''}`}
-                    title={j.line}
-                    onClick={() =>
-                      g === 'Vanilla' ? onPick('datapack') : onPick(g === 'Mods' ? 'mod' : 'plugin', j.id)
-                    }
-                  >
-                    {src ? <img src={src} alt="" width={30} height={30} loading="lazy" /> : null}
-                    <span>{j.name}</span>
-                  </button>
-                );
-              })}
+      <div className="dv-jars-wrap">
+        <div className="dv-jars">
+          {JAR_GROUPS.map((g) => (
+            <div className="dv-grp" key={g}>
+              <span className="dv-eyebrow">{g}</span>
+              <div className="dv-row">
+                {JARS.filter((j) => j.group === g).map((j) => {
+                  const src = softwareLogo(j.id);
+                  return (
+                    <button
+                      key={j.id}
+                      type="button"
+                      className={`dv-jt${j.eol ? ' dv-eol' : ''}${spot === j.id ? ' lit' : ''}`}
+                      onMouseEnter={() => setSpot(j.id)}
+                      onMouseLeave={() => setSpot((cur) => (cur === j.id ? null : cur))}
+                      onFocus={() => setSpot(j.id)}
+                      onBlur={() => setSpot((cur) => (cur === j.id ? null : cur))}
+                      onClick={() =>
+                        g === 'Vanilla' ? onPick('datapack') : onPick(g === 'Mods' ? 'mod' : 'plugin', j.id)
+                      }
+                    >
+                      {src ? <img src={src} alt="" width={30} height={30} loading="lazy" /> : null}
+                      <span>{j.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
+        </div>
+        <div className={`dv-jspot${active ? ' lit' : ''}`} aria-live="polite">
+          {active ? (
+            <>
+              {activeLogo ? <img src={activeLogo} alt="" width={18} height={18} /> : null}
+              <b>{active.name}</b>
+              <span className={`dv-jgrp${active.eol ? ' eol' : ''}`}>
+                {active.eol ? 'End of life' : active.group}
+              </span>
+              <span className="dv-jline">{active.line}</span>
+              <span className="dv-jgo">
+                Browse{' '}
+                {active.group === 'Vanilla' ? 'datapacks' : active.group === 'Mods' ? 'mods' : 'plugins'}
+                <Icon name="arrr" size={12} />
+              </span>
+            </>
+          ) : (
+            <span className="dv-jhint">
+              Hover a server jar to inspect it, or pick one to browse compatible add-ons
+            </span>
+          )}
+        </div>
       </div>
     </section>
   );

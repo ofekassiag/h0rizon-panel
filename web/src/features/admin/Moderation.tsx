@@ -1,27 +1,38 @@
-// Admin › Marketplace moderation (design system AdminModeration): the queue page (`.mq`) and the review dialog
-// (`.rdlg-xl` → `.mrv`) moved through with J / K / A. Extension routes only [Verified: extension src/routes/presets.rs
-// `admin::queue` / `admin::moderate` (approve, reject — needs a reason —, remove), src/routes/community.rs
-// (reports/{id}/resolve {resolution 1–500}, publishers/{uuid}/{verify|unverify|suspend|unsuspend})].
-import type { Manifest, ManifestComponent } from '@h0/core/marketPresets';
-import {
-  Button,
-  Checkbox,
-  EmptyState,
-  Field,
-  Icon,
-  Menu,
-  RichDialog,
-  Skeleton,
-  TabPanel,
-  Tabs,
-  toast,
-} from '@h0/ds';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { type CSSProperties, useEffect, useMemo, useState } from 'react';
-import { adminKey, h0json, type MarketReport, marketAdmin, type QueueItem, useMarketQueueData } from './api';
+// Admin › Marketplace › Moderation (/manage/market): unified moderation console inside Admin for preset
+// submissions (with automated flag scans, quick Approve/Reject, and the full manifest-diff Review modal with
+// J / K / A shortcuts), open reports (listings, presets, creators), blocked add-ons, and the audit log.
+// Ratings & reviews are intentionally removed (votes-only marketplace).
 
-type Tab = 'queue' | 'reports';
+import type { ProviderId } from '@h0/core/market';
+import { checkFlags, getDetail, httpsOnly } from '@h0/core/marketCatalog';
+import { hueOf } from '@h0/core/marketCompat';
+import {
+  type AuditEntry,
+  type BlockedItem,
+  blockListing,
+  getAudit,
+  getModeration,
+  type Manifest,
+  type ManifestComponent,
+  moderatePreset,
+  moderatePublisher,
+  PresetError,
+  resolveReport,
+  unblockListing,
+} from '@h0/core/marketPresets';
+import { Button, EmptyState, Field, Icon, Input, Menu, RichDialog, Skeleton, toast } from '@h0/ds';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { modKey } from '@/features/market/modCount';
+import { adminKey, h0json, type MarketReport, marketAdmin, type QueueItem, useMarketQueueData } from './api';
+import './adminModeration.css';
+
+type Tab = 'submissions' | 'reports' | 'blocked' | 'audit';
 type Decision = 'approve' | 'hide' | 'reject';
+
+const auditKey = ['admin', 'market', 'audit'] as const;
+const PROVIDERS = new Set(['modrinth', 'hangar', 'curseforge', 'ftb', 'atlauncher']);
 
 const DECISIONS: { id: Decision; title: string; sub: string; tone: string; icon: 'check' | 'eye' | 'x' }[] = [
   { id: 'approve', title: 'Approve', sub: 'Goes live now and updates installs', tone: 'ok', icon: 'check' },
@@ -36,22 +47,24 @@ const DECISIONS: { id: Decision; title: string; sub: string; tone: string; icon:
 ];
 const QUICK = ['Missing description', 'Secrets included', 'Broken on this version', 'Not original'];
 const KIND = { preset: 'Preset', bundle: 'Bundle' } as const;
+const REASON: Record<string, string> = {
+  malware: 'Malware',
+  broken: 'Broken',
+  spam: 'Spam',
+  inappropriate: 'Not OK here',
+  copyright: 'Copyright',
+  other: 'Other',
+};
 
-/** The preview's gradient tile, from the name, when the item has no cover. */
-function Tile({ p, className = 'tile' }: { p: QueueItem['preset']; className?: string }) {
-  return (
-    <span className={className} style={tile(p.name, p.cover_url)}>
-      {p.cover_url ? null : <Icon name={p.kind === 'bundle' ? 'box' : 'layers'} size={16} />}
-    </span>
+const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
+const isUpdate = (q: QueueItem) => !!q.preset.version && q.preset.version !== q.version;
+const errText = (e: unknown) => (e instanceof PresetError || e instanceof Error ? e.message : String(e));
+const reportsFor = (q: QueueItem, reports: MarketReport[]) =>
+  reports.filter(
+    (r) => r.target_kind === 'preset' && (r.target_ref === q.preset.id || r.target_ref === q.preset.slug),
   );
-}
-function tile(name: string, cover: string | null): CSSProperties {
-  if (cover) return { backgroundImage: `url(${cover})`, backgroundSize: 'cover' };
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return { background: `linear-gradient(135deg,hsl(${h} 55% 45%),hsl(${h + 40} 50% 30%))` };
-}
-/** The preview's short times: "2 h ago", "1 day ago". */
+
 function ago(iso: string, now = Date.now()) {
   const m = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
   if (m < 1) return 'just now';
@@ -60,13 +73,7 @@ function ago(iso: string, now = Date.now()) {
   const d = Math.floor(m / 1440);
   return d === 1 ? '1 day ago' : `${d} days ago`;
 }
-const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-const cap = (v: string) => v.charAt(0).toUpperCase() + v.slice(1);
-const isUpdate = (q: QueueItem) => !!q.preset.version && q.preset.version !== q.version;
-const reportsFor = (q: QueueItem, reports: MarketReport[]) =>
-  reports.filter(
-    (r) => r.target_kind === 'preset' && (r.target_ref === q.preset.id || r.target_ref === q.preset.slug),
-  );
+
 const hours = (ms: number) => {
   const m = Math.round(ms / 60_000);
   return m < 60
@@ -76,313 +83,923 @@ const hours = (ms: number) => {
       : `${Math.round(m / 1440)} days`;
 };
 
+function tileBg(name: string, cover: string | null): CSSProperties {
+  if (cover)
+    return { backgroundImage: `url(${cover})`, backgroundSize: 'cover', backgroundPosition: 'center' };
+  const h = hueOf(name);
+  return { background: `linear-gradient(135deg,hsl(${h} 55% 44%),hsl(${(h + 38) % 360} 50% 28%))` };
+}
+
+function Tile({ p, className = 'amx-tile' }: { p: QueueItem['preset']; className?: string }) {
+  const cover = httpsOnly(p.cover_url);
+  return (
+    <span className={className} style={tileBg(p.name, cover)}>
+      {cover ? null : <Icon name={p.kind === 'bundle' ? 'box' : 'layers'} size={18} />}
+    </span>
+  );
+}
+
+/** 6×6 mirrored pixel identicon for blocked items without a provider icon. */
+function Px({ name, size = 40, r = 10 }: { name: string; size?: number; r?: number }) {
+  let h = 2166136261;
+  for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h >>>= 0;
+  const cells: [number, number][] = [];
+  for (let y = 0; y < 6; y++)
+    for (let x = 0; x < 3; x++) {
+      h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+      if (h % 100 < 52) cells.push([x, y], [5 - x, y]);
+    }
+  const hue = hueOf(name);
+  const bg = `hsl(${hue} 45% 16%)`;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="-1 -1 8 8"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      style={{ borderRadius: r, background: bg, flex: 'none' }}
+    >
+      <rect x={-1} y={-1} width={8} height={8} fill={bg} />
+      {cells.map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={`hsl(${hue} 80% 66%)`} />
+      ))}
+    </svg>
+  );
+}
+
+function ItemLink({ provider, id, label }: { provider: string; id: string; label?: string }) {
+  if (PROVIDERS.has(provider) || provider === 'spigot')
+    return (
+      <Link to="/market/$provider/$id" params={{ provider, id }}>
+        {label || id}
+      </Link>
+    );
+  return <span>{label || `${provider}/${id}`}</span>;
+}
+
+interface AskState {
+  title: string;
+  description?: string;
+  picks: string[];
+  action: string;
+  danger?: boolean;
+  run: (reason: string) => Promise<void>;
+}
+
 export function AdminModeration() {
+  const qc = useQueryClient();
   const q = useMarketQueueData();
-  const [tab, setTab] = useState<Tab>('queue');
+  const mod = useQuery({
+    queryKey: modKey,
+    queryFn: getModeration,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const auditQ = useQuery({
+    queryKey: auditKey,
+    queryFn: () => getAudit(),
+    retry: false,
+    staleTime: 60_000,
+  });
+
+  const [tab, setTab] = useState<Tab>('submissions');
   const [find, setFind] = useState('');
   const [open, setOpen] = useState<number | null>(null);
+  const [ask, setAsk] = useState<AskState | null>(null);
+  const [resolve, setResolve] = useState<MarketReport | null>(null);
+
   const items = q.data?.presets ?? [];
   const reports = q.data?.reports ?? [];
-  const shown = useMemo(() => {
-    const f = find.trim().toLowerCase();
-    return f
-      ? items.filter((i) => `${i.preset.name} ${i.preset.publisher.name}`.toLowerCase().includes(f))
-      : items;
-  }, [items, find]);
+  const blocked = mod.data?.blocked ?? [];
+  const auditList = auditQ.data ?? [];
+
+  const needle = find.trim().toLowerCase();
+  const shownSubs = useMemo(
+    () =>
+      needle
+        ? items.filter((i) =>
+            `${i.preset.name} ${i.preset.publisher.name} ${i.preset.summary}`.toLowerCase().includes(needle),
+          )
+        : items,
+    [items, needle],
+  );
+  const shownReports = useMemo(
+    () =>
+      needle
+        ? reports.filter((r) =>
+            `${r.body} ${r.reason} ${r.target_ref} ${r.target_kind} ${r.reporter_name ?? ''}`
+              .toLowerCase()
+              .includes(needle),
+          )
+        : reports,
+    [reports, needle],
+  );
+  const shownBlocked = useMemo(
+    () =>
+      needle
+        ? blocked.filter((b) =>
+            `${b.title} ${b.project_id} ${b.provider} ${b.reason} ${b.by ?? ''}`
+              .toLowerCase()
+              .includes(needle),
+          )
+        : blocked,
+    [blocked, needle],
+  );
+
+  const invalidateAll = async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: adminKey.queue }),
+      qc.invalidateQueries({ queryKey: modKey }),
+      qc.invalidateQueries({ queryKey: auditKey }),
+    ]);
+  };
+
+  const act = async (fn: () => Promise<unknown>, okMsg: string) => {
+    try {
+      await fn();
+      toast({ title: okMsg, tone: 'ok' });
+      await invalidateAll();
+    } catch (e) {
+      toast({ title: 'Action failed', description: errText(e), tone: 'error' });
+    }
+  };
+
   const now = Date.now();
   const waits = items.map((i) => now - new Date(i.submitted_at).getTime());
   const oldest = waits.length ? Math.max(...waits) : 0;
-  const avg = waits.length ? waits.reduce((a, b) => a + b, 0) / waits.length : 0;
   const updates = items.filter(isUpdate).length;
+  const malwareCount = reports.filter((r) => r.reason === 'malware').length;
+
   return (
     <div className="adm2">
       <nav className="crumb" aria-label="Breadcrumb">
         <span>Marketplace</span>
         <Icon name="chevr" size={14} />
-        <span>Queue</span>
+        <span>Moderation</span>
       </nav>
-      <div className="mq">
-        <div className="ahd">
-          <div className="grow">
-            <h2>Moderation queue</h2>
-            <div className="meta">
+
+      <div className="amx">
+        <div className="amx-head">
+          <div>
+            <h2>Marketplace moderation</h2>
+            <div className="sub">
               <span>
                 <Icon name="store" size={13} />
                 Marketplace
               </span>
               <span>{items.length} waiting</span>
+              <span>{reports.length} open reports</span>
               {items.length ? <span>Oldest {hours(oldest)}</span> : null}
             </div>
           </div>
           <div className="acts">
-            <Button variant="primary" icon="play" disabled={!shown.length} onClick={() => setOpen(0)}>
+            <Link className="btn out" to="/market">
+              <Icon name="out" size={14} />
+              Open Marketplace
+            </Link>
+            <Button variant="primary" icon="play" disabled={!shownSubs.length} onClick={() => setOpen(0)}>
               Start reviewing
             </Button>
           </div>
         </div>
+
         {q.isLoading ? (
-          <Skeleton w="100%" h={260} />
+          <Skeleton w="100%" h={280} />
         ) : q.data === null ? (
-          <EmptyState icon="store" title="The queue isn’t available">
+          <EmptyState icon="store" title="Moderation isn’t available">
             It needs the H0rizon extension and the Settings permission.
           </EmptyState>
         ) : (
           <>
-            <div className="mq-k">
-              <div>
-                <small>Waiting</small>
-                <b>{items.length}</b>
-                <span>
+            <div className="amx-kpis" role="group" aria-label="Moderation overview">
+              <button
+                type="button"
+                className={`amx-kpi tone-warn${items.length ? ' has-items' : ''}`}
+                aria-pressed={tab === 'submissions'}
+                onClick={() => setTab('submissions')}
+              >
+                <div className="amx-kpi-top">
+                  <span className="amx-kpi-lbl">Submissions</span>
+                  <span className="amx-kpi-ico">
+                    <Icon name="layers" size={14} />
+                  </span>
+                </div>
+                <b className="amx-kpi-val">{items.length}</b>
+                <span className="amx-kpi-sub">
                   {updates} {updates === 1 ? 'update' : 'updates'}, {items.length - updates} new
                 </span>
-              </div>
-              <div>
-                <small>Reports open</small>
-                <b>{reports.length}</b>
-                <span>{reports.filter((r) => r.reason === 'malware').length} about malware</span>
-              </div>
-              <div>
-                <small>Oldest waiting</small>
-                <b>{items.length ? hours(oldest) : '—'}</b>
-                <span>Goal: under 24 h</span>
-              </div>
-              <div>
-                <small>Average wait</small>
-                <b>{items.length ? hours(avg) : '—'}</b>
-                <span>Of what is waiting now</span>
-              </div>
-            </div>
-            <div className="mq-tb">
-              <Tabs
-                label="Moderation"
-                value={tab}
-                onChange={setTab}
-                items={[
-                  { value: 'queue', label: 'Queue', count: items.length },
-                  { value: 'reports', label: 'Reports', count: reports.length },
-                ]}
+              </button>
+
+              <button
+                type="button"
+                className={`amx-kpi tone-bad${reports.length ? ' has-items' : ''}`}
+                aria-pressed={tab === 'reports'}
+                onClick={() => setTab('reports')}
               >
-                {tab === 'queue' ? (
-                  <div className="spill">
-                    <Icon name="search" size={14} />
-                    <input
-                      placeholder="Find an item or publisher"
-                      aria-label="Find"
-                      value={find}
-                      onChange={(e) => setFind(e.target.value)}
-                    />
-                  </div>
-                ) : null}
-                <TabPanel value={tab}>
-                  {tab === 'queue' ? (
-                    <QueueTable items={shown} reports={reports} onReview={setOpen} />
-                  ) : (
-                    <ReportsTable reports={reports} />
-                  )}
-                </TabPanel>
-              </Tabs>
+                <div className="amx-kpi-top">
+                  <span className="amx-kpi-lbl">Open reports</span>
+                  <span className="amx-kpi-ico">
+                    <Icon name="shield" size={14} />
+                  </span>
+                </div>
+                <b className="amx-kpi-val">{reports.length}</b>
+                <span className="amx-kpi-sub">
+                  {malwareCount ? `${malwareCount} about malware` : 'Add-ons, presets & creators'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="amx-kpi"
+                aria-pressed={tab === 'blocked'}
+                onClick={() => setTab('blocked')}
+              >
+                <div className="amx-kpi-top">
+                  <span className="amx-kpi-lbl">Blocked add-ons</span>
+                  <span className="amx-kpi-ico">
+                    <Icon name="lock" size={14} />
+                  </span>
+                </div>
+                <b className="amx-kpi-val">{blocked.length}</b>
+                <span className="amx-kpi-sub">Hidden from installs</span>
+              </button>
+
+              <button
+                type="button"
+                className="amx-kpi"
+                aria-pressed={tab === 'audit'}
+                onClick={() => setTab('audit')}
+              >
+                <div className="amx-kpi-top">
+                  <span className="amx-kpi-lbl">Audit log</span>
+                  <span className="amx-kpi-ico">
+                    <Icon name="clock" size={14} />
+                  </span>
+                </div>
+                <b className="amx-kpi-val">{auditList.length}</b>
+                <span className="amx-kpi-sub">Recent moderation actions</span>
+              </button>
             </div>
-            {tab === 'queue' ? (
-              <span className="hint">
-                Approved updates reach every server that applied the preset the next time its owner updates.
-              </span>
-            ) : null}
+
+            <div className="amx-bar">
+              <div className="amx-tabs" role="tablist" aria-label="Moderation sections">
+                {(
+                  [
+                    ['submissions', 'Submissions', items.length, items.length ? 'warm' : ''],
+                    ['reports', 'Reports', reports.length, reports.length ? 'hot' : ''],
+                    ['blocked', 'Blocked', blocked.length, ''],
+                    ['audit', 'Audit log', undefined, ''],
+                  ] as const
+                ).map(([id, label, count, tone]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    id={`amx-tab-${id}`}
+                    aria-selected={tab === id}
+                    aria-controls={`amx-panel-${id}`}
+                    className="amx-tab"
+                    onClick={() => setTab(id)}
+                  >
+                    {label}
+                    {count !== undefined ? (
+                      <span className={`amx-tab-cnt${tone ? ` ${tone}` : ''}`}>{count}</span>
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+
+              {tab !== 'audit' ? (
+                <div className="amx-search">
+                  <Icon name="search" size={14} />
+                  <input
+                    placeholder={
+                      tab === 'submissions'
+                        ? 'Find a submission or publisher'
+                        : tab === 'reports'
+                          ? 'Filter open reports'
+                          : 'Find a blocked add-on'
+                    }
+                    aria-label="Filter list"
+                    value={find}
+                    onChange={(e) => setFind(e.target.value)}
+                  />
+                </div>
+              ) : null}
+            </div>
+
+            <div role="tabpanel" id={`amx-panel-${tab}`} aria-labelledby={`amx-tab-${tab}`}>
+              {tab === 'submissions' ? (
+                shownSubs.length ? (
+                  <div className="amx-list">
+                    {shownSubs.map((s, i) => (
+                      <SubmissionCard
+                        key={s.version_id ?? `${s.preset.id}:${s.version}`}
+                        item={s}
+                        reports={reportsFor(s, reports)}
+                        blocked={blocked}
+                        act={act}
+                        setAsk={setAsk}
+                        onReview={() => setOpen(i)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="acard">
+                    <EmptyState icon="check" title="No submissions waiting">
+                      New presets and updates show up here when a publisher submits them for review.
+                    </EmptyState>
+                  </div>
+                )
+              ) : tab === 'reports' ? (
+                shownReports.length ? (
+                  <div className="amx-list">
+                    {shownReports.map((r) => (
+                      <ReportCard
+                        key={r.id}
+                        r={r}
+                        act={act}
+                        setAsk={setAsk}
+                        onResolve={() => setResolve(r)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="acard">
+                    <EmptyState icon="check" title="No open reports">
+                      Reports about add-ons, presets, and creators show up here.
+                    </EmptyState>
+                  </div>
+                )
+              ) : tab === 'blocked' ? (
+                mod.isPending ? (
+                  <Skeleton w="100%" h={160} />
+                ) : shownBlocked.length ? (
+                  <div className="amx-list">
+                    {shownBlocked.map((b) => (
+                      <BlockedRow key={`${b.provider}/${b.project_id}`} b={b} act={act} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="acard">
+                    <EmptyState icon="shield" title="Nothing is blocked">
+                      Blocked add-ons cannot be installed on any server until an admin unblocks them.
+                    </EmptyState>
+                  </div>
+                )
+              ) : (
+                <AuditPanel q={auditQ} />
+              )}
+            </div>
           </>
         )}
       </div>
-      {open !== null && shown[open] ? (
+
+      {open !== null && shownSubs[open] ? (
         <Review
-          items={shown}
+          items={shownSubs}
           index={open}
           reports={reports}
           onIndex={setOpen}
           onClose={() => setOpen(null)}
         />
       ) : null}
+      <AskDialog ask={ask} onClose={() => setAsk(null)} />
+      <ResolveDialog report={resolve} onClose={() => setResolve(null)} />
     </div>
   );
 }
 
-function QueueTable({
-  items,
+/* ── Submission card with automated security scan ── */
+
+function SubmissionCard({
+  item,
   reports,
+  blocked,
+  act,
+  setAsk,
   onReview,
 }: {
-  items: QueueItem[];
+  item: QueueItem;
   reports: MarketReport[];
-  onReview: (i: number) => void;
+  blocked: BlockedItem[];
+  act: (fn: () => Promise<unknown>, okMsg: string) => Promise<void>;
+  setAsk: (a: AskState) => void;
+  onReview: () => void;
 }) {
-  if (!items.length)
-    return (
-      <div className="acard">
-        <EmptyState icon="check" title="Nothing waiting">
-          New presets and updates show up here when their publisher submits them.
-        </EmptyState>
-      </div>
-    );
+  const p = item.preset;
+  const comps = item.manifest?.components ?? [];
+  const flags = useQuery({
+    queryKey: ['admin', 'market', 'scan', item.preset.id, item.version],
+    queryFn: () =>
+      checkFlags(
+        comps
+          .filter((c) => PROVIDERS.has(c.provider))
+          .map((c) => ({ provider: c.provider as ProviderId, project_id: c.project })),
+      ),
+    enabled: comps.length > 0,
+    staleTime: 120_000,
+    retry: false,
+  });
+  const bad = new Set([
+    ...(flags.data ?? []).filter((f) => f.level === 'malicious').map((f) => `${f.provider}:${f.project_id}`),
+    ...blocked.map((b) => `${b.provider}:${b.project_id}`),
+  ]);
+  const hits = comps.filter((c) => bad.has(`${c.provider}:${c.project}`));
+  const scanLabel = flags.isPending
+    ? 'Scanning…'
+    : hits.length
+      ? `Flagged: ${hits.map((c) => c.title || c.project).join(', ')}`
+      : 'Clean scan';
+
   return (
-    <div className="acard atb mq-t">
-      <div className="r h">
-        <span>Item</span>
-        <span>Publisher</span>
-        <span>Submitted</span>
-        <span>Signals</span>
-        <span>Status</span>
-        <span>
-          <span className="h0-sr">Review</span>
-        </span>
-      </div>
-      {items.map((it, i) => {
-        const rep = reportsFor(it, reports).length;
-        return (
-          <div className={i === 0 ? 'r sel' : 'r'} key={it.version_id ?? `${it.preset.id}:${it.version}`}>
-            <span className="it">
-              <Tile p={it.preset} />
-              <span style={{ minWidth: 0 }}>
-                <b>{it.preset.name}</b>
-                <small>
-                  {isUpdate(it) ? `${it.preset.version} → ${it.version}` : it.version} ·{' '}
-                  {KIND[it.preset.kind]}
-                </small>
+    <article className={`amx-card${hits.length || reports.length ? ' flagged' : ''}`}>
+      <div className="amx-card-top">
+        <div className="amx-card-id">
+          <Tile p={p} />
+          <div className="amx-card-title">
+            <div className="amx-card-h">
+              <b>{p.name}</b>
+              <span className="amx-pill acc">
+                {isUpdate(item) ? `${p.version} → ${item.version}` : item.version}
               </span>
-            </span>
-            <span className="pb">
-              <span>{it.preset.publisher.name}</span>
-              <small>
-                {it.preset.publisher.verified ? 'Verified publisher' : isUpdate(it) ? 'Update' : 'New item'}
-              </small>
-            </span>
-            <span className="mute">{ago(it.submitted_at)}</span>
-            <span className="sig">
-              {rep ? (
-                <span className="atag">
-                  <Icon name="help" size={12} />
-                  {rep === 1 ? '1 report' : `${rep} reports`}
+              <span className="amx-pill">{KIND[p.kind]}</span>
+              <span className={`amx-pill ${hits.length ? 'bad' : flags.isPending ? '' : 'ok'}`}>
+                <Icon name={hits.length ? 'help' : 'shield'} size={12} />
+                {scanLabel}
+              </span>
+              {reports.length ? (
+                <span className="amx-pill bad">
+                  {reports.length} {reports.length === 1 ? 'report' : 'reports'}
                 </span>
               ) : null}
-              {it.manifest?.world ? (
-                <span className="atag">
-                  <Icon name="box" size={12} />
-                  World included
-                </span>
-              ) : null}
-              <span className="atag">
-                <Icon name="plug" size={12} />
-                {it.manifest?.components?.length ?? 0}{' '}
-                {it.manifest?.components?.length === 1 ? 'add-on' : 'add-ons'}
+            </div>
+            <div className="amx-meta">
+              <span>
+                by <b>{p.publisher.name}</b>
+                {p.publisher.verified ? ' (Verified)' : ''}
               </span>
-            </span>
-            <span>
-              <span className="chip">
-                <span className={rep ? 'dot error' : 'dot prog'} />
-                {rep ? 'Needs a look' : 'Pending'}
+              <span className="dot-sep">{ago(item.submitted_at)}</span>
+              <span className="dot-sep">
+                {cap(item.manifest.software.id)} {item.manifest.software.version}
               </span>
-            </span>
-            <span>
-              <Button
-                variant={i === 0 ? 'primary' : 'outline'}
-                size="sm"
-                aria-label={`Review ${it.preset.name}`}
-                onClick={() => onReview(i)}
-              >
-                Review
-              </Button>
-            </span>
+              <span className="dot-sep">
+                {comps.length} {comps.length === 1 ? 'add-on' : 'add-ons'}
+                {item.manifest.world ? ' + world' : ''}
+              </span>
+            </div>
           </div>
-        );
-      })}
+        </div>
+      </div>
+
+      {p.summary ? <p className="amx-body">{p.summary}</p> : null}
+
+      {comps.length ? (
+        <div className="amx-chips">
+          {comps.slice(0, 12).map((c) => (
+            <span key={c.id} className={`amx-pill${bad.has(`${c.provider}:${c.project}`) ? ' bad' : ''}`}>
+              <Icon name="plug" size={12} />
+              {c.title || c.project}
+            </span>
+          ))}
+          {comps.length > 12 ? <span className="amx-pill">+{comps.length - 12} more</span> : null}
+        </div>
+      ) : null}
+
+      <div className="amx-card-ft">
+        <div className="amx-acts">
+          <Button variant="primary" size="sm" onClick={onReview}>
+            Full review
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            icon="check"
+            onClick={() => void act(() => moderatePreset(p.id, 'approve'), `${p.name} published`)}
+          >
+            Approve & publish
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={() =>
+              setAsk({
+                title: `Reject ${p.name}`,
+                description: 'Sent back to the publisher with your reason.',
+                picks: QUICK,
+                action: 'Reject',
+                danger: true,
+                run: (reason) => act(() => moderatePreset(p.id, 'reject', reason), `${p.name} rejected`),
+              })
+            }
+          >
+            Reject
+          </Button>
+        </div>
+        <span className="hint">{isUpdate(item) ? 'Update to published preset' : 'New submission'}</span>
+      </div>
+    </article>
+  );
+}
+
+/* ── Report card with direct actions ── */
+
+function ReportCard({
+  r,
+  act,
+  setAsk,
+  onResolve,
+}: {
+  r: MarketReport;
+  act: (fn: () => Promise<unknown>, okMsg: string) => Promise<void>;
+  setAsk: (a: AskState) => void;
+  onResolve: () => void;
+}) {
+  const isMalware = r.reason === 'malware';
+  const kindLabel =
+    r.target_kind === 'listing'
+      ? 'Add-on'
+      : r.target_kind === 'preset'
+        ? 'Preset'
+        : r.target_kind === 'publisher'
+          ? 'Creator'
+          : cap(r.target_kind);
+  const [prov, pid] = r.target_kind === 'listing' ? r.target_ref.split('/', 2) : ['', ''];
+
+  return (
+    <article className={`amx-card${isMalware ? ' flagged' : ''}`}>
+      <div className="amx-card-top">
+        <div className="amx-card-id">
+          <span className={`amx-tile ${isMalware ? 'tone-bad' : 'tone-warn'}`}>
+            <Icon name="shield" size={18} />
+          </span>
+          <div className="amx-card-title">
+            <div className="amx-card-h">
+              {r.target_kind === 'listing' && prov && pid ? (
+                <ItemLink provider={prov} id={pid} label={r.target_ref} />
+              ) : r.target_kind === 'publisher' ? (
+                <Link to="/market/creators/$provider/$id" params={{ provider: 'h0rizon', id: r.target_ref }}>
+                  {r.target_ref}
+                </Link>
+              ) : (
+                <b>{r.target_ref}</b>
+              )}
+              <span className={`amx-pill ${isMalware ? 'bad' : 'warn'}`}>{REASON[r.reason] ?? r.reason}</span>
+              <span className="amx-pill">{kindLabel}</span>
+            </div>
+            <div className="amx-meta">
+              <span>Reported by {r.reporter_name || 'Deleted account'}</span>
+              <span className="dot-sep">{ago(r.created_at)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {r.body ? <p className="amx-body">{r.body}</p> : null}
+
+      <div className="amx-card-ft">
+        <div className="amx-acts">
+          {r.target_kind === 'listing' && prov && pid ? (
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() =>
+                setAsk({
+                  title: `Block ${r.target_ref}`,
+                  description: 'No one on this panel will be able to install it until unblocked.',
+                  picks: ['Malware or security risk', 'Breaks servers', 'Re-upload of someone else’s work'],
+                  action: 'Block add-on',
+                  danger: true,
+                  run: async (reason) => {
+                    await act(async () => {
+                      await blockListing({ provider: prov, project_id: pid, title: pid, reason });
+                      await resolveReport(r.id, `Blocked add-on: ${reason}`);
+                    }, 'Add-on blocked and report closed');
+                  },
+                })
+              }
+            >
+              Block add-on
+            </Button>
+          ) : null}
+
+          {r.target_kind === 'preset' ? (
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() =>
+                setAsk({
+                  title: 'Remove preset',
+                  description: 'Takes the preset off the marketplace and resolves this report.',
+                  picks: ['Malware or harmful', 'Broken', 'Not original', 'Breaks panel rules'],
+                  action: 'Remove preset',
+                  danger: true,
+                  run: async (reason) => {
+                    await act(async () => {
+                      await moderatePreset(r.target_ref, 'remove', reason);
+                      await resolveReport(r.id, `Removed preset: ${reason}`);
+                    }, 'Preset removed and report closed');
+                  },
+                })
+              }
+            >
+              Remove preset
+            </Button>
+          ) : null}
+
+          {r.target_kind === 'publisher' ? (
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() =>
+                setAsk({
+                  title: 'Suspend creator',
+                  description: 'Hides their published presets and resolves this report.',
+                  picks: ['Impersonation', 'Spam', 'Stolen projects', 'Abusive'],
+                  action: 'Suspend creator',
+                  danger: true,
+                  run: async (reason) => {
+                    await act(async () => {
+                      await moderatePublisher(r.target_ref, 'suspend', reason);
+                      await resolveReport(r.id, `Suspended creator: ${reason}`);
+                    }, 'Creator suspended and report closed');
+                  },
+                })
+              }
+            >
+              Suspend creator
+            </Button>
+          ) : null}
+
+          <Button variant="outline" size="sm" aria-label={`Resolve report ${r.id}`} onClick={onResolve}>
+            Resolve
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => void act(() => resolveReport(r.id, 'Dismissed'), 'Report dismissed')}
+          >
+            Dismiss
+          </Button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+/* ── Blocked add-on row ── */
+
+function BlockedRow({
+  b,
+  act,
+}: {
+  b: BlockedItem;
+  act: (fn: () => Promise<unknown>, okMsg: string) => Promise<void>;
+}) {
+  const detail = useQuery({
+    queryKey: ['market', 'detail', b.provider, b.project_id],
+    queryFn: () => getDetail(b.provider as ProviderId, b.project_id),
+    enabled: PROVIDERS.has(b.provider),
+    staleTime: 600_000,
+    retry: false,
+  });
+  const icon = httpsOnly(detail.data?.icon_url);
+  const author = detail.data?.authors[0]?.name ?? '';
+  const name = b.title || detail.data?.title || b.project_id;
+  return (
+    <div className="amx-brow">
+      {icon ? (
+        <img
+          src={icon}
+          alt=""
+          width={40}
+          height={40}
+          style={{ borderRadius: 10, flex: 'none' }}
+          loading="lazy"
+        />
+      ) : (
+        <Px name={name} size={40} r={10} />
+      )}
+      <div className="amx-brow-info">
+        <ItemLink provider={b.provider} id={b.project_id} label={name} />
+        <small>
+          {author ? `${author} · ` : ''}
+          {b.reason} · blocked by {b.by || 'an admin'}, {ago(b.created_at)}
+        </small>
+      </div>
+      <span className="amx-pill bad">Can’t be installed</span>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => void act(() => unblockListing(b.provider, b.project_id), `${name} unblocked`)}
+      >
+        Unblock
+      </Button>
     </div>
   );
 }
 
-const REASON: Record<string, string> = {
-  malware: 'Malware',
-  broken: 'Broken',
-  spam: 'Spam',
-  inappropriate: 'Inappropriate',
-  copyright: 'Copyright',
-  other: 'Other',
+/* ── Audit log ── */
+
+const PRESET_ACTION: Record<string, string> = {
+  approve: 'Approved',
+  reject: 'Rejected',
+  remove: 'Removed',
+  official: 'Marked as official',
+  unofficial: 'Removed official mark from',
+  'verify-build': 'Verified the build of',
+};
+const PUBLISHER_ACTION: Record<string, string> = {
+  verify_publisher: 'Verified a creator',
+  unverify_publisher: 'Removed a creator’s verified badge',
+  suspend_publisher: 'Suspended a creator',
+  unsuspend_publisher: 'Lifted creator suspension',
 };
 
-function ReportsTable({ reports }: { reports: MarketReport[] }) {
-  const [resolve, setResolve] = useState<MarketReport | null>(null);
-  if (!reports.length)
+function auditMessage(e: AuditEntry): ReactNode {
+  const d = e.detail as Record<string, string | number | string[] | null | undefined>;
+  const reason = d.reason ? ` (${d.reason})` : '';
+  const on =
+    typeof d.provider === 'string' && typeof d.project_id === 'string' ? (
+      <ItemLink provider={d.provider} id={d.project_id} />
+    ) : (
+      'an item'
+    );
+  switch (e.action) {
+    case 'resolve_report':
+      return <>Resolved a report: {String(d.resolution ?? '')}</>;
+    case 'block':
+      return (
+        <>
+          Blocked {String(d.title ?? '')}
+          {reason}
+        </>
+      );
+    case 'unblock':
+      return <>Unblocked {String(d.title ?? '')}</>;
+    case 'publish': {
+      const custom = Array.isArray(d.custom) ? d.custom : [];
+      return (
+        <>Published Discover{custom.length ? `: sections ${custom.map((c) => `“${c}”`).join(', ')}` : ''}</>
+      );
+    }
+    case 'hide_review':
+    case 'publish_review':
+      return (
+        <>
+          Updated legacy item on {on}
+          {reason}
+        </>
+      );
+  }
+  if (PRESET_ACTION[e.action])
     return (
-      <div className="acard">
-        <EmptyState icon="check" title="No open reports">
-          Reports people send about presets, reviews and publishers show up here.
-        </EmptyState>
-      </div>
+      <>
+        {PRESET_ACTION[e.action]} preset {String(d.slug ?? '')}
+        {reason}
+      </>
     );
   return (
     <>
-      <div className="acard atb mq-t mq-rp">
-        <div className="r h">
-          <span>Report</span>
-          <span>From</span>
-          <span>Sent</span>
-          <span>Reason</span>
-          <span>About</span>
-          <span>
-            <span className="h0-sr">Resolve</span>
-          </span>
-        </div>
-        {reports.map((r) => (
-          <div className="r" key={r.id}>
-            <span className="it">
-              <span style={{ minWidth: 0 }}>
-                <b>{r.body || REASON[r.reason]}</b>
-                <small className="mono">{r.target_ref}</small>
-              </span>
-            </span>
-            <span className="pb">
-              <span>{r.reporter_name || 'Deleted account'}</span>
-            </span>
-            <span className="mute">{ago(r.created_at)}</span>
-            <span className="sig">
-              <span className="atag">{REASON[r.reason] ?? r.reason}</span>
-            </span>
-            <span>
-              <span className="chip">{r.target_kind[0]?.toUpperCase() + r.target_kind.slice(1)}</span>
-            </span>
-            <span>
-              <Button
-                variant="outline"
-                size="sm"
-                aria-label={`Resolve report ${r.id}`}
-                onClick={() => setResolve(r)}
-              >
-                Resolve
-              </Button>
-            </span>
-          </div>
-        ))}
-      </div>
-      <ResolveDialog report={resolve} onClose={() => setResolve(null)} />
+      {PUBLISHER_ACTION[e.action] ?? e.action.replaceAll('_', ' ')}
+      {reason}
     </>
   );
 }
 
+function AuditPanel({ q }: { q: ReturnType<typeof useQuery<AuditEntry[] | null>> }) {
+  if (q.isPending) return <Skeleton w="100%" h={180} />;
+  if (q.isError || !q.data)
+    return (
+      <div className="acard">
+        <EmptyState icon="clock" title="Audit log couldn’t be loaded">
+          {q.isError ? errText(q.error) : 'It comes with the marketplace update.'}
+        </EmptyState>
+      </div>
+    );
+  if (!q.data.length)
+    return (
+      <div className="acard">
+        <EmptyState icon="clock" title="No actions recorded yet">
+          Every moderation decision and Discover layout publish is logged here.
+        </EmptyState>
+      </div>
+    );
+  return (
+    <ol className="amx-audit">
+      {q.data.map((e) => {
+        const who = e.who || 'Admin';
+        return (
+          <li key={e.id}>
+            <time dateTime={e.at}>{ago(e.at)}</time>
+            <span className="who">
+              <span className="av" aria-hidden="true">
+                {who.slice(0, 2).toUpperCase()}
+              </span>
+              {who}
+            </span>
+            <span className="msg">{auditMessage(e)}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/* ── Quick reason dialog (for Reject / Block / Remove / Suspend) ── */
+
+function AskDialog({ ask, onClose }: { ask: AskState | null; onClose: () => void }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const close = () => {
+    setText('');
+    onClose();
+  };
+  const submit = async () => {
+    if (!ask || !text.trim()) return;
+    setBusy(true);
+    try {
+      await ask.run(text.trim());
+      close();
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <RichDialog
+      open={!!ask}
+      onOpenChange={(o) => !o && close()}
+      size="sm"
+      icon="shield"
+      title={ask?.title ?? ''}
+      description={ask?.description}
+      footer={
+        <>
+          <Button variant="outline" onClick={close}>
+            Cancel
+          </Button>
+          <Button
+            variant={ask?.danger ? 'danger' : 'primary'}
+            busy={busy}
+            disabled={!text.trim()}
+            onClick={() => void submit()}
+          >
+            {ask?.action ?? 'Confirm'}
+          </Button>
+        </>
+      }
+    >
+      {ask?.picks.length ? (
+        <div className="amx-picks">
+          {ask.picks.map((p) => (
+            <button
+              key={p}
+              type="button"
+              className="amx-pick"
+              aria-pressed={text === p}
+              onClick={() => setText(p)}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <Field label="Reason" hint="Recorded in the audit log.">
+        {({ id }) => (
+          <Input
+            id={id}
+            value={text}
+            maxLength={500}
+            placeholder="Write a brief reason…"
+            onChange={(e) => setText(e.target.value)}
+          />
+        )}
+      </Field>
+    </RichDialog>
+  );
+}
+
+/* ── Resolve report dialog ── */
+
 function ResolveDialog({ report, onClose }: { report: MarketReport | null; onClose: () => void }) {
   const qc = useQueryClient();
   const [text, setText] = useState('');
-  const [hide, setHide] = useState(false);
   const [busy, setBusy] = useState(false);
   const go = async () => {
     if (!report) return;
     setBusy(true);
     try {
-      if (hide && report.target_kind === 'review')
-        await marketAdmin('POST', `reviews/${encodeURIComponent(report.target_ref)}/hide`, {
-          reason: text.trim(),
-        });
       await marketAdmin('POST', `reports/${encodeURIComponent(report.id)}/resolve`, {
         resolution: text.trim(),
       });
       toast({ title: 'Report resolved', tone: 'ok' });
-      await qc.invalidateQueries({ queryKey: adminKey.queue });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: adminKey.queue }),
+        qc.invalidateQueries({ queryKey: auditKey }),
+      ]);
       setText('');
-      setHide(false);
       onClose();
     } catch (e) {
       toast({ title: 'Couldn’t resolve the report', description: (e as Error).message, tone: 'error' });
@@ -422,12 +1039,11 @@ function ResolveDialog({ report, onClose }: { report: MarketReport | null; onClo
           />
         )}
       </Field>
-      {report?.target_kind === 'review' ? (
-        <Checkbox label="Also hide the review" checked={hide} onChange={setHide} />
-      ) : null}
     </RichDialog>
   );
 }
+
+/* ── Full preset Review modal (manifest diff, publisher actions, J / K / A shortcuts) ── */
 
 interface Publisher {
   publisher: { uuid: string; name: string; verified: boolean; joined?: string; suspended?: boolean };
@@ -437,12 +1053,11 @@ interface Detail {
   preset: { manifest?: Manifest; current_version?: string; status?: string; gallery?: { url: string }[] };
 }
 
-const key = (c: ManifestComponent) => `${c.provider}:${c.project}`;
-/** What changed since the published version (`.mrv-df`): + added, − removed, ↻ updated. */
+const compKey = (c: ManifestComponent) => `${c.provider}:${c.project}`;
 function diff(from: Manifest | undefined, to: Manifest) {
   if (!from) return null;
-  const old = new Map(from.components.map((c) => [key(c), c]));
-  const now = new Map(to.components.map((c) => [key(c), c]));
+  const old = new Map(from.components.map((c) => [compKey(c), c]));
+  const now = new Map(to.components.map((c) => [compKey(c), c]));
   const out: { cls: 'add' | 'rm' | 'chg'; text: string }[] = [];
   const order = { add: 0, rm: 1, chg: 2 };
   if (from.software.version !== to.software.version || from.software.id !== to.software.id)
@@ -503,7 +1118,6 @@ function Review({
   const needsNote = decision !== 'approve';
   const next = () => onIndex(Math.min(index + 1, items.length - 1));
   const prev = () => onIndex(Math.max(index - 1, 0));
-  // a new item starts with a clean decision
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on item change only
   useEffect(() => {
     setDecision('approve');
@@ -532,7 +1146,10 @@ function Review({
         tone: 'ok',
       });
       const last = items.length === 1;
-      await qc.invalidateQueries({ queryKey: adminKey.queue });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: adminKey.queue }),
+        qc.invalidateQueries({ queryKey: auditKey }),
+      ]);
       if (last) onClose();
       else if (index >= items.length - 1) onIndex(index - 1);
     } catch (e) {
@@ -542,7 +1159,6 @@ function Review({
     }
   };
 
-  // J next, K previous, A approve (README); not while typing the note
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -573,6 +1189,7 @@ function Review({
   };
   const pb = pub.data?.publisher;
   const label = decision === 'approve' ? 'Approve' : decision === 'hide' ? 'Hide' : 'Reject';
+
   return (
     <RichDialog
       open
@@ -586,12 +1203,6 @@ function Review({
             <Icon name="download" size={13} />
             {compact.format(p.downloads)} installs
           </span>
-          {p.rating.avg !== null ? (
-            <span>
-              <Icon name="star" size={13} />
-              {p.rating.avg.toFixed(1)}
-            </span>
-          ) : null}
           <span>
             {cap(it.manifest.software.id)} {it.manifest.software.version}
           </span>
@@ -637,7 +1248,7 @@ function Review({
         <div className="l">
           <div className="card mk2">
             <div className="sh2">
-              <Tile p={p} />
+              <Tile p={p} className="tile" />
               <div className="grow">
                 <b>{p.name}</b>
                 <small>
@@ -656,12 +1267,6 @@ function Review({
                   <Icon name="download" size={13} />
                   {compact.format(p.downloads)}
                 </span>
-                {p.rating.avg !== null ? (
-                  <span>
-                    <Icon name="star" size={13} />
-                    {p.rating.avg.toFixed(1)}
-                  </span>
-                ) : null}
               </span>
               <span className="grow" />
               <span className="hint">How it will look</span>

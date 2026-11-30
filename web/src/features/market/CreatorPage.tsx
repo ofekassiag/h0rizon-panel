@@ -27,11 +27,10 @@ import {
 } from '@h0/core/marketCatalog';
 import { type QuickCompat, softwareName } from '@h0/core/marketCompat';
 import { getLibrary } from '@h0/core/marketEngine';
-import { getReviews, moderatePublisher, type Review } from '@h0/core/marketPresets';
+import { moderatePublisher } from '@h0/core/marketPresets';
 import type { AddonKey } from '@h0/core/marketSocial';
-import { ago } from '@h0/core/time';
 import { Button, EmptyState, Field, Icon, type IconName, Input, RichDialog, Skeleton, toast } from '@h0/ds';
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useRouter } from '@tanstack/react-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useFollow, useSetFollow } from '@/api/extras';
@@ -63,13 +62,10 @@ interface Card {
   description: string;
   downloads: number;
   icon?: string | null;
-  rating?: number | null;
   /** the item page, for marketplace projects (presets have no page yet) */
   open?: { provider: string; id: string };
   listing?: Listing;
   preset?: PresetCard;
-  /** where its reviews live: `market/{provider}/projects/{project}/reviews` */
-  reviews: { provider: string; project: string };
 }
 interface Profile {
   name: string;
@@ -99,10 +95,7 @@ const fromPublisher = (p: {
     description: c.summary,
     downloads: c.downloads,
     icon: c.cover_url,
-    rating: c.rating?.avg ?? null,
     preset: c,
-    // presets are `local` listings [Verified: community.rs check_local]
-    reviews: { provider: 'local', project: c.id },
   })),
 });
 const fromCreator = (provider: string, c: CreatorProfile): Profile => ({
@@ -121,7 +114,6 @@ const fromCreator = (provider: string, c: CreatorProfile): Profile => ({
     icon: l.icon_url,
     open: { provider: l.provider ?? provider, id: l.slug || l.project_id },
     listing: { ...l, provider: (l.provider ?? provider) as ProviderId },
-    reviews: { provider: l.provider ?? provider, project: l.project_id },
   })),
 });
 
@@ -292,35 +284,10 @@ function VerBadge({ size = 16 }: { size?: number }) {
   );
 }
 
-function Stars({ value, size = 12 }: { value: number; size?: number }) {
-  const n = Math.round(value);
-  return (
-    <span className="mf-stars" role="img" aria-label={`${value.toFixed(1)} out of 5`}>
-      {[1, 2, 3, 4, 5].map((i) => (
-        <svg
-          key={i}
-          className={i <= n ? 'on' : undefined}
-          width={size}
-          height={size}
-          viewBox="0 0 24 24"
-          fill={i <= n ? 'currentColor' : 'none'}
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9Z" />
-        </svg>
-      ))}
-    </span>
-  );
-}
-
 const year = (iso?: string | null) => {
   const d = iso ? new Date(iso) : null;
   return d && !Number.isNaN(d.getTime()) ? String(d.getUTCFullYear()) : null;
 };
-const initials = (n: string) => (n.replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || n.slice(0, 2)).toUpperCase();
 
 export function CreatorPage() {
   useChecks();
@@ -355,19 +322,10 @@ export function CreatorPage() {
   const follow = useFollow(provider, id, !!q.data);
   // votes for every card, in one request (D-046 social)
   useSocialBatch((q.data?.cards ?? []).map(socialOf).filter((k): k is AddonKey => !!k));
-  // "What server owners say": the newest reviews of their four most downloaded projects
-  const top4 = useMemo(
-    () => [...(q.data?.cards ?? [])].sort((a, b) => b.downloads - a.downloads).slice(0, 4),
+  const top = useMemo(
+    () => [...(q.data?.cards ?? [])].sort((a, b) => b.downloads - a.downloads)[0],
     [q.data],
   );
-  const revQs = useQueries({
-    queries: top4.map((c) => ({
-      queryKey: ['market', 'reviews', c.reviews.provider, c.reviews.project],
-      queryFn: () => getReviews(c.reviews.provider, c.reviews.project),
-      retry: false,
-      staleTime: 60_000,
-    })),
-  });
   const [tab, setTab] = useState('all');
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
@@ -440,9 +398,6 @@ export function CreatorPage() {
     (a, b) => b.downloads - a.downloads,
   );
   const downloads = p.cards.reduce((a, c) => a + (c.downloads || 0), 0);
-  const rated = p.cards.filter((c) => (c.rating ?? 0) > 0);
-  const rating = rated.length ? rated.reduce((a, c) => a + (c.rating ?? 0), 0) / rated.length : null;
-  const top = top4[0];
   const avatar = httpsOnly(p.avatar);
   const installed = new Set((lib.data ?? []).map((r) => `${r.provider}:${r.project_id}`));
   const isInstalled = (c: Card) =>
@@ -488,10 +443,6 @@ export function CreatorPage() {
         icon: httpsOnly(c.icon),
       });
   };
-  const revs = top4
-    .flatMap((c, n) => (revQs[n]?.data?.reviews ?? []).slice(0, 2).map((r) => ({ r, c })))
-    .sort((a, b) => b.r.created_at.localeCompare(a.r.created_at))
-    .slice(0, 4);
   const reportRef = provider === 'h0rizon' ? id : `${provider}/${id}`;
   const src = SOURCE[provider] ?? provider;
   const srcLogo = platformLogo(provider);
@@ -537,14 +488,6 @@ export function CreatorPage() {
                 <span className="sep" />
                 <span>
                   {compactNumber(followers)} follower{followers === 1 ? '' : 's'}
-                </span>
-              </>
-            ) : null}
-            {rating != null ? (
-              <>
-                <span className="sep" />
-                <span className="il">
-                  <Stars value={rating} /> {rating.toFixed(1)} average
                 </span>
               </>
             ) : null}
@@ -647,17 +590,6 @@ export function CreatorPage() {
                 : 'Nothing here.'}
             </div>
           )}
-          {revs.length ? (
-            <>
-              <div className="mf-crsec">
-                <h2>What server owners say</h2>
-                <p>Recent reviews across {p.name}’s projects</p>
-              </div>
-              {revs.map(({ r, c }) => (
-                <ReviewRow key={r.id} r={r} c={c} />
-              ))}
-            </>
-          ) : null}
         </div>
         <aside className="mf-crbox">
           <div className="mf-panel">
@@ -888,41 +820,6 @@ function ProjectCard({
         </div>
       </div>
     </article>
-  );
-}
-
-function ReviewRow({ r, c }: { r: Review; c: Card }) {
-  const h = hueFor(r.user_name);
-  return (
-    <div className="mf-rv">
-      <div className="rh">
-        <span className="avs" style={{ background: `hsl(${h} 35% 22%)` }} aria-hidden="true">
-          {initials(r.user_name)}
-        </span>
-        <b>{r.user_name}</b>
-        <Stars value={r.rating} />
-        {c.open ? (
-          <Link
-            className="mf-crchip"
-            to="/market/$provider/$id"
-            params={{ provider: c.open.provider, id: c.open.id }}
-            search={{ category: c.kind } as never}
-          >
-            {c.title}
-          </Link>
-        ) : (
-          <span className="mf-crchip">{c.title}</span>
-        )}
-        {r.verified_install ? (
-          <span className="imp">
-            <Icon name="check" size={12} />
-            Installed it
-          </span>
-        ) : null}
-        <span className="when">{ago(r.created_at)}</span>
-      </div>
-      <p>{r.body}</p>
-    </div>
   );
 }
 

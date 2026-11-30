@@ -166,24 +166,14 @@ function setup(targets: Record<string, unknown>[] = []) {
 }
 
 describe('Marketplace community', { timeout: 30_000 }, () => {
-  it('renders rich descriptions, reviews, alternatives and sends a review and a report', async () => {
+  it('renders rich descriptions, alternatives and sends a report (no reviews or ratings)', async () => {
     const calls = setup();
     renderApp('/market/modrinth/wm?category=plugin');
     expect(await screen.findByRole('columnheader', { name: 'Command' }, T)).toBeInTheDocument();
     expect(document.querySelector('.mf-prose img')?.getAttribute('src')).toBe(
       'https://cdn.example.com/shot.png',
     );
-    await userEvent.click(await screen.findByRole('tab', { name: /Reviews/ }, T));
-    expect(await screen.findByText('Works great', {}, T)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Write a review' }));
-    const dlg = await screen.findByRole('dialog');
-    await userEvent.click(within(dlg).getByRole('radio', { name: '4 stars' }));
-    await userEvent.type(within(dlg).getByRole('textbox'), 'Nice');
-    await userEvent.click(within(dlg).getByRole('button', { name: 'Post review' }));
-    await waitFor(
-      () => expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ rating: 4, body: 'Nice' }),
-      T,
-    );
+    expect(screen.queryByRole('tab', { name: /Reviews/ })).not.toBeInTheDocument();
 
     // the "More like this" shelf under the tabs (the prototype's "Installed together")
     const more = await screen.findByRole('region', { name: 'More like this' }, T);

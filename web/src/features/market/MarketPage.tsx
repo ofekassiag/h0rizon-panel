@@ -6,11 +6,11 @@
 
 import type { ProviderId } from '@h0/core/market';
 import { type CategoryId, compactNumber, httpsOnly, type Listing } from '@h0/core/marketCatalog';
-import { hueOf, loadersFor, type QuickCompat } from '@h0/core/marketCompat';
+import { loadersFor, type QuickCompat } from '@h0/core/marketCompat';
 import { getInstalled } from '@h0/core/marketEngine';
 import type { Fused } from '@h0/core/marketFuse';
 import { listPresets, type PresetCard } from '@h0/core/marketPresets';
-import { Button, EmptyState, Icon, type IconName, Skeleton, toast } from '@h0/ds';
+import { EmptyState, Icon, Skeleton, toast } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -18,9 +18,12 @@ import { BadgeTags } from './Badges';
 import { Browse } from './Browse';
 import { compat, useChecks } from './checked';
 import { Discover } from './Discover';
+import { ItemIcon, Mosaic, Verdict } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { CATS, isSoon, useWorldsOn } from './MarketShell';
+import { VoteWidget } from './SocialParts';
 import { SpigotInstallDialog, type SpigotItem } from './Spigot';
+import { useSocialBatch } from './social';
 import { useMarketTarget } from './target';
 
 type Search = { category?: string; q?: string };
@@ -137,8 +140,6 @@ export function MarketPage() {
 
 type T = ReturnType<typeof useMarketTarget>['target'];
 
-const MINI: IconName[] = ['layers', 'store', 'star', 'plug'];
-
 /** Server presets' compatibility with the target: same software and version, or a new instance. */
 function presetFit(p: PresetCard, target: T): QuickCompat {
   const name = `${p.software[0]?.toUpperCase() ?? ''}${p.software.slice(1)} ${p.version}`;
@@ -157,43 +158,51 @@ function PresetCardView({
   onPreset: (p: PresetCard) => void;
 }) {
   const v = presetFit(p, target);
+  const cover = httpsOnly(p.cover_url);
   return (
-    <article className="pc">
+    <article className="dv-sc">
       <button
         type="button"
-        className="h0-cardbtn"
-        aria-label={`View ${p.name}`}
+        className="mf-cardbtn"
+        aria-label={`Open ${p.name}`}
         onClick={() => onPreset(p)}
       />
-      <span className="cov" style={{ ['--h' as string]: hueOf(p.name) }}>
-        {p.cover_url && httpsOnly(p.cover_url) ? (
-          <img src={httpsOnly(p.cover_url) ?? ''} alt="" loading="lazy" />
+      <div className="dv-cv mf-mosaic">
+        {cover ? (
+          <img className="dv-cvimg" src={cover} alt="" loading="lazy" />
         ) : (
-          MINI.map((m) => (
-            <span className="mini" key={m}>
-              <Icon name={m} size={16} />
-            </span>
-          ))
+          <Mosaic seed={p.name} cols={28} rows={8} />
         )}
-      </span>
-      <div className="pc-b">
-        <b>{p.name}</b>
-        <small>by {p.publisher.name}</small>
-        <BadgeTags item={`preset:${p.id}`} official={p.official} small />
-        <small>{p.summary || p.tags.slice(0, 3).join(' · ')}</small>
-        <span className={`cmp ${v.tone}`} style={{ marginTop: 6 }}>
-          <Icon name={v.tone === 'ok' ? 'check' : 'help'} size={13} />
-          {v.text}
+        <span className="dv-ico">
+          <ItemIcon title={p.name} />
         </span>
-        <div className="gc-f">
-          <span className="dl">
+        <span className="dv-kt">
+          <Icon name="layers" size={12} />
+          Preset
+        </span>
+      </div>
+      <div className="dv-bd">
+        <b>{p.name}</b>
+        <p>{p.summary || p.tags.slice(0, 3).join(' · ') || `by ${p.publisher.name}`}</p>
+        <BadgeTags item={`preset:${p.id}`} official={p.official} small />
+        <div style={{ marginTop: 4 }}>
+          <Verdict v={v} />
+        </div>
+        <div className="dv-ft">
+          <VoteWidget k={{ provider: 'local', project_id: p.slug }} name={p.name} row />
+          <span className="dv-dl" title={`${p.downloads.toLocaleString('en')} installs`}>
             <Icon name="download" size={12} />
             {compactNumber(p.downloads)}
           </span>
-          <span className="grow" />
-          <Button variant="outline" onClick={() => onPreset(p)} aria-label={`View ${p.name}`}>
-            View
-          </Button>
+          <button
+            type="button"
+            className="mf-btn xs"
+            onClick={() => onPreset(p)}
+            aria-label={`New instance from ${p.name}`}
+          >
+            <Icon name="layers" size={12} />
+            New instance
+          </button>
         </div>
       </div>
     </article>
@@ -212,11 +221,14 @@ const usePresets = (q: string, enabled = true) =>
 function PresetBrowse({ q, target, onPreset }: { q: string; target: T; onPreset: (p: PresetCard) => void }) {
   const res = usePresets(q);
   const list = (res.data?.presets ?? []).filter((p) => p.kind === 'preset');
+  useSocialBatch(list.map((p) => ({ provider: 'local' as const, project_id: p.slug })));
   return (
-    <section className="shelf" aria-label="Server presets" style={{ minHeight: '60vh' }}>
-      <div className="shelf-h">
-        <h3>{q ? `Presets for “${q}”` : 'Server presets'}</h3>
-        <span className="hint">Plugins, configs and a world, installed together as a new instance</span>
+    <section className="dv-s" aria-label="Server presets" style={{ minHeight: '60vh', marginTop: 8 }}>
+      <div className="dv-sh">
+        <div className="dv-sht">
+          <h2>{q ? `Presets for “${q}”` : 'Server presets'}</h2>
+          <p>Plugins, configs and a world, installed together as a new instance</p>
+        </div>
       </div>
       {res.isPending ? (
         <Skeleton w="100%" h={240} />
@@ -225,7 +237,7 @@ function PresetBrowse({ q, target, onPreset }: { q: string; target: T; onPreset:
           This panel’s marketplace doesn’t serve presets yet.
         </EmptyState>
       ) : list.length ? (
-        <div className="pset-row">
+        <div className="dv-grid">
           {list.map((p) => (
             <PresetCardView key={p.id} p={p} target={target} onPreset={onPreset} />
           ))}

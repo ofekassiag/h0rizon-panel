@@ -431,15 +431,18 @@
   display: none;
 }
 
-/* ── Find by server software (prototype .jars) ── */
+/* ── Find by server software (prototype .jars + interactive spotlight bar) ── */
+.mkf .dv-jars-wrap {
+  border: 1px solid var(--mf-bd);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
+}
 .mkf .dv-jars {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   padding: 14px;
-  border: 1px solid var(--mf-bd);
-  border-radius: 14px;
-  background: var(--card);
 }
 .mkf .dv-jars .dv-grp {
   display: flex;
@@ -472,27 +475,120 @@
   cursor: pointer;
   transition:
     background-color 150ms ease-out,
-    border-color 150ms ease-out;
+    border-color 150ms ease-out,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mkf .dv-jt img {
   width: 30px;
   height: 30px;
   object-fit: contain;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mkf .dv-jt span {
   font-family: "Monocraft", var(--font-mono);
   font-size: 10px;
   color: var(--mute);
   white-space: nowrap;
+  transition: color 150ms ease-out;
 }
 .mkf .dv-jt.dv-eol span {
   text-decoration: line-through;
   color: color-mix(in srgb, var(--warn) 75%, var(--text));
 }
+.mkf .dv-jt:focus-visible,
+.mkf .dv-jt.lit {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  outline: none;
+}
+.mkf .dv-jt:focus-visible img,
+.mkf .dv-jt.lit img {
+  transform: translateY(-2px) scale(1.08);
+}
+.mkf .dv-jt:focus-visible span,
+.mkf .dv-jt.lit span {
+  color: var(--text);
+}
 @media (hover: hover) {
   .mkf .dv-jt:hover {
-    background: color-mix(in srgb, var(--text) 5%, transparent);
-    border-color: var(--w3);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  .mkf .dv-jt:hover img {
+    transform: translateY(-2px) scale(1.08);
+  }
+  .mkf .dv-jt:hover span {
+    color: var(--text);
+  }
+}
+.mkf .dv-jspot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--mf-bd);
+  background: color-mix(in srgb, var(--text) 2%, transparent);
+  font-size: 12.5px;
+  color: var(--mute);
+  transition: background-color 160ms ease-out;
+}
+.mkf .dv-jspot.lit {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--text);
+}
+.mkf .dv-jspot img {
+  flex: none;
+  object-fit: contain;
+}
+.mkf .dv-jspot b {
+  font-weight: 600;
+}
+.mkf .dv-jgrp {
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--w1);
+  border: 1px solid var(--w2);
+  color: var(--mute);
+}
+.mkf .dv-jgrp.eol {
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+  color: var(--warn);
+}
+.mkf .dv-jline {
+  color: var(--mute);
+}
+.mkf .dv-jspot.lit .dv-jline {
+  color: color-mix(in srgb, var(--text) 82%, var(--mute));
+}
+.mkf .dv-jgo {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.mkf .dv-jhint {
+  font-size: 12px;
+  color: var(--mute);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mkf .dv-jt,
+  .mkf .dv-jt img {
+    transition: none;
+  }
+  .mkf .dv-jt:hover img,
+  .mkf .dv-jt.lit img {
+    transform: none;
   }
 }
 

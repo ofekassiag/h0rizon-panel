@@ -206,6 +206,7 @@
 }
 .mf-search {
   /* fused.html .ssearch: at the end of the bar, min(420px, 40vw) wide */
+  position: relative;
   margin-left: auto;
   flex: 0 1 min(420px, 40vw);
   min-width: 140px;
@@ -239,6 +240,79 @@
   border: 1px solid var(--w3);
   border-radius: 5px;
   color: var(--mute);
+}
+.mf-sugg {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 80;
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--w3);
+  background: var(--card);
+  box-shadow: 0 16px 36px -10px rgb(0 0 0 / 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mf-sugg-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 3px;
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.mf-sugg-h button {
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.mf-sugg-h button:hover {
+  color: var(--text);
+}
+.mf-sugg-r {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 34px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.mf-sugg-r img {
+  flex: none;
+  object-fit: contain;
+}
+.mf-sugg-r .lbl {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mf-sugg-r small {
+  color: var(--mute);
+  font-size: 11.5px;
+  flex: none;
+}
+.mf-sugg-r.on,
+.mf-sugg-r:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 .mf-for {
   display: inline-flex;

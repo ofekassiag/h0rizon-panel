@@ -557,14 +557,15 @@ The owner chose a shell outside the DS `Dock`/`TitleStrip`/`NavBar` previews ("d
   software waits in this browser until the setup finishes (opening the server elsewhere first means adding it from
   Instances).
 - AdminCreateServer: replaced by the Focus wizard (2026-11-22, see "Create server wizard" above).
-- AdminModeration: tabs are Queue and Reports (the extension has no Flagged or Decided lists); no Rules button
-  (no auto-approve rules exist). KPIs: "Decided this week" is replaced by "Oldest waiting" (no decision history
-  route); average wait is of what is waiting now. Publisher record shows published presets, installs and reports
-  (no approved/rejected counts or 2FA state in the extension's publisher route). Signals are reports, "World
-  included" and the add-on count (no jar fingerprinting or op detection exists). Automatic checks are what the
-  extension really runs (submit-time secret scan and rules, known sources); "test start" shows as not available
-  (test_boot isn't built). The decision list has no "Approve with a warning" (no route); Hide maps to the
-  extension's `remove`.
+- AdminModeration (`/manage/market`, updated 2026-11-30): unified inside the Admin area (removed from the
+  customer-facing Marketplace nav; `/market/moderation` redirects to `/manage/market`). Tabs are Submissions
+  (with automated flag scan, quick Approve/Reject, and the full manifest-diff Review dialog with J/K/A shortcuts),
+  Reports (add-ons, presets, creators), Blocked add-ons, and Audit log. Ratings and reviews were removed across
+  the Marketplace and Admin Moderation (votes-only marketplace); `/market/library` rebuilt in the Console +
+  Storefront `.mkf` aesthetic with interactive KPI filter tiles; `Runs on` jar stacks (`JarStack`) fan open on
+  hover/focus into a portaled grouped compatibility deck with click-to-filter. Publisher record shows published
+  presets, installs and reports; automatic checks run submit-time secret scan, flag scan, and known-source checks
+  ("test start" stays unavailable until `test_boot` exists).
 - Phones: the shell's content area keeps the design system's own 12px/8px side padding (the wide-screen rule had
   set it to 0 in release 20261116-212450; fixed).
 - Charts (round 4, owner 2026-11-17): slices without data are drawn as 0 (no "Offline" hatched band, no "No history

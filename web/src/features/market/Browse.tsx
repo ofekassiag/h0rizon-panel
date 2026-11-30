@@ -28,6 +28,7 @@ import { useMcVersions } from '@/features/instances/mcjarsQueries';
 import { BadgeTags } from './Badges';
 import { compat } from './checked';
 import { cmpMc, ItemIcon, KIND_LOOK, loadersOf, Mosaic, mcRange, Verdict } from './Fused';
+import { JarStack } from './JarStack';
 import { TYPE } from './MarketShell';
 import { SavePop, VoteWidget, WatchStar } from './SocialParts';
 import { keyOf, socialKey, useSocialBatch, useWatches, watchesKey } from './social';
@@ -142,7 +143,7 @@ function G({ n, size = 16, fill }: { n: keyof typeof GLYPH; size?: number; fill?
 }
 
 /* ── Add filter: fields, operators, presets (fused.html FIELDS, with the data the catalog has) ── */
-type FieldId = 'dl' | 'votes' | 'rating' | 'upd' | 'name';
+type FieldId = 'dl' | 'votes' | 'upd' | 'name';
 type Op = '≥' | '≤' | 'within' | 'older than' | 'contains';
 interface Filter {
   id: number;
@@ -152,7 +153,6 @@ interface Filter {
 }
 interface Row {
   l: Fused;
-  rating: number | null;
   author: string;
   /** up minus down votes, when the panel serves votes */
   votes?: number | null;
@@ -186,14 +186,6 @@ const FIELDS: Record<
     show: (v) => compactNumber(Number(v)),
     presets: [10, 100, 1000],
   },
-  rating: {
-    label: 'Rating',
-    ops: ['≥', '≤'],
-    num: true,
-    get: (r) => r.rating,
-    show: (v) => `${v} ★`,
-    presets: [4, 4.5, 4.8],
-  },
   upd: {
     label: 'Updated',
     ops: ['within', 'older than'],
@@ -222,22 +214,21 @@ export function passFilter(r: Row, f: Filter): boolean {
 }
 
 /* ── Columns ── */
-type ColId = 'verdict' | 'jars' | 'mc' | 'dl' | 'votes' | 'rating' | 'upd' | 'license' | 'src';
+type ColId = 'verdict' | 'jars' | 'mc' | 'dl' | 'votes' | 'upd' | 'license' | 'src';
 const COLS: Record<ColId, string> = {
   verdict: 'Verdict',
   jars: 'Runs on',
   mc: 'Minecraft',
   dl: 'Downloads',
   votes: 'Votes',
-  rating: 'Rating',
   upd: 'Updated',
   license: 'License',
   src: 'Source',
 };
 const COL_IDS = Object.keys(COLS) as ColId[];
-// the prototype's defaults (Updated is one press away under Columns)
-const DEFAULT_COLS: ColId[] = ['verdict', 'jars', 'mc', 'dl', 'votes', 'rating'];
-const RIGHT = new Set<ColId>(['dl', 'rating']);
+// votes-only defaults (no rating system; Updated is one press away under Columns)
+const DEFAULT_COLS: ColId[] = ['verdict', 'jars', 'mc', 'dl', 'votes'];
+const RIGHT = new Set<ColId>(['dl']);
 /** Columns whose header sorts the search (the sources sort by these only). */
 const HEAD_SORT: Partial<Record<ColId, SortId>> = { dl: 'downloads', upd: 'updated' };
 
@@ -351,22 +342,6 @@ function FBox({
         {children}
       </div>
     </section>
-  );
-}
-
-/** Loader logos, overlapping, the server's own first, then +n (fused.html jarStack). */
-function JarStack({ l, first, n = 4 }: { l: Listing; first?: string | null; n?: number }) {
-  const ids = loadersOf(l).filter((x) => softwareLogo(x));
-  if (!ids.length) return <span className="mf-pxchip">Any server</span>;
-  const ord = first && ids.includes(first) ? [first, ...ids.filter((x) => x !== first)] : ids;
-  return (
-    <span className="mf-jstack" title={ord.map(softwareName).join(', ')}>
-      {ord.slice(0, n).map((id) => (
-        <img key={id} src={softwareLogo(id) ?? ''} alt="" width={20} height={20} loading="lazy" />
-      ))}
-      {ord.length > n ? <small>+{ord.length - n}</small> : null}
-      <span className="h0-sr">{ord.map(softwareName).join(', ')}</span>
-    </span>
   );
 }
 
@@ -534,7 +509,6 @@ export function Browse({
             ((w?.hits ?? []) as Listing[]).map((x) => ({ ...x, provider: 'curseforge' as const })),
           ]),
           authors: {} as Record<string, number>,
-          ratings: {} as Record<string, number>,
           total: w?.total_hits ?? 0,
           platforms: ['curseforge'],
         };
@@ -568,14 +542,9 @@ export function Browse({
         spList,
       ]);
       const authors = Object.fromEntries(spHits.map((r) => [String(r.id), r.author]));
-      // SpigotMC is the one source whose search carries star ratings
-      const ratings = Object.fromEntries(
-        spHits.filter((r) => r.rating?.count).map((r) => [String(r.id), r.rating?.average ?? 0]),
-      );
       return {
         hits,
         authors,
-        ratings,
         total: (m?.total_hits ?? 0) + (h?.total_hits ?? 0) + (sp?.total ?? 0),
         platforms: [m ? 'modrinth' : null, h ? 'hangar' : null, sp ? 'spigot' : null].filter(
           Boolean,
@@ -603,11 +572,6 @@ export function Browse({
   const authorOf = (l: Listing) => {
     const k = spigotOnly.findIndex((x) => x.project_id === l.project_id);
     return k >= 0 ? (names[k]?.data ?? 'a SpigotMC author') : l.author;
-  };
-  const ratingOf = (l: Fused): number | null => {
-    const s = l.sources?.find((x) => x.provider === 'spigot');
-    const r = s ? res.data?.ratings[s.project_id] : undefined;
-    return typeof r === 'number' && r > 0 ? r : null;
   };
   // Watchlist: the add-ons you watch of this kind (GET watches), instead of the search
   const watches = useWatches();
@@ -647,7 +611,7 @@ export function Browse({
         (view !== 'installed' || has(l)) &&
         (view !== 'fresh' || daysAgo(l.date_modified) <= 7),
     )
-    .map(({ l, n }) => ({ l, rating: ratingOf(l), author: authorOf(l), votes: scoreOf(n) }))
+    .map(({ l, n }) => ({ l, author: authorOf(l), votes: scoreOf(n) }))
     .filter((r) => {
       if (!filters.length) return true;
       const ok = filters.map((f) => passFilter(r, f));
@@ -854,7 +818,20 @@ export function Browse({
       case 'verdict':
         return <Verdict v={verdictOf(l)} installed={has(l)} />;
       case 'jars':
-        return <JarStack l={l} first={target?.software} />;
+        return (
+          <JarStack
+            l={l}
+            first={target?.software}
+            activeLoaders={picked ?? undefined}
+            onPickLoader={(id) => {
+              setPicked((cur) => {
+                const next = toggle(cur ?? [], id);
+                return next.length ? next : null;
+              });
+              resetPage();
+            }}
+          />
+        );
       case 'mc':
         return <span className="mf-mcv mc">{mcRange(l.versions)}</span>;
       case 'dl': {
@@ -870,17 +847,6 @@ export function Browse({
       }
       case 'votes':
         return <VoteWidget k={keyOf(l.provider, l.project_id)} name={l.title} row />;
-      case 'rating':
-        return r.rating ? (
-          <span className="mf-rate">
-            <span className="s">
-              <G n="star" size={12} fill />
-            </span>
-            {r.rating.toFixed(1)}
-          </span>
-        ) : (
-          <span className="mf-dimc">—</span>
-        );
       case 'upd':
         return <Upd iso={l.date_modified} />;
       case 'license':
@@ -1163,7 +1129,6 @@ export function Browse({
               <span className="mf-fchip">
                 <AddFilter
                   existing={f}
-                  hasRating={rows.some((r) => r.rating !== null)}
                   onSave={(nf) => setFilters(filters.map((x) => (x.id === f.id ? { ...nf, id: f.id } : x)))}
                   trigger={
                     <button
@@ -1206,7 +1171,6 @@ export function Browse({
             </button>
           ))}
           <AddFilter
-            hasRating={rows.some((r) => r.rating !== null)}
             onSave={(f) => {
               setFilters([...filters, { ...f, id: Date.now() }]);
               resetPage();
@@ -1616,12 +1580,10 @@ export function Browse({
 /** Add filter / edit filter (fused.html filterPop): field, operator, value, quick presets. */
 function AddFilter({
   existing,
-  hasRating,
   onSave,
   trigger,
 }: {
   existing?: Filter;
-  hasRating: boolean;
   onSave: (f: Omit<Filter, 'id'>) => void;
   trigger: ReactNode;
 }) {
@@ -1630,9 +1592,7 @@ function AddFilter({
   const [o, setO] = useState<Op>(existing?.o ?? '≥');
   const [v, setV] = useState(String(existing?.v ?? ''));
   const [bad, setBad] = useState(false);
-  const fields = (Object.keys(FIELDS) as FieldId[]).filter(
-    (k) => k !== 'rating' || hasRating || f === 'rating',
-  );
+  const fields = Object.keys(FIELDS) as FieldId[];
   const save = () => {
     const raw = v.trim();
     const num = Number.parseFloat(raw);
@@ -1874,8 +1834,15 @@ function Compare({
       'min',
     ],
     ['Downloads', (r) => compactNumber(r.l.downloads), (r) => r.l.downloads || 0, 'max'],
-    ...(its.some((r) => r.rating !== null)
-      ? ([['Rating', (r) => (r.rating ? r.rating.toFixed(1) : '—'), (r) => r.rating ?? 0, 'max']] as Line[])
+    ...(its.some((r) => r.votes != null)
+      ? ([
+          [
+            'Votes',
+            (r) => (r.votes != null ? r.votes.toLocaleString('en') : '—'),
+            (r) => r.votes ?? Number.NEGATIVE_INFINITY,
+            'max',
+          ],
+        ] as Line[])
       : []),
     ...(its.some((r) => r.l.follows)
       ? ([['Followers', (r) => compactNumber(r.l.follows ?? 0), (r) => r.l.follows ?? 0, 'max']] as Line[])

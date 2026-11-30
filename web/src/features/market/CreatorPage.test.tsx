@@ -37,7 +37,7 @@ function base(admin = false) {
 }
 
 describe('Creator page', { timeout: 20_000 }, () => {
-  it('filters projects by kind, shows the About facts and recent reviews', async () => {
+  it('filters projects by kind and shows the About facts without reviews', async () => {
     base();
     msw.use(
       http.get('*/api/client/h0rizon/market/modrinth/authors/nova', () =>
@@ -47,22 +47,6 @@ describe('Creator page', { timeout: 20_000 }, () => {
             proj('wm', 'Warp Master', 'plugin', 900),
             proj('ns', 'NovaShops', 'plugin', 300),
             proj('nm', 'NovaMobs', 'mod', 50),
-          ],
-        }),
-      ),
-      http.get('*/api/client/h0rizon/market/modrinth/projects/wm/reviews', () =>
-        HttpResponse.json({
-          summary: { avg: 5, count: 1, dist: [0, 0, 0, 0, 1] },
-          reviews: [
-            {
-              id: 'r1',
-              user_name: 'alex',
-              rating: 5,
-              body: 'Just works.',
-              verified_install: true,
-              created_at: new Date().toISOString(),
-              mine: false,
-            },
           ],
         }),
       ),
@@ -82,9 +66,8 @@ describe('Creator page', { timeout: 20_000 }, () => {
     const about = screen.getByText('About').closest('.mf-panel') as HTMLElement;
     expect(within(about).getByText('Warp Master')).toBeInTheDocument();
     expect(within(about).getByText('Paper')).toBeInTheDocument();
-    // reviews of their projects
-    expect(await screen.findByText('What server owners say', {}, T)).toBeInTheDocument();
-    expect(screen.getByText('Just works.')).toBeInTheDocument();
+    // reviews section removed (votes-only marketplace)
+    expect(screen.queryByText('What server owners say')).not.toBeInTheDocument();
     // no admin panel for players
     expect(screen.queryByText('Hide their projects')).not.toBeInTheDocument();
   });

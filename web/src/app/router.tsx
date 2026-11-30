@@ -88,7 +88,6 @@ const ItemPage = lazyRouteComponent(() => import('@/features/market/ItemPage'), 
 const MarketShell = lazyRouteComponent(() => import('@/features/market/MarketShell'), 'MarketShell');
 const CreatorPage = lazyRouteComponent(() => import('@/features/market/CreatorPage'), 'CreatorPage');
 const LibraryPage = lazyRouteComponent(() => import('@/features/market/Library'), 'LibraryPage');
-const MarketModeration = lazyRouteComponent(() => import('@/features/market/Moderation'), 'MarketModeration');
 const MarketCollections = lazyRouteComponent(
   () => import('@/features/market/Collections'),
   'CollectionsPage',
@@ -204,11 +203,14 @@ const marketLibrary = createRoute({
   path: '/market/library',
   component: LibraryPage,
 });
-// D-046 phase 3: admins moderate from the Marketplace itself (before /market/$provider/$id, which it would match)
+// Moderation lives in the Admin area (/manage/market); legacy /market/moderation links redirect there
 const marketModeration = createRoute({
   getParentRoute: () => marketShell,
   path: '/market/moderation',
-  component: MarketModeration,
+  beforeLoad: () => {
+    throw redirect({ to: '/manage/market', replace: true });
+  },
+  component: () => null,
 });
 // D-046 social: Collections and Watching tabs (static segments win over /market/$provider/$id)
 const marketCollections = createRoute({
