@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-30: Marketplace one-to-one with the prototype, votes, Watching and Collections (D-046 phase 4)
+## 2026-11-30: Marketplace one-to-one with the prototype, votes, Watching and Collections (D-046 phase 4, live as `6c56323cc777`)
 - Owner: "i want the marketplace and all the pages to be exactly the same as the prototype" (every Marketplace page,
   `tools/prototypes/market/fused.html`). Rebuilt to its markup and sizes, each page in its own file and stylesheet:
   - **Discover** (`Discover.tsx`): `.sc` cover cards with pixel vote arrows, hero with prev/pause/next, and the
@@ -27,6 +27,8 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   watchers of a new version. Installed together counts only servers the caller can open (admins: the whole panel).
   Reviewed by the reviewer agent twice; its findings are fixed. Core `marketSocial.ts`.
 - What still differs and why: docs/DESIGN_GAPS.md, D-046 "Phase 4".
+- Deployed with `deploy/deploy-panel.sh` (owner: "u got permission to do all"): backup `h0-backup 20261130-170728`,
+  `5c4ef67ee2b0` → `6c56323cc777`; the panel ran the new migration (50 `h0_*` tables); new routes answer 401 without a session.
 
 ## 2026-11-30: Marketplace on wide screens and with no server picked (live as `5c4ef67ee2b0`)
 - Owner, from photos on a 1920 screen: Install buttons ran into the next card and the Browse "Verdict" column ran into

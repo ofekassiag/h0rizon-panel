@@ -6,6 +6,10 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
+- **Marketplace one-to-one with the prototype (D-046 phase 4, live as `6c56323cc777`, 2026-11-30):** every
+  Marketplace page rebuilt to `fused.html`; votes, Watching (new-version alerts), Collections tab and page, Installed
+  together (migration `20261202000000_h0_market_social`). What still differs: DESIGN_GAPS D-046 "Phase 4". Not
+  clicked through signed in yet.
 - **Marketplace "Console + Storefront" (D-046, live as `dcd11d677124` with the Home engine D-045, 2026-11-30):** phase 1 (2026-11-29) the fused look on today's API;
   phase 2 (2026-11-30) Edit Discover in place, custom sections, hero slides, Trending modes with daily snapshots
   (extension change + migration `20261130000000_h0_market_trend`); phase 3 (2026-11-30) Marketplace › Moderation,
