@@ -1,12 +1,8 @@
-The server's files, inside the AppShell (NavBar on **Files**). Built like ServerOverview: a page header, then the listing on the left and a 300px side column.
+Files › Browse: the server's files, laid out like MarketBrowse.
 
-**Built from:** `.fm2` page →
-- `.fm2-h` header: **Files**, a meta line (server, space used, SFTP state), then line Tabs **Browse · Backups · Trash** (Backups lives here, not in the NavBar). On Browse: the Basic / Advanced ToggleGroup, outline New folder and New file, and the one white **Upload**.
-- `.ov-g` grid:
-  - Main: `.fm2-bar` (a `.fm2-path` path strip with links and Copy path, a SearchPill that filters this folder, Refresh); the `.ftbl` Table (Checkbox, name with folder icon or `.ft` type badge, size, modified, **By** with a small avatar, ⋯ on hover; selected rows get a 10 % `accent` tint; a `.foot` line with counts and the sort); the `.drop` zone; the `.selpop` selection bar.
-  - Side: **Storage** (`.fm-st`: used of limit, one bar split by Worlds, Plugins, Logs, Other in neutral shades — never status colours — and a legend with sizes), **Quick access** (Item rows: plugins, world, logs, server.properties), **Recent changes** (`.ev` rows from the activity log), **SFTP** (host and username with copy buttons and Connect over SFTP, which opens the RichDialog).
+**Built from:** the Files header (Basic / Advanced, New folder, New file, the white **Upload**) and underline tabs → the path strip in Monocraft with Copy, Filter this folder, Refresh → the table (checkbox, folder icon or a type badge in Monocraft tinted by type, name, size and modified in Monocraft, **By** with a pixel head or the server, More; selected rows tinted) with a footer of counts and the sort → the drop zone → the floating selection bar (count in Monocraft, Download, Compress, Move, Delete in red). Side: **Storage** (one bar in neutral shades, never status colours, and a legend), **Quick access**, **Recent changes**, **SFTP** (host and username in Monocraft with Copy, Connect over SFTP).
 
-**Selection bar (`.selpop`):** a glass pill (`pop` + 6px blur, `line` ring, `shadow-float`, 14px radius) fixed near the bottom of the content area. It rises in with `selup` (220ms) on the first selection. A count chip with its own ×, Download, Move, Archive, red Delete, and `Esc` to clear.
+**Look (D-048, 2026-11-30):** the Marketplace look (MarketplaceHome, MarketBrowse, MarketItemPage, MarketCreator, MarketJarStack) and the admin Create server wizard (AdminCreateServer): near-black page, hairline `w2` boxes with 12px corners, numbers, ids, versions and section kickers in **Monocraft**, pixel mosaics and pixel identicons (seeded by name, as the Marketplace draws them), software as their real jar logos, white primary buttons, tinted chips (`ok`, `wn`, `no`, `in`), kind pills with Monocraft counts, and section heads as a title plus a muted line.
 
 **Consumer provides:** the listing (with who changed each file last), sort, selection, storage by kind, quick-access paths, recent file events, SFTP details, and handlers for open, rename, move, archive, delete and upload.
 
@@ -14,3 +10,5 @@ The server's files, inside the AppShell (NavBar on **Files**). Built like Server
 - Delete moves to the trash for 7 days and confirms with a Dialog naming the count.
 - Switching to Advanced keeps the folder and selection.
 - Under 1280px the side column moves under the listing. Phones: no Advanced switch (Advanced is desktop only), no drop zone and no Refresh (pull to refresh); the table keeps Name and ⋯; New folder and New file become icon buttons; the selection bar sits above the bottom bar with icons only.
+
+**Source:** built by `tools/ds-site/server-pages.mjs` from `tools/ds-site/server/` (D-048); styles in `components/server.css` (every class prefixed `h0sv-`, so nothing collides with `bundle.css`), loaded for cards that say `css="server"`. Change the sources and build again; don't edit the preview by hand. The live app does not match this yet: building it is a separate task (see docs/DESIGN_GAPS.md).

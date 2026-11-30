@@ -636,3 +636,10 @@ installed the routes answer 404, so every screen must keep working without them.
 - **Players (no brief yet: H)** — Ban duration: `GET|POST …/h0rizon/bans/timed`, `DELETE …/bans/timed/{id}`. Bans
   live on the Players page, not in Settings, so brief G left it.
 - Not built (privacy, owner decision pending): unique players, first join, player history by name.
+
+## Server pages redesigned in the design system, app not yet (D-048, 2026-11-30)
+The previews of NewServerDialog, InstanceWizard, SoftwarePicker, ServerOverview, Console, Backups, FileManager,
+Players, Schedules, ServerSettings, Content and Instances are now in the Marketplace look (`components/server.css`).
+The live pages still follow the earlier previews (and the owner's shell and Home exceptions, D-042, D-044). Building
+each page to its new preview is a separate task; until then these pages differ from their previews by design.
+
