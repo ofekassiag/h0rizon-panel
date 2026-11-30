@@ -192,7 +192,8 @@ describe('NotificationCenter', { timeout: 20_000 }, () => {
     const set = await screen.findByRole('dialog', { name: 'Notification settings' });
     await userEvent.click(within(set).getByRole('switch', { name: 'Updates' }));
     await waitFor(
-      () => expect(patches).toEqual([{ settings: { 'h0.notifications.muted': ['build', 'update', 'watch'] } }]),
+      () =>
+        expect(patches).toEqual([{ settings: { 'h0.notifications.muted': ['build', 'update', 'watch'] } }]),
       T,
     );
     await userEvent.click(within(set).getByRole('button', { name: 'Back to notifications' }));
