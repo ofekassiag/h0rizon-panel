@@ -3,7 +3,14 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-30: Marketplace phase 3: Moderation tab, held reviews, blocked add-ons, SpigotMC reviews (not deployed yet, D-046)
+## 2026-11-30: Deployed Marketplace phases 1–3 and the Home engine (D-045, D-046) as `dcd11d677124`
+- Owner: "Deploy Phases 1–3". `deploy/deploy-panel.sh` from `dcd11d6` (main fast-forwarded to it; it contained origin/main
+  `a04d552` and the live `e674912`): checks passed, backup `h0-backup 20261130-065842`, `e674912f63d4` → `dcd11d677124`.
+  The panel applied migrations `20261129000000_h0_home_layout`, `20261130000000_h0_market_trend` and
+  `20261201000000_h0_market_moderation`. Live: `/` and `/api/settings` 200; the new review-rules, moderation and layout
+  routes answer 401 signed out. Not clicked through signed in. Roll back with `deploy/rollback-panel.sh`.
+
+## 2026-11-30: Marketplace phase 3: Moderation tab, held reviews, blocked add-ons, SpigotMC reviews (live as `dcd11d677124`, D-046)
 - **Marketplace › Moderation** (admins; the tab shows how many things wait): tiles and tabs for Reports, Held reviews,
   Submissions, Blocked, Audit log and Rules (`web/src/features/market/Moderation.tsx`, route `/market/moderation`).
   - Reports: a reported review shows what it says, with Remove review, Remove and stop <name> reviewing, and Keep it;
@@ -30,7 +37,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   approve, unblock, audit text, a rule, admins only, SpigotMC reviews on and off): 6 passed. Visual checks `marketmod*`,
   axe clean in dark, light and charcoal.
 
-## 2026-11-30: Marketplace phase 2: edit Discover on the page, custom sections, Trending modes (not deployed yet, D-046)
+## 2026-11-30: Marketplace phase 2: edit Discover on the page, custom sections, Trending modes (live as `dcd11d677124`, D-046)
 - Owner: "make it possible for admin to edit the discover page, decide whats trending or automatic, decide what
   section there are, custom sections like … "Top Plugins for Prison servers"".
 - **Edit Discover** (admins, on the page): a draft with an editing bar (Hero, Trending, Reset to default, Discard,
@@ -56,7 +63,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   drawing a published layout with hero slides, a rule section and a hand-picked Trending). Visual checks
   `marketedit` and `marketsec`, axe clean in dark, light and charcoal.
 
-## 2026-11-29: Marketplace replaced by the "Console + Storefront" design, phase 1 (not deployed yet, D-046)
+## 2026-11-29: Marketplace replaced by the "Console + Storefront" design, phase 1 (live as `dcd11d677124`, D-046)
 - Owner: "lets replace the current marketplace with this" (the fused prototype). Phase 1 is frontend only on
   today's extension API; nothing in the extension or the database changed.
 - **Bar:** Discover, Browse and My library tabs, one search, and "For <server>" with the software logo and its version
@@ -73,7 +80,7 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   267 tests in market, admin and home pass. Checked in Chromium with the mocked API (`tools/visual` market,
   marketbrowse, marketitem, creator), axe clean in dark and light.
 
-## 2026-11-29: Home layout set by admins for everyone, Hide, and a recommendation engine (not deployed yet, D-045)
+## 2026-11-29: Home layout set by admins for everyone, Hide, and a recommendation engine (live as `dcd11d677124`, D-045)
 - Owner: "customizable only to Admins, add a feature to disable a container", plus "a system of recommendations,
   so the Spotlight would be accurate, and also for the marketplace itself". The owner's answers: admins set one
   layout for everyone; "disable" hides a Home section; the engine runs server-side in the extension.

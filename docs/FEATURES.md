@@ -415,11 +415,11 @@ The full target list, mapped to the design system, is the parity inventory in
   include and exclude, all Minecraft releases plus snapshots, and a table (verdict, runs on, Minecraft range,
   downloads, updated, sources); item pages have a banner, the latest version in the title and an Install <version>
   card. Exclude filters the page the sources return (their searches can't exclude).
-  **Phase 2 (2026-11-30, not deployed):** admins press Edit Discover to edit the page in place (move, hide, rename,
+  **Phase 2 (2026-11-30, live):** admins press Edit Discover to edit the page in place (move, hide, rename,
   delete, Add a section here; Publish, Discard, Reset to default); custom sections hold hand-picked projects with
   notes or a rule; the hero can show picked slides; Trending is Automatic (download gains over a week or month with
   places moved), Hand-picked, or Pins + automatic.
-  **Phase 3 (2026-11-30, not deployed):** admins get a Moderation tab in the Marketplace bar (with a count): Reports
+  **Phase 3 (2026-11-30, live):** admins get a Moderation tab in the Marketplace bar (with a count): Reports
   (remove a review, stop its author reviewing, block an add-on, remove a preset, suspend a creator, or dismiss),
   Held reviews (Publish or Reject), Submissions (presets scanned against blocked add-ons; approve or reject), Blocked
   (add-ons nobody can install, people who can't review), the Audit log, and Rules (hold reviews with links, a word
@@ -579,7 +579,7 @@ The full target list, mapped to the design system, is the parity inventory in
   words marketplace installs. (Picked for your servers was removed from Home on 2026-11-29, D-044: Home now matches
   the "Coded" prototype, which has no picks.) Since 2026-11-29 Home has a Marketplace shelf (add-ons for the
   marketplace's chosen server, Modpacks, Presets), a Suggestion card, and Customize: drag or move any section,
-  Wide/Main/Side, Reset layout. Since D-045 (not deployed yet) Customize is admins only and saves one layout for
+  Wide/Main/Side, Reset layout. Since D-045 (live 2026-11-30) Customize is admins only and saves one layout for
   everyone in the extension, with a Hide switch per section; the Suggestion card, the shelf's "For <server>" chip and
   the Marketplace's "Recommended for <server>" row come from the extension's recommendation engine (software and
   version, installed add-ons, memory, crashes, players, co-installs on this panel). Since 2026-11-29 a stopped card shows CPU, Memory and Disk; only a

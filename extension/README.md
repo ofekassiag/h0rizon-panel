@@ -54,7 +54,7 @@ icon, items: [{provider, project_id}]}]}; PUT replaces all, ≤30 badges, ≤500
 `official` (card field; admin moderate actions `official` / `unofficial`). Migration `20261120000000_h0_round4` adds
 `h0_market_badges` (seeded with staff-pick, verified, new, popular), `h0_market_badge_items` and `h0_market_layout`.
 
-Marketplace phase 2 (D-046, 2026-11-30, in the compiled copy `upstream/backend-extensions/`, **not deployed**): the
+Marketplace phase 2 (D-046, 2026-11-30, in the compiled copy `upstream/backend-extensions/`, live as `dcd11d677124`): the
 layout (`src/market/showcase.rs`) also takes custom shelves `{kind: "custom", id, title, sub?, display: shelf|grid|list,
 source: pick|rule, items: [Pick], rule: {category, genres, loaders, sort, limit}}` (≤30 shelves, ≤24 picks; a Pick
 carries provider, project_id, category, slug, title, author, description, https icon_url, downloads, note ≤140),
@@ -66,7 +66,7 @@ stored only once they come from real gains) and returns `trending` (week) and `t
 `moves: {since, places: {project_id: n}}`. Migration `20261130000000_h0_market_trend` adds `h0_market_trend_days`
 (one row per day per candidate, pruned after 45 days).
 
-Marketplace phase 3 (D-046, 2026-11-30, compiled copy, **not deployed**): moderation (`src/market/moderation.rs`,
+Marketplace phase 3 (D-046, 2026-11-30, compiled copy, live as `dcd11d677124`): moderation (`src/market/moderation.rs`,
 `src/routes/moderation.rs`; migration `20261201000000_h0_market_moderation`). Review rules in `h0_market_mod_rules`
 (one row: `hold_links` default on, `word_filter` + `words` ≤200, `installed_only`, `import_spigot` default on).
 `PUT …/reviews/mine` refuses people in `h0_market_review_bans` (403) and, with `installed_only`, people without a
@@ -190,7 +190,7 @@ sentence/map/catalog) and `GET|PUT /api/admin/h0rizon/settings/wizard` (`{"softw
 `servers.read`, PUT `settings.update`, logs `h0rizon:wizard.update`). Code: `routes/admin.rs` `mod wizard`.
 `cargo check --locked -p com_ofekassiag_h0rizon` passes in `upstream/`; the SQL has not run against a database.
 
-## Added 2026-11-29 (not deployed yet: Home layout and recommendations, D-045)
+## Added 2026-11-29 (Home layout and recommendations, D-045; live as `dcd11d677124` since 2026-11-30)
 Compiled copy only (`upstream/backend-extensions/com_ofekassiag_h0rizon/`, see FORK_PATCHES on the drift); the
 crate version stays 1.7.0. Migration `20261129000000_h0_home_layout` adds `h0_settings.home_layout jsonb` (NULL =
 the app's default).
