@@ -337,7 +337,7 @@ async function check(name, routes, path, theme, [width, height, tag], act) {
   // an open dialog is shot at viewport size, after its enter animation: a full-page shot can catch it half-faded
   const dlgOpen = await page.locator('[role=dialog]').count() > 0;
   if (dlgOpen) await page.waitForTimeout(500);
-  // CAPTURE=<dir> saves the page as a design-system preview source (capture.mjs, tools/ds-site/market.mjs)
+  // CAPTURE=<dir> saves the page as a design-system preview source (capture.mjs, tools/ds-site/from-app.mjs)
   if (process.env.CAPTURE && tag === 'desktop') await capture(page, process.env.CAPTURE, name);
   // VIEWPORT=1 shoots only what fits on the screen, as a person sees it
   const vp = !!process.env.VIEWPORT;
@@ -1026,6 +1026,17 @@ for (const size of SIZES)
     await d.getByRole('button', { name: 'Continue' }).click();
     await d.getByRole('radio', { name: /node1/ }).click();
     await d.getByText('Primary allocation').waitFor();
+  });
+// the 7-step Create server wizard, steps 2 and 3 (design-system previews, D-047)
+for (const n of [2, 3])
+  await check(`admincreate-s${n}`, adminRoutes, '/manage/servers', 'dark', SIZES[0], async (p) => {
+    await p.getByRole('button', { name: 'Create server' }).click();
+    const d = p.getByRole('dialog');
+    await d.getByRole('textbox').first().fill('survival');
+    for (let i = 1; i < n; i++) {
+      await d.getByRole('button', { name: 'Continue' }).click();
+      await p.waitForTimeout(400);
+    }
   });
 await check('adminsearch', adminRoutes, '/manage', 'dark', SIZES[0], async (p) => {
   await p.getByText('Node health').first().waitFor();

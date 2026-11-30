@@ -7,8 +7,8 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 ## Right now
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
 - **Design system at /design (D-047, live as `037d7694eb56`, 2026-11-30):** https://panel.ofekassiag.com/design shows every design-system
-  component, now including the live Marketplace (11 components captured from the app). Re-capture after Marketplace
-  changes: `tools/ds-site/market.mjs` (header has the steps).
+  component, now including the live Marketplace (11) and Admin (20) captured from the app. Re-capture after Marketplace
+  changes: `tools/ds-site/from-app.mjs` (header has the steps).
 - **Marketplace one-to-one with the prototype (D-046 phase 4, live as `6c56323cc777`, 2026-11-30):** every
   Marketplace page rebuilt to `fused.html`; votes, Watching (new-version alerts), Collections tab and page, Installed
   together (migration `20261202000000_h0_market_social`). What still differs: DESIGN_GAPS D-046 "Phase 4". Not

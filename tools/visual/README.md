@@ -10,7 +10,7 @@ npm run build              # from the repo root
 ./run.sh app.mjs out/      # the app's pages with mocked API: 3 themes x desktop/phone; screenshots + axe
 ONLY=instwizard,r4-health THEME=light ./run.sh app.mjs out/   # only the named checks, in another theme
 ./run.sh ref.mjs out/ref/ HomeOverview LoginPage   # the design system's own previews with their scripts and Open Sans (network blocked)
-CAPTURE=/tmp/cap THEME=dark ONLY=market,marketlib ./run.sh app.mjs out/   # also save each desktop check as a design-system preview source (capture.mjs → tools/ds-site/market.mjs, D-047)
+CAPTURE=/tmp/cap THEME=dark ONLY=market,marketlib ./run.sh app.mjs out/   # also save each desktop check as a design-system preview source (capture.mjs → tools/ds-site/from-app.mjs, D-047)
 ```
 
 - `lib.mjs`: `serve(page, routes)`, `axe(page)` (serious/critical only, colour contrast on), `open(browser, {theme,…})`.

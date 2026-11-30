@@ -22,8 +22,32 @@
     'MarketCollections',
     'MarketWatching',
     'AdminMarketCuration',
+    'AdminUsers',
+    'AdminRoles',
+    'AdminNodes',
+    'AdminLocations',
+    'AdminResources',
+    'AdminEggs',
+    'AdminBackups',
+    'AdminAnnouncements',
+    'AdminSignInProviders',
+    'AdminSelfServe',
+    'AdminSystem',
   ]);
-  const UPDATED = new Set(['MarketplaceHome', 'MarketItemPage', 'AdminModeration']);
+  const UPDATED = new Set([
+    'MarketplaceHome',
+    'MarketItemPage',
+    'AdminModeration',
+    'AdminOverview',
+    'AdminSidebar',
+    'AdminSearch',
+    'AdminServerList',
+    'AdminServerDetail',
+    'AdminCreateServer',
+    'AdminSettings',
+    'AdminDialogs',
+    'PermissionMatrix',
+  ]);
   const base = new URL('.', location.href).href;
   const $ = (s) => document.querySelector(s);
   const esc = (s) =>
@@ -151,7 +175,12 @@
 
   function doc(html, css) {
     return `<!doctype html><html data-theme="${theme}"><head><meta charset="utf-8"><base href="${base}">
-<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="components/bundle.css">${css === 'market' ? '<link rel="stylesheet" href="components/market.css">' : ''}
+<link rel="stylesheet" href="tokens.css">${
+      css
+        ? // captured from the app (D-047): bundle.css sits in the components layer under Tailwind's utilities, as in the app
+          `<style>@layer properties, theme, base, components, utilities;</style><style>@import url("components/bundle.css") layer(components);</style><link rel="stylesheet" href="components/${css}.css">`
+        : '<link rel="stylesheet" href="components/bundle.css">'
+    }
 <script src="components/bundle.js"></script><style>body{margin:0;background:var(--bg);color:var(--text)}</style></head>
 <body>${html}<script>document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a)e.preventDefault()},true)</script></body></html>`;
   }

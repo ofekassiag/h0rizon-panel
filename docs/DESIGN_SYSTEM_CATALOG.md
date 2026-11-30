@@ -145,6 +145,7 @@ motion; pages stop at 1440px and centre on wide screens.
 ## Admin
 | Component | Use it for | Code |
 |---|---|---|
+| (D-047) AdminOverview, AdminSidebar, AdminSearch, AdminServerList, AdminServerDetail, AdminCreateServer, AdminSettings, AdminDialogs, PermissionMatrix, AdminUsers, AdminRoles, AdminNodes, AdminLocations, AdminResources, AdminEggs, AdminBackups, AdminAnnouncements, AdminSignInProviders, AdminSelfServe, AdminSystem | Captured from the live admin (Inset shell, D-041); the rows below describe the original templates | `web/src/features/admin/`; styles `design-system/components/admin.css` |
 | AdminOverview | Admin shell + Overview dashboard | `features/admin/AdminShell.tsx`, `Overview.tsx` |
 | AdminSidebar | Not used since 2026-11-27: the admin navigation is the owner's "Inset" sidebar outside the design system (D-041) | `features/admin/AdminSidebar.tsx` (own markup, `adminShell.css`) |
 | AdminServerList | T1 list page (servers; also users, nodes, eggs…) | `features/admin/ServerList.tsx` (redesigned, D-037: health bar `.h0-sl-hb`, Needs you `.h0-sl-need`, group rows `.h0-sl-grp`; data in `serverFleet.tsx`), `Users.tsx`, `Nodes.tsx` (NodeList), `Mounts.tsx` (MountList, DatabaseHosts), `Devices.tsx`, `EggRepos.tsx`, `EggConfigs.tsx`, `Assets.tsx` |

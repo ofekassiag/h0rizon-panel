@@ -1,15 +1,15 @@
 {
   "source": "design system zip uploaded by the owner on 2026-11-15 (2-design-system-viewer (2).zip, project/ folder; icons from _blob/ named by design-system.json)",
   "zip_sha256": "e162697d8a0da9c5c7cf534ab2b28e1a889f088de4e1fe51ed95d1d4ac0e76e1",
-  "lastChange": "Marketplace (D-047): MarketplaceHome, MarketItemPage and AdminModeration now show the live Console + Storefront Marketplace, and MarketBrowse, MarketJarStack, MarketPresets, MarketCreator, MarketLibrary, MarketCollections, MarketWatching and AdminMarketCuration are new; their styles are components/market.css. Captured from the app on 2026-11-30.",
+  "lastChange": "Marketplace and Admin as they are live (D-047): 11 Marketplace and 20 Admin components captured from the app, with states; styles in components/market.css and components/admin.css, assets in assets/app/. Captured 2026-11-30.",
   "sha256": {
     "tokens.json": "d99f770e243e947e443cb4d7bb1d1032ca0cae76b5ac6f8815bb56897442418a",
     "components/bundle.css": "ebbbc6477b9beeff2443b8b9bcfd899d422d69ffd858fa1a1fea846a8a903b4d",
     "components/bundle.js": "eb2a3d549eba9f62e3bab9d834b4935697952c01646b302a5273015da4a4575d"
   },
-  "marketplace": {
-    "generator": "tools/ds-site/market.mjs",
+  "captured": {
+    "generator": "tools/ds-site/from-app.mjs",
     "captured": "2026-11-30",
-    "note": "Marketplace components are captured from the app, not from the owner's zip; zip_sha256 and the sha256 pins still describe the zip's files, which are unchanged."
+    "note": "Marketplace and Admin components are captured from the app, not from the owner's zip; zip_sha256 and the sha256 pins still describe the zip's files, which are unchanged."
   }
 }

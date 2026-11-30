@@ -1,11 +1,8 @@
-Admin settings page (template T3), shown for Settings › Email. Self-serve, node configuration and backup policies use the same parts.
+Admin › Settings: email, servers, rate limits, storage, accounts, branding, email templates and players, each a form page with a save bar.
 
-**Built from:** page header → section `.acard`s (the Settings sections are sub-pages of Settings in AdminSidebar: General, Accounts & sign-up, Passkeys, Servers, Email, Sign-in providers, Announcements, Activity & privacy, Rate limits, Storage, Player history) (`.acard-h` title + description, then `.frow` field rows: `.fl2` label and helper on the left, `.ctl` control on the right) → `.savebar`.
+- Each section is a page of grouped cards: a group title and hint, then label/control rows (inputs, selects, switches), with a save bar when something changed.
+- Sections: Email (the default), Servers, Rate limits, Storage, Accounts, Branding, Email templates, Players.
 
-**Field rows:** text (`.inp`), number with unit (`.ig2` with a trailing unit), toggle (Switch), select (`.strig`), segmented choice (`.tg.ol` radiogroup), **secret** (`.secret`: "Set" with a check or "Not set", Replace and Remove; the value is never shown), **cron** (`.ig2.mono` plus a `.cronp` plain-language preview: "Every day at 03:00"), duration, key-value list, translations, code.
+**States:** Default, Servers, Rate limits, Storage, Accounts, Branding, Email templates, Players.
 
-**Consumer provides:** sections, fields with current values, validation, and save handlers.
-
-- Secrets are write-only. Replace opens the Secret dialog; Remove asks first.
-- Send test is a direct action (D4 confirm) and shows a Toast with the result.
-- Phones: the section trigger reads Settings › Email; field rows stack.
+**Source:** captured from the live app with mocked data by `tools/ds-site/from-app.mjs` (D-047). The admin is the "Inset" shell (D-041) built on shadcn/ui and ReUI parts (D-038, D-039) restyled with design-system tokens; its styles are in `components/admin.css`, which the viewer loads after `bundle.css` (in the `components` layer, as in the app) for cards that say `css="admin"`. To change it, change the app and capture again; don't edit the preview by hand.

@@ -26,9 +26,10 @@ const browser = await chromium.launch();
 for (const name of names) {
   const html = await readFile(`${DS}components/${name}/preview.html`, 'utf8');
   const card = /@dsCard[^>]*?width=(\d+)/.exec(html);
-  // Marketplace cards (D-047) also load components/market.css, after bundle.css; its fonts resolve against components/
-  const market = /@dsCard[^>]*css="market"/.test(html)
-    ? (await readFile(`${DS}components/market.css`, 'utf8')).replaceAll('url("../assets/', 'url("/ds/assets/')
+  // Marketplace and Admin cards (D-047) also load components/<css>.css, after bundle.css; fonts resolve against components/
+  const cssName = /@dsCard[^>]*css="([a-z]+)"/.exec(html)?.[1];
+  const market = cssName
+    ? (await readFile(`${DS}components/${cssName}.css`, 'utf8')).replaceAll('url("../assets/', 'url("/ds/assets/')
     : '';
   const width = card ? Number(card[1]) : 1280;
   for (const theme of THEMES) {
@@ -40,12 +41,12 @@ for (const name of names) {
       if (u.pathname === '/') {
         return r.fulfill({
           contentType: 'text/html',
-          body: `<!doctype html><html data-theme="${theme}"><head><meta charset="utf-8"><style>${fontCss}</style><style>${tokens}</style><style>${css}</style><style>${market}</style><script>${js}</script></head><body style="margin:0;background:var(--bg)">${html}</body></html>`,
+          body: `<!doctype html><html data-theme="${theme}"><head><meta charset="utf-8"><style>${fontCss}</style><style>${tokens}</style>${market ? `<style>@layer properties, theme, base, components, utilities;</style><style>@layer components {${css.replace(/@import[^;]+;/g, '')}}</style><style>${market}</style>` : `<style>${css}</style>`}<script>${js}</script></head><body style="margin:0;background:var(--bg)">${html}</body></html>`,
         });
       }
       const font = /^\/fonts\/([a-z0-9-]+\.woff2?)$/.exec(u.pathname);
       if (font) return r.fulfill({ contentType: `font/${font[1].split('.').pop()}`, body: await readFile(`${FONTS}files/${font[1]}`) });
-      const asset = /^\/(?:ds\/)?(assets\/market\/[a-z0-9/._-]+)$/.exec(u.pathname);
+      const asset = /^\/(?:ds\/)?(assets\/app\/[a-z0-9/._-]+)$/.exec(u.pathname);
       if (asset) return r.fulfill({ body: await readFile(`${DS}${asset[1]}`) });
       const icon = /\/icons\/([a-z0-9-]+\.svg)$/.exec(u.pathname);
       if (icon) return r.fulfill({ contentType: 'image/svg+xml', body: await readFile(`${DS}icons/${icon[1]}`) });

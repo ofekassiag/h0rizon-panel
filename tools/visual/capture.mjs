@@ -1,6 +1,6 @@
 // CAPTURE=<dir> (app.mjs): after a desktop check has run, save what the page shows as a design-system preview
 // source: the page content (the shell's `.dk-c`, else `main`) plus any portals (dialogs, popovers, the jar deck), and
-// every app CSS rule that matches something in it. tools/ds-site/market.mjs turns these into
+// every app CSS rule that matches something in it. tools/ds-site/from-app.mjs turns these into
 // design-system/components/<Comp>/preview.html and components/market.css. Rules are keyed by stylesheet + index so
 // several captures merge into one stylesheet in source order.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -37,7 +37,8 @@ export async function capture(page, dir, name) {
     const portals = [...document.body.children].filter(
       (el) => el.id !== 'root' && !['SCRIPT', 'STYLE', 'LINK', 'NOSCRIPT', 'TEMPLATE'].includes(el.tagName) && el.innerHTML.trim(),
     );
-    const roots = [content, ...portals];
+    const app = document.getElementById('root');
+    let roots = [content, ...portals];
     const matches = (sel) => {
       const s = sel.replace(DYNAMIC, '').replace(/\s+([>+~])\s*$/, '').trim() || '*';
       if (/^(:root|html|body)\b/.test(s)) return true;
@@ -62,10 +63,18 @@ export async function capture(page, dir, name) {
         }
       });
     };
-    for (const s of document.styleSheets) {
-      const href = s.href ? new URL(s.href).pathname.split('/').pop().replace(/-[A-Za-z0-9_-]{8}\.css$/, '') : 'inline';
-      try { walk(s.cssRules, href, href, []); } catch { /* cross-origin */ }
-    }
+    const collectUsed = () => {
+      used.length = 0;
+      for (const s of document.styleSheets) {
+        const href = s.href ? new URL(s.href).pathname.split('/').pop().replace(/-[A-Za-z0-9_-]{8}\.css$/, '') : 'inline';
+        try { walk(s.cssRules, href, href, []); } catch { /* cross-origin */ }
+      }
+      return [...used];
+    };
+    const usedContent = collectUsed();
+    // the whole app frame too (the shell's sidebar and top bar), for previews of the shell itself
+    roots = [app, ...portals];
+    const usedShell = collectUsed();
     const clean = (el) => {
       const c = el.cloneNode(true);
       c.querySelectorAll('script').forEach((x) => x.remove());
@@ -73,7 +82,7 @@ export async function capture(page, dir, name) {
     };
     // where the content sat (the shell's rail and bar are left out), so floating popovers can be moved with it
     const box = content.getBoundingClientRect();
-    return { content: content.innerHTML, portals: portals.map(clean), contentClass: content.className, offset: { x: Math.round(box.left), y: Math.round(box.top) }, used };
+    return { content: content.innerHTML, shell: app.innerHTML, portals: portals.map(clean), contentClass: content.className, offset: { x: Math.round(box.left), y: Math.round(box.top) }, used: usedContent, usedShell };
   }, await dsCss());
   await writeFile(`${dir}/${name}.json`, JSON.stringify({ name, url: page.url(), ...data }));
 }
