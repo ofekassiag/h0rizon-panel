@@ -7,7 +7,7 @@ upstream/target
 upstream/frontend/node_modules
 .git
 .claude
-design-system
+# design-system is sent: the /design site copies it into the app build (D-047)
 docs
 research
 extension
