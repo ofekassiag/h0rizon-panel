@@ -57,6 +57,8 @@ export interface QuickCompat {
   text: string;
   /** what the card's button does */
   action: 'install' | 'setup' | 'none';
+  /** no server is picked: nothing was checked, so cards and rows show no chip (the For button says it once) */
+  unchecked?: boolean;
 }
 
 /**
@@ -74,7 +76,7 @@ export function quickCompat(
   if (category === 'modpack') return { tone: 'wn', text: 'Installs as a new instance', action: 'setup' };
   if (category === 'preset') return { tone: 'wn', text: 'Opens the preset', action: 'none' };
   // worlds have no loader (loadersFor is null): only the Minecraft version is compared below
-  if (!t) return { tone: 'wn', text: 'Pick a server to check', action: 'install' };
+  if (!t) return { tone: 'wn', text: 'Pick a server to check', action: 'install', unchecked: true };
   const accepts = loadersFor(category, t.software);
   const tags = (l.categories ?? []).filter((c) => ALL_LOADERS.has(c));
   if (accepts !== null) {

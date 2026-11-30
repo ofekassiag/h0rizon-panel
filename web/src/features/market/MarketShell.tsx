@@ -233,7 +233,9 @@ export function MarketShell() {
                         : target.serverName
                       : t.loading
                         ? 'Loading…'
-                        : 'No server'}
+                        : t.servers.length
+                          ? 'Pick a server to see what works'
+                          : 'No server'}
                   </bdi>
                   {target?.software ? (
                     <span className="mc">

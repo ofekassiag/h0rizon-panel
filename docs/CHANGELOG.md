@@ -3,6 +3,21 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-30: Marketplace on wide screens and with no server picked (not deployed)
+- Owner, from photos on a 1920 screen: Install buttons ran into the next card and the Browse "Verdict" column ran into
+  "Runs on". Cause: with no server picked every card and row showed the long "Pick a server to check" chip, which
+  never shrank. Now a card or row shows no chip until a server is picked (the For button says "Pick a server to see
+  what works", or "No server" when there are none); any long chip shrinks with "…" and the full text on hover.
+- The For button no longer says "Loading…" forever for someone with no servers.
+- "Updated" and other relative times are in English whatever the browser's language (a Hebrew browser showed
+  "לפני 5 חודשים").
+- The Marketplace bar (title, tabs, search, For) now lines up with the page under it, as in the prototype
+  (`fused.html` `.snav` inside `.page`); before, it ran to the window edges at 1920. The search sits at the end of the
+  bar, min(420px, 40vw) wide; the title is full white.
+- `tools/visual`: `DESKTOP=1920x1080`, `VIEWPORT=1` and `LOCALE=he-IL` re-run checks at another screen size, as seen on
+  screen, in another language; checks `marketnt`/`marketbrowsent` (no servers); `proto.mjs` screenshots the prototype
+  per route for one-to-one comparison.
+
 ## 2026-11-30: Deployed Marketplace phases 1–3 and the Home engine (D-045, D-046) as `dcd11d677124`
 - Owner: "Deploy Phases 1–3". `deploy/deploy-panel.sh` from `dcd11d6` (main fast-forwarded to it; it contained origin/main
   `a04d552` and the live `e674912`): checks passed, backup `h0-backup 20261130-065842`, `e674912f63d4` → `dcd11d677124`.

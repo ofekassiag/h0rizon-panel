@@ -439,6 +439,9 @@ and CreatorProfile previews ("lets replace the current marketplace with this"). 
   (with the author's reply), not reviews written here, since the extension has no SpigotMC listing to attach them to;
   no review source filter, helpful votes or rating histogram mixing sources. Item pages have no admin panel (feature,
   pin, block); blocking is done from a report.
+- **Deliberate fixes (2026-11-30):** the prototype always has a server picked; with none, cards and rows show no
+  verdict chip and the For button says "Pick a server to see what works". Any verdict chip shrinks with "…" instead of
+  pushing the card's button out. The bar stays in the shell's tab bar (sticky) but is inset to the page column.
 - **Left out:** votes.
 - **Data the prototype mocks that the API lacks:** ratings on cards and table rows (reviews exist per item only),
   RAM and tick cost, conflicts, size; these columns are left out.

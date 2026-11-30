@@ -76,6 +76,7 @@ export function Verdict({ v, installed }: { v: QuickCompat; installed?: boolean 
         Installed
       </span>
     );
+  if (v.unchecked) return null;
   return (
     <span className={`mf-chip ${v.tone}`} title={v.text}>
       <Icon name={v.tone === 'ok' ? 'check' : v.tone === 'no' ? 'x' : 'help'} size={12} />

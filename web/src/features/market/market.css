@@ -104,6 +104,13 @@
   font-size: 12px;
   white-space: nowrap;
   color: var(--mute);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mkf .mf-chip > svg {
+  flex-shrink: 0;
 }
 .mkf .mf-chip.ok {
   color: color-mix(in srgb, var(--ok) 62%, var(--text));
@@ -150,6 +157,7 @@
 }
 .mf-bar h2 {
   margin: 0;
+  color: var(--text);
   font-size: 22px;
   font-weight: 600;
   letter-spacing: -0.01em;
@@ -197,7 +205,9 @@
   }
 }
 .mf-search {
-  flex: 1;
+  /* fused.html .ssearch: at the end of the bar, min(420px, 40vw) wide */
+  margin-left: auto;
+  flex: 0 1 min(420px, 40vw);
   min-width: 140px;
   display: flex;
   align-items: center;
@@ -786,12 +796,19 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   margin-top: auto;
   font-size: 12.5px;
   color: var(--mute);
 }
 .mkf .mf-card-f .grow {
   flex: 1;
+}
+.mkf .mf-card-f > .mf-chip {
+  flex: 0 1 auto;
+}
+.mkf .mf-card-f > :not(.mf-chip):not(.grow) {
+  flex-shrink: 0;
 }
 .mkf .mf-card-f .dl {
   display: inline-flex;

@@ -4643,6 +4643,13 @@ button.h0-bare {
 .h0-mkdock {
   padding-block: 10px 10px;
 }
+/* the bar lines up with the page under it, which stops at 1440px and is centred (as fused.html's .page does) */
+@media (min-width: 861px) {
+  .h0-v9 > .h0-mkdock {
+    /* + the market page's own 24px side padding (.mk3) */
+    padding-inline: calc(max(12px, calc((100% - 1440px) / 2)) + 24px) calc(max(8px, calc((100% - 1440px) / 2)) + 24px);
+  }
+}
 .h0-mkbar {
   display: flex;
   flex-direction: column;

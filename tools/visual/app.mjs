@@ -336,9 +336,11 @@ async function check(name, routes, path, theme, [width, height, tag], act) {
   // an open dialog is shot at viewport size, after its enter animation: a full-page shot can catch it half-faded
   const dlgOpen = await page.locator('[role=dialog]').count() > 0;
   if (dlgOpen) await page.waitForTimeout(500);
-  if (tag === 'desktop' && !name.startsWith('frame') && !dlgOpen)
+  // VIEWPORT=1 shoots only what fits on the screen, as a person sees it
+  const vp = !!process.env.VIEWPORT;
+  if (tag === 'desktop' && !vp && !name.startsWith('frame') && !dlgOpen)
     await page.addStyleTag({ content: '.h0-dk{height:auto!important;overflow:visible!important}.h0-dk>.dk-c{overflow:visible!important}' });
-  await page.screenshot({ path: `${out}/${name}-${theme}-${tag}.png`, fullPage: tag === 'desktop' && !name.startsWith('frame') && !dlgOpen });
+  await page.screenshot({ path: `${out}/${name}-${theme}-${tag}.png`, fullPage: tag === 'desktop' && !vp && !name.startsWith('frame') && !dlgOpen });
   const v = await axe(page);
   if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) errors.push('horizontal scroll');
   if (v.length || errors.length) bad++;
@@ -741,6 +743,10 @@ await check('marketitem-deps', marketRoutes, '/market/modrinth/warpmaster?catego
   await p.getByRole('tab', { name: /Dependencies/ }).click();
   await p.getByText('Required', { exact: true }).waitFor();
 });
+// no server picked: every card and row shows the long "Pick a server to check" chip (owner's 1920 photos, 2026-11-30)
+const noTarget = [[/^\/api\/client\/servers(\?.*)?$/, { servers: { total: 0, per_page: 100, page: 1, data: [] } }], ...marketRoutes];
+await check('marketnt', noTarget, '/market', 'dark', SIZES[0], (p) => p.getByText('New this week').waitFor());
+await check('marketbrowsent', noTarget, '/market?category=plugin', 'dark', SIZES[0], (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
 await check('marketbrowse', marketRoutes, '/market?category=plugin', 'dark', SIZES[0], (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
 await check('marketinstall', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], async (p) => {
   await p.getByText('Restart the server after installing.').waitFor();

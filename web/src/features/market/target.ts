@@ -44,7 +44,7 @@ export function useMarketTarget() {
     targets: all,
     target,
     set,
-    loading: servers.isPending || targets.isPending,
+    loading: servers.isPending || (!!server && targets.isPending),
   };
 }
 

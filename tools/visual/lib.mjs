@@ -9,7 +9,9 @@ const AXE = new URL('../../node_modules/axe-core/axe.min.js', import.meta.url).p
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.json': 'application/json' };
 export const THEMES = ['dark', 'light', 'charcoal'];
-export const SIZES = [[1440, 900, 'desktop'], [390, 844, 'phone']];
+// DESKTOP=1920x1080 re-runs the desktop checks at another screen size
+const DK = (process.env.DESKTOP ?? '1440x900').split('x').map(Number);
+export const SIZES = [[DK[0], DK[1], 'desktop'], [390, 844, 'phone']];
 /** Round 4 (owner, 2026-11-17): every page touched is checked at phone, desktop and 4K. */
 export const SIZES3 = [...SIZES, [2560, 1440, '4k']];
 
@@ -49,7 +51,7 @@ export async function axe(page) {
 
 /** New context with a theme preset in storage, and a list collecting page errors. */
 export async function open(browser, { theme, width, height, lang }) {
-  const ctx = await browser.newContext({ viewport: { width, height } });
+  const ctx = await browser.newContext({ viewport: { width, height }, ...(process.env.LOCALE ? { locale: process.env.LOCALE } : {}) });
   await ctx.addInitScript(([t, l]) => {
     // only the app's own window: sandboxed frames (the email preview) have no storage
     if (window !== window.top) return;
