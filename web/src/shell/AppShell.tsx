@@ -435,7 +435,7 @@ function Rail({ servers, admin, fleet }: { servers: ApiServer[]; admin: boolean;
   // RAIL_MAX, always including the open server; the rest sit behind "+N". Your servers get the room first.
   const ownSlots = Math.min(RAIL_MAX, mine.length, Math.max(0, room - (shared.length ? 1 : 0)));
   const sharedSlots = Math.min(RAIL_MAX, shared.length, Math.max(0, room - ownSlots));
-  const fit = (list: ApiServer[], slots: number) => {
+  const fitRail = (list: ApiServer[], slots: number) => {
     if (list.length <= slots) return { show: list, extra: 0 };
     const keep = Math.max(0, slots - 1);
     const head = list.slice(0, keep);
@@ -443,8 +443,8 @@ function Rail({ servers, admin, fleet }: { servers: ApiServer[]; admin: boolean;
     const show = open && keep && !head.includes(open) ? [...head.slice(0, keep - 1), open] : head;
     return { show, extra: list.length - show.length };
   };
-  const own = fit(mine, ownSlots);
-  const shr = fit(shared, sharedSlots);
+  const own = fitRail(mine, ownSlots);
+  const shr = fitRail(shared, sharedSlots);
   const more = (extra: number, total: number, show: 'mine' | 'shared', what: string) =>
     extra > 0
       ? b(`more:${show}`, `All ${total} ${what}`, (c) => (
