@@ -1,0 +1,2044 @@
+// Marketplace Browse tab, the "console" of tools/prototypes/market/fused.html (D-046): facet boxes on the left
+// (Views, Server software, Source, Category with include/exclude, Game version), a filter bar (Add filter with
+// field/operator/value, removable chips, AND/OR), a table or card grid with columns you pick, density, row
+// checkboxes with a bulk bar (Compare, Install one by one), expandable rows and keyboard shortcuts.
+// Data: the extension's catalog search per source (@h0/core/marketCatalog), SpigotMC through Spiget, merged with
+// marketFuse. Styles in browse.css.
+
+import { platformLogo, softwareLogo } from '@h0/core/logos';
+import {
+  type CategoryId,
+  compactNumber,
+  getCategories,
+  type Listing,
+  SORTS,
+  type SortId,
+  searchCatalog,
+} from '@h0/core/marketCatalog';
+import { loadersFor, type QuickCompat, softwareName } from '@h0/core/marketCompat';
+import { type Fused, fuse, PLATFORM } from '@h0/core/marketFuse';
+import { type Social, watch } from '@h0/core/marketSocial';
+import { getSpigotAuthor, searchSpigot, toListing } from '@h0/core/spiget';
+import { ago } from '@h0/core/time';
+import { Icon, type IconName, Menu, Popover, Select, Skeleton, toast } from '@h0/ds';
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
+import { useMcVersions } from '@/features/instances/mcjarsQueries';
+import { BadgeTags } from './Badges';
+import { compat } from './checked';
+import { cmpMc, ItemIcon, KIND_LOOK, loadersOf, Mosaic, mcRange, Verdict } from './Fused';
+import { TYPE } from './MarketShell';
+import { SavePop, VoteWidget, WatchStar } from './SocialParts';
+import { keyOf, socialKey, useSocialBatch, useWatches, watchesKey } from './social';
+import type { useMarketTarget } from './target';
+import './browse.css';
+
+type T = ReturnType<typeof useMarketTarget>['target'];
+type Act = (l: Listing, c: CategoryId) => void;
+
+const PER = 20;
+/** Hangar's platform names (it has no Purpur/Spigot/Folia tags). */
+const HANGAR_LOADERS = ['paper', 'velocity', 'waterfall'];
+const MOD_ALL = ['fabric', 'forge', 'neoforge', 'quilt'];
+const SOURCES = ['modrinth', 'hangar', 'spigot'] as const;
+const DAY = 86_400_000;
+
+/** Icons for the CATEGORY (genre) rows; ids come from the extension's `categories` (v1.3). */
+const GENRE_ICON: Record<string, string> = {
+  admin: 'gear',
+  management: 'gear',
+  economy: 'store',
+  chat: 'at',
+  social: 'at',
+  world: 'globe',
+  worldgen: 'globe',
+  games: 'spark',
+  minigame: 'spark',
+  protection: 'shield',
+  gameplay: 'play',
+  'game-mechanics': 'play',
+  roleplay: 'users',
+  multiplayer: 'users',
+  devtools: 'bolt',
+  library: 'lib',
+  technology: 'bolt',
+  optimization: 'gauge',
+  lightweight: 'gauge',
+  adventure: 'map',
+  quests: 'map',
+  storage: 'archive',
+  decoration: 'home',
+  magic: 'star',
+};
+
+const FALLBACK_MC = [
+  '1.21.10',
+  '1.21.8',
+  '1.21.4',
+  '1.21.1',
+  '1.20.6',
+  '1.20.4',
+  '1.20.1',
+  '1.19.4',
+  '1.18.2',
+  '1.16.5',
+  '1.12.2',
+  '1.8.9',
+];
+
+/** The prototype's glyphs the design system has no icon for (same path data as fused.html). */
+const GLYPH = {
+  filter: <path d="M3 5h18l-7 8v6l-4 2v-8z" />,
+  grid: (
+    <>
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+    </>
+  ),
+  columns: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16M15 4v16" />
+    </>
+  ),
+  ban: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m4.9 4.9 14.2 14.2" />
+    </>
+  ),
+  compare: <path d="M8 3v18M16 3v18m-12-14 4-4 4 4M12 17l4 4 4-4" />,
+  chevU: <path d="m18 15-6-6-6 6" />,
+  chevD: <path d="m6 9 6 6 6-6" />,
+  chevR: <path d="m9 18 6-6-6-6" />,
+  chevL: <path d="m15 18-6-6 6-6" />,
+  star: <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+};
+function G({ n, size = 16, fill }: { n: keyof typeof GLYPH; size?: number; fill?: boolean }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={fill ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {GLYPH[n]}
+    </svg>
+  );
+}
+
+/* ── Add filter: fields, operators, presets (fused.html FIELDS, with the data the catalog has) ── */
+type FieldId = 'dl' | 'votes' | 'rating' | 'upd' | 'name';
+type Op = '≥' | '≤' | 'within' | 'older than' | 'contains';
+interface Filter {
+  id: number;
+  f: FieldId;
+  o: Op;
+  v: number | string;
+}
+interface Row {
+  l: Fused;
+  rating: number | null;
+  author: string;
+  /** up minus down votes, when the panel serves votes */
+  votes?: number | null;
+}
+const daysAgo = (iso?: string | null) =>
+  iso ? Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / DAY)) : Number.POSITIVE_INFINITY;
+const FIELDS: Record<
+  FieldId,
+  {
+    label: string;
+    ops: Op[];
+    num: boolean;
+    get: (r: Row) => number | string | null;
+    show: (v: number | string) => string;
+    presets: number[];
+  }
+> = {
+  dl: {
+    label: 'Downloads',
+    ops: ['≥', '≤'],
+    num: true,
+    get: (r) => r.l.downloads || 0,
+    show: (v) => compactNumber(Number(v)),
+    presets: [1e5, 1e6, 1e7],
+  },
+  votes: {
+    label: 'Votes',
+    ops: ['≥', '≤'],
+    num: true,
+    get: (r) => r.votes ?? null,
+    show: (v) => compactNumber(Number(v)),
+    presets: [10, 100, 1000],
+  },
+  rating: {
+    label: 'Rating',
+    ops: ['≥', '≤'],
+    num: true,
+    get: (r) => r.rating,
+    show: (v) => `${v} ★`,
+    presets: [4, 4.5, 4.8],
+  },
+  upd: {
+    label: 'Updated',
+    ops: ['within', 'older than'],
+    num: true,
+    get: (r) => daysAgo(r.l.date_modified),
+    show: (v) => `${v} days`,
+    presets: [7, 30, 180],
+  },
+  name: {
+    label: 'Name or author',
+    ops: ['contains'],
+    num: false,
+    get: (r) => `${r.l.title} ${r.author}`.toLowerCase(),
+    show: (v) => `“${v}”`,
+    presets: [],
+  },
+};
+export function passFilter(r: Row, f: Filter): boolean {
+  const x = FIELDS[f.f].get(r);
+  if (x === null) return false;
+  if (f.o === '≥') return Number(x) >= Number(f.v);
+  if (f.o === '≤' || f.o === 'within') return Number(x) <= Number(f.v);
+  if (f.o === 'older than') return Number(x) > Number(f.v);
+  if (f.o === 'contains') return String(x).includes(String(f.v).toLowerCase());
+  return true;
+}
+
+/* ── Columns ── */
+type ColId = 'verdict' | 'jars' | 'mc' | 'dl' | 'votes' | 'rating' | 'upd' | 'license' | 'src';
+const COLS: Record<ColId, string> = {
+  verdict: 'Verdict',
+  jars: 'Runs on',
+  mc: 'Minecraft',
+  dl: 'Downloads',
+  votes: 'Votes',
+  rating: 'Rating',
+  upd: 'Updated',
+  license: 'License',
+  src: 'Source',
+};
+const COL_IDS = Object.keys(COLS) as ColId[];
+// the prototype's defaults (Updated is one press away under Columns)
+const DEFAULT_COLS: ColId[] = ['verdict', 'jars', 'mc', 'dl', 'votes', 'rating'];
+const RIGHT = new Set<ColId>(['dl', 'rating']);
+/** Columns whose header sorts the search (the sources sort by these only). */
+const HEAD_SORT: Partial<Record<ColId, SortId>> = { dl: 'downloads', upd: 'updated' };
+
+type ViewId = 'all' | 'works' | 'installed' | 'watch' | 'fresh';
+const VIEWS: { id: ViewId; label: string; icon: ReactNode }[] = [
+  { id: 'all', label: 'Everything', icon: <G n="grid" size={14} /> },
+  { id: 'works', label: 'Works on my server', icon: <Icon name="check" size={14} /> },
+  { id: 'installed', label: 'Installed here', icon: <Icon name="box" size={14} /> },
+  { id: 'watch', label: 'Watchlist', icon: <G n="star" size={14} /> },
+  { id: 'fresh', label: 'Updated this week', icon: <G n="clock" size={14} /> },
+];
+
+/* ── Settings kept per browser (a convenience only) ── */
+const PREFS = 'h0.market.browse';
+interface Prefs {
+  cols: ColId[];
+  density: 'normal' | 'compact';
+  layout: 'table' | 'cards';
+}
+function loadPrefs(): Prefs {
+  const d: Prefs = { cols: DEFAULT_COLS, density: 'normal', layout: 'table' };
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS) ?? 'null') as Partial<Prefs> | null;
+    if (!p) return d;
+    return {
+      cols: Array.isArray(p.cols) ? p.cols.filter((c): c is ColId => c in COLS) : d.cols,
+      density: p.density === 'compact' ? 'compact' : 'normal',
+      layout: p.layout === 'cards' ? 'cards' : 'table',
+    };
+  } catch {
+    return d;
+  }
+}
+function savePrefs(p: Prefs) {
+  try {
+    localStorage.setItem(PREFS, JSON.stringify(p));
+  } catch {
+    /* private window: keep it for this visit only */
+  }
+}
+
+/** The row's action: Install, Set up or View (SpigotMC-hosted elsewhere); nothing when it can't run here. */
+function ActBtn({
+  v,
+  onClick,
+  label,
+  external,
+}: {
+  v: QuickCompat;
+  onClick: () => void;
+  label: string;
+  external?: boolean;
+}) {
+  if (v.action === 'none' && v.tone === 'no') return null;
+  if (external)
+    return (
+      <button type="button" className="mf-btn sm" onClick={onClick} aria-label={`View ${label}`}>
+        View
+      </button>
+    );
+  return v.action === 'setup' ? (
+    <button type="button" className="mf-btn sm" onClick={onClick} aria-label={`Set up ${label}`}>
+      Set up
+    </button>
+  ) : (
+    <button type="button" className="mf-btn sm" onClick={onClick} aria-label={`Install ${label}`}>
+      <Icon name="plus" size={12} />
+      Install
+    </button>
+  );
+}
+
+/** A folding facet box (fused.html fbox): title, Clear when something is picked, the fold chevron. */
+function FBox({
+  id,
+  title,
+  closed,
+  onFold,
+  onClear,
+  children,
+}: {
+  id: string;
+  title: string;
+  closed: boolean;
+  onFold: (id: string) => void;
+  onClear?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section className={`mf-fbox${closed ? ' closed' : ''}`} aria-label={title}>
+      <header>
+        <button
+          type="button"
+          className="h"
+          aria-expanded={!closed}
+          aria-controls={`mf-fb-${id}`}
+          onClick={() => onFold(id)}
+        >
+          {title}
+        </button>
+        {onClear ? (
+          <button type="button" className="clr" onClick={onClear} aria-label={`Clear ${title}`}>
+            Clear
+          </button>
+        ) : null}
+        <button type="button" className="chev" aria-hidden="true" tabIndex={-1} onClick={() => onFold(id)}>
+          <G n="chevU" size={15} />
+        </button>
+      </header>
+      <div className="fbody" id={`mf-fb-${id}`}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** Loader logos, overlapping, the server's own first, then +n (fused.html jarStack). */
+function JarStack({ l, first, n = 4 }: { l: Listing; first?: string | null; n?: number }) {
+  const ids = loadersOf(l).filter((x) => softwareLogo(x));
+  if (!ids.length) return <span className="mf-pxchip">Any server</span>;
+  const ord = first && ids.includes(first) ? [first, ...ids.filter((x) => x !== first)] : ids;
+  return (
+    <span className="mf-jstack" title={ord.map(softwareName).join(', ')}>
+      {ord.slice(0, n).map((id) => (
+        <img key={id} src={softwareLogo(id) ?? ''} alt="" width={20} height={20} loading="lazy" />
+      ))}
+      {ord.length > n ? <small>+{ord.length - n}</small> : null}
+      <span className="h0-sr">{ord.map(softwareName).join(', ')}</span>
+    </span>
+  );
+}
+
+/** "2d ago", "3mo ago" (amber after half a year), as fused.html's Updated column. */
+function Upd({ iso }: { iso?: string | null }) {
+  if (!iso) return <span className="mf-dimc">—</span>;
+  const d = daysAgo(iso);
+  return (
+    <span className={d > 180 ? 'mf-old' : 'mf-dimc'} title={ago(iso)}>
+      {d < 31 ? `${d}d` : `${Math.round(d / 30)}mo`} ago
+    </span>
+  );
+}
+
+function Sources({ l }: { l: Fused }) {
+  const names = l.sources.map((x) => PLATFORM[x.provider] ?? x.provider);
+  return (
+    <span className="mf-srcc">
+      <span title="Where it’s published" className="mf-srcl">
+        <span className="h0-sr">{names.join(' · ')}</span>
+        {l.sources.map((x) => {
+          const src = platformLogo(x.provider);
+          return src ? (
+            <img
+              key={x.provider}
+              className="h0-logo"
+              src={src}
+              alt=""
+              width={14}
+              height={14}
+              loading="lazy"
+            />
+          ) : null;
+        })}
+      </span>
+      <span aria-hidden="true">
+        {names[0]}
+        {names.length > 1 ? ` +${names.length - 1}` : ''}
+      </span>
+    </span>
+  );
+}
+
+const itemLink = (l: Listing, cat: CategoryId) => ({
+  to: '/market/$provider/$id' as const,
+  params: { provider: l.provider ?? 'modrinth', id: l.slug || l.project_id },
+  search: { category: cat } as never,
+});
+
+export function Browse({
+  cat,
+  q,
+  target,
+  full,
+  has,
+  onAct,
+}: {
+  cat: CategoryId;
+  q: string;
+  target: T;
+  full: boolean;
+  has: (l: Listing) => boolean;
+  onAct: Act;
+}) {
+  const navigate = useNavigate();
+  // Discover's "Find by server software" and "Popular categories" open Browse with ?loader= or ?genre=
+  const url = useSearch({ strict: false }) as { loader?: unknown; genre?: unknown };
+  const urlLoader =
+    typeof url.loader === 'string' && /^[a-z0-9_-]{1,32}$/.test(url.loader) ? url.loader : null;
+  const urlGenre = typeof url.genre === 'string' && /^[a-z0-9_-]{1,48}$/.test(url.genre) ? url.genre : null;
+  const fits = loadersFor(cat, target?.software ?? null);
+  // null until picked: Works on my server once a target is known, else Everything
+  const [picked0, setView] = useState<ViewId | null>(null);
+  const view: ViewId = picked0 ?? (target ? 'works' : 'all');
+  const onlyOk = view === 'works' && !!target;
+  const [ver, setVer] = useState<string>('');
+  const [verQ, setVerQ] = useState('');
+  const [sort, setSort] = useState<SortId>(q ? 'relevance' : 'downloads');
+  const [vsort, setVsort] = useState(false);
+  const [page, setPage] = useState(0);
+  // Loader: the server's loaders, ticked, while Works on my server is on; otherwise every loader, none ticked (= any)
+  const [picked, setPicked] = useState<string[] | null>(urlLoader ? [urlLoader] : null);
+  // Source facet: the ticked ones, none ticked = every source (as the prototype's facets)
+  const [srcPick, setSrcPick] = useState<string[]>([]);
+  const plats: string[] = srcPick.length ? srcPick : [...SOURCES];
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [filters, setFilters] = useState<Filter[]>([]);
+  const [join, setJoin] = useState<'all' | 'any'>('all');
+  const [prefs, setPrefsState] = useState<Prefs>(loadPrefs);
+  const setPrefs = (p: Partial<Prefs>) => {
+    const next = { ...prefs, ...p };
+    setPrefsState(next);
+    savePrefs(next);
+  };
+  const [sel, setSel] = useState<Map<string, Row>>(new Map());
+  const [exp, setExp] = useState<Set<string>>(new Set());
+  const [kb, setKb] = useState(-1);
+  const [cmp, setCmp] = useState<Row[] | null>(null);
+  // CATEGORY facet: genres from the extension's registry (v1.3; none before), any picked one matches
+  const cats = useQuery({
+    queryKey: ['market', 'categories'],
+    queryFn: ({ signal }) => getCategories(signal),
+    staleTime: 600_000,
+    retry: false,
+  });
+  const genreRows = cats.data?.find((c) => c.id === cat)?.genres ?? [];
+  const [genres, setGenres] = useState<string[]>(urlGenre ? [urlGenre] : []);
+  // a new ?loader= / ?genre= (Discover again, back/forward) replaces the pick
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the address drives this
+  useEffect(() => {
+    if (urlLoader) setPicked([urlLoader]);
+  }, [urlLoader]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only the address drives this
+  useEffect(() => {
+    if (urlGenre) setGenres([urlGenre]);
+  }, [urlGenre]);
+  const [ex, setEx] = useState<string[]>([]);
+  const [snaps, setSnaps] = useState(false);
+  // a source is asked only when it can filter by at least one picked genre (SpigotMC search can't filter at all)
+  const genreOk = (p: string) =>
+    !genres.length || genreRows.some((g) => genres.includes(g.id) && (g.providers as string[]).includes(p));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new search starts on page one
+  useEffect(() => setPage(0), [q]);
+  const loaders = picked ?? (onlyOk && fits?.length ? fits : []);
+  const toggle = (list: string[], x: string) =>
+    list.includes(x) ? list.filter((y) => y !== x) : [...list, x];
+  const mc = useMcVersions('VANILLA');
+  // every release back to 1.7.10 (owner 2026-11-29: "add more versions"), snapshots on request
+  const mcAll = (mc.data ?? []).filter((v) => snaps || !v.snapshot).map((v) => v.id);
+  const mcList = mcAll.length ? mcAll : FALLBACK_MC;
+  const snapSet = new Set((mc.data ?? []).filter((v) => v.snapshot).map((v) => v.id));
+  const gameVersion = ver || (onlyOk ? (target?.version ?? '') : '');
+  const res = useQuery({
+    // a genre picked from the address waits for the genre registry (which sources can filter by it)
+    queryKey: [
+      'market',
+      'search',
+      cat,
+      q,
+      loaders,
+      gameVersion,
+      sort,
+      page,
+      plats,
+      onlyOk,
+      genres,
+      genreRows.length,
+    ],
+    queryFn: async ({ signal }) => {
+      const words = q;
+      const base = {
+        category: cat,
+        q: words,
+        gameVersion: gameVersion || undefined,
+        sort,
+        offset: page * PER,
+        genres: genres.length ? genres : undefined,
+      };
+      const filtered = loaders.length ? loaders : undefined;
+      // worlds come from CurseForge only (the extension's one world catalog)
+      if (cat === 'world') {
+        const w = await searchCatalog('curseforge', base, signal);
+        return {
+          hits: fuse([
+            ((w?.hits ?? []) as Listing[]).map((x) => ({ ...x, provider: 'curseforge' as const })),
+          ]),
+          authors: {} as Record<string, number>,
+          ratings: {} as Record<string, number>,
+          total: w?.total_hits ?? 0,
+          platforms: ['curseforge'],
+        };
+      }
+      // plugins live on Modrinth, Hangar and SpigotMC: ask the ticked ones, then merge the same project into one row
+      const plugins = cat === 'plugin';
+      const hangarLoaders = filtered?.filter((x) => HANGAR_LOADERS.includes(x));
+      const wantSpigot =
+        plugins &&
+        !genres.length &&
+        plats.includes('spigot') &&
+        (!filtered || filtered.some((x) => ['paper', 'spigot', 'bukkit', 'bungeecord'].includes(x)));
+      const [m, h, sp] = await Promise.all([
+        (!plugins || plats.includes('modrinth')) && genreOk('modrinth')
+          ? searchCatalog('modrinth', { ...base, loaders: filtered })
+          : null,
+        plugins && plats.includes('hangar') && genreOk('hangar') && (!filtered || hangarLoaders?.length)
+          ? searchCatalog('hangar', { ...base, loaders: hangarLoaders }).catch(() => null)
+          : null,
+        wantSpigot ? searchSpigot({ q: words, sort, page, size: PER }, signal).catch(() => null) : null,
+      ]);
+      const proxyOnly = !!filtered && !filtered.some((x) => ['paper', 'spigot', 'bukkit'].includes(x));
+      const spHits = (sp?.hits ?? []).filter((r) => (proxyOnly ? r.proxy : !filtered || !r.proxy));
+      const spList = spHits
+        .map((r) => toListing(r))
+        // without a version filter on Spiget, leave out what clearly doesn't fit when Works on my server is on
+        .filter((l) => !onlyOk || compat(l, 'plugin', target).tone !== 'no');
+      const hits = fuse([
+        (m?.hits ?? []) as Listing[],
+        ((h?.hits ?? []) as Listing[]).map((x) => ({ ...x, provider: 'hangar' as const })),
+        spList,
+      ]);
+      const authors = Object.fromEntries(spHits.map((r) => [String(r.id), r.author]));
+      // SpigotMC is the one source whose search carries star ratings
+      const ratings = Object.fromEntries(
+        spHits.filter((r) => r.rating?.count).map((r) => [String(r.id), r.rating?.average ?? 0]),
+      );
+      return {
+        hits,
+        authors,
+        ratings,
+        total: (m?.total_hits ?? 0) + (h?.total_hits ?? 0) + (sp?.total ?? 0),
+        platforms: [m ? 'modrinth' : null, h ? 'hangar' : null, sp ? 'spigot' : null].filter(
+          Boolean,
+        ) as string[],
+      };
+    },
+    enabled: view !== 'watch' && (!genres.length || !cats.isPending),
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+  // SpigotMC searches don't name authors: look up the ones on screen (cached)
+  const spigotOnly = (res.data?.hits ?? []).filter((l) => l.provider === 'spigot');
+  const names = useQueries({
+    queries: spigotOnly.map((l) => {
+      const a = res.data?.authors[l.project_id] ?? null;
+      return {
+        queryKey: ['market', 'spigot', 'author', a],
+        queryFn: ({ signal }: { signal: AbortSignal }) => getSpigotAuthor(a ?? 0, signal),
+        enabled: !!a,
+        staleTime: 3_600_000,
+        retry: false,
+      };
+    }),
+  });
+  const authorOf = (l: Listing) => {
+    const k = spigotOnly.findIndex((x) => x.project_id === l.project_id);
+    return k >= 0 ? (names[k]?.data ?? 'a SpigotMC author') : l.author;
+  };
+  const ratingOf = (l: Fused): number | null => {
+    const s = l.sources?.find((x) => x.provider === 'spigot');
+    const r = s ? res.data?.ratings[s.project_id] : undefined;
+    return typeof r === 'number' && r > 0 ? r : null;
+  };
+  // Watchlist: the add-ons you watch of this kind (GET watches), instead of the search
+  const watches = useWatches();
+  const watched: Fused[] = (watches.data ?? [])
+    .filter((w) => w.category === cat && w.provider !== 'local')
+    .map((w) => ({
+      provider: w.provider as Exclude<typeof w.provider, 'local'>,
+      sources: [],
+      project_id: w.project_id,
+      slug: w.project_id,
+      title: w.title || w.project_id,
+      description: w.latest_version_number ? `Newest seen: ${w.latest_version_number}` : '',
+      author: '',
+      downloads: 0,
+      icon_url: w.icon_url,
+    }));
+  const source: Fused[] = view === 'watch' ? watched : (res.data?.hits ?? []);
+  // votes and watches for the page on screen, in one request; the Votes column, filter and sort read them
+  const sKeys = source.map((l) => keyOf(l.provider, l.project_id));
+  const social = useSocialBatch(sKeys);
+  const socials = useQueries({
+    queries: sKeys.map((k) => ({
+      queryKey: socialKey(k),
+      queryFn: () => null as Social | null,
+      enabled: false,
+      staleTime: Number.POSITIVE_INFINITY,
+    })),
+  });
+  const scoreOf = (n: number) => (socials[n]?.data as Social | null | undefined)?.score ?? null;
+  const votesOn = social.available !== false;
+  // Views, excluded categories and Add filter work on the page the sources sent (their searches can't)
+  const rows0: Row[] = source
+    .map((l, n) => ({ l, n }))
+    .filter(
+      ({ l }) =>
+        !ex.some((g) => (l.categories ?? []).includes(g)) &&
+        (view !== 'installed' || has(l)) &&
+        (view !== 'fresh' || daysAgo(l.date_modified) <= 7),
+    )
+    .map(({ l, n }) => ({ l, rating: ratingOf(l), author: authorOf(l), votes: scoreOf(n) }))
+    .filter((r) => {
+      if (!filters.length) return true;
+      const ok = filters.map((f) => passFilter(r, f));
+      return join === 'all' ? ok.every(Boolean) : ok.some(Boolean);
+    });
+  // the sources can't sort by votes: the Votes header sorts the page on screen
+  const rows = vsort
+    ? [...rows0].sort((a, b) => (b.votes ?? Number.NEGATIVE_INFINITY) - (a.votes ?? Number.NEGATIVE_INFINITY))
+    : rows0;
+  const total = view === 'watch' ? watched.length : (res.data?.total ?? 0);
+  const pages = view === 'watch' ? 1 : Math.max(1, Math.ceil(total / PER));
+  const about = view !== 'watch' && (res.data?.platforms.length ?? 0) > 1;
+  const label = `${TYPE[cat]?.toLowerCase() ?? 'item'}s`;
+  const kindOne = TYPE[cat] ?? 'Item';
+  const groups =
+    cat === 'plugin'
+      ? [
+          { name: 'Plugins', ids: ['paper', 'purpur', 'folia', 'spigot', 'bukkit'] },
+          { name: 'Proxy', ids: ['velocity', 'bungeecord', 'waterfall'] },
+        ]
+      : cat === 'mod' || cat === 'modpack'
+        ? [{ name: 'Mods', ids: MOD_ALL }]
+        : [];
+  const genreName = (id: string) => genreRows.find((g) => g.id === id)?.label ?? id;
+  const resetPage = () => {
+    setPage(0);
+    setKb(-1);
+  };
+  const fold = (id: string) =>
+    setClosed((s) => {
+      const n = new Set(s);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  const cols = COL_IDS.filter((c) => prefs.cols.includes(c) && (c !== 'votes' || votesOn));
+  const verdictOf = (l: Listing) => compat(l, cat, target);
+  const act = (l: Listing) => onAct(l, cat);
+  const canAct = (l: Listing) => {
+    const v = verdictOf(l);
+    return !has(l) && !(v.action === 'none' && v.tone === 'no');
+  };
+  const toggleSel = (r: Row) =>
+    setSel((m) => {
+      const n = new Map(m);
+      n.has(r.l.project_id) ? n.delete(r.l.project_id) : n.set(r.l.project_id, r);
+      return n;
+    });
+  const toggleExp = (id: string) =>
+    setExp((s) => {
+      const n = new Set(s);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  // Install selected: the install dialog takes one item, so each press opens the next one
+  const installNext = () => {
+    const next = [...sel.values()].find((r) => canAct(r.l));
+    if (!next) return;
+    setSel((m) => {
+      const n = new Map(m);
+      n.delete(next.l.project_id);
+      return n;
+    });
+    act(next.l);
+  };
+  const installable = [...sel.values()].filter((r) => canAct(r.l)).length;
+  const clearAll = () => {
+    setFilters([]);
+    setGenres([]);
+    setEx([]);
+    setPicked(onlyOk ? null : []);
+    setVer('');
+    setSrcPick([]);
+    resetPage();
+  };
+
+  // keyboard: j/k move, x select, o expand, Enter open, i install, c compare, Escape clears the selection
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {});
+  keys.current = (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = e.target as HTMLElement;
+    if (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.isContentEditable) return;
+    if (el.closest('[role="dialog"],[role="menu"],[role="listbox"],dialog')) return;
+    if (prefs.layout !== 'table' || !rows.length) return;
+    const cur = kb >= 0 ? rows[kb] : undefined;
+    if (e.key === 'j') setKb(Math.min(rows.length - 1, kb + 1));
+    else if (e.key === 'k') setKb(Math.max(0, kb - 1));
+    else if (e.key === 'x' && cur) toggleSel(cur);
+    else if (e.key === 'o' && cur) toggleExp(cur.l.project_id);
+    else if (e.key === 'Enter' && cur && el === document.body) void navigate(itemLink(cur.l, cat));
+    else if (e.key === 'i' && (sel.size || cur)) {
+      if (sel.size) installNext();
+      else if (cur && canAct(cur.l)) act(cur.l);
+    } else if (e.key === 'c' && sel.size > 1) setCmp([...sel.values()]);
+    else if (e.key === 'Escape' && sel.size) setSel(new Map());
+    else return;
+    e.preventDefault();
+  };
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => keys.current(e);
+    document.addEventListener('keydown', h);
+    return () => document.removeEventListener('keydown', h);
+  }, []);
+  useEffect(() => {
+    if (kb >= 0) document.querySelector('.mkf .mf-g tr.kb')?.scrollIntoView({ block: 'nearest' });
+  }, [kb]);
+
+  // the filter bar's chips: Add filter ones, then the facets' picks
+  type Chip = {
+    key: string;
+    f: string;
+    o: string;
+    v: string;
+    neg?: boolean;
+    icon?: ReactNode;
+    off: () => void;
+  };
+  const chips: Chip[] = [
+    ...(picked ?? []).map((l) => ({
+      key: `j${l}`,
+      f: 'Runs on',
+      o: 'is',
+      v: softwareName(l),
+      icon: softwareLogo(l) ? <img src={softwareLogo(l) ?? ''} alt="" width={14} height={14} /> : undefined,
+      off: () => setPicked((picked ?? []).filter((x) => x !== l)),
+    })),
+    ...genres.map((g) => ({
+      key: `i${g}`,
+      f: 'Category',
+      o: 'is',
+      v: genreName(g),
+      icon: <Icon name={(GENRE_ICON[g] ?? 'layers') as IconName} size={12} />,
+      off: () => setGenres(genres.filter((x) => x !== g)),
+    })),
+    ...ex.map((g) => ({
+      key: `e${g}`,
+      f: 'Category',
+      o: 'is not',
+      v: genreName(g),
+      neg: true,
+      icon: <Icon name={(GENRE_ICON[g] ?? 'layers') as IconName} size={12} />,
+      off: () => setEx(ex.filter((x) => x !== g)),
+    })),
+    ...(ver ? [{ key: 'ver', f: 'Minecraft', o: 'is', v: ver, off: () => setVer('') }] : []),
+    ...(cat === 'plugin'
+      ? srcPick.map((p) => ({
+          key: `s${p}`,
+          f: 'Source',
+          o: 'is',
+          v: PLATFORM[p] ?? p,
+          off: () => {
+            setSrcPick(srcPick.filter((x) => x !== p));
+          },
+        }))
+      : []),
+  ];
+  const busy = filters.length || chips.length;
+
+  const sortHead = (c: ColId | 'name', text: string) => {
+    const s = c === 'name' ? undefined : HEAD_SORT[c];
+    const right = c !== 'name' && RIGHT.has(c);
+    if (c === 'votes')
+      return (
+        <th key={c} aria-sort={vsort ? 'descending' : undefined} scope="col">
+          <button
+            type="button"
+            className="hs"
+            title="Sorts the page on screen (the sources can’t sort by votes)"
+            onClick={() => setVsort(!vsort)}
+          >
+            {text}
+            {vsort ? <G n="chevD" size={12} /> : null}
+          </button>
+        </th>
+      );
+    return (
+      <th
+        key={c}
+        className={right ? 'r' : undefined}
+        aria-sort={s && sort === s ? 'descending' : undefined}
+        scope="col"
+      >
+        {s ? (
+          <button
+            type="button"
+            className="hs"
+            onClick={() => {
+              setSort(s);
+              setVsort(false);
+              resetPage();
+            }}
+          >
+            {text}
+            {sort === s ? <G n="chevD" size={12} /> : null}
+          </button>
+        ) : (
+          <span className="hs">{text}</span>
+        )}
+      </th>
+    );
+  };
+  const cell = (r: Row, c: ColId) => {
+    const l = r.l;
+    switch (c) {
+      case 'verdict':
+        return <Verdict v={verdictOf(l)} installed={has(l)} />;
+      case 'jars':
+        return <JarStack l={l} first={target?.software} />;
+      case 'mc':
+        return <span className="mf-mcv mc">{mcRange(l.versions)}</span>;
+      case 'dl': {
+        const w = l.downloads > 0 ? Math.max(4, ((Math.log10(l.downloads) / 8.5) * 100 - 30) * 1.4) : 4;
+        return (
+          <>
+            <span className="mf-dlbar" aria-hidden="true">
+              <i style={{ width: `${Math.min(100, w)}%` }} />
+            </span>
+            {compactNumber(l.downloads)}
+          </>
+        );
+      }
+      case 'votes':
+        return <VoteWidget k={keyOf(l.provider, l.project_id)} name={l.title} row />;
+      case 'rating':
+        return r.rating ? (
+          <span className="mf-rate">
+            <span className="s">
+              <G n="star" size={12} fill />
+            </span>
+            {r.rating.toFixed(1)}
+          </span>
+        ) : (
+          <span className="mf-dimc">—</span>
+        );
+      case 'upd':
+        return <Upd iso={l.date_modified} />;
+      case 'license':
+        return <span className="mf-dimc">{l.license || '—'}</span>;
+      case 'src':
+        return <Sources l={l} />;
+    }
+  };
+  const allSel = rows.length > 0 && rows.every((r) => sel.has(r.l.project_id));
+  const actCell = (l: Listing) =>
+    has(l) ? (
+      <Link className="mf-btn sm ok" {...itemLink(l, cat)} aria-label={`Installed: open ${l.title}`}>
+        <Icon name="check" size={12} />
+        Installed
+      </Link>
+    ) : (
+      <ActBtn
+        v={verdictOf(l)}
+        label={l.title}
+        external={l.provider === 'spigot' && l.external}
+        onClick={() => act(l)}
+      />
+    );
+
+  return (
+    <section
+      className="mkf mf-blay"
+      aria-label={`Browse ${label}`}
+      style={full ? { minHeight: '60vh' } : undefined}
+    >
+      <aside className="mf-facets" aria-label="Filters">
+        <FBox id="views" title="Views" closed={closed.has('views')} onFold={fold}>
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              className="mf-view"
+              aria-current={view === v.id}
+              disabled={
+                v.id === 'watch' ? watches.data === null : v.id !== 'all' && v.id !== 'fresh' && !target
+              }
+              onClick={() => {
+                setView(v.id);
+                if (v.id === 'works' || view === 'works') setPicked(null);
+                resetPage();
+              }}
+            >
+              {v.icon}
+              {v.label}
+            </button>
+          ))}
+        </FBox>
+        {groups.length ? (
+          <FBox
+            id="jar"
+            title="Server software"
+            closed={closed.has('jar')}
+            onFold={fold}
+            onClear={
+              loaders.length
+                ? () => {
+                    setPicked([]);
+                    resetPage();
+                  }
+                : undefined
+            }
+          >
+            {groups.map((g) => (
+              <Fragment key={g.name}>
+                <div className="mf-fgrp">{g.name}</div>
+                {g.ids.map((l) => {
+                  const logo = softwareLogo(l);
+                  const on = loaders.includes(l);
+                  return (
+                    <button
+                      key={l}
+                      type="button"
+                      className={`mf-fopt${on ? ' in' : ''}${l === 'waterfall' ? ' eol' : ''}`}
+                      role="checkbox"
+                      aria-checked={on}
+                      onClick={() => {
+                        setPicked(toggle(loaders, l));
+                        resetPage();
+                      }}
+                    >
+                      <span className="ico">
+                        {logo ? <img src={logo} alt="" width={18} height={18} loading="lazy" /> : null}
+                      </span>
+                      <span className="lab2">{softwareName(l)}</span>
+                      {fits?.includes(l) ? (
+                        <span className="tagx" title="Fits this server" aria-hidden="true">
+                          REC
+                        </span>
+                      ) : null}
+                      <span className="tk" aria-hidden="true">
+                        {on ? <Icon name="check" size={14} /> : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </Fragment>
+            ))}
+          </FBox>
+        ) : null}
+        {cat === 'plugin' ? (
+          <FBox
+            id="src"
+            title="Source"
+            closed={closed.has('src')}
+            onFold={fold}
+            onClear={
+              srcPick.length
+                ? () => {
+                    setSrcPick([]);
+                    resetPage();
+                  }
+                : undefined
+            }
+          >
+            {SOURCES.map((p) => {
+              const logo = platformLogo(p);
+              const on = srcPick.includes(p);
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  className={`mf-fopt${on ? ' in' : ''}`}
+                  role="checkbox"
+                  aria-checked={on}
+                  onClick={() => {
+                    setSrcPick(toggle(srcPick, p));
+                    resetPage();
+                  }}
+                >
+                  <span className="ico">
+                    {logo ? <img src={logo} alt="" width={15} height={15} loading="lazy" /> : null}
+                  </span>
+                  <span className="lab2">{PLATFORM[p] ?? p}</span>
+                  <span className="tk" aria-hidden="true">
+                    {on ? <Icon name="check" size={14} /> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </FBox>
+        ) : null}
+        {genreRows.length ? (
+          <FBox
+            id="cat"
+            title="Category"
+            closed={closed.has('cat')}
+            onFold={fold}
+            onClear={
+              genres.length || ex.length
+                ? () => {
+                    setGenres([]);
+                    setEx([]);
+                    resetPage();
+                  }
+                : undefined
+            }
+          >
+            {genreRows.map((g) => {
+              const inc = genres.includes(g.id);
+              const exc = ex.includes(g.id);
+              return (
+                <div key={g.id} className={`mf-frow${exc ? ' out' : ''}`}>
+                  <button
+                    type="button"
+                    className={`mf-fopt${inc ? ' in' : exc ? ' out' : ''}`}
+                    role="checkbox"
+                    aria-checked={inc ? true : exc ? 'mixed' : false}
+                    onClick={() => {
+                      setEx(ex.filter((x) => x !== g.id));
+                      setGenres(exc ? genres : toggle(genres, g.id));
+                      resetPage();
+                    }}
+                  >
+                    <span className="ico">
+                      <Icon name={(GENRE_ICON[g.id] ?? 'layers') as IconName} size={16} />
+                    </span>
+                    <span className="lab2">{g.label}</span>
+                    <span className="tk" aria-hidden="true">
+                      {inc ? <Icon name="check" size={14} /> : exc ? <G n="ban" size={13} /> : null}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="mf-excl"
+                    aria-pressed={exc}
+                    aria-label={exc ? `Stop excluding ${g.label}` : `Exclude ${g.label}`}
+                    title={exc ? 'Stop excluding' : 'Exclude'}
+                    onClick={() => {
+                      setGenres(genres.filter((x) => x !== g.id));
+                      setEx(toggle(ex, g.id));
+                      resetPage();
+                    }}
+                  >
+                    <G n="ban" size={14} />
+                  </button>
+                </div>
+              );
+            })}
+          </FBox>
+        ) : null}
+        <FBox
+          id="ver"
+          title="Game version"
+          closed={closed.has('ver')}
+          onFold={fold}
+          onClear={
+            ver
+              ? () => {
+                  setVer('');
+                  resetPage();
+                }
+              : undefined
+          }
+        >
+          <label className="mf-vfield">
+            <Icon name="search" size={14} />
+            <input
+              value={verQ}
+              onChange={(e) => setVerQ(e.target.value)}
+              placeholder="Search…"
+              autoComplete="off"
+              aria-label="Search versions"
+            />
+          </label>
+          <div className="mf-verlist">
+            {mcList
+              .filter((v) => !verQ.trim() || v.includes(verQ.trim()))
+              .map((v) => {
+                const on = v === gameVersion;
+                return (
+                  <button
+                    key={v}
+                    type="button"
+                    className={`mf-fopt${on ? ' in' : ''}${snapSet.has(v) ? ' snap' : ''}`}
+                    aria-pressed={on}
+                    onClick={() => {
+                      setVer(v === ver ? '' : v);
+                      resetPage();
+                    }}
+                  >
+                    <span className="lab2">
+                      {v}
+                      {v === target?.version ? <span className="yours"> YOURS</span> : null}
+                    </span>
+                    <span className="tk" aria-hidden="true">
+                      {on ? <Icon name="check" size={14} /> : null}
+                    </span>
+                  </button>
+                );
+              })}
+            {mcList.some((v) => !verQ.trim() || v.includes(verQ.trim())) ? null : (
+              <div className="mf-vnone">No version matches</div>
+            )}
+          </div>
+          <label className="mf-check">
+            <input type="checkbox" checked={snaps} onChange={(e) => setSnaps(e.target.checked)} />
+            Show all versions
+          </label>
+        </FBox>
+      </aside>
+      <div className="mf-bmain">
+        <div className="mf-qbar" role="group" aria-label="Active filters">
+          {filters.map((f, i) => (
+            <Fragment key={f.id}>
+              {i ? (
+                <button
+                  type="button"
+                  className="mf-join"
+                  onClick={() => setJoin(join === 'all' ? 'any' : 'all')}
+                  aria-label={`Match ${join === 'all' ? 'all' : 'any'} filters, switch`}
+                >
+                  {join === 'all' ? 'AND' : 'OR'}
+                </button>
+              ) : null}
+              <span className="mf-fchip">
+                <AddFilter
+                  existing={f}
+                  hasRating={rows.some((r) => r.rating !== null)}
+                  onSave={(nf) => setFilters(filters.map((x) => (x.id === f.id ? { ...nf, id: f.id } : x)))}
+                  trigger={
+                    <button
+                      type="button"
+                      aria-label={`Edit filter ${FIELDS[f.f].label} ${f.o} ${FIELDS[f.f].show(f.v)}`}
+                    >
+                      <span className="f">{FIELDS[f.f].label}</span> <span className="o">{f.o}</span>{' '}
+                      <span className="v">{FIELDS[f.f].show(f.v)}</span>
+                    </button>
+                  }
+                />
+                <button
+                  type="button"
+                  aria-label={`Remove filter ${FIELDS[f.f].label}`}
+                  onClick={() => setFilters(filters.filter((x) => x.id !== f.id))}
+                >
+                  <Icon name="x" size={12} />
+                </button>
+              </span>
+            </Fragment>
+          ))}
+          {chips.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              className={`mf-fchip one${c.neg ? ' neg' : ''}`}
+              onClick={() => {
+                c.off();
+                resetPage();
+              }}
+            >
+              <span className="p">
+                <span className="f">{c.f}</span> <span className="o">{c.o}</span> {c.icon}
+                <span className="v">{c.v}</span>
+              </span>
+              <span className="p x">
+                <Icon name="x" size={12} />
+                <span className="h0-sr">, remove</span>
+              </span>
+            </button>
+          ))}
+          <AddFilter
+            hasRating={rows.some((r) => r.rating !== null)}
+            onSave={(f) => {
+              setFilters([...filters, { ...f, id: Date.now() }]);
+              resetPage();
+            }}
+            trigger={
+              <button type="button" className="mf-btn sm ghost">
+                <G n="filter" size={13} />
+                Add filter
+              </button>
+            }
+          />
+          {busy ? null : <span className="mf-qhint">Pick filters on the left, or add one on any column</span>}
+          {busy ? (
+            <button type="button" className="mf-btn sm ghost mf-clrall" onClick={clearAll}>
+              Clear all
+            </button>
+          ) : null}
+        </div>
+        <div className="mf-gridbar">
+          <span className="grow">
+            {total ? (
+              <>
+                <b className="num">
+                  {about ? 'About ' : ''}
+                  {compactNumber(total)}
+                </b>{' '}
+                {label}
+                {q ? ` for “${q}”` : ''}
+              </>
+            ) : (
+              `${label[0]?.toUpperCase() ?? ''}${label.slice(1)}`
+            )}
+            {target && onlyOk ? ` · checked against ${target.serverName}` : ''}
+          </span>
+          <Select
+            label="Sort by"
+            value={vsort ? 'votes' : sort}
+            onChange={(v) => {
+              if (v === 'votes') return setVsort(true);
+              setVsort(false);
+              setSort(v as SortId);
+              resetPage();
+            }}
+            options={[
+              ...SORTS.map((s) => ({ value: s.id, label: `Sort: ${s.label}` })),
+              ...(votesOn ? [{ value: 'votes', label: 'Sort: Votes (this page)' }] : []),
+            ]}
+          />
+          <div className="mf-seg" role="group" aria-label="Layout">
+            <button
+              type="button"
+              aria-pressed={prefs.layout === 'table'}
+              aria-label="Table"
+              onClick={() => setPrefs({ layout: 'table' })}
+            >
+              <Icon name="list" size={14} />
+            </button>
+            <button
+              type="button"
+              aria-pressed={prefs.layout === 'cards'}
+              aria-label="Cards"
+              onClick={() => setPrefs({ layout: 'cards' })}
+            >
+              <G n="grid" size={14} />
+            </button>
+          </div>
+          {prefs.layout === 'table' ? (
+            <>
+              <div className="mf-seg" role="group" aria-label="Density">
+                <button
+                  type="button"
+                  aria-pressed={prefs.density === 'normal'}
+                  onClick={() => setPrefs({ density: 'normal' })}
+                >
+                  Comfortable
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={prefs.density === 'compact'}
+                  onClick={() => setPrefs({ density: 'compact' })}
+                >
+                  Compact
+                </button>
+              </div>
+              <Menu
+                align="end"
+                trigger={
+                  <button type="button" className="mf-btn sm">
+                    <G n="columns" size={13} />
+                    Columns
+                  </button>
+                }
+                items={[
+                  { kind: 'label', label: 'Show columns' },
+                  ...COL_IDS.map((c) => ({
+                    kind: 'check' as const,
+                    label: COLS[c],
+                    checked: prefs.cols.includes(c),
+                    onCheckedChange: (on: boolean) =>
+                      setPrefs({ cols: on ? [...prefs.cols, c] : prefs.cols.filter((x) => x !== c) }),
+                  })),
+                ]}
+              />
+            </>
+          ) : null}
+        </div>
+        {(view === 'watch' ? watches.isPending : res.isPending) ? (
+          <Skeleton w="100%" h={240} />
+        ) : view !== 'watch' && res.isError ? (
+          <div className="mf-empty">Search failed: {(res.error as Error).message}</div>
+        ) : !rows.length ? (
+          <div className="mf-empty big">
+            Nothing matches these filters.{' '}
+            {busy || view !== 'all' ? (
+              <button
+                type="button"
+                className="mf-btn sm"
+                onClick={() => {
+                  clearAll();
+                  setView('all');
+                }}
+              >
+                Clear all
+              </button>
+            ) : null}
+          </div>
+        ) : prefs.layout === 'cards' ? (
+          <div className="mf-bgrid">
+            {rows.map((r) => (
+              <article key={r.l.project_id} className={`mf-sc${sel.has(r.l.project_id) ? ' queued' : ''}`}>
+                <div className="mf-cv">
+                  <Mosaic seed={r.l.title} cols={24} rows={9} />
+                  <span className="ico">
+                    <ItemIcon title={r.l.title} url={r.l.icon_url} icon={KIND_LOOK[cat]?.icon ?? 'plug'} />
+                  </span>
+                  <span className="kt mf-pxchip">
+                    <Icon name={KIND_LOOK[cat]?.icon ?? 'plug'} size={12} />
+                    {kindOne}
+                  </span>
+                </div>
+                <div className="mf-bd">
+                  <Link {...itemLink(r.l, cat)} className="nm">
+                    {r.l.title}
+                  </Link>
+                  <p>{r.l.description}</p>
+                  <div className="mf-ft">
+                    <VoteWidget k={keyOf(r.l.provider, r.l.project_id)} name={r.l.title} row />
+                    {votesOn && social.available ? null : (
+                      <span className="mf-cdl">
+                        <Icon name="download" size={12} />
+                        {compactNumber(r.l.downloads)}
+                      </span>
+                    )}
+                    <span className="grow" />
+                    {actCell(r.l)}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div
+            className="mf-gwrap"
+            style={{ ['--rowpad' as string]: prefs.density === 'compact' ? '5px' : '9px' }}
+          >
+            <table className="mf-g">
+              <thead>
+                <tr>
+                  <th className="ck" scope="col">
+                    <input
+                      type="checkbox"
+                      aria-label="Select page"
+                      checked={allSel}
+                      onChange={(e) =>
+                        setSel((m) => {
+                          const n = new Map(m);
+                          for (const r of rows)
+                            e.target.checked ? n.set(r.l.project_id, r) : n.delete(r.l.project_id);
+                          return n;
+                        })
+                      }
+                    />
+                  </th>
+                  {sortHead('name', kindOne)}
+                  {cols.map((c) => sortHead(c, COLS[c]))}
+                  <th className="ac" scope="col">
+                    <span className="h0-sr">Actions</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, n) => {
+                  const l = r.l;
+                  const open = exp.has(l.project_id);
+                  const on = sel.has(l.project_id);
+                  return (
+                    <Fragment key={l.project_id}>
+                      <tr className={`r${on ? ' mf-pick' : ''}${kb === n ? ' kb' : ''}`}>
+                        <td className="ck">
+                          <span className="ckw">
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${l.title}`}
+                              checked={on}
+                              onChange={() => toggleSel(r)}
+                            />
+                            <button
+                              type="button"
+                              className="exp"
+                              aria-expanded={open}
+                              aria-label={`Details for ${l.title}`}
+                              onClick={() => toggleExp(l.project_id)}
+                            >
+                              <G n="chevR" size={14} />
+                            </button>
+                          </span>
+                        </td>
+                        <td>
+                          <div className="mf-who">
+                            <ItemIcon
+                              title={l.title}
+                              url={l.icon_url}
+                              icon={cat === 'world' ? 'globe' : (KIND_LOOK[cat]?.icon ?? 'plug')}
+                              size="sm"
+                            />
+                            <div className="wt">
+                              <b>
+                                <Link {...itemLink(l, cat)}>{l.title}</Link>
+                                <WatchStar
+                                  k={keyOf(l.provider, l.project_id)}
+                                  meta={{ category: cat, title: l.title, icon_url: l.icon_url }}
+                                />
+                                {l.provider === 'spigot' && l.external ? (
+                                  <span className="mf-paid">Elsewhere</span>
+                                ) : null}
+                                <BadgeTags item={`${l.provider ?? 'modrinth'}:${l.project_id}`} small />
+                              </b>
+                              <small>
+                                {r.author} · {l.description}
+                              </small>
+                            </div>
+                          </div>
+                        </td>
+                        {cols.map((c) => (
+                          <td key={c} className={RIGHT.has(c) ? 'num' : undefined}>
+                            {cell(r, c)}
+                          </td>
+                        ))}
+                        <td className="ac">{actCell(l)}</td>
+                      </tr>
+                      {open ? (
+                        <tr className="xr">
+                          <td colSpan={cols.length + 3}>
+                            <Expand
+                              r={r}
+                              target={target}
+                              link={
+                                <Link className="mf-btn sm" {...itemLink(l, cat)}>
+                                  Open page
+                                </Link>
+                              }
+                              onCompare={() => {
+                                const others = rows.filter(
+                                  (x) =>
+                                    x.l.project_id !== l.project_id &&
+                                    (x.l.categories ?? []).some((c) => (l.categories ?? []).includes(c)),
+                                );
+                                setCmp([r, ...others.slice(0, 2)]);
+                              }}
+                            />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="mf-gfoot">
+          <span className="keys">
+            <kbd>j</kbd> <kbd>k</kbd> move · <kbd>x</kbd> select · <kbd>o</kbd> expand · <kbd>c</kbd> compare
+            · <kbd>i</kbd> install · <kbd>Ctrl K</kbd> commands
+          </span>
+          <span className="pg">
+            {total ? (
+              <span className="cnt">
+                {page * PER + 1}–
+                {page * PER + (view === 'watch' ? watched.length : (res.data?.hits.length ?? 0))} of{' '}
+                {about ? 'about ' : ''}
+                {total.toLocaleString('en')}
+              </span>
+            ) : null}
+            <span>
+              Page {page + 1} of {about ? '~' : ''}
+              {pages.toLocaleString('en')}
+            </span>
+            <button
+              type="button"
+              className="mf-btn xs icon"
+              aria-label="Previous page"
+              disabled={page === 0}
+              onClick={() => {
+                setPage(page - 1);
+                setKb(-1);
+              }}
+            >
+              <G n="chevL" size={13} />
+            </button>
+            <button
+              type="button"
+              className="mf-btn xs icon"
+              aria-label="Next page"
+              disabled={(page + 1) * PER >= total}
+              onClick={() => {
+                setPage(page + 1);
+                setKb(-1);
+              }}
+            >
+              <G n="chevR" size={13} />
+            </button>
+          </span>
+        </div>
+      </div>
+      <div
+        className={`mf-bulk${sel.size ? ' on' : ''}`}
+        role="region"
+        aria-label="Selection"
+        inert={!sel.size}
+      >
+        {sel.size ? (
+          <>
+            <span className="stack" aria-hidden="true">
+              {[...sel.values()].slice(0, 4).map((r) => (
+                <ItemIcon key={r.l.project_id} title={r.l.title} url={r.l.icon_url} size="sm" />
+              ))}
+            </span>
+            <b>{sel.size}</b> selected
+            <span className="sepv" />
+            <button
+              type="button"
+              className="mf-btn sm"
+              disabled={sel.size < 2}
+              onClick={() => setCmp([...sel.values()])}
+            >
+              <G n="compare" size={13} />
+              Compare
+            </button>
+            {votesOn ? (
+              <>
+                <SavePop
+                  align="start"
+                  items={[...sel.values()].map((r) => ({
+                    ...keyOf(r.l.provider, r.l.project_id),
+                    category: cat,
+                    title: r.l.title,
+                    icon_url: r.l.icon_url,
+                  }))}
+                  trigger={
+                    <button type="button" className="mf-btn sm">
+                      <Bookmark />
+                      Save
+                    </button>
+                  }
+                />
+                <WatchAll rows={[...sel.values()]} cat={cat} />
+              </>
+            ) : null}
+            <button
+              type="button"
+              className="mf-btn sm pri"
+              disabled={!installable}
+              onClick={installNext}
+              title="Opens the install for each one in turn"
+            >
+              <Icon name="layers" size={13} />
+              {installable > 1 ? `Install ${installable}, one by one` : 'Install'}
+            </button>
+            <button
+              type="button"
+              className="mf-btn sm icon ghost"
+              aria-label="Clear selection"
+              onClick={() => setSel(new Map())}
+            >
+              <Icon name="x" size={14} />
+            </button>
+          </>
+        ) : null}
+      </div>
+      <Compare
+        rows={cmp}
+        target={target}
+        cat={cat}
+        has={has}
+        onClose={() => setCmp(null)}
+        onRemove={(id) => {
+          const n = (cmp ?? []).filter((x) => x.l.project_id !== id);
+          setCmp(n.length < 2 ? null : n);
+        }}
+        action={actCell}
+      />
+    </section>
+  );
+}
+
+/** Add filter / edit filter (fused.html filterPop): field, operator, value, quick presets. */
+function AddFilter({
+  existing,
+  hasRating,
+  onSave,
+  trigger,
+}: {
+  existing?: Filter;
+  hasRating: boolean;
+  onSave: (f: Omit<Filter, 'id'>) => void;
+  trigger: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState<FieldId>(existing?.f ?? 'dl');
+  const [o, setO] = useState<Op>(existing?.o ?? '≥');
+  const [v, setV] = useState(String(existing?.v ?? ''));
+  const [bad, setBad] = useState(false);
+  const fields = (Object.keys(FIELDS) as FieldId[]).filter(
+    (k) => k !== 'rating' || hasRating || f === 'rating',
+  );
+  const save = () => {
+    const raw = v.trim();
+    const num = Number.parseFloat(raw);
+    if (!raw || (FIELDS[f].num && Number.isNaN(num))) {
+      setBad(true);
+      return;
+    }
+    onSave({ f, o, v: FIELDS[f].num ? num : raw });
+    setOpen(false);
+    if (!existing) setV('');
+  };
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(x) => {
+        setOpen(x);
+        setBad(false);
+      }}
+      label={existing ? 'Edit filter' : 'Add filter'}
+      className="mkf mf-afpop"
+      trigger={trigger}
+    >
+      <form
+        className="mf-af"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <div className="t">{existing ? 'Edit filter' : 'Add filter'}</div>
+        <Select
+          label="Field"
+          value={f}
+          onChange={(x) => {
+            const k = x as FieldId;
+            setF(k);
+            setO(FIELDS[k].ops[0] as Op);
+          }}
+          width="100%"
+          options={fields.map((k) => ({ value: k, label: FIELDS[k].label }))}
+        />
+        <div className="rw">
+          <Select
+            label="Operator"
+            width={96}
+            value={o}
+            onChange={(x) => setO(x as Op)}
+            options={FIELDS[f].ops.map((x) => ({ value: x, label: x }))}
+          />
+          <input
+            aria-label="Value"
+            aria-invalid={bad || undefined}
+            className={bad ? 'mf-bad' : undefined}
+            value={v}
+            inputMode={FIELDS[f].num ? 'decimal' : 'text'}
+            onChange={(e) => {
+              setV(e.target.value);
+              setBad(false);
+            }}
+          />
+        </div>
+        {FIELDS[f].presets.length ? (
+          <div className="rw">
+            {FIELDS[f].presets.map((p) => (
+              <button key={p} type="button" className="mf-btn xs" onClick={() => setV(String(p))}>
+                {FIELDS[f].show(p)}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <div className="rw end">
+          <button type="button" className="mf-btn sm ghost" onClick={() => setOpen(false)}>
+            Cancel
+          </button>
+          <button type="submit" className="mf-btn sm pri">
+            {existing ? 'Save' : 'Add'}
+          </button>
+        </div>
+      </form>
+    </Popover>
+  );
+}
+
+/** An expanded row (fused.html expand): where it runs (loader × Minecraft), about, and actions. */
+function Expand({
+  r,
+  target,
+  link,
+  onCompare,
+}: {
+  r: Row;
+  target: T;
+  link: ReactNode;
+  onCompare: () => void;
+}) {
+  const l = r.l;
+  const rel = [...new Set((l.versions ?? []).filter((v) => /^\d+(\.\d+)+$/.test(v)))].sort(cmpMc);
+  const mcs = rel.slice(-8);
+  if (target?.version && !mcs.includes(target.version)) {
+    mcs.push(target.version);
+    mcs.sort(cmpMc);
+    if (mcs.length > 8) mcs.splice(mcs.indexOf(target.version) === 0 ? 8 : 0, 1);
+  }
+  const js = loadersOf(l).slice(0, 6);
+  if (target?.software && !js.includes(target.software)) js.push(target.software);
+  const LOADERS = new Set([
+    ...js,
+    'paper',
+    'spigot',
+    'bukkit',
+    'velocity',
+    'bungeecord',
+    'waterfall',
+    'purpur',
+    'folia',
+    'fabric',
+    'forge',
+    'neoforge',
+    'quilt',
+  ]);
+  const genres = (l.categories ?? []).filter((c) => !LOADERS.has(c));
+  const anyJar = !loadersOf(l).length;
+  return (
+    <div className="mf-xbody">
+      <div>
+        <h4>Where it runs{target ? ` · white box is ${target.serverName}` : ''}</h4>
+        {mcs.length && js.length ? (
+          <div className="mf-heat" style={{ gridTemplateColumns: `96px repeat(${mcs.length}, 1fr)` }}>
+            <span />
+            {mcs.map((m) => (
+              <span key={m} className="c">
+                {m}
+              </span>
+            ))}
+            {js.map((j) => (
+              <Fragment key={j}>
+                <span className="lj">
+                  {softwareLogo(j) ? <img src={softwareLogo(j) ?? ''} alt="" width={14} height={14} /> : null}
+                  {softwareName(j)}
+                </span>
+                {mcs.map((m) => {
+                  const ok = (anyJar || loadersOf(l).includes(j)) && rel.includes(m);
+                  const here = j === target?.software && m === target?.version;
+                  return (
+                    <i
+                      key={m}
+                      className={`${ok ? 'y' : ''}${here ? ' t' : ''}`}
+                      title={`${softwareName(j)} ${m}: ${ok ? 'listed' : 'not listed'}`}
+                    />
+                  );
+                })}
+              </Fragment>
+            ))}
+          </div>
+        ) : (
+          <p className="mf-dimc">The source lists no versions.</p>
+        )}
+      </div>
+      <div>
+        <h4>About{l.date_modified ? ` · updated ${ago(l.date_modified)}` : ''}</h4>
+        <p className="mf-xdesc">{l.description}</p>
+        {genres.length ? (
+          <div className="mf-xcats">
+            {genres.map((c) => (
+              <span key={c} className="mf-chip">
+                <Icon name={(GENRE_ICON[c] ?? 'layers') as IconName} size={12} />
+                {c.replace(/-/g, ' ')}
+              </span>
+            ))}
+          </div>
+        ) : null}
+      </div>
+      <div>
+        <h4>Published on</h4>
+        {l.sources.map((s) => (
+          <div key={s.provider} className="mf-xsrc">
+            {platformLogo(s.provider) ? (
+              <img src={platformLogo(s.provider) ?? ''} alt="" width={16} height={16} />
+            ) : null}
+            {PLATFORM[s.provider] ?? s.provider}
+            <span className="mf-dimc">{compactNumber(s.downloads)} downloads</span>
+          </div>
+        ))}
+        <div className="mf-xact">
+          {link}
+          <button type="button" className="mf-btn sm" onClick={onCompare}>
+            <G n="compare" size={12} />
+            Compare
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** The compare drawer (fused.html openCompare): one column per item, ★ on the best value of each row. */
+function Compare({
+  rows,
+  target,
+  cat,
+  has,
+  onClose,
+  onRemove,
+  action,
+}: {
+  rows: Row[] | null;
+  target: T;
+  cat: CategoryId;
+  has: (l: Listing) => boolean;
+  onClose: () => void;
+  onRemove: (id: string) => void;
+  action: (l: Listing) => ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [onlyDiff, setOnlyDiff] = useState(false);
+  const open = !!rows && rows.length > 1;
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal?.();
+    if (!open && d.open) d.close?.();
+  }, [open]);
+  const its = (rows ?? []).slice(0, 4);
+  const vOrder = (r: Row) => {
+    if (has(r.l)) return 1;
+    const v = compat(r.l, cat, target);
+    return v.tone === 'ok' ? 0 : v.tone === 'no' ? 5 : 3;
+  };
+  const newest = (r: Row) => {
+    const rel = (r.l.versions ?? []).filter((v) => /^\d+(\.\d+)+$/.test(v)).sort(cmpMc);
+    return rel[rel.length - 1] ?? '';
+  };
+  type Line = [string, (r: Row) => ReactNode, ((r: Row) => number) | null, 'max' | 'min' | null];
+  const lines: Line[] = [
+    [
+      target ? `Verdict on ${target.serverName}` : 'Verdict',
+      (r) => <Verdict v={compat(r.l, cat, target)} installed={has(r.l)} />,
+      vOrder,
+      'min',
+    ],
+    ['Downloads', (r) => compactNumber(r.l.downloads), (r) => r.l.downloads || 0, 'max'],
+    ...(its.some((r) => r.rating !== null)
+      ? ([['Rating', (r) => (r.rating ? r.rating.toFixed(1) : '—'), (r) => r.rating ?? 0, 'max']] as Line[])
+      : []),
+    ...(its.some((r) => r.l.follows)
+      ? ([['Followers', (r) => compactNumber(r.l.follows ?? 0), (r) => r.l.follows ?? 0, 'max']] as Line[])
+      : []),
+    [
+      'Last update',
+      (r) => (r.l.date_modified ? ago(r.l.date_modified) : '—'),
+      (r) => daysAgo(r.l.date_modified),
+      'min',
+    ],
+    ['Minecraft', (r) => mcRange(r.l.versions), null, null],
+    ['Newest Minecraft', (r) => newest(r) || '—', null, null],
+    [
+      'Runs on',
+      (r) => <JarStack l={r.l} first={target?.software} n={8} />,
+      (r) => loadersOf(r.l).length,
+      'max',
+    ],
+    ['License', (r) => r.l.license || '—', null, null],
+    [
+      'Published on',
+      (r) => r.l.sources.map((s) => PLATFORM[s.provider] ?? s.provider).join(', '),
+      (r) => r.l.sources.length,
+      'max',
+    ],
+  ];
+  return (
+    <dialog
+      ref={ref}
+      className="mkf mf-cmp"
+      aria-labelledby="mf-cmp-h"
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === ref.current) onClose();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') onClose();
+      }}
+    >
+      {open ? (
+        <div className="mf-cin">
+          <div className="mf-chd">
+            <h2 id="mf-cmp-h">Compare {its.length}</h2>
+            <span className="mf-dimc">★ marks the best value in each row</span>
+            <label className="mf-check" style={{ marginLeft: 'auto' }}>
+              <input type="checkbox" checked={onlyDiff} onChange={(e) => setOnlyDiff(e.target.checked)} />
+              Only differences
+            </label>
+            <button type="button" className="mf-btn sm icon ghost" aria-label="Close" onClick={onClose}>
+              <Icon name="x" size={16} />
+            </button>
+          </div>
+          <div className="mf-cbody">
+            <table className="mf-ct">
+              <thead>
+                <tr>
+                  <td />
+                  {its.map((r) => (
+                    <th key={r.l.project_id} scope="col">
+                      <div className="mf-chead">
+                        <ItemIcon title={r.l.title} url={r.l.icon_url} />
+                        <b>{r.l.title}</b>
+                        <span className="mf-dimc">{r.author}</span>
+                        <span className="hb">
+                          {action(r.l)}
+                          <button
+                            type="button"
+                            className="mf-btn sm ghost"
+                            onClick={() => onRemove(r.l.project_id)}
+                            aria-label={`Remove ${r.l.title} from the comparison`}
+                          >
+                            Remove
+                          </button>
+                        </span>
+                      </div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map(([lab, show, val, best]) => {
+                  const vals = val ? its.map(val) : [];
+                  const goal = val && best ? (best === 'max' ? Math.max(...vals) : Math.min(...vals)) : null;
+                  const same = val
+                    ? vals.every((x) => x === vals[0])
+                    : its.every((r) => String(show(r)) === String(show(its[0] as Row)));
+                  if (onlyDiff && same) return null;
+                  return (
+                    <tr key={lab}>
+                      <th scope="row">{lab}</th>
+                      {its.map((r, n) => (
+                        <td
+                          key={r.l.project_id}
+                          className={goal !== null && !same && vals[n] === goal ? 'best' : undefined}
+                        >
+                          {show(r)}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+    </dialog>
+  );
+}
+
+function Bookmark() {
+  return (
+    <svg
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 3h12v18l-6-4-6 4z" />
+    </svg>
+  );
+}
+
+/** The bulk bar's Watch: watches every selected add-on (the ones already watched stay as they are). */
+function WatchAll({ rows, cat }: { rows: Row[]; cat: CategoryId }) {
+  const qc = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      className="mf-btn sm"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        let n = 0;
+        try {
+          for (const r of rows) {
+            const k = keyOf(r.l.provider, r.l.project_id);
+            if (qc.getQueryData<Social | null>(socialKey(k))?.watching) continue;
+            const s = await watch(k.provider, k.project_id, {
+              category: cat,
+              title: r.l.title,
+              icon_url: r.l.icon_url ?? null,
+            });
+            qc.setQueryData(socialKey(k), s);
+            n++;
+          }
+          toast({ title: n ? `Watching ${n} more` : 'Already watching them all', tone: 'ok' });
+        } catch (e) {
+          toast({ title: 'Couldn’t watch them all', description: (e as Error).message, tone: 'error' });
+        } finally {
+          setBusy(false);
+          void qc.invalidateQueries({ queryKey: watchesKey });
+        }
+      }}
+    >
+      <G n="star" size={13} />
+      Watch
+    </button>
+  );
+}

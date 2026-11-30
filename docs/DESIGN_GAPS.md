@@ -442,7 +442,27 @@ and CreatorProfile previews ("lets replace the current marketplace with this"). 
 - **Deliberate fixes (2026-11-30):** the prototype always has a server picked; with none, cards and rows show no
   verdict chip and the For button says "Pick a server to see what works". Any verdict chip shrinks with "…" instead of
   pushing the card's button out. The bar stays in the shell's tab bar (sticky) but is inset to the page column.
-- **Left out:** votes.
+- **Phase 4 (2026-11-30): one-to-one with the prototype** (owner: every Marketplace page exactly as `fused.html`).
+  Still different, with the reason:
+  - Dim text uses `--mute`, not the prototype's dimmer grey, and some accent text is mixed toward the text colour:
+    the prototype's values fail axe contrast. Light theme: the Monocraft gold is `#a77f00`, the creator banner fades
+    under the name (the prototype is dark-only).
+  - Votes sort and filter Browse only on the page shown ("Votes (this page)"): the sources can't sort by our votes.
+    No page-size choice (the search route has no limit), no facet or view counts (the search returns none), Rating
+    only for SpigotMC; Install from the bulk bar installs one at a time (the dialog takes one item).
+  - Add-on page: no "Only breaking changes" filter (no such flag), no memory estimate, no "Needed by", no Feature /
+    Pin admin buttons (only through Edit Discover), no update action; Installed together shows "On n servers"
+    instead of a description; the SpigotMC add-on page is not restyled and has no votes or Watch.
+  - Creator page: card footers show downloads where the prototype shows votes until they load; only the author's one
+    link (no GitHub/Discord/Donate fields); no Remove verified (core type lacks `unverify`); no admin actions for
+    Modrinth/Hangar creators; "Installed it" instead of a source site on reviews; Edit profile kept for your own page.
+  - Moderation: no Auto-flagged chip (reports have no source), reports about one add-on stay separate cards with a
+    count; creator reports show the id, not a name; extras kept (word list, can't-review list, Full review, Suspend).
+  - Discover: real icons when there are any (pixel art is the fallback); the fixed sections can't be moved in Edit
+    Discover; no counts on software or categories; no stars in the hero.
+  - Collections and Watching: rows have no verdict or description (the lists don't carry listing data); collection
+    cards load each collection separately (at most 12).
+  - On phones the header stacks and the 26 px indents go (below 760 px).
 - **Data the prototype mocks that the API lacks:** ratings on cards and table rows (reviews exist per item only),
   RAM and tick cost, conflicts, size; these columns are left out.
 

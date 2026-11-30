@@ -245,6 +245,7 @@ describe('Marketplace moderation', { timeout: 30_000 }, () => {
     const card = (await screen.findByText(/^Review of/, {}, T)).closest('article') as HTMLElement;
     expect(await within(card).findByText('Geyser', {}, T)).toBeInTheDocument();
     expect(within(card).getByText(/join play\.cheapmc\.net/)).toBeInTheDocument();
+    expect(within(card).getByText(/· 1 report · from Noa$/)).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: 'Remove and stop xx_pvp reviewing' }));
     const dlg = await screen.findByRole('dialog', { name: 'Stop xx_pvp reviewing' });
     await userEvent.click(within(dlg).getByRole('radio', { name: 'Spam or advertising' }));
@@ -257,6 +258,20 @@ describe('Marketplace moderation', { timeout: 30_000 }, () => {
       path: '/api/admin/h0rizon/market/reviews/rev-1/ban',
       body: { reason: 'Spam or advertising' },
     });
+  });
+
+  it('counts open reports about the same thing on each card', async () => {
+    setup();
+    const dup = { ...QUEUE.reports[0], id: 'r9', reporter_name: 'Mia' };
+    msw.use(
+      http.get('*/api/admin/h0rizon/market/queue', () =>
+        HttpResponse.json({ ...QUEUE, reports: [...QUEUE.reports, dup] }),
+      ),
+    );
+    renderApp('/market/moderation');
+    expect(await screen.findByText(/· 2 reports · from Noa$/, {}, T)).toBeInTheDocument();
+    expect(screen.getByText(/· 2 reports · from Mia$/)).toBeInTheDocument();
+    expect(screen.getByText(/· 1 report · from alex$/)).toBeInTheDocument();
   });
 
   it('publishes a held review, scans a submission and approves it, and unblocks', async () => {
@@ -291,6 +306,8 @@ describe('Marketplace moderation', { timeout: 30_000 }, () => {
     await userEvent.click(screen.getByRole('tab', { name: /Blocked/ }));
     const list = await screen.findByRole('region', { name: 'Blocked add-ons' });
     expect(within(list).getByText(/Backdoor: gives OP/)).toBeInTheDocument();
+    // the stored title names it while the source has no answer
+    expect(within(list).getByRole('link', { name: 'FreeRanks Pro' })).toBeInTheDocument();
     await userEvent.click(within(list).getByRole('button', { name: 'Unblock' }));
     await waitFor(
       () =>

@@ -190,6 +190,16 @@ sentence/map/catalog) and `GET|PUT /api/admin/h0rizon/settings/wizard` (`{"softw
 `servers.read`, PUT `settings.update`, logs `h0rizon:wizard.update`). Code: `routes/admin.rs` `mod wizard`.
 `cargo check --locked -p com_ofekassiag_h0rizon` passes in `upstream/`; the SQL has not run against a database.
 
+## Added 2026-11-30 (Marketplace social, D-046; not deployed)
+Migration `20261202000000_h0_market_social` (additive: `h0_market_votes`, `h0_market_watches`,
+`h0_market_watch_latest`, notification kind `watch`). `src/market/social.rs` + `src/routes/social.rs`: votes, watches
+(a round of up to 25 checks spawned every 30 minutes by the `h0_extras` task, each project every 6 hours, half of
+each provider's limit left free, `watch` notifications), "installed together" from `h0_market_installs` (the caller's
+servers; the whole panel for full admins),
+and one-at-a-time collection items (`community::store::add_item/remove_item/mine_with_item`, `validate::item`; collection
+items may be `spigot`). Routes and shapes: [docs/marketplace-api-presets-community.md](../docs/marketplace-api-presets-community.md)
+"Social". The SQL has not run against a database [Unverified].
+
 ## Added 2026-11-29 (Home layout and recommendations, D-045; live as `dcd11d677124` since 2026-11-30)
 Compiled copy only (`upstream/backend-extensions/com_ofekassiag_h0rizon/`, see FORK_PATCHES on the drift); the
 crate version stays 1.7.0. Migration `20261129000000_h0_home_layout` adds `h0_settings.home_layout jsonb` (NULL =

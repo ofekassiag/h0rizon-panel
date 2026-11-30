@@ -457,6 +457,11 @@ mod tests {
             "/market/review-rules",
             // v1.0 extras
             "/notifications", "/notifications/read", "/market/follows", "/market/{provider}/authors/{author}/follow",
+            // Marketplace prototype social (routes::social)
+            "/market/social", "/market/watches", "/market/{provider}/projects/{project}/social", "/market/{provider}/projects/{project}/vote",
+            "/market/{provider}/projects/{project}/watch", "/market/{provider}/projects/{project}/together",
+            "/market/{provider}/projects/{project}/collections", "/market/collections/{id}/items",
+            "/market/collections/{id}/items/{provider}/{project}",
         ];
         let admin = [
             "/market/curseforge", "/market/featured", "/market/flags", "/market/queue", "/market/presets/{preset}/{action}",

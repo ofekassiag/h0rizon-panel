@@ -1,5 +1,6 @@
 //! Background task `h0_extras`: once a minute it runs stop-when-empty, the notification producers and the schedule
-//! run recorder; every 5 minutes it refreshes health scores; every 6 hours it checks builds; hourly it prunes.
+//! run recorder; every 5 minutes it refreshes health scores; every 6 hours it checks builds; every 30 minutes it
+//! spawns a round of watched add-on checks (`market::social`, never two at once); hourly it prunes.
 //! Like `h0_player_history` it never panics (a panic would end the task until the panel restarts) and every
 //! failure is logged and retried on the next round.
 
@@ -9,7 +10,7 @@ use sqlx::Row;
 use std::{
     sync::{
         Arc,
-        atomic::{AtomicI64, Ordering},
+        atomic::{AtomicBool, AtomicI64, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -22,6 +23,7 @@ const HEALTH_EVERY_SECS: i64 = 300;
 const UPDATES_EVERY_SECS: i64 = 600;
 const BUILDS_EVERY_SECS: i64 = builds::REFRESH_SECS;
 const PRUNE_EVERY_SECS: i64 = 3600;
+const WATCHES_EVERY_SECS: i64 = crate::market::social::WATCH_ROUND_SECS;
 const HEALTH_CONCURRENCY: usize = 4;
 const HEALTH_MAX_SERVERS: i64 = 1000;
 
@@ -29,6 +31,8 @@ static LAST_HEALTH: AtomicI64 = AtomicI64::new(0);
 static LAST_UPDATES: AtomicI64 = AtomicI64::new(0);
 static LAST_BUILDS: AtomicI64 = AtomicI64::new(0);
 static LAST_PRUNE: AtomicI64 = AtomicI64::new(0);
+static LAST_WATCHES: AtomicI64 = AtomicI64::new(0);
+static WATCHES_RUNNING: AtomicBool = AtomicBool::new(false);
 
 /// True (and the clock moves on) when `every` seconds passed since the last time.
 fn due(last: &AtomicI64, every: i64, now: i64) -> bool {
@@ -99,6 +103,21 @@ async fn tick(state: &State) {
     }
     if due(&LAST_HEALTH, HEALTH_EVERY_SECS, now) {
         log("health scores", refresh_health(state).await);
+    }
+    // off the tick: a round makes provider calls, so it runs on its own task, one round at a time
+    if due(&LAST_WATCHES, WATCHES_EVERY_SECS, now) && !WATCHES_RUNNING.swap(true, Ordering::AcqRel) {
+        let state = state.clone();
+        tokio::spawn(async move {
+            // cleared on drop, so even a panicking round frees the next one
+            struct Running;
+            impl Drop for Running {
+                fn drop(&mut self) {
+                    WATCHES_RUNNING.store(false, Ordering::Release);
+                }
+            }
+            let _running = Running;
+            log("watched add-on versions", crate::market::social::produce_watches(&state).await);
+        });
     }
     if due(&LAST_BUILDS, BUILDS_EVERY_SECS, now) {
         log("build checks", builds::produce(state).await);

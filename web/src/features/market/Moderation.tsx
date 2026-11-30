@@ -2,9 +2,12 @@
 // held reviews, preset submissions, blocked add-ons, the audit log and the review rules. Reuses the v0.8/v0.9 routes
 // (queue, hide review, resolve report, moderate preset or publisher) and the phase 3 ones (extension
 // src/routes/moderation.rs). Admin › Marketplace › Queue keeps the full preset review with the manifest diff.
+// Styles: moderation.css (the prototype's .mtile/.mcard/.mreason/.crow/.alog/.setrow, one-to-one).
 
+import { platformLogo } from '@h0/core/logos';
 import type { ProviderId } from '@h0/core/market';
-import { checkFlags, getDetail } from '@h0/core/marketCatalog';
+import { checkFlags, getDetail, httpsOnly } from '@h0/core/marketCatalog';
+import { hueOf } from '@h0/core/marketCompat';
 import {
   type AuditEntry,
   type BlockedItem,
@@ -35,18 +38,18 @@ import {
   Input,
   RichDialog,
   Skeleton,
-  SwitchRow,
+  Switch,
   TabPanel,
   Tabs,
   toast,
 } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useAccount } from '@/api/queries';
 import { adminKey, type MarketReport, type QueueItem, queueQuery } from '@/features/admin/api';
-import { Stars } from './Community';
 import { modKey } from './modCount';
+import './moderation.css';
 
 const auditKey = ['admin', 'market', 'audit'] as const;
 
@@ -63,6 +66,106 @@ const REASON: Record<string, string> = {
 const PROVIDERS = new Set(['modrinth', 'hangar', 'curseforge', 'ftb', 'atlauncher']);
 const errText = (e: unknown) => (e instanceof PresetError || e instanceof Error ? e.message : String(e));
 
+/** The prototype's icons the design system's set doesn't have (fused.html `P`, 24px grid, 2px stroke). */
+const PATHS = {
+  flag: <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7" />,
+  inbox: (
+    <>
+      <path d="M22 12h-6l-2 3h-4l-2-3H2" />
+      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+    </>
+  ),
+  ban: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path d="m4.9 4.9 14.2 14.2" />
+    </>
+  ),
+  message: (
+    <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
+  ),
+  warn: (
+    <>
+      <path d="M12 3 2 21h20z" />
+      <path d="M12 10v4M12 18h.01" />
+    </>
+  ),
+  star: <path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" />,
+};
+type ModIconName = keyof typeof PATHS;
+const isModIcon = (n: string): n is ModIconName => n in PATHS;
+
+function Ic({
+  name,
+  size = 16,
+  fill,
+}: {
+  name: ModIconName | IconName;
+  size?: 12 | 14 | 16;
+  fill?: boolean;
+}) {
+  if (!isModIcon(name)) return <Icon name={name} size={size} />;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={fill ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {PATHS[name]}
+    </svg>
+  );
+}
+
+/** The prototype's `stars()`: five 12px stars, amber up to the rating. */
+function Stars({ value }: { value: number }) {
+  const on = Math.round(value);
+  return (
+    <span className="mf-mstars" role="img" aria-label={`${value} out of 5 stars`}>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <span key={i} className={i < on ? 'on' : undefined}>
+          <Ic name="star" size={12} fill={i < on} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The prototype's `px()`: a mirrored 6×6 pixel face from the name, in the item's hue (the stand-in icon). */
+function Px({ name, size, r }: { name: string; size: number; r: number }) {
+  let h = 2166136261;
+  for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h >>>= 0;
+  const cells: [number, number][] = [];
+  for (let y = 0; y < 6; y++)
+    for (let x = 0; x < 3; x++) {
+      h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+      if (h % 100 < 52) cells.push([x, y], [5 - x, y]);
+    }
+  const hue = hueOf(name);
+  const bg = `hsl(${hue} 45% 16%)`;
+  return (
+    <svg
+      className="mf-px"
+      width={size}
+      height={size}
+      viewBox="-1 -1 8 8"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      style={{ borderRadius: r, background: bg }}
+    >
+      {cells.map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={`hsl(${hue} 80% 66%)`} />
+      ))}
+    </svg>
+  );
+}
+
 /** "provider/project" from a listing report; null for anything else. */
 function listingRef(ref: string): { provider: ProviderId; id: string } | null {
   const [p, ...rest] = ref.split('/');
@@ -70,28 +173,27 @@ function listingRef(ref: string): { provider: ProviderId; id: string } | null {
   return p && id && PROVIDERS.has(p) ? { provider: p as ProviderId, id } : null;
 }
 
-/** An item's name (the detail query the item page uses, so it's shared). */
-function useTitle(provider: string, id: string | null | undefined) {
+/** An item's name, first author and icon (the detail query the item page uses, so it's shared). */
+function useDetail(provider: string, id: string | null | undefined) {
   const ok = !!id && PROVIDERS.has(provider);
-  return (
-    useQuery({
-      queryKey: ['market', 'detail', provider, id],
-      queryFn: ({ signal }) => getDetail(provider as ProviderId, id ?? '', signal),
-      enabled: ok,
-      retry: false,
-      staleTime: 600_000,
-    }).data?.title ??
-    id ??
-    ''
-  );
+  const d = useQuery({
+    queryKey: ['market', 'detail', provider, id],
+    queryFn: ({ signal }) => getDetail(provider as ProviderId, id ?? '', signal),
+    enabled: ok,
+    retry: false,
+    staleTime: 600_000,
+  }).data;
+  return { title: d?.title ?? id ?? '', author: d?.authors?.[0]?.name ?? null, icon: httpsOnly(d?.icon_url) };
 }
 
-function ItemLink({ provider, id }: { provider: string; id: string }) {
-  const title = useTitle(provider, id);
+function ItemLink({ provider, id, label }: { provider: string; id: string; label?: string }) {
+  const d = useDetail(provider, id);
+  // the name we stored (a blocked add-on's title) beats the bare id while the source answers
+  const title = label && d.title === id ? label : d.title;
   // presets have no item page (they open New instance); show the slug
   if (provider === 'local') return <span className="mono">{id}</span>;
   return (
-    <Link className="lnk" to="/market/$provider/$id" params={{ provider, id }}>
+    <Link className="mf-mlink" to="/market/$provider/$id" params={{ provider, id }}>
       {title}
     </Link>
   );
@@ -176,6 +278,9 @@ function ReasonDialog({ ask, onClose }: { ask: Ask | null; onClose: () => void }
   );
 }
 
+/** The prototype's `.empty`: a dashed box with one line. */
+const Empty = ({ children }: { children: ReactNode }) => <div className="mf-mempty">{children}</div>;
+
 export function MarketModeration() {
   const account = useAccount();
   const admin = account.data?.admin ?? false;
@@ -204,6 +309,12 @@ export function MarketModeration() {
   const reports = queue.data.reports;
   const subs = queue.data.presets;
   const m = mod.data;
+  // how many open reports are about the same thing (the prototype's "4 reports")
+  const sameTarget = new Map<string, number>();
+  for (const r of reports) {
+    const k = `${r.target_kind}:${r.target_ref}`;
+    sameTarget.set(k, (sameTarget.get(k) ?? 0) + 1);
+  }
   const refresh = async () => {
     await Promise.all([
       qc.invalidateQueries({ queryKey: adminKey.queue }),
@@ -221,90 +332,85 @@ export function MarketModeration() {
       toast({ title: errText(e), tone: 'error' });
     }
   };
-  const tiles: [Tab, string, number, IconName][] = [
-    ['reports', 'Reports', reports.length, 'bell'],
-    ['held', 'Held reviews', m.held.length, 'mail'],
+  const tiles: [Tab, string, number, ModIconName | IconName][] = [
+    ['reports', 'Reports', reports.length, 'flag'],
+    ['held', 'Held reviews', m.held.length, 'inbox'],
     ['subs', 'Submissions', subs.length, 'upload'],
-    ['blocked', 'Blocked', m.blocked.length, 'lock'],
+    ['blocked', 'Blocked', m.blocked.length, 'ban'],
   ];
   return (
     <div className="mkf mf-mod">
-      <div className="mf-sec-h">
-        <h3>Moderation</h3>
-        <span className="hint">Reports, reviews, uploads and blocked add-ons for this panel</span>
+      <div className="mf-msec">
+        <h2>Moderation</h2>
+        <p>Reports, reviews, uploads and blocked add-ons for this panel</p>
       </div>
       <div className="mf-mtiles">
         {tiles.map(([k, label, n, icon]) => (
-          <button
-            key={k}
-            type="button"
-            className={`mf-mtile${n && k !== 'blocked' ? ' hot' : ''}`}
-            onClick={() => setTab(k)}
-          >
-            <Icon name={icon} size={16} />
+          <button key={k} type="button" className={`mf-mtile${n ? ' hot' : ''}`} onClick={() => setTab(k)}>
+            <span className="ic">
+              <Ic name={icon} />
+            </span>
             <b className="num">{n}</b>
             <small>{label}</small>
           </button>
         ))}
       </div>
-      <Tabs
-        label="Moderation"
-        value={tab}
-        onChange={setTab}
-        items={[
-          { value: 'reports', label: 'Reports', count: reports.length },
-          { value: 'held', label: 'Held reviews', count: m.held.length },
-          { value: 'subs', label: 'Submissions', count: subs.length },
-          { value: 'blocked', label: 'Blocked', count: m.blocked.length },
-          { value: 'audit', label: 'Audit log' },
-          { value: 'rules', label: 'Rules' },
-        ]}
-      >
-        <TabPanel value="reports">
-          <div className="mf-mlist">
+      <div className="mf-itabs">
+        <Tabs
+          label="Moderation"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { value: 'reports', label: 'Reports', count: reports.length },
+            { value: 'held', label: 'Held reviews', count: m.held.length },
+            { value: 'subs', label: 'Submissions', count: subs.length },
+            { value: 'blocked', label: 'Blocked', count: m.blocked.length },
+            { value: 'audit', label: 'Audit log' },
+            { value: 'rules', label: 'Rules' },
+          ]}
+        >
+          <TabPanel value="reports">
             {reports.length ? (
-              reports.map((r) => <ReportCard key={r.id} r={r} act={act} setAsk={setAsk} />)
+              reports.map((r) => (
+                <ReportCard
+                  key={r.id}
+                  r={r}
+                  count={sameTarget.get(`${r.target_kind}:${r.target_ref}`) ?? 1}
+                  act={act}
+                  setAsk={setAsk}
+                />
+              ))
             ) : (
-              <EmptyState icon="check" title="No open reports" small>
-                Reports people send about add-ons, reviews, presets and creators show up here.
-              </EmptyState>
+              <Empty>No open reports. Nice.</Empty>
             )}
-          </div>
-        </TabPanel>
-        <TabPanel value="held">
-          <div className="mf-mlist">
+          </TabPanel>
+          <TabPanel value="held">
             {m.held.length ? (
               m.held.map((h) => <HeldCard key={h.id} h={h} act={act} />)
             ) : (
-              <EmptyState icon="check" title="No reviews waiting" small>
-                Reviews the rules hold (a link, a filtered word) wait here until someone publishes them.
-              </EmptyState>
+              <Empty>No reviews waiting.</Empty>
             )}
-          </div>
-        </TabPanel>
-        <TabPanel value="subs">
-          <div className="mf-mlist">
+          </TabPanel>
+          <TabPanel value="subs">
             {subs.length ? (
               subs.map((s) => (
                 <SubmissionCard key={s.preset.id} s={s} blocked={m.blocked} act={act} setAsk={setAsk} />
               ))
             ) : (
-              <EmptyState icon="check" title="Nothing to review" small>
-                Presets people submit wait here until a moderator approves them.
-              </EmptyState>
+              <Empty>Nothing to review.</Empty>
             )}
-          </div>
-        </TabPanel>
-        <TabPanel value="blocked">
-          <Blocked m={m} act={act} />
-        </TabPanel>
-        <TabPanel value="audit">
-          <Audit />
-        </TabPanel>
-        <TabPanel value="rules">
-          <Rules rules={m.rules} onSaved={refresh} />
-        </TabPanel>
-      </Tabs>
+          </TabPanel>
+          <TabPanel value="blocked">
+            <Blocked m={m} act={act} />
+          </TabPanel>
+          <TabPanel value="audit">
+            <Audit />
+          </TabPanel>
+          <TabPanel value="rules">
+            <Rules rules={m.rules} onSaved={refresh} />
+          </TabPanel>
+        </Tabs>
+      </div>
       <ReasonDialog ask={ask} onClose={() => setAsk(null)} />
     </div>
   );
@@ -312,6 +418,7 @@ export function MarketModeration() {
 
 type Act = (fn: () => Promise<unknown>, done: string) => Promise<void>;
 
+/** The prototype's `.mcard`: icon, title (with chips), meta on the right; the reason block and actions indented. */
 function Card({
   icon,
   head,
@@ -320,22 +427,24 @@ function Card({
   children,
   actions,
 }: {
-  icon: IconName;
-  head: React.ReactNode;
-  chips?: React.ReactNode;
-  meta: string;
-  children?: React.ReactNode;
-  actions: React.ReactNode;
+  icon: ModIconName | IconName;
+  head: ReactNode;
+  chips?: ReactNode;
+  meta: ReactNode;
+  children?: ReactNode;
+  actions: ReactNode;
 }) {
   return (
     <article className="mf-mcard">
       <div className="mf-mh">
-        <Icon name={icon} size={16} />
+        <span className="ic">
+          <Ic name={icon} />
+        </span>
         <b>{head}</b>
         {chips}
         <span className="mt">{meta}</span>
       </div>
-      {children ? <div className="mf-mbody">{children}</div> : null}
+      {children ? <div className="mf-mreason">{children}</div> : null}
       <div className="mf-ma">{actions}</div>
     </article>
   );
@@ -349,12 +458,25 @@ function Quote({ rating, body }: { rating: number | null | undefined; body: stri
   );
 }
 
-function ReportCard({ r, act, setAsk }: { r: MarketReport; act: Act; setAsk: (a: Ask) => void }) {
+const reportsText = (n: number) => `${n} report${n === 1 ? '' : 's'}`;
+
+function ReportCard({
+  r,
+  count,
+  act,
+  setAsk,
+}: {
+  r: MarketReport;
+  count: number;
+  act: Act;
+  setAsk: (a: Ask) => void;
+}) {
   const close = (resolution: string) => resolveReport(r.id, resolution);
   const listing = r.target_kind === 'listing' ? listingRef(r.target_ref) : null;
-  const title = useTitle(listing?.provider ?? '', listing?.id);
-  const meta = `${ago(r.created_at)} · from ${r.reporter_name || 'a deleted account'}`;
-  const chips = <span className="mf-chip wn">{REASON[r.reason] ?? r.reason}</span>;
+  const detail = useDetail(listing?.provider ?? '', listing?.id);
+  const title = detail.title;
+  const meta = `${ago(r.created_at)} · ${reportsText(count)} · from ${r.reporter_name || 'a deleted account'}`;
+  const reason = <span className="mf-chip rd">{REASON[r.reason] ?? r.reason}</span>;
   const note = r.body ? <p>{r.body}</p> : null;
   const dismiss = (
     <button
@@ -371,7 +493,7 @@ function ReportCard({ r, act, setAsk }: { r: MarketReport; act: Act; setAsk: (a:
     const gone = !rv || rv.hidden;
     return (
       <Card
-        icon="mail"
+        icon="message"
         head={
           rv?.project_id ? (
             <>
@@ -381,7 +503,6 @@ function ReportCard({ r, act, setAsk }: { r: MarketReport; act: Act; setAsk: (a:
             'A review'
           )
         }
-        chips={chips}
         meta={meta}
         actions={
           gone ? (
@@ -436,11 +557,8 @@ function ReportCard({ r, act, setAsk }: { r: MarketReport; act: Act; setAsk: (a:
           )
         }
       >
-        {gone ? (
-          <p className="mf-dim">This review is gone already.</p>
-        ) : (
-          <Quote rating={rv.rating} body={rv.body} />
-        )}
+        {reason}
+        {gone ? <p>This review is gone already.</p> : <Quote rating={rv.rating} body={rv.body} />}
         {note}
       </Card>
     );
@@ -452,9 +570,9 @@ function ReportCard({ r, act, setAsk }: { r: MarketReport; act: Act; setAsk: (a:
         head={
           <>
             Add-on <ItemLink provider={listing.provider} id={listing.id} />
+            {detail.author ? ` by ${detail.author}` : null}
           </>
         }
-        chips={chips}
         meta={meta}
         actions={
           <>
@@ -486,6 +604,7 @@ function ReportCard({ r, act, setAsk }: { r: MarketReport; act: Act; setAsk: (a:
           </>
         }
       >
+        {reason}
         {note}
       </Card>
     );
@@ -498,7 +617,6 @@ function ReportCard({ r, act, setAsk }: { r: MarketReport; act: Act; setAsk: (a:
             Preset <ItemLink provider="local" id={r.target_ref} />
           </>
         }
-        chips={chips}
         meta={meta}
         actions={
           <>
@@ -525,6 +643,7 @@ function ReportCard({ r, act, setAsk }: { r: MarketReport; act: Act; setAsk: (a:
           </>
         }
       >
+        {reason}
         {note}
       </Card>
     );
@@ -542,7 +661,6 @@ function ReportCard({ r, act, setAsk }: { r: MarketReport; act: Act; setAsk: (a:
           </>
         )
       }
-      chips={chips}
       meta={meta}
       actions={
         <>
@@ -571,6 +689,7 @@ function ReportCard({ r, act, setAsk }: { r: MarketReport; act: Act; setAsk: (a:
         </>
       }
     >
+      {reason}
       {note}
     </Card>
   );
@@ -579,7 +698,7 @@ function ReportCard({ r, act, setAsk }: { r: MarketReport; act: Act; setAsk: (a:
 function HeldCard({ h, act }: { h: HeldReview; act: Act }) {
   return (
     <Card
-      icon="mail"
+      icon="message"
       head={
         <>
           {h.user_name || 'Someone'} on <ItemLink provider={h.provider} id={h.project_id} />
@@ -591,7 +710,7 @@ function HeldCard({ h, act }: { h: HeldReview; act: Act }) {
         <>
           <button
             type="button"
-            className="mf-btn sm pri"
+            className="mf-btn sm"
             onClick={() => act(() => publishReview(h.id), 'Review published')}
           >
             <Icon name="check" size={13} />
@@ -656,14 +775,18 @@ function SubmissionCard({
       head={p.name}
       chips={
         <>
-          <span className="mf-chip">{p.kind === 'bundle' ? 'Bundle' : 'Preset'}</span>
-          <span className={`mf-chip ${hits.length ? 'wn' : flags.isPending ? '' : 'ok'}`}>
-            <Icon name={hits.length ? 'x' : 'shield'} size={12} />
+          <span className="mf-chip dm">{p.kind === 'bundle' ? 'Bundle' : 'Preset'}</span>
+          <span className={`mf-chip ${hits.length ? 'rd' : flags.isPending ? 'dm' : 'ok'}`}>
+            <Ic name={hits.length ? 'warn' : 'shield'} size={12} />
             {scan}
           </span>
         </>
       }
-      meta={`${ago(s.submitted_at)} · version ${s.version} · by ${p.publisher.name}`}
+      meta={
+        <>
+          {ago(s.submitted_at)} · version {s.version} · by {p.publisher.name}
+        </>
+      }
       actions={
         <>
           <button
@@ -699,13 +822,51 @@ function SubmissionCard({
       {comps.length ? (
         <div className="mf-mcomps">
           {comps.map((c) => (
-            <span key={c.id} className={`mf-chip${bad.has(`${c.provider}:${c.project}`) ? ' wn' : ''}`}>
+            <span key={c.id} className={`mf-chip ${bad.has(`${c.provider}:${c.project}`) ? 'rd' : 'dm'}`}>
+              <Px name={c.title || c.project} size={14} r={4} />
               {c.title || c.project}
             </span>
           ))}
         </div>
       ) : null}
     </Card>
+  );
+}
+
+/** A blocked add-on's row (the prototype's `.crow`): its real icon when the source has one, else the pixel face. */
+function BlockedRow({ b, act }: { b: BlockedItem; act: Act }) {
+  const d = useDetail(b.provider, b.project_id);
+  const name = b.title || d.title;
+  return (
+    <div className="mf-crow">
+      <span className="n">
+        <Ic name="ban" size={14} />
+      </span>
+      {d.icon ? (
+        <img className="mf-crow-ico" src={d.icon} alt="" width={40} height={40} loading="lazy" />
+      ) : (
+        <Px name={name} size={40} r={10} />
+      )}
+      <span className="who">
+        <b>
+          <ItemLink provider={b.provider} id={b.project_id} label={b.title} />
+        </b>{' '}
+        <small>
+          {d.author ? `${d.author} · ` : ''}
+          {b.reason} · {b.by || 'an admin'}, {ago(b.created_at)}
+        </small>
+      </span>
+      <span className="mf-chip rd">Can’t be installed</span>
+      <button
+        type="button"
+        className="mf-btn xs"
+        onClick={() =>
+          act(() => unblockListing(b.provider, b.project_id), `${b.title} can be installed again`)
+        }
+      >
+        Unblock
+      </button>
+    </div>
   );
 }
 
@@ -720,68 +881,59 @@ function Blocked({
   act: Act;
 }) {
   return (
-    <div className="mf-mlist">
+    <>
       {m.blocked.length ? (
-        <section className="mf-box mf-mrows" aria-label="Blocked add-ons">
+        <section aria-label="Blocked add-ons">
           {m.blocked.map((b) => (
-            <div key={`${b.provider}/${b.project_id}`} className="mf-mrow">
-              <Icon name="lock" size={14} />
-              <span className="grow">
-                <b>
-                  <ItemLink provider={b.provider} id={b.project_id} />
-                </b>
-                <small>
-                  {b.reason} · {b.by || 'an admin'}, {ago(b.created_at)}
-                </small>
-              </span>
-              <span className="mf-chip no">Can’t be installed</span>
-              <button
-                type="button"
-                className="mf-btn sm"
-                onClick={() =>
-                  act(() => unblockListing(b.provider, b.project_id), `${b.title} can be installed again`)
-                }
-              >
-                Unblock
-              </button>
-            </div>
+            <BlockedRow key={`${b.provider}/${b.project_id}`} b={b} act={act} />
           ))}
         </section>
       ) : (
-        <EmptyState icon="check" title="Nothing is blocked" small>
-          Block an add-on from a report. Blocked add-ons can’t be installed on any server here.
-        </EmptyState>
+        <Empty>Nothing is blocked.</Empty>
       )}
       {m.bans.length ? (
         <>
-          <div className="mf-sec-h">
-            <h3 className="mf-h4">Can’t post reviews</h3>
+          <div className="mf-msec">
+            <h2 className="sm">Can’t post reviews</h2>
           </div>
-          <section className="mf-box mf-mrows" aria-label="People who can’t post reviews">
-            {m.bans.map((b) => (
-              <div key={b.user_uuid} className="mf-mrow">
-                <Icon name="users" size={14} />
-                <span className="grow">
-                  <b>{b.user_name || 'Deleted account'}</b>
-                  <small>
-                    {b.reason} · {ago(b.created_at)}
-                  </small>
-                </span>
-                <button
-                  type="button"
-                  className="mf-btn sm"
-                  onClick={() =>
-                    act(() => unbanReviewer(b.user_uuid), `${b.user_name || 'They'} can review again`)
-                  }
-                >
-                  Let them review
-                </button>
-              </div>
-            ))}
+          <section aria-label="People who can’t post reviews">
+            {m.bans.map((b) => {
+              const who = b.user_name || 'Deleted account';
+              return (
+                <div key={b.user_uuid} className="mf-crow">
+                  <span className="n">
+                    <Ic name="ban" size={14} />
+                  </span>
+                  <span
+                    className="mf-crow-av"
+                    style={{ background: `hsl(${hueOf(who)} 35% 22%)` }}
+                    aria-hidden="true"
+                  >
+                    {who.slice(0, 2).toUpperCase()}
+                  </span>
+                  <span className="who">
+                    <b>{who}</b>{' '}
+                    <small>
+                      {b.reason} · {ago(b.created_at)}
+                    </small>
+                  </span>
+                  <span className="mf-chip rd">Can’t review</span>
+                  <button
+                    type="button"
+                    className="mf-btn xs"
+                    onClick={() =>
+                      act(() => unbanReviewer(b.user_uuid), `${b.user_name || 'They'} can review again`)
+                    }
+                  >
+                    Let them review
+                  </button>
+                </div>
+              );
+            })}
           </section>
         </>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -867,16 +1019,13 @@ function Audit() {
   if (q.isPending) return <Skeleton w="100%" h={200} />;
   if (q.isError || !q.data)
     return (
-      <EmptyState icon="clock" title="The audit log couldn’t be loaded" small>
+      <Empty>
+        The audit log couldn’t be loaded.{' '}
         {q.isError ? errText(q.error) : 'It comes with the marketplace update.'}
-      </EmptyState>
+      </Empty>
     );
   if (!q.data.length)
-    return (
-      <EmptyState icon="clock" title="Nothing yet" small>
-        Every moderation action and Discover change is listed here.
-      </EmptyState>
-    );
+    return <Empty>Nothing yet. Every moderation action and Discover change is listed here.</Empty>;
   return (
     <ol className="mf-alog">
       {q.data.map((e) => (
@@ -889,6 +1038,48 @@ function Audit() {
         </li>
       ))}
     </ol>
+  );
+}
+
+/** The prototype's `.setrow`: an optional source logo, the title and line, a switch (or a chip) on the right. */
+function SetRow({
+  logo,
+  title,
+  line,
+  checked,
+  disabled,
+  onChange,
+  end,
+}: {
+  logo?: string | null;
+  title: string;
+  line: string;
+  checked?: boolean;
+  disabled?: boolean;
+  onChange?: (v: boolean) => void;
+  end?: ReactNode;
+}) {
+  return (
+    <div className="mf-setrow">
+      {logo !== undefined ? (
+        logo ? (
+          <img className="logo" src={logo} alt="" width={18} height={18} />
+        ) : (
+          <span className="logo" />
+        )
+      ) : null}
+      <span className="txt">
+        <b>{title}</b>
+        <small>{line}</small>
+      </span>
+      {onChange ? (
+        <span className="end">
+          <Switch checked={!!checked} onChange={onChange} label={title} disabled={disabled} />
+        </span>
+      ) : (
+        <span className="end">{end}</span>
+      )}
+    </div>
   );
 }
 
@@ -921,18 +1112,18 @@ function Rules({ rules, onSaved }: { rules: ModRules; onSaved: () => Promise<voi
     .filter(Boolean);
   const changed = list.join(',') !== (r.words ?? []).join(',');
   return (
-    <div className="mf-mlist">
-      <div className="mf-box mf-rules">
-        <SwitchRow
+    <>
+      <div className="mf-mpanel">
+        <SetRow
           title="Hold reviews that contain links"
-          description="They wait in Held reviews until someone publishes them."
+          line="They wait in Held reviews until someone publishes them."
           checked={r.hold_links}
           disabled={busy}
           onChange={(v) => save({ ...r, hold_links: v })}
         />
-        <SwitchRow
+        <SetRow
           title="Word filter"
-          description="Reviews with words on the list are held, not posted."
+          line="Reviews with words on the list are held, not posted."
           checked={r.word_filter}
           disabled={busy}
           onChange={(v) => save({ ...r, word_filter: v })}
@@ -964,35 +1155,34 @@ function Rules({ rules, onSaved }: { rules: ModRules; onSaved: () => Promise<voi
             </Button>
           </div>
         ) : null}
-        <SwitchRow
+        <SetRow
           title="Only people who installed it can review"
-          description="Blocks drive-by reviews. Imported reviews aren’t affected."
+          line="Blocks drive-by reviews. Imported reviews aren’t affected."
           checked={r.installed_only}
           disabled={busy}
           onChange={(v) => save({ ...r, installed_only: v })}
         />
       </div>
-      <div className="mf-sec-h">
-        <h3 className="mf-h4">Reviews from source sites</h3>
-        <span className="hint">Shown next to this marketplace’s own reviews</span>
+      <div className="mf-msec">
+        <h2 className="sm">Reviews from source sites</h2>
+        <p>Shown next to this marketplace’s own reviews</p>
       </div>
-      <div className="mf-box mf-rules">
+      <div className="mf-mpanel">
         {SOURCES.map((s) =>
           s.note ? (
-            <div key={s.id} className="swr">
-              <div className="grow">
-                <b>{s.name}</b>
-                <small className="hint" style={{ display: 'block' }}>
-                  {s.note}
-                </small>
-              </div>
-              <span className="mf-chip no">Nothing to import</span>
-            </div>
-          ) : (
-            <SwitchRow
+            <SetRow
               key={s.id}
+              logo={platformLogo(s.id)}
               title={s.name}
-              description="Shows SpigotMC’s reviews and ratings on SpigotMC plugins"
+              line={s.note}
+              end={<span className="mf-chip dm">Nothing to import</span>}
+            />
+          ) : (
+            <SetRow
+              key={s.id}
+              logo={platformLogo(s.id)}
+              title={s.name}
+              line="Imports reviews and ratings"
               checked={r.import_spigot}
               disabled={busy}
               onChange={(v) => save({ ...r, import_spigot: v })}
@@ -1000,6 +1190,6 @@ function Rules({ rules, onSaved }: { rules: ModRules; onSaved: () => Promise<voi
           ),
         )}
       </div>
-    </div>
+    </>
   );
 }

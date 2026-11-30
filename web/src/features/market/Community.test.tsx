@@ -170,7 +170,7 @@ describe('Marketplace community', { timeout: 30_000 }, () => {
     const calls = setup();
     renderApp('/market/modrinth/wm?category=plugin');
     expect(await screen.findByRole('columnheader', { name: 'Command' }, T)).toBeInTheDocument();
-    expect(document.querySelector('.prose img')?.getAttribute('src')).toBe(
+    expect(document.querySelector('.mf-prose img')?.getAttribute('src')).toBe(
       'https://cdn.example.com/shot.png',
     );
     await userEvent.click(await screen.findByRole('tab', { name: /Reviews/ }, T));
@@ -185,11 +185,12 @@ describe('Marketplace community', { timeout: 30_000 }, () => {
       T,
     );
 
-    await userEvent.click(screen.getByRole('tab', { name: /Alternatives/ }));
-    expect(await screen.findByRole('link', { name: 'EssentialsX' }, T)).toBeInTheDocument();
+    // the "More like this" shelf under the tabs (the prototype's "Installed together")
+    const more = await screen.findByRole('region', { name: 'More like this' }, T);
+    expect(await within(more).findByRole('link', { name: /EssentialsX/ }, T)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Warp Master' })).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Report' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Report Warp Master' }));
     const rep = await screen.findByRole('dialog');
     await userEvent.click(within(rep).getByRole('button', { name: 'Send report' }));
     await waitFor(
@@ -204,26 +205,29 @@ describe('Marketplace community', { timeout: 30_000 }, () => {
     );
   });
 
-  it('adds the item to a collection, keeping what is there', async () => {
+  it('Save lists your collections and adds the item to one (one item at a time)', async () => {
     const calls = setup();
-    renderApp('/market/modrinth/wm?category=plugin');
-    await userEvent.click(await screen.findByRole('button', { name: 'Add to collection' }, T));
-    const dlg = await screen.findByRole('dialog');
-    await waitFor(() => expect(within(dlg).getByRole('button', { name: 'Add' })).toBeEnabled(), T);
-    await userEvent.click(within(dlg).getByRole('button', { name: 'Add' }));
-    await waitFor(
-      () =>
-        expect(
-          calls.find((c) => c.method === 'PUT' && c.path.endsWith('/collections/c1'))?.body,
-        ).toMatchObject({
-          name: 'Survival',
-          items: [
-            { provider: 'modrinth', project_id: 'ess' },
-            { provider: 'modrinth', project_id: 'wm', category: 'plugin' },
-          ],
+    let posted: unknown = null;
+    msw.use(
+      http.get('*/api/client/h0rizon/market/modrinth/projects/wm/collections', () =>
+        HttpResponse.json({
+          collections: [{ id: 'c1', name: 'Survival', public: false, items_count: 1, contains: false }],
         }),
+      ),
+      http.post('*/api/client/h0rizon/market/collections/c1/items', async ({ request }) => {
+        posted = await request.json();
+        return HttpResponse.json({ collection: { id: 'c1', name: 'Survival', items: [] } });
+      }),
+    );
+    renderApp('/market/modrinth/wm?category=plugin');
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }, T));
+    await userEvent.click(await screen.findByRole('button', { name: /Survival/ }, T));
+    await waitFor(
+      () => expect(posted).toMatchObject({ provider: 'modrinth', project_id: 'wm', category: 'plugin' }),
       T,
     );
+    // the whole collection is never rewritten
+    expect(calls.find((c) => c.method === 'PUT' && c.path.endsWith('/collections/c1'))).toBeUndefined();
   });
 
   it('offers Set up for a modpack, opening New instance with the pack', async () => {
@@ -243,7 +247,7 @@ describe('Marketplace community', { timeout: 30_000 }, () => {
       ),
     );
     renderApp('/market/modrinth/wm?category=modpack');
-    const link = await screen.findByRole('link', { name: 'Set up' }, T);
+    const link = await screen.findByRole('link', { name: 'Start as a new instance' }, T);
     expect(link.getAttribute('href')).toContain('/instances?modpack=modrinth%2Fwm');
   });
 
@@ -261,10 +265,10 @@ describe('Marketplace community', { timeout: 30_000 }, () => {
     const hero = await screen.findByRole('region', { name: 'Featured' }, T);
     expect(within(hero).getByText(/featured preset/i)).toBeInTheDocument();
     expect(within(hero).getAllByText(/2\.1K installs/).length).toBeGreaterThan(0);
-    expect(within(hero).getByRole('button', { name: 'View preset' })).toBeInTheDocument();
+    expect(within(hero).getByRole('button', { name: 'Start new instance' })).toBeInTheDocument();
   });
 
-  it('creator page: On your servers, compatibility, Install, and More › Report', async () => {
+  it('creator page: on your servers, compatibility, Install, and the flag › Report', async () => {
     const calls = setup();
     msw.use(
       http.get('*/api/client/h0rizon/market/modrinth/authors/nova', () =>
@@ -313,14 +317,11 @@ describe('Marketplace community', { timeout: 30_000 }, () => {
       ),
     );
     renderApp('/market/creators/modrinth/nova');
-    expect(await screen.findByText('On your servers', {}, T)).toBeInTheDocument();
+    expect(await screen.findByText('1 on your servers', {}, T)).toBeInTheDocument();
     expect(screen.getByText('Installed')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Install Warp Master' }, T)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Install NovaShops' })).not.toBeInTheDocument();
-    await userEvent.click(
-      within(document.querySelector('.cpf-acts') as HTMLElement).getByRole('button', { name: 'More' }),
-    );
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Report NovaDev' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Report creator' }));
     const rep = await screen.findByRole('dialog');
     await userEvent.click(within(rep).getByRole('button', { name: 'Send report' }));
     await waitFor(

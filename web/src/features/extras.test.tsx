@@ -192,7 +192,7 @@ describe('NotificationCenter', { timeout: 20_000 }, () => {
     const set = await screen.findByRole('dialog', { name: 'Notification settings' });
     await userEvent.click(within(set).getByRole('switch', { name: 'Updates' }));
     await waitFor(
-      () => expect(patches).toEqual([{ settings: { 'h0.notifications.muted': ['build', 'update'] } }]),
+      () => expect(patches).toEqual([{ settings: { 'h0.notifications.muted': ['build', 'update', 'watch'] } }]),
       T,
     );
     await userEvent.click(within(set).getByRole('button', { name: 'Back to notifications' }));
@@ -490,8 +490,7 @@ describe('Creator Follow', { timeout: 20_000 }, () => {
       }),
     );
     renderApp('/market/creators/modrinth/abc');
-    expect(await screen.findByText('1.2K', {}, T)).toBeInTheDocument();
-    expect(screen.getByText('Followers')).toBeInTheDocument();
+    expect(await screen.findByText('1.2K followers', {}, T)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Follow' }));
     await waitFor(() => expect(calls).toEqual(['PUT']), T);
     expect(await screen.findByRole('button', { name: 'Following' }, T)).toHaveAttribute(
@@ -511,7 +510,7 @@ describe('Creator Follow', { timeout: 20_000 }, () => {
     expect(await screen.findByRole('heading', { name: 'Pop' }, T)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: 'Follow' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Followers')).not.toBeInTheDocument();
+    expect(screen.queryByText(/followers/)).not.toBeInTheDocument();
   });
 });
 

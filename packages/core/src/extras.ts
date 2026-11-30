@@ -47,7 +47,8 @@ export type NotificationKind =
   | 'setup_failed'
   | 'schedule_ran'
   | 'maintenance'
-  | 'memory_high';
+  | 'memory_high'
+  | 'watch';
 
 /**
  * Notification settings (the bell's gear): which kinds you get, in plain groups. The choice is kept in the
@@ -67,8 +68,8 @@ export const NOTIFY_GROUPS: { id: string; label: string; hint: string; kinds: st
   {
     id: 'updates',
     label: 'Updates',
-    hint: 'New versions of plugins, mods and software',
-    kinds: ['update', 'build'],
+    hint: 'New versions of plugins, mods and software, and of add-ons you watch',
+    kinds: ['update', 'build', 'watch'],
   },
   {
     id: 'setup',
@@ -136,6 +137,8 @@ export function notificationLook(kind: string): { tone: '' | 'bad' | 'ok' | 'inf
       return { tone: 'ok', icon: 'check' };
     case 'update':
     case 'build':
+    // Marketplace social: a new version of an add-on you watch
+    case 'watch':
       return { tone: 'info', icon: 'refresh' };
     case 'automation':
       return { tone: '', icon: 'stop' };

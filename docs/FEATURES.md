@@ -425,6 +425,11 @@ The full target list, mapped to the design system, is the parity inventory in
   (add-ons nobody can install, people who can't review), the Audit log, and Rules (hold reviews with links, a word
   filter, only people who installed it can review, SpigotMC reviews on or off). A held review shows only to its
   author as "Waiting for a moderator". SpigotMC plugin pages show SpigotMC's reviews with the author's replies.
+  **Phase 4 (2026-11-30):** every Marketplace page matches the prototype (CHANGELOG). Anyone signed in can vote on
+  add-ons (pixel arrows on cards, rows and pages), Watch an add-on (a notification when a new version comes out,
+  checked every 6 h; list in the Watching tab and Browse's Watchlist view), Save add-ons into collections (Collections
+  tab and page), and see what is often installed together on their servers. Browse adds filters, columns, cards,
+  compact rows, selection with Compare, and keyboard keys.
 - **Marketplace (M4, 2026-11-16)** (`web/src/features/market/`, `/market`, `/market/:provider/:id`, side rail
   Marketplace): MarketplaceHome with search (`/` focuses it), Install into (servers and their instances, from the
   engine's targets, remembered per browser), category pills, a featured hero (rotates every 7 s, pauses on hover and

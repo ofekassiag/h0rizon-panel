@@ -89,6 +89,12 @@ const MarketShell = lazyRouteComponent(() => import('@/features/market/MarketShe
 const CreatorPage = lazyRouteComponent(() => import('@/features/market/CreatorPage'), 'CreatorPage');
 const LibraryPage = lazyRouteComponent(() => import('@/features/market/Library'), 'LibraryPage');
 const MarketModeration = lazyRouteComponent(() => import('@/features/market/Moderation'), 'MarketModeration');
+const MarketCollections = lazyRouteComponent(
+  () => import('@/features/market/Collections'),
+  'CollectionsPage',
+);
+const MarketCollection = lazyRouteComponent(() => import('@/features/market/Collections'), 'CollectionPage');
+const MarketWatching = lazyRouteComponent(() => import('@/features/market/Watching'), 'WatchingPage');
 const SchedulesPage = lazyRouteComponent(() => import('@/features/schedules/SchedulesPage'), 'SchedulesPage');
 const ContentPage = lazyRouteComponent(() => import('@/features/content/ContentPage'), 'ContentPage');
 const InstancesPage = lazyRouteComponent(() => import('@/features/instances/InstancesPage'), 'InstancesPage');
@@ -203,6 +209,22 @@ const marketModeration = createRoute({
   getParentRoute: () => marketShell,
   path: '/market/moderation',
   component: MarketModeration,
+});
+// D-046 social: Collections and Watching tabs (static segments win over /market/$provider/$id)
+const marketCollections = createRoute({
+  getParentRoute: () => marketShell,
+  path: '/market/collections',
+  component: MarketCollections,
+});
+const marketCollection = createRoute({
+  getParentRoute: () => marketShell,
+  path: '/market/collections/$id',
+  component: MarketCollection,
+});
+const marketWatching = createRoute({
+  getParentRoute: () => marketShell,
+  path: '/market/watching',
+  component: MarketWatching,
 });
 const marketCreator = createRoute({
   getParentRoute: () => marketShell,
@@ -548,7 +570,16 @@ export const routeTree = root.addChildren([
       manageNode,
       manageSettingsSection,
     ]),
-    marketShell.addChildren([market, marketLibrary, marketModeration, marketCreator, marketItem]),
+    marketShell.addChildren([
+      market,
+      marketLibrary,
+      marketModeration,
+      marketCollections,
+      marketCollection,
+      marketWatching,
+      marketCreator,
+      marketItem,
+    ]),
     server.addChildren([
       serverIndex,
       serverFiles,

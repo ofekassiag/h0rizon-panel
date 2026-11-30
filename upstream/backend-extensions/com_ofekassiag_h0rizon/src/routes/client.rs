@@ -1047,6 +1047,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .merge(super::community::client_router(state))
         .merge(super::moderation::client_router(state))
         .merge(super::extras::client_router(state))
+        .merge(super::social::client_router(state))
         .merge(super::home::client_router(state))
         .merge(super::v12::client_router(state))
         .nest("/market/providers", OpenApiRouter::new().routes(routes!(market::providers)).with_state(state.clone()))

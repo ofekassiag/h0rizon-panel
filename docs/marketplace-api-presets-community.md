@@ -132,3 +132,40 @@ src/routes/moderation.rs, src/market/moderation.rs]**. The app's page is Marketp
 - `GET /api/client/h0rizon/market/follows` → `{follows: [{provider, author, created}]}`, newest first.
 - Followers of an `h0rizon` publisher get a `follow` notification when one of their presets becomes published and
   public (the `h0_extras` task, `h0_notify_cursors` row `follow`). Table `h0_market_follows`.
+
+## Social: votes, watches, installed together, collection items (Marketplace prototype, D-046, 2026-11-30, not deployed)
+[Verified: upstream/backend-extensions/com_ofekassiag_h0rizon/src/routes/social.rs, src/market/social.rs,
+migrations/20261202000000_h0_market_social] Client routes under `/api/client/h0rizon/market/`, any signed-in user; every
+write touches only the caller's rows. An add-on is `{provider}` + `{project}`: `modrinth|hangar|curseforge|ftb|atlauncher`
+(ids as for search), `spigot` (numeric SpigotMC resource id, read in the browser through Spiget) or `local` (preset slug),
+the same keys reviews and collections use (presets are `local`, not `h0rizon`).
+- `GET social?items=p:id,p:id` (≤100, duplicates dropped) → `{items: [Social]}` in the order asked;
+  `GET {provider}/projects/{project}/social` → `{social}`.
+  `Social = {provider, project_id, score, up, down, my_vote: 1|-1|null, watchers, watching}` (score = up − down).
+- `PUT {provider}/projects/{project}/vote` `{value: 1|-1}` / `DELETE` (take it back) → `{social}`. 120 per hour per user.
+- `PUT {provider}/projects/{project}/watch` `{category, title?, icon_url?}` / `DELETE` → `{social}`. 60 per hour per
+  user, at most 500 watches (409; count and insert run under a per-user advisory lock). PUT checks the add-on exists:
+  `local` = a preset the caller can see, providers = the engine's cached version lookup (404 when not found, 400 for
+  CurseForge without a key, 502 when the provider can't be reached); a `spigot` id is taken as given.
+  `GET watches` → `{watches: [{provider, project_id, category, title, icon_url, created, latest_version_id,
+  latest_version_number, checked}]}`. Every 30 minutes the `h0_extras` task spawns one round (never two at once, off
+  its own tick) that first deletes `h0_market_watch_latest` rows nobody watches, then checks up to 25 due provider
+  projects (each every 6 hours; CurseForge only with a key). A provider whose panel-wide per-minute limit is half used
+  is skipped for the round, and a limit error (panel limit or HTTP 429) stops that provider without touching the row;
+  other failures keep `checked_at` and retry with a backoff (15 min doubling, at most 6 hours). The first check only
+  records; a later different version sends every watcher a `watch` notification ("Sodium 0.6.0 is out", link
+  `/market/{provider}/{project}`). `spigot` and `local` watches are listed but not checked.
+- `GET {provider}/projects/{project}/together` → `{servers, min_servers, scope: "mine"|"panel", items: [{provider,
+  project_id, category, title, icon_url, servers}]}`: from `h0_market_installs`, the add-ons most often installed in the
+  same install targets (server + instance), files a modpack manages left out. Scope `mine` (everyone but full admins):
+  only servers the caller owns or is a subuser of; `panel` (users.admin): the whole panel. Below `min_servers` (2)
+  targets in scope the answer is `servers: 0` and no items; an add-on is listed only when it shares at least 2 servers;
+  at most 12. Only counts: no server, user or instance is named.
+- Collections one item at a time (owner only, same 30 per minute limit as other collection writes):
+  `GET {provider}/projects/{project}/collections` → `{collections: [{id, name, public, items_count, contains}]}` (mine);
+  `POST collections/{id}/items` with an item (`{provider, project_id, category, note?, title?, icon_url?}`) appends it
+  (already there = no change; 409 at 100 items); `DELETE collections/{id}/items/{provider}/{project}`. Both →
+  `{collection}` with `items`. Collection items may now be `spigot` (category `plugin`); reviews still may not.
+- Tables: `h0_market_votes` (PK user, provider, project), `h0_market_watches` (PK user, provider, project),
+  `h0_market_watch_latest` (PK provider, project; `checked_at`, `next_check_at`, `failures`). The migration also adds `watch` to the notification kinds.
+- Core client: `packages/core/src/marketSocial.ts`.

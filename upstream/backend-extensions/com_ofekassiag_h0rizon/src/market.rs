@@ -31,6 +31,7 @@ pub mod presets;
 pub mod recommend;
 pub mod moderation;
 pub mod showcase;
+pub mod social;
 pub mod trend;
 
 pub use categories::{Category, Genre, InstallState, Sort, parse_genres};

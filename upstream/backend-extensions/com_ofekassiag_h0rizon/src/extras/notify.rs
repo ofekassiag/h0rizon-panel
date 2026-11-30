@@ -7,7 +7,8 @@
 //! - finished and failed backups: `server_backups.completed` / `successful`,
 //! - content updates found by the install engine (`h0_market_installs.latest_version_*`),
 //! - failed schedule runs (`extras::schedruns`), new builds (`extras::builds`), stop-when-empty (`extras::automation`)
-//!   and presets published by creators someone follows (`extras::follow`).
+//!   and presets published by creators someone follows (`extras::follow`),
+//! - new versions of add-ons someone watches (`market::social::produce_watches`, every 6 hours).
 //!
 //! Recipients are the server owner plus subusers holding the permission that would let them see the source.
 //! Every insert is idempotent per user through `dedupe`; rows live 30 days and at most 200 per user.
@@ -18,7 +19,7 @@ use serde_json::{Value, json};
 use shared::database::Database;
 use sqlx::Row;
 
-pub const KINDS: &[&str] = &["crash", "backup", "backup_failed", "update", "build", "automation", "schedule_failed", "follow", "health_poor", "setup_ready", "setup_failed", "schedule_ran", "maintenance", "memory_high"];
+pub const KINDS: &[&str] = &["crash", "backup", "backup_failed", "update", "build", "automation", "schedule_failed", "follow", "health_poor", "setup_ready", "setup_failed", "schedule_ran", "maintenance", "memory_high", "watch"];
 pub const RETENTION_DAYS: i32 = 30;
 pub const PER_USER: i64 = 200;
 pub const PAGE: i64 = 50;
@@ -418,7 +419,7 @@ mod tests {
 
     #[test]
     fn every_kind_is_allowed_by_the_table() {
-        let sql = include_str!("../../migrations/20261125000000_h0_server_watches/up.sql");
+        let sql = include_str!("../../migrations/20261202000000_h0_market_social/up.sql");
         for k in KINDS {
             assert!(sql.contains(&format!("'{k}'")), "{k}");
         }

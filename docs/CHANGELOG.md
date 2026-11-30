@@ -3,7 +3,32 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-30: Marketplace on wide screens and with no server picked (not deployed)
+## 2026-11-30: Marketplace one-to-one with the prototype, votes, Watching and Collections (D-046 phase 4)
+- Owner: "i want the marketplace and all the pages to be exactly the same as the prototype" (every Marketplace page,
+  `tools/prototypes/market/fused.html`). Rebuilt to its markup and sizes, each page in its own file and stylesheet:
+  - **Discover** (`Discover.tsx`): `.sc` cover cards with pixel vote arrows, hero with prev/pause/next, and the
+    sections Top <kind> for <software> servers, Find by server software, Popular categories, Creators to follow,
+    Resource packs your players will see, Collections and Start fresh.
+  - **Browse** (`Browse.tsx`): the console: folding facets, Add filter with chips (AND/OR), table or cards, Comfortable
+    or Compact, a Columns picker, checkboxes with a bulk bar (Compare drawer, Install one by one, Save, Watch),
+    expandable rows with a loader × Minecraft grid, a Votes column, a watch star, views incl. Watchlist and Updated
+    this week, j/k/x/o/i/c keys; `?loader=` and `?genre=` preselect facets.
+  - **Add-on page**: Back, ringed 112 px icon, 44 px title, dot meta row, creator hover card with Follow, sticky
+    tabs (Overview with gallery, Changelog timeline, Reviews, Dependencies and Files trees), sticky sidebar (install
+    target, verdict, version picker, Watch, Save, Share, report, admin Block, details), Installed together shelf
+    (falls back to More like this).
+  - **Creator page**: pixel banner and avatar, Follow/Share/report, kind pills, cover cards, What server owners say,
+    About and admin panels. **Moderation**: Monocraft tiles, prototype cards, quotes, rows and Rules.
+  - New tabs **Collections** (`/market/collections`, `/market/collections/<id>`) and **Watching** (`/market/watching`).
+- Extension: migration `20261202000000_h0_market_social` (tables `h0_market_votes`, `h0_market_watches`,
+  `h0_market_watch_latest`; notification kind `watch`), routes for votes, watches, installed together and collection
+  items (docs/marketplace-api-presets-community.md "Social"). A background round every 30 min checks up to 25 watched
+  projects (each every 6 h, leaving half of each provider's panel-wide limit, backoff on failure) and notifies
+  watchers of a new version. Installed together counts only servers the caller can open (admins: the whole panel).
+  Reviewed by the reviewer agent twice; its findings are fixed. Core `marketSocial.ts`.
+- What still differs and why: docs/DESIGN_GAPS.md, D-046 "Phase 4".
+
+## 2026-11-30: Marketplace on wide screens and with no server picked (live as `5c4ef67ee2b0`)
 - Owner, from photos on a 1920 screen: Install buttons ran into the next card and the Browse "Verdict" column ran into
   "Runs on". Cause: with no server picked every card and row showed the long "Pick a server to check" chip, which
   never shrank. Now a card or row shows no chip until a server is picked (the For button says "Pick a server to see

@@ -1,0 +1,725 @@
+/* Marketplace › Discover, to tools/prototypes/market/fused.html (hero ~196, .sec, shelves/cards ~264, jars ~230,
+   creators ~562). Scoped under .mkf with dv- names; colours are theme tokens so light and dark both work. */
+
+.mkf .dv-px,
+.mkf .dv-img {
+  display: block;
+  flex: none;
+  object-fit: cover;
+}
+.mkf .dv-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.mkf .dv-eyebrow {
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.mkf .mf-btn.dv-xs {
+  height: 24px;
+  padding: 0 8px;
+  gap: 5px;
+  border-radius: 6px;
+  font-size: 11.5px;
+}
+.mkf .mf-btn.dv-ok {
+  color: color-mix(in srgb, var(--ok) 70%, var(--text));
+  border-color: color-mix(in srgb, var(--ok) 30%, transparent);
+}
+.mkf .mf-btn.dv-blue {
+  color: color-mix(in srgb, var(--accent) 75%, var(--text));
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.mkf .mf-btn.dv-ghost {
+  border-color: transparent;
+  background: none;
+  color: var(--mute);
+}
+.mkf .mf-btn.dv-ghost:hover {
+  color: var(--text);
+}
+.mkf .mf-btn.dv-icon {
+  width: 28px;
+  padding: 0;
+}
+.mkf .mf-chip.dv-vio {
+  color: color-mix(in srgb, var(--chart-4, #a78bfa) 70%, var(--text));
+  border-color: color-mix(in srgb, var(--chart-4, #a78bfa) 30%, transparent);
+  background: color-mix(in srgb, var(--chart-4, #a78bfa) 8%, transparent);
+}
+
+/* admin hint */
+.mkf .dv-adminhint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 7px 7px 14px;
+  border: 1px dashed color-mix(in srgb, var(--chart-4, #a78bfa) 45%, transparent);
+  border-radius: 12px;
+  color: var(--mute);
+  font-size: 13px;
+}
+.mkf .dv-adminhint > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.mkf .dv-adminhint > span > svg {
+  color: var(--chart-4, #a78bfa);
+}
+
+/* ── hero ── */
+.mkf .dv-hero {
+  position: relative;
+  height: 340px;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--mf-bd);
+  background: var(--card);
+  isolation: isolate;
+}
+.mkf .dv-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+  pointer-events: none;
+}
+.mkf .dv-slide.dv-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+.mkf .dv-art {
+  position: absolute;
+  inset: 0;
+}
+.mkf .dv-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--bg) 96%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 82%, transparent) 42%,
+    color-mix(in srgb, var(--bg) 15%, transparent) 100%
+  );
+}
+.mkf .dv-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  max-width: 640px;
+  padding: 44px;
+}
+.mkf .dv-copy .dv-eyebrow {
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+}
+.mkf .dv-big {
+  font-size: 50px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+  overflow-wrap: anywhere;
+}
+.mkf .dv-copy p {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 15px;
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mkf .dv-hmeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--text) 85%, transparent);
+}
+.mkf .dv-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.mkf .dv-acts .mf-btn {
+  height: 34px;
+  padding: 0 12px;
+}
+.mkf .dv-float {
+  position: absolute;
+  z-index: 1;
+  right: 11%;
+  top: 50%;
+  line-height: 0;
+  transform: translateY(-50%) rotate(-6deg);
+  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.6));
+}
+.mkf .dv-stories {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  left: 44px;
+  right: 44px;
+  display: flex;
+  gap: 5px;
+}
+.mkf .dv-stories button {
+  flex: 1;
+  height: 14px;
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.mkf .dv-stories i {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 20%, transparent);
+}
+.mkf .dv-stories i b {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--text);
+}
+.mkf .dv-stories .dv-done i b {
+  width: 100%;
+}
+.mkf .dv-stories .dv-cur i b {
+  animation: dv-fill 6s linear forwards;
+}
+.mkf .dv-hero.dv-paused .dv-stories .dv-cur i b {
+  animation-play-state: paused;
+}
+@keyframes dv-fill {
+  to {
+    width: 100%;
+  }
+}
+.mkf .dv-nav {
+  position: absolute;
+  z-index: 2;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  gap: 6px;
+}
+.mkf .dv-nav .mf-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+}
+
+/* ── section heads (prototype .sec) ── */
+.mkf .dv-s {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mkf .dv-sec {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  margin: 16px 0 14px;
+}
+.mkf .dv-sec h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+.mkf .dv-sec h3.mc {
+  font-family: "Monocraft", var(--font-mono);
+  font-weight: 400;
+}
+.mkf .dv-sec p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+.mkf .dv-sec .dv-more {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.mkf .dv-sec .mf-filt {
+  gap: 4px;
+}
+
+/* ranked rows: the trending icon slot and the prototype's rankedRow() */
+.mkf .dv-tico {
+  line-height: 0;
+  flex: none;
+  pointer-events: none;
+}
+.mkf .mf-trow.dv-plain .mf-tmain > b {
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14px;
+}
+.mkf .mf-trow.dv-plain .mf-tmain > b small {
+  font-weight: 400;
+  font-size: inherit;
+  color: var(--mute);
+}
+.mkf .dv-tnote {
+  font-size: 12px;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── shelves and cover cards (prototype .shelf / .sc / .grid) ── */
+.mkf .dv-shelf {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(240px, 1fr);
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+}
+.mkf .dv-shelf::-webkit-scrollbar {
+  display: none;
+}
+.mkf .dv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.mkf .dv-sc {
+  position: relative;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--mf-bd);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
+  transition:
+    border-color 150ms ease-out,
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mkf .dv-grid .dv-sc {
+  scroll-snap-align: none;
+}
+.mkf .dv-sc > :not(.mf-cardbtn) {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.mkf .dv-sc button:not(.mf-cardbtn),
+.mkf .dv-sc a {
+  pointer-events: auto;
+}
+.mkf .dv-sc .dv-cv {
+  height: 104px;
+}
+.mkf .dv-sc .dv-cv .dv-cvimg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.mkf .dv-sc .dv-cv .dv-ico {
+  position: absolute;
+  left: 14px;
+  bottom: -18px;
+  line-height: 0;
+}
+.mkf .dv-sc .dv-cv .dv-kt {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.6);
+  color: #e4e4e7;
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.mkf .dv-sc .dv-bd {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 26px 14px 14px;
+  min-width: 0;
+}
+.mkf .dv-sc .dv-bd > b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mkf .dv-sc .dv-bd > p {
+  margin: 0;
+  min-height: 36px;
+  font-size: 12.5px;
+  color: var(--mute);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mkf .dv-sc .dv-bd > p.dv-note {
+  min-height: 0;
+  font-style: italic;
+}
+.mkf .dv-sc .dv-ft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.mkf .dv-sc .dv-ft > .mf-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.mkf .dv-sc .dv-ft .dv-dl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.mkf .dv-sc .dv-ft .dv-act {
+  margin-left: auto;
+  flex: none;
+}
+@media (hover: hover) {
+  .mkf .dv-sc:hover {
+    border-color: var(--w3);
+    transform: translateY(-2px);
+  }
+}
+
+/* votes: the shared pixel vote widget (SocialParts.tsx VoteWidget, styles in social.css) */
+.mkf .dv-sc .mf-vote {
+  flex: none;
+}
+
+/* with votes the footer is the prototype's: votes left, the action right */
+.mkf .dv-sc .dv-ft:has(.mf-vote) .dv-dl {
+  display: none;
+}
+
+/* ── Find by server software (prototype .jars) ── */
+.mkf .dv-jars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--mf-bd);
+  border-radius: 14px;
+  background: var(--card);
+}
+.mkf .dv-jars .dv-grp {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 10px;
+}
+.mkf .dv-jars .dv-grp + .dv-grp {
+  border-left: 1px solid var(--mf-bd);
+}
+.mkf .dv-jars .dv-grp .dv-eyebrow {
+  padding-left: 4px;
+}
+.mkf .dv-jars .dv-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.mkf .dv-jt {
+  width: 78px;
+  padding: 8px 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out;
+}
+.mkf .dv-jt img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+.mkf .dv-jt span {
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 10px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.mkf .dv-jt.dv-eol span {
+  text-decoration: line-through;
+  color: color-mix(in srgb, var(--warn) 75%, var(--text));
+}
+@media (hover: hover) {
+  .mkf .dv-jt:hover {
+    background: color-mix(in srgb, var(--text) 5%, transparent);
+    border-color: var(--w3);
+  }
+}
+
+/* ── Popular categories (prototype .catchips) ── */
+.mkf .dv-catchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mkf .dv-catchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--mf-bd);
+  background: var(--card);
+  color: var(--mute);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    color 150ms ease-out,
+    border-color 150ms ease-out;
+}
+@media (hover: hover) {
+  .mkf .dv-catchip:hover {
+    color: var(--text);
+    border-color: var(--w3);
+  }
+}
+
+/* ── Creators to follow (prototype .crgrid / .crcard) ── */
+.mkf .dv-crgrid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+.mkf .dv-crcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-bottom: 14px;
+  border: 1px solid var(--mf-bd);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: hidden;
+  text-align: center;
+  transition:
+    border-color 150ms ease-out,
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mkf .dv-crcard > :not(.mf-cardbtn) {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.mkf .dv-crcard > button:not(.mf-cardbtn) {
+  pointer-events: auto;
+}
+.mkf .dv-crcard .dv-crcv {
+  width: 100%;
+  height: 54px;
+}
+.mkf .dv-crcard .dv-crav {
+  margin-top: -30px;
+  line-height: 0;
+}
+.mkf .dv-crcard .dv-crav > * {
+  border-radius: 14px;
+  box-shadow: 0 0 0 4px var(--card);
+}
+.mkf .dv-crcard .dv-crav > img {
+  object-fit: cover;
+}
+.mkf .dv-crcard > b {
+  max-width: 100%;
+  padding: 0 8px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mkf .dv-crcard > small {
+  padding: 0 8px;
+  font-size: 11.5px;
+  color: var(--mute);
+}
+.mkf .dv-crcard .dv-crmini {
+  display: flex;
+  gap: 4px;
+  margin: 2px 0 4px;
+  min-height: 22px;
+}
+.mkf .dv-fspace {
+  height: 24px;
+}
+@media (hover: hover) {
+  .mkf .dv-crcard:hover {
+    border-color: var(--w3);
+    transform: translateY(-2px);
+  }
+}
+
+/* ── Collections (prototype .cols3 / .coll) ── */
+.mkf .dv-cols3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.mkf .dv-coll {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--mf-bd);
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 150ms ease-out;
+}
+.mkf .dv-coll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .mkf .dv-coll:hover {
+    border-color: var(--w3);
+  }
+}
+.mkf .dv-coll .dv-mosaic {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.mkf .dv-coll .dv-mosaic > * {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.mkf .dv-coll h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.mkf .dv-coll p {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.mkf .dv-coll .dv-ft {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--mute);
+}
+.mkf .dv-coll .dv-ft .mf-chip {
+  margin-left: auto;
+}
+
+/* ── widths ── */
+@media (max-width: 1200px) {
+  .mkf .dv-crgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mkf .dv-cols3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1000px) {
+  .mkf .dv-jars .dv-grp + .dv-grp {
+    border-left: 0;
+  }
+}
+@media (max-width: 760px) {
+  .mkf .dv-hero {
+    height: 400px;
+  }
+  .mkf .dv-copy {
+    padding: 40px 20px;
+  }
+  .mkf .dv-big {
+    font-size: 34px;
+  }
+  .mkf .dv-stories {
+    left: 20px;
+    right: 20px;
+  }
+  .mkf .dv-float {
+    display: none;
+  }
+  .mkf .dv-art::after {
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--bg) 92%, transparent),
+      color-mix(in srgb, var(--bg) 70%, transparent)
+    );
+  }
+  .mkf .dv-crgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mkf .dv-cols3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mkf .dv-adminhint {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .mkf .mf-trow.dv-plain > .mf-btn {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mkf .dv-slide,
+  .mkf .dv-sc,
+  .mkf .dv-crcard {
+    transition: none;
+  }
+  .mkf .dv-sc:hover,
+  .mkf .dv-crcard:hover {
+    transform: none;
+  }
+}

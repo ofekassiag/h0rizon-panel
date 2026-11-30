@@ -528,3 +528,84 @@ pub async fn follow(db: &Database, id: uuid::Uuid, user: uuid::Uuid, on: bool) -
     }
     Ok(())
 }
+
+/// Adds one item at the end (Marketplace "Save to collection"). The collection row is locked so two adds can't take
+/// the same position. `Ok(false)` = the collection is full; an item already in it is left where it is.
+pub async fn add_item(db: &Database, id: uuid::Uuid, i: &Item, max: usize) -> Result<bool, sqlx::Error> {
+    let mut tx = db.write().begin().await?;
+    sqlx::query("SELECT id FROM h0_market_collections WHERE id = $1 FOR UPDATE").bind(id).execute(&mut *tx).await?;
+    let r = sqlx::query(
+        "SELECT count(*) AS n, coalesce(max(position) + 1, 0) AS next, \
+         bool_or(provider = $2 AND project_id = $3) AS has FROM h0_market_collection_items WHERE collection_id = $1",
+    )
+    .bind(id)
+    .bind(&i.provider)
+    .bind(&i.project_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if r.try_get::<Option<bool>, _>("has")?.unwrap_or(false) {
+        tx.commit().await?;
+        return Ok(true);
+    }
+    if r.try_get::<i64, _>("n")? >= max as i64 {
+        return Ok(false);
+    }
+    sqlx::query(
+        "INSERT INTO h0_market_collection_items (collection_id, position, provider, project_id, category, note, title, icon_url) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+    )
+    .bind(id)
+    .bind(r.try_get::<i32, _>("next")?)
+    .bind(&i.provider)
+    .bind(&i.project_id)
+    .bind(&i.category)
+    .bind(&i.note)
+    .bind(&i.title)
+    .bind(&i.icon_url)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query("UPDATE h0_market_collections SET updated_at = now() WHERE id = $1").bind(id).execute(&mut *tx).await?;
+    tx.commit().await?;
+    Ok(true)
+}
+
+/// Removes one item; `false` = it wasn't in the collection.
+pub async fn remove_item(db: &Database, id: uuid::Uuid, provider: &str, project: &str) -> Result<bool, sqlx::Error> {
+    let n = sqlx::query("DELETE FROM h0_market_collection_items WHERE collection_id = $1 AND provider = $2 AND project_id = $3")
+        .bind(id)
+        .bind(provider)
+        .bind(project)
+        .execute(db.write())
+        .await?
+        .rows_affected();
+    if n > 0 {
+        sqlx::query("UPDATE h0_market_collections SET updated_at = now() WHERE id = $1").bind(id).execute(db.write()).await?;
+    }
+    Ok(n > 0)
+}
+
+/// The viewer's own collections, each with whether it holds this item ("Save to collection" checkmarks).
+pub async fn mine_with_item(db: &Database, owner: uuid::Uuid, provider: &str, project: &str) -> Result<Vec<Value>, sqlx::Error> {
+    let rows = sqlx::query(
+        "SELECT c.id, c.name, c.public, \
+         (SELECT count(*) FROM h0_market_collection_items i WHERE i.collection_id = c.id) AS items_count, \
+         EXISTS (SELECT 1 FROM h0_market_collection_items i WHERE i.collection_id = c.id AND i.provider = $2 AND i.project_id = $3) AS contains \
+         FROM h0_market_collections c WHERE c.owner_uuid = $1 ORDER BY c.updated_at DESC LIMIT 100",
+    )
+    .bind(owner)
+    .bind(provider)
+    .bind(project)
+    .fetch_all(db.read())
+    .await?;
+    rows.iter()
+        .map(|r| {
+            Ok(json!({
+                "id": r.try_get::<uuid::Uuid, _>("id")?,
+                "name": r.try_get::<String, _>("name")?,
+                "public": r.try_get::<bool, _>("public")?,
+                "items_count": r.try_get::<i64, _>("items_count")?,
+                "contains": r.try_get::<bool, _>("contains")?,
+            }))
+        })
+        .collect()
+}

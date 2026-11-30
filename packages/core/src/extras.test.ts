@@ -62,6 +62,7 @@ describe('notification times', () => {
     expect(notificationActions(crash, { admin: false }).map((a) => a.label)).toEqual(['View log']);
     expect(notificationActions({ ...crash, kind: 'backup' }, { admin: true })).toEqual([]);
     expect(NOTIFY_GROUPS.flatMap((g) => g.kinds)).toContain('maintenance');
+    expect(NOTIFY_GROUPS.flatMap((g) => g.kinds)).toContain('watch');
   });
 });
 

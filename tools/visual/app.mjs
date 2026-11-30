@@ -442,6 +442,28 @@ const mHits = [
 ];
 const mPreset = (id, name, by, summary, software, version, downloads) => ({ id, slug: id, name, summary, tags: [], kind: 'preset', software, version, publisher: { uuid: `u-${by}`, name: by, verified: by === 'NovaDev' }, downloads, rating: { avg: 4.6, count: 12 }, health: null, verified_build: true, cover_url: null, updated_at: '2026-11-01T00:00:00Z' });
 const marketRoutes = [
+  // Social (D-046): votes, watches, installed together, save to collection (market::social)
+  [/^\/api\/client\/h0rizon\/market\/social$/, (req) => ({ items: (new URL(req.url()).searchParams.get('items') ?? '').split(',').filter(Boolean).map((k, n) => { const [provider, project_id] = k.split(':'); const score = [1284, 312, 4021, 88, 9650, 41, 760][n % 7]; return { provider, project_id, score, up: score + 6, down: 6, my_vote: n === 1 ? 1 : n === 3 ? -1 : null, watchers: 12, watching: n === 0 || n === 2 }; }) })],
+  [/^\/api\/client\/h0rizon\/market\/[a-z]+\/projects\/[^/]+\/social$/, (req) => { const p = new URL(req.url()).pathname.split('/'); return { social: { provider: p[5], project_id: p[7], score: 1284, up: 1290, down: 6, my_vote: 1, watchers: 40, watching: true } }; }],
+  [/^\/api\/client\/h0rizon\/market\/[a-z]+\/projects\/[^/]+\/together$/, { servers: 9, min_servers: 2, items: [{ provider: 'modrinth', project_id: 'luckperms', category: 'plugin', title: 'LuckPerms', icon_url: null, servers: 7 }, { provider: 'modrinth', project_id: 'coreprotect', category: 'plugin', title: 'CoreProtect', icon_url: null, servers: 5 }, { provider: 'modrinth', project_id: 'chunky', category: 'plugin', title: 'Chunky', icon_url: null, servers: 3 }] }],
+  [/^\/api\/client\/h0rizon\/market\/[a-z]+\/projects\/[^/]+\/collections$/, { collections: [{ id: 'c3', name: 'Event week', public: true, items_count: 4, contains: true }, { id: 'c4', name: 'Survival basics', public: false, items_count: 7, contains: false }] }],
+  [/^\/api\/client\/h0rizon\/market\/watches$/, { watches: [
+    { provider: 'modrinth', project_id: 'luckperms', category: 'plugin', title: 'LuckPerms', icon_url: null, created: '2026-11-02T00:00:00Z', latest_version_id: 'v', latest_version_number: '5.4.141', checked: new Date(Date.now() - 3 * 3_600_000).toISOString() },
+    { provider: 'modrinth', project_id: 'warpmaster', category: 'plugin', title: 'Warp Master', icon_url: null, created: '2026-11-20T00:00:00Z', latest_version_id: 'v241', latest_version_number: '2.4.1', checked: new Date(Date.now() - 26 * 3_600_000).toISOString() },
+    { provider: 'spigot', project_id: '9089', category: 'plugin', title: 'EssentialsX', icon_url: null, created: '2026-11-25T00:00:00Z', latest_version_id: null, latest_version_number: null, checked: null },
+  ] }],
+  [/^\/api\/client\/h0rizon\/market\/collections\/c[0-9]+$/, (req) => { const id = new URL(req.url()).pathname.split('/').pop(); const mine = id === 'c3'; return { collection: { id, name: mine ? 'Event week' : id === 'c2' ? 'Starter SMP' : 'Staff picks', description: mine ? 'For the build contest in December.' : 'What we install on every new server.', public: true, items_count: mHits.length, followers: 12, owner_name: mine ? 'steve' : 'H0rizon', mine, following: false, items: mHits.map((h, n) => ({ provider: 'modrinth', project_id: h.project_id, category: 'plugin', title: h.title, icon_url: null, note: n === 0 ? 'Set warps before the opening.' : null })) } }; }],
+  // Discover (D-046): genres, resource packs, public collections, creator profiles and follows
+  [/^\/api\/client\/h0rizon\/market\/categories$/, { categories: [{ id: 'plugin', label: 'Plugins', description: '', providers: ['modrinth', 'hangar'], install: 'supported', genres: [['admin-tools', 'Admin tools'], ['economy', 'Economy'], ['chat', 'Chat'], ['world-generation', 'World generation'], ['protection', 'Protection'], ['game-mechanics', 'Game mechanics'], ['optimization', 'Optimization'], ['minigame', 'Minigames'], ['library', 'Library'], ['storage', 'Storage']].map(([id, label]) => ({ id, label, providers: ['modrinth'] })) }, { id: 'mod', label: 'Mods', description: '', providers: ['modrinth'], install: 'supported' }] }],
+  [/^\/api\/client\/h0rizon\/market\/modrinth\/search$/, (req) => new URL(req.url()).searchParams.get('category') === 'resourcepack' ? { hits: [mHit('freshanim', 'Fresh Animations', 'FreshLX', 'Mobs blink, breathe and move like they are alive.', 21_000_000), mHit('faithful', 'Faithful 32x', 'Faithful', 'The default look at twice the resolution.', 9_400_000), mHit('staytrue', 'Stay True', 'haldi4803', 'Vanilla textures, made more varied and natural.', 3_200_000), mHit('vt', 'Vanilla Tweaks Resources', 'VanillaTweaks', 'Pick the small visual fixes you want, like lower fire.', 2_600_000), mHit('betterleaves', 'Better Leaves', 'Motschen', 'Bushy 3D leaves on every tree.', 1_700_000)].map((h) => ({ ...h, categories: [] })), total_hits: 5, offset: 0 } : { hits: mHits.slice(0, 4), total_hits: 4212, offset: 0 }],
+  [/^\/api\/client\/h0rizon\/market\/collections$/, { collections: [
+    { id: 'c1', name: 'Staff picks', description: 'What we install on every new server.', public: true, items_count: 6, followers: 12, owner_name: 'H0rizon', mine: false, items: mHits.map((h) => ({ provider: 'modrinth', project_id: h.project_id, category: 'plugin', title: h.title, icon_url: null })) },
+    { id: 'c2', name: 'Starter SMP', description: 'Everything a friendly survival server needs on day one.', public: true, items_count: 9, followers: 4, owner_name: 'H0rizon', mine: false },
+    { id: 'c3', name: 'Event week', description: 'For the build contest in December.', public: true, items_count: 4, followers: 0, owner_name: 'steve', mine: true },
+  ] }],
+  [/^\/api\/client\/h0rizon\/market\/social$/, (req) => ({ items: (new URL(req.url()).searchParams.get('items') ?? '').split(',').filter(Boolean).map((x, n) => { const [provider, project_id] = x.split(':'); return { provider, project_id, score: 3181 - n * 412, up: 3300, down: 119, my_vote: n === 1 ? 1 : n === 3 ? -1 : null, watchers: 4, watching: false }; }) })],
+  [/^\/api\/client\/h0rizon\/market\/(modrinth|hangar)\/authors\/[^/]+\/follow$/, (req) => ({ following: new URL(req.url()).pathname.includes('/lucko/'), followers: 120 })],
+  [/^\/api\/client\/h0rizon\/market\/(modrinth|hangar)\/authors\/[^/]+$/, (req) => { const a = decodeURIComponent(new URL(req.url()).pathname.split('/').pop()); return { author: { id: a, name: a }, projects: mHits.filter((h) => h.author === a) }; }],
   [/^\/api\/client\/h0rizon\/market\/presets$/, { presets: [mPreset('skyblock-classic', 'Skyblock Classic', 'steve', '9 plugins · 1 world', 'paper', '1.21.4', 2100), mPreset('cozy-survival', 'Cozy Survival', 'Alex', '14 plugins · land claims, economy', 'paper', '1.21.4', 1600), mPreset('minigame-lobby', 'Minigame Lobby', 'NovaDev', '11 plugins · 3 worlds · parkour', 'purpur', '1.21.4', 880)], total: 214 }],
   [/^\/api\/client\/servers\/10000000\/h0rizon\/market\/installed$/, { channel: 'release', items: [{ category: 'plugin', provider: 'modrinth', project_id: 'luckperms', version_id: 'v', version_number: '5.4', path: 'plugins/LuckPerms.jar', size: 1, origin: 'marketplace' }], unknown: [] }],
   [/^\/api\/client\/h0rizon\/market\/hangar\/search$/, { hits: [], total_hits: 0, offset: 0 }],
@@ -656,7 +678,14 @@ const creatorRoutes = [
     { id: 'p1', slug: 'skyblock', name: 'Skyblock Classic', summary: 'One island, challenges and a shop, ready in one click.', downloads: 2100, updated_at: new Date().toISOString() },
     { id: 'p2', slug: 'smp', name: 'Friendly SMP', summary: 'Claims, homes and a spawn shop for a small group.', downloads: 980, updated_at: new Date().toISOString() },
     { id: 'p3', slug: 'mini', name: 'Minigames Hub', summary: 'Lobby with parkour, spleef and a leaderboard.', downloads: 450, updated_at: new Date().toISOString() },
-  ] }],
+  ].map((c, n) => ({ ...c, software: n === 1 ? 'purpur' : 'paper', version: '1.21.4', rating: { avg: [4.8, 4.4, 0][n] || null, count: [12, 5, 0][n] } })) }],
+  // the creator page: follow state and reviews of their presets (`local` listings)
+  [/^\/api\/client\/h0rizon\/market\/h0rizon\/authors\/[^/]+\/follow$/, { following: false, followers: 214 }],
+  [/^\/api\/client\/h0rizon\/market\/local\/projects\/p1\/reviews/, { summary: { avg: 4.8, count: 2, dist: [0, 0, 0, 0, 2] }, reviews: [
+    { id: 'cr1', user_name: 'alex', rating: 5, body: 'Set it up in two minutes and it just works. My players noticed straight away.', verified_install: true, created_at: new Date(Date.now() - 2 * 86_400_000).toISOString(), mine: false },
+    { id: 'cr2', user_name: 'Kenji', rating: 4, body: 'The best thing I added this year. Docs are clear and the author answers on Discord.', verified_install: false, created_at: new Date(Date.now() - 11 * 86_400_000).toISOString(), mine: false }] }],
+  [/^\/api\/client\/h0rizon\/market\/local\/projects\/p2\/reviews/, { summary: { avg: 4.4, count: 1, dist: [0, 0, 0, 1, 0] }, reviews: [
+    { id: 'cr3', user_name: 'Ana', rating: 4, body: 'Claims work out of the box. I only changed the shop prices.', verified_install: true, created_at: new Date(Date.now() - 5 * 86_400_000).toISOString(), mine: false }] }],
   ...marketRoutes,
 ];
 for (const theme of ['dark', 'light'])
@@ -734,10 +763,12 @@ await check('marketmod-ask', modRoutes, '/market/moderation', 'dark', SIZES[0], 
   await p.getByRole('button', { name: 'Remove and stop xx_pvp reviewing' }).click();
   await p.getByRole('dialog').getByRole('radio', { name: 'Spam or advertising' }).click();
 });
-await check('marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], (p) => p.getByText('Restart the server after installing.').waitFor());
+// item page with the admin panel (moderation state) and the version picker
+const itemRoutes = [[/^\/api\/admin\/h0rizon\/market\/moderation$/, modState], ...marketRoutes];
+await check('marketitem', itemRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], (p) => p.getByText('Restart the server after installing.').waitFor());
 await check('marketitem-versions', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], async (p) => {
-  await p.getByRole('tab', { name: /Versions/ }).click();
-  await p.getByText('2.4.1').first().waitFor();
+  await p.getByRole('tab', { name: /Changelog/ }).click();
+  await p.locator('.mf-tl').getByText('2.4.1').first().waitFor();
 });
 await check('marketitem-deps', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], async (p) => {
   await p.getByRole('tab', { name: /Dependencies/ }).click();
@@ -748,9 +779,46 @@ const noTarget = [[/^\/api\/client\/servers(\?.*)?$/, { servers: { total: 0, per
 await check('marketnt', noTarget, '/market', 'dark', SIZES[0], (p) => p.getByText('New this week').waitFor());
 await check('marketbrowsent', noTarget, '/market?category=plugin', 'dark', SIZES[0], (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
 await check('marketbrowse', marketRoutes, '/market?category=plugin', 'dark', SIZES[0], (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
+// Browse console states (fused.html browse): expanded row + bulk bar, compare drawer, Add filter, cards, light theme
+await check('marketbrowse-sel', marketRoutes, '/market?category=plugin', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('button', { name: 'Details for Chunky' }).click();
+  await p.getByRole('checkbox', { name: 'Select Warp Master' }).check();
+  await p.getByRole('checkbox', { name: 'Select Chunky' }).check();
+  await p.getByRole('region', { name: 'Selection' }).getByText('selected').waitFor();
+  await p.waitForTimeout(400);
+});
+await check('marketbrowse-cmp', marketRoutes, '/market?category=plugin', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('checkbox', { name: 'Select Warp Master' }).check();
+  await p.getByRole('checkbox', { name: 'Select LuckPerms' }).check();
+  await p.getByRole('region', { name: 'Selection' }).getByRole('button', { name: 'Compare' }).click();
+  await p.getByRole('heading', { name: 'Compare 2' }).waitFor();
+  await p.waitForTimeout(500);
+});
+await check('marketbrowse-filter', marketRoutes, '/market?category=plugin', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('button', { name: 'Add filter' }).click();
+  await p.getByRole('textbox', { name: 'Value' }).fill('1000000');
+  await p.getByRole('button', { name: 'Add', exact: true }).click();
+  await p.getByRole('button', { name: 'Add filter' }).click();
+  await p.getByRole('textbox', { name: 'Value' }).waitFor();
+});
+await check('marketbrowse-cards', marketRoutes, '/market?category=plugin', 'light', SIZES[0], async (p) => {
+  await p.getByRole('button', { name: 'Cards' }).click();
+  await p.locator('.mf-sc').first().waitFor();
+});
+// Social (D-046): the Collections and Watching tabs, a collection, the item page's Save popover
+for (const size of SIZES) {
+  await check('marketcoll', marketRoutes, '/market/collections', 'dark', size, (p) => p.getByRole('heading', { name: 'Staff picks' }).waitFor());
+  await check('marketwatch', marketRoutes, '/market/watching', 'dark', size, (p) => p.getByText('5.4.141', { exact: false }).waitFor());
+}
+await check('marketcollpage', marketRoutes, '/market/collections/c3', 'dark', SIZES[0], (p) => p.getByText('“Set warps before the opening.”').waitFor());
+await check('marketcoll-light', marketRoutes, '/market/collections', 'light', SIZES[0], (p) => p.getByRole('heading', { name: 'Staff picks' }).waitFor());
+await check('marketitem-save', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('complementary', { name: 'Install' }).getByRole('button', { name: 'Save' }).click();
+  await p.getByRole('button', { name: /Survival basics/ }).waitFor();
+});
 await check('marketinstall', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], async (p) => {
   await p.getByText('Restart the server after installing.').waitFor();
-  await p.getByRole('button', { name: 'Install', exact: true }).click();
+  await p.getByRole('button', { name: 'Install 2.4.1', exact: true }).click();
   await p.getByText('Needs 1 dependency').waitFor();
 });
 for (const theme of ['dark', 'light'])
@@ -1604,9 +1672,9 @@ for (const size of SIZES3) {
       await p.getByRole('dialog', { name: /Report Warp Master/ }).waitFor();
     });
     await check('e-creator', eCreator, '/market/creators/h0rizon/u1', 'dark', size, async (p) => {
-      await p.getByText('On your servers').waitFor();
-      await p.locator('.cpf-acts').getByRole('button', { name: 'More' }).click();
-      await p.getByRole('menuitem', { name: /Report NovaDev/ }).waitFor();
+      await p.getByText('What server owners say').waitFor();
+      await p.getByRole('button', { name: 'Report creator' }).click();
+      await p.getByRole('dialog', { name: /Report/ }).waitFor();
     });
     await check('e-content', [[/^\/api\/client\/servers\/10000000\/files\/list$/, (req) => files(req)], ...eServer], '/servers/10000000/content', 'dark', size, (p) => p.getByText('Mia turned off WorldEdit').waitFor());
     await check('e-schedsteps', eServer, '/servers/10000000/schedules', 'dark', size, async (p) => {

@@ -148,6 +148,35 @@ pub struct CollectionOut {
     pub items: Vec<Item>,
 }
 
+/// One collection item. A listing (provider project or local preset), or (Marketplace prototype, D-046) a SpigotMC
+/// resource read in the browser: `spigot` + its numeric id, category plugin. Reviews still take `listing` only.
+pub fn item(i: &ItemIn) -> Result<Item, String> {
+    if i.provider == "spigot" {
+        if !crate::market::social::valid_spigot(&i.project_id) {
+            return Err("invalid SpigotMC resource id".into());
+        }
+    } else {
+        listing(&i.provider, &i.project_id)?;
+    }
+    let cat = Category::parse(&i.category).ok_or_else(|| format!("unknown category {:?}", i.category))?;
+    if (i.provider == "local") != (cat == Category::Preset) {
+        return Err("presets are listed with provider local, and only presets are".into());
+    }
+    if i.provider == "spigot" && cat != Category::Plugin {
+        return Err("SpigotMC resources are plugins".into());
+    }
+    let note = match i.note.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
+        Some(n) => Some(one_line(n, 1, 200, "a note")?),
+        None => None,
+    };
+    let title = match i.title.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
+        Some(n) => Some(one_line(n, 1, 128, "a title")?),
+        None => None,
+    };
+    let icon_url = i.icon_url.as_deref().and_then(|u| safe_https(Some(u))).filter(|u| u.len() <= 512);
+    Ok(Item { provider: i.provider.clone(), project_id: i.project_id.clone(), category: cat.id().into(), note, title, icon_url })
+}
+
 pub fn collection(name: &str, description: &str, items: &[ItemIn]) -> Result<CollectionOut, String> {
     let name = one_line(name, 1, 64, "the name")?;
     let description = body(description, 500, "the description")?;
@@ -157,24 +186,11 @@ pub fn collection(name: &str, description: &str, items: &[ItemIn]) -> Result<Col
     let mut out = vec![];
     let mut seen = BTreeSet::new();
     for i in items {
-        listing(&i.provider, &i.project_id)?;
-        let cat = Category::parse(&i.category).ok_or_else(|| format!("unknown category {:?}", i.category))?;
-        if (i.provider == "local") != (cat == Category::Preset) {
-            return Err("presets are listed with provider local, and only presets are".into());
-        }
-        if !seen.insert((i.provider.clone(), i.project_id.clone())) {
+        let item = item(i)?;
+        if !seen.insert((item.provider.clone(), item.project_id.clone())) {
             continue;
         }
-        let note = match i.note.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
-            Some(n) => Some(one_line(n, 1, 200, "a note")?),
-            None => None,
-        };
-        let title = match i.title.as_deref().map(str::trim).filter(|n| !n.is_empty()) {
-            Some(n) => Some(one_line(n, 1, 128, "a title")?),
-            None => None,
-        };
-        let icon_url = i.icon_url.as_deref().and_then(|u| safe_https(Some(u))).filter(|u| u.len() <= 512);
-        out.push(Item { provider: i.provider.clone(), project_id: i.project_id.clone(), category: cat.id().into(), note, title, icon_url });
+        out.push(item);
     }
     Ok(CollectionOut { name, description, items: out })
 }

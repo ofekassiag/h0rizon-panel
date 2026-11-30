@@ -1,57 +1,61 @@
-// A marketplace item (design system MarketItemPage): header, tabs (Overview, Gallery, Versions, Dependencies,
-// Alternatives, Reviews), the
-// description on the left; Install card, Details and actions on the right. Provider text is untrusted: rendered
-// with the safe Markdown component (rich: headings, lists, links, https images, tables; no HTML) after
-// `cleanDescription` drops badges, embeds,
-// link bars and Downloads/Support sections. The header names every platform the project is on (marketFuse).
+// A marketplace add-on (`/market/:provider/:id`), built to the prototype's item page (D-046,
+// tools/prototypes/market/fused.html `itemPage()`): Back, a pixel banner, the 112px icon on a ring, the title with the
+// newest version in blue, a meta row (kind, creator with a hover card, rating, downloads, tags); then tabs (Overview,
+// Changelog, Reviews, Dependencies, Files) on the left and a sticky install box on the right (target picker, verdict,
+// version picker, size, Save/Share/Report, admin tools, details). Provider text is untrusted: rendered with the safe
+// Markdown component after `cleanDescription` drops badges, embeds, link bars and Downloads/Support sections.
+// Styles: item.css (scoped under .mkf .mf-item).
 
-import { platformLogo } from '@h0/core/logos';
+import { platformLogo, softwareLogo } from '@h0/core/logos';
 import type { ProviderId } from '@h0/core/market';
 import {
   type CategoryId,
   compactNumber,
+  getCreator,
   getDetail,
   getVersions,
   httpsOnly,
   type Listing,
+  type ListingDetail,
   type ListingVersion,
   providerPage,
   searchCatalog,
 } from '@h0/core/marketCatalog';
-import { loadersFor, softwareName } from '@h0/core/marketCompat';
+import { hueOf, loadersFor, softwareName } from '@h0/core/marketCompat';
+import { getInstalled } from '@h0/core/marketEngine';
 import { fuse, PLATFORM } from '@h0/core/marketFuse';
-import { getReviews } from '@h0/core/marketPresets';
+import { blockListing, getModeration, getReviews, unblockListing } from '@h0/core/marketPresets';
+import { type AddonKey, getTogether } from '@h0/core/marketSocial';
 import { cleanDescription } from '@h0/core/marketText';
 import { searchSpigot, toListing } from '@h0/core/spiget';
 import { ago } from '@h0/core/time';
-import { Button, EmptyState, Icon, Skeleton, TabPanel, Tabs } from '@h0/ds';
-import { useQueries, useQuery } from '@tanstack/react-query';
-import { Link, useParams, useSearch } from '@tanstack/react-router';
-import { useMemo, useState } from 'react';
+import { EmptyState, Icon, Skeleton, toast } from '@h0/ds';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useFollow, useSetFollow } from '@/api/extras';
+import { useAccount } from '@/api/queries';
 import { Markdown } from '@/shell/Markdown';
 import { BadgeTags } from './Badges';
-import {
-  AddToCollectionDialog,
-  AlternativesPanel,
-  type CollectionItem,
-  ReportDialog,
-  type ReportTarget,
-  ReviewsPanel,
-  Stars,
-} from './Community';
+import { ReportDialog, type ReportTarget, ReviewsPanel, Stars } from './Community';
 import { compat, useChecks } from './checked';
-import { ItemIcon, KIND_LOOK, Mosaic, Verdict } from './Fused';
+import { KIND_LOOK, Mosaic, mcRange, Verdict } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
+import { modKey } from './modCount';
+import { SavePop, VoteWidget, WatchButton } from './SocialParts';
 import { SpigotItemPage } from './Spigot';
+import { useSocialBatch } from './social';
 import { targetLabel, useMarketTarget } from './target';
+import './item.css';
 
-const CAT_LABEL: Record<string, string> = {
-  plugin: 'Plugins',
-  mod: 'Mods',
-  modpack: 'Modpacks',
-  datapack: 'Datapacks',
-  resourcepack: 'Resource packs',
-  world: 'Worlds',
+const KIND_NAME: Record<string, string> = {
+  plugin: 'Plugin',
+  mod: 'Mod',
+  modpack: 'Modpack',
+  datapack: 'Datapack',
+  resourcepack: 'Resource pack',
+  world: 'World',
+  preset: 'Preset',
 };
 const PLUGIN_LOADERS = [
   'paper',
@@ -64,6 +68,21 @@ const PLUGIN_LOADERS = [
   'bungeecord',
 ];
 const MOD_LOADERS = ['fabric', 'forge', 'neoforge', 'quilt'];
+/** Where an add-on's files land on the server (the prototype's Files tab). */
+const ROOT: Record<string, string> = {
+  plugin: 'plugins',
+  mod: 'mods',
+  datapack: 'world/datapacks',
+  resourcepack: 'resource pack',
+  world: 'worlds',
+  modpack: 'a new instance',
+};
+const BLOCK_REASONS = [
+  'Malware or a security risk',
+  'Breaks servers',
+  'Breaks the panel’s rules',
+  'Re-upload of someone else’s work',
+];
 
 /**
  * Which category to treat a project as. Modrinth calls a project that ships both mods and plugins (Simple Voice
@@ -93,19 +112,122 @@ export function versionLoaders(cat: string, projectLoaders: string[], software: 
   const fits = (loadersFor(cat as CategoryId, software ?? null) ?? []).filter((l) => own.includes(l));
   return fits.length ? fits : own;
 }
-type Tab = 'overview' | 'gallery' | 'versions' | 'deps' | 'alts' | 'reviews';
 
-/** "1.20.6 – 1.21.4" from a version list (release ids only). */
-function range(vs: string[]) {
-  const rel = vs.filter((v) => /^\d+\.\d+(\.\d+)?$/.test(v));
-  if (!rel.length) return '—';
-  const key = (v: string) =>
-    v
-      .split('.')
-      .map((x) => x.padStart(3, '0'))
-      .join('.');
-  const s = [...rel].sort((a, b) => key(a).localeCompare(key(b)));
-  return s.length === 1 ? s[0] : `${s[0]} – ${s[s.length - 1]}`;
+/** "2 MiB", "340 KiB" from bytes. */
+export function fileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1).replace(/\.0$/, '')} MiB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KiB`;
+}
+
+/** Whole days since an ISO date ("7d"), for the version picker. */
+const daysAgo = (iso?: string | null) =>
+  iso ? `${Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 86_400_000))}d` : '';
+
+/** The newest release id in a version's game versions ("26.3"). */
+const newestMc = (vs: string[]) => {
+  const r = mcRange(vs);
+  return r.includes('–') ? (r.split('–')[1] ?? r) : r;
+};
+
+type Tab = 'overview' | 'changelog' | 'reviews' | 'deps' | 'files';
+
+/** The prototype's `px()`: a 6×6 mirrored pixel identicon in the item's hue, for items without an icon. */
+export function PixelIcon({ seed, size, radius }: { seed: string; size: number; radius: number }) {
+  const cells = useMemo(() => {
+    let h = 2166136261;
+    for (const c of seed) {
+      h ^= c.charCodeAt(0);
+      h = Math.imul(h, 16777619);
+    }
+    h >>>= 0;
+    const out: [number, number][] = [];
+    for (let y = 0; y < 6; y++)
+      for (let x = 0; x < 3; x++) {
+        h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+        if (h % 100 < 52) out.push([x, y], [5 - x, y]);
+      }
+    return out;
+  }, [seed]);
+  const hue = hueOf(seed);
+  const bg = `hsl(${hue} 45% 16%)`;
+  return (
+    <svg
+      className="mf-px"
+      width={size}
+      height={size}
+      viewBox="-1 -1 8 8"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+      style={{ borderRadius: radius, background: bg }}
+    >
+      <rect x={-1} y={-1} width={8} height={8} fill={bg} />
+      {cells.map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={`hsl(${hue} 80% 66%)`} />
+      ))}
+    </svg>
+  );
+}
+
+/** An add-on's icon at a size: its image, else the pixel identicon. */
+function Ico({
+  title,
+  url,
+  size,
+  radius,
+}: {
+  title: string;
+  url?: string | null;
+  size: number;
+  radius: number;
+}) {
+  const img = httpsOnly(url);
+  return img ? (
+    <img className="mf-px" src={img} alt="" width={size} height={size} style={{ borderRadius: radius }} />
+  ) : (
+    <PixelIcon seed={title} size={size} radius={radius} />
+  );
+}
+
+/** Small line icons the design system doesn't have (prototype `ic()`: bookmark, link, flag, ban). */
+function Glyph({
+  name,
+  size = 13,
+}: {
+  name: 'bookmark' | 'link' | 'flag' | 'ban' | 'folder';
+  size?: number;
+}) {
+  const d = {
+    bookmark: <path d="M6 3h12v18l-6-4-6 4z" />,
+    link: (
+      <>
+        <path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1" />
+        <path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />
+      </>
+    ),
+    flag: <path d="M5 21V4h11l-1.5 4L16 12H5" />,
+    ban: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M5.6 5.6l12.8 12.8" />
+      </>
+    ),
+    folder: <path d="M3 6h6l2 2h10v11H3z" />,
+  }[name];
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {d}
+    </svg>
+  );
 }
 
 /** `/market/:provider/:id`: SpigotMC resources are read in the browser (Spigot.tsx); the rest come from the extension. */
@@ -117,7 +239,8 @@ export function ItemPage() {
 
 function ProviderItemPage() {
   const { provider, id } = useParams({ strict: false }) as { provider: ProviderId; id: string };
-  const search = useSearch({ strict: false }) as { category?: string };
+  const search = useSearch({ strict: false }) as { category?: string; tab?: string };
+  const navigate = useNavigate();
   const t = useMarketTarget();
   const target = t.target;
   const detail = useQuery({
@@ -142,7 +265,7 @@ function ProviderItemPage() {
     retry: false,
     staleTime: 5 * 60_000,
   });
-  // the same project on other platforms, for the header chips
+  // the same project on other platforms, for Details
   const others = useQueries({
     queries: (['hangar', 'spigot'] as const).map((p) => ({
       queryKey: ['market', 'also', p, d?.title],
@@ -174,14 +297,26 @@ function ProviderItemPage() {
     return row?.sources ?? [];
   }, [d, provider, others]);
   const body = useMemo(() => (d ? cleanDescription(d.body || '', d.title, 20_000, { rich: true }) : ''), [d]);
-  const [tab, setTab] = useState<Tab>('overview');
+  // ?tab=changelog opens on that tab (Watching's Changelog)
+  const [tab, setTab] = useState<Tab>(
+    (['overview', 'changelog', 'reviews', 'deps', 'files'] as const).find((x) => x === search.tab) ??
+      'overview',
+  );
+  const [pick, setPick] = useState<string | null>(null);
   const [install, setInstall] = useState<InstallItem | null>(null);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
-  const [collect, setCollect] = useState<CollectionItem | null>(null);
+  const [shot, setShot] = useState<number | null>(null);
   const reviews = useQuery({
     queryKey: ['market', 'reviews', provider, d?.project_id],
     queryFn: () => getReviews(provider, d?.project_id ?? id),
     enabled: !!d,
+    retry: false,
+  });
+  const installed = useQuery({
+    queryKey: ['server', target?.server, 'content', 'market-installed', target?.instance ?? null],
+    queryFn: () => getInstalled(target?.server ?? '', target?.instance ?? null),
+    enabled: !!target,
+    staleTime: 60_000,
     retry: false,
   });
   if (detail.isPending)
@@ -214,11 +349,20 @@ function ProviderItemPage() {
   );
   const vs = (versions.data ?? []) as ListingVersion[];
   const latest = vs.find((x) => x.files.length) ?? vs[0];
+  const picked = vs.find((x) => x.id === pick) ?? latest;
+  const recommended = vs.find((x) => !x.version_type || x.version_type === 'release') ?? vs[0];
   const deps = (latest?.dependencies ?? []).filter(
     (x) => x.dependency_type === 'required' || x.dependency_type === 'optional',
   );
   const icon = httpsOnly(d.icon_url);
-  const links = { ...d.links, page: d.links.page || providerPage(provider, d.project_id, d.slug, d.title) };
+  const mine = (installed.data?.items ?? []).find(
+    (x) => x.provider === provider && x.project_id === d.project_id,
+  );
+  const sum = reviews.data?.summary;
+  const back = () => {
+    if (window.history.length > 1) window.history.back();
+    else void navigate({ to: '/market' });
+  };
   const doInstall = () =>
     setInstall({
       provider,
@@ -228,362 +372,642 @@ function ProviderItemPage() {
       author: d.authors[0]?.name,
       downloads: d.downloads,
       icon,
+      version_id: picked && picked.id !== latest?.id ? picked.id : null,
     });
+  const share = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast({ title: 'Link copied', tone: 'ok' });
+    } catch {
+      toast({ title: 'Couldn’t copy the link', description: window.location.href, tone: 'error' });
+    }
+  };
+  const tabs: [Tab, string, number | undefined][] = [
+    ['overview', 'Overview', undefined],
+    ['changelog', 'Changelog', vs.length || undefined],
+    ['reviews', 'Reviews', sum?.count || undefined],
+    ['deps', 'Dependencies', deps.length],
+    ['files', 'Files', undefined],
+  ];
+  const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    const n = tabs.findIndex(([k]) => k === tab);
+    const next =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? tabs.length - 1
+          : (n + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    const k = tabs[next]?.[0] ?? 'overview';
+    setTab(k);
+    document.getElementById(`mf-itab-${k}`)?.focus();
+  };
+  const plugish = cat === 'plugin' || cat === 'mod';
+  const size = picked?.files.find((f) => f.primary)?.size ?? picked?.files[0]?.size;
+  const meta: ReactNode[] = [];
+  if (d.authors[0])
+    meta.push(
+      <span key="by" className="by">
+        by&nbsp;
+        {d.authors.map((a, i) => (
+          <span key={a.id || a.name}>
+            {i ? ', ' : ''}
+            <Creator provider={provider} id={a.id} name={a.name} />
+          </span>
+        ))}
+      </span>,
+    );
+  if (sum?.count && sum.avg != null)
+    meta.push(
+      <span key="rate" className="rate">
+        <Stars value={sum.avg} size={12} />
+        {sum.avg.toFixed(1)}
+        <button type="button" className="mf-ghost" onClick={() => setTab('reviews')}>
+          {compactNumber(sum.count)} {sum.count === 1 ? 'review' : 'reviews'}
+        </button>
+      </span>,
+    );
+  if (provider !== 'atlauncher' && typeof d.downloads === 'number')
+    meta.push(<span key="dl">{compactNumber(d.downloads)} downloads</span>);
+  if (d.updated) meta.push(<span key="up">Updated {ago(d.updated)}</span>);
   return (
     <div className="scr mkf mf-item">
-      <nav className="crumb" aria-label="Breadcrumb">
-        <Link className="cr" to="/market">
-          Marketplace
-        </Link>
-        <Icon name="chevr" size={12} />
-        <Link className="cr" to="/market" search={{ category: cat } as never}>
-          {CAT_LABEL[cat] ?? 'Items'}
-        </Link>
-        <Icon name="chevr" size={12} />
-        <span>{d.title}</span>
-      </nav>
-      {/* banner, big icon, title with the latest version (D-046, prototype item page) */}
+      <button type="button" className="mf-back" onClick={back}>
+        <Icon name="arrl" size={14} />
+        Back
+      </button>
       <div className="mf-banner" aria-hidden="true">
-        <Mosaic seed={d.title} cols={48} rows={9} />
+        <Mosaic seed={`${d.title}b`} cols={48} rows={9} />
       </div>
       <div className="mf-ihead">
-        <ItemIcon title={d.title} url={icon} icon={KIND_LOOK[cat]?.icon ?? 'plug'} />
-        <div className="grow" style={{ minWidth: 0, paddingBottom: 4 }}>
-          <h1>
+        <span className="mf-iico">
+          <Ico title={d.title} url={icon} size={112} radius={22} />
+        </span>
+        <div className="t">
+          <h1 className="mf-big">
             {d.title}
             {latest ? <span className="v"> {latest.version_number}</span> : null}
           </h1>
-          <div className="mf-meta" style={{ marginTop: 6 }}>
+          <div className="mf-imeta">
             <span className="mf-chip">
               <Icon name={KIND_LOOK[cat]?.icon ?? 'plug'} size={12} />
-              {CAT_LABEL[cat]?.replace(/s$/, '') ?? 'Item'}
+              {KIND_NAME[cat] ?? 'Add-on'}
             </span>
-            {d.authors[0] ? (
-              <span style={{ color: 'var(--text)' }}>
-                by&nbsp;
-                {d.authors.map((a, i) => (
-                  <span key={a.id || a.name}>
-                    {i ? ', ' : ''}
-                    {provider !== 'modrinth' && provider !== 'hangar' ? (
-                      a.name
-                    ) : (
-                      <Link
-                        className="lnk"
-                        to="/market/creators/$provider/$id"
-                        params={{ provider, id: a.id }}
-                      >
-                        {a.name}
-                      </Link>
-                    )}
-                  </span>
-                ))}
+            {meta.map((m, i) => (
+              <span key={(m as { key: string }).key} className="mf-mi">
+                {i ? <span className="sep" aria-hidden="true" /> : null}
+                {m}
               </span>
-            ) : null}
-            {reviews.data?.summary.count && reviews.data.summary.avg != null ? (
-              <button type="button" className="mute h0-bare" onClick={() => setTab('reviews')}>
-                <Stars value={reviews.data.summary.avg} /> {reviews.data.summary.avg.toFixed(1)} ·{' '}
-                {reviews.data.summary.count} {reviews.data.summary.count === 1 ? 'review' : 'reviews'}
-              </button>
-            ) : null}
-            {provider !== 'atlauncher' && typeof d.downloads === 'number' ? (
-              <span>
-                <Icon name="download" size={12} /> {compactNumber(d.downloads)} downloads
+            ))}
+            {d.categories.length ? <span className="sep" aria-hidden="true" /> : null}
+            {d.categories.slice(0, 4).map((c) => (
+              <span key={c} className="mf-chip">
+                {c.replace(/-/g, ' ')}
               </span>
-            ) : null}
-            {d.followers != null ? (
-              <span title="Followers">
-                <Icon name="users" size={12} /> {compactNumber(d.followers)}
-              </span>
-            ) : null}
-            {d.updated ? <span>Updated {ago(d.updated)}</span> : null}
-            {(sources.length ? sources : [{ provider, slug: id, project_id: id }]).map((x) =>
-              x.provider === provider ? (
-                <span key={x.provider} className="mf-chip">
-                  {platformLogo(x.provider) ? (
-                    <img src={platformLogo(x.provider) ?? ''} alt="" width={12} height={12} />
-                  ) : null}
-                  {PLATFORM[x.provider] ?? x.provider}
-                </span>
-              ) : (
-                <Link
-                  key={x.provider}
-                  className="mf-chip"
-                  to="/market/$provider/$id"
-                  params={{ provider: x.provider, id: x.slug || x.project_id }}
-                  search={{ category: cat } as never}
-                  title={`Open it on ${PLATFORM[x.provider] ?? x.provider}`}
-                >
-                  {PLATFORM[x.provider] ?? x.provider}
-                </Link>
-              ),
-            )}
+            ))}
+            <BadgeTags item={`${provider}:${d.project_id}`} max={4} />
           </div>
         </div>
+        <div className="mf-ivote">
+          <VoteWidget k={{ provider, project_id: d.project_id }} name={d.title} fetch />
+        </div>
       </div>
-      <div className="mf-idesc">
-        <BadgeTags item={`${provider}:${d.project_id}`} max={6} />
-        <p>{d.description}</p>
-      </div>
-      <Tabs
-        label="Item"
-        value={tab}
-        onChange={setTab}
-        items={[
-          { value: 'overview', label: 'Overview' },
-          { value: 'gallery', label: 'Gallery', count: d.gallery.length || undefined },
-          { value: 'versions', label: 'Versions', count: vs.length || undefined },
-          { value: 'deps', label: 'Dependencies', count: deps.length || undefined },
-          { value: 'alts', label: 'Alternatives' },
-          { value: 'reviews', label: 'Reviews', count: reviews.data?.summary.count || undefined },
-        ]}
-      >
-        <TabPanel value={tab}>
-          <div className="two" style={{ gridTemplateColumns: 'minmax(0,1fr) 320px' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }} className="tpanel">
-              {tab === 'overview' ? (
-                <>
-                  {d.gallery.length ? (
-                    <div className="h0-shots">
-                      {d.gallery.slice(0, 2).map((g) =>
-                        httpsOnly(g.url) ? (
-                          <button
-                            type="button"
-                            key={g.url}
-                            onClick={() => setTab('gallery')}
-                            aria-label={g.title ? `See ${g.title}` : 'See the gallery'}
-                          >
-                            <img src={httpsOnly(g.url) ?? ''} alt={g.title ?? ''} loading="lazy" />
-                          </button>
-                        ) : null,
-                      )}
-                      {d.gallery.length > 2 ? (
-                        <button type="button" onClick={() => setTab('gallery')} className="mute">
-                          +{d.gallery.length - 2} more
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                  <div className="card prose" style={{ padding: '16px 20px' }}>
-                    {body ? <Markdown text={body} rich /> : <p>{d.description}</p>}
-                  </div>
-                </>
-              ) : tab === 'gallery' ? (
-                <div className="h0-gal">
-                  {d.gallery.map((g) =>
-                    httpsOnly(g.url) ? (
-                      <figure key={g.url}>
-                        <a href={httpsOnly(g.url) ?? undefined} target="_blank" rel="noreferrer noopener">
-                          <img src={httpsOnly(g.url) ?? ''} alt={g.title ?? ''} loading="lazy" />
-                        </a>
-                        {g.title ? <figcaption className="hint">{g.title}</figcaption> : null}
-                      </figure>
-                    ) : null,
-                  )}
-                </div>
-              ) : tab === 'versions' ? (
-                versions.isPending ? (
-                  <Skeleton w="100%" h={200} />
-                ) : versions.isError ? (
-                  <EmptyState icon="list" title="Versions couldn’t be loaded">
-                    {(versions.error as Error).message}
-                  </EmptyState>
-                ) : !vs.length ? (
-                  <EmptyState icon="list" title="No versions for this server">
-                    {vLoaders.length
-                      ? `Nothing published for ${vLoaders.map(softwareName).join(' or ')}.`
-                      : 'Nothing published yet.'}
-                  </EmptyState>
-                ) : (
-                  <div
-                    className="acard atb"
-                    style={{ ['--cols' as string]: 'minmax(0,1fr) minmax(0,1.2fr) 120px' }}
-                  >
-                    <div className="r h">
-                      <span>
-                        Version{vLoaders.length ? ` · ${vLoaders.map(softwareName).join(', ')}` : ''}
-                      </span>
-                      <span className="x">Runs on</span>
-                      <span className="x">Published</span>
-                    </div>
-                    {vs.slice(0, 50).map((x) => (
-                      <div className="r" key={x.id}>
-                        <span>
-                          <b>{x.version_number}</b>{' '}
-                          {x.version_type && x.version_type !== 'release' ? (
-                            <span className="chip">{x.version_type}</span>
-                          ) : null}
-                        </span>
-                        <span className="x mute">
-                          {x.loaders.map(softwareName).join(', ')} · {range(x.game_versions)}
-                        </span>
-                        <span className="x mute">{x.date_published ? ago(x.date_published) : ''}</span>
-                      </div>
-                    ))}
-                  </div>
-                )
-              ) : tab === 'deps' ? (
-                <Deps provider={provider} deps={deps} pending={versions.isPending} cat={cat} />
-              ) : tab === 'alts' ? (
-                <AlternativesPanel
-                  provider={provider}
-                  project={d.project_id}
-                  category={cat}
-                  tags={d.categories}
-                />
-              ) : (
-                <ReviewsPanel
-                  provider={provider}
-                  project={d.project_id}
-                  title={d.title}
-                  onReport={setReporting}
-                />
-              )}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <div className="mf-icard">
-                <span className="mf-dim">Install on</span>
-                <b className="mf-into">{targetLabel(target)}</b>
-                <div className="ex" style={{ gap: 8 }}>
-                  <Verdict v={v} />
-                  {v.tone !== 'ok' ? <span className="mf-dim">{v.text}</span> : null}
-                </div>
-                {v.action === 'install' ? (
-                  <button type="button" className="mf-btn pri lg" onClick={doInstall}>
-                    Install{latest ? ` ${latest.version_number}` : ''}
-                  </button>
-                ) : v.action === 'setup' &&
-                  target &&
-                  (provider === 'modrinth' ||
-                    provider === 'curseforge' ||
-                    provider === 'ftb' ||
-                    provider === 'atlauncher') ? (
-                  <>
-                    <Link
-                      className="mf-btn pri lg"
-                      to="/servers/$id/instances"
-                      params={{ id: target.server }}
-                      search={{ modpack: `${provider}/${d.project_id}` } as never}
-                    >
-                      Set up
-                    </Link>
-                    <span className="hint">It becomes a new instance on {target.serverName}.</span>
-                  </>
-                ) : (
-                  <span className="hint">
-                    {v.action === 'setup'
-                      ? 'Pick a server to set this modpack up on.'
-                      : `Pick a server that runs ${d.loaders.map(softwareName).join(' or ')}.`}
-                  </span>
-                )}
-                {target ? (
-                  <Link className="hint lnk" to="/servers/$id/content" params={{ id: target.server }}>
-                    Open {target.instance ? target.name : target.serverName}
-                  </Link>
-                ) : null}
-              </div>
-              <div>
-                <div className="side-h" style={{ marginBottom: 8 }}>
-                  <h3>Details</h3>
-                </div>
-                <dl className="kvl h0-wrapdd" style={{ margin: 0 }}>
-                  <div>
-                    <dt>Category</dt>
-                    <dd>
-                      {[CAT_LABEL[cat]?.replace(/s$/, ''), ...d.categories.slice(0, 2)]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Runs on</dt>
-                    <dd>{d.loaders.map(softwareName).join(', ') || '—'}</dd>
-                  </div>
-                  <div>
-                    <dt>Minecraft</dt>
-                    <dd>{range(d.game_versions)}</dd>
-                  </div>
-                  <div>
-                    <dt>License</dt>
-                    <dd>{d.license?.name || d.license?.id || '—'}</dd>
-                  </div>
-                  {d.published ? (
-                    <div>
-                      <dt>Published</dt>
-                      <dd>
-                        {new Date(d.published).toLocaleDateString(undefined, {
-                          day: 'numeric',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </dd>
-                    </div>
-                  ) : null}
-                  <div>
-                    <dt>Links</dt>
-                    <dd>
-                      {(['page', 'source', 'issues', 'wiki'] as const)
-                        .filter((k) => httpsOnly(links[k]))
-                        .map((k, i) => (
-                          <span key={k}>
-                            {i ? ' · ' : ''}
-                            <a
-                              className="lnk"
-                              href={httpsOnly(links[k]) ?? undefined}
-                              target="_blank"
-                              rel="noreferrer noopener"
-                            >
-                              {k === 'page' ? 'Project' : k[0]?.toUpperCase() + k.slice(1)}
-                            </a>
-                          </span>
-                        ))}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-              <div className="ex" style={{ gap: 8 }}>
-                <Button
-                  variant="outline"
-                  icon="plus"
-                  onClick={() =>
-                    setCollect({ provider, project_id: d.project_id, category: cat, title: d.title })
-                  }
-                >
-                  Add to collection
-                </Button>
-                <Button
-                  variant="outline"
-                  icon="shield"
-                  onClick={() =>
-                    setReporting({ kind: 'listing', ref: `${provider}/${d.project_id}`, name: d.title })
-                  }
-                >
-                  Report
-                </Button>
-              </div>
-            </div>
+
+      <div className="mf-ilayout">
+        <div className="mf-imain">
+          <div
+            className="mf-itabs"
+            role="tablist"
+            aria-label="About this add-on"
+            tabIndex={-1}
+            onKeyDown={onTabKey}
+          >
+            {tabs.map(([k, l, n]) => (
+              <button
+                key={k}
+                id={`mf-itab-${k}`}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                aria-controls="mf-ipanel"
+                tabIndex={tab === k ? 0 : -1}
+                onClick={() => setTab(k)}
+              >
+                {l}
+                {n !== undefined ? <small>{compactNumber(n)}</small> : null}
+              </button>
+            ))}
           </div>
-        </TabPanel>
-      </Tabs>
+          <div
+            id="mf-ipanel"
+            role="tabpanel"
+            aria-labelledby={`mf-itab-${tab}`}
+            className="mf-ipanel"
+            key={tab}
+          >
+            {tab === 'overview' ? (
+              <>
+                <Gallery d={d} onOpen={setShot} />
+                <div className="mf-prose">
+                  {body ? <Markdown text={body} rich /> : <p>{d.description}</p>}
+                </div>
+              </>
+            ) : tab === 'changelog' ? (
+              <Changelog
+                vs={vs}
+                pending={versions.isPending}
+                error={versions.isError ? (versions.error as Error).message : null}
+                empty={
+                  vLoaders.length
+                    ? `Nothing published for ${vLoaders.map(softwareName).join(' or ')}.`
+                    : 'Nothing published yet.'
+                }
+              />
+            ) : tab === 'reviews' ? (
+              <ReviewsPanel
+                provider={provider}
+                project={d.project_id}
+                title={d.title}
+                onReport={setReporting}
+              />
+            ) : tab === 'deps' ? (
+              <Deps
+                provider={provider}
+                deps={deps}
+                pending={versions.isPending}
+                cat={cat}
+                title={d.title}
+                icon={icon}
+              />
+            ) : (
+              <Files cat={cat} version={picked} pending={versions.isPending} />
+            )}
+          </div>
+          <Together
+            provider={provider}
+            project={d.project_id}
+            title={d.title}
+            fallback={
+              <MoreLike
+                provider={provider}
+                project={d.project_id}
+                cat={cat}
+                tags={d.categories}
+                title={d.title}
+              />
+            }
+          />
+        </div>
+
+        <aside className="mf-ibox" aria-label="Install">
+          <div className="mf-ipan">
+            <label className="l" htmlFor="mf-isrv">
+              Install on
+            </label>
+            <TargetSelect t={t} />
+            <div className="mf-iverd">
+              <Verdict v={v} installed={!!mine} />
+              {v.tone === 'ok' || v.unchecked || mine ? (
+                <span>{mine ? `${mine.version_number} is on this server` : v.text}</span>
+              ) : null}
+            </div>
+            {vs.length ? (
+              <>
+                <span className="l" id="mf-ivl">
+                  Version
+                </span>
+                <div className="mf-vpick" role="radiogroup" aria-labelledby="mf-ivl">
+                  {vs.slice(0, 30).map((x) => (
+                    <button
+                      key={x.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={x.id === picked?.id}
+                      onClick={() => setPick(x.id)}
+                    >
+                      <span className="vn">{x.version_number}</span>
+                      {x.version_type && x.version_type !== 'release' ? (
+                        <span className="mf-chip wn xs">{x.version_type === 'beta' ? 'Beta' : 'Alpha'}</span>
+                      ) : null}
+                      {x.id === recommended?.id ? <span className="mf-chip in xs">Recommended</span> : null}
+                      <small>
+                        {[newestMc(x.game_versions), daysAgo(x.date_published)].filter(Boolean).join(' · ')}
+                      </small>
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : versions.isPending ? (
+              <Skeleton w="100%" h={80} />
+            ) : null}
+            {mine ? (
+              <button type="button" className="mf-btn mf-ibig ok" disabled>
+                <Icon name="check" size={16} />
+                Installed {mine.version_number}
+              </button>
+            ) : v.action === 'install' && target ? (
+              <button type="button" className="mf-btn pri mf-ibig" onClick={doInstall}>
+                Install{picked ? ` ${picked.version_number}` : ''}
+              </button>
+            ) : v.action === 'install' ? (
+              <button type="button" className="mf-btn mf-ibig" disabled>
+                Pick a server first
+              </button>
+            ) : v.action === 'setup' &&
+              target &&
+              (provider === 'modrinth' ||
+                provider === 'curseforge' ||
+                provider === 'ftb' ||
+                provider === 'atlauncher') ? (
+              <Link
+                className="mf-btn pri mf-ibig"
+                to="/servers/$id/instances"
+                params={{ id: target.server }}
+                search={{ modpack: `${provider}/${d.project_id}` } as never}
+              >
+                Start as a new instance
+              </Link>
+            ) : (
+              <button type="button" className="mf-btn mf-ibig" disabled>
+                {v.action === 'setup'
+                  ? 'Pick a server to set it up on'
+                  : `Doesn’t run on ${softwareName(target?.software)}`}
+              </button>
+            )}
+            {size ? (
+              <div className="mf-isize">
+                {fileSize(size)} download{plugish ? ' · restart after' : ''}
+              </div>
+            ) : null}
+          </div>
+          <div className="mf-irow">
+            <WatchButton
+              k={{ provider, project_id: d.project_id }}
+              meta={{ category: cat, title: d.title, icon_url: icon }}
+              className="mf-btn sm"
+            />
+            <SavePop
+              items={[{ provider, project_id: d.project_id, category: cat, title: d.title, icon_url: icon }]}
+              trigger={
+                <button type="button" className="mf-btn sm">
+                  <Glyph name="bookmark" />
+                  Save
+                </button>
+              }
+            />
+            <button type="button" className="mf-btn sm" onClick={share}>
+              <Glyph name="link" />
+              Share
+            </button>
+            <button
+              type="button"
+              className="mf-btn sm icon"
+              aria-label={`Report ${d.title}`}
+              title="Report"
+              onClick={() =>
+                setReporting({ kind: 'listing', ref: `${provider}/${d.project_id}`, name: d.title })
+              }
+            >
+              <Glyph name="flag" />
+            </button>
+          </div>
+          <AdminPanel provider={provider} d={d} />
+          <Details d={d} provider={provider} cat={cat} sources={sources} id={id} />
+        </aside>
+      </div>
+      {shot !== null ? <Lightbox d={d} at={shot} onAt={setShot} onClose={() => setShot(null)} /> : null}
       <InstallDialog item={install} onClose={() => setInstall(null)} />
       <ReportDialog target={reporting} onClose={() => setReporting(null)} />
-      <AddToCollectionDialog item={collect} onClose={() => setCollect(null)} />
     </div>
+  );
+}
+
+/** "Install on": every server you can install on, and the chosen server's instances. */
+function TargetSelect({ t }: { t: ReturnType<typeof useMarketTarget> }) {
+  const opts: { value: string; label: string }[] = [];
+  for (const s of t.servers) {
+    if (s.uuid_short === t.server?.uuid_short && t.targets.length)
+      for (const x of t.targets)
+        opts.push({ value: `${s.uuid_short}|${x.instance ?? ''}`, label: targetLabel(x) });
+    else opts.push({ value: `${s.uuid_short}|`, label: s.name });
+  }
+  const value = t.target ? `${t.target.server}|${t.target.instance ?? ''}` : (opts[0]?.value ?? '');
+  return (
+    <select
+      id="mf-isrv"
+      className="mf-isel"
+      value={value}
+      disabled={!opts.length}
+      onChange={(e) => {
+        const [server = '', instance = ''] = e.target.value.split('|');
+        t.set({ server, instance: instance || null });
+      }}
+    >
+      {opts.length ? (
+        opts.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))
+      ) : (
+        <option value="">{t.loading ? 'Loading servers…' : 'No server you can install on'}</option>
+      )}
+    </select>
+  );
+}
+
+/** The creator's name, with the prototype's hover card (projects and downloads, from the creator route). */
+function Creator({ provider, id, name }: { provider: ProviderId; id: string; name: string }) {
+  const [warm, setWarm] = useState(false);
+  const linked = (provider === 'modrinth' || provider === 'hangar') && !!id;
+  const q = useQuery({
+    queryKey: ['market', 'creator', provider, id],
+    queryFn: ({ signal }) => getCreator(provider, id, signal),
+    enabled: linked && warm,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  const follow = useFollow(provider, id, linked && warm);
+  const setFollow = useSetFollow(provider, id);
+  if (!linked) return <span className="mf-creator plain">{name}</span>;
+  const c = q.data;
+  const on = follow.data?.following ?? false;
+  const dl = c?.projects.reduce((n, p) => n + (p.downloads ?? 0), 0) ?? 0;
+  return (
+    <span className="mf-creator">
+      <Link
+        to="/market/creators/$provider/$id"
+        params={{ provider, id }}
+        aria-describedby={`mf-hc-${id}`}
+        onMouseEnter={() => setWarm(true)}
+        onFocus={() => setWarm(true)}
+      >
+        {name}
+      </Link>
+      <span className="mf-hcard" id={`mf-hc-${id}`}>
+        <span className="hh">
+          <Ico title={name} url={c?.author.avatar_url} size={40} radius={20} />
+          <span>
+            <b>{c?.author.name ?? name}</b>
+            <small>
+              {c
+                ? `${c.projects.length} ${c.projects.length === 1 ? 'project' : 'projects'} · ${compactNumber(dl)} downloads`
+                : q.isFetching
+                  ? 'Loading…'
+                  : 'Creator'}
+            </small>
+          </span>
+        </span>
+        {c?.author.bio ? <span className="bio">{c.author.bio}</span> : null}
+        {follow.data ? (
+          <button
+            type="button"
+            className={`mf-btn sm fol${on ? ' blue' : ''}`}
+            aria-pressed={on}
+            disabled={setFollow.isPending}
+            onClick={() =>
+              setFollow.mutate(!on, {
+                onSuccess: (r) =>
+                  toast({ title: r.following ? `Following ${name}` : 'Unfollowed', tone: 'ok' }),
+                onError: (e) =>
+                  toast({ title: 'Couldn’t change that', description: (e as Error).message, tone: 'error' }),
+              })
+            }
+          >
+            <Icon name={on ? 'check' : 'plus'} size={13} />
+            {on ? 'Following' : 'Follow'}
+          </button>
+        ) : (
+          <span className="go">Open their page</span>
+        )}
+      </span>
+    </span>
+  );
+}
+
+/** The prototype's gallery: a big shot and two small ones (2fr 1fr 1fr), the last saying "+n more". */
+function Gallery({ d, onOpen }: { d: ListingDetail; onOpen: (n: number) => void }) {
+  const shots = d.gallery.filter((g) => httpsOnly(g.url));
+  if (!shots.length) return null;
+  const show = shots.slice(0, 3);
+  return (
+    <div className={`mf-gallery n${show.length}`}>
+      {show.map((g, n) => (
+        <button
+          type="button"
+          key={g.url}
+          onClick={() => onOpen(n)}
+          aria-label={`Open screenshot ${n + 1}${g.title ? `: ${g.title}` : ''}`}
+        >
+          <img src={httpsOnly(g.url) ?? ''} alt="" loading="lazy" />
+          {g.title ? <span className="cap">{g.title}</span> : null}
+          {n === 2 && shots.length > 3 ? <span className="more">+{shots.length - 3} more</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Full-screen screenshots with a strip, arrows and Escape (prototype `.lb`). */
+function Lightbox({
+  d,
+  at,
+  onAt,
+  onClose,
+}: {
+  d: ListingDetail;
+  at: number;
+  onAt: (n: number) => void;
+  onClose: () => void;
+}) {
+  const shots = d.gallery.filter((g) => httpsOnly(g.url));
+  const close = useRef<HTMLButtonElement>(null);
+  const n = shots.length;
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null;
+    close.current?.focus();
+    return () => prev?.focus();
+  }, []);
+  useEffect(() => {
+    const k = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      if (e.key === 'ArrowRight') onAt((at + 1) % n);
+      if (e.key === 'ArrowLeft') onAt((at - 1 + n) % n);
+    };
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [at, n, onAt, onClose]);
+  const g = shots[at];
+  if (!g) return null;
+  return (
+    <div className="mf-lb" role="dialog" aria-modal="true" aria-label={`Screenshots of ${d.title}`}>
+      <div className="lt">
+        <span>
+          {g.title || d.title} · {at + 1} of {n}
+        </span>
+        <button type="button" className="mf-btn sm icon" ref={close} onClick={onClose} aria-label="Close">
+          <Icon name="x" size={14} />
+        </button>
+      </div>
+      <div className="lm">
+        <button
+          type="button"
+          className="mf-btn icon"
+          onClick={() => onAt((at - 1 + n) % n)}
+          aria-label="Previous screenshot"
+          disabled={n < 2}
+        >
+          <Icon name="arrl" size={16} />
+        </button>
+        <img src={httpsOnly(g.url) ?? ''} alt={g.title ?? `Screenshot ${at + 1}`} />
+        <button
+          type="button"
+          className="mf-btn icon"
+          onClick={() => onAt((at + 1) % n)}
+          aria-label="Next screenshot"
+          disabled={n < 2}
+        >
+          <Icon name="arrr" size={16} />
+        </button>
+      </div>
+      <div className="strip">
+        {shots.map((s, i) => (
+          <button
+            type="button"
+            key={s.url}
+            aria-current={i === at}
+            aria-label={`Screenshot ${i + 1}`}
+            onClick={() => onAt(i)}
+          >
+            <img src={httpsOnly(s.url) ?? ''} alt="" loading="lazy" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Every version as a timeline, newest first (prototype `changelog()`). */
+function Changelog({
+  vs,
+  pending,
+  error,
+  empty,
+}: {
+  vs: ListingVersion[];
+  pending: boolean;
+  error: string | null;
+  empty: string;
+}) {
+  if (pending) return <Skeleton w="100%" h={200} />;
+  if (error)
+    return (
+      <EmptyState icon="list" title="Versions couldn’t be loaded">
+        {error}
+      </EmptyState>
+    );
+  if (!vs.length)
+    return (
+      <EmptyState icon="list" title="No versions for this server">
+        {empty}
+      </EmptyState>
+    );
+  return (
+    <ol className="mf-tl">
+      {vs.slice(0, 40).map((x, n) => (
+        <li key={x.id} className={n === 0 ? 'latest' : undefined}>
+          <div className="vh">
+            <b>{x.version_number}</b>
+            {x.version_type && x.version_type !== 'release' ? (
+              <span className="mf-chip wn">{x.version_type === 'beta' ? 'Beta' : 'Alpha'}</span>
+            ) : (
+              <span className="mf-chip ok">Release</span>
+            )}
+            <small>
+              {[
+                x.date_published ? ago(x.date_published) : null,
+                `for ${mcRange(x.game_versions)}`,
+                x.loaders.length ? x.loaders.map(softwareName).join(', ') : null,
+                x.downloads != null ? `${compactNumber(x.downloads)} downloads` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </small>
+          </div>
+          {x.changelog?.trim() ? (
+            <div className="notes">
+              <Markdown text={x.changelog.slice(0, 4000)} />
+            </div>
+          ) : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** What lands on the server: the chosen version's files under the kind's folder (prototype `filesTab()`). */
+function Files({ cat, version, pending }: { cat: string; version?: ListingVersion; pending: boolean }) {
+  if (pending) return <Skeleton w="100%" h={120} />;
+  const files = version?.files ?? [];
+  return (
+    <>
+      <p className="mf-ilead">What lands on the server{version ? ` with ${version.version_number}` : ''}.</p>
+      <ul className="mf-tree">
+        <li>
+          <span className="node">
+            <Icon name="chev" size={14} />
+            <span className="fo">
+              <Glyph name="folder" size={15} />
+            </span>
+            {ROOT[cat] ?? 'the server'}
+          </span>
+          <ul>
+            {files.length ? (
+              files.map((f) => (
+                <li key={f.filename}>
+                  <span className="node">
+                    <span className="tw" />
+                    <span className="fi">
+                      <Icon name="file" size={14} />
+                    </span>
+                    {f.filename}
+                    <small>{f.size ? fileSize(f.size) : ''}</small>
+                  </span>
+                </li>
+              ))
+            ) : (
+              <li>
+                <span className="node mute">
+                  <span className="tw" />
+                  No files listed for this version
+                </span>
+              </li>
+            )}
+          </ul>
+        </li>
+      </ul>
+    </>
   );
 }
 
 type Dep = NonNullable<ListingVersion['dependencies']>[number];
 
-/** Dependencies of the newest version, as a container like Details: name (linked) and Required / Optional. */
+/** Dependencies of the newest version as a tree under the add-on (prototype `depsTab()`). */
 function Deps({
   provider,
   deps,
   pending,
   cat,
+  title,
+  icon,
 }: {
   provider: ProviderId;
   deps: Dep[];
   pending: boolean;
   cat: string;
+  title: string;
+  icon: string | null;
 }) {
   const named = useQueries({
     queries: deps.map((x) => ({
@@ -595,15 +1019,6 @@ function Deps({
     })),
   });
   if (pending) return <Skeleton w="100%" h={120} />;
-  if (!deps.length)
-    return (
-      <dl className="kvl" style={{ margin: 0 }}>
-        <div>
-          <dt>Needs</dt>
-          <dd>Nothing else: it works on its own.</dd>
-        </div>
-      </dl>
-    );
   const sorted = deps
     .map((x, i) => ({ x, d: named[i]?.data }))
     .sort(
@@ -611,43 +1026,425 @@ function Deps({
     );
   return (
     <>
-      <span className="hint">
-        What the newest version uses. Required ones are added for you when you install.
-      </span>
-      <dl className="kvl h0-deps" style={{ margin: 0 }}>
-        {sorted.map(({ x, d }) => {
-          const name = x.name ?? d?.title ?? 'A project';
-          const icon = httpsOnly(d?.icon_url);
-          return (
-            <div key={`${x.project_id}${x.version_id}${x.name}`}>
-              <dt style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                {icon ? (
-                  <img src={icon} alt="" width={20} height={20} style={{ borderRadius: 5 }} />
-                ) : (
-                  <Icon name="plug" size={16} />
-                )}
-                {x.project_id ? (
+      <p className="mf-ilead">
+        {deps.length
+          ? `What ${title} needs. Required ones install with it.`
+          : `${title} needs nothing else: it works on its own.`}
+      </p>
+      <ul className="mf-tree">
+        <li>
+          <span className="node">
+            {deps.length ? <Icon name="chev" size={14} /> : <span className="tw" />}
+            <Ico title={title} url={icon} size={22} radius={5} />
+            {title}
+          </span>
+          {sorted.length ? (
+            <ul>
+              {sorted.map(({ x, d }) => {
+                const name = x.name ?? d?.title ?? 'A project';
+                const req = x.dependency_type === 'required';
+                return (
+                  <li key={`${x.project_id}${x.version_id}${x.name}`}>
+                    <span className="node">
+                      <span className="tw" />
+                      <Ico title={name} url={d?.icon_url} size={22} radius={5} />
+                      {x.project_id ? (
+                        <Link
+                          className="lnk"
+                          to="/market/$provider/$id"
+                          params={{ provider, id: x.project_id }}
+                          search={{ category: cat } as never}
+                        >
+                          {name}
+                        </Link>
+                      ) : (
+                        name
+                      )}
+                      <span className={`mf-chip xs${req ? ' in' : ''}`}>{req ? 'Required' : 'Optional'}</span>
+                      <small>{req ? 'Comes along' : 'Your choice'}</small>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+        </li>
+      </ul>
+    </>
+  );
+}
+
+/** Admin tools (prototype `adminItemPanel()`): block or unblock the add-on for this panel. */
+function AdminPanel({ provider, d }: { provider: ProviderId; d: ListingDetail }) {
+  const admin = useAccount().data?.admin ?? false;
+  const qc = useQueryClient();
+  const mod = useQuery({
+    queryKey: modKey,
+    queryFn: getModeration,
+    enabled: admin,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const [asking, setAsking] = useState(false);
+  const [other, setOther] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!admin || !mod.data) return null;
+  const blocked = mod.data.blocked.find((b) => b.provider === provider && b.project_id === d.project_id);
+  const run = async (f: () => Promise<unknown>, done: string) => {
+    setBusy(true);
+    try {
+      await f();
+      toast({ title: done, tone: 'ok' });
+      setAsking(false);
+      setOther('');
+      await qc.invalidateQueries({ queryKey: modKey });
+    } catch (e) {
+      toast({ title: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const block = (reason: string) =>
+    run(
+      () => blockListing({ provider, project_id: d.project_id, title: d.title, reason }),
+      `${d.title} is blocked`,
+    );
+  return (
+    <div className="mf-ipan mf-adminp">
+      <div className="eb">
+        <Icon name="shield" size={13} />
+        Admin
+      </div>
+      {blocked ? (
+        <div className="blk">
+          <Glyph name="ban" size={14} />
+          Blocked: {blocked.reason}
+        </div>
+      ) : null}
+      <div className="abtns">
+        {blocked ? (
+          <button
+            type="button"
+            className="mf-btn sm"
+            disabled={busy}
+            onClick={() => run(() => unblockListing(provider, d.project_id), `${d.title} is unblocked`)}
+          >
+            <Glyph name="ban" />
+            Unblock
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="mf-btn sm dng"
+            aria-expanded={asking}
+            disabled={busy}
+            onClick={() => setAsking((a) => !a)}
+          >
+            <Glyph name="ban" />
+            Block
+          </button>
+        )}
+      </div>
+      {asking && !blocked ? (
+        <div className="mf-reasons">
+          <span className="lab">Why block it?</span>
+          {BLOCK_REASONS.map((r) => (
+            <button key={r} type="button" disabled={busy} onClick={() => block(r)}>
+              {r}
+            </button>
+          ))}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (other.trim()) void block(other.trim());
+            }}
+          >
+            <input
+              aria-label="Or type a reason"
+              placeholder="Or type a reason"
+              value={other}
+              maxLength={200}
+              onChange={(e) => setOther(e.target.value)}
+            />
+            <button type="submit" className="mf-btn sm" disabled={busy || !other.trim()}>
+              OK
+            </button>
+          </form>
+        </div>
+      ) : null}
+      <small className="hint">Changes go live right away.</small>
+    </div>
+  );
+}
+
+/** The untitled key-value panel: runs on, Minecraft, environment, license, source and links. */
+function Details({
+  d,
+  provider,
+  cat,
+  sources,
+  id,
+}: {
+  d: ListingDetail;
+  provider: ProviderId;
+  cat: CategoryId;
+  sources: { provider: string; slug?: string; project_id: string }[];
+  id: string;
+}) {
+  const links = { ...d.links, page: d.links.page || providerPage(provider, d.project_id, d.slug, d.title) };
+  const env = [
+    d.server_side && d.server_side !== 'unsupported' ? 'Server' : null,
+    d.client_side && d.client_side !== 'unsupported' ? 'Client' : null,
+  ].filter(Boolean);
+  const also = sources.filter((x) => x.provider !== provider);
+  const logo = platformLogo(provider);
+  const linkList = (['source', 'issues', 'wiki', 'discord'] as const).filter((k) => httpsOnly(links[k]));
+  return (
+    <div className="mf-ipan mf-ikv">
+      <dl>
+        <dt>Runs on</dt>
+        <dd>
+          {d.loaders.length ? (
+            <span className="mf-runson">
+              {d.loaders.map((l) => {
+                const src = softwareLogo(l);
+                return (
+                  <span key={l}>
+                    {src ? <img src={src} alt="" width={16} height={16} /> : null}
+                    {softwareName(l)}
+                  </span>
+                );
+              })}
+            </span>
+          ) : (
+            'Any server'
+          )}
+        </dd>
+        <dt>Minecraft</dt>
+        <dd className="mcv">{mcRange(d.game_versions).replace('–', ' – ')}</dd>
+        {env.length && (cat === 'mod' || cat === 'modpack') ? (
+          <>
+            <dt>Environment</dt>
+            <dd>{env.join(' and ')}</dd>
+          </>
+        ) : null}
+        <dt>License</dt>
+        <dd>{d.license?.name || d.license?.id || '—'}</dd>
+        <dt>Source</dt>
+        <dd className="src">
+          {logo ? <img src={logo} alt="" width={14} height={14} /> : null}
+          {httpsOnly(links.page) ? (
+            <a href={httpsOnly(links.page) ?? undefined} target="_blank" rel="noreferrer noopener">
+              {PLATFORM[provider] ?? provider}
+            </a>
+          ) : (
+            (PLATFORM[provider] ?? provider)
+          )}
+        </dd>
+        {also.length ? (
+          <>
+            <dt>Also on</dt>
+            <dd className="src">
+              {also.map((x) => {
+                const l = platformLogo(x.provider);
+                return (
                   <Link
-                    className="lnk"
+                    key={x.provider}
                     to="/market/$provider/$id"
-                    params={{ provider, id: x.project_id }}
+                    params={{ provider: x.provider, id: x.slug || x.project_id || id }}
                     search={{ category: cat } as never}
+                    title={`Open it on ${PLATFORM[x.provider] ?? x.provider}`}
                   >
-                    {name}
+                    {l ? <img src={l} alt="" width={14} height={14} /> : null}
+                    {PLATFORM[x.provider] ?? x.provider}
                   </Link>
-                ) : (
-                  name
-                )}
-              </dt>
-              <dd>
-                <span className={`chip${x.dependency_type === 'required' ? '' : ' mute'}`}>
-                  {x.dependency_type === 'required' ? 'Required' : 'Optional'}
+                );
+              })}
+            </dd>
+          </>
+        ) : null}
+        {linkList.length ? (
+          <>
+            <dt>Links</dt>
+            <dd>
+              {linkList.map((k, i) => (
+                <span key={k}>
+                  {i ? ' · ' : ''}
+                  <a href={httpsOnly(links[k]) ?? undefined} target="_blank" rel="noreferrer noopener">
+                    {k === 'source' ? 'Code' : k[0]?.toUpperCase() + k.slice(1)}
+                  </a>
                 </span>
-              </dd>
-            </div>
+              ))}
+            </dd>
+          </>
+        ) : null}
+      </dl>
+    </div>
+  );
+}
+
+/**
+ * The shelf under the tabs (prototype "Installed together"). There is no install-together data yet, so it shows
+ * popular add-ons of the same kind that share this one's main tag, and says so.
+ */
+function MoreLike({
+  provider,
+  project,
+  cat,
+  tags,
+  title,
+}: {
+  provider: ProviderId;
+  project: string;
+  cat: CategoryId;
+  tags: string[];
+  title: string;
+}) {
+  const tag = tags[0] ?? '';
+  const q = useQuery({
+    queryKey: ['market', 'alternatives', provider, cat, tag],
+    queryFn: ({ signal }) => searchCatalog(provider, { category: cat, q: tag, sort: 'downloads' }, signal),
+    retry: false,
+    staleTime: 10 * 60_000,
+  });
+  const hits = ((q.data?.hits ?? []) as Listing[])
+    .filter((h) => h.project_id !== project && h.slug !== project)
+    .slice(0, 8);
+  useSocialBatch(hits.map((h) => ({ provider, project_id: h.project_id })));
+  if (!hits.length) return null;
+  return (
+    <section className="mf-more" aria-labelledby="mf-more-h">
+      <div className="mf-isec">
+        <h2 id="mf-more-h">More like this</h2>
+        <p>
+          {tag
+            ? `Popular ${KIND_NAME[cat]?.toLowerCase() ?? 'add-on'}s also tagged ${tag.replace(/-/g, ' ')}`
+            : `Popular next to ${title}`}
+        </p>
+      </div>
+      <div className="mf-ishelf">
+        {hits.map((h) => (
+          <ShelfCard
+            key={h.project_id}
+            k={{ provider, project_id: h.project_id }}
+            title={h.title}
+            description={h.description}
+            icon={h.icon_url}
+            cat={cat}
+            to={{ provider, id: h.slug || h.project_id }}
+            meta={
+              provider !== 'atlauncher' ? (
+                <>
+                  <Icon name="download" size={12} />
+                  {compactNumber(h.downloads)}
+                </>
+              ) : null
+            }
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** A shelf card (the prototype's `card()`): cover, icon, kind chip, name, two lines, then votes and a fact. */
+function ShelfCard({
+  k,
+  title,
+  description,
+  icon,
+  cat,
+  to,
+  meta,
+}: {
+  k: AddonKey;
+  title: string;
+  description?: string | null;
+  icon?: string | null;
+  cat: string;
+  to: { provider: string; id: string } | null;
+  meta: ReactNode;
+}) {
+  return (
+    <article className="mf-isc">
+      {to ? (
+        <Link
+          className="lk"
+          to="/market/$provider/$id"
+          params={to}
+          search={{ category: cat } as never}
+          aria-label={title}
+        />
+      ) : null}
+      <span className="cv" aria-hidden="true">
+        <Mosaic seed={`${title}c`} cols={28} rows={8} />
+        <span className="ico">
+          <Ico title={title} url={icon} size={36} radius={9} />
+        </span>
+        <span className="mf-chip kt">
+          <Icon name={KIND_LOOK[cat]?.icon ?? 'plug'} size={12} />
+          {KIND_NAME[cat] ?? 'Add-on'}
+        </span>
+      </span>
+      <span className="bd">
+        <b>{title}</b>
+        {description ? <span className="p">{description}</span> : null}
+        <span className="sft">
+          <VoteWidget k={k} name={title} row />
+          <span className="fm">{meta}</span>
+        </span>
+      </span>
+    </article>
+  );
+}
+
+/**
+ * "Installed together" (the prototype's shelf under the tabs): add-ons most often installed on the same servers as
+ * this one, panel-wide (GET together). Falls back to "More like this" when the panel has none (or no route).
+ */
+function Together({
+  provider,
+  project,
+  title,
+  fallback,
+}: {
+  provider: ProviderId;
+  project: string;
+  title: string;
+  fallback: ReactNode;
+}) {
+  const q = useQuery({
+    queryKey: ['market', 'social', 'together', provider, project],
+    queryFn: () => getTogether(provider, project),
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+  const items = q.data?.items ?? [];
+  useSocialBatch(items);
+  if (q.isPending) return null;
+  if (!items.length) return <>{fallback}</>;
+  return (
+    <section className="mf-more" aria-labelledby="mf-together-h">
+      <div className="mf-isec">
+        <h2 id="mf-together-h">Installed together</h2>
+        <p>Servers with {title} often run these</p>
+      </div>
+      <div className="mf-ishelf">
+        {items.map((x) => {
+          const name = x.title || x.project_id;
+          return (
+            <ShelfCard
+              key={`${x.provider}:${x.project_id}`}
+              k={x}
+              title={name}
+              icon={x.icon_url}
+              cat={x.category}
+              to={x.provider === 'local' ? null : { provider: x.provider, id: x.project_id }}
+              meta={`On ${x.servers} server${x.servers === 1 ? '' : 's'}`}
+            />
           );
         })}
-      </dl>
-    </>
+      </div>
+    </section>
   );
 }

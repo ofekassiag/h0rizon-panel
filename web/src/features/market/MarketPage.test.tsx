@@ -258,13 +258,19 @@ describe('Marketplace', { timeout: 20_000 }, () => {
         return HttpResponse.json({});
       }),
     );
+    // the Source column is off by default (fused.html's default columns): turn it on as a saved choice would
+    localStorage.setItem(
+      'h0.market.browse',
+      JSON.stringify({ cols: ['verdict', 'jars', 'mc', 'dl', 'rating', 'upd', 'src'] }),
+    );
     renderApp('/market?category=plugin');
     // LuckPerms shows once, with the three places it's on
     // the platforms row carries each platform's logo, so its text is split across spans
     const rows = await screen.findAllByTitle('Where it’s published', {}, T);
     expect(rows.map((r) => r.textContent)).toContain('Modrinth · Hangar · SpigotMC');
     expect(screen.getAllByRole('link', { name: 'LuckPerms' })).toHaveLength(1);
-    expect(await screen.findByText(/^by pop4959 ·/, {}, T)).toBeInTheDocument();
+    localStorage.removeItem('h0.market.browse');
+    expect(await screen.findByText(/^pop4959 ·/, {}, T)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Install Chunky' }));
     const dlg = await screen.findByRole('dialog', { name: 'Install Chunky' });
     expect(within(dlg).getByText('plugins/Chunky.jar')).toBeInTheDocument();
@@ -294,7 +300,13 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     renderApp('/market?category=plugin');
     expect(await screen.findByText('LuckPerms', {}, T)).toBeInTheDocument();
     expect(
-      screen.queryAllByRole('textbox').filter((x) => /search/i.test(x.getAttribute('aria-label') ?? '')),
+      screen
+        .queryAllByRole('textbox')
+        .filter(
+          (x) =>
+            /search/i.test(x.getAttribute('aria-label') ?? '') &&
+            !/versions/i.test(x.getAttribute('aria-label') ?? ''),
+        ),
     ).toHaveLength(1);
     // the server runs Paper: its loaders are ticked
     await waitFor(
@@ -304,7 +316,8 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'Spigot' }));
     await waitFor(() => expect(calls.at(-1)?.path).toContain('loaders=paper%2Cbukkit'), T);
     const before = spiget;
-    await userEvent.click(screen.getByRole('checkbox', { name: 'SpigotMC' }));
+    // Source facet: ticking Modrinth alone leaves SpigotMC out (none ticked = every source)
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Modrinth' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Search the marketplace' }), 'perms');
     await waitFor(() => expect(calls.at(-1)?.path).toContain('q=perms'), T);
     expect(spiget).toBe(before);
@@ -373,12 +386,57 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     const m = asked.length;
     await userEvent.click(within(filters).getByRole('button', { name: 'Exclude Economy' }));
     expect(within(active).queryByRole('button', { name: /^Economy/ })).toBeNull();
-    expect(await within(active).findByRole('button', { name: /Not Economy/ })).toBeInTheDocument();
+    expect(
+      await within(active).findByRole('button', { name: /Category is not Economy/ }),
+    ).toBeInTheDocument();
     expect(within(filters).getByRole('checkbox', { name: 'Economy' })).toHaveAttribute(
       'aria-checked',
       'mixed',
     );
     await waitFor(() => expect(asked.length).toBeGreaterThan(m), T);
+  });
+
+  it('browses as a console: Add filter, row details, selection with Compare, cards and columns', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/client/h0rizon/market/modrinth/search', () =>
+        HttpResponse.json({
+          hits: [
+            hit({ project_id: 'big', slug: 'big', title: 'Big One', downloads: 5_000_000 }),
+            hit({ project_id: 'small', slug: 'small', title: 'Small One', downloads: 900 }),
+          ],
+          total_hits: 2,
+          offset: 0,
+        }),
+      ),
+      http.get('https://api.spiget.org/v2/resources', () => HttpResponse.json([])),
+    );
+    renderApp('/market?category=plugin');
+    expect(await screen.findByRole('link', { name: 'Small One' }, T)).toBeInTheDocument();
+    // Add filter: Downloads ≥ 1M keeps the big one only, as a removable chip
+    await userEvent.click(screen.getByRole('button', { name: 'Add filter' }));
+    await userEvent.type(screen.getByRole('textbox', { name: 'Value' }), '1000000');
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Small One' })).toBeNull(), T);
+    const bar = screen.getByRole('group', { name: 'Active filters' });
+    await userEvent.click(within(bar).getByRole('button', { name: 'Remove filter Downloads' }));
+    expect(await screen.findByRole('link', { name: 'Small One' }, T)).toBeInTheDocument();
+    // a row opens into where it runs
+    await userEvent.click(screen.getByRole('button', { name: 'Details for Big One' }));
+    expect(screen.getByText(/^Where it runs/)).toBeInTheDocument();
+    // two picked rows: the bulk bar compares them
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Big One' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Select Small One' }));
+    const sel = screen.getByRole('region', { name: 'Selection' });
+    expect(within(sel).getByText('selected')).toBeInTheDocument();
+    await userEvent.click(within(sel).getByRole('button', { name: 'Compare' }));
+    expect(await screen.findByRole('heading', { name: 'Compare 2', hidden: true }, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Close', hidden: true }));
+    // cards instead of the table; the layout is remembered
+    await userEvent.click(screen.getByRole('button', { name: 'Cards' }));
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(JSON.parse(localStorage.getItem('h0.market.browse') ?? '{}').layout).toBe('cards');
+    localStorage.removeItem('h0.market.browse');
   });
 
   it('opens a mod-and-plugin project as a plugin: Paper versions, every platform, named dependencies', async () => {
@@ -453,7 +511,8 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     expect(await screen.findByText('Talk to people.', {}, T)).toBeInTheDocument();
     expect(screen.queryByText('Discord')).not.toBeInTheDocument();
     expect(screen.queryByText('Downloads')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Plugins' })).toBeInTheDocument();
+    // opened as a plugin (the item page has Back, not a breadcrumb)
+    expect(screen.getByText('Plugin', { selector: '.mf-imeta .mf-chip' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Hangar' }, T)).toBeInTheDocument();
     await waitFor(() => expect(calls.some((c) => c.path.includes('loaders=paper'))).toBe(true), T);
     expect(calls.find((c) => c.path.includes('loaders='))?.path).toContain('category=plugin');
@@ -491,14 +550,129 @@ describe('Marketplace', { timeout: 20_000 }, () => {
       ),
     );
     renderApp('/market');
-    const shelf = await screen.findByRole('region', { name: 'Server presets' }, T);
-    expect(within(shelf).getByText('Works on Paper 1.21.4')).toBeInTheDocument();
+    // the layout's presets section is the prototype's "Start fresh" shelf of cover cards
+    const shelf = await screen.findByRole('region', { name: 'Start fresh' }, T);
+    expect(within(shelf).getByText(/Works on Paper 1\.21\.4/)).toBeInTheDocument();
+    expect(within(shelf).getByText('Preset')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /Presets\s*1/ }, T)).toBeInTheDocument();
     // this target has no instances, so the preset can't be set up here
-    await userEvent.click(
-      within(shelf).getAllByRole('button', { name: 'View Skyblock Classic' })[0] as HTMLElement,
-    );
+    await userEvent.click(within(shelf).getByRole('button', { name: 'New instance from Skyblock Classic' }));
     expect(await screen.findByText('Presets need a server with instances', {}, T)).toBeInTheDocument();
+  });
+
+  it('votes on a Discover card with the pixel arrows', async () => {
+    setup();
+    const votes: unknown[] = [];
+    const s = (provider: string, project_id: string, my_vote: 1 | -1 | null, score: number) => ({
+      provider,
+      project_id,
+      score,
+      up: score,
+      down: 0,
+      my_vote,
+      watchers: 0,
+      watching: false,
+    });
+    msw.use(
+      http.get('*/api/client/h0rizon/market/social', ({ request }) => {
+        const items = (new URL(request.url).searchParams.get('items') ?? '').split(',');
+        return HttpResponse.json({
+          items: items.map((x) => {
+            const [p, id] = x.split(':');
+            return s(p ?? '', id ?? '', null, 41);
+          }),
+        });
+      }),
+      http.put('*/api/client/h0rizon/market/:p/projects/:id/vote', async ({ params, request }) => {
+        votes.push({ id: params.id, ...((await request.json()) as object) });
+        return HttpResponse.json({ social: s(String(params.p), String(params.id), 1, 42) });
+      }),
+    );
+    renderApp('/market');
+    const shelf = await screen.findByRole('region', { name: 'Popular for Paper' }, T);
+    const up = await within(shelf).findByRole('button', { name: 'Upvote EssentialsX' }, T);
+    expect(up).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(up);
+    await waitFor(() => expect(votes).toEqual([{ id: 'ess', value: 1 }]), T);
+    expect(await within(shelf).findByText('42', {}, T)).toHaveClass('vu');
+    expect(within(shelf).getByRole('button', { name: 'Upvote EssentialsX' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('adds the prototype’s Discover sections: top for the software, jars, genres, creators and collections', async () => {
+    setup();
+    const follows: string[] = [];
+    msw.use(
+      http.get('*/api/client/h0rizon/market/categories', () =>
+        HttpResponse.json({
+          categories: [
+            {
+              id: 'plugin',
+              label: 'Plugins',
+              description: '',
+              providers: ['modrinth'],
+              install: 'supported',
+              genres: [{ id: 'economy', label: 'Economy', providers: ['modrinth'] }],
+            },
+          ],
+        }),
+      ),
+      http.get('*/api/client/h0rizon/market/modrinth/authors/:a', ({ params }) =>
+        HttpResponse.json({
+          author: { id: `id-${params.a}`, name: String(params.a) },
+          projects: [hit({ project_id: 'ess', title: 'EssentialsX', downloads: 5000 })],
+        }),
+      ),
+      http.get('*/api/client/h0rizon/market/modrinth/authors/:a/follow', () =>
+        HttpResponse.json({ following: false, followers: 3 }),
+      ),
+      http.put('*/api/client/h0rizon/market/modrinth/authors/:a/follow', ({ params }) => {
+        follows.push(String(params.a));
+        return HttpResponse.json({ following: true, followers: 4 });
+      }),
+      http.get('*/api/client/h0rizon/market/collections', () =>
+        HttpResponse.json({
+          collections: [
+            {
+              id: 'c1',
+              name: 'Staff picks',
+              description: 'What we install first.',
+              public: true,
+              items_count: 2,
+              followers: 1,
+              owner_name: 'H0rizon',
+              mine: false,
+            },
+          ],
+        }),
+      ),
+    );
+    const { router } = renderApp('/market');
+    const top = await screen.findByRole('region', { name: 'Top plugins for Paper servers' }, T);
+    expect(within(top).getByText('LuckPerms')).toBeInTheDocument();
+    const creators = await screen.findByRole('region', { name: 'Creators to follow' }, T);
+    // follows are kept by the creator's id from their profile, not the display name
+    await userEvent.click(await within(creators).findByRole('button', { name: 'Follow someone' }, T));
+    await waitFor(() => expect(follows).toEqual(['id-someone']), T);
+    const colls = await screen.findByRole('region', { name: 'Collections' }, T);
+    expect(within(colls).getByText('Staff picks')).toBeInTheDocument();
+    expect(within(colls).getByText(/2 add-ons · by H0rizon/)).toBeInTheDocument();
+    // a jar and a genre open Browse with the filter in the URL
+    const jars = screen.getByRole('region', { name: 'Find by server software' });
+    await userEvent.click(within(jars).getByRole('button', { name: 'Fabric' }));
+    await waitFor(
+      () => expect(router.state.location.search).toMatchObject({ category: 'mod', loader: 'fabric' }),
+      T,
+    );
+    await router.navigate({ to: '/market' });
+    const genres = await screen.findByRole('region', { name: 'Popular categories' }, T);
+    await userEvent.click(within(genres).getByRole('button', { name: 'Economy' }));
+    await waitFor(
+      () => expect(router.state.location.search).toMatchObject({ category: 'plugin', genre: 'economy' }),
+      T,
+    );
   });
 
   it('wears admin badges, marks official presets and follows the home layout', async () => {
@@ -583,8 +757,9 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     renderApp('/market');
     await userEvent.click(await screen.findByRole('button', { name: /Account: / }, T));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Profile' }, T));
-    expect(await screen.findByText('Skyblock Classic', {}, T)).toBeTruthy();
-    expect(screen.getByRole('tab', { name: /Presets/ })).toBeTruthy();
+    // the card and About's "Most popular"
+    expect(await screen.findAllByText('Skyblock Classic', {}, T)).toHaveLength(2);
+    expect(screen.getByRole('button', { name: /Presets/ })).toHaveAttribute('aria-pressed', 'false');
     await userEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
     await userEvent.type(screen.getByLabelText('About you'), 'I build skyblock.');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
