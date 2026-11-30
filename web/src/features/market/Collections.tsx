@@ -11,13 +11,15 @@ import { type Collection, deleteCollection, getCollection, saveCollection } from
 import { removeFromCollection } from '@h0/core/marketSocial';
 import { ConfirmDialog, EmptyState, Icon, Skeleton, toast } from '@h0/ds';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from '@tanstack/react-router';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { hueFor, Px } from './CreatorPage';
+import { itemRouteId } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { TYPE } from './MarketShell';
-import { collectionsKey, useAllCollections } from './social';
+import { collectionsKey, useAllCollections, useWatches } from './social';
 import { useMarketTarget } from './target';
+import { WatchingList } from './Watching';
 import './social.css';
 
 type CItem = NonNullable<Collection['items']>[number];
@@ -48,7 +50,7 @@ export function addonLink(provider: string, id: string, category: string) {
   if (provider === 'local') return null;
   return {
     to: '/market/$provider/$id' as const,
-    params: { provider, id },
+    params: { provider, id: itemRouteId(provider, id) },
     search: { category } as never,
   };
 }
@@ -80,16 +82,59 @@ const collQuery = (id: string) => ({
 });
 
 export function CollectionsPage() {
+  const search = useSearch({ strict: false }) as { tab?: string };
+  const navigate = useNavigate();
+  const watches = useWatches();
+  const watchesOn = watches.data !== null;
+  const tab: 'collections' | 'watching' = search.tab === 'watching' && watchesOn ? 'watching' : 'collections';
   const all = useAllCollections();
   // the list has no items: read the first cards' items for their mosaics (a collection's page reads the same)
   const full = useQueries({ queries: all.list.slice(0, 12).map((c) => collQuery(c.id)) });
+  const watchCount = watches.data?.length ?? 0;
+
   return (
     <div className="scr mkf mf-socp">
-      <div className="mf-sec">
-        <h1>Collections</h1>
-        <p>Sets of add-ons you can share and install in one go</p>
+      <div className="mf-sec mf-soc-head">
+        <div>
+          <h1>{tab === 'watching' ? 'Watching' : 'Collections'}</h1>
+          <p>
+            {tab === 'watching'
+              ? 'You get a bell when these release a new version'
+              : 'Sets of add-ons you can share and install in one go'}
+          </p>
+        </div>
+        {watchesOn ? (
+          <div className="mf-seg" role="tablist" aria-label="Saved marketplace items">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'collections'}
+              onClick={() => void navigate({ to: '/market/collections', search: {} as never, replace: true })}
+            >
+              Collections
+              {all.list.length ? <small className="mf-tabc num">{all.list.length}</small> : null}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'watching'}
+              onClick={() =>
+                void navigate({
+                  to: '/market/collections',
+                  search: { tab: 'watching' } as never,
+                  replace: true,
+                })
+              }
+            >
+              Watching
+              {watchCount ? <small className="mf-tabc num">{watchCount}</small> : null}
+            </button>
+          </div>
+        ) : null}
       </div>
-      {all.pending ? (
+      {tab === 'watching' ? (
+        <WatchingList />
+      ) : all.pending ? (
         <Skeleton w="100%" h={220} />
       ) : all.list.length === 0 && all.error ? (
         <div className="mf-empty">{(all.error as Error).message}</div>

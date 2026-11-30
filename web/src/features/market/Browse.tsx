@@ -10,6 +10,7 @@ import {
   type CategoryId,
   compactNumber,
   getCategories,
+  getDisabledSources,
   type Listing,
   SORTS,
   type SortId,
@@ -427,9 +428,17 @@ export function Browse({
   const [page, setPage] = useState(0);
   // Loader: the server's loaders, ticked, while Works on my server is on; otherwise every loader, none ticked (= any)
   const [picked, setPicked] = useState<string[] | null>(urlLoader ? [urlLoader] : null);
-  // Source facet: the ticked ones, none ticked = every source (as the prototype's facets)
+  // Source facet: the ticked ones, none ticked = every enabled source (as the prototype's facets)
+  const disabledSrcQ = useQuery({
+    queryKey: ['market', 'disabled-sources'],
+    queryFn: ({ signal }) => getDisabledSources(signal),
+    staleTime: 300_000,
+    retry: false,
+  });
+  const disabledSet = new Set(disabledSrcQ.data ?? []);
+  const enabledSources = SOURCES.filter((s) => !disabledSet.has(s));
   const [srcPick, setSrcPick] = useState<string[]>([]);
-  const plats: string[] = srcPick.length ? srcPick : [...SOURCES];
+  const plats: string[] = (srcPick.length ? srcPick : enabledSources).filter((s) => !disabledSet.has(s));
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [filters, setFilters] = useState<Filter[]>([]);
   const [join, setJoin] = useState<'all' | 'any'>('all');
@@ -975,7 +984,7 @@ export function Browse({
             ))}
           </FBox>
         ) : null}
-        {cat === 'plugin' ? (
+        {cat === 'plugin' && enabledSources.length > 0 ? (
           <FBox
             id="src"
             title="Source"
@@ -990,7 +999,7 @@ export function Browse({
                 : undefined
             }
           >
-            {SOURCES.map((p) => {
+            {enabledSources.map((p) => {
               const logo = platformLogo(p);
               const on = srcPick.includes(p);
               return (

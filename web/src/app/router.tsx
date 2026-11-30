@@ -43,9 +43,7 @@ const DatabaseAgents = lazyRouteComponent(() => import('@/features/admin/Databas
 const BackupPolicies = lazyRouteComponent(() => import('@/features/admin/BackupPolicies'), 'BackupPolicies');
 const SystemHealth = lazyRouteComponent(() => import('@/features/admin/System'), 'SystemHealth');
 const LocationList = lazyRouteComponent(() => import('@/features/admin/Locations'), 'LocationList');
-const MarketFlags = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketFlags');
 const MarketSources = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketSources');
-const MarketBadges = lazyRouteComponent(() => import('@/features/admin/MarketShowcase'), 'MarketBadges');
 const OfficialPresets = lazyRouteComponent(
   () => import('@/features/admin/OfficialPresets'),
   'OfficialPresets',
@@ -85,13 +83,15 @@ const MarketPage = lazyRouteComponent(() => import('@/features/market/MarketPage
 const ItemPage = lazyRouteComponent(() => import('@/features/market/ItemPage'), 'ItemPage');
 const MarketShell = lazyRouteComponent(() => import('@/features/market/MarketShell'), 'MarketShell');
 const CreatorPage = lazyRouteComponent(() => import('@/features/market/CreatorPage'), 'CreatorPage');
-const LibraryPage = lazyRouteComponent(() => import('@/features/market/Library'), 'LibraryPage');
+const MarketProfile = lazyRouteComponent(
+  () => import('@/features/market/MarketProfile'),
+  'MarketProfilePage',
+);
 const MarketCollections = lazyRouteComponent(
   () => import('@/features/market/Collections'),
   'CollectionsPage',
 );
 const MarketCollection = lazyRouteComponent(() => import('@/features/market/Collections'), 'CollectionPage');
-const MarketWatching = lazyRouteComponent(() => import('@/features/market/Watching'), 'WatchingPage');
 const SchedulesPage = lazyRouteComponent(() => import('@/features/schedules/SchedulesPage'), 'SchedulesPage');
 const ContentPage = lazyRouteComponent(() => import('@/features/content/ContentPage'), 'ContentPage');
 const InstancesPage = lazyRouteComponent(() => import('@/features/instances/InstancesPage'), 'InstancesPage');
@@ -196,10 +196,19 @@ const home = createRoute({ getParentRoute: () => app, path: '/', component: Home
 /** The marketplace frame (MarketShell): its bar stays while you move between Discover, item and creator pages. */
 const marketShell = createRoute({ getParentRoute: () => app, id: 'market-shell', component: MarketShell });
 const market = createRoute({ getParentRoute: () => marketShell, path: '/market', component: MarketPage });
+// My Library retired in favor of Profile & Upload Studio
 const marketLibrary = createRoute({
   getParentRoute: () => marketShell,
   path: '/market/library',
-  component: LibraryPage,
+  beforeLoad: () => {
+    throw redirect({ to: '/market/profile', replace: true });
+  },
+  component: () => null,
+});
+const marketProfile = createRoute({
+  getParentRoute: () => marketShell,
+  path: '/market/profile',
+  component: MarketProfile,
 });
 // Moderation lives in the Admin area (/manage/market); legacy /market/moderation links redirect there
 const marketModeration = createRoute({
@@ -210,7 +219,7 @@ const marketModeration = createRoute({
   },
   component: () => null,
 });
-// D-046 social: Collections and Watching tabs (static segments win over /market/$provider/$id)
+// Combined Collections + Watching (static segments win over /market/$provider/$id)
 const marketCollections = createRoute({
   getParentRoute: () => marketShell,
   path: '/market/collections',
@@ -224,7 +233,10 @@ const marketCollection = createRoute({
 const marketWatching = createRoute({
   getParentRoute: () => marketShell,
   path: '/market/watching',
-  component: MarketWatching,
+  beforeLoad: () => {
+    throw redirect({ to: '/market/collections', search: { tab: 'watching' } as never, replace: true });
+  },
+  component: () => null,
 });
 const marketCreator = createRoute({
   getParentRoute: () => marketShell,
@@ -377,20 +389,28 @@ const manageFeatured = createRoute({
   },
   component: () => null,
 });
+// Flags merged into Admin › Moderation (/manage/market?tab=flags)
 const manageFlags = createRoute({
   getParentRoute: () => manage,
   path: '/market/flags',
-  component: MarketFlags,
+  beforeLoad: () => {
+    throw redirect({ to: '/manage/market', search: { tab: 'flags' } as never, replace: true });
+  },
+  component: () => null,
 });
 const manageSources = createRoute({
   getParentRoute: () => manage,
   path: '/market/sources',
   component: MarketSources,
 });
+// Badges system retired
 const manageBadges = createRoute({
   getParentRoute: () => manage,
   path: '/market/badges',
-  component: MarketBadges,
+  beforeLoad: () => {
+    throw redirect({ to: '/manage/market', replace: true });
+  },
+  component: () => null,
 });
 const manageOfficial = createRoute({
   getParentRoute: () => manage,
@@ -581,6 +601,7 @@ export const routeTree = root.addChildren([
     marketShell.addChildren([
       market,
       marketLibrary,
+      marketProfile,
       marketModeration,
       marketCollections,
       marketCollection,

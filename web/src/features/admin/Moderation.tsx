@@ -1,11 +1,12 @@
-// Admin › Marketplace › Moderation (/manage/market): unified moderation console inside Admin for preset
-// submissions (with automated flag scans, quick Approve/Reject, and the full manifest-diff Review modal with
-// J / K / A shortcuts), open reports (listings, presets, creators), blocked add-ons, and the audit log.
-// Ratings & reviews are intentionally removed (votes-only marketplace).
+// Admin › Marketplace › Moderation (/manage/market): unified moderation & security console blending the
+// All Servers fleet table + right-hand FocusSheet drawer, New Server Dialog review cards, Homepage status
+// banner, and Marketplace Discover/Browse aesthetics. Merges Security Flags into Moderation alongside
+// Submissions (with automated flag scans + J/K/A/↑/↓ review), Reports, Blocked add-ons, and Audit log.
 
+import { platformLogo, softwareLogo } from '@h0/core/logos';
 import type { ProviderId } from '@h0/core/market';
 import { checkFlags, getDetail, httpsOnly } from '@h0/core/marketCatalog';
-import { hueOf } from '@h0/core/marketCompat';
+import { hueOf, softwareName } from '@h0/core/marketCompat';
 import {
   type AuditEntry,
   type BlockedItem,
@@ -20,19 +21,59 @@ import {
   resolveReport,
   unblockListing,
 } from '@h0/core/marketPresets';
-import { Button, EmptyState, Field, Icon, Input, Menu, RichDialog, Skeleton, toast } from '@h0/ds';
+import { canAdmin } from '@h0/core/permissions';
+import { Button, EmptyState, Field, Icon, Input, Menu, RichDialog, Select, Skeleton, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useSearch } from '@tanstack/react-router';
 import { type CSSProperties, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { itemRouteId } from '@/features/market/Fused';
 import { modKey } from '@/features/market/modCount';
 import { adminKey, h0json, type MarketReport, marketAdmin, type QueueItem, useMarketQueueData } from './api';
+import { Drawer, DrawerContent } from './ui-shad/drawer';
 import './adminModeration.css';
 
-type Tab = 'submissions' | 'reports' | 'blocked' | 'audit';
+type Tab = 'submissions' | 'reports' | 'flags' | 'blocked' | 'audit';
+type FlagLevel = 'malicious' | 'vulnerable' | 'deprecated';
+interface FlagRow {
+  provider: string;
+  project_id: string;
+  version_id: string | null;
+  level: FlagLevel;
+  note: string;
+}
 type Decision = 'approve' | 'hide' | 'reject';
 
+const FLAGS_URL = '/api/admin/h0rizon/market/flags';
+const flagsKey = ['admin', 'market', 'flags'] as const;
 const auditKey = ['admin', 'market', 'audit'] as const;
 const PROVIDERS = new Set(['modrinth', 'hangar', 'curseforge', 'ftb', 'atlauncher']);
+const FLAG_PROVIDERS: { value: string; label: string }[] = [
+  { value: 'modrinth', label: 'Modrinth' },
+  { value: 'hangar', label: 'Hangar' },
+  { value: 'curseforge', label: 'CurseForge' },
+  { value: 'ftb', label: 'FTB' },
+  { value: 'atlauncher', label: 'ATLauncher' },
+];
+const FLAG_LEVELS: { value: FlagLevel; label: string; tone: string; effect: string }[] = [
+  {
+    value: 'malicious',
+    label: 'Malicious',
+    tone: 'bad',
+    effect: 'Hard-blocks installation across all servers',
+  },
+  {
+    value: 'vulnerable',
+    label: 'Vulnerable',
+    tone: 'warn',
+    effect: 'Shows a security warning before install',
+  },
+  {
+    value: 'deprecated',
+    label: 'Deprecated',
+    tone: '',
+    effect: 'Shows a deprecation notice in plans & lists',
+  },
+];
 
 const DECISIONS: { id: Decision; title: string; sub: string; tone: string; icon: 'check' | 'eye' | 'x' }[] = [
   { id: 'approve', title: 'Approve', sub: 'Goes live now and updates installs', tone: 'ok', icon: 'check' },
@@ -149,11 +190,24 @@ interface AskState {
 }
 
 export function AdminModeration() {
+  const canEdit = canAdmin('settings.update');
+  const search = useSearch({ strict: false }) as { tab?: string };
+  const initialTab: Tab =
+    search.tab === 'flags' || search.tab === 'reports' || search.tab === 'blocked' || search.tab === 'audit'
+      ? search.tab
+      : 'submissions';
+
   const qc = useQueryClient();
   const q = useMarketQueueData();
   const mod = useQuery({
     queryKey: modKey,
     queryFn: getModeration,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const flagsQ = useQuery({
+    queryKey: flagsKey,
+    queryFn: () => h0json<{ items: FlagRow[] }>('GET', FLAGS_URL).then((d) => d.items ?? []),
     retry: false,
     staleTime: 60_000,
   });
@@ -164,14 +218,29 @@ export function AdminModeration() {
     staleTime: 60_000,
   });
 
-  const [tab, setTab] = useState<Tab>('submissions');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [find, setFind] = useState('');
+  const [flagLevel, setFlagLevel] = useState<'all' | FlagLevel>('all');
+  const [flagDlg, setFlagDlg] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
   const [ask, setAsk] = useState<AskState | null>(null);
   const [resolve, setResolve] = useState<MarketReport | null>(null);
 
+  useEffect(() => {
+    if (
+      search.tab === 'flags' ||
+      search.tab === 'reports' ||
+      search.tab === 'blocked' ||
+      search.tab === 'audit' ||
+      search.tab === 'submissions'
+    ) {
+      setTab(search.tab);
+    }
+  }, [search.tab]);
+
   const items = q.data?.presets ?? [];
   const reports = q.data?.reports ?? [];
+  const flagsList = flagsQ.data ?? [];
   const blocked = mod.data?.blocked ?? [];
   const auditList = auditQ.data ?? [];
 
@@ -180,7 +249,9 @@ export function AdminModeration() {
     () =>
       needle
         ? items.filter((i) =>
-            `${i.preset.name} ${i.preset.publisher.name} ${i.preset.summary}`.toLowerCase().includes(needle),
+            `${i.preset.name} ${i.preset.publisher.name} ${i.preset.summary} ${i.manifest.software.id}`
+              .toLowerCase()
+              .includes(needle),
           )
         : items,
     [items, needle],
@@ -195,6 +266,17 @@ export function AdminModeration() {
           )
         : reports,
     [reports, needle],
+  );
+  const shownFlags = useMemo(
+    () =>
+      flagsList.filter((f) => {
+        if (flagLevel !== 'all' && f.level !== flagLevel) return false;
+        if (!needle) return true;
+        return `${f.provider} ${f.project_id} ${f.version_id ?? ''} ${f.level} ${f.note}`
+          .toLowerCase()
+          .includes(needle);
+      }),
+    [flagsList, flagLevel, needle],
   );
   const shownBlocked = useMemo(
     () =>
@@ -212,8 +294,20 @@ export function AdminModeration() {
     await Promise.all([
       qc.invalidateQueries({ queryKey: adminKey.queue }),
       qc.invalidateQueries({ queryKey: modKey }),
+      qc.invalidateQueries({ queryKey: flagsKey }),
       qc.invalidateQueries({ queryKey: auditKey }),
     ]);
+  };
+
+  const saveFlags = async (next: FlagRow[], okMsg: string) => {
+    try {
+      await h0json('PUT', FLAGS_URL, { items: next });
+      qc.setQueryData(flagsKey, next);
+      toast({ title: okMsg, tone: 'ok' });
+      await qc.invalidateQueries({ queryKey: auditKey });
+    } catch (e) {
+      toast({ title: 'Could not save flags', description: errText(e), tone: 'error' });
+    }
   };
 
   const act = async (fn: () => Promise<unknown>, okMsg: string) => {
@@ -231,6 +325,8 @@ export function AdminModeration() {
   const oldest = waits.length ? Math.max(...waits) : 0;
   const updates = items.filter(isUpdate).length;
   const malwareCount = reports.filter((r) => r.reason === 'malware').length;
+  const maliciousFlags = flagsList.filter((f) => f.level === 'malicious').length;
+  const heroTone = malwareCount || maliciousFlags ? 'bad' : items.length || reports.length ? 'warn' : 'ok';
 
   return (
     <div className="adm2">
@@ -241,20 +337,33 @@ export function AdminModeration() {
       </nav>
 
       <div className="amx">
-        <div className="amx-head">
-          <div>
+        {/* Homepage-inspired status banner + All Servers header controls */}
+        <section className={`amx-hero tone-${heroTone}`}>
+          <div className="amx-hero-l">
+            <span className="amx-eyebrow">Marketplace trust &amp; safety</span>
             <h2>Marketplace moderation</h2>
             <div className="sub">
               <span>
-                <Icon name="store" size={13} />
-                Marketplace
+                <Icon name="layers" size={13} />
+                {items.length} waiting
               </span>
-              <span>{items.length} waiting</span>
-              <span>{reports.length} open reports</span>
+              <span>
+                <Icon name="shield" size={13} />
+                {reports.length} open reports
+              </span>
+              <span>
+                <Icon name="bolt" size={13} />
+                {flagsList.length} active {flagsList.length === 1 ? 'flag' : 'flags'}
+              </span>
               {items.length ? <span>Oldest {hours(oldest)}</span> : null}
             </div>
           </div>
           <div className="acts">
+            {canEdit ? (
+              <Button variant="outline" icon="shield" onClick={() => setFlagDlg(true)}>
+                Flag a project
+              </Button>
+            ) : null}
             <Link className="btn out" to="/market">
               <Icon name="out" size={14} />
               Open Marketplace
@@ -263,17 +372,17 @@ export function AdminModeration() {
               Start reviewing
             </Button>
           </div>
-        </div>
+        </section>
 
-        {q.isLoading ? (
+        {q.isLoading && flagsQ.isLoading ? (
           <Skeleton w="100%" h={280} />
-        ) : q.data === null ? (
+        ) : q.data === null && flagsQ.isError ? (
           <EmptyState icon="store" title="Moderation isn’t available">
             It needs the H0rizon extension and the Settings permission.
           </EmptyState>
         ) : (
           <>
-            <div className="amx-kpis" role="group" aria-label="Moderation overview">
+            <div className="amx-kpis amx-kpis-5" role="group" aria-label="Moderation overview">
               <button
                 type="button"
                 className={`amx-kpi tone-warn${items.length ? ' has-items' : ''}`}
@@ -307,6 +416,24 @@ export function AdminModeration() {
                 <b className="amx-kpi-val">{reports.length}</b>
                 <span className="amx-kpi-sub">
                   {malwareCount ? `${malwareCount} about malware` : 'Add-ons, presets & creators'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className={`amx-kpi tone-bad${maliciousFlags ? ' has-items' : ''}`}
+                aria-pressed={tab === 'flags'}
+                onClick={() => setTab('flags')}
+              >
+                <div className="amx-kpi-top">
+                  <span className="amx-kpi-lbl">Security flags</span>
+                  <span className="amx-kpi-ico">
+                    <Icon name="bolt" size={14} />
+                  </span>
+                </div>
+                <b className="amx-kpi-val">{flagsList.length}</b>
+                <span className="amx-kpi-sub">
+                  {maliciousFlags ? `${maliciousFlags} blocking installs` : 'Enforced at install time'}
                 </span>
               </button>
 
@@ -349,6 +476,7 @@ export function AdminModeration() {
                   [
                     ['submissions', 'Submissions', items.length, items.length ? 'warm' : ''],
                     ['reports', 'Reports', reports.length, reports.length ? 'hot' : ''],
+                    ['flags', 'Flags', flagsList.length, maliciousFlags ? 'hot' : ''],
                     ['blocked', 'Blocked', blocked.length, ''],
                     ['audit', 'Audit log', undefined, ''],
                   ] as const
@@ -377,10 +505,12 @@ export function AdminModeration() {
                   <input
                     placeholder={
                       tab === 'submissions'
-                        ? 'Find a submission or publisher'
+                        ? 'Find a submission, software, or publisher'
                         : tab === 'reports'
                           ? 'Filter open reports'
-                          : 'Find a blocked add-on'
+                          : tab === 'flags'
+                            ? 'Filter flagged projects or notes'
+                            : 'Find a blocked add-on'
                     }
                     aria-label="Filter list"
                     value={find}
@@ -393,23 +523,37 @@ export function AdminModeration() {
             <div role="tabpanel" id={`amx-panel-${tab}`} aria-labelledby={`amx-tab-${tab}`}>
               {tab === 'submissions' ? (
                 shownSubs.length ? (
-                  <div className="amx-list">
-                    {shownSubs.map((s, i) => (
-                      <SubmissionCard
-                        key={s.version_id ?? `${s.preset.id}:${s.version}`}
-                        item={s}
-                        reports={reportsFor(s, reports)}
-                        blocked={blocked}
-                        act={act}
-                        setAsk={setAsk}
-                        onReview={() => setOpen(i)}
-                      />
-                    ))}
+                  <div className="amx-tbl-wrap">
+                    <table className="amx-tbl">
+                      <thead>
+                        <tr>
+                          <th>Submission</th>
+                          <th>Runtime</th>
+                          <th>Security scan</th>
+                          <th>Submitted</th>
+                          <th className="r">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {shownSubs.map((s, i) => (
+                          <SubmissionRow
+                            key={s.version_id ?? `${s.preset.id}:${s.version}`}
+                            item={s}
+                            reports={reportsFor(s, reports)}
+                            blocked={blocked}
+                            active={open === i}
+                            act={act}
+                            setAsk={setAsk}
+                            onReview={() => setOpen(i)}
+                          />
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 ) : (
                   <div className="acard">
                     <EmptyState icon="check" title="No submissions waiting">
-                      New presets and updates show up here when a publisher submits them for review.
+                      New presets and bundles show up here when a creator submits them for review.
                     </EmptyState>
                   </div>
                 )
@@ -433,6 +577,29 @@ export function AdminModeration() {
                     </EmptyState>
                   </div>
                 )
+              ) : tab === 'flags' ? (
+                <FlagsPanel
+                  flags={shownFlags}
+                  allFlags={flagsList}
+                  levelFilter={flagLevel}
+                  onLevelFilter={setFlagLevel}
+                  canEdit={canEdit}
+                  loading={flagsQ.isPending}
+                  onAdd={() => setFlagDlg(true)}
+                  onRemove={(target) =>
+                    void saveFlags(
+                      flagsList.filter(
+                        (x) =>
+                          !(
+                            x.provider === target.provider &&
+                            x.project_id === target.project_id &&
+                            (x.version_id ?? null) === (target.version_id ?? null)
+                          ),
+                      ),
+                      `Removed flag on ${target.project_id}`,
+                    )
+                  }
+                />
               ) : tab === 'blocked' ? (
                 mod.isPending ? (
                   <Skeleton w="100%" h={160} />
@@ -457,27 +624,61 @@ export function AdminModeration() {
         )}
       </div>
 
-      {open !== null && shownSubs[open] ? (
-        <Review
-          items={shownSubs}
-          index={open}
-          reports={reports}
-          onIndex={setOpen}
-          onClose={() => setOpen(null)}
-        />
-      ) : null}
+      {/* All Servers–style right-hand slide-over Focus Drawer for Submissions */}
+      <Drawer open={open !== null && !!shownSubs[open]} onOpenChange={(o) => !o && setOpen(null)}>
+        <DrawerContent
+          className="amx-drawer"
+          aria-label={
+            open !== null && shownSubs[open]
+              ? `${shownSubs[open].preset.name} ${shownSubs[open].version}`
+              : 'Review submission'
+          }
+        >
+          {open !== null && shownSubs[open] ? (
+            <Review
+              items={shownSubs}
+              index={open}
+              reports={reports}
+              onIndex={setOpen}
+              onClose={() => setOpen(null)}
+              inDrawer
+            />
+          ) : null}
+        </DrawerContent>
+      </Drawer>
+
+      <AddFlagDialog
+        open={flagDlg}
+        onClose={() => setFlagDlg(false)}
+        onSave={async (row) => {
+          const next = [
+            ...flagsList.filter(
+              (x) =>
+                !(
+                  x.provider === row.provider &&
+                  x.project_id === row.project_id &&
+                  (x.version_id ?? null) === (row.version_id ?? null)
+                ),
+            ),
+            row,
+          ];
+          await saveFlags(next, `Flagged ${row.project_id}`);
+          setFlagDlg(false);
+        }}
+      />
       <AskDialog ask={ask} onClose={() => setAsk(null)} />
       <ResolveDialog report={resolve} onClose={() => setResolve(null)} />
     </div>
   );
 }
 
-/* ── Submission card with automated security scan ── */
+/* ── All Servers–style Submission Table Row with automated security scan ── */
 
-function SubmissionCard({
+function SubmissionRow({
   item,
   reports,
   blocked,
+  active,
   act,
   setAsk,
   onReview,
@@ -485,12 +686,14 @@ function SubmissionCard({
   item: QueueItem;
   reports: MarketReport[];
   blocked: BlockedItem[];
+  active: boolean;
   act: (fn: () => Promise<unknown>, okMsg: string) => Promise<void>;
   setAsk: (a: AskState) => void;
   onReview: () => void;
 }) {
   const p = item.preset;
   const comps = item.manifest?.components ?? [];
+  const swLogo = softwareLogo(item.manifest.software.id);
   const flags = useQuery({
     queryKey: ['admin', 'market', 'scan', item.preset.id, item.version],
     queryFn: () =>
@@ -515,61 +718,61 @@ function SubmissionCard({
       : 'Clean scan';
 
   return (
-    <article className={`amx-card${hits.length || reports.length ? ' flagged' : ''}`}>
-      <div className="amx-card-top">
-        <div className="amx-card-id">
+    <tr className={`amx-tr${active ? ' on' : ''}${hits.length || reports.length ? ' flagged' : ''}`}>
+      <td>
+        <div className="amx-tr-main">
           <Tile p={p} />
-          <div className="amx-card-title">
+          <div className="amx-tr-txt">
             <div className="amx-card-h">
-              <b>{p.name}</b>
-              <span className="amx-pill acc">
+              <button type="button" className="amx-tr-name" onClick={onReview}>
+                {p.name}
+              </button>
+              <span className="amx-pill acc mc">
                 {isUpdate(item) ? `${p.version} → ${item.version}` : item.version}
               </span>
               <span className="amx-pill">{KIND[p.kind]}</span>
-              <span className={`amx-pill ${hits.length ? 'bad' : flags.isPending ? '' : 'ok'}`}>
-                <Icon name={hits.length ? 'help' : 'shield'} size={12} />
-                {scanLabel}
-              </span>
-              {reports.length ? (
-                <span className="amx-pill bad">
-                  {reports.length} {reports.length === 1 ? 'report' : 'reports'}
-                </span>
-              ) : null}
             </div>
             <div className="amx-meta">
               <span>
                 by <b>{p.publisher.name}</b>
                 {p.publisher.verified ? ' (Verified)' : ''}
               </span>
-              <span className="dot-sep">{ago(item.submitted_at)}</span>
-              <span className="dot-sep">
-                {cap(item.manifest.software.id)} {item.manifest.software.version}
-              </span>
-              <span className="dot-sep">
-                {comps.length} {comps.length === 1 ? 'add-on' : 'add-ons'}
-                {item.manifest.world ? ' + world' : ''}
-              </span>
+              {p.summary ? <span className="dot-sep amx-tr-sum">{p.summary}</span> : null}
             </div>
           </div>
         </div>
-      </div>
-
-      {p.summary ? <p className="amx-body">{p.summary}</p> : null}
-
-      {comps.length ? (
-        <div className="amx-chips">
-          {comps.slice(0, 12).map((c) => (
-            <span key={c.id} className={`amx-pill${bad.has(`${c.provider}:${c.project}`) ? ' bad' : ''}`}>
-              <Icon name="plug" size={12} />
-              {c.title || c.project}
-            </span>
-          ))}
-          {comps.length > 12 ? <span className="amx-pill">+{comps.length - 12} more</span> : null}
+      </td>
+      <td>
+        <div className="amx-swbadge">
+          {swLogo ? <img src={swLogo} alt="" width={16} height={16} /> : null}
+          <span className="mc">
+            {softwareName(item.manifest.software.id)} {item.manifest.software.version}
+          </span>
         </div>
-      ) : null}
-
-      <div className="amx-card-ft">
-        <div className="amx-acts">
+        <div className="amx-tr-sub">
+          {comps.length} {comps.length === 1 ? 'add-on' : 'add-ons'}
+          {item.manifest.world ? ' + world' : ''}
+        </div>
+      </td>
+      <td>
+        <div className="amx-chips">
+          <span className={`amx-pill ${hits.length ? 'bad' : flags.isPending ? '' : 'ok'}`}>
+            <Icon name={hits.length ? 'help' : 'shield'} size={12} />
+            {scanLabel}
+          </span>
+          {reports.length ? (
+            <span className="amx-pill bad">
+              {reports.length} {reports.length === 1 ? 'report' : 'reports'}
+            </span>
+          ) : null}
+        </div>
+      </td>
+      <td>
+        <div className="amx-tr-time">{ago(item.submitted_at)}</div>
+        <div className="amx-tr-sub">{isUpdate(item) ? 'Update' : 'New'}</div>
+      </td>
+      <td className="r">
+        <div className="amx-acts r">
           <Button variant="primary" size="sm" onClick={onReview}>
             Full review
           </Button>
@@ -579,7 +782,7 @@ function SubmissionCard({
             icon="check"
             onClick={() => void act(() => moderatePreset(p.id, 'approve'), `${p.name} published`)}
           >
-            Approve & publish
+            Approve
           </Button>
           <Button
             variant="danger"
@@ -598,9 +801,274 @@ function SubmissionCard({
             Reject
           </Button>
         </div>
-        <span className="hint">{isUpdate(item) ? 'Update to published preset' : 'New submission'}</span>
+      </td>
+    </tr>
+  );
+}
+
+/* ── Merged Security Flags Panel (actively enforced in install engine) ── */
+
+function FlagsPanel({
+  flags,
+  allFlags,
+  levelFilter,
+  onLevelFilter,
+  canEdit,
+  loading,
+  onAdd,
+  onRemove,
+}: {
+  flags: FlagRow[];
+  allFlags: FlagRow[];
+  levelFilter: 'all' | FlagLevel;
+  onLevelFilter: (l: 'all' | FlagLevel) => void;
+  canEdit: boolean;
+  loading: boolean;
+  onAdd: () => void;
+  onRemove: (f: FlagRow) => void;
+}) {
+  const counts = {
+    all: allFlags.length,
+    malicious: allFlags.filter((f) => f.level === 'malicious').length,
+    vulnerable: allFlags.filter((f) => f.level === 'vulnerable').length,
+    deprecated: allFlags.filter((f) => f.level === 'deprecated').length,
+  };
+
+  return (
+    <div className="amx-flags-sec">
+      <div className="amx-flag-bar">
+        <div className="amx-flag-pills" role="group" aria-label="Filter by severity">
+          {(
+            [
+              ['all', 'All'],
+              ['malicious', 'Malicious'],
+              ['vulnerable', 'Vulnerable'],
+              ['deprecated', 'Deprecated'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className="amx-pick"
+              aria-pressed={levelFilter === id}
+              onClick={() => onLevelFilter(id)}
+            >
+              {label} <span className="num">{counts[id]}</span>
+            </button>
+          ))}
+        </div>
+        <span className="amx-flag-note">
+          <Icon name="shield" size={13} />
+          Enforced live: <b>Malicious</b> blocks installs; <b>Vulnerable</b> &amp; <b>Deprecated</b> warn
+          server owners.
+        </span>
       </div>
-    </article>
+
+      {loading ? (
+        <Skeleton w="100%" h={180} />
+      ) : flags.length === 0 ? (
+        <div className="acard">
+          <EmptyState
+            icon="shield"
+            title={allFlags.length ? 'No flags match this filter' : 'No security flags'}
+          >
+            {allFlags.length
+              ? 'Clear the severity filter or search to view all flags.'
+              : 'Flag a malicious, vulnerable, or deprecated project to protect installs panel-wide.'}
+          </EmptyState>
+          {canEdit && !allFlags.length ? (
+            <div style={{ marginTop: 12, display: 'flex', justifyContent: 'center' }}>
+              <Button variant="primary" size="sm" onClick={onAdd}>
+                Flag a project
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="amx-tbl-wrap">
+          <table className="amx-tbl">
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Severity</th>
+                <th>Scope</th>
+                <th>Admin note</th>
+                {canEdit ? <th className="r">Action</th> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {flags.map((f) => {
+                const logo = platformLogo(f.provider);
+                const meta = FLAG_LEVELS.find((x) => x.value === f.level) ?? {
+                  value: 'vulnerable' as FlagLevel,
+                  label: 'Vulnerable',
+                  tone: 'warn',
+                  effect: '',
+                };
+                return (
+                  <tr key={`${f.provider}:${f.project_id}:${f.version_id ?? ''}`} className="amx-tr">
+                    <td>
+                      <div className="amx-tr-main">
+                        <span className="amx-flogo" aria-hidden="true">
+                          {logo ? (
+                            <img src={logo} alt="" width={18} height={18} />
+                          ) : (
+                            <Icon name="plug" size={14} />
+                          )}
+                        </span>
+                        <div className="amx-tr-txt">
+                          <Link
+                            className="amx-tr-name"
+                            to="/market/$provider/$id"
+                            params={{ provider: f.provider, id: itemRouteId(f.provider, f.project_id) }}
+                          >
+                            {f.project_id}
+                          </Link>
+                          <div className="amx-tr-sub">{cap(f.provider)}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span className={`amx-pill ${meta.tone}`}>{meta.label}</span>
+                    </td>
+                    <td>
+                      <span className="amx-pill mc">{f.version_id || 'All versions'}</span>
+                    </td>
+                    <td className="amx-fnote">{f.note}</td>
+                    {canEdit ? (
+                      <td className="r">
+                        <Button size="sm" variant="ghost" onClick={() => onRemove(f)}>
+                          Remove
+                        </Button>
+                      </td>
+                    ) : null}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AddFlagDialog({
+  open,
+  onClose,
+  onSave,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSave: (row: FlagRow) => Promise<void>;
+}) {
+  const [provider, setProvider] = useState('modrinth');
+  const [projectId, setProjectId] = useState('');
+  const [versionId, setVersionId] = useState('');
+  const [level, setLevel] = useState<FlagLevel>('vulnerable');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const meta = FLAG_LEVELS.find((x) => x.value === level) ?? {
+    value: 'vulnerable' as FlagLevel,
+    label: 'Vulnerable',
+    tone: 'warn',
+    effect: '',
+  };
+
+  const submit = async () => {
+    if (!projectId.trim() || !note.trim()) return;
+    setBusy(true);
+    try {
+      await onSave({
+        provider,
+        project_id: projectId.trim(),
+        version_id: versionId.trim() || null,
+        level,
+        note: note.trim(),
+      });
+      setProjectId('');
+      setVersionId('');
+      setNote('');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <RichDialog
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      size="sm"
+      icon="shield"
+      title="Flag a project"
+      description="Security flags are checked automatically on every install plan and preset submission."
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            variant={level === 'malicious' ? 'danger' : 'primary'}
+            busy={busy}
+            disabled={!projectId.trim() || !note.trim()}
+            onClick={() => void submit()}
+          >
+            Flag
+          </Button>
+        </>
+      }
+    >
+      <div className="h0-stack">
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <Field label="Provider">
+            {() => (
+              <Select label="Provider" value={provider} onChange={setProvider} options={FLAG_PROVIDERS} />
+            )}
+          </Field>
+          <Field label="Severity">
+            {() => (
+              <Select
+                label="Severity"
+                value={level}
+                onChange={(v) => setLevel(v as FlagLevel)}
+                options={FLAG_LEVELS.map((l) => ({ value: l.value, label: l.label }))}
+              />
+            )}
+          </Field>
+        </div>
+        <Field label="Project id or slug">
+          {({ id }) => (
+            <Input
+              id={id}
+              value={projectId}
+              onChange={(e) => setProjectId(e.target.value)}
+              placeholder="e.g. luckperms or 238222"
+            />
+          )}
+        </Field>
+        <Field label="Version id (optional)" hint="Leave empty to flag all versions of this project.">
+          {({ id }) => (
+            <Input
+              id={id}
+              value={versionId}
+              onChange={(e) => setVersionId(e.target.value)}
+              placeholder="Specific version id"
+            />
+          )}
+        </Field>
+        <Field label="Note" hint={meta.effect}>
+          {({ id }) => (
+            <Input
+              id={id}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Explain why this project is flagged…"
+            />
+          )}
+        </Field>
+      </div>
+    </RichDialog>
   );
 }
 
@@ -1081,12 +1549,14 @@ function Review({
   reports,
   onIndex,
   onClose,
+  inDrawer,
 }: {
   items: QueueItem[];
   index: number;
   reports: MarketReport[];
   onIndex: (i: number) => void;
   onClose: () => void;
+  inDrawer?: boolean;
 }) {
   const qc = useQueryClient();
   const it = items[index] as QueueItem;
@@ -1164,8 +1634,8 @@ function Review({
       const t = e.target as HTMLElement;
       if (t.closest('textarea, input') || e.metaKey || e.ctrlKey || e.altKey || busy) return;
       const k = e.key.toLowerCase();
-      if (k === 'j') next();
-      else if (k === 'k') prev();
+      if (k === 'j' || e.key === 'ArrowDown') next();
+      else if (k === 'k' || e.key === 'ArrowUp') prev();
       else if (k === 'a') void decide('approve');
       else return;
       e.preventDefault();
@@ -1189,6 +1659,256 @@ function Review({
   };
   const pb = pub.data?.publisher;
   const label = decision === 'approve' ? 'Approve' : decision === 'hide' ? 'Hide' : 'Reject';
+
+  const swLogo = softwareLogo(it.manifest.software.id);
+
+  if (inDrawer) {
+    return (
+      <div className="amx-sheet">
+        <header className="amx-sheet-h">
+          <div className="amx-sheet-top">
+            <div className="amx-sheet-id">
+              <Tile p={p} />
+              <div style={{ minWidth: 0 }}>
+                <h3>
+                  {p.name} <span className="mc">{it.version}</span>
+                </h3>
+                <p>
+                  {KIND[p.kind]} by <b>{p.publisher.name}</b> · {ago(it.submitted_at)} ·{' '}
+                  {isUpdate(it) ? 'update' : 'new'}
+                </p>
+              </div>
+            </div>
+            <div className="amx-sheet-nav">
+              <span className="hint">
+                {index + 1} / {items.length}
+              </span>
+              <button
+                type="button"
+                className="amx-icobtn"
+                aria-label="Previous submission"
+                disabled={index <= 0}
+                onClick={prev}
+              >
+                <Icon name="up" size={14} />
+              </button>
+              <button
+                type="button"
+                className="amx-icobtn"
+                aria-label="Next submission"
+                disabled={index >= items.length - 1}
+                onClick={next}
+              >
+                <Icon name="chev" size={14} />
+              </button>
+              <button type="button" className="amx-icobtn" aria-label="Close review" onClick={onClose}>
+                <Icon name="x" size={14} />
+              </button>
+            </div>
+          </div>
+          <div className="amx-sheet-meta">
+            <span className="amx-swbadge">
+              {swLogo ? <img src={swLogo} alt="" width={15} height={15} /> : null}
+              <span className="mc">
+                {softwareName(it.manifest.software.id)} {it.manifest.software.version}
+              </span>
+            </span>
+            <span className="amx-pill">
+              {it.manifest.components.length} add-ons{it.manifest.world ? ' · world' : ''}
+            </span>
+            <span className="amx-pill">{compact.format(p.downloads)} installs</span>
+          </div>
+        </header>
+
+        <div className="amx-sheet-body">
+          <div className="mrv amx-mrv-stack">
+            <div className="l">
+              <div className="card mk2">
+                <div className="sh2">
+                  <Tile p={p} className="tile" />
+                  <div className="grow">
+                    <b>{p.name}</b>
+                    <small>
+                      by {p.publisher.name} · {KIND[p.kind]}
+                    </small>
+                  </div>
+                  <span className="chip">
+                    <span className="dot prog" />
+                    Pending
+                  </span>
+                </div>
+                <p>{p.summary}</p>
+                <div className="mft">
+                  <span className="meta">
+                    <span>
+                      <Icon name="download" size={13} />
+                      {compact.format(p.downloads)}
+                    </span>
+                  </span>
+                  <span className="grow" />
+                  <span className="hint">Storefront preview</span>
+                </div>
+              </div>
+              {it.changelog ? (
+                <div className="amx-rev-card">
+                  <h4>Changelog</h4>
+                  <p className="amx-body">{it.changelog}</p>
+                </div>
+              ) : null}
+              {changes ? (
+                <div className="amx-rev-card">
+                  <h4>What changed</h4>
+                  {changes.length ? (
+                    <ul className="mrv-diff">
+                      {changes.map((c) => (
+                        <li key={`${c.cls}:${c.text}`} className={c.cls}>
+                          {c.text}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="hint">No change to software, add-ons, or config count.</p>
+                  )}
+                </div>
+              ) : null}
+              <div className="amx-rev-card">
+                <h4>Included add-ons ({it.manifest.components.length})</h4>
+                <div className="amx-chips">
+                  {it.manifest.components.map((c) => (
+                    <span key={c.id} className="amx-pill">
+                      <Icon name="plug" size={12} />
+                      {c.title || c.project} <small className="mc">{c.version}</small>
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="amx-rev-card">
+                <h4>Automated checks</h4>
+                <ul className="mrv-chk">
+                  <li className="ok">
+                    <Icon name="check" size={14} />
+                    Submit-time secret scan passed
+                  </li>
+                  <li className={known ? 'ok' : 'wn'}>
+                    <Icon name={known ? 'check' : 'help'} size={14} />
+                    {known
+                      ? 'Every add-on comes from a known marketplace source'
+                      : 'Contains a direct URL add-on — inspect carefully'}
+                  </li>
+                  <li className={rep.length ? 'bd' : 'ok'}>
+                    <Icon name={rep.length ? 'help' : 'check'} size={14} />
+                    {rep.length ? `${rep.length} open report(s) on this preset` : 'No open reports'}
+                  </li>
+                </ul>
+              </div>
+              <div className="amx-rev-card">
+                <div className="amx-rev-row">
+                  <div>
+                    <h4>Publisher</h4>
+                    <div className="amx-meta">
+                      <b>{pb?.name ?? p.publisher.name}</b>
+                      {pb?.verified || p.publisher.verified ? (
+                        <span className="amx-pill acc">Verified</span>
+                      ) : null}
+                      {pub.data ? <span className="dot-sep">{pub.data.presets.length} published</span> : null}
+                    </div>
+                  </div>
+                  <div className="amx-acts">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void publisherAction(pb?.verified ? 'unverify' : 'verify')}
+                    >
+                      {pb?.verified ? 'Unverify' : 'Verify'}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => void publisherAction(pb?.suspended ? 'unsuspend' : 'suspend')}
+                    >
+                      {pb?.suspended ? 'Unsuspend' : 'Suspend'}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="r">
+              <div className="amx-rev-card">
+                <h4>Decision</h4>
+                <div className="mrv-dec" role="radiogroup" aria-label="Decision">
+                  {DECISIONS.map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={decision === d.id}
+                      className={`mrv-opt${decision === d.id ? ` on ${d.tone}` : ''}`}
+                      onClick={() => setDecision(d.id)}
+                    >
+                      <Icon name={d.icon} size={14} />
+                      <span>
+                        <b>{d.title}</b>
+                        <small>{d.sub}</small>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="fl" style={{ marginTop: 12 }}>
+                  <label htmlFor="mr">
+                    Note to the publisher <i>(needed for hide or reject)</i>
+                  </label>
+                  <textarea
+                    id="mr"
+                    className="inp"
+                    placeholder="The publisher sees this."
+                    maxLength={1000}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+                  <div className="mrv-qr">
+                    {QUICK.map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => setNote((n) => (n.trim() ? `${n.trim()} ${r}.` : `${r}.`))}
+                      >
+                        {r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer className="amx-sheet-ft">
+          <div className="amx-sheet-keys">
+            <span>
+              <kbd>J</kbd>/<kbd>K</kbd> step
+            </span>
+            <span>
+              <kbd>A</kbd> approve
+            </span>
+          </div>
+          <div className="amx-acts">
+            <Button variant="outline" disabled={index >= items.length - 1} onClick={next}>
+              Skip
+            </Button>
+            <Button
+              variant="primary"
+              busy={busy}
+              disabled={needsNote && !note.trim()}
+              onClick={() => void decide()}
+            >
+              {items.length > 1 ? `${label} and next` : label}
+            </Button>
+          </div>
+        </footer>
+      </div>
+    );
+  }
 
   return (
     <RichDialog

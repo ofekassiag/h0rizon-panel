@@ -22,7 +22,19 @@
   }
 }
 
-.amx-scard {
+.amx-src-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 780px) {
+  .amx-src-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.amx-src-card {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -30,25 +42,51 @@
   border-radius: 14px;
   border: 1px solid var(--w2);
   background: var(--card);
-  transition: border-color 150ms ease-out;
+  transition:
+    border-color 150ms ease-out,
+    opacity 150ms ease-out;
 }
 
-.amx-scard:hover {
+.amx-src-card:hover {
   border-color: var(--w3);
 }
 
-.amx-scard.is-err {
-  border-color: color-mix(in srgb, var(--bad) 45%, var(--w2));
-  background: color-mix(in srgb, var(--bad) 4%, var(--card));
+.amx-src-card.off {
+  opacity: 0.68;
 }
 
-.amx-scard-top {
+.amx-src-top {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
 }
 
-.amx-slogo {
+.amx-src-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.amx-src-id > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.amx-src-id b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.amx-src-id small {
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.amx-src-logo {
   width: 40px;
   height: 40px;
   border-radius: 11px;
@@ -59,45 +97,33 @@
   border: 1px solid var(--w2);
 }
 
-.amx-slogo img {
+.amx-src-logo img {
   width: 24px;
   height: 24px;
   object-fit: contain;
   display: block;
 }
 
-.amx-scard-h {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.amx-src-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
 }
 
-.amx-scard-h b {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.amx-scard-h small {
-  font-size: 12px;
-  color: var(--mute);
-}
-
-.amx-scard-desc {
+.amx-src-desc {
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
   color: var(--mute);
 }
 
-.amx-scard-ft {
+.amx-src-foot {
   margin-top: auto;
   padding-top: 10px;
   border-top: 1px solid var(--w1);
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 }

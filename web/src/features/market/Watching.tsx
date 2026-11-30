@@ -13,7 +13,7 @@ import { AddonIcon, addonLink } from './Collections';
 import { socialKey, useWatches, watchesKey } from './social';
 import './social.css';
 
-export function WatchingPage() {
+export function WatchingList() {
   const q = useWatches();
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
@@ -35,78 +35,81 @@ export function WatchingPage() {
     }
   };
   const list = q.data ?? [];
+  if (q.isPending) return <Skeleton w="100%" h={200} />;
+  if (q.isError) return <div className="mf-empty">{(q.error as Error).message}</div>;
+  if (q.data === null) return <div className="mf-empty">Watching isn’t available on this panel yet.</div>;
+  if (!list.length)
+    return <div className="mf-empty">Nothing yet. Press Watch or the star on any add-on.</div>;
+  return (
+    <>
+      {list.map((w, n) => {
+        const title = w.title || w.project_id;
+        const link = addonLink(w.provider, w.project_id, w.category);
+        const k = `${w.provider}:${w.project_id}`;
+        const when = w.checked
+          ? `Checked ${ago(w.checked)}`
+          : w.provider === 'spigot' || w.provider === 'local'
+            ? `Watching since ${ago(w.created)} · new versions aren’t checked for this source`
+            : `Watching since ${ago(w.created)} · first check within 6 hours`;
+        const name = (
+          <>
+            <b>
+              {title}
+              {w.latest_version_number ? <span className="v"> {w.latest_version_number}</span> : null}
+            </b>
+            <small>{when}</small>
+          </>
+        );
+        return (
+          <div key={k} className="mf-crow">
+            <span className="cn">{String(n + 1).padStart(2, '0')}</span>
+            <span className="cic">
+              <AddonIcon title={title} url={w.icon_url} size={40} r={10} />
+            </span>
+            {link ? (
+              <Link className="cw" {...link}>
+                {name}
+              </Link>
+            ) : (
+              <span className="cw">{name}</span>
+            )}
+            <span />
+            <span className="cgt">
+              {link ? (
+                <Link
+                  className="mf-btn xs"
+                  {...link}
+                  search={{ category: w.category, tab: 'changelog' } as never}
+                  aria-label={`Changelog of ${title}`}
+                >
+                  Changelog
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                className="mf-btn xs ghost"
+                disabled={busy === k}
+                aria-label={`Stop watching ${title}`}
+                onClick={() => void stop(w)}
+              >
+                Stop
+              </button>
+            </span>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+export function WatchingPage() {
   return (
     <div className="scr mkf mf-socp">
       <div className="mf-sec">
         <h1>Watching</h1>
         <p>You get a bell when these release a new version</p>
       </div>
-      {q.isPending ? (
-        <Skeleton w="100%" h={200} />
-      ) : q.isError ? (
-        <div className="mf-empty">{(q.error as Error).message}</div>
-      ) : q.data === null ? (
-        <div className="mf-empty">Watching isn’t available on this panel yet.</div>
-      ) : list.length ? (
-        list.map((w, n) => {
-          const title = w.title || w.project_id;
-          const link = addonLink(w.provider, w.project_id, w.category);
-          const k = `${w.provider}:${w.project_id}`;
-          const when = w.checked
-            ? `Checked ${ago(w.checked)}`
-            : w.provider === 'spigot' || w.provider === 'local'
-              ? `Watching since ${ago(w.created)} · new versions aren’t checked for this source`
-              : `Watching since ${ago(w.created)} · first check within 6 hours`;
-          const name = (
-            <>
-              <b>
-                {title}
-                {w.latest_version_number ? <span className="v"> {w.latest_version_number}</span> : null}
-              </b>
-              <small>{when}</small>
-            </>
-          );
-          return (
-            <div key={k} className="mf-crow">
-              <span className="cn">{String(n + 1).padStart(2, '0')}</span>
-              <span className="cic">
-                <AddonIcon title={title} url={w.icon_url} size={40} r={10} />
-              </span>
-              {link ? (
-                <Link className="cw" {...link}>
-                  {name}
-                </Link>
-              ) : (
-                <span className="cw">{name}</span>
-              )}
-              <span />
-              <span className="cgt">
-                {link ? (
-                  <Link
-                    className="mf-btn xs"
-                    {...link}
-                    search={{ category: w.category, tab: 'changelog' } as never}
-                    aria-label={`Changelog of ${title}`}
-                  >
-                    Changelog
-                  </Link>
-                ) : null}
-                <button
-                  type="button"
-                  className="mf-btn xs ghost"
-                  disabled={busy === k}
-                  aria-label={`Stop watching ${title}`}
-                  onClick={() => void stop(w)}
-                >
-                  Stop
-                </button>
-              </span>
-            </div>
-          );
-        })
-      ) : (
-        <div className="mf-empty">Nothing yet. Press Watch or the star on any add-on.</div>
-      )}
+      <WatchingList />
     </div>
   );
 }

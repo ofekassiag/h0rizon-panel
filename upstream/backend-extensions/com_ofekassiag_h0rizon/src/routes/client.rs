@@ -194,15 +194,26 @@ mod market {
         }
     }
 
+    async fn disabled_sources(state: &GetState) -> Vec<String> {
+        match market::disabled_sources(&state.database).await {
+            Ok(list) => list,
+            Err(err) => {
+                tracing::warn!("could not read disabled sources: {err:#}");
+                Vec::new()
+            }
+        }
+    }
+
     #[utoipa::path(get, path = "/", responses((status = OK, body = inline(ProvidersResponse))))]
     pub async fn providers(state: GetState, _user: GetUser) -> ApiResponseResult {
         let cf = curseforge_enabled(&state).await;
+        let disabled = disabled_sources(&state).await;
         let providers = Provider::ALL
             .iter()
             .map(|p| ProviderInfo {
                 id: p.id(),
                 name: p.name(),
-                enabled: *p != Provider::CurseForge || cf,
+                enabled: !disabled.iter().any(|d| d == p.id()) && (*p != Provider::CurseForge || cf),
                 kinds: p.kinds().to_vec(),
                 categories: Category::ALL.into_iter().filter(|c| c.supported_by(*p)).map(Category::id).collect(),
             })
@@ -234,18 +245,22 @@ mod market {
     #[derive(ToSchema, Serialize)]
     pub struct CategoriesResponse {
         categories: Vec<CategoryInfo>,
+        #[serde(default)]
+        disabled_sources: Vec<String>,
     }
 
     #[utoipa::path(get, path = "/", responses((status = OK, body = inline(CategoriesResponse))))]
     pub async fn categories(state: GetState, _user: GetUser) -> ApiResponseResult {
         let cf = curseforge_enabled(&state).await;
+        let disabled = disabled_sources(&state).await;
+        let is_on = |id: &str| !disabled.iter().any(|d| d == id) && (id != "curseforge" || cf);
         let categories = Category::ALL
             .into_iter()
             .map(|c| CategoryInfo {
                 id: c.id(),
                 label: c.label(),
                 description: c.description(),
-                providers: c.provider_ids().iter().copied().filter(|p| *p != "curseforge" || cf).collect(),
+                providers: c.provider_ids().iter().copied().filter(|p| is_on(p)).collect(),
                 install: c.install(),
                 genres: c
                     .genres()
@@ -255,14 +270,14 @@ mod market {
                         label: g.label,
                         providers: Provider::ALL
                             .into_iter()
-                            .filter(|p| c.supported_by(*p) && g.tag(*p).is_some())
+                            .filter(|p| is_on(p.id()) && c.supported_by(*p) && g.tag(*p).is_some())
                             .map(Provider::id)
                             .collect(),
                     })
                     .collect(),
             })
             .collect();
-        ApiResponse::new_serialized(CategoriesResponse { categories }).ok()
+        ApiResponse::new_serialized(CategoriesResponse { categories, disabled_sources: disabled }).ok()
     }
 
     #[derive(Deserialize)]
@@ -492,6 +507,13 @@ mod market {
         let Some(genres) = market::parse_genres(&params.genres, category) else {
             return Err(bad("unknown genre for this category"));
         };
+        // a disabled provider returns an empty search page cleanly
+        if let Some(p0) = Provider::parse(&provider)
+            && disabled_sources(&state).await.iter().any(|d| d == p0.id())
+        {
+            return ApiResponse::new_serialized(market::SearchPage { hits: vec![], total_hits: 0, offset: params.offset })
+                .ok();
+        }
         // a provider that can't filter by any picked genre would ignore the filter: answer nothing instead (before
         // the key lookup and rate limit; unknown providers and kinds still get prepare's errors)
         if let Some(p0) = Provider::parse(&provider)

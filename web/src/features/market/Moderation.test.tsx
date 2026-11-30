@@ -203,7 +203,7 @@ describe('Marketplace moderation in Admin', { timeout: 30_000 }, () => {
   it('does not show a Moderation tab in the customer Marketplace bar even for admins', async () => {
     setup({ admin: true });
     renderApp('/market/library');
-    await screen.findByRole('heading', { name: 'My library' }, T);
+    await screen.findByRole('heading', { name: 'Upload & Publish' }, T);
     expect(screen.queryByRole('button', { name: /^Moderation/ })).toBeNull();
   });
 

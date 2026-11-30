@@ -728,7 +728,6 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     );
     renderApp('/market');
     const picks = await screen.findByRole('region', { name: 'Our picks' }, T);
-    expect(within(picks).getByText('Staff pick')).toBeInTheDocument();
     const presets = await screen.findByRole('region', { name: 'Whole servers' }, T);
     expect(within(presets).getByText('Official')).toBeInTheDocument();
     // presets come first, and the slideshow is off

@@ -302,22 +302,23 @@ export function MarketShell() {
   });
 
   const browse = cat && cat !== 'discover' && cat !== 'preset' ? cat : null;
-  const lib = loc.pathname === '/market/library';
-  const colls = loc.pathname === '/market/collections' || loc.pathname.startsWith('/market/collections/');
-  const watchPage = loc.pathname === '/market/watching';
-  const tab = lib
-    ? 'library'
+  const profPage = loc.pathname === '/market/profile';
+  const colls =
+    loc.pathname === '/market/collections' ||
+    loc.pathname.startsWith('/market/collections/') ||
+    loc.pathname === '/market/watching';
+  const tab = profPage
+    ? 'profile'
     : colls
       ? 'collections'
-      : watchPage
-        ? 'watching'
-        : home && cat && cat !== 'discover'
-          ? 'browse'
-          : home
-            ? 'discover'
-            : null;
+      : home && cat && cat !== 'discover'
+        ? 'browse'
+        : home
+          ? 'discover'
+          : null;
   const collCount = useAllCollections().list.length;
   const watches = useWatches().data;
+  const savedCount = collCount + (watches?.length ?? 0);
   const needle = q.trim().toLowerCase();
   const typing = needle.length >= 2;
   const matchedRecent = needle ? recent.filter((x) => x.toLowerCase().includes(needle)) : recent;
@@ -402,26 +403,15 @@ export function MarketShell() {
                 onClick={() => void navigate({ to: '/market/collections' })}
               >
                 Collections
-                {collCount ? <small className="mf-tabc num">{collCount}</small> : null}
+                {savedCount ? <small className="mf-tabc num">{savedCount}</small> : null}
               </button>
-              {watches !== null ? (
-                <button
-                  type="button"
-                  className="mf-tab"
-                  aria-current={tab === 'watching' ? 'page' : undefined}
-                  onClick={() => void navigate({ to: '/market/watching' })}
-                >
-                  Watching
-                  {watches?.length ? <small className="mf-tabc num">{watches.length}</small> : null}
-                </button>
-              ) : null}
               <button
                 type="button"
                 className="mf-tab"
-                aria-current={tab === 'library' ? 'page' : undefined}
-                onClick={() => void navigate({ to: '/market/library' })}
+                aria-current={tab === 'profile' ? 'page' : undefined}
+                onClick={() => void navigate({ to: '/market/profile' })}
               >
-                My library
+                Profile
               </button>
             </nav>
             <form

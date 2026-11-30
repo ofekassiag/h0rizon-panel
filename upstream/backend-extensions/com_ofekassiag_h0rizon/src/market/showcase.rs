@@ -14,7 +14,7 @@ use super::{Provider, valid_project_id};
 
 pub const MAX_BADGES: usize = 30;
 pub const MAX_BADGE_ITEMS: usize = 500;
-pub const MAX_SHELVES: usize = 30;
+pub const MAX_SHELVES: usize = 40;
 /// Design-system tones a badge may use.
 pub const COLORS: &[&str] = &["accent", "ok", "warn", "bad", "teal", "violet", "pink", "gray"];
 /// Design-system icons a badge may use.
@@ -29,8 +29,24 @@ pub fn valid_item(i: &BadgeItem) -> bool {
         p => Provider::parse(p).is_some_and(|p| valid_project_id(p, &i.project_id)),
     }
 }
-/// Shelves the home page knows how to draw.
-pub const SHELF_KINDS: &[&str] = &["featured", "trending", "popular", "presets", "new", "updated", "custom"];
+/// Shelves and blocks the Discover page knows how to draw (every block is orderable, hideable, and renamable).
+pub const SHELF_KINDS: &[&str] = &[
+    "kinds",
+    "featured",
+    "trending",
+    "top_for",
+    "jars",
+    "genres",
+    "recommended",
+    "creators",
+    "popular",
+    "presets",
+    "new",
+    "updated",
+    "resourcepacks",
+    "collections",
+    "custom",
+];
 
 #[derive(ToSchema, Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct BadgeItem {

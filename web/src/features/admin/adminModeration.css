@@ -7,6 +7,84 @@
   gap: 18px;
 }
 
+/* Homepage-inspired status hero banner */
+.amx-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px 22px;
+  border-radius: 16px;
+  border: 1px solid var(--w2);
+  background: var(--card);
+  overflow: hidden;
+}
+
+.amx-hero.tone-ok {
+  background:
+    radial-gradient(520px 180px at 0% 0%, color-mix(in srgb, var(--ok) 13%, transparent), transparent 70%),
+    var(--card);
+}
+
+.amx-hero.tone-warn {
+  background:
+    radial-gradient(520px 180px at 0% 0%, color-mix(in srgb, var(--warn) 14%, transparent), transparent 70%),
+    var(--card);
+}
+
+.amx-hero.tone-bad {
+  background:
+    radial-gradient(520px 180px at 0% 0%, color-mix(in srgb, var(--bad) 16%, transparent), transparent 70%),
+    var(--card);
+}
+
+.amx-hero-l {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.amx-eyebrow {
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.amx-hero h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.amx-hero .sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--mute);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.amx-hero .sub span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.amx-hero .acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .amx-head {
   display: flex;
   align-items: flex-start;
@@ -52,8 +130,19 @@
   gap: 12px;
 }
 
+.amx-kpis.amx-kpis-5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 1120px) {
+  .amx-kpis.amx-kpis-5 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 900px) {
-  .amx-kpis {
+  .amx-kpis,
+  .amx-kpis.amx-kpis-5 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -600,4 +689,350 @@
   .amx-kpi:hover {
     transform: none;
   }
+}
+
+/* ── All Servers–style dense Moderation table ── */
+.amx-tbl-wrap {
+  border: 1px solid var(--w2);
+  border-radius: 14px;
+  background: var(--card);
+  overflow: auto;
+}
+
+.amx-tbl {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.amx-tbl th {
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--mute);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--w2);
+  background: color-mix(in srgb, var(--text) 2%, var(--card));
+  white-space: nowrap;
+}
+
+.amx-tbl th.r,
+.amx-tbl td.r {
+  text-align: right;
+}
+
+.amx-tbl td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--w1);
+  vertical-align: middle;
+}
+
+.amx-tbl tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.amx-tr:hover td {
+  background: color-mix(in srgb, var(--text) 2.5%, transparent);
+}
+
+.amx-tr.on td {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.amx-tr.flagged td:first-child {
+  box-shadow: inset 3px 0 0 var(--bad);
+}
+
+.amx-tr-main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 240px;
+}
+
+.amx-tr-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.amx-tr-name {
+  border: 0;
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.amx-tr-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.amx-tr-sum {
+  max-width: 34ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.amx-tr-time {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.amx-tr-sub {
+  font-size: 11.5px;
+  color: var(--mute);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+.amx-swbadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--w2);
+  background: var(--w1);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.amx-swbadge img {
+  image-rendering: pixelated;
+  object-fit: contain;
+}
+
+.amx-acts.r {
+  justify-content: flex-end;
+}
+
+/* ── Flags panel inside Moderation ── */
+.amx-flags-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.amx-flag-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.amx-flag-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.amx-flag-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.amx-flag-note b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.amx-flogo {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--w2);
+  background: var(--w1);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.amx-fnote {
+  max-width: 44ch;
+  color: var(--text);
+  line-height: 1.45;
+}
+
+/* ── All Servers–style FocusSheet Slide-Over Review Drawer ── */
+.amx-drawer {
+  width: min(620px, 96vw) !important;
+  max-width: 96vw !important;
+  padding: 0 !important;
+  background: var(--card) !important;
+  border-left: 1px solid var(--w3) !important;
+}
+
+.amx-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--text);
+}
+
+.amx-sheet-h {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--w2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: none;
+}
+
+.amx-sheet-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.amx-sheet-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.amx-sheet-id h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.amx-sheet-id h3 .mc {
+  font-size: 11px;
+  color: var(--accent-text);
+}
+
+.amx-sheet-id p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.amx-sheet-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.amx-icobtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid var(--w2);
+  background: var(--w1);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.amx-icobtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.amx-sheet-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.amx-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 20px;
+}
+
+.amx-mrv-stack {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px;
+}
+
+.amx-mrv-stack .l,
+.amx-mrv-stack .r {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+}
+
+.amx-rev-card {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--w2);
+  background: color-mix(in srgb, var(--text) 2%, var(--card));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.amx-rev-card h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mute);
+}
+
+.amx-rev-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.amx-sheet-ft {
+  padding: 12px 20px;
+  border-top: 1px solid var(--w2);
+  background: var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: none;
+}
+
+.amx-sheet-keys {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--mute);
+}
+
+.amx-sheet-keys kbd {
+  font: 10.5px var(--font-mono);
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--w3);
+  color: var(--text);
 }

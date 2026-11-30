@@ -565,6 +565,54 @@ mod curseforge {
     }
 }
 
+mod market_sources {
+    use serde::{Deserialize, Serialize};
+    use shared::{
+        ApiError, GetState,
+        models::{admin_activity::GetAdminActivityLogger, user::GetPermissionManager},
+        response::{ApiResponse, ApiResponseResult},
+    };
+    use utoipa::ToSchema;
+
+    #[derive(ToSchema, Serialize)]
+    pub struct SourcesStatus {
+        /// Source ids currently disabled by an administrator (`modrinth`, `hangar`, `curseforge`, `spigot`, `ftb`, `atlauncher`).
+        disabled: Vec<String>,
+    }
+
+    #[derive(ToSchema, Deserialize)]
+    pub struct Payload {
+        #[serde(default)]
+        disabled: Vec<String>,
+    }
+
+    #[utoipa::path(get, path = "/", responses(
+        (status = OK, body = inline(SourcesStatus)),
+        (status = FORBIDDEN, body = ApiError),
+    ))]
+    pub async fn get(state: GetState, permissions: GetPermissionManager) -> ApiResponseResult {
+        permissions.has_admin_permission("settings.read")?;
+        let disabled = crate::market::disabled_sources(&state.database).await?;
+        ApiResponse::new_serialized(SourcesStatus { disabled }).ok()
+    }
+
+    #[utoipa::path(put, path = "/", responses(
+        (status = OK, body = inline(SourcesStatus)),
+        (status = FORBIDDEN, body = ApiError),
+    ), request_body = inline(Payload))]
+    pub async fn put(
+        state: GetState,
+        permissions: GetPermissionManager,
+        activity_logger: GetAdminActivityLogger,
+        shared::Payload(data): shared::Payload<Payload>,
+    ) -> ApiResponseResult {
+        permissions.has_admin_permission("settings.update")?;
+        let disabled = crate::market::set_disabled_sources(&state.database, &data.disabled).await?;
+        activity_logger.log("h0rizon:market.sources", serde_json::json!({ "disabled": &disabled })).await;
+        ApiResponse::new_serialized(SourcesStatus { disabled }).ok()
+    }
+}
+
 mod market_featured {
     use axum::http::StatusCode;
     use serde::{Deserialize, Serialize};
@@ -823,6 +871,10 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .nest(
             "/market/curseforge",
             OpenApiRouter::new().routes(routes!(curseforge::get, curseforge::put)).with_state(state.clone()),
+        )
+        .nest(
+            "/market/sources",
+            OpenApiRouter::new().routes(routes!(market_sources::get, market_sources::put)).with_state(state.clone()),
         )
         .nest(
             "/market/featured",
