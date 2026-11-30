@@ -125,6 +125,7 @@ motion; pages stop at 1440px and centre on wide screens.
 | Instances | Instances | `features/instances/InstancesPage.tsx` |
 | Schedules | Schedules (+ templates and editor dialogs) | `features/schedules/SchedulesPage.tsx`, `Editor.tsx` |
 | ServerSettings | Settings (vertical index showing one section at a time, "For experts" group, `.frow` rows, save bar) | `features/settings/SettingsPage.tsx`; the same layout for `/me` (`features/account/AccountPage.tsx`); Database servers and Browse tables `features/databases/`, Private link `features/tunnel/Tunnel.tsx` |
+| MarketBrowse, MarketJarStack, MarketPresets, MarketCreator, MarketLibrary, MarketCollections, MarketWatching (D-047, captured from the app) | Marketplace pages | `features/market/{Browse,JarStack,MarketPage,PublishWizard,CreatorPage,Library,Collections,Watching}.tsx`; styles `components/market.css` |
 | MarketplaceHome | Marketplace | `features/market/MarketPage.tsx` (presets shelf `.pset-row .pc`, Installed `.own`); SpigotMC item page `features/market/Spigot.tsx` on the MarketItemPage classes |
 | MarketItemPage | A marketplace item | `features/market/ItemPage.tsx`; Reviews, Alternatives, Add to collection and Report in `features/market/Community.tsx` |
 | CreatorProfile | An author's public page (`.cpf`) | `features/market/CreatorPage.tsx` (`/market/creators/<provider>/<id>`; Follow + Followers from extension v1.0) |
@@ -144,6 +145,7 @@ motion; pages stop at 1440px and centre on wide screens.
 ## Admin
 | Component | Use it for | Code |
 |---|---|---|
+| (D-047) AdminOverview, AdminSidebar, AdminSearch, AdminServerList, AdminServerDetail, AdminCreateServer, AdminSettings, AdminDialogs, PermissionMatrix, AdminUsers, AdminRoles, AdminNodes, AdminLocations, AdminResources, AdminEggs, AdminBackups, AdminAnnouncements, AdminSignInProviders, AdminSelfServe, AdminSystem | Captured from the live admin (Inset shell, D-041); the rows below describe the original templates | `web/src/features/admin/`; styles `design-system/components/admin.css` |
 | AdminOverview | Admin shell + Overview dashboard | `features/admin/AdminShell.tsx`, `Overview.tsx` |
 | AdminSidebar | Not used since 2026-11-27: the admin navigation is the owner's "Inset" sidebar outside the design system (D-041) | `features/admin/AdminSidebar.tsx` (own markup, `adminShell.css`) |
 | AdminServerList | T1 list page (servers; also users, nodes, eggs…) | `features/admin/ServerList.tsx` (redesigned, D-037: health bar `.h0-sl-hb`, Needs you `.h0-sl-need`, group rows `.h0-sl-grp`; data in `serverFleet.tsx`), `Users.tsx`, `Nodes.tsx` (NodeList), `Mounts.tsx` (MountList, DatabaseHosts), `Devices.tsx`, `EggRepos.tsx`, `EggConfigs.tsx`, `Assets.tsx` |
@@ -154,7 +156,8 @@ motion; pages stop at 1440px and centre on wide screens.
 | AdminSearch | Admin Ctrl K groups and the alerts popover (`.pop.alr`) | `admin/palette.ts` + `shell/CommandPalette.tsx` (`extra` rows with `.tt2`), `admin/AlertsBell.tsx`; Alerts page `admin/Alerts.tsx` |
 | AdminCreateServer | Create-server stepper (D2) | `features/admin/CreateServer.tsx` (`.wzst` steps, `.pick-r` rows with `.mtr` meters, Software = the shared `SoftwareStep` in `.iw.h0-iw-adm`, install progress) |
 | AdminDialogs | Picker (D3), reveal-once secret (D6), import (D7), progress tray (D8) | Picker: `admin/Picker.tsx` (Change owner); tray: `admin/Tray.tsx` (`runInTray`, mounted in AdminShell); D6: `admin/NodeConnect.tsx` (enrollment command), `admin/NodeConfig.tsx` (node token); D7: `admin/EggImport.tsx` |
-| AdminModeration | Marketplace queue + review dialog | `features/admin/Moderation.tsx` (queue table, reports, review dialog `.mrv`) |
+| AdminModeration | Marketplace moderation (D-047: preview captured from the app) | `features/admin/Moderation.tsx` (submissions, reports, blocked, audit log, review dialog) |
+| AdminMarketCuration (D-047) | Flags, Sources, Badges, Official presets | `features/admin/` Marketplace pages under `/manage/market/*` |
 | (no DS component; PresetPublishWizard for Copy a server) | Official presets (admin preset maker) | `features/admin/OfficialPresets.tsx` (`.h0-pm-pick` how-cards, `.h0-pm` builder with numbered `.h0-pm-sec` sections and a sticky `.pc` preview, `.atb` list with Official switches); manifest `@h0/core/presetMaker` |
 | (no DS component) | Marketplace badges and home layout | `features/admin/MarketShowcase.tsx` (Badges workbench `.h0-bw` with `.h0-sw` swatches and `.h0-ig` icon grid; Home layout `.h0-hl` ghost shelves; `.h0-savebar`); tags `features/market/Badges.tsx` (`.h0-bdg`, an `.atag` in a colour) |
 | PermissionMatrix | Groups of permissions with select-all and filter | `@h0/ds PermissionMatrix` (used in Settings › Users › Custom and admin Roles, `admin/Roles.tsx`) |

@@ -1,9 +1,10 @@
-Admin detail page (template T2), shown for a server: the Calagopus side and the H0rizon side as tabs on one page.
+Admin › a server: header, power, the Calagopus and H0rizon sides as tabs on one page, and the danger zone.
 
-**Built from:** `.ahd` status header (48px `.tile`, `h2` with the status chip and flag `.atag`s, a `.meta` line with mono short id, owner, node and address; quick actions: power `.bgrp.ol`, Open in panel, ⋯) → `.astrip` key stats (CPU, Memory, Disk, Players, Uptime with `.mtr`) → `.tline` line tabs (Overview, Build & limits, Startup, Network, Databases, Backups, Instances, Content, Preset, then `More ▾` for Egg, Mounts & devices, Players, Logs, Activity, Settings) → tab content in a `.ag2` grid: main cards (H0rizon summary with preset drift, owner / node / egg cards, recent activity) and a side `dl.kvl` facts list → `.danger` Danger zone (on the Settings tab) → `.savebar` sticky save bar when a tab has unsaved changes.
+- Header: avatar, name, status and kind badges, id, owner, node and location, address; Restart / Stop with a menu, Open in panel, more.
+- Resource strip: CPU, Memory, Disk, Network, Uptime.
+- Tabs: Overview, Build & limits, Startup, Network, Backups, Instances, Content, Preset, and More (Databases, Egg, Mounts & devices, Players, Install log, Activity).
+- Overview: usage chart, owner (Change owner opens a picker dialog), node, egg, details, and the **Danger zone** (Suspend, Transfer, Clear state, Delete).
 
-**Consumer provides:** the server, live stats (or last-seen values when the node is offline), the tab list for this server type, and handlers.
+**States:** Default, Network, Backups, Content, Preset, Databases, Egg, Mounts & devices, Activity, Change owner.
 
-- Danger zone rows: title, one line on what happens, an outline red button that opens a typed-confirm Dialog. Delete is always last.
-- The save bar rises in (`selup`) on the first change: "Unsaved changes · 2 fields", Discard, Save. Switching tab with unsaved changes asks first.
-- Offline node: an Alert above the strip, stats grey with "last seen".
+**Source:** captured from the live app with mocked data by `tools/ds-site/from-app.mjs` (D-047). The admin is the "Inset" shell (D-041) built on shadcn/ui and ReUI parts (D-038, D-039) restyled with design-system tokens; its styles are in `components/admin.css`, which the viewer loads after `bundle.css` (in the `components` layer, as in the app) for cards that say `css="admin"`. To change it, change the app and capture again; don't edit the preview by hand.
