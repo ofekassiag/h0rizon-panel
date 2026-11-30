@@ -6,7 +6,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
-- **Design system at /design (D-047, 2026-11-30):** https://panel.ofekassiag.com/design shows every design-system
+- **Design system at /design (D-047, live as `037d7694eb56`, 2026-11-30):** https://panel.ofekassiag.com/design shows every design-system
   component, now including the live Marketplace (11 components captured from the app). Re-capture after Marketplace
   changes: `tools/ds-site/market.mjs` (header has the steps).
 - **Marketplace one-to-one with the prototype (D-046 phase 4, live as `6c56323cc777`, 2026-11-30):** every

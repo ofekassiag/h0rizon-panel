@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-30: the design system at /design, with the live Marketplace (D-047)
+## 2026-11-30: the design system at /design, with the live Marketplace (D-047, live as `037d7694eb56`)
 - Owner: put the design system at https://panel.ofekassiag.com/design and update it with the latest Marketplace.
 - **Site:** `/design` (and `/design/`) opens `/design/index.html`, a viewer for every design-system component: grouped
   nav with search, Overview, Colour tokens, Icons; each component's preview in an iframe the way the DS viewer builds
