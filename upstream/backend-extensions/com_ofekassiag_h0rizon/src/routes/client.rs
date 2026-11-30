@@ -164,6 +164,9 @@ mod market {
     const USER_WINDOW_SECS: u64 = 60;
     const HOME_ITEMS: u32 = 8;
     const HOME_FEATURED_MAX: usize = 24;
+    /// Read per sorted row for Trending's candidate pool (the shelves still show HOME_ITEMS).
+    const TREND_CANDIDATES: u32 = 40;
+    const TREND_ITEMS: usize = 12;
 
     #[derive(ToSchema, Serialize)]
     pub struct ProviderInfo {
@@ -772,10 +775,13 @@ mod market {
 
     #[derive(ToSchema, Serialize, Deserialize, Clone)]
     pub struct HomeSection {
-        /// `featured` | `trending` | `popular` | `new` | `updated`.
+        /// `featured` | `trending` | `trending-month` | `popular` | `new` | `updated`.
         id: String,
         title: String,
         items: Vec<Hit>,
+        /// Trending only: places each item moved since the window started (D-046 phase 2).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        moves: Option<market::trend::Movement>,
     }
 
     #[derive(ToSchema, Serialize, Deserialize, Clone)]
@@ -819,7 +825,7 @@ mod market {
             }
         }
         if !featured.is_empty() {
-            sections.push(HomeSection { id: "featured".into(), title: "Featured".into(), items: featured });
+            sections.push(HomeSection { id: "featured".into(), title: "Featured".into(), items: featured, moves: None });
         }
 
         let provider = home_provider(category, cf_key.is_some());
@@ -830,6 +836,10 @@ mod market {
             ("updated", "Recently updated", Sort::Updated),
         ];
         let mut failures = 0;
+        // Trending's candidates: the most followed, most downloaded and recently updated together (40 of each, read
+        // with the shelves' own requests), so a project that is climbing fast can enter the pool
+        let mut pool: Vec<Hit> = vec![];
+        let mut trending_at = None;
         for (id, title, sort) in rows {
             let items = match provider {
                 None => vec![],
@@ -838,7 +848,7 @@ mod market {
                     let opts = SearchOpts {
                         sort: Some(sort),
                         server_side: category.server_side_default(),
-                        limit: HOME_ITEMS,
+                        limit: if id == "new" { HOME_ITEMS } else { TREND_CANDIDATES },
                         ..SearchOpts::new(category, &[], None, 0)
                     };
                     match search_page(&state, p, key, "", &opts).await {
@@ -850,13 +860,75 @@ mod market {
                     }
                 }
             };
-            sections.push(HomeSection { id: id.into(), title: title.into(), items });
+            if id != "new" {
+                for h in &items {
+                    if !pool.iter().any(|x| x.project_id == h.project_id) {
+                        pool.push(h.clone());
+                    }
+                }
+            }
+            if id == "trending" {
+                trending_at = Some(sections.len());
+                continue;
+            }
+            let items = items.into_iter().take(HOME_ITEMS as usize).collect();
+            sections.push(HomeSection { id: id.into(), title: title.into(), items, moves: None });
         }
+        let trend = trending_sections(&state, category, provider, pool).await;
+        let at = trending_at.unwrap_or(sections.len()).min(sections.len());
+        sections.splice(at..at, trend);
         if failures == rows.len() {
             // don't cache an all-empty page for 10 minutes because a provider blipped
             anyhow::bail!("every home row failed");
         }
         Ok(HomeResponse { sections })
+    }
+
+    /// Auto Trending (D-046 phase 2): the candidates ranked by downloads gained over a week and a month from the
+    /// daily snapshots in `market::trend`, today's snapshot written, and how far each moved. Snapshot errors only
+    /// cost the gains and moves: the provider's order is served then.
+    async fn trending_sections(state: &GetState, category: Category, provider: Option<Provider>, items: Vec<Hit>) -> Vec<HomeSection> {
+        let section = |id: &str, items: Vec<Hit>, moves: Option<market::trend::Movement>| HomeSection {
+            id: id.into(),
+            title: "Trending".into(),
+            items,
+            moves,
+        };
+        let Some(p) = provider.filter(|_| !items.is_empty()) else {
+            return vec![section("trending", items.clone(), None), section("trending-month", items, None)];
+        };
+        let (cat, prov) = (category.id(), p.id());
+        let db = &state.database;
+        let now: Vec<(String, i64)> = items.iter().map(|h| (h.project_id.clone(), h.downloads)).collect();
+        let past_w = market::trend::downloads_since(db, cat, prov, 7).await.unwrap_or_default();
+        let past_m = market::trend::downloads_since(db, cat, prov, 30).await.unwrap_or_default();
+        let week = market::trend::rank_by_gain(&now, &past_w);
+        let month = market::trend::rank_by_gain(&now, &past_m);
+        let rank_of = |order: &[usize], i: usize| order.iter().position(|x| *x == i).map(|r| r as i32 + 1);
+        // ranks are stored only once they come from real gains, so movement never compares against the provider's order
+        let rows: Vec<(String, i64, Option<i32>, Option<i32>)> = now
+            .iter()
+            .enumerate()
+            .map(|(i, (id, d))| {
+                let w = if past_w.is_empty() { None } else { rank_of(&week, i) };
+                let m = if past_m.is_empty() { None } else { rank_of(&month, i) };
+                (id.clone(), *d, w, m)
+            })
+            .collect();
+        if let Err(err) = market::trend::record(db, cat, prov, &rows).await {
+            tracing::warn!("trending snapshot failed: {err:#}");
+        }
+        let mut out = vec![];
+        for (id, order, days, is_month) in [("trending", &week, 7, false), ("trending-month", &month, 30, true)] {
+            let top: Vec<Hit> = order.iter().take(TREND_ITEMS).filter_map(|i| items.get(*i).cloned()).collect();
+            let ids: Vec<String> = top.iter().map(|h| h.project_id.clone()).collect();
+            let moves = match market::trend::ranks_at(db, cat, prov, days, is_month).await {
+                Ok((since, then)) => Some(market::trend::movement(&ids, &then, since)),
+                Err(_) => None,
+            };
+            out.push(section(id, top, moves));
+        }
+        out
     }
 
     #[utoipa::path(get, path = "/", responses(

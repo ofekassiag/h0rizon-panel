@@ -6,8 +6,9 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
-- **Marketplace "Console + Storefront" (2026-11-29, D-046, phase 1, not deployed):** the fused prototype on today's API
-  (Discover, Browse table with include/exclude categories, Trending in Monocraft, item banner). Phases 2–3 need the extension.
+- **Marketplace "Console + Storefront" (D-046, not deployed):** phase 1 (2026-11-29) the fused look on today's API;
+  phase 2 (2026-11-30) Edit Discover in place, custom sections, hero slides, Trending modes with daily snapshots
+  (extension change + migration `20261130000000_h0_market_trend`). Phase 3 (reviews import, moderation) next.
 - **EULA prompt (2026-11-28, live as `88736d0a8b44`):** it also reads `eula.txt`, so it shows after a reload (CHANGELOG).
 - **Networking (2026-11-28, extension 1.7, D-043; live as `d7c5e3f552f0` with Inset and Variant 9):** port pools,
   Admin › Networking and the OCI NSG sync with Instance Principals. Firewall off; never run against real OCI.

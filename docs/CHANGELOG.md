@@ -3,6 +3,32 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-30: Marketplace phase 2: edit Discover on the page, custom sections, Trending modes (not deployed yet, D-046)
+- Owner: "make it possible for admin to edit the discover page, decide whats trending or automatic, decide what
+  section there are, custom sections like … "Top Plugins for Prison servers"".
+- **Edit Discover** (admins, on the page): a draft with an editing bar (Hero, Trending, Reset to default, Discard,
+  Publish). Each section gets a frame with move up/down, Hide/Show, Edit and (custom) Delete; "Add a section here"
+  sits between sections. Nothing changes for players until Publish (`PUT /api/admin/h0rizon/market/layout`).
+- **Custom sections:** title (with `{server}` and `{software}`), a line under it, Shelf / Grid / Ranked list, and
+  either hand-picked projects (search, add, order, a note each, up to 24) or a rule (kind, category, software, sort,
+  how many) with a live preview.
+- **Hero slides:** up to 6 picked projects with a kicker and a line of why; none = the first shelf, as before.
+- **Trending:** Automatic takes the catalog's 40 most followed, 40 most downloaded and 40 recently updated (read
+  with the shelves' own requests) and ranks them by growth over a week or a month: downloads gained divided by the
+  square root of where each started, so a small project that doubled beats a giant's rounding error. It uses a
+  daily snapshot the extension keeps (`h0_market_trend_days`) and shows places moved as a pixel arrow in the
+  Minecraft face (NEW for newcomers). Hand-picked uses the admins' list; Pins + automatic puts pins on top. A new
+  panel shows the catalog's order, with no arrows, until it has snapshots ranked by growth.
+- Review fixes (opus reviewer): Edit Discover starts only from the loaded layout (a draft built from the defaults
+  could have wiped it on Publish); duplicate hero slides are dropped server-side; Trending falls back to Popular
+  when the trending search fails.
+- Admin › Marketplace › Home layout keeps custom sections, hero slides and Trending when it saves (it dropped every
+  field it didn't know before).
+- Tests: Rust `market::showcase` (custom sections, hero and trending validation) and `market::trend` (gain ranking,
+  movement): 11 passed. App: DiscoverEditor tests (moves on Trending, add a section with a note + pins + publish,
+  drawing a published layout with hero slides, a rule section and a hand-picked Trending). Visual checks
+  `marketedit` and `marketsec`, axe clean in dark, light and charcoal.
+
 ## 2026-11-29: Marketplace replaced by the "Console + Storefront" design, phase 1 (not deployed yet, D-046)
 - Owner: "lets replace the current marketplace with this" (the fused prototype). Phase 1 is frontend only on
   today's extension API; nothing in the extension or the database changed.

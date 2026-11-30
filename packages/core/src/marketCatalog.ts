@@ -113,6 +113,8 @@ export interface HomeSection {
   id: string;
   title: string;
   items: Listing[];
+  /** trending only (D-046 phase 2): places moved since `since` (project_id → places, + = up) */
+  moves?: { since: string | null; places: Record<string, number> } | null;
 }
 
 export interface Flag {
@@ -547,16 +549,94 @@ export interface BadgeView {
   badges: BadgeTag[];
   on: Record<string, string[]>;
 }
-export type ShelfKind = 'featured' | 'trending' | 'popular' | 'presets' | 'new' | 'updated';
+export type ShelfKind = 'featured' | 'trending' | 'popular' | 'presets' | 'new' | 'updated' | 'custom';
+/** A project an admin put on the Discover page, with what's needed to draw it (D-046 phase 2). */
+export interface MarketPick {
+  provider: ProviderId;
+  project_id: string;
+  category: string;
+  slug: string;
+  title: string;
+  author: string;
+  description: string;
+  icon_url?: string | null;
+  downloads: number;
+  /** the admin's line about it */
+  note?: string | null;
+}
+/** A custom section's rule, run as a catalog search. */
+export interface ShelfRule {
+  category: CategoryId;
+  genres: string[];
+  loaders: string[];
+  sort: Exclude<SortId, 'relevance'>;
+  limit: number;
+}
+export type ShelfDisplay = 'shelf' | 'grid' | 'list';
 export interface ShelfConf {
   kind: ShelfKind;
+  /** required for `custom`; `{server}` and `{software}` are filled in */
   title?: string | null;
   hidden?: boolean;
+  /** custom only */
+  id?: string | null;
+  sub?: string | null;
+  display?: ShelfDisplay | null;
+  source?: 'pick' | 'rule' | null;
+  items?: MarketPick[];
+  rule?: ShelfRule | null;
+}
+export interface HeroPick {
+  item: MarketPick;
+  kicker?: string | null;
+  why?: string | null;
+}
+export type TrendMode = 'auto' | 'manual' | 'mix';
+export interface TrendConf {
+  mode: TrendMode;
+  window: 'week' | 'month';
+  pins: MarketPick[];
+  manual: MarketPick[];
 }
 export interface HomeLayout {
   shelves: ShelfConf[];
-  hero: { off: boolean };
+  hero: { off: boolean; picks?: HeroPick[] };
+  trending?: TrendConf;
 }
+export const DEFAULT_TREND: TrendConf = { mode: 'auto', window: 'week', pins: [], manual: [] };
+/** A shelf's key on the page: a custom section's id, else its kind. */
+export const shelfKey = (s: Pick<ShelfConf, 'kind' | 'id'>) =>
+  s.kind === 'custom' ? `custom:${s.id}` : s.kind;
+/** A listing as a Pick (what the page stores for a hand-picked project). */
+export function toPick(l: Listing, category: string, note?: string | null): MarketPick {
+  return {
+    provider: (l.provider ?? 'modrinth') as ProviderId,
+    project_id: l.project_id,
+    category,
+    slug: l.slug ?? '',
+    title: l.title,
+    author: l.author ?? '',
+    description: (l.description ?? '').slice(0, 300),
+    icon_url: httpsOnly(l.icon_url),
+    downloads: l.downloads ?? 0,
+    note: note ?? null,
+  };
+}
+/** A Pick drawn as a listing. */
+export const pickListing = (p: MarketPick): Listing => ({
+  project_id: p.project_id,
+  slug: p.slug || p.project_id,
+  title: p.title,
+  description: p.description,
+  author: p.author,
+  downloads: p.downloads,
+  icon_url: p.icon_url ?? null,
+  provider: p.provider,
+  category: (p.category || undefined) as CategoryId | undefined,
+});
+/** Fills `{server}` and `{software}` in a section title. */
+export const fillTitle = (t: string, server?: string | null, software?: string | null) =>
+  t.replace(/\{server\}/g, server || 'your server').replace(/\{software\}/g, software || 'your software');
 export const SHELF_KINDS: { kind: ShelfKind; title: string; sub: string }[] = [
   { kind: 'featured', title: 'Featured', sub: 'Your hand-picked projects' },
   { kind: 'trending', title: 'Trending', sub: 'Most followed lately' },
@@ -564,11 +644,13 @@ export const SHELF_KINDS: { kind: ShelfKind; title: string; sub: string }[] = [
   { kind: 'presets', title: 'Server presets', sub: 'Whole servers in one install' },
   { kind: 'new', title: 'New', sub: 'Fresh releases' },
   { kind: 'updated', title: 'Recently updated', sub: 'Just got a new version' },
+  { kind: 'custom', title: 'Custom section', sub: 'Projects you pick, or a rule' },
 ];
 /** The home as it was before layouts existed. */
 export const DEFAULT_LAYOUT: HomeLayout = {
-  shelves: SHELF_KINDS.map((s) => ({ kind: s.kind })),
+  shelves: SHELF_KINDS.filter((s) => s.kind !== 'custom').map((s) => ({ kind: s.kind })),
   hero: { off: false },
+  trending: DEFAULT_TREND,
 };
 
 /** Badges for every card; null when the extension is older than round 4. */
@@ -602,16 +684,24 @@ export function badgesFor(view: BadgeView | null | undefined, key: string): Badg
   return view.badges.filter((b) => slugs.includes(b.slug));
 }
 
+/** A custom section in the arranged home (D-046 phase 2). */
+export interface CustomSlot {
+  id: string;
+  title: string;
+  custom: ShelfConf;
+}
+
 /**
- * Orders the home's sections by the layout: hidden shelves go, titles are replaced, and the `presets` slot says
- * where the presets shelf sits. Sections the layout doesn't name (a newer extension's) keep their place at the end.
+ * Orders the home's sections by the layout: hidden shelves go, titles are replaced, the `presets` slot says where the
+ * presets shelf sits, and custom sections take their place. Sections the layout doesn't name (a newer extension's)
+ * keep their place at the end, except `trending-month`, which only feeds Trending.
  */
 export function arrangeHome<S extends { id: string; title: string }>(
   sections: S[],
   layout: HomeLayout | null | undefined,
-): (S | { id: 'presets'; title: string })[] {
+): (S | { id: 'presets'; title: string } | CustomSlot)[] {
   const l = layout ?? DEFAULT_LAYOUT;
-  const out: (S | { id: 'presets'; title: string })[] = [];
+  const out: (S | { id: 'presets'; title: string } | CustomSlot)[] = [];
   const named = new Set(l.shelves.map((s) => s.kind as string));
   for (const c of l.shelves) {
     if (c.hidden) continue;
@@ -620,9 +710,13 @@ export function arrangeHome<S extends { id: string; title: string }>(
       out.push({ id: 'presets', title: t || 'Server presets' });
       continue;
     }
+    if (c.kind === 'custom') {
+      if (c.id && t) out.push({ id: `custom:${c.id}`, title: t, custom: c });
+      continue;
+    }
     const s = sections.find((x) => x.id === c.kind);
     if (s) out.push(t ? { ...s, title: t } : s);
   }
-  for (const s of sections) if (!named.has(s.id)) out.push(s);
+  for (const s of sections) if (!named.has(s.id) && !s.id.startsWith('trending-')) out.push(s);
   return out;
 }

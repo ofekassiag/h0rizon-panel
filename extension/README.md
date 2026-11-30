@@ -54,6 +54,18 @@ icon, items: [{provider, project_id}]}]}; PUT replaces all, ≤30 badges, ≤500
 `official` (card field; admin moderate actions `official` / `unofficial`). Migration `20261120000000_h0_round4` adds
 `h0_market_badges` (seeded with staff-pick, verified, new, popular), `h0_market_badge_items` and `h0_market_layout`.
 
+Marketplace phase 2 (D-046, 2026-11-30, in the compiled copy `upstream/backend-extensions/`, **not deployed**): the
+layout (`src/market/showcase.rs`) also takes custom shelves `{kind: "custom", id, title, sub?, display: shelf|grid|list,
+source: pick|rule, items: [Pick], rule: {category, genres, loaders, sort, limit}}` (≤30 shelves, ≤24 picks; a Pick
+carries provider, project_id, category, slug, title, author, description, https icon_url, downloads, note ≤140),
+`hero.picks` ([{item: Pick, kicker ≤40, why ≤200}], ≤6) and `trending` ({mode: auto|manual|mix, window: week|month,
+pins ≤10, manual ≤24}); every addition defaults, so older layouts read as before. `GET …/market/home` now reads 40
+each of the most followed, most downloaded and recently updated as trending candidates, ranks them by downloads gained
+since the oldest daily snapshot in the window divided by √(start, at least 1000) (`src/market/trend.rs`; ranks are
+stored only once they come from real gains) and returns `trending` (week) and `trending-month`, each with
+`moves: {since, places: {project_id: n}}`. Migration `20261130000000_h0_market_trend` adds `h0_market_trend_days`
+(one row per day per candidate, pruned after 45 days).
+
 ## What v0.7 adds (built 2026-11-13, not installed)
 Marketplace install engine (`docs/runbooks/extension-v0.7-engine.md`, zip `dist/com_ofekassiag_h0rizon-v0.7.c7s.zip`).
 `src/market/engine/`: pure `paths` (path guard), `compat` (port of the SPA's compat.ts), `resolve` (dependencies:

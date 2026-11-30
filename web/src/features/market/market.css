@@ -1280,3 +1280,222 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* ── Phase 2: movement badges, grid sections, notes ──── */
+.mkf .mf-mv {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 3px;
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 11px;
+  line-height: 1;
+}
+.mkf .mf-mv.up {
+  color: color-mix(in srgb, var(--ok) 70%, var(--text));
+}
+.mkf .mf-mv.down {
+  color: color-mix(in srgb, var(--bad) 70%, var(--text));
+}
+.mkf .mf-mv.new {
+  color: color-mix(in srgb, var(--warn) 62%, var(--text));
+}
+.mkf .mf-mv.same,
+.mkf .mf-mv.pin {
+  color: var(--mute);
+}
+.mkf .mf-gridshelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+}
+.mkf .mf-card .mf-cnote,
+.mkf .mf-cnote {
+  margin: 0;
+  min-height: 0;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--mute);
+  -webkit-line-clamp: 2;
+}
+
+/* ── Phase 2: the Discover editor ────────────────────── */
+.mkf .mf-edbar {
+  position: sticky;
+  top: 8px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--w3));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--card) 92%, var(--accent));
+  box-shadow: var(--shadow-float);
+  font-size: 13.5px;
+}
+.mkf .mf-edbar .grow {
+  flex: 1;
+  min-width: 200px;
+}
+.mkf .mf-edsec {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px 14px;
+  border: 1px dashed var(--w3);
+  border-radius: 14px;
+  transition: opacity var(--dur-fast) ease;
+}
+.mkf .mf-edsec.off .mf-edbody {
+  opacity: 0.45;
+}
+.mkf .mf-edtools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.mkf .mf-edtools .grow {
+  flex: 1;
+}
+/* the move buttons use the left/right arrows turned to point up and down */
+.mkf .mf-edtools .mf-btn.mv svg,
+.mkf .mf-picked .r .mf-btn.mv svg {
+  transform: rotate(90deg);
+}
+.mkf .mf-addslot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  border: 1px dashed var(--w3);
+  border-radius: 10px;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+}
+.mkf .mf-addslot:hover,
+.mkf .mf-addslot:focus-visible {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+/* dialogs (rendered in a portal: .mkf is on the dialog body) */
+.mkf.mf-dlg {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mkf .mf-dlgrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mkf .mf-dlgrow .lbl {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.mkf .mf-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mkf .mf-pickq {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 8px;
+}
+.mkf .mf-pickres,
+.mkf .mf-picked {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mkf .mf-pickres {
+  max-height: 232px;
+  overflow-y: auto;
+  border: 1px solid var(--w2);
+  border-radius: 10px;
+  padding: 4px;
+}
+.mkf .mf-pickres > li,
+.mkf .mf-picked .r {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+.mkf .mf-pickres > li:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.mkf .mf-pickres .t,
+.mkf .mf-picked .t {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mkf .mf-pickres .t b,
+.mkf .mf-picked .t b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mkf .mf-pickres small,
+.mkf .mf-picked small {
+  color: var(--mute);
+  font-size: 12px;
+}
+.mkf .mf-picked > li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--w2);
+  border-radius: 10px;
+}
+.mkf .mf-pair {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 6px;
+}
+.mkf .mf-rule {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+.mkf .mf-prevrow {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  font-size: 13px;
+  color: var(--mute);
+}
+@media (max-width: 600px) {
+  .mkf .mf-pickq,
+  .mkf .mf-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

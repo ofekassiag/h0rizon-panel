@@ -124,7 +124,8 @@ export function MarketShelf({ list }: { list: ApiServer[] }) {
   });
   const recs = useRecommendations(on ? t.server?.uuid_short : undefined, target?.instance ?? null);
   if (!on || home.isError) return null;
-  const sections = (home.data ?? []).filter((s) => s.items.length);
+  // `trending-month` only feeds the Marketplace's Trending window (D-046 phase 2)
+  const sections = (home.data ?? []).filter((s) => s.items.length && s.id !== 'trending-month');
   const forYou = recs.data?.items ?? [];
   const pick = chip ?? (forYou.length ? 'for' : (sections[0]?.id ?? null));
   const fits = (l: Listing) => quickCompat(l, kind, target).tone !== 'no';

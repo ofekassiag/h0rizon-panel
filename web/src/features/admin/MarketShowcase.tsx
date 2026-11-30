@@ -19,6 +19,7 @@ import {
   type HomeLayout,
   SHELF_KINDS,
   type ShelfKind,
+  shelfKey,
 } from '@h0/core/marketCatalog';
 import { listPresets } from '@h0/core/marketPresets';
 import { canAdmin } from '@h0/core/permissions';
@@ -458,14 +459,18 @@ export function MarketBadges() {
 
 const meta = (k: ShelfKind) => SHELF_KINDS.find((s) => s.kind === k);
 
-/** Fills in shelves an older saved layout doesn't name, so every shelf can be placed. */
+/**
+ * Fills in shelves an older saved layout doesn't name, so every shelf can be placed. Custom sections, hero slides and
+ * the Trending settings (made on the Discover page, D-046 phase 2) are kept as they are, so saving here never drops them.
+ */
 function complete(l: HomeLayout): HomeLayout {
   const have = new Set(l.shelves.map((s) => s.kind));
   return {
-    hero: { off: !!l.hero?.off },
+    ...l,
+    hero: { ...l.hero, off: !!l.hero?.off },
     shelves: [
-      ...l.shelves.map((s) => ({ kind: s.kind, title: s.title ?? null, hidden: !!s.hidden })),
-      ...SHELF_KINDS.filter((s) => !have.has(s.kind)).map((s) => ({
+      ...l.shelves.map((s) => ({ ...s, title: s.title ?? null, hidden: !!s.hidden })),
+      ...SHELF_KINDS.filter((s) => s.kind !== 'custom' && !have.has(s.kind)).map((s) => ({
         kind: s.kind,
         title: null,
         hidden: false,
@@ -484,22 +489,22 @@ export function MarketLayout() {
   });
   const [draft, setDraft] = useState<HomeLayout | null>(null);
   const [busy, setBusy] = useState(false);
-  const [moved, setMoved] = useState<ShelfKind | null>(null);
+  const [moved, setMoved] = useState<string | null>(null);
   useEffect(() => {
     if (q.data && draft === null) setDraft(q.data);
   }, [q.data, draft]);
   const l = draft ?? q.data;
   const dirty = !!q.data && !!draft && !same(draft, q.data);
   const shown = l?.shelves.filter((s) => !s.hidden).length ?? 0;
-  const setShelf = (kind: ShelfKind, patch: Partial<HomeLayout['shelves'][number]>) =>
-    l && setDraft({ ...l, shelves: l.shelves.map((s) => (s.kind === kind ? { ...s, ...patch } : s)) });
+  const setShelf = (key: string, patch: Partial<HomeLayout['shelves'][number]>) =>
+    l && setDraft({ ...l, shelves: l.shelves.map((s) => (shelfKey(s) === key ? { ...s, ...patch } : s)) });
   const move = (i: number, d: -1 | 1) => {
     if (!l) return;
     const next = [...l.shelves];
     const [x] = next.splice(i, 1);
     if (!x) return;
     next.splice(i + d, 0, x);
-    setMoved(x.kind);
+    setMoved(shelfKey(x));
     setDraft({ ...l, shelves: next });
   };
   const save = async () => {
@@ -565,16 +570,20 @@ export function MarketLayout() {
                   label="Show the featured slideshow"
                   checked={!l.hero.off}
                   disabled={ro}
-                  onChange={(on) => setDraft({ ...l, hero: { off: !on } })}
+                  onChange={(on) => setDraft({ ...l, hero: { ...l.hero, off: !on } })}
                 />
               </div>
             </li>
             {l.shelves.map((s, i) => {
-              const m = meta(s.kind);
+              const k = shelfKey(s);
+              const m =
+                s.kind === 'custom'
+                  ? { title: s.title ?? 'Custom section', sub: 'Custom section, edited on the Discover page' }
+                  : meta(s.kind);
               return (
                 <li
-                  key={s.kind}
-                  className={`h0-hl-shelf${s.hidden ? ' off' : ''}${moved === s.kind ? ' moved' : ''}`}
+                  key={k}
+                  className={`h0-hl-shelf${s.hidden ? ' off' : ''}${moved === k ? ' moved' : ''}`}
                   onAnimationEnd={() => setMoved(null)}
                 >
                   <div className="h0-hl-row">
@@ -588,7 +597,9 @@ export function MarketLayout() {
                         placeholder={m?.title}
                         maxLength={60}
                         disabled={ro}
-                        onChange={(e) => setShelf(s.kind, { title: e.target.value || null })}
+                        onChange={(e) =>
+                          setShelf(k, { title: e.target.value || (s.kind === 'custom' ? s.title : null) })
+                        }
                       />
                       <small className="mute">
                         {m?.sub}
@@ -615,7 +626,7 @@ export function MarketLayout() {
                       label={`Show ${m?.title}`}
                       checked={!s.hidden}
                       disabled={ro || (!s.hidden && shown <= 1)}
-                      onChange={(on) => setShelf(s.kind, { hidden: !on })}
+                      onChange={(on) => setShelf(k, { hidden: !on })}
                     />
                   </div>
                   <div className={`gh-row${s.kind === 'presets' ? ' ps' : ''}`} aria-hidden="true">

@@ -7,16 +7,26 @@
 import { platformLogo, softwareLogo } from '@h0/core/logos';
 import type { ProviderId } from '@h0/core/market';
 import {
-  arrangeHome,
   type CategoryId,
   compactNumber,
+  DEFAULT_LAYOUT,
+  DEFAULT_TREND,
+  fillTitle,
   getCategories,
   getHome,
+  type HomeLayout,
   httpsOnly,
   type Listing,
+  type MarketPick,
+  pickListing,
+  SHELF_KINDS,
+  type ShelfConf,
+  type ShelfDisplay,
   SORTS,
   type SortId,
   searchCatalog,
+  shelfKey,
+  type TrendConf,
 } from '@h0/core/marketCatalog';
 import { hueOf, loadersFor, type QuickCompat, softwareName } from '@h0/core/marketCompat';
 import { getInstalled } from '@h0/core/marketEngine';
@@ -25,13 +35,24 @@ import { listPresets, type PresetCard } from '@h0/core/marketPresets';
 import { getSpigotAuthor, searchSpigot, toListing } from '@h0/core/spiget';
 import { ago } from '@h0/core/time';
 import { Button, EmptyState, Icon, IconButton, type IconName, Select, Skeleton, Switch, toast } from '@h0/ds';
-import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useAccount } from '@/api/queries';
+import { h0json } from '@/features/admin/api';
 import { useMcVersions } from '@/features/instances/mcjarsQueries';
 import { BadgeTags, useHomeLayout } from './Badges';
 import { compat, useChecks } from './checked';
+import {
+  AddSlot,
+  completeLayout,
+  EditBar,
+  EditFrame,
+  HeroDialog,
+  providerFor,
+  SectionDialog,
+  TrendDialog,
+} from './DiscoverEditor';
 import { ItemIcon, KIND_LOOK, Mosaic, mcRange, RunsOn, Verdict } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { CATS, isSoon, TYPE, useCatCounts, useWorldsOn } from './MarketShell';
@@ -216,7 +237,9 @@ function ActBtn({
   );
 }
 
-type Slide = { preset: PresetCard } | { l: Listing };
+type Slide =
+  | { preset: PresetCard }
+  | { l: Listing; kicker?: string | null; why?: string | null; c?: CategoryId };
 const slideKey = (x: Slide) => ('preset' in x ? `preset:${x.preset.id}` : x.l.project_id);
 const softwareLabel = (s: string) => `${s[0]?.toUpperCase() ?? ''}${s.slice(1)}`;
 
@@ -245,6 +268,40 @@ function Discover({
   });
   const layout = useHomeLayout();
   const admin = useAccount().data?.admin ?? false;
+  const qc = useQueryClient();
+  // the in-page editor (D-046 phase 2): admins edit a draft; players see the published layout
+  const live = completeLayout(layout.data ?? null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<HomeLayout | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [secDlg, setSecDlg] = useState<{ at: number; conf: ShelfConf | null } | null>(null);
+  const [trendDlg, setTrendDlg] = useState(false);
+  const [heroDlg, setHeroDlg] = useState(false);
+  const L = editing && draft ? draft : live;
+  const dirty = editing && !!draft && JSON.stringify(draft) !== JSON.stringify(live);
+  const setShelves = (shelves: ShelfConf[]) => draft && setDraft({ ...draft, shelves });
+  const publish = async () => {
+    if (!draft) return;
+    setBusy(true);
+    try {
+      const r = await h0json<{ layout: HomeLayout }>('PUT', '/api/admin/h0rizon/market/layout', draft);
+      qc.setQueryData(['market', 'layout'], r.layout);
+      await qc.invalidateQueries({ queryKey: ['admin', 'market', 'layout'] });
+      setEditing(false);
+      setDraft(null);
+      toast({
+        title: 'Discover published',
+        description: 'Everyone sees it on their next visit.',
+        tone: 'ok',
+      });
+    } catch (e) {
+      toast({ title: 'Couldn’t publish Discover', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const software = target?.software ? softwareName(target.software) : null;
+  const fill = (t: string) => fillTitle(t, target?.serverName, software);
   const worlds = useWorldsOn();
   const countOf = useCatCounts();
   const all = (home.data ?? []).filter((s) => s.items.length);
@@ -252,18 +309,26 @@ function Discover({
   // Home layout) only orders, renames and hides the shelves below it, and can hide the hero.
   // A server preset leads the hero when there is one (an official one first, then the most installed), as the
   // design's FEATURED PRESET slide; the shelf's items fill the rest.
-  const presetQ = usePresets('', !layout.data?.hero.off);
+  const presetQ = usePresets('', !L.hero.off && !L.hero.picks?.length);
   const featPreset = (presetQ.data?.presets ?? [])
     .filter((p) => p.kind === 'preset')
     .sort((a, b) => Number(!!b.official) - Number(!!a.official) || b.downloads - a.downloads)[0];
-  const feat: Slide[] = layout.data?.hero.off
+  // the admin's hero slides when there are any (kicker and why), else as before
+  const feat: Slide[] = L.hero.off
     ? []
-    : [
-        ...(featPreset ? [{ preset: featPreset } as Slide] : []),
-        ...(all[0]?.items ?? []).map((l) => ({ l }) as Slide),
-      ].slice(0, 4);
-  const sections = arrangeHome(all, layout.data);
-  const firstShelf = sections.findIndex((s) => s.id !== 'presets');
+    : L.hero.picks?.length
+      ? L.hero.picks.map((h) => ({
+          l: pickListing(h.item),
+          kicker: h.kicker,
+          why: h.why,
+          c: (h.item.category || cat) as CategoryId,
+        }))
+      : [
+          ...(featPreset ? [{ preset: featPreset } as Slide] : []),
+          ...(all[0]?.items ?? []).map((l) => ({ l }) as Slide),
+        ].slice(0, 4);
+  const shelves = L.shelves.filter((x) => editing || !x.hidden);
+  const firstShelf = shelves.findIndex((x) => x.kind !== 'presets' && x.kind !== 'custom');
   const [i, setI] = useState(0);
   const [hold, setHold] = useState(false);
   // The active dot fills up over 7 s and its animation's end moves to the next slide (owner 2026-11-17), so hovering
@@ -280,17 +345,39 @@ function Discover({
       </EmptyState>
     );
   const f = feat[i % Math.max(feat.length, 1)];
-  const fit = f ? ('preset' in f ? presetFit(f.preset, target) : compat(f.l, cat, target)) : null;
+  const fc: CategoryId = f && !('preset' in f) ? (f.c ?? cat) : cat;
+  const fit = f ? ('preset' in f ? presetFit(f.preset, target) : compat(f.l, fc, target)) : null;
   return (
     <>
-      {admin ? (
+      {admin && editing ? (
+        <EditBar
+          dirty={dirty}
+          busy={busy}
+          onPublish={() => void publish()}
+          onDiscard={() => {
+            setEditing(false);
+            setDraft(null);
+          }}
+          onReset={() => setDraft(completeLayout(DEFAULT_LAYOUT))}
+          onHero={() => setHeroDlg(true)}
+          onTrend={() => setTrendDlg(true)}
+        />
+      ) : admin && layout.isSuccess ? (
+        // editing starts only from the loaded layout: a draft built from the defaults would wipe it on Publish
         <div className="mf-note">
           <Icon name="shield" size={16} />
-          <span>You’re an admin: you decide which shelves this page shows, in what order, for everyone.</span>
-          <Link to="/manage/market/layout" className="mf-btn sm">
+          <span>You’re an admin: you decide what’s on this page for everyone.</span>
+          <button
+            type="button"
+            className="mf-btn sm"
+            onClick={() => {
+              setDraft(completeLayout(layout.data ?? null));
+              setEditing(true);
+            }}
+          >
             <Icon name="edit" size={13} />
             Edit Discover
-          </Link>
+          </button>
         </div>
       ) : null}
       {f ? (
@@ -324,10 +411,10 @@ function Discover({
                 ? f.preset.official
                   ? 'Official preset'
                   : 'Featured preset'
-                : `Featured ${TYPE[cat]?.toLowerCase() ?? ''}`}
+                : f.kicker || `Featured ${TYPE[fc]?.toLowerCase() ?? ''}`}
             </span>
             <h3>{'preset' in f ? f.preset.name : f.l.title}</h3>
-            <p>{'preset' in f ? f.preset.summary : f.l.description}</p>
+            <p>{'preset' in f ? f.preset.summary : f.why || f.l.description}</p>
             <div className="mf-meta">
               <span>by {'preset' in f ? f.preset.publisher.name : f.l.author}</span>
               {'preset' in f ? (
@@ -353,7 +440,7 @@ function Discover({
               <button
                 type="button"
                 className="mf-btn lg"
-                onClick={() => ('preset' in f ? onPreset(f.preset) : onOpen(f.l, cat))}
+                onClick={() => ('preset' in f ? onPreset(f.preset) : onOpen(f.l, fc))}
               >
                 {'preset' in f ? 'View preset' : 'Learn more'}
               </button>
@@ -404,39 +491,115 @@ function Discover({
         ))}
       </nav>
       <RecShelf target={target} has={has} onOpen={onOpen} onAct={onAct} onSeeAll={onSeeAll} />
-      {sections.map((s, k) =>
-        !('items' in s) ? (
-          <PresetShelf
-            key="presets"
-            title={s.title}
-            target={target}
-            onPreset={onPreset}
-            onSeeAll={() => onSeeAll('preset')}
-          />
-        ) : s.id === 'trending' ? (
-          <Trending
-            key={s.id}
-            title={s.title === 'Trending' ? 'Trending this week' : s.title}
-            target={target}
-            has={has}
-            onOpen={onOpen}
-            onAct={onAct}
-          />
-        ) : (
-          <Shelf
-            key={s.id}
-            title={s.title}
-            hint={s.id === 'new' ? 'Fresh releases' : k === firstShelf ? 'Most downloaded' : undefined}
-            items={s.items}
-            cat={cat}
-            target={target}
-            has={has}
-            onOpen={onOpen}
-            onAct={onAct}
-            onSeeAll={() => onSeeAll(cat)}
-          />
-        ),
-      )}
+      {shelves.map((sc, k) => {
+        const t = sc.title?.trim() ? fill(sc.title.trim()) : null;
+        const label = t ?? SHELF_KINDS.find((x) => x.kind === sc.kind)?.title ?? sc.kind;
+        const sec = all.find((x) => x.id === sc.kind);
+        const body =
+          sc.kind === 'presets' ? (
+            <PresetShelf
+              title={t || 'Server presets'}
+              target={target}
+              onPreset={onPreset}
+              onSeeAll={() => onSeeAll('preset')}
+            />
+          ) : sc.kind === 'custom' ? (
+            <CustomShelf
+              conf={sc}
+              title={label}
+              target={target}
+              has={has}
+              onOpen={onOpen}
+              onAct={onAct}
+              onSeeAll={onSeeAll}
+            />
+          ) : sc.kind === 'trending' ? (
+            <Trending
+              title={t || 'Trending this week'}
+              sub={sc.sub}
+              conf={L.trending ?? DEFAULT_TREND}
+              target={target}
+              has={has}
+              onOpen={onOpen}
+              onAct={onAct}
+            />
+          ) : sec ? (
+            <Shelf
+              title={t || sec.title}
+              hint={
+                sc.sub ||
+                (sc.kind === 'new' ? 'Fresh releases' : k === firstShelf ? 'Most downloaded' : undefined)
+              }
+              items={sec.items}
+              cat={cat}
+              target={target}
+              has={has}
+              onOpen={onOpen}
+              onAct={onAct}
+              onSeeAll={() => onSeeAll(cat)}
+            />
+          ) : editing ? (
+            <p className="mf-dim">Nothing in this shelf for {TYPE[cat]?.toLowerCase()}s right now.</p>
+          ) : null;
+        if (!editing) return <Fragment key={shelfKey(sc)}>{body}</Fragment>;
+        return (
+          <Fragment key={shelfKey(sc)}>
+            <AddSlot onAdd={() => setSecDlg({ at: k, conf: null })} />
+            <EditFrame
+              conf={sc}
+              label={label}
+              first={k === 0}
+              last={k === shelves.length - 1}
+              onMove={(d) => {
+                const next = [...shelves];
+                const [x] = next.splice(k, 1);
+                if (x) next.splice(k + d, 0, x);
+                setShelves(next);
+              }}
+              onHide={() => setShelves(shelves.map((x, n) => (n === k ? { ...x, hidden: !x.hidden } : x)))}
+              onEdit={() => (sc.kind === 'trending' ? setTrendDlg(true) : setSecDlg({ at: k, conf: sc }))}
+              onDelete={
+                sc.kind === 'custom' ? () => setShelves(shelves.filter((_, n) => n !== k)) : undefined
+              }
+            >
+              {body}
+            </EditFrame>
+          </Fragment>
+        );
+      })}
+      {editing ? <AddSlot onAdd={() => setSecDlg({ at: shelves.length, conf: null })} /> : null}
+      <SectionDialog
+        open={!!secDlg}
+        init={secDlg?.conf ?? null}
+        onClose={() => setSecDlg(null)}
+        onSave={(conf) => {
+          if (!secDlg) return;
+          const next = [...shelves];
+          if (secDlg.conf) next[secDlg.at] = conf;
+          else next.splice(secDlg.at, 0, conf);
+          setShelves(next);
+          setSecDlg(null);
+        }}
+      />
+      <TrendDialog
+        open={trendDlg}
+        init={L.trending ?? DEFAULT_TREND}
+        onClose={() => setTrendDlg(false)}
+        onSave={(trending) => {
+          if (draft) setDraft({ ...draft, trending });
+          setTrendDlg(false);
+        }}
+      />
+      <HeroDialog
+        open={heroDlg}
+        off={L.hero.off}
+        init={L.hero.picks ?? []}
+        onClose={() => setHeroDlg(false)}
+        onSave={(picks, off) => {
+          if (draft) setDraft({ ...draft, hero: { off, picks } });
+          setHeroDlg(false);
+        }}
+      />
     </>
   );
 }
@@ -476,19 +639,53 @@ function RecShelf({
 
 const TREND_KINDS: CategoryId[] = ['plugin', 'mod', 'modpack', 'datapack', 'resourcepack'];
 
+/** The prototype's Minecraft-style movement badge: a pixel arrow and the places in Monocraft. */
+function MoveBadge({ m }: { m: number | 'new' | 'pin' | undefined }) {
+  if (m === undefined) return null;
+  if (m === 'pin') return <span className="mf-mv pin">PINNED</span>;
+  if (m === 'new') return <span className="mf-mv new">NEW</span>;
+  if (m === 0)
+    return (
+      <span className="mf-mv same" title="Same place as at the start of the window">
+        =<span className="h0-sr"> no change</span>
+      </span>
+    );
+  const up = m > 0;
+  return (
+    <span className={`mf-mv ${up ? 'up' : 'down'}`}>
+      <svg viewBox="0 0 7 7" width={11} height={11} aria-hidden="true" shapeRendering="crispEdges">
+        <g fill="currentColor" transform={up ? undefined : 'rotate(180 3.5 3.5)'}>
+          <rect x="3" y="0" width="1" height="7" />
+          <rect x="2" y="1" width="3" height="1" />
+          <rect x="1" y="2" width="5" height="1" />
+          <rect x="0" y="3" width="7" height="1" />
+        </g>
+      </svg>
+      {Math.abs(m)}
+      <span className="h0-sr">{up ? ' places up' : ' places down'}</span>
+    </span>
+  );
+}
+
+type TrendRow = { l: Listing; c: CategoryId; m?: number | 'new' | 'pin' };
+
 /**
- * "Trending this week" in the Minecraft face (owner 2026-11-29): the catalog's trending shelf (most followed lately)
- * for one kind, or the top of plugins, mods and modpacks taken in turn. Rank numbers only: the weekly ▲ movement
- * needs the daily rank history planned for phase 2.
+ * "Trending this week" in the Minecraft face (owner 2026-11-29). Automatic: the extension ranks the catalog's
+ * candidates by downloads gained over a week or a month and reports places moved (D-046 phase 2); Hand-picked: the
+ * admin's list; Pins + automatic: the pins first, then automatic. All takes plugins, mods and modpacks in turn.
  */
 function Trending({
   title,
+  sub,
+  conf,
   target,
   has,
   onOpen,
   onAct,
 }: {
   title: string;
+  sub?: string | null;
+  conf: TrendConf;
   target: T;
   has: (l: Listing) => boolean;
   onOpen: Act;
@@ -502,24 +699,54 @@ function Trending({
       queryFn: () => getHome(c),
       staleTime: 5 * 60_000,
       retry: false,
+      enabled: conf.mode !== 'manual',
     })),
   });
-  const lists = qs.map((q, n) => {
+  const want = conf.window === 'month' ? 'trending-month' : 'trending';
+  const lists: TrendRow[][] = qs.map((q, n) => {
     const secs = q.data ?? [];
-    const s = secs.find((x) => x.id === 'trending' && x.items.length) ?? secs.find((x) => x.items.length);
-    return (s?.items ?? []).map((l) => ({ l, c: kinds[n] as CategoryId }));
+    const s =
+      secs.find((x) => x.id === want && x.items.length) ??
+      secs.find((x) => x.id === 'trending' && x.items.length) ??
+      // the catalog's trending search failed: show what's popular rather than nothing
+      secs.find((x) => x.id === 'popular' && x.items.length);
+    const c = kinds[n] as CategoryId;
+    return (s?.items ?? []).map((l) => ({
+      l,
+      c,
+      m: s?.moves?.since ? (s.moves.places[l.project_id] ?? 'new') : undefined,
+    }));
   });
-  const rows: { l: Listing; c: CategoryId }[] = [];
-  for (let n = 0; rows.length < 10 && lists.some((x) => x[n]); n++)
+  const auto: TrendRow[] = [];
+  for (let n = 0; auto.length < 12 && lists.some((x) => x[n]); n++)
     for (const x of lists) {
       const r = x[n];
-      if (r && rows.length < 10) rows.push(r);
+      if (r && auto.length < 12) auto.push(r);
     }
+  const ofKind = (p: MarketPick) => kind === 'all' || p.category === kind;
+  const asRow = (p: MarketPick, m?: 'pin'): TrendRow => ({
+    l: pickListing(p),
+    c: (p.category || 'plugin') as CategoryId,
+    m,
+  });
+  const pins = conf.mode === 'mix' ? conf.pins.filter(ofKind).map((p) => asRow(p, 'pin')) : [];
+  const rows: TrendRow[] = (
+    conf.mode === 'manual'
+      ? conf.manual.filter(ofKind).map((p) => asRow(p))
+      : [...pins, ...auto.filter((r) => !pins.some((p) => p.l.project_id === r.l.project_id))]
+  ).slice(0, 10);
+  const hint =
+    sub ||
+    (conf.mode === 'manual'
+      ? 'Picked by the admins'
+      : conf.window === 'month'
+        ? 'Biggest climbers this month'
+        : 'Biggest climbers this week');
   return (
     <section className="mf-sec" aria-label={title}>
       <div className="mf-sec-h">
         <h3 className="mc">{title}</h3>
-        <span className="hint">Most followed lately</span>
+        <span className="hint">{hint}</span>
         <span className="grow" />
         <div className="mf-filt" role="group" aria-label="Trending kind">
           {(['all', ...TREND_KINDS] as const).map((k) => (
@@ -529,57 +756,23 @@ function Trending({
           ))}
         </div>
       </div>
-      {qs.some((q) => q.isPending) && !rows.length ? (
+      {conf.mode !== 'manual' && qs.some((q) => q.isPending) && !rows.length ? (
         <Skeleton w="100%" h={220} />
       ) : rows.length ? (
         <ol className="mf-trend">
-          {rows.map(({ l, c }, n) => {
-            const v = compat(l, c, target);
-            const mine = has(l);
-            return (
-              <li key={`${c}:${l.project_id}`} className="mf-trow">
-                <button
-                  type="button"
-                  className="mf-cardbtn"
-                  aria-label={`Open ${l.title}`}
-                  onClick={() => onOpen(l, c)}
-                />
-                <span className={`mf-rank${n < 3 ? ` r${n + 1}` : ''}`}>{n + 1}</span>
-                <ItemIcon title={l.title} url={l.icon_url} icon={KIND_LOOK[c]?.icon} />
-                <span className="mf-tmain">
-                  <b>{l.title}</b>
-                  <small>
-                    {TYPE[c]} · {l.author}
-                  </small>
-                </span>
-                {mine ? (
-                  <span className="mf-chip in">
-                    <Icon name="check" size={12} />
-                    Installed
-                  </span>
-                ) : v.action === 'install' && v.tone !== 'no' ? (
-                  <button
-                    type="button"
-                    className="mf-btn sm"
-                    aria-label={`Install ${l.title}`}
-                    onClick={() => onAct(l, c)}
-                  >
-                    <Icon name="plus" size={12} />
-                    Install
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="mf-btn sm"
-                    aria-label={`View ${l.title}`}
-                    onClick={() => onOpen(l, c)}
-                  >
-                    View
-                  </button>
-                )}
-              </li>
-            );
-          })}
+          {rows.map(({ l, c, m }, n) => (
+            <TrendItem
+              key={`${c}:${l.project_id}`}
+              l={l}
+              c={c}
+              n={n}
+              target={target}
+              mine={has(l)}
+              onOpen={onOpen}
+              onAct={onAct}
+              under={<MoveBadge m={m} />}
+            />
+          ))}
         </ol>
       ) : (
         <p className="mf-dim">Nothing trending here yet.</p>
@@ -588,11 +781,150 @@ function Trending({
   );
 }
 
+/** One ranked row (Trending and a custom section shown as a ranked list). */
+function TrendItem({
+  l,
+  c,
+  n,
+  target,
+  mine,
+  onOpen,
+  onAct,
+  under,
+}: {
+  l: Listing;
+  c: CategoryId;
+  n: number;
+  target: T;
+  mine: boolean;
+  onOpen: Act;
+  onAct: Act;
+  under?: ReactNode;
+}) {
+  const v = compat(l, c, target);
+  return (
+    <li className="mf-trow">
+      <button
+        type="button"
+        className="mf-cardbtn"
+        aria-label={`Open ${l.title}`}
+        onClick={() => onOpen(l, c)}
+      />
+      <span className={`mf-rank${n < 3 ? ` r${n + 1}` : ''}`}>{n + 1}</span>
+      <ItemIcon title={l.title} url={l.icon_url} icon={KIND_LOOK[c]?.icon} />
+      <span className="mf-tmain">
+        <b>{l.title}</b>
+        <small>
+          {TYPE[c]} · {l.author}
+        </small>
+        {under}
+      </span>
+      {mine ? (
+        <span className="mf-chip in">
+          <Icon name="check" size={12} />
+          Installed
+        </span>
+      ) : v.action === 'install' && v.tone !== 'no' ? (
+        <button
+          type="button"
+          className="mf-btn sm"
+          aria-label={`Install ${l.title}`}
+          onClick={() => onAct(l, c)}
+        >
+          <Icon name="plus" size={12} />
+          Install
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="mf-btn sm"
+          aria-label={`View ${l.title}`}
+          onClick={() => onOpen(l, c)}
+        >
+          View
+        </button>
+      )}
+    </li>
+  );
+}
+
+/** An admin's custom section: hand-picked projects with notes, or a rule run as a catalog search. */
+function CustomShelf({
+  conf,
+  title,
+  target,
+  has,
+  onOpen,
+  onAct,
+  onSeeAll,
+}: {
+  conf: ShelfConf;
+  title: string;
+  target: T;
+  has: (l: Listing) => boolean;
+  onOpen: Act;
+  onAct: Act;
+  onSeeAll: (c: CategoryId) => void;
+}) {
+  const rule = conf.source === 'rule' ? (conf.rule ?? null) : null;
+  const q = useQuery({
+    queryKey: ['market', 'search', 'rule', rule],
+    queryFn: ({ signal }) =>
+      rule
+        ? searchCatalog(
+            providerFor(rule.category),
+            {
+              category: rule.category,
+              sort: rule.sort,
+              genres: rule.genres.length ? rule.genres : undefined,
+              loaders: rule.loaders.length ? rule.loaders : undefined,
+            },
+            signal,
+          )
+        : null,
+    enabled: !!rule,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const items: Listing[] = rule
+    ? ((q.data?.hits ?? []) as Listing[])
+        .slice(0, rule.limit)
+        .map((l) => ({ ...l, provider: l.provider ?? providerFor(rule.category), category: rule.category }))
+    : (conf.items ?? []).map(pickListing);
+  const notes = Object.fromEntries(
+    (conf.items ?? []).filter((p) => p.note).map((p) => [p.project_id, p.note]),
+  );
+  const cat = (rule?.category ?? conf.items?.[0]?.category ?? 'plugin') as CategoryId;
+  if (!items.length)
+    return rule && q.isPending ? (
+      <Skeleton w="100%" h={200} />
+    ) : (
+      <p className="mf-dim">{title}: nothing matches right now.</p>
+    );
+  return (
+    <Shelf
+      title={title}
+      hint={conf.sub ?? undefined}
+      items={items}
+      cat={cat}
+      display={conf.display ?? 'shelf'}
+      notes={notes as Record<string, string>}
+      target={target}
+      has={has}
+      onOpen={onOpen}
+      onAct={onAct}
+      onSeeAll={() => onSeeAll(cat)}
+    />
+  );
+}
+
 function Shelf({
   title,
   hint,
   items,
   cat,
+  display = 'shelf',
+  notes,
   target,
   has,
   onOpen,
@@ -603,6 +935,10 @@ function Shelf({
   hint?: string;
   items: Listing[];
   cat: CategoryId;
+  /** custom sections: a scrolling shelf, a grid or a ranked list (D-046 phase 2) */
+  display?: ShelfDisplay;
+  /** the admin's note per project_id */
+  notes?: Record<string, string>;
   target: T;
   has: (l: Listing) => boolean;
   onOpen: Act;
@@ -618,62 +954,86 @@ function Shelf({
         <h3>{title}</h3>
         {hint ? <span className="hint">{hint}</span> : null}
         <span className="grow" />
-        <IconButton icon="arrl" label="Previous" onClick={() => scroll(-1)} />
-        <IconButton icon="arrr" label="Next" onClick={() => scroll(1)} />
+        {display === 'shelf' ? (
+          <>
+            <IconButton icon="arrl" label="Previous" onClick={() => scroll(-1)} />
+            <IconButton icon="arrr" label="Next" onClick={() => scroll(1)} />
+          </>
+        ) : null}
         <button type="button" className="mf-btn" onClick={onSeeAll}>
           See all
         </button>
       </div>
-      <div className="mf-shelf" ref={row}>
-        {items.slice(0, 12).map((l) => {
-          const v = compat(l, cat, target);
-          const mine = has(l);
-          return (
-            <article className="mf-card" key={l.project_id}>
-              <button
-                type="button"
-                className="mf-cardbtn"
-                aria-label={`Open ${l.title}`}
-                onClick={() => onOpen(l, cat)}
-              />
-              <div className="mf-card-h">
-                <ItemIcon title={l.title} url={l.icon_url} icon={KIND_LOOK[cat]?.icon} size="lg" />
-                <span>
-                  <b>{l.title}</b>
-                  {l.author ? <small>by {l.author}</small> : null}
-                </span>
-              </div>
-              <BadgeTags item={`${l.provider ?? 'modrinth'}:${l.project_id}`} small />
-              <p>{l.description}</p>
-              <div className="mf-card-f">
-                <Verdict v={v} installed={mine} />
-                <span className="dl">
-                  <Icon name="download" size={12} />
-                  {compactNumber(l.downloads)}
-                </span>
-                <span className="grow" />
-                {mine ? (
-                  <button
-                    type="button"
-                    className="mf-btn sm"
-                    onClick={() => onOpen(l, cat)}
-                    aria-label={`Open ${l.title}`}
-                  >
-                    Open
-                  </button>
-                ) : (
-                  <ActBtn
-                    v={v}
-                    label={l.title}
-                    external={l.provider === 'spigot' && l.external}
-                    onClick={() => onAct(l, cat)}
-                  />
-                )}
-              </div>
-            </article>
-          );
-        })}
-      </div>
+      {display === 'list' ? (
+        <ol className="mf-trend">
+          {items.slice(0, 24).map((l, n) => (
+            <TrendItem
+              key={l.project_id}
+              l={l}
+              c={(l.category as CategoryId) || cat}
+              n={n}
+              target={target}
+              mine={has(l)}
+              onOpen={onOpen}
+              onAct={onAct}
+              under={notes?.[l.project_id] ? <small className="mf-cnote">{notes[l.project_id]}</small> : null}
+            />
+          ))}
+        </ol>
+      ) : (
+        <div className={display === 'grid' ? 'mf-gridshelf' : 'mf-shelf'} ref={row}>
+          {items.slice(0, display === 'grid' ? 24 : 12).map((l) => {
+            const c = (l.category as CategoryId) || cat;
+            const v = compat(l, c, target);
+            const mine = has(l);
+            return (
+              <article className="mf-card" key={l.project_id}>
+                <button
+                  type="button"
+                  className="mf-cardbtn"
+                  aria-label={`Open ${l.title}`}
+                  onClick={() => onOpen(l, c)}
+                />
+                <div className="mf-card-h">
+                  <ItemIcon title={l.title} url={l.icon_url} icon={KIND_LOOK[c]?.icon} size="lg" />
+                  <span>
+                    <b>{l.title}</b>
+                    {l.author ? <small>by {l.author}</small> : null}
+                  </span>
+                </div>
+                <BadgeTags item={`${l.provider ?? 'modrinth'}:${l.project_id}`} small />
+                <p>{l.description}</p>
+                {notes?.[l.project_id] ? <p className="mf-cnote">“{notes[l.project_id]}”</p> : null}
+                <div className="mf-card-f">
+                  <Verdict v={v} installed={mine} />
+                  <span className="dl">
+                    <Icon name="download" size={12} />
+                    {compactNumber(l.downloads)}
+                  </span>
+                  <span className="grow" />
+                  {mine ? (
+                    <button
+                      type="button"
+                      className="mf-btn sm"
+                      onClick={() => onOpen(l, c)}
+                      aria-label={`Open ${l.title}`}
+                    >
+                      Open
+                    </button>
+                  ) : (
+                    <ActBtn
+                      v={v}
+                      label={l.title}
+                      external={l.provider === 'spigot' && l.external}
+                      onClick={() => onAct(l, c)}
+                    />
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

@@ -660,6 +660,22 @@ const creatorRoutes = [
 for (const theme of ['dark', 'light'])
   for (const size of SIZES)
     await check('creator', creatorRoutes, '/market/creators/h0rizon/u1', theme, size, (p) => p.getByText('Minigames Hub').waitFor());
+// Discover editor (D-046 phase 2): edit mode, then the New section dialog with a picked project and a note
+const mRoutesEdit = [[/^\/api\/client\/h0rizon\/market\/home$/, { sections: [{ id: 'featured', title: 'Popular for Paper 1.21.4', items: mHits }, { id: 'trending', title: 'Trending', items: [...mHits].slice(1), moves: { since: '2026-11-23', places: { [mHits[1].project_id]: 3, [mHits[2].project_id]: -1 } } }, { id: 'new', title: 'New this week', items: [...mHits].reverse() }] }], ...marketRoutes];
+for (const size of SIZES) {
+  await check('marketedit', mRoutesEdit, '/market', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: /Edit Discover/ }).click();
+    await p.getByRole('region', { name: 'Editing Discover' }).waitFor();
+  });
+  await check('marketsec', mRoutesEdit, '/market', 'dark', size, async (p) => {
+    await p.getByRole('button', { name: /Edit Discover/ }).click();
+    await p.getByRole('button', { name: 'Add a section here' }).last().click();
+    const d = p.getByRole('dialog', { name: 'New section' });
+    await d.getByLabel('Title', { exact: true }).fill('Top Plugins for Prison servers');
+    await d.getByRole('button', { name: /^Add / }).first().click();
+    await p.waitForTimeout(400);
+  });
+}
 await check('marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], (p) => p.getByText('Restart the server after installing.').waitFor());
 await check('marketitem-versions', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], async (p) => {
   await p.getByRole('tab', { name: /Versions/ }).click();

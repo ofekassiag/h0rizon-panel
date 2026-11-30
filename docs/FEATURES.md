@@ -415,6 +415,10 @@ The full target list, mapped to the design system, is the parity inventory in
   include and exclude, all Minecraft releases plus snapshots, and a table (verdict, runs on, Minecraft range,
   downloads, updated, sources); item pages have a banner, the latest version in the title and an Install <version>
   card. Exclude filters the page the sources return (their searches can't exclude).
+  **Phase 2 (2026-11-30, not deployed):** admins press Edit Discover to edit the page in place (move, hide, rename,
+  delete, Add a section here; Publish, Discard, Reset to default); custom sections hold hand-picked projects with
+  notes or a rule; the hero can show picked slides; Trending is Automatic (download gains over a week or month with
+  places moved), Hand-picked, or Pins + automatic.
 - **Marketplace (M4, 2026-11-16)** (`web/src/features/market/`, `/market`, `/market/:provider/:id`, side rail
   Marketplace): MarketplaceHome with search (`/` focuses it), Install into (servers and their instances, from the
   engine's targets, remembered per browser), category pills, a featured hero (rotates every 7 s, pauses on hover and

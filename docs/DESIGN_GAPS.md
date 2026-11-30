@@ -425,9 +425,11 @@ and CreatorProfile previews ("lets replace the current marketplace with this"). 
   meta row (kind, by, stars and reviews, downloads, followers, updated, sources) and an install card with a full-width
   "Install <version>" button. Tabs and their panels stay the preview's.
 - **Creator page:** the banner is the pixel mosaic; the rest stays the preview's.
-- **Left for later phases (need the extension):** the prototype's in-page Discover editor, custom sections and
-  trending modes, the weekly ▲ movement, votes, SpigotMC review import, the Moderation tab and world submissions.
-  Until then admins arrange Discover in Admin › Marketplace › Home layout (the Discover note links there).
+- **Phase 2 (2026-11-30):** the in-page Discover editor, custom sections, hero slides and Trending modes with the
+  pixel movement badge are built as in the prototype, with these differences: no audience setting per section
+  (everyone sees the same page), no "Works on my server" option on rule sections, the editor's dialogs use the
+  owner's dialog shell (D-040), and the movement is measured from the panel's own daily snapshots, not votes.
+- **Left for phase 3:** votes, SpigotMC review import, the Moderation tab and world submissions.
 - **Data the prototype mocks that the API lacks:** ratings on cards and table rows (reviews exist per item only),
   RAM and tick cost, conflicts, size; these columns are left out.
 
