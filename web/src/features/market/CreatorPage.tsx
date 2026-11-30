@@ -37,7 +37,7 @@ import { useFollow, useSetFollow } from '@/api/extras';
 import { useAccount } from '@/api/queries';
 import { ReportDialog, type ReportTarget } from './Community';
 import { compat, useChecks } from './checked';
-import { loadersOf } from './Fused';
+import { itemRouteId, loadersOf } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { VoteWidget } from './SocialParts';
 import { keyOf, useSocialBatch } from './social';
@@ -112,7 +112,7 @@ const fromCreator = (provider: string, c: CreatorProfile): Profile => ({
     description: l.description,
     downloads: l.downloads,
     icon: l.icon_url,
-    open: { provider: l.provider ?? provider, id: l.slug || l.project_id },
+    open: { provider: l.provider ?? provider, id: itemRouteId(l.provider ?? provider, l.project_id, l.slug) },
     listing: { ...l, provider: (l.provider ?? provider) as ProviderId },
   })),
 });

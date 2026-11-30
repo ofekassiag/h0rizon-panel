@@ -31,9 +31,8 @@ const PAGES: { label: string; to: string; adminPerm?: string }[] = [
   { label: 'System › Health and updates', to: '/manage/system' },
   { label: 'System › Extensions', to: '/manage/extensions', adminPerm: 'extensions.read' },
   { label: 'Settings › Announcements', to: '/manage/announcements', adminPerm: 'announcements.read' },
-  { label: 'Marketplace › Queue', to: '/manage/market', adminPerm: 'settings.read' },
+  { label: 'Marketplace › Moderation', to: '/manage/market', adminPerm: 'settings.read' },
   { label: 'Self-serve', to: '/manage/selfserve', adminPerm: 'servers.read' },
-  { label: 'Marketplace › Featured', to: '/manage/market/featured', adminPerm: 'settings.read' },
   { label: 'Marketplace › Flags', to: '/manage/market/flags', adminPerm: 'settings.read' },
   {
     label: 'Marketplace › Official presets (make a preset)',
@@ -41,7 +40,6 @@ const PAGES: { label: string; to: string; adminPerm?: string }[] = [
     adminPerm: 'settings.read',
   },
   { label: 'Marketplace › Badges', to: '/manage/market/badges', adminPerm: 'settings.read' },
-  { label: 'Marketplace › Home layout', to: '/manage/market/layout', adminPerm: 'settings.read' },
   {
     label: 'Marketplace › Sources (CurseForge key)',
     to: '/manage/market/sources',

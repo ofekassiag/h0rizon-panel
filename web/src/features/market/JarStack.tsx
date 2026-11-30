@@ -5,7 +5,7 @@
 // 1-line description on hover, and letting users click any loader in Browse to filter by it.
 
 import { softwareLogo } from '@h0/core/logos';
-import type { Listing } from '@h0/core/marketCatalog';
+import type { CategoryId, Listing } from '@h0/core/marketCatalog';
 import { softwareName } from '@h0/core/marketCompat';
 import { Icon } from '@h0/ds';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
@@ -69,6 +69,20 @@ export function jarMetaOf(id: string): JarMeta {
   );
 }
 
+/** Marketplace Browse category that owns a server software / loader id. */
+export function jarCategoryOf(id: string): CategoryId {
+  const group = jarMetaOf(id).group;
+  if (group === 'Mods') return 'mod';
+  if (group === 'Vanilla') return 'datapack';
+  return 'plugin';
+}
+
+const CAT_PLURAL: Partial<Record<CategoryId, string>> = {
+  plugin: 'Plugins',
+  mod: 'Mods',
+  datapack: 'Datapacks',
+};
+
 interface PopPos {
   top: number;
   left: number;
@@ -81,6 +95,7 @@ export function JarStack({
   first,
   n = 4,
   activeLoaders,
+  currentCategory,
   onPickLoader,
   emptyLabel = 'Any server',
 }: {
@@ -88,6 +103,7 @@ export function JarStack({
   first?: string | null;
   n?: number;
   activeLoaders?: string[];
+  currentCategory?: CategoryId;
   onPickLoader?: (id: string) => void;
   emptyLabel?: string;
 }) {
@@ -175,6 +191,13 @@ export function JarStack({
     items: ord.map(jarMetaOf).filter((m) => m.group === group),
   })).filter((g) => g.items.length > 0);
   const spotMeta = spot ? jarMetaOf(spot) : null;
+  const spotCat = spotMeta ? jarCategoryOf(spotMeta.id) : null;
+  const spotSwitches =
+    !!onPickLoader &&
+    !!currentCategory &&
+    !!spotCat &&
+    spotCat !== currentCategory &&
+    !(currentCategory === 'modpack' && spotCat === 'mod');
   const extra = ord.length - n;
 
   return (
@@ -302,6 +325,12 @@ export function JarStack({
                     ) : null}
                     <b>{spotMeta.name}</b>
                     <span>{spotMeta.line}</span>
+                    {spotSwitches && spotCat ? (
+                      <span className="mf-jpop-go">
+                        {CAT_PLURAL[spotCat] ?? spotCat}
+                        <Icon name="arrr" size={12} />
+                      </span>
+                    ) : null}
                   </>
                 ) : (
                   <span>

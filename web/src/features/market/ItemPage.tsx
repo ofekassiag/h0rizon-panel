@@ -39,7 +39,7 @@ import { Markdown } from '@/shell/Markdown';
 import { BadgeTags } from './Badges';
 import { ReportDialog, type ReportTarget } from './Community';
 import { compat, useChecks } from './checked';
-import { KIND_LOOK, Mosaic, mcRange, Verdict } from './Fused';
+import { itemRouteId, KIND_LOOK, Mosaic, mcRange, Verdict } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { modKey } from './modCount';
 import { SavePop, VoteWidget, WatchButton } from './SocialParts';
@@ -1225,7 +1225,7 @@ function Details({
                   <Link
                     key={x.provider}
                     to="/market/$provider/$id"
-                    params={{ provider: x.provider, id: x.slug || x.project_id || id }}
+                    params={{ provider: x.provider, id: itemRouteId(x.provider, x.project_id || id, x.slug) }}
                     search={{ category: cat } as never}
                     title={`Open it on ${PLATFORM[x.provider] ?? x.provider}`}
                   >
@@ -1305,7 +1305,7 @@ function MoreLike({
             description={h.description}
             icon={h.icon_url}
             cat={cat}
-            to={{ provider, id: h.slug || h.project_id }}
+            to={{ provider, id: itemRouteId(provider, h.project_id, h.slug) }}
             meta={
               provider !== 'atlauncher' ? (
                 <>

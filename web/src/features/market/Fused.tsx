@@ -149,3 +149,12 @@ export const KIND_LOOK: Record<string, { icon: IconName; color: string }> = {
   preset: { icon: 'layers', color: 'var(--chart-2)' },
   world: { icon: 'globe', color: 'var(--chart-3)' },
 };
+
+/**
+ * Route `:id` for `/market/:provider/:id`. CurseForge (`/v1/mods/{id}`), FTB and SpigotMC
+ * look up projects strictly by their numeric `project_id` rather than a slug.
+ */
+export function itemRouteId(provider: string | undefined, project_id: string, slug?: string | null): string {
+  if (provider === 'curseforge' || provider === 'ftb' || provider === 'spigot') return project_id;
+  return slug || project_id;
+}

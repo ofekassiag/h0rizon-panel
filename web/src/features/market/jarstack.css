@@ -339,6 +339,17 @@
   white-space: nowrap;
 }
 
+.mkf.mf-jpop .mf-jpop-ft .mf-jpop-go {
+  margin-inline-start: auto;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 500;
+  color: var(--accent-text);
+  overflow: visible;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mkf .mf-jstack,
   .mkf .mf-js-ico,

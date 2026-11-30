@@ -558,7 +558,15 @@ The owner chose a shell outside the DS `Dock`/`TitleStrip`/`NavBar` previews ("d
   Instances).
 - AdminCreateServer: replaced by the Focus wizard (2026-11-22, see "Create server wizard" above).
 - AdminModeration (`/manage/market`, updated 2026-11-30): unified inside the Admin area (removed from the
-  customer-facing Marketplace nav; `/market/moderation` redirects to `/manage/market`). Tabs are Submissions
+  customer-facing Marketplace nav; `/market/moderation` redirects to `/manage/market`). Legacy `/manage/market/featured`
+  and `/manage/market/layout` admin pages were retired (redirecting to `/market`, where the live in-page Edit Discover
+  editor manages hero slides, sections, and shelf order); the 5 active Admin › Marketplace pages (`Moderation`,
+  `Official presets`, `Badges`, `Flags`, `Sources`) share the Marketplace-aligned `.amx` design with mosaic previews
+  and platform/software logos. In Marketplace itself, the `For` dropdown matches the `fused.html` prototype (`ForPicker`:
+  `Check everything against`, jar logos, right-aligned Monocraft loader + version, no checkboxes). Worlds Browse
+  hides the loader-only `Runs on` column (also for datapacks/resource packs), truncates long titles cleanly with a
+  sticky right Actions column so `Install` is never clipped, and links CurseForge/FTB/Spigot listings by numeric
+  `project_id` (`itemRouteId`). Tabs in Moderation are Submissions
   (with automated flag scan, quick Approve/Reject, and the full manifest-diff Review dialog with J/K/A shortcuts),
   Reports (add-ons, presets, creators), Blocked add-ons, and Audit log. Ratings and reviews were removed across
   the Marketplace and Admin Moderation (votes-only marketplace); `/market/library` rebuilt in the Console +

@@ -1083,6 +1083,8 @@
 }
 .hm .hx-tile .t {
   font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1206,6 +1208,12 @@
 .hm .hx-spot .r .t {
   font-weight: 600;
   font-size: 15px;
+  color: var(--text);
+  text-decoration: none;
+}
+.hm .hx-spot .r .t:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .hm .hx-spot .r .by {
   color: var(--mute);

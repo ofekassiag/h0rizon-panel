@@ -318,7 +318,12 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     const before = spiget;
     // Source facet: ticking Modrinth alone leaves SpigotMC out (none ticked = every source)
     await userEvent.click(screen.getByRole('checkbox', { name: 'Modrinth' }));
-    await userEvent.type(screen.getByRole('textbox', { name: 'Search the marketplace' }), 'perms');
+    // Typing opens live dropdown suggestions without instant-searching Browse; Enter submits to Browse
+    const box = screen.getByRole('textbox', { name: 'Search the marketplace' });
+    await userEvent.type(box, 'perms');
+    const sugg = await screen.findByRole('listbox', { name: 'Search suggestions' }, T);
+    expect(await within(sugg).findByText('LuckPerms', {}, T)).toBeInTheDocument();
+    await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(calls.at(-1)?.path).toContain('q=perms'), T);
     expect(spiget).toBe(before);
   });
@@ -897,6 +902,10 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     await waitFor(() => expect(pill).toBeEnabled(), T);
     expect(await within(pill).findByText('1.2K', {}, T)).toBeTruthy();
     await userEvent.click(pill);
+    // Worlds have no loader (hides redundant "Runs on" column) and CurseForge detail routes use numeric project_id
+    const worldLink = await screen.findByRole('link', { name: 'Sky Islands' }, T);
+    expect(worldLink).toHaveAttribute('href', expect.stringContaining('/market/curseforge/321'));
+    expect(screen.queryByRole('columnheader', { name: 'Runs on' })).not.toBeInTheDocument();
     await userEvent.click(await screen.findByRole('button', { name: 'Install Sky Islands' }, T));
     expect(
       calls.some((c) => c.path.startsWith('/api/client/h0rizon/market/curseforge/search?category=world')),

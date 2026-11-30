@@ -4,7 +4,7 @@ import type { Listing } from '@h0/core/marketCatalog';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { JarStack } from './JarStack';
+import { JarStack, jarCategoryOf } from './JarStack';
 
 const veinMiner: Listing = {
   provider: 'modrinth',
@@ -44,5 +44,18 @@ describe('JarStack hover compatibility deck', () => {
   it('shows Any server when no loader tags exist', () => {
     render(<JarStack l={{ ...veinMiner, categories: [] }} />);
     expect(screen.getByText('Any server')).toBeInTheDocument();
+  });
+
+  it('hints cross-section switch when hovering a mod loader inside plugins', async () => {
+    const onPick = vi.fn();
+    render(<JarStack l={veinMiner} first="paper" currentCategory="plugin" onPickLoader={onPick} />);
+    await userEvent.click(screen.getByRole('button', { name: /Runs on Paper/ }));
+    const deck = await screen.findByRole('tooltip');
+    const forgeBtn = within(deck).getByRole('button', { name: 'Forge' });
+    await userEvent.hover(forgeBtn);
+    expect(deck.querySelector('.mf-jpop-go')).toHaveTextContent('Mods');
+    expect(jarCategoryOf('forge')).toBe('mod');
+    expect(jarCategoryOf('paper')).toBe('plugin');
+    expect(jarCategoryOf('vanilla')).toBe('datapack');
   });
 });

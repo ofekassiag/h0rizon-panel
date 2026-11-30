@@ -1,35 +1,28 @@
-// Admin › Marketplace › Badges and Home layout (round 4, owner answer 4). Extension routes [Verified: extension
-// src/routes/showcase.rs, src/market/showcase.rs]: GET/PUT /api/admin/h0rizon/market/badges {badges: [{slug?, name,
-// color, icon, items: [{provider, project_id}]}]} (PUT replaces all, ≤30 badges and ≤500 placements; the four
-// built-ins can be renamed and recoloured but not removed) and GET/PUT …/market/layout {shelves: [{kind, title?,
-// hidden}], hero: {off}}.
-//
-// Neither is a dialog: badges are a workbench (the list on the left, the picked badge's editor and a live card
-// preview on the right) and the layout is the home page itself drawn as a stack of ghost shelves you move, rename
-// and switch off. Both keep a draft and show a save bar while it differs from what's saved.
+// Admin › Marketplace › Badges (Marketplace-matched `.amx` workbench with a live `.dv-sc` mosaic cover card
+// preview). Legacy `MarketLayout` was removed — Discover layout, hero slides, custom sections, and Trending
+// modes are now edited live in place via Edit Discover on `/market`.
+// Extension route [Verified: extension src/routes/showcase.rs]: GET/PUT /api/admin/h0rizon/market/badges.
 
+import { platformLogo } from '@h0/core/logos';
 import type { ProviderId } from '@h0/core/market';
 import {
   BADGE_COLORS,
   BADGE_ICONS,
   type BadgeColor,
   type BadgeIcon,
-  DEFAULT_LAYOUT,
   getDetail,
-  type HomeLayout,
-  SHELF_KINDS,
-  type ShelfKind,
-  shelfKey,
 } from '@h0/core/marketCatalog';
 import { listPresets } from '@h0/core/marketPresets';
 import { canAdmin } from '@h0/core/permissions';
-import { Button, EmptyState, Field, Icon, IconButton, Input, Select, Skeleton, Switch, toast } from '@h0/ds';
+import { Button, EmptyState, Field, Icon, IconButton, Input, Select, Skeleton, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { BadgeChip } from '@/features/market/Badges';
+import { ItemIcon, Mosaic } from '@/features/market/Fused';
 import { h0json } from './api';
 import { Shell } from './MarketCuration';
+import '@/features/market/discover.css';
 
 const A = '/api/admin/h0rizon/market';
 
@@ -115,7 +108,7 @@ function SaveBar({
   );
 }
 
-/** A project's title, read through the catalog (falls back to the id). */
+/** A project's title & provider logo, read through the catalog (falls back to the id). */
 function ItemName({ it }: { it: Item }) {
   const q = useQuery({
     queryKey: ['market', 'detail', it.provider, it.project_id],
@@ -129,10 +122,22 @@ function ItemName({ it }: { it: Item }) {
     it.provider === 'preset'
       ? presets.find((p) => p.value === it.project_id)?.label
       : (q.data?.title ?? undefined);
+  const logo = it.provider !== 'preset' ? platformLogo(it.provider) : null;
   return (
-    <span className="grow h0-bw-nm">
-      <b>{name ?? it.project_id}</b>
-      <small className="mute">
+    <span className="grow h0-bw-nm" style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {it.provider !== 'preset' ? (
+        <Link
+          to="/market/$provider/$id"
+          params={{ provider: it.provider, id: it.project_id }}
+          style={{ color: 'var(--text)', textDecoration: 'none', fontWeight: 600 }}
+        >
+          {name ?? it.project_id}
+        </Link>
+      ) : (
+        <b>{name ?? it.project_id}</b>
+      )}
+      <small className="mute" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+        {logo ? <img src={logo} alt="" width={12} height={12} /> : <Icon name="layers" size={12} />}
         {SOURCES.find((s) => s.value === it.provider)?.label ?? it.provider}
         {name ? <span className="mono"> · {it.project_id}</span> : null}
       </small>
@@ -163,7 +168,7 @@ function AddItem({ onAdd, taken }: { onAdd: (i: Item) => void; taken: (i: Item) 
     setId('');
   };
   return (
-    <div className="h0-bw-add">
+    <div className="amx-badd">
       <Select
         label="Source"
         value={provider}
@@ -212,9 +217,11 @@ export function MarketBadges() {
   const [draft, setDraft] = useState<Badge[] | null>(null);
   const [pick, setPick] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
   useEffect(() => {
     if (q.data && draft === null) setDraft(q.data);
   }, [q.data, draft]);
+
   const list = draft ?? q.data ?? [];
   const cur = list.find((b) => b.k === pick) ?? list[0];
   const dirty = !!q.data && !!draft && !same(strip(draft), strip(q.data));
@@ -224,6 +231,7 @@ export function MarketBadges() {
     : names.some((n, i) => names.indexOf(n) !== i)
       ? 'Two badges have the same name.'
       : null;
+
   const set = (k: string, patch: Partial<Badge>) =>
     setDraft(list.map((b) => (b.k === k ? { ...b, ...patch } : b)));
   const move = (i: number, d: -1 | 1) => {
@@ -232,6 +240,7 @@ export function MarketBadges() {
     if (x) next.splice(i + d, 0, x);
     setDraft(next);
   };
+
   const save = async () => {
     setBusy(true);
     try {
@@ -248,16 +257,18 @@ export function MarketBadges() {
       setBusy(false);
     }
   };
+
   const addBadge = () => {
     const k = `new-${Date.now()}`;
     setDraft([...list, { k, name: 'New badge', color: 'violet', icon: 'spark', items: [] }]);
     setPick(k);
   };
+
   return (
     <Shell
       crumb="Badges"
       title="Badges"
-      sub="Little tags on marketplace cards that point people to the good stuff. Staff pick, Verified, New and Popular are ready to use."
+      sub="Highlight add-ons and presets across Discover, Browse, and item pages with colour-coded tags."
       action={
         ro || !q.data ? null : (
           <Button variant="primary" icon="plus" onClick={addBadge} disabled={list.length >= 30}>
@@ -270,21 +281,20 @@ export function MarketBadges() {
         <Skeleton w="100%" h={320} />
       ) : q.isError ? (
         <div className="acard">
-          <div className="erow">
-            <b>Badges aren’t available</b>
+          <EmptyState icon="star" title="Badges aren’t available">
             {(q.error as Error).message.includes('404')
               ? 'They come with the next H0rizon extension update.'
               : (q.error as Error).message}
-          </div>
+          </EmptyState>
         </div>
       ) : (
-        <div className="h0-bw">
-          <ul className="acard h0-bw-list" aria-label="Badges">
+        <div className="amx-bgrid">
+          <ul className="amx-blist" aria-label="Badges">
             {list.map((b, i) => (
               <li key={b.k} className={b.k === cur?.k ? 'on' : undefined}>
                 <button
                   type="button"
-                  className="h0-plain h0-bw-pick"
+                  className="amx-bpick"
                   aria-current={b.k === cur?.k ? 'true' : undefined}
                   onClick={() => setPick(b.k)}
                 >
@@ -313,10 +323,11 @@ export function MarketBadges() {
               </li>
             ))}
           </ul>
+
           {cur ? (
-            <section className="acard h0-bw-ed" aria-label={`Edit ${cur.name || 'badge'}`}>
-              <div className="h0-bw-top">
-                <div className="grow">
+            <section className="amx-bed" aria-label={`Edit ${cur.name || 'badge'}`}>
+              <div className="amx-btop">
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                   <Field label="Name" hint="One or two words read best.">
                     {({ id }) => (
                       <Input
@@ -328,63 +339,76 @@ export function MarketBadges() {
                       />
                     )}
                   </Field>
+                  <fieldset className="amx-bsec" disabled={ro}>
+                    <legend>Colour</legend>
+                    <div className="h0-sw" role="radiogroup" aria-label="Colour">
+                      {BADGE_COLORS.map((c) => (
+                        <button
+                          key={c}
+                          type="button"
+                          role="radio"
+                          aria-checked={cur.color === c}
+                          aria-label={COLOR_NAME[c]}
+                          title={COLOR_NAME[c]}
+                          className="h0-bdg-sw"
+                          data-c={c}
+                          onClick={() => set(cur.k, { color: c })}
+                        >
+                          {cur.color === c ? <Icon name="check" size={13} /> : null}
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <fieldset className="amx-bsec" disabled={ro}>
+                    <legend>Icon</legend>
+                    <div className="h0-ig" role="radiogroup" aria-label="Icon">
+                      {BADGE_ICONS.map((ic) => (
+                        <button
+                          key={ic}
+                          type="button"
+                          role="radio"
+                          aria-checked={cur.icon === ic}
+                          aria-label={ICON_NAME[ic]}
+                          title={ICON_NAME[ic]}
+                          onClick={() => set(cur.k, { icon: ic })}
+                        >
+                          <Icon name={ic} size={16} />
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
                 </div>
-                <div className="h0-bw-prev" aria-hidden="true">
-                  <span className="lbl">On a card</span>
-                  <div className="h0-bw-card">
-                    <span className="cv">
-                      <Icon name="plug" size={18} />
-                    </span>
-                    <b>EssentialsX</b>
-                    <small className="mute">by EssentialsX Team</small>
-                    <BadgeChip b={{ ...cur, name: cur.name || 'Untitled' }} small />
-                  </div>
+
+                <div className="amx-bprev mkf" aria-hidden="true">
+                  <span className="lbl">Card preview</span>
+                  <article className="dv-sc">
+                    <div className="dv-cv mf-mosaic">
+                      <Mosaic seed="EssentialsX" cols={24} rows={7} />
+                      <span className="dv-ico">
+                        <ItemIcon title="EssentialsX" />
+                      </span>
+                      <span className="dv-kt">
+                        <Icon name="plug" size={12} />
+                        Plugin
+                      </span>
+                    </div>
+                    <div className="dv-bd">
+                      <b>EssentialsX</b>
+                      <p>Essential commands, homes, kits, and economy for survival servers.</p>
+                      <span className="h0-bdgs">
+                        <BadgeChip b={{ ...cur, name: cur.name || 'Untitled' }} small />
+                      </span>
+                    </div>
+                  </article>
                 </div>
               </div>
-              <fieldset className="h0-bw-fs" disabled={ro}>
-                <legend>Colour</legend>
-                <div className="h0-sw" role="radiogroup" aria-label="Colour">
-                  {BADGE_COLORS.map((c) => (
-                    <button
-                      key={c}
-                      type="button"
-                      role="radio"
-                      aria-checked={cur.color === c}
-                      aria-label={COLOR_NAME[c]}
-                      title={COLOR_NAME[c]}
-                      className="h0-bdg-sw"
-                      data-c={c}
-                      onClick={() => set(cur.k, { color: c })}
-                    >
-                      {cur.color === c ? <Icon name="check" size={13} /> : null}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset className="h0-bw-fs" disabled={ro}>
-                <legend>Icon</legend>
-                <div className="h0-ig" role="radiogroup" aria-label="Icon">
-                  {BADGE_ICONS.map((ic) => (
-                    <button
-                      key={ic}
-                      type="button"
-                      role="radio"
-                      aria-checked={cur.icon === ic}
-                      aria-label={ICON_NAME[ic]}
-                      title={ICON_NAME[ic]}
-                      onClick={() => set(cur.k, { icon: ic })}
-                    >
-                      <Icon name={ic} size={16} />
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <div className="h0-bw-fs">
-                <h4 className="h0-bw-h">
-                  Wears it <span className="mute">{cur.items.length}</span>
+
+              <div className="amx-bsec">
+                <h4 className="amx-bsec-h">
+                  Wears it <span className="mute">({cur.items.length})</span>
                 </h4>
                 {cur.items.length ? (
-                  <ul className="h0-bw-items">
+                  <ul className="amx-bitems">
                     {cur.items.map((it) => (
                       <li key={`${it.provider}:${it.project_id}`}>
                         <ItemName it={it} />
@@ -405,7 +429,7 @@ export function MarketBadges() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="mute h0-bw-none">
+                  <p className="mute" style={{ margin: 0, fontSize: 13 }}>
                     Nothing wears this badge yet. Add a project or a preset below.
                   </p>
                 )}
@@ -418,8 +442,9 @@ export function MarketBadges() {
                   />
                 )}
               </div>
+
               {ro || cur.builtin ? null : (
-                <div className="h0-bw-del">
+                <div className="amx-bdel">
                   <Button
                     variant="danger"
                     icon="trash"
@@ -435,12 +460,15 @@ export function MarketBadges() {
               )}
             </section>
           ) : (
-            <EmptyState icon="star" title="No badges">
-              Make one with New badge.
-            </EmptyState>
+            <div className="acard">
+              <EmptyState icon="star" title="No badges">
+                Make one with New badge.
+              </EmptyState>
+            </div>
           )}
         </div>
       )}
+
       <SaveBar
         dirty={dirty}
         busy={busy}
@@ -449,220 +477,6 @@ export function MarketBadges() {
           setDraft(q.data ?? null);
           setPick(null);
         }}
-        onSave={() => void save()}
-      />
-    </Shell>
-  );
-}
-
-/* ---------------- Home layout ---------------- */
-
-const meta = (k: ShelfKind) => SHELF_KINDS.find((s) => s.kind === k);
-
-/**
- * Fills in shelves an older saved layout doesn't name, so every shelf can be placed. Custom sections, hero slides and
- * the Trending settings (made on the Discover page, D-046 phase 2) are kept as they are, so saving here never drops them.
- */
-function complete(l: HomeLayout): HomeLayout {
-  const have = new Set(l.shelves.map((s) => s.kind));
-  return {
-    ...l,
-    hero: { ...l.hero, off: !!l.hero?.off },
-    shelves: [
-      ...l.shelves.map((s) => ({ ...s, title: s.title ?? null, hidden: !!s.hidden })),
-      ...SHELF_KINDS.filter((s) => s.kind !== 'custom' && !have.has(s.kind)).map((s) => ({
-        kind: s.kind,
-        title: null,
-        hidden: false,
-      })),
-    ],
-  };
-}
-
-export function MarketLayout() {
-  const qc = useQueryClient();
-  const ro = !canAdmin('settings.update');
-  const q = useQuery({
-    queryKey: ['admin', 'market', 'layout'],
-    queryFn: () => h0json<{ layout: HomeLayout }>('GET', `${A}/layout`).then((d) => complete(d.layout)),
-    retry: false,
-  });
-  const [draft, setDraft] = useState<HomeLayout | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [moved, setMoved] = useState<string | null>(null);
-  useEffect(() => {
-    if (q.data && draft === null) setDraft(q.data);
-  }, [q.data, draft]);
-  const l = draft ?? q.data;
-  const dirty = !!q.data && !!draft && !same(draft, q.data);
-  const shown = l?.shelves.filter((s) => !s.hidden).length ?? 0;
-  const setShelf = (key: string, patch: Partial<HomeLayout['shelves'][number]>) =>
-    l && setDraft({ ...l, shelves: l.shelves.map((s) => (shelfKey(s) === key ? { ...s, ...patch } : s)) });
-  const move = (i: number, d: -1 | 1) => {
-    if (!l) return;
-    const next = [...l.shelves];
-    const [x] = next.splice(i, 1);
-    if (!x) return;
-    next.splice(i + d, 0, x);
-    setMoved(shelfKey(x));
-    setDraft({ ...l, shelves: next });
-  };
-  const save = async () => {
-    if (!draft) return;
-    setBusy(true);
-    try {
-      const r = await h0json<{ layout: HomeLayout }>('PUT', `${A}/layout`, draft);
-      const fresh = complete(r.layout);
-      qc.setQueryData(['admin', 'market', 'layout'], fresh);
-      await qc.invalidateQueries({ queryKey: ['market', 'layout'] });
-      setDraft(fresh);
-      toast({ title: 'Home layout saved', description: 'Everyone sees it on their next visit.', tone: 'ok' });
-    } catch (e) {
-      toast({ title: 'Couldn’t save the layout', description: (e as Error).message, tone: 'error' });
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <Shell
-      crumb="Home layout"
-      title="Home layout"
-      sub="Choose what the marketplace home shows, in what order and under what names."
-      action={
-        ro || !q.data ? null : (
-          <Button variant="outline" icon="refresh" onClick={() => setDraft(complete(DEFAULT_LAYOUT))}>
-            Back to the default
-          </Button>
-        )
-      }
-    >
-      {q.isPending ? (
-        <Skeleton w="100%" h={420} />
-      ) : q.isError || !l ? (
-        <div className="acard">
-          <div className="erow">
-            <b>The home layout isn’t available</b>
-            {(q.error as Error | null)?.message.includes('404')
-              ? 'It comes with the next H0rizon extension update.'
-              : (q.error as Error | null)?.message}
-          </div>
-        </div>
-      ) : (
-        <div className="h0-hl">
-          <ol className="h0-hl-page" aria-label="Marketplace home, top to bottom">
-            <li className={`h0-hl-hero${l.hero.off ? ' off' : ''}`}>
-              <div className="gh" aria-hidden="true">
-                <i />
-                <span>
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              </div>
-              <div className="h0-hl-row">
-                <span className="grow">
-                  <b>Featured slideshow</b>
-                  <small className="mute">
-                    The big banner at the top, showing the first shelf’s top four.
-                  </small>
-                </span>
-                <Switch
-                  label="Show the featured slideshow"
-                  checked={!l.hero.off}
-                  disabled={ro}
-                  onChange={(on) => setDraft({ ...l, hero: { ...l.hero, off: !on } })}
-                />
-              </div>
-            </li>
-            {l.shelves.map((s, i) => {
-              const k = shelfKey(s);
-              const m =
-                s.kind === 'custom'
-                  ? { title: s.title ?? 'Custom section', sub: 'Custom section, edited on the Discover page' }
-                  : meta(s.kind);
-              return (
-                <li
-                  key={k}
-                  className={`h0-hl-shelf${s.hidden ? ' off' : ''}${moved === k ? ' moved' : ''}`}
-                  onAnimationEnd={() => setMoved(null)}
-                >
-                  <div className="h0-hl-row">
-                    <span className="h0-hl-n" aria-hidden="true">
-                      {i + 1}
-                    </span>
-                    <span className="grow h0-hl-t">
-                      <Input
-                        aria-label={`Title for ${m?.title}`}
-                        value={s.title ?? ''}
-                        placeholder={m?.title}
-                        maxLength={60}
-                        disabled={ro}
-                        onChange={(e) =>
-                          setShelf(k, { title: e.target.value || (s.kind === 'custom' ? s.title : null) })
-                        }
-                      />
-                      <small className="mute">
-                        {m?.sub}
-                        {s.hidden ? ' · hidden' : ''}
-                      </small>
-                    </span>
-                    {ro ? null : (
-                      <span className="acts">
-                        <IconButton
-                          icon="up"
-                          label={`Move ${m?.title} up`}
-                          disabled={i === 0}
-                          onClick={() => move(i, -1)}
-                        />
-                        <IconButton
-                          icon="chev"
-                          label={`Move ${m?.title} down`}
-                          disabled={i === l.shelves.length - 1}
-                          onClick={() => move(i, 1)}
-                        />
-                      </span>
-                    )}
-                    <Switch
-                      label={`Show ${m?.title}`}
-                      checked={!s.hidden}
-                      disabled={ro || (!s.hidden && shown <= 1)}
-                      onChange={(on) => setShelf(k, { hidden: !on })}
-                    />
-                  </div>
-                  <div className={`gh-row${s.kind === 'presets' ? ' ps' : ''}`} aria-hidden="true">
-                    {Array.from({ length: s.kind === 'presets' ? 3 : 5 }, (_, k) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: fixed ghost cards
-                      <i key={k} />
-                    ))}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          <aside className="acard h0-hl-tip">
-            <Icon name="bulb" size={16} />
-            <div>
-              <b>How it works</b>
-              <p className="mute">
-                Shelves fill themselves from the catalog for each category: plugins, mods, worlds and the
-                rest. Pick the projects on the Featured shelf on the{' '}
-                <Link className="lnk" to="/manage/market/featured">
-                  Featured
-                </Link>{' '}
-                page, and give projects a badge on the{' '}
-                <Link className="lnk" to="/manage/market/badges">
-                  Badges
-                </Link>{' '}
-                page. Empty shelves never show.
-              </p>
-            </div>
-          </aside>
-        </div>
-      )}
-      <SaveBar
-        dirty={dirty}
-        busy={busy}
-        onDiscard={() => setDraft(q.data ?? null)}
         onSave={() => void save()}
       />
     </Shell>

@@ -10,6 +10,7 @@ import { Icon, type IconName, Skeleton } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { type CSSProperties, useRef, useState } from 'react';
+import { itemRouteId } from '@/features/market/Fused';
 import { InstallDialog, type InstallItem } from '@/features/market/InstallDialog';
 import { type Rec, recInstall, recListing, useRecommendations } from '@/features/market/recommend';
 import { useMarketTarget } from '@/features/market/target';
@@ -24,7 +25,7 @@ const addonKind = (t: Target['target']): 'plugin' | 'mod' =>
   t && loadersFor('mod', t.software)?.length ? 'mod' : 'plugin';
 const itemLink = (l: Listing, c: string) => ({
   to: '/market/$provider/$id' as const,
-  params: { provider: l.provider ?? 'modrinth', id: l.slug || l.project_id },
+  params: { provider: l.provider ?? 'modrinth', id: itemRouteId(l.provider, l.project_id, l.slug) },
   search: { category: c } as never,
 });
 const toInstall = (l: Listing, category: 'plugin' | 'mod'): InstallItem => ({

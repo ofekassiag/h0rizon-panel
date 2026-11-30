@@ -241,17 +241,34 @@
   border-radius: 5px;
   color: var(--mute);
 }
+.mf-search-clr {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--mute);
+  cursor: pointer;
+}
+.mf-search-clr:hover {
+  background: var(--w2);
+  color: var(--text);
+}
 .mf-sugg {
   position: absolute;
   top: calc(100% + 6px);
   left: 0;
-  right: 0;
+  min-width: 100%;
+  width: max(100%, min(440px, 92vw));
   z-index: 80;
   padding: 6px;
   border-radius: 12px;
   border: 1px solid var(--w3);
   background: var(--card);
-  box-shadow: 0 16px 36px -10px rgb(0 0 0 / 0.45);
+  box-shadow: 0 18px 42px -12px rgb(0 0 0 / 0.55);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -260,12 +277,25 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 8px 3px;
+  padding: 6px 8px 4px;
   font-family: "Monocraft", var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--mute);
+}
+.mf-sugg-st {
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 11px;
+  color: var(--mute);
+}
+.mf-sugg-empty {
+  padding: 12px 10px;
+  font-size: 12.5px;
+  color: var(--mute);
+  text-align: center;
 }
 .mf-sugg-h button {
   border: 0;
@@ -314,6 +344,83 @@
 .mf-sugg-r:hover {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
+.mf-sugg-hit {
+  height: auto;
+  min-height: 46px;
+  padding: 6px 9px;
+  gap: 10px;
+}
+.mf-sugg-hit .lbl {
+  flex: 0 1 auto;
+  font-weight: 500;
+}
+.mf-sugg-ico {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 7px;
+  background: var(--w1);
+  border: 1px solid var(--w2);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--mute);
+}
+.mf-sugg-ico img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mf-sugg-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.mf-sugg-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.mf-sugg-tag {
+  flex: none;
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--w1);
+  border: 1px solid var(--w2);
+  color: var(--mute);
+}
+.mf-sugg-sub {
+  font-size: 11.5px;
+  color: var(--mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mf-sugg-dl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.mf-sugg-all {
+  margin-top: 3px;
+  padding-top: 6px;
+  height: 38px;
+  border-top: 1px solid var(--w2);
+  border-radius: 0 0 8px 8px;
+  color: var(--mute);
+}
+.mf-sugg-all .lbl b {
+  color: var(--text);
+  font-weight: 600;
+}
 .mf-for {
   display: inline-flex;
   align-items: center;
@@ -353,6 +460,108 @@
 }
 .mf-for[aria-expanded="true"] > svg:last-child {
   transform: rotate(180deg);
+}
+/* Prototype .pop server picker (fused.html lines 108-114 & 1395) */
+.mkf.mf-forpop {
+  position: fixed;
+  z-index: 900;
+  min-width: 268px;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 6px;
+  border-radius: 12px;
+  border: 1px solid var(--w3);
+  background: var(--pop, var(--card));
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.55);
+  color: var(--text);
+  transform-origin: top right;
+  animation: mf-forpop-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes mf-forpop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.mkf.mf-forpop .mf-forpop-lab {
+  font-size: 11px;
+  color: var(--mute);
+  padding: 6px 9px 4px;
+}
+.mkf.mf-forpop .mf-forpop-mi {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+.mkf.mf-forpop .mf-forpop-mi:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.mkf.mf-forpop .mf-forpop-mi:not(:disabled):hover,
+.mkf.mf-forpop .mf-forpop-mi:not(:disabled):focus-visible {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  outline: none;
+}
+.mkf.mf-forpop .mf-forpop-mi.act {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.mkf.mf-forpop .mf-forpop-mi .ico {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--mute);
+}
+.mkf.mf-forpop .mf-forpop-mi .ico img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+}
+.mkf.mf-forpop .mf-forpop-mi .nm {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.mkf.mf-forpop .mf-forpop-mi small {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.mkf.mf-forpop .mf-forpop-mi .chk {
+  display: inline-flex;
+  color: var(--ok);
+  flex: none;
+}
+.mkf.mf-forpop .mf-forpop-sep {
+  height: 1px;
+  background: var(--w2);
+  margin: 5px 2px;
+}
+.mkf.mf-forpop .mf-forpop-empty {
+  padding: 8px 9px;
+  font-size: 12.5px;
+  color: var(--mute);
 }
 
 /* ── Kind pills (Browse) ─────────────────────────────── */

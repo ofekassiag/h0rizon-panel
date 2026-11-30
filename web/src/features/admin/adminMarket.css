@@ -1,0 +1,483 @@
+/* Shared Marketplace-aligned styling for all Admin › Marketplace pages:
+   Official presets, Badges, Flags, Sources (pairs with adminModeration.css's .amx primitives). */
+
+@import "./adminModeration.css";
+
+.amx-sub {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+/* ── Sources grid ── */
+.amx-sgrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 780px) {
+  .amx-sgrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.amx-scard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--w2);
+  background: var(--card);
+  transition: border-color 150ms ease-out;
+}
+
+.amx-scard:hover {
+  border-color: var(--w3);
+}
+
+.amx-scard.is-err {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--w2));
+  background: color-mix(in srgb, var(--bad) 4%, var(--card));
+}
+
+.amx-scard-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.amx-slogo {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--w1);
+  border: 1px solid var(--w2);
+}
+
+.amx-slogo img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  display: block;
+}
+
+.amx-scard-h {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.amx-scard-h b {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.amx-scard-h small {
+  font-size: 12px;
+  color: var(--mute);
+}
+
+.amx-scard-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mute);
+}
+
+.amx-scard-ft {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--w1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ── Badges workbench ── */
+.amx-bgrid {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 880px) {
+  .amx-bgrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.amx-blist {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--w2);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.amx-blist li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition:
+    background-color 140ms ease-out,
+    border-color 140ms ease-out;
+}
+
+.amx-blist li:hover {
+  background: var(--w1);
+}
+
+.amx-blist li.on {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.amx-bpick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 5px 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.amx-bed {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  border-radius: 14px;
+  border: 1px solid var(--w2);
+  background: var(--card);
+}
+
+.amx-btop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 256px;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .amx-btop {
+    grid-template-columns: 1fr;
+  }
+}
+
+.amx-bprev {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.amx-bprev .lbl {
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.amx-bsec {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.amx-bsec legend,
+.amx-bsec-h {
+  margin: 0;
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.amx-bitems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.amx-bitems li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--w2);
+  background: var(--w1);
+}
+
+.amx-badd {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .amx-badd {
+    grid-template-columns: 1fr;
+  }
+}
+
+.amx-bdel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--w1);
+}
+
+/* ── Official presets maker + list ── */
+.amx-pmpick {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 680px) {
+  .amx-pmpick {
+    grid-template-columns: 1fr;
+  }
+}
+
+.amx-pmpick button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid var(--w2);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease-out,
+    background-color 150ms ease-out,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.amx-pmpick button:hover {
+  border-color: var(--w3);
+  transform: translateY(-1px);
+}
+
+.amx-pmpick button[aria-checked="true"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--w2));
+  background: color-mix(in srgb, var(--accent) 8%, var(--card));
+}
+
+.amx-pmpick .ic {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--w1);
+  border: 1px solid var(--w2);
+  color: var(--accent-text);
+}
+
+.amx-pmpick b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.amx-pmpick small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+.amx-pmgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 960px) {
+  .amx-pmgrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.amx-pmform {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.amx-pmsec {
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--w2);
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.amx-pmsec h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.amx-pmsec h3 .n {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent-text);
+  font-family: "Monocraft", var(--font-mono);
+  font-size: 11px;
+}
+
+.amx-pmsw {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.amx-pmsw button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--w2);
+  background: var(--w1);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.amx-pmsw button[aria-checked="true"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--w2));
+  background: color-mix(in srgb, var(--accent) 12%, var(--w1));
+}
+
+.amx-pmsw button img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  flex: none;
+}
+
+.amx-pmsw b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.amx-pmsw small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mute);
+}
+
+.amx-pmside {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.amx-prow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--w2);
+  background: var(--card);
+  flex-wrap: wrap;
+}
+
+.amx-prow:hover {
+  border-color: var(--w3);
+}
+
+.amx-prow-info {
+  flex: 1;
+  min-width: 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.amx-prow-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.amx-prow-top b {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.amx-prow-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amx-pmpick button {
+    transition: none;
+  }
+  .amx-pmpick button:hover {
+    transform: none;
+  }
+}
