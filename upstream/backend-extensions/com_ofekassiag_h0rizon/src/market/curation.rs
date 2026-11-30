@@ -255,11 +255,26 @@ pub async fn list_flags(db: &shared::database::Database) -> Result<Vec<FlagRow>,
 
 pub async fn replace_flags(db: &shared::database::Database, items: &[FlagInput], user: uuid::Uuid) -> Result<(), sqlx::Error> {
     let mut tx = db.write().begin().await?;
+    // a Moderation block (phase 3) keeps its name and the level it replaced when this list is saved again
+    let kept = sqlx::query("SELECT provider, project_id, coalesce(version_id, '') AS v, title, blocked_from_level, blocked_from_note FROM h0_market_flags")
+        .fetch_all(&mut *tx)
+        .await?;
+    let mut extra: std::collections::HashMap<(String, String, String), (Option<String>, Option<String>, Option<String>)> = std::collections::HashMap::new();
+    for r in &kept {
+        extra.insert(
+            (r.try_get("provider")?, r.try_get("project_id")?, r.try_get("v")?),
+            (r.try_get("title")?, r.try_get("blocked_from_level")?, r.try_get("blocked_from_note")?),
+        );
+    }
     sqlx::query("DELETE FROM h0_market_flags").execute(&mut *tx).await?;
     for i in items {
+        let key = (i.provider.clone(), i.project_id.clone(), i.version_id.clone().unwrap_or_default());
+        let (title, from_level, from_note) = extra.get(&key).cloned().unwrap_or_default();
+        // the pre-block level only means something while the flag is still the block
+        let (from_level, from_note) = if i.level == "malicious" && i.version_id.is_none() { (from_level, from_note) } else { (None, None) };
         sqlx::query(
-            "INSERT INTO h0_market_flags (provider, project_id, version_id, level, note, created_by)
-             VALUES ($1, $2, $3, $4, $5, $6)",
+            "INSERT INTO h0_market_flags (provider, project_id, version_id, level, note, created_by, title, blocked_from_level, blocked_from_note)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
         )
         .bind(&i.provider)
         .bind(&i.project_id)
@@ -267,6 +282,9 @@ pub async fn replace_flags(db: &shared::database::Database, items: &[FlagInput],
         .bind(&i.level)
         .bind(&i.note)
         .bind(user)
+        .bind(title)
+        .bind(from_level)
+        .bind(from_note)
         .execute(&mut *tx)
         .await?;
     }

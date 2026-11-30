@@ -172,6 +172,56 @@ export async function getSpigotAuthor(id: number, signal?: AbortSignal): Promise
   return str((body as { name?: unknown }).name) || null;
 }
 
+/** A SpigotMC review (Spiget `ResourceReview`: `message` and `responseMessage` are base64 HTML, `date` unix seconds,
+ * `rating.average` the stars) [Verified: live API 2026-11-30, /v2/resources/9089/reviews]. */
+export interface SpigotReview {
+  id: number;
+  author: number | null;
+  rating: number;
+  text: string;
+  /** The author's reply, when they wrote one. */
+  reply: string | null;
+  version: string | null;
+  date: string | null;
+}
+
+const b64text = (v: unknown) => {
+  const d = str(v);
+  if (!d) return '';
+  try {
+    return htmlToText(new TextDecoder().decode(Uint8Array.from(atob(d), (c) => c.charCodeAt(0))));
+  } catch {
+    return '';
+  }
+};
+
+export function parseReview(r: Record<string, unknown>): SpigotReview | null {
+  const id = num(r.id);
+  const stars = num((r.rating as { average?: unknown } | undefined)?.average);
+  if (!id || stars === null) return null;
+  return {
+    id,
+    author: num((r.author as { id?: unknown } | undefined)?.id),
+    rating: Math.min(5, Math.max(1, Math.round(stars))),
+    text: b64text(r.message),
+    reply: b64text(r.responseMessage) || null,
+    version: str(r.version).trim() || null,
+    date: unix(r.date),
+  };
+}
+
+/** A page of a resource's reviews, newest first (`pages`: from Spiget's X-Page-Count). */
+export async function getSpigotReviews(id: number, page = 1, size = 10, signal?: AbortSignal) {
+  const { body, pages } = await get(
+    `/resources/${Math.trunc(id)}/reviews?size=${size}&page=${Math.max(1, Math.trunc(page))}&sort=-date`,
+    signal,
+  );
+  const reviews = (Array.isArray(body) ? body : [])
+    .map((x) => parseReview(x as Record<string, unknown>))
+    .filter((x): x is SpigotReview => !!x);
+  return { reviews, pages: pages ?? 1 };
+}
+
 /** Spigot descriptions are HTML from strangers: keep the words and line breaks, drop every tag. */
 export function htmlToText(html: string): string {
   return html

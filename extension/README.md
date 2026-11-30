@@ -66,6 +66,25 @@ stored only once they come from real gains) and returns `trending` (week) and `t
 `moves: {since, places: {project_id: n}}`. Migration `20261130000000_h0_market_trend` adds `h0_market_trend_days`
 (one row per day per candidate, pruned after 45 days).
 
+Marketplace phase 3 (D-046, 2026-11-30, compiled copy, **not deployed**): moderation (`src/market/moderation.rs`,
+`src/routes/moderation.rs`; migration `20261201000000_h0_market_moderation`). Review rules in `h0_market_mod_rules`
+(one row: `hold_links` default on, `word_filter` + `words` ≤200, `installed_only`, `import_spigot` default on).
+`PUT …/reviews/mine` refuses people in `h0_market_review_bans` (403) and, with `installed_only`, people without a
+marketplace install (403); a review with a link or a filtered word is saved with `held_at`/`held_reason` and only its
+author sees it (`held: true` in the reply) until a moderator publishes it. Admin routes under `/api/admin/h0rizon/market/`
+(`settings.read` to look, `settings.update` to act; each writes an `h0_market_events` "moderate" row and an activity-log
+entry): `GET moderation` (held, bans, blocked, rules), `PUT moderation/rules`, `GET audit?before=<id>` (moderation and
+Discover publishes, 100 a page), `POST reviews/{id}/publish`, `POST reviews/{id}/ban {reason}` (hides it and stops its
+author), `DELETE review-bans/{uuid}`, `POST blocked {provider, project_id, title, reason}` and `DELETE
+blocked/{provider}/{project}` (a whole-project `malicious` flag with a title, which the install engine already refuses;
+a `vulnerable`/`deprecated` whole-project flag it replaces is kept in `blocked_from_level/_note` and put back on unblock,
+and saving Admin › Marketplace › Flags keeps titles). Held ratings count nowhere (reviews panel, preset cards, rating
+sort), and an author held by the word filter is told "Word filter", never the word.
+Client `GET /api/client/h0rizon/market/review-rules` (the rules without the word list). The queue's reports now carry
+the reported review (`review: {provider, project_id, rating, body, user_name, hidden}`), and a Discover publish writes
+a "layout" event for the audit feed. SpigotMC reviews are read by the browser from Spiget, like the rest of the
+SpigotMC pages; nothing in the extension calls Spiget.
+
 ## What v0.7 adds (built 2026-11-13, not installed)
 Marketplace install engine (`docs/runbooks/extension-v0.7-engine.md`, zip `dist/com_ofekassiag_h0rizon-v0.7.c7s.zip`).
 `src/market/engine/`: pure `paths` (path guard), `compat` (port of the SPA's compat.ts), `resolve` (dependencies:

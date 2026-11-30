@@ -111,6 +111,9 @@ export interface Review {
   verified_install: boolean;
   created_at: string;
   mine: boolean;
+  /** Phase 3: the rules hold it for a moderator (only its author sees it). */
+  held?: boolean;
+  held_reason?: string | null;
 }
 export interface ReviewPage {
   summary: { avg: number | null; count: number; dist: number[] };
@@ -399,6 +402,15 @@ export interface QueueData {
     body: string;
     reporter_name: string;
     created_at: string;
+    /** Phase 3: what a reported review says (null when it's gone). */
+    review?: {
+      provider: string;
+      project_id: string | null;
+      rating: number | null;
+      body: string | null;
+      user_name: string | null;
+      hidden: boolean;
+    } | null;
   }[];
 }
 export const getQueue = () =>
@@ -421,6 +433,90 @@ export const moderatePublisher = (
 ) => write(`${A}/publishers/${enc(uuid)}/${action}`, ok, 'Saving', json('POST', { reason }));
 export const resolveReport = (id: string, resolution: string) =>
   write(`${A}/reports/${enc(id)}/resolve`, ok, 'Resolving', json('POST', { resolution }));
+
+/* ---------- moderation, phase 3 (D-046; extension src/routes/moderation.rs) ---------- */
+
+export interface ModRules {
+  hold_links: boolean;
+  word_filter: boolean;
+  /** Admins only; players get the rules without it. */
+  words?: string[];
+  installed_only: boolean;
+  import_spigot: boolean;
+}
+export const DEFAULT_MOD_RULES: ModRules = {
+  hold_links: true,
+  word_filter: false,
+  words: [],
+  installed_only: false,
+  import_spigot: true,
+};
+export interface HeldReview {
+  id: string;
+  provider: string;
+  project_id: string;
+  user_name: string;
+  rating: number;
+  body: string;
+  reason: string;
+  verified_install: boolean;
+  held_at: string;
+}
+export interface ReviewBan {
+  user_uuid: string;
+  user_name: string;
+  reason: string;
+  created_at: string;
+}
+export interface BlockedItem {
+  provider: string;
+  project_id: string;
+  title: string;
+  reason: string;
+  by: string;
+  created_at: string;
+}
+export interface Moderation {
+  held: HeldReview[];
+  bans: ReviewBan[];
+  blocked: BlockedItem[];
+  rules: ModRules;
+}
+export interface AuditEntry {
+  id: number;
+  at: string;
+  who: string;
+  /** What was done: `hide_review`, `approve`, `block`, `publish` (Discover)… */
+  action: string;
+  detail: Record<string, unknown>;
+}
+
+/** null: the panel's extension is older than phase 3. */
+export const getModeration = () =>
+  req(
+    `${A}/moderation`,
+    (b) => (b && Array.isArray((b as Moderation).held) ? (b as Moderation) : undefined),
+    'Loading moderation',
+  );
+export const putModRules = (r: ModRules) =>
+  write(`${A}/moderation/rules`, k<ModRules>('rules'), 'Saving the rules', json('PUT', r));
+export const getAudit = (before?: number) =>
+  req(`${A}/audit${before ? `?before=${before}` : ''}`, k<AuditEntry[]>('entries'), 'Loading the audit log');
+export const publishReview = (id: string) =>
+  write(`${A}/reviews/${enc(id)}/publish`, ok, 'Publishing the review', json('POST'));
+export const banReviewer = (reviewId: string, reason: string) =>
+  write(`${A}/reviews/${enc(reviewId)}/ban`, ok, 'Saving', json('POST', { reason }));
+export const unbanReviewer = (uuid: string) =>
+  write(`${A}/review-bans/${enc(uuid)}`, ok, 'Saving', json('DELETE'));
+export const blockListing = (b: { provider: string; project_id: string; title: string; reason: string }) =>
+  write(`${A}/blocked`, ok, 'Blocking', json('POST', b));
+export const unblockListing = (provider: string, project: string) =>
+  write(`${A}/blocked/${enc(provider)}/${enc(project)}`, ok, 'Unblocking', json('DELETE'));
+/** The rules players may know; the defaults when the extension is older. */
+export const getReviewRules = () =>
+  req(`${C}/review-rules`, k<ModRules>('rules'), 'Loading the review rules')
+    .then((r) => r ?? DEFAULT_MOD_RULES)
+    .catch(() => DEFAULT_MOD_RULES);
 
 /* ---------- pure helpers ---------- */
 

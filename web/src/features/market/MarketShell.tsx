@@ -13,6 +13,7 @@ import { Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-rou
 import { useEffect, useRef, useState } from 'react';
 import { InDock } from '@/shell/dockSlot';
 import './market.css';
+import { useModerationCount } from './modCount';
 import { PublishWizard } from './PublishWizard';
 import { useMarketTarget } from './target';
 
@@ -129,7 +130,17 @@ export function MarketShell() {
   }, [q, cat, home, search.q, navigate]);
   const browse = cat && cat !== 'discover' && cat !== 'preset' ? cat : null;
   const lib = loc.pathname === '/market/library';
-  const tab = lib ? 'library' : home && cat && cat !== 'discover' ? 'browse' : home ? 'discover' : null;
+  const modPage = loc.pathname === '/market/moderation';
+  const tab = lib
+    ? 'library'
+    : modPage
+      ? 'mod'
+      : home && cat && cat !== 'discover'
+        ? 'browse'
+        : home
+          ? 'discover'
+          : null;
+  const modCount = useModerationCount();
   const logo = target?.software ? softwareLogo(target.software) : null;
   return (
     <div className="mk3 h0-mkshell mkf mf-shell">
@@ -167,6 +178,22 @@ export function MarketShell() {
               >
                 My library
               </button>
+              {modCount !== null ? (
+                <button
+                  type="button"
+                  className="mf-tab"
+                  aria-current={tab === 'mod' ? 'page' : undefined}
+                  onClick={() => void navigate({ to: '/market/moderation' })}
+                >
+                  Moderation
+                  {modCount ? (
+                    <small className="mf-tabn num">
+                      {modCount}
+                      <span className="h0-sr"> waiting</span>
+                    </small>
+                  ) : null}
+                </button>
+              ) : null}
             </nav>
             <form
               className="mf-search"

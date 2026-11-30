@@ -10,6 +10,7 @@ import {
   type Collection,
   deleteReview,
   getCollection,
+  getReviewRules,
   getReviews,
   listCollections,
   PresetError,
@@ -151,6 +152,11 @@ export function ReviewsPanel({
   const qc = useQueryClient();
   const key = ['market', 'reviews', provider, project];
   const q = useQuery({ queryKey: key, queryFn: () => getReviews(provider, project), retry: false });
+  const rules = useQuery({
+    queryKey: ['market', 'review-rules'],
+    queryFn: getReviewRules,
+    staleTime: 300_000,
+  }).data;
   const [edit, setEdit] = useState<{ rating: number; body: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -174,8 +180,16 @@ export function ReviewsPanel({
     setBusy(true);
     setError('');
     try {
-      await putReview(provider, project, { rating: edit.rating, body: edit.body.trim() });
-      toast({ title: mine ? 'Review updated' : 'Thanks for the review', tone: 'ok' });
+      const saved = await putReview(provider, project, { rating: edit.rating, body: edit.body.trim() });
+      toast(
+        saved?.held
+          ? {
+              title: 'Your review waits for a moderator',
+              description: `${saved.held_reason || 'The panel’s rules hold it'}. Only you see it until then.`,
+              tone: 'info',
+            }
+          : { title: mine ? 'Review updated' : 'Thanks for the review', tone: 'ok' },
+      );
       setEdit(null);
       qc.invalidateQueries({ queryKey: key });
     } catch (e) {
@@ -223,6 +237,11 @@ export function ReviewsPanel({
           >
             {mine ? 'Edit your review' : 'Write a review'}
           </Button>
+          {rules?.installed_only ? (
+            <small className="hint" style={{ display: 'block', marginTop: 6 }}>
+              Only people who installed it through this panel can review it.
+            </small>
+          ) : null}
         </div>
       </div>
       {reviews.length ? (
@@ -280,6 +299,11 @@ export function ReviewsPanel({
           label="What did you think? (optional)"
           error={error || undefined}
           aside={<small className="mute">{edit?.body.length ?? 0} / 2000</small>}
+          hint={
+            rules?.hold_links || rules?.word_filter
+              ? 'Reviews with links or filtered words wait for a moderator.'
+              : undefined
+          }
         >
           {({ id, describedBy }) => (
             <textarea
@@ -311,6 +335,11 @@ function ReviewRow({ r, onDelete, onReport }: { r: Review; onDelete: () => void;
         </span>
         <b>{r.user_name || 'Someone'}</b>
         <Stars value={r.rating} />
+        {r.held ? (
+          <span className="mf-chip wn" title={r.held_reason || undefined}>
+            Waiting for a moderator
+          </span>
+        ) : null}
         {r.verified_install ? (
           <span className="chip" title="Installed it through this panel">
             <Icon name="check" size={12} /> Installed it

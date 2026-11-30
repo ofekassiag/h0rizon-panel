@@ -29,6 +29,7 @@ pub mod ftb;
 pub mod community;
 pub mod presets;
 pub mod recommend;
+pub mod moderation;
 pub mod showcase;
 pub mod trend;
 

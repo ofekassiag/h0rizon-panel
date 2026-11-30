@@ -419,6 +419,12 @@ The full target list, mapped to the design system, is the parity inventory in
   delete, Add a section here; Publish, Discard, Reset to default); custom sections hold hand-picked projects with
   notes or a rule; the hero can show picked slides; Trending is Automatic (download gains over a week or month with
   places moved), Hand-picked, or Pins + automatic.
+  **Phase 3 (2026-11-30, not deployed):** admins get a Moderation tab in the Marketplace bar (with a count): Reports
+  (remove a review, stop its author reviewing, block an add-on, remove a preset, suspend a creator, or dismiss),
+  Held reviews (Publish or Reject), Submissions (presets scanned against blocked add-ons; approve or reject), Blocked
+  (add-ons nobody can install, people who can't review), the Audit log, and Rules (hold reviews with links, a word
+  filter, only people who installed it can review, SpigotMC reviews on or off). A held review shows only to its
+  author as "Waiting for a moderator". SpigotMC plugin pages show SpigotMC's reviews with the author's replies.
 - **Marketplace (M4, 2026-11-16)** (`web/src/features/market/`, `/market`, `/market/:provider/:id`, side rail
   Marketplace): MarketplaceHome with search (`/` focuses it), Install into (servers and their instances, from the
   engine's targets, remembered per browser), category pills, a featured hero (rotates every 7 s, pauses on hover and

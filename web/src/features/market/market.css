@@ -1499,3 +1499,264 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ── Moderation (phase 3, fused.html modPage) ────────── */
+.mf-tab .mf-tabn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-inline-start: 6px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--warn) 22%, transparent);
+  color: color-mix(in srgb, var(--warn) 62%, var(--text));
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+.mkf.mf-mod {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mkf .mf-mtiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.mkf .mf-mtile {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--mf-bd);
+  border-radius: var(--mf-r);
+  background: var(--card);
+  color: var(--mute);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease;
+}
+.mkf .mf-mtile:hover {
+  border-color: var(--w3);
+}
+.mkf .mf-mtile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.mkf .mf-mtile b {
+  grid-row: span 2;
+  order: -1;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text);
+}
+.mkf .mf-mtile svg {
+  justify-self: end;
+}
+.mkf .mf-mtile small {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+}
+.mkf .mf-mtile.hot b {
+  color: color-mix(in srgb, var(--warn) 62%, var(--text));
+}
+.mkf .mf-mlist {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+}
+.mkf .mf-mcard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--mf-bd);
+  border-radius: var(--mf-r);
+  background: var(--card);
+}
+.mkf .mf-mh {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mkf .mf-mh > svg {
+  color: var(--mute);
+}
+.mkf .mf-mh b {
+  font-weight: 600;
+}
+.mkf .mf-mh .mt {
+  margin-inline-start: auto;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.mkf .mf-mbody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mkf .mf-mbody p {
+  margin: 0;
+  color: var(--mute);
+}
+.mkf .mf-quote {
+  margin: 0;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--w3);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  white-space: pre-wrap;
+}
+.mkf .mf-mcomps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mkf .mf-ma {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mkf .mf-btn.dng {
+  color: color-mix(in srgb, var(--bad) 70%, var(--text));
+  border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+}
+.mkf .mf-btn.dng:hover {
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+}
+.mkf .mf-mrows {
+  padding: 4px 0;
+}
+.mkf .mf-mrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+}
+.mkf .mf-mrow + .mf-mrow {
+  border-top: 1px solid var(--mf-sep);
+}
+.mkf .mf-mrow > svg {
+  color: var(--mute);
+}
+.mkf .mf-mrow .grow {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mkf .mf-mrow small {
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.mkf .mf-h4 {
+  font-size: 15px;
+}
+.mkf .mf-alog {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--mf-bd);
+  border-radius: var(--mf-r);
+  background: var(--card);
+}
+.mkf .mf-alog li {
+  display: grid;
+  grid-template-columns: 110px 130px minmax(0, 1fr);
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+}
+.mkf .mf-alog li + li {
+  border-top: 1px solid var(--mf-sep);
+}
+.mkf .mf-alog time {
+  color: var(--mute);
+}
+.mkf .mf-alog b {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mkf .mf-rules {
+  padding: 4px 16px;
+}
+.mkf .mf-rules .swr {
+  padding: 12px 0;
+}
+.mkf .mf-rules .swr + .swr,
+.mkf .mf-rules .mf-words + .swr {
+  border-top: 1px solid var(--mf-sep);
+}
+.mkf .mf-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 0 12px;
+}
+.mkf .mf-words .fl {
+  width: 100%;
+}
+.mkf .mf-whys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mkf .mf-whys [aria-checked="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+@media (max-width: 760px) {
+  .mkf .mf-mtiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mkf .mf-alog li {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+/* SpigotMC's own reviews on a SpigotMC plugin page (phase 3) */
+.mkf .spr {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--mf-sep);
+}
+.mkf .spr-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 14px;
+}
+.mkf .spr-h h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.mkf .spr-r {
+  padding: 12px 0;
+}
+.mkf .spr-r + .spr-r {
+  border-top: 1px solid var(--mf-sep);
+}
+.mkf .spr-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--w3);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+  font-size: 13.5px;
+}

@@ -19,6 +19,8 @@ pub struct ReviewRow {
     pub body: String,
     pub verified_install: bool,
     pub created_at: DateTime<Utc>,
+    /// Why the rules hold it for a moderator (phase 3); only its author sees a held review.
+    pub held: Option<String>,
 }
 
 impl ReviewRow {
@@ -31,12 +33,15 @@ impl ReviewRow {
             "verified_install": self.verified_install,
             "created_at": self.created_at.to_rfc3339(),
             "mine": self.user_uuid == viewer,
+            "held": self.held.is_some(),
+            // the word list stays with the moderators: the author learns only which rule held it
+            "held_reason": self.held.as_deref().map(|h| if h.starts_with("Word filter") { "Word filter" } else { h }),
         })
     }
 }
 
 const REVIEW_SELECT: &str = "SELECT r.id, r.user_uuid, coalesce(pub.display_name, u.username, '') AS user_name, r.rating, r.body, r.verified_install, \
-     r.created_at FROM h0_market_reviews r LEFT JOIN users u ON u.uuid = r.user_uuid LEFT JOIN h0_market_publishers pub ON pub.user_uuid = r.user_uuid";
+     r.created_at, CASE WHEN r.held_at IS NULL THEN NULL ELSE coalesce(r.held_reason, '') END AS held FROM h0_market_reviews r LEFT JOIN users u ON u.uuid = r.user_uuid LEFT JOIN h0_market_publishers pub ON pub.user_uuid = r.user_uuid";
 
 fn map_review(r: &sqlx::postgres::PgRow) -> Result<ReviewRow, sqlx::Error> {
     Ok(ReviewRow {
@@ -47,13 +52,18 @@ fn map_review(r: &sqlx::postgres::PgRow) -> Result<ReviewRow, sqlx::Error> {
         body: r.try_get("body")?,
         verified_install: r.try_get("verified_install")?,
         created_at: r.try_get("created_at")?,
+        held: r.try_get("held")?,
     })
 }
 
-pub async fn reviews(db: &Database, provider: &str, project: &str, offset: i64, limit: i64) -> Result<Vec<ReviewRow>, sqlx::Error> {
-    let sql = format!("{REVIEW_SELECT} WHERE r.provider = $1 AND r.project_id = $2 AND r.hidden_at IS NULL ORDER BY r.updated_at DESC OFFSET $3 LIMIT $4");
+/// Visible reviews, plus the viewer's own held one (only they see it until a moderator publishes it).
+pub async fn reviews(db: &Database, provider: &str, project: &str, viewer: uuid::Uuid, offset: i64, limit: i64) -> Result<Vec<ReviewRow>, sqlx::Error> {
+    let sql = format!(
+        "{REVIEW_SELECT} WHERE r.provider = $1 AND r.project_id = $2 AND r.hidden_at IS NULL AND (r.held_at IS NULL OR r.user_uuid = $5) \
+         ORDER BY r.updated_at DESC OFFSET $3 LIMIT $4"
+    );
     // REVIEW_SELECT is a constant; inputs are bound
-    let rows = sqlx::query(sqlx::AssertSqlSafe(sql)).bind(provider).bind(project).bind(offset).bind(limit).fetch_all(db.read()).await?;
+    let rows = sqlx::query(sqlx::AssertSqlSafe(sql)).bind(provider).bind(project).bind(offset).bind(limit).bind(viewer).fetch_all(db.read()).await?;
     rows.iter().map(map_review).collect()
 }
 
@@ -63,9 +73,9 @@ pub async fn my_review(db: &Database, provider: &str, project: &str, user: uuid:
     r.as_ref().map(map_review).transpose()
 }
 
-/// `(rating, count)` of the visible reviews.
+/// `(rating, count)` of the visible reviews (held ones don't count yet).
 pub async fn review_counts(db: &Database, provider: &str, project: &str) -> Result<Vec<(i16, i64)>, sqlx::Error> {
-    let rows = sqlx::query("SELECT rating, count(*) AS n FROM h0_market_reviews WHERE provider = $1 AND project_id = $2 AND hidden_at IS NULL GROUP BY rating")
+    let rows = sqlx::query("SELECT rating, count(*) AS n FROM h0_market_reviews WHERE provider = $1 AND project_id = $2 AND hidden_at IS NULL AND held_at IS NULL GROUP BY rating")
         .bind(provider)
         .bind(project)
         .fetch_all(db.read())
@@ -95,10 +105,13 @@ pub async fn verified_install(db: &Database, provider: &str, project: &str, user
 }
 
 /// Create or replace the user's review (a hidden one stays hidden: it can't be re-posted to dodge moderation).
-pub async fn upsert_review(db: &Database, provider: &str, project: &str, user: uuid::Uuid, rating: i16, body: &str, verified: bool) -> Result<Option<uuid::Uuid>, sqlx::Error> {
+/// `held`: why the rules hold it for a moderator (None posts it; an edit is checked again).
+pub async fn upsert_review(db: &Database, provider: &str, project: &str, user: uuid::Uuid, rating: i16, body: &str, verified: bool, held: Option<&str>) -> Result<Option<uuid::Uuid>, sqlx::Error> {
     let r = sqlx::query(
-        "INSERT INTO h0_market_reviews (provider, project_id, user_uuid, rating, body, verified_install) VALUES ($1, $2, $3, $4, $5, $6) \
-         ON CONFLICT (provider, project_id, user_uuid) DO UPDATE SET rating = $4, body = $5, verified_install = $6, updated_at = now() \
+        "INSERT INTO h0_market_reviews (provider, project_id, user_uuid, rating, body, verified_install, held_at, held_reason) \
+         VALUES ($1, $2, $3, $4, $5, $6, CASE WHEN $7::text IS NULL THEN NULL ELSE now() END, $7) \
+         ON CONFLICT (provider, project_id, user_uuid) DO UPDATE SET rating = $4, body = $5, verified_install = $6, updated_at = now(), \
+         held_at = CASE WHEN $7::text IS NULL THEN NULL ELSE now() END, held_reason = $7 \
          WHERE h0_market_reviews.hidden_at IS NULL RETURNING id",
     )
     .bind(provider)
@@ -107,6 +120,7 @@ pub async fn upsert_review(db: &Database, provider: &str, project: &str, user: u
     .bind(rating)
     .bind(body)
     .bind(verified)
+    .bind(held)
     .fetch_optional(db.write())
     .await?;
     r.map(|r| r.try_get("id")).transpose()
@@ -148,8 +162,13 @@ pub async fn insert_report(db: &Database, kind: &str, target: &str, reporter: uu
 
 pub async fn open_reports(db: &Database) -> Result<Vec<Value>, sqlx::Error> {
     let rows = sqlx::query(
-        "SELECT r.id, r.target_kind, r.target_ref, r.reason, r.body, coalesce(u.username, '') AS reporter_name, r.created_at \
-         FROM h0_market_reports r LEFT JOIN users u ON u.uuid = r.reporter WHERE r.state = 'open' ORDER BY r.created_at LIMIT 200",
+        "SELECT r.id, r.target_kind, r.target_ref, r.reason, r.body, coalesce(u.username, '') AS reporter_name, r.created_at, \
+         rv.provider AS rv_provider, rv.project_id AS rv_project, rv.rating AS rv_rating, rv.body AS rv_body, rv.hidden_at IS NOT NULL AS rv_hidden, \
+         coalesce(rp.display_name, ru.username, '') AS rv_user \
+         FROM h0_market_reports r LEFT JOIN users u ON u.uuid = r.reporter \
+         LEFT JOIN h0_market_reviews rv ON r.target_kind = 'review' AND rv.id::text = r.target_ref \
+         LEFT JOIN users ru ON ru.uuid = rv.user_uuid LEFT JOIN h0_market_publishers rp ON rp.user_uuid = rv.user_uuid \
+         WHERE r.state = 'open' ORDER BY r.created_at LIMIT 200",
     )
     .fetch_all(db.read())
     .await?;
@@ -163,6 +182,18 @@ pub async fn open_reports(db: &Database) -> Result<Vec<Value>, sqlx::Error> {
                 "body": r.try_get::<String, _>("body")?,
                 "reporter_name": r.try_get::<Option<String>, _>("reporter_name")?.unwrap_or_default(),
                 "created_at": r.try_get::<DateTime<Utc>, _>("created_at")?.to_rfc3339(),
+                // phase 3: what a reported review says, for the Moderation tab (None when it's gone)
+                "review": match r.try_get::<Option<String>, _>("rv_provider")? {
+                    Some(provider) => json!({
+                        "provider": provider,
+                        "project_id": r.try_get::<Option<String>, _>("rv_project")?,
+                        "rating": r.try_get::<Option<i16>, _>("rv_rating")?,
+                        "body": r.try_get::<Option<String>, _>("rv_body")?,
+                        "user_name": r.try_get::<Option<String>, _>("rv_user")?,
+                        "hidden": r.try_get::<Option<bool>, _>("rv_hidden")?.unwrap_or(false),
+                    }),
+                    None => Value::Null,
+                },
             }))
         })
         .collect()

@@ -836,6 +836,7 @@ pub fn router(state: &State) -> OpenApiRouter<State> {
         .merge(super::presets::admin_router(state))
         .merge(super::showcase::admin_router(state))
         .merge(super::community::admin_router(state))
+        .merge(super::moderation::admin_router(state))
         .merge(super::v12::admin_router(state))
         .merge(super::home::admin_router(state))
         .nest("/networking", super::networking::router(state))

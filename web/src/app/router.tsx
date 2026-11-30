@@ -88,6 +88,7 @@ const ItemPage = lazyRouteComponent(() => import('@/features/market/ItemPage'), 
 const MarketShell = lazyRouteComponent(() => import('@/features/market/MarketShell'), 'MarketShell');
 const CreatorPage = lazyRouteComponent(() => import('@/features/market/CreatorPage'), 'CreatorPage');
 const LibraryPage = lazyRouteComponent(() => import('@/features/market/Library'), 'LibraryPage');
+const MarketModeration = lazyRouteComponent(() => import('@/features/market/Moderation'), 'MarketModeration');
 const SchedulesPage = lazyRouteComponent(() => import('@/features/schedules/SchedulesPage'), 'SchedulesPage');
 const ContentPage = lazyRouteComponent(() => import('@/features/content/ContentPage'), 'ContentPage');
 const InstancesPage = lazyRouteComponent(() => import('@/features/instances/InstancesPage'), 'InstancesPage');
@@ -196,6 +197,12 @@ const marketLibrary = createRoute({
   getParentRoute: () => marketShell,
   path: '/market/library',
   component: LibraryPage,
+});
+// D-046 phase 3: admins moderate from the Marketplace itself (before /market/$provider/$id, which it would match)
+const marketModeration = createRoute({
+  getParentRoute: () => marketShell,
+  path: '/market/moderation',
+  component: MarketModeration,
 });
 const marketCreator = createRoute({
   getParentRoute: () => marketShell,
@@ -541,7 +548,7 @@ export const routeTree = root.addChildren([
       manageNode,
       manageSettingsSection,
     ]),
-    marketShell.addChildren([market, marketLibrary, marketCreator, marketItem]),
+    marketShell.addChildren([market, marketLibrary, marketModeration, marketCreator, marketItem]),
     server.addChildren([
       serverIndex,
       serverFiles,

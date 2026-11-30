@@ -103,6 +103,11 @@ Admin permission: `settings.update`, the same as v0.6's featured and flags route
 `h0_market_events` row and an activity-log entry.
 
 
+## Moderation (phase 3, D-046, 2026-11-30, not deployed)
+Routes and rules: [extension/README.md](../extension/README.md) "Marketplace phase 3" **[Verified: extension
+src/routes/moderation.rs, src/market/moderation.rs]**. The app's page is Marketplace › Moderation
+(`web/src/features/market/Moderation.tsx`); Admin › Marketplace › Queue keeps the full preset review.
+
 ## As built (extension v0.8/v0.9, 2026-11-13)
 - **test_boot not built**: `POST S/presets/plan` with `test_boot:true` returns warning `test_boot_unavailable`; no
   `jobs/{id}/continue`, no `job.trial`. The SPA no longer offers the option.

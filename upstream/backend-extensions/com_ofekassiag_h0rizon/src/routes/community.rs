@@ -31,6 +31,7 @@ mod client {
             service::{bad, err},
             store as engine_store,
         },
+        moderation,
         presets::{self, service::viewer},
     };
 
@@ -65,7 +66,7 @@ mod client {
         valid_listing(&provider, &project)?;
         check_local(&state, &permissions, user.uuid, &provider, &project).await?;
         let (avg, count, dist) = validate::summary(&store::review_counts(&state.database, &provider, &project).await?);
-        let rows = store::reviews(&state.database, &provider, &project, q.offset.unwrap_or(0).clamp(0, 10_000), REVIEWS_PAGE).await?;
+        let rows = store::reviews(&state.database, &provider, &project, user.uuid, q.offset.unwrap_or(0).clamp(0, 10_000), REVIEWS_PAGE).await?;
         ApiResponse::new_serialized(json!({
             "summary": {"avg": avg, "count": count, "dist": dist},
             "reviews": rows.iter().map(|r| r.to_json(user.uuid)).collect::<Vec<_>>(),
@@ -95,12 +96,21 @@ mod client {
         {
             return Err(err(StatusCode::FORBIDDEN, "you can't review your own preset"));
         }
+        if moderation::banned(&state.database, user.uuid).await? {
+            return Err(err(StatusCode::FORBIDDEN, "a moderator stopped you from posting reviews on this panel"));
+        }
         state.cache.ratelimit("h0rizon/reviews", 10, 3600, user.uuid.to_string()).await?;
+        let rules = moderation::rules(&state.database).await?;
         let verified = store::verified_install(&state.database, &provider, &project, user.uuid).await?;
-        if store::upsert_review(&state.database, &provider, &project, user.uuid, rating, &body, verified).await?.is_none() {
+        if rules.installed_only && !verified {
+            return Err(err(StatusCode::FORBIDDEN, "only people who installed it through this panel can review it"));
+        }
+        let held = moderation::hold_reason(&rules, &body);
+        if store::upsert_review(&state.database, &provider, &project, user.uuid, rating, &body, verified, held.as_deref()).await?.is_none() {
             return Err(err(StatusCode::FORBIDDEN, "your review of this listing was hidden by a moderator"));
         }
-        engine_store::event(&state.database, user.uuid, None, None, None, "review", json!({"provider": provider, "project_id": project, "rating": rating}), "saved", None).await;
+        let outcome = if held.is_some() { "held" } else { "saved" };
+        engine_store::event(&state.database, user.uuid, None, None, None, "review", json!({"provider": provider, "project_id": project, "rating": rating}), outcome, None).await;
         let r = store::my_review(&state.database, &provider, &project, user.uuid).await?.ok_or_else(|| err(StatusCode::NOT_FOUND, "review not found"))?;
         ApiResponse::new_serialized(json!({ "review": r.to_json(user.uuid) })).ok()
     }
@@ -443,12 +453,16 @@ mod tests {
             "/market/presets/{preset}/submit", "/market/presets/{preset}/remix", "/market/{provider}/projects/{project}/reviews",
             "/market/{provider}/projects/{project}/reviews/mine", "/market/reports", "/market/publishers/me", "/market/publishers/{uuid}",
             "/market/collections", "/market/collections/{id}", "/market/collections/{id}/follow",
+            // phase 3 moderation
+            "/market/review-rules",
             // v1.0 extras
             "/notifications", "/notifications/read", "/market/follows", "/market/{provider}/authors/{author}/follow",
         ];
         let admin = [
             "/market/curseforge", "/market/featured", "/market/flags", "/market/queue", "/market/presets/{preset}/{action}",
             "/market/reviews/{id}/hide", "/market/publishers/{uuid}/{action}", "/market/reports/{id}/resolve",
+            "/market/moderation", "/market/moderation/rules", "/market/audit", "/market/reviews/{id}/publish", "/market/reviews/{id}/ban",
+            "/market/review-bans/{uuid}", "/market/blocked", "/market/blocked/{provider}/{project}",
         ];
         for set in [&client[..], &admin[..]] {
             let mut r: axum::Router = axum::Router::new();

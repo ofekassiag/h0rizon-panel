@@ -391,7 +391,7 @@ pub async fn list_public(db: &Database, q: &ListQuery<'_>) -> Result<(Vec<Preset
     let order = match q.sort {
         "new" => "p.created_at DESC",
         "updated" => "p.updated_at DESC",
-        "rating" => "(SELECT avg(r.rating) FROM h0_market_reviews r WHERE r.provider = 'local' AND r.project_id = p.slug AND r.hidden_at IS NULL) DESC NULLS LAST, p.downloads DESC",
+        "rating" => "(SELECT avg(r.rating) FROM h0_market_reviews r WHERE r.provider = 'local' AND r.project_id = p.slug AND r.hidden_at IS NULL AND r.held_at IS NULL) DESC NULLS LAST, p.downloads DESC",
         _ => "p.downloads DESC, p.updated_at DESC",
     };
     let filter = "p.deleted_at IS NULL AND p.status = 'published' AND p.visibility = 'public' AND pub.suspended_at IS NULL \
@@ -583,7 +583,7 @@ pub async fn stats(db: &Database, presets: &[PresetRow]) -> Result<HashMap<uuid:
 pub async fn ratings(db: &Database, provider: &str, projects: &[String]) -> Result<Vec<(String, f64, i64)>, sqlx::Error> {
     let rows = sqlx::query(
         "SELECT project_id, avg(rating)::float8 AS avg, count(*) AS n FROM h0_market_reviews WHERE provider = $1 AND project_id = ANY($2) \
-         AND hidden_at IS NULL GROUP BY project_id",
+         AND hidden_at IS NULL AND held_at IS NULL GROUP BY project_id",
     )
     .bind(provider)
     .bind(projects)

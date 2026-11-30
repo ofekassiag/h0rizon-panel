@@ -3,6 +3,33 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-11-30: Marketplace phase 3: Moderation tab, held reviews, blocked add-ons, SpigotMC reviews (not deployed yet, D-046)
+- **Marketplace › Moderation** (admins; the tab shows how many things wait): tiles and tabs for Reports, Held reviews,
+  Submissions, Blocked, Audit log and Rules (`web/src/features/market/Moderation.tsx`, route `/market/moderation`).
+  - Reports: a reported review shows what it says, with Remove review, Remove and stop <name> reviewing, and Keep it;
+    a reported add-on can be blocked; a reported preset removed; a creator on this panel suspended. Each action asks
+    for a reason where one is needed and closes the report.
+  - Held reviews: Publish or Reject. Submissions: submitted presets with their components, scanned against the flags
+    ("Flagged: includes FreeRanks Pro, which is blocked"), Approve and publish or Reject, and a Full review link.
+  - Blocked: blocked add-ons (Unblock) and people who can't review (Let them review). Audit log: every moderation
+    action and Discover publish, in words. Rules: hold reviews with links (on by default), word filter with a word
+    list, only people who installed it can review, and SpigotMC reviews on or off.
+- **Reviews:** a review the rules hold is saved but only its author sees it, marked "Waiting for a moderator", until a
+  moderator publishes it; people stopped from reviewing get a clear refusal. SpigotMC plugin pages show SpigotMC's own
+  reviews (read from Spiget in the browser, with the author's reply, 10 a page).
+- **Extension** (compiled copy): `src/market/moderation.rs`, `src/routes/moderation.rs`, migration
+  `20261201000000_h0_market_moderation` (held columns on reviews, `h0_market_review_bans`, `h0_market_mod_rules`, a
+  title on flags). Routes in extension/README "Marketplace phase 3".
+- Review fixes (opus reviewer): held ratings no longer count on preset cards or the rating sort; a player opening
+  `/market/moderation` never asks for the admin queue; saving Admin › Marketplace › Flags keeps block names; blocking a
+  project with a Vulnerable or Deprecated flag puts that flag back on unblock; an author held by the word filter is
+  told "Word filter", never the word.
+- Tests: Rust `market::moderation` (links, word filter, hold reasons, rules) and the route table: 5 passed (whole
+  extension suite 245 passed, 1 ignored). Core
+  `spiget.test.ts` (review parsing): 2 passed. App `Moderation.test.tsx` (ban from a report, publish held, scan and
+  approve, unblock, audit text, a rule, admins only, SpigotMC reviews on and off): 6 passed. Visual checks `marketmod*`,
+  axe clean in dark, light and charcoal.
+
 ## 2026-11-30: Marketplace phase 2: edit Discover on the page, custom sections, Trending modes (not deployed yet, D-046)
 - Owner: "make it possible for admin to edit the discover page, decide whats trending or automatic, decide what
   section there are, custom sections like … "Top Plugins for Prison servers"".

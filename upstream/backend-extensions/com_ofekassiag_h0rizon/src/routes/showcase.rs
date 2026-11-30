@@ -89,6 +89,14 @@ mod admin {
             Err(msg) => return ApiResponse::error(msg).with_status(StatusCode::BAD_REQUEST).ok(),
         };
         showcase::put_layout(&state.database, &layout, user.uuid).await?;
+        // the moderation audit feed shows Discover publishes too
+        let custom: Vec<&str> = layout.shelves.iter().filter(|s| s.kind == "custom").filter_map(|s| s.title.as_deref()).collect();
+        crate::market::engine::store::event(
+            &state.database, user.uuid, None, None, None, "layout",
+            serde_json::json!({ "shelves": layout.shelves.len(), "custom": custom, "trending": layout.trending.mode }),
+            "publish", None,
+        )
+        .await;
         activity_logger.log("h0rizon:market.layout", serde_json::json!({ "shelves": layout.shelves.len() })).await;
         ApiResponse::new_serialized(LayoutResponse { layout }).ok()
     }

@@ -676,6 +676,62 @@ for (const size of SIZES) {
     await p.waitForTimeout(400);
   });
 }
+// Moderation (D-046 phase 3): reports, then held reviews, submissions with a scan, and the rules
+const modQueue = {
+  presets: [{ preset: { id: 'p9', slug: 'free-op', name: 'Free OP kit', summary: 'Everyone gets OP on join.', tags: [], kind: 'preset', software: 'paper', version: '', publisher: { uuid: 'u9', name: 'xX_dev', verified: false }, downloads: 0, rating: { avg: null, count: 0 }, health: null, verified_build: false, cover_url: null, updated_at: new Date().toISOString() }, version: '1.0.0', changelog: '', manifest: { schema: 'h0preset/1', name: 'Free OP kit', version: '1.0.0', game: 'minecraft-java', software: { id: 'paper', version: '1.21.4' }, components: [{ id: 'a', category: 'plugin', provider: 'modrinth', project: 'freeranks', version: 'v', required: true, title: 'FreeRanks Pro' }, { id: 'b', category: 'plugin', provider: 'modrinth', project: 'lp', version: 'v', required: true, title: 'LuckPerms' }] }, submitted_at: new Date(Date.now() - 3 * 36e5).toISOString() }],
+  reports: [
+    { id: 'r1', target_kind: 'review', target_ref: 'rv1', reason: 'spam', body: '', reporter_name: 'Noa', created_at: new Date(Date.now() - 12 * 6e4).toISOString(), review: { provider: 'modrinth', project_id: mHits[0].project_id, rating: 5, body: 'join play.cheapmc.net for FREE ranks!!! best server', user_name: 'xx_pvp', hidden: false } },
+    { id: 'r2', target_kind: 'listing', target_ref: `modrinth/${mHits[1].project_id}`, reason: 'broken', body: 'Asks for a license key on every start since 9.7.7.', reporter_name: 'alex', created_at: new Date(Date.now() - 2 * 36e5).toISOString() },
+    { id: 'r3', target_kind: 'publisher', target_ref: 'u9', reason: 'other', body: 'Uses the GeyserMC logo and says it is official.', reporter_name: 'Mia', created_at: new Date(Date.now() - 864e5).toISOString() },
+  ],
+};
+const modState = {
+  held: [
+    { id: 'h1', provider: 'modrinth', project_id: mHits[0].project_id, user_name: 'Kenji', rating: 1, body: 'Use my fork instead, link in bio: github.com/kenji/perms', reason: 'Contains a link', verified_install: false, held_at: new Date(Date.now() - 20 * 6e4).toISOString() },
+    { id: 'h2', provider: 'modrinth', project_id: mHits[1].project_id, user_name: 'Ana', rating: 2, body: 'This update is trash, it wiped every home on my server.', reason: 'Word filter: “trash”', verified_install: true, held_at: new Date(Date.now() - 36e5).toISOString() },
+  ],
+  bans: [{ user_uuid: 'u7', user_name: 'spambot42', reason: 'Spam or advertising', created_at: new Date(Date.now() - 3 * 864e5).toISOString() }],
+  blocked: [{ provider: 'modrinth', project_id: 'freeranks', title: 'FreeRanks Pro', reason: 'Backdoor: gives OP to its author', by: 'steve', created_at: new Date(Date.now() - 864e5).toISOString() }],
+  rules: { hold_links: true, word_filter: true, words: ['trash', 'free op'], installed_only: false, import_spigot: true },
+};
+const modRoutes = [
+  [/^\/api\/admin\/h0rizon\/market\/queue$/, modQueue],
+  [/^\/api\/admin\/h0rizon\/market\/moderation$/, modState],
+  [/^\/api\/admin\/h0rizon\/market\/audit$/, { entries: [
+    { id: 3, at: new Date(Date.now() - 864e5).toISOString(), who: 'steve', action: 'block', detail: { title: 'FreeRanks Pro', reason: 'Backdoor: gives OP to its author' } },
+    { id: 2, at: new Date(Date.now() - 3 * 864e5).toISOString(), who: 'Mia', action: 'approve', detail: { slug: 'minigame-lobby' } },
+    { id: 1, at: new Date(Date.now() - 7 * 864e5).toISOString(), who: 'steve', action: 'publish', detail: { shelves: 8, custom: ['Top plugins for Prison servers'] } },
+  ] }],
+  [/^\/api\/client\/h0rizon\/market\/flags\/check$/, { flags: [{ provider: 'modrinth', project_id: 'freeranks', level: 'malicious', note: 'Backdoor' }] }],
+  ...marketRoutes,
+];
+for (const theme of ['dark', 'light', 'charcoal'])
+  for (const size of SIZES)
+    await check('marketmod', modRoutes, '/market/moderation', theme, size, (p) => p.getByText(/join play\.cheapmc/).waitFor());
+await check('marketmod-held', modRoutes, '/market/moderation', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('tab', { name: /Held reviews/ }).click();
+  await p.getByText(/Use my fork/).waitFor();
+});
+await check('marketmod-subs', modRoutes, '/market/moderation', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('tab', { name: /Submissions/ }).click();
+  await p.getByText(/^Flagged/).waitFor();
+});
+await check('marketmod-blocked', modRoutes, '/market/moderation', 'light', SIZES[0], async (p) => {
+  await p.getByRole('tab', { name: /Blocked/ }).click();
+  await p.getByText('spambot42').waitFor();
+});
+await check('marketmod-audit', modRoutes, '/market/moderation', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('tab', { name: 'Audit log' }).click();
+  await p.getByText(/Blocked FreeRanks Pro/).waitFor();
+});
+await check('marketmod-rules', modRoutes, '/market/moderation', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('tab', { name: 'Rules' }).click();
+  await p.getByText('Reviews from source sites').waitFor();
+});
+await check('marketmod-ask', modRoutes, '/market/moderation', 'dark', SIZES[0], async (p) => {
+  await p.getByRole('button', { name: 'Remove and stop xx_pvp reviewing' }).click();
+  await p.getByRole('dialog').getByRole('radio', { name: 'Spam or advertising' }).click();
+});
 await check('marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], (p) => p.getByText('Restart the server after installing.').waitFor());
 await check('marketitem-versions', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', SIZES[0], async (p) => {
   await p.getByRole('tab', { name: /Versions/ }).click();

@@ -200,6 +200,15 @@ export interface MarketReport {
   body: string;
   reporter_name: string;
   created_at: string;
+  /** Phase 3 (D-046): what a reported review says; null when it's gone, missing on older extensions. */
+  review?: {
+    provider: string;
+    project_id: string | null;
+    rating: number | null;
+    body: string | null;
+    user_name: string | null;
+    hidden: boolean;
+  } | null;
 }
 export interface MarketQueue {
   presets: QueueItem[];
@@ -245,7 +254,7 @@ export async function h0json<T>(
   return data as T;
 }
 
-const queueQuery = {
+export const queueQuery = {
   queryKey: adminKey.queue,
   // null = the extension (or the permission) isn't there
   queryFn: () => marketAdmin<MarketQueue>('GET', 'queue').catch(() => null),
