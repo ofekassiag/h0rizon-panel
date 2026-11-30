@@ -172,6 +172,18 @@ const arr = <T>(b: unknown, key: string): T[] | undefined => {
 export const getCategories = (signal?: AbortSignal) =>
   get(`${BASE}/categories`, (b) => arr<Category>(b, 'categories'), 'categories', signal);
 
+/** Source ids currently disabled by an admin (`modrinth`, `hangar`, `curseforge`, `spigot`, `ftb`, `atlauncher`). */
+export const getDisabledSources = (signal?: AbortSignal) =>
+  get(
+    `${BASE}/categories`,
+    (b) => {
+      const list = (b as { disabled_sources?: unknown } | null)?.disabled_sources;
+      return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
+    },
+    'disabled sources',
+    signal,
+  );
+
 export const getHome = (category: CategoryId, signal?: AbortSignal) =>
   get(`${BASE}/home?category=${category}`, (b) => arr<HomeSection>(b, 'sections'), 'the marketplace', signal);
 
@@ -549,7 +561,22 @@ export interface BadgeView {
   badges: BadgeTag[];
   on: Record<string, string[]>;
 }
-export type ShelfKind = 'featured' | 'trending' | 'popular' | 'presets' | 'new' | 'updated' | 'custom';
+export type ShelfKind =
+  | 'kinds'
+  | 'featured'
+  | 'trending'
+  | 'top_for'
+  | 'jars'
+  | 'genres'
+  | 'recommended'
+  | 'creators'
+  | 'popular'
+  | 'presets'
+  | 'new'
+  | 'updated'
+  | 'resourcepacks'
+  | 'collections'
+  | 'custom';
 /** A project an admin put on the Discover page, with what's needed to draw it (D-046 phase 2). */
 export interface MarketPick {
   provider: ProviderId;
@@ -638,12 +665,24 @@ export const pickListing = (p: MarketPick): Listing => ({
 export const fillTitle = (t: string, server?: string | null, software?: string | null) =>
   t.replace(/\{server\}/g, server || 'your server').replace(/\{software\}/g, software || 'your software');
 export const SHELF_KINDS: { kind: ShelfKind; title: string; sub: string }[] = [
+  { kind: 'kinds', title: 'Category tiles', sub: 'Quick-jump cards for plugins, mods, worlds and more' },
   { kind: 'featured', title: 'Featured', sub: 'Your hand-picked projects' },
   { kind: 'trending', title: 'Trending', sub: 'Most followed lately' },
+  { kind: 'top_for', title: 'Top for your server', sub: 'Most downloaded for the active server software' },
+  { kind: 'jars', title: 'Find by server software', sub: 'Interactive jar strip (Paper, Fabric, Forge…)' },
+  { kind: 'genres', title: 'Popular categories', sub: 'Genre filter chips for quick browsing' },
+  {
+    kind: 'recommended',
+    title: 'Recommended for you',
+    sub: 'Tailored picks from server health & co-installs',
+  },
+  { kind: 'creators', title: 'Creators', sub: 'Popular authors across the catalog' },
   { kind: 'popular', title: 'Popular', sub: 'Most downloaded' },
   { kind: 'presets', title: 'Server presets', sub: 'Whole servers in one install' },
   { kind: 'new', title: 'New', sub: 'Fresh releases' },
   { kind: 'updated', title: 'Recently updated', sub: 'Just got a new version' },
+  { kind: 'resourcepacks', title: 'Resource packs', sub: 'Visual packs & server textures' },
+  { kind: 'collections', title: 'Community collections', sub: 'Curated add-on sets shared by players' },
   { kind: 'custom', title: 'Custom section', sub: 'Projects you pick, or a rule' },
 ];
 /** The home as it was before layouts existed. */

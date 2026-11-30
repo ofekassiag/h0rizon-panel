@@ -1184,6 +1184,8 @@ describe('Admin area', { timeout: 20_000 }, () => {
     renderApp('/manage/market/sources');
     expect(await screen.findByRole('button', { name: 'Replace' }, T)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    const confirmDlg = await screen.findByRole('dialog', { name: 'Remove CurseForge key?' });
+    await userEvent.click(within(confirmDlg).getByRole('button', { name: 'Remove key' }));
     await waitFor(
       () => expect(calls.find((c) => c.path.endsWith('/curseforge'))?.body).toEqual({ api_key: null }),
       T,
@@ -3656,61 +3658,24 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(await screen.findByText('WARN disk 91%', {}, T)).toBeInTheDocument();
   });
 
-  it('edits badges in the workbench and saves the whole list', async () => {
+  it('redirects retired /manage/market/badges to Moderation and lets admins disable any source', async () => {
     const calls = setup();
-    const badges = [
-      {
-        slug: 'staff-pick',
-        name: 'Staff pick',
-        color: 'accent',
-        icon: 'star',
-        builtin: true,
-        position: 0,
-        items: [],
-      },
-      {
-        slug: 'verified',
-        name: 'Verified',
-        color: 'ok',
-        icon: 'check',
-        builtin: true,
-        position: 1,
-        items: [],
-      },
-    ];
     msw.use(
-      http.get('*/api/admin/h0rizon/market/badges', () => HttpResponse.json({ badges })),
-      http.put('*/api/admin/h0rizon/market/badges', async ({ request }) => {
-        const body = (await request.json()) as { badges: unknown[] };
-        calls.push({ method: 'PUT', path: '/badges', body });
-        return HttpResponse.json({ badges });
+      http.get('*/api/admin/h0rizon/market/sources', () => HttpResponse.json({ disabled: [] })),
+      http.put('*/api/admin/h0rizon/market/sources', async ({ request }) => {
+        const body = (await request.json()) as { disabled: string[] };
+        calls.push({ method: 'PUT', path: '/sources', body });
+        return HttpResponse.json(body);
       }),
-      http.get('*/api/client/h0rizon/market/modrinth/projects/essentialsx', () =>
-        HttpResponse.json({ project_id: 'essx', title: 'EssentialsX' }),
-      ),
     );
     renderApp('/manage/market/badges');
-    const name = await screen.findByLabelText('Name', {}, T);
-    expect(name).toHaveValue('Staff pick');
-    // built-ins can't be removed, and nothing is dirty yet
-    expect(screen.queryByRole('button', { name: 'Remove this badge' })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull();
-    await userEvent.click(screen.getByRole('radio', { name: 'Pink' }));
-    await userEvent.click(screen.getByRole('radio', { name: 'Bolt' }));
-    await userEvent.type(screen.getByLabelText('Project id or slug'), 'essentialsx{Enter}');
-    // the catalog title replaces the typed id in the list (the preview card says EssentialsX too)
-    await waitFor(() => expect(screen.getAllByText('EssentialsX')).toHaveLength(2), T);
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(calls.find((c) => c.path === '/badges')).toBeTruthy(), T);
-    const sent = calls.find((c) => c.path === '/badges')?.body as { badges: Record<string, unknown>[] };
-    expect(sent.badges[0]).toEqual({
-      slug: 'staff-pick',
-      name: 'Staff pick',
-      color: 'pink',
-      icon: 'bolt',
-      items: [{ provider: 'modrinth', project_id: 'essentialsx' }],
-    });
-    expect(sent.badges).toHaveLength(2);
+    expect(await screen.findByRole('heading', { name: 'Marketplace moderation' }, T)).toBeInTheDocument();
+
+    renderApp('/manage/market/sources');
+    const sw = await screen.findByRole('switch', { name: 'Enable Hangar' }, T);
+    await userEvent.click(sw);
+    await waitFor(() => expect(calls.find((c) => c.path === '/sources')).toBeTruthy(), T);
+    expect(calls.find((c) => c.path === '/sources')?.body).toEqual({ disabled: ['hangar'] });
   });
 
   it('redirects retired /manage/market/layout and /manage/market/featured routes to /market', async () => {

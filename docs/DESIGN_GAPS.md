@@ -558,19 +558,27 @@ The owner chose a shell outside the DS `Dock`/`TitleStrip`/`NavBar` previews ("d
   Instances).
 - AdminCreateServer: replaced by the Focus wizard (2026-11-22, see "Create server wizard" above).
 - AdminModeration (`/manage/market`, updated 2026-11-30): unified inside the Admin area (removed from the
-  customer-facing Marketplace nav; `/market/moderation` redirects to `/manage/market`). Legacy `/manage/market/featured`
-  and `/manage/market/layout` admin pages were retired (redirecting to `/market`, where the live in-page Edit Discover
-  editor manages hero slides, sections, and shelf order); the 5 active Admin › Marketplace pages (`Moderation`,
-  `Official presets`, `Badges`, `Flags`, `Sources`) share the Marketplace-aligned `.amx` design with mosaic previews
-  and platform/software logos. In Marketplace itself, the `For` dropdown matches the `fused.html` prototype (`ForPicker`:
-  `Check everything against`, jar logos, right-aligned Monocraft loader + version, no checkboxes). Worlds Browse
-  hides the loader-only `Runs on` column (also for datapacks/resource packs), truncates long titles cleanly with a
-  sticky right Actions column so `Install` is never clipped, and links CurseForge/FTB/Spigot listings by numeric
-  `project_id` (`itemRouteId`). Tabs in Moderation are Submissions
-  (with automated flag scan, quick Approve/Reject, and the full manifest-diff Review dialog with J/K/A shortcuts),
-  Reports (add-ons, presets, creators), Blocked add-ons, and Audit log. Ratings and reviews were removed across
-  the Marketplace and Admin Moderation (votes-only marketplace); `/market/library` rebuilt in the Console +
-  Storefront `.mkf` aesthetic with interactive KPI filter tiles; `Runs on` jar stacks (`JarStack`) fan open on
+  customer-facing Marketplace nav; `/market/moderation` redirects to `/manage/market`). Legacy `/manage/market/featured`,
+  `/manage/market/layout`, `/manage/market/badges`, and `/manage/market/flags` routes are retired or consolidated:
+  `featured`/`layout` redirect to `/market` (live in-page Edit Discover now customizes EVERY block on Discover —
+  Hero slides/visibility, Quick categories, Featured, Trending, Top for server, Find by server software, Genres,
+  Recommended, Creators, Most popular, Presets, New, Recently updated, Resource packs, Collections, and custom
+  sections — all orderable, hideable, and renamable), `badges` was deleted (only `Official` remains on official
+  presets), and `flags` was verified active in backend install planning (`malicious` hard-blocks installs,
+  `vulnerable`/`deprecated` surface warnings) and merged into Moderation (`/manage/market?tab=flags`). The 3 active
+  Admin › Marketplace pages are `Moderation` (redesigned with Homepage-style status hero, 5 interactive KPI tiles,
+  All Servers–style `FleetTable`, right-hand slide-over `FocusSheet` review drawer with `↑`/`↓`/`J`/`K`/`A` stepping,
+  and merged Flags tab), `Official presets`, and `Sources` (with Enable/Disable switches for all 6 catalog sources:
+  Modrinth, Hangar, CurseForge, SpigotMC, FTB, ATLauncher, backed by `GET/PUT /api/admin/h0rizon/market/sources`).
+  In Marketplace itself, the top nav was simplified to `Discover`, `Browse`, unified `Collections` (combining
+  Collections + Watching under segmented tabs; `/market/watching` redirects to `/market/collections?tab=watching`),
+  and `Profile` (`/market/profile`: creator profile editor, KPI strip, Upload & Publish Studio for Server Presets,
+  Add-on Bundles, and direct Plugin/Mod/World/Datapack/Resource Pack uploads via Wings, plus My Submissions;
+  `/market/library` deleted and redirects to `/market/profile`). The `For` dropdown (`ForPicker`) is opaque
+  (`var(--card)`) and compacted. Worlds Browse hides the loader-only `Runs on` column (also for datapacks/resource
+  packs), truncates long titles cleanly with a sticky right Actions column so `Install` is never clipped, and links
+  CurseForge/FTB/Spigot listings by numeric `project_id` (`itemRouteId`). Ratings and reviews were removed across
+  the Marketplace and Admin Moderation (votes-only marketplace); `Runs on` jar stacks (`JarStack`) fan open on
   hover/focus into a portaled grouped compatibility deck with click-to-filter. Publisher record shows published
   presets, installs and reports; automatic checks run submit-time secret scan, flag scan, and known-source checks
   ("test start" stays unavailable until `test_boot` exists).

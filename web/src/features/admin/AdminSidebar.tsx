@@ -166,8 +166,6 @@ export function AdminSidebar({ mini = false }: { mini?: boolean }) {
               count: queue ? queue.presets + queue.reports : undefined,
             },
             { label: 'Official presets', to: '/manage/market/presets' },
-            { label: 'Badges', to: '/manage/market/badges' },
-            { label: 'Flags', to: '/manage/market/flags' },
             { label: 'Sources', to: '/manage/market/sources' },
           ],
         },

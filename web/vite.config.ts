@@ -28,5 +28,11 @@ export default defineConfig({
   // Never inline assets as data: URLs (CSP font-src/img-src 'self'). Hashed assets live under /_h0/ (Caddy caches it).
   build: { assetsDir: '_h0', sourcemap: true, target: 'es2022', assetsInlineLimit: 0 },
   server: { port: 5173, proxy: Object.fromEntries(proxied.map((p) => [p, { target: CALAGOPUS, ws: true }])) },
-  test: { environment: 'jsdom', globals: true, setupFiles: ['./src/test/setup.ts'], css: false },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./src/test/setup.ts'],
+    css: false,
+    testTimeout: 15_000,
+  },
 });

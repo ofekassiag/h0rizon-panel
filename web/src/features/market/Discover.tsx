@@ -532,9 +532,9 @@ export function Discover({
           ...(all[0]?.items ?? []).map((l) => ({ l }) as Slide),
         ].slice(0, 4);
   const shelves = L.shelves.filter((x) => editing || !x.hidden);
-  const firstShelf = shelves.findIndex((x) => x.kind !== 'presets' && x.kind !== 'custom');
-  // the prototype's fixed sections go right after Trending (or first, when Trending is off)
-  const afterAt = shelves.findIndex((x) => x.kind === 'trending');
+  const firstShelf = shelves.findIndex(
+    (x) => x.kind === 'featured' || x.kind === 'popular' || x.kind === 'new' || x.kind === 'updated',
+  );
   if (home.isPending) return <Skeleton w="100%" h={360} />;
   if (home.data === null)
     return (
@@ -542,14 +542,23 @@ export function Discover({
         The H0rizon extension on this panel doesn’t serve the catalog yet.
       </EmptyState>
     );
-  const middle = (
-    <Fragment key="fixed-a">
-      <TopFor cat={cat} target={target} has={has} onOpen={onOpen} onAct={onAct} onSeeAll={onSeeAll} />
-      <Jars onPick={(c, loader) => browse(c, { loader })} />
-      <Genres cat={cat} onPick={(genre) => browse(cat, { genre })} />
-      <RecShelf target={target} has={has} onOpen={onOpen} onAct={onAct} onSeeAll={onSeeAll} />
-      <Creators lists={all.map((s) => s.items)} />
-    </Fragment>
+  const kindsNav = (
+    <nav className="mf-tiles" aria-label="Kinds">
+      {CATS.filter((c) => c.id !== 'discover').map((c) => (
+        <button
+          key={c.id}
+          type="button"
+          className="mf-tile"
+          style={{ ['--k' as string]: KIND_LOOK[c.id]?.color }}
+          disabled={isSoon(c.id, worlds)}
+          onClick={() => onSeeAll(c.id as CategoryId)}
+        >
+          <Icon name={c.icon} size={20} />
+          <b>{c.label}</b>
+          <small>{isSoon(c.id, worlds) ? 'soon' : (countOf(c.id) ?? ' ')}</small>
+        </button>
+      ))}
+    </nav>
   );
   return (
     <>
@@ -586,7 +595,41 @@ export function Discover({
           </button>
         </div>
       ) : null}
-      {feat.length ? (
+      {editing ? (
+        <div className={`mf-edsec${L.hero.off ? ' off' : ''}`} data-secid="hero">
+          <div className="mf-edtools">
+            <span className="mf-chip">Banner</span>
+            <b>Hero</b>
+            {L.hero.off ? <span className="mf-chip wn">Hidden</span> : null}
+            <span className="grow" />
+            <button type="button" className="mf-btn xs" onClick={() => setHeroDlg(true)}>
+              <Icon name="edit" size={12} />
+              Edit slides
+            </button>
+            <button
+              type="button"
+              className="mf-btn xs"
+              onClick={() => draft && setDraft({ ...draft, hero: { ...draft.hero, off: !draft.hero.off } })}
+            >
+              <Icon name="eye" size={12} />
+              {L.hero.off ? 'Show' : 'Hide'}
+            </button>
+          </div>
+          {feat.length ? (
+            <Hero
+              feat={feat}
+              cat={cat}
+              target={target}
+              has={has}
+              onOpen={onOpen}
+              onAct={onAct}
+              onPreset={onPreset}
+            />
+          ) : (
+            <p className="mf-dim">Hero banner is hidden for players.</p>
+          )}
+        </div>
+      ) : feat.length ? (
         <Hero
           feat={feat}
           cat={cat}
@@ -597,32 +640,71 @@ export function Discover({
           onPreset={onPreset}
         />
       ) : null}
-      <nav className="mf-tiles" aria-label="Kinds">
-        {CATS.filter((c) => c.id !== 'discover').map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            className="mf-tile"
-            style={{ ['--k' as string]: KIND_LOOK[c.id]?.color }}
-            disabled={isSoon(c.id, worlds)}
-            onClick={() => onSeeAll(c.id as CategoryId)}
-          >
-            <Icon name={c.icon} size={20} />
-            <b>{c.label}</b>
-            <small>{isSoon(c.id, worlds) ? 'soon' : (countOf(c.id) ?? ' ')}</small>
-          </button>
-        ))}
-      </nav>
-      {afterAt < 0 ? middle : null}
       {shelves.map((sc, k) => {
         const t = sc.title?.trim() ? fill(sc.title.trim()) : null;
+        const subText = sc.sub?.trim() ? fill(sc.sub.trim()) : undefined;
         const label = t ?? SHELF_KINDS.find((x) => x.kind === sc.kind)?.title ?? sc.kind;
         const sec = all.find((x) => x.id === sc.kind);
         const body =
-          sc.kind === 'presets' ? (
+          sc.kind === 'kinds' ? (
+            kindsNav
+          ) : sc.kind === 'top_for' ? (
+            <TopFor
+              cat={cat}
+              target={target}
+              has={has}
+              onOpen={onOpen}
+              onAct={onAct}
+              onSeeAll={onSeeAll}
+              title={t ?? undefined}
+              sub={subText}
+              editing={editing}
+            />
+          ) : sc.kind === 'jars' ? (
+            <Jars onPick={(c, loader) => browse(c, { loader })} title={t ?? undefined} sub={subText} />
+          ) : sc.kind === 'genres' ? (
+            <Genres
+              cat={cat}
+              onPick={(genre) => browse(cat, { genre })}
+              title={t ?? undefined}
+              sub={subText}
+              editing={editing}
+            />
+          ) : sc.kind === 'recommended' ? (
+            <RecShelf
+              target={target}
+              has={has}
+              onOpen={onOpen}
+              onAct={onAct}
+              onSeeAll={onSeeAll}
+              title={t ?? undefined}
+              sub={subText}
+              editing={editing}
+            />
+          ) : sc.kind === 'creators' ? (
+            <Creators
+              lists={all.map((s) => s.items)}
+              title={t ?? undefined}
+              sub={subText}
+              editing={editing}
+            />
+          ) : sc.kind === 'resourcepacks' ? (
+            <ResourcePacks
+              target={target}
+              has={has}
+              onOpen={onOpen}
+              onAct={onAct}
+              onSeeAll={onSeeAll}
+              title={t ?? undefined}
+              sub={subText}
+              editing={editing}
+            />
+          ) : sc.kind === 'collections' ? (
+            <Collections title={t ?? undefined} sub={subText} editing={editing} />
+          ) : sc.kind === 'presets' ? (
             <StartFresh
               title={t || 'Start fresh'}
-              sub={sc.sub}
+              sub={subText}
               target={target}
               has={has}
               onOpen={onOpen}
@@ -643,7 +725,7 @@ export function Discover({
           ) : sc.kind === 'trending' ? (
             <Trending
               title={t || 'Trending this week'}
-              sub={sc.sub}
+              sub={subText}
               conf={L.trending ?? DEFAULT_TREND}
               target={target}
               has={has}
@@ -654,7 +736,7 @@ export function Discover({
             <Shelf
               title={t || sec.title}
               hint={
-                sc.sub ||
+                subText ||
                 (sc.kind === 'new' ? 'Fresh releases' : k === firstShelf ? 'Most downloaded' : undefined)
               }
               items={sec.items}
@@ -668,14 +750,7 @@ export function Discover({
           ) : editing ? (
             <p className="mf-dim">Nothing in this shelf for {TYPE[cat]?.toLowerCase()}s right now.</p>
           ) : null;
-        const tail = k === afterAt ? middle : null;
-        if (!editing)
-          return (
-            <Fragment key={shelfKey(sc)}>
-              {body}
-              {tail}
-            </Fragment>
-          );
+        if (!editing) return <Fragment key={shelfKey(sc)}>{body}</Fragment>;
         return (
           <Fragment key={shelfKey(sc)}>
             <AddSlot onAdd={() => setSecDlg({ at: k, conf: null })} />
@@ -698,13 +773,10 @@ export function Discover({
             >
               {body}
             </EditFrame>
-            {tail}
           </Fragment>
         );
       })}
       {editing ? <AddSlot onAdd={() => setSecDlg({ at: shelves.length, conf: null })} /> : null}
-      <ResourcePacks target={target} has={has} onOpen={onOpen} onAct={onAct} onSeeAll={onSeeAll} />
-      <Collections />
       <SectionDialog
         open={!!secDlg}
         init={secDlg?.conf ?? null}
@@ -917,6 +989,9 @@ function TopFor({
   onOpen,
   onAct,
   onSeeAll,
+  title: titleOverride,
+  sub: subOverride,
+  editing,
 }: {
   cat: CategoryId;
   target: T;
@@ -924,6 +999,9 @@ function TopFor({
   onOpen: Act;
   onAct: Act;
   onSeeAll: (c: CategoryId) => void;
+  title?: string;
+  sub?: string;
+  editing?: boolean;
 }) {
   const loaders = target?.software ? loadersFor(cat, target.software) : null;
   const q = useQuery({
@@ -944,13 +1022,15 @@ function TopFor({
     retry: false,
   });
   const items = ((q.data?.hits ?? []) as Listing[]).slice(0, 8);
-  if (!target?.software || !loaders?.length || !items.length) return null;
+  if (!target?.software || !loaders?.length || !items.length)
+    return editing ? <p className="mf-dim">Shows top add-ons once a compatible server is picked.</p> : null;
   const plural = (CATS.find((c) => c.id === cat)?.label ?? 'Add-ons').toLowerCase();
   const sw = softwareName(target.software);
-  const title = `Top ${plural} for ${sw} servers`;
+  const title = titleOverride || `Top ${plural} for ${sw} servers`;
+  const sub = subOverride || `Most downloaded for ${sw}${target.version ? ` ${target.version}` : ''}`;
   return (
     <section className="dv-s" aria-label={title}>
-      <SecHead title={title} sub={`Most downloaded for ${sw}${target.version ? ` ${target.version}` : ''}`}>
+      <SecHead title={title} sub={sub}>
         <button type="button" className="mf-btn sm dv-ghost" onClick={() => onSeeAll(cat)}>
           See all
           <Icon name="arrr" size={13} />
@@ -1010,14 +1090,22 @@ const JARS: {
 const JAR_GROUPS = ['Plugins', 'Mods', 'Vanilla', 'Proxy'] as const;
 
 /** "Find by server software": a jar opens Browse for what runs on it; hovering previews its ecosystem & summary. */
-function Jars({ onPick }: { onPick: (c: CategoryId, loader?: string) => void }) {
-  const title = 'Find by server software';
+function Jars({
+  onPick,
+  title: titleOverride,
+  sub: subOverride,
+}: {
+  onPick: (c: CategoryId, loader?: string) => void;
+  title?: string;
+  sub?: string;
+}) {
+  const title = titleOverride || 'Find by server software';
   const [spot, setSpot] = useState<string | null>(null);
   const active = spot ? (JARS.find((j) => j.id === spot) ?? null) : null;
   const activeLogo = active ? softwareLogo(active.id) : null;
   return (
     <section className="dv-s" aria-label={title}>
-      <SecHead title={title} sub="The same jars as the New server dialog" />
+      <SecHead title={title} sub={subOverride || 'The same jars as the New server dialog'} />
       <div className="dv-jars-wrap">
         <div className="dv-jars">
           {JAR_GROUPS.map((g) => (
@@ -1105,7 +1193,19 @@ const GENRE_ICON: Record<string, IconName> = {
 } as Record<string, IconName>;
 
 /** "Popular categories": the kind's genres from the extension's registry; one opens Browse with it ticked. */
-function Genres({ cat, onPick }: { cat: CategoryId; onPick: (genre: string) => void }) {
+function Genres({
+  cat,
+  onPick,
+  title: titleOverride,
+  sub: subOverride,
+  editing,
+}: {
+  cat: CategoryId;
+  onPick: (genre: string) => void;
+  title?: string;
+  sub?: string;
+  editing?: boolean;
+}) {
   const cats = useQuery({
     queryKey: ['market', 'categories'],
     queryFn: ({ signal }) => getCategories(signal),
@@ -1113,11 +1213,11 @@ function Genres({ cat, onPick }: { cat: CategoryId; onPick: (genre: string) => v
     retry: false,
   });
   const genres = (cats.data?.find((c) => c.id === cat)?.genres ?? []).slice(0, 12);
-  if (!genres.length) return null;
-  const title = 'Popular categories';
+  if (!genres.length) return editing ? <p className="mf-dim">No genres configured for this kind.</p> : null;
+  const title = titleOverride || 'Popular categories';
   return (
     <section className="dv-s" aria-label={title}>
-      <SecHead title={title} />
+      <SecHead title={title} sub={subOverride} />
       <div className="dv-catchips">
         {genres.map((g) => (
           <button key={g.id} type="button" className="dv-catchip" onClick={() => onPick(g.id)}>
@@ -1137,21 +1237,30 @@ function RecShelf({
   onOpen,
   onAct,
   onSeeAll,
+  title: titleOverride,
+  sub: subOverride,
+  editing,
 }: {
   target: T;
   has: Has;
   onOpen: Act;
   onAct: Act;
   onSeeAll: (c: CategoryId) => void;
+  title?: string;
+  sub?: string;
+  editing?: boolean;
 }) {
   const recs = useRecommendations(target?.server || undefined, target?.instance ?? null);
   const items = recs.data?.items ?? [];
   const first = items[0];
-  if (!target || !first) return null;
+  if (!target || !first)
+    return editing ? (
+      <p className="mf-dim">Personalized recommendations appear when a server is active.</p>
+    ) : null;
   return (
     <Shelf
-      title={`Recommended for ${target.serverName}`}
-      hint="From its software, add-ons and stats"
+      title={titleOverride || `Recommended for ${target.serverName}`}
+      hint={subOverride || 'From its software, add-ons and stats'}
       items={items.map((r) => recListing(r, target.version))}
       cat={first.category}
       target={target}
@@ -1166,7 +1275,17 @@ function RecShelf({
 type CreatorSeed = { provider: 'modrinth' | 'hangar'; author: string; dl: number; items: Listing[] };
 
 /** "Creators to follow": the authors behind the most downloaded add-ons on this page. */
-function Creators({ lists }: { lists: Listing[][] }) {
+function Creators({
+  lists,
+  title: titleOverride,
+  sub: subOverride,
+  editing,
+}: {
+  lists: Listing[][];
+  title?: string;
+  sub?: string;
+  editing?: boolean;
+}) {
   const seeds = useMemo(() => {
     const m = new Map<string, CreatorSeed>();
     for (const list of lists)
@@ -1183,11 +1302,11 @@ function Creators({ lists }: { lists: Listing[][] }) {
       }
     return [...m.values()].sort((a, b) => b.dl - a.dl).slice(0, 6);
   }, [lists]);
-  if (!seeds.length) return null;
-  const title = 'Creators to follow';
+  if (!seeds.length) return editing ? <p className="mf-dim">No featured creators loaded yet.</p> : null;
+  const title = titleOverride || 'Creators to follow';
   return (
     <section className="dv-s" aria-label={title}>
-      <SecHead title={title} sub="The people behind what you run" />
+      <SecHead title={title} sub={subOverride || 'The people behind what you run'} />
       <div className="dv-crgrid">
         {seeds.map((s) => (
           <CreatorCard key={`${s.provider}:${s.author}`} s={s} />
@@ -1282,12 +1401,18 @@ function ResourcePacks({
   onOpen,
   onAct,
   onSeeAll,
+  title: titleOverride,
+  sub: subOverride,
+  editing,
 }: {
   target: T;
   has: Has;
   onOpen: Act;
   onAct: Act;
   onSeeAll: (c: CategoryId) => void;
+  title?: string;
+  sub?: string;
+  editing?: boolean;
 }) {
   const q = useQuery({
     queryKey: ['market', 'search', 'discover-rp', target?.version ?? null],
@@ -1305,11 +1430,11 @@ function ResourcePacks({
     provider: l.provider ?? 'modrinth',
     category: 'resourcepack' as const,
   }));
-  if (!items.length) return null;
+  if (!items.length) return editing ? <p className="mf-dim">No resource packs available right now.</p> : null;
   return (
     <Shelf
-      title="Resource packs your players will see"
-      hint="Sent when they join"
+      title={titleOverride || 'Resource packs your players will see'}
+      hint={subOverride || 'Sent when they join'}
       items={items}
       cat="resourcepack"
       target={target}
@@ -1322,7 +1447,15 @@ function ResourcePacks({
 }
 
 /** "Collections": public add-on collections (hand-picked sets). */
-function Collections() {
+function Collections({
+  title: titleOverride,
+  sub: subOverride,
+  editing,
+}: {
+  title?: string;
+  sub?: string;
+  editing?: boolean;
+}) {
   const q = useQuery({
     queryKey: ['market', 'collections', 'public'],
     queryFn: () => listCollections('public'),
@@ -1330,11 +1463,11 @@ function Collections() {
     retry: false,
   });
   const list = (q.data ?? []).slice(0, 3);
-  if (!list.length) return null;
-  const title = 'Collections';
+  if (!list.length) return editing ? <p className="mf-dim">No public collections yet.</p> : null;
+  const title = titleOverride || 'Collections';
   return (
     <section className="dv-s" aria-label={title}>
-      <SecHead title={title} sub="Hand-picked sets you can install in one go" />
+      <SecHead title={title} sub={subOverride || 'Hand-picked sets you can install in one go'} />
       <div className="dv-cols3">
         {list.map((c) => (
           <CollCard key={c.id} c={c} />

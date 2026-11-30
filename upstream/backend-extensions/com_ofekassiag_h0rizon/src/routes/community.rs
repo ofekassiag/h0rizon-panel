@@ -464,7 +464,7 @@ mod tests {
             "/market/collections/{id}/items/{provider}/{project}",
         ];
         let admin = [
-            "/market/curseforge", "/market/featured", "/market/flags", "/market/queue", "/market/presets/{preset}/{action}",
+            "/market/curseforge", "/market/sources", "/market/featured", "/market/flags", "/market/queue", "/market/presets/{preset}/{action}",
             "/market/reviews/{id}/hide", "/market/publishers/{uuid}/{action}", "/market/reports/{id}/resolve",
             "/market/moderation", "/market/moderation/rules", "/market/audit", "/market/reviews/{id}/publish", "/market/reviews/{id}/ban",
             "/market/review-bans/{uuid}", "/market/blocked", "/market/blocked/{provider}/{project}",

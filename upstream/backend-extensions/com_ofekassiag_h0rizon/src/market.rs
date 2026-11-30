@@ -1428,6 +1428,33 @@ pub fn key_refused(e: &str) -> bool {
     e.contains("401") || e.contains("403")
 }
 
+/// Every marketplace catalog source that an admin can toggle on or off.
+pub const ALL_SOURCES: &[&str] = &["modrinth", "hangar", "curseforge", "spigot", "ftb", "atlauncher"];
+
+/// Catalog sources currently disabled by an administrator.
+pub async fn disabled_sources(db: &shared::database::Database) -> anyhow::Result<Vec<String>> {
+    use sqlx::Row;
+    let row = sqlx::query("SELECT disabled_sources FROM h0_settings WHERE id").fetch_one(db.read()).await?;
+    let list: Vec<String> = row.try_get("disabled_sources")?;
+    Ok(list)
+}
+
+/// Save the list of disabled marketplace catalog sources (normalised and deduplicated).
+pub async fn set_disabled_sources(db: &shared::database::Database, disabled: &[String]) -> anyhow::Result<Vec<String>> {
+    let mut clean: Vec<String> = Vec::new();
+    for raw in disabled {
+        let s = raw.trim().to_ascii_lowercase();
+        if ALL_SOURCES.contains(&s.as_str()) && !clean.contains(&s) {
+            clean.push(s);
+        }
+    }
+    sqlx::query("UPDATE h0_settings SET disabled_sources = $1, updated = now() WHERE id")
+        .bind(&clean)
+        .execute(db.write())
+        .await?;
+    Ok(clean)
+}
+
 pub fn valid_api_key(k: &str) -> bool {
     (16..=200).contains(&k.len()) && k.bytes().all(|b| b.is_ascii_graphic())
 }

@@ -13,6 +13,41 @@
 }
 
 /* ── vote widget (.vote) ── */
+.mkf .mf-soc-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.mkf .mf-soc-head .mf-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--w2);
+  background: var(--w1);
+  gap: 2px;
+}
+.mkf .mf-soc-head .mf-seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--mute);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.mkf .mf-soc-head .mf-seg button[aria-selected="true"] {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.16);
+}
 .mkf .mf-vote {
   display: flex;
   flex-direction: column;

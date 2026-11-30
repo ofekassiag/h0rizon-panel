@@ -424,18 +424,18 @@
 .mf-for {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 12px;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px;
   border: 1px solid var(--w2);
-  border-radius: 10px;
+  border-radius: 9px;
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
-  max-width: 340px;
+  max-width: 300px;
 }
 .mf-for:hover,
 .mf-for[aria-expanded="true"] {
@@ -465,13 +465,13 @@
 .mkf.mf-forpop {
   position: fixed;
   z-index: 900;
-  min-width: 268px;
-  max-width: min(360px, calc(100vw - 16px));
-  padding: 6px;
-  border-radius: 12px;
+  min-width: 244px;
+  max-width: min(332px, calc(100vw - 16px));
+  padding: 5px;
+  border-radius: 11px;
   border: 1px solid var(--w3);
-  background: var(--pop, var(--card));
-  box-shadow: 0 20px 50px rgb(0 0 0 / 0.55);
+  background: var(--card);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.65);
   color: var(--text);
   transform-origin: top right;
   animation: mf-forpop-in 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -487,22 +487,23 @@
   }
 }
 .mkf.mf-forpop .mf-forpop-lab {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--mute);
-  padding: 6px 9px 4px;
+  padding: 4px 8px 3px;
 }
 .mkf.mf-forpop .mf-forpop-mi {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 7px 9px;
+  gap: 8px;
+  height: 32px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 8px;
-  background: none;
+  border-radius: 7px;
+  background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   text-align: left;
   cursor: pointer;
   transition: background-color 120ms ease-out;
@@ -513,23 +514,23 @@
 }
 .mkf.mf-forpop .mf-forpop-mi:not(:disabled):hover,
 .mkf.mf-forpop .mf-forpop-mi:not(:disabled):focus-visible {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+  background: color-mix(in srgb, var(--text) 7%, var(--card));
   outline: none;
 }
 .mkf.mf-forpop .mf-forpop-mi.act {
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+  background: color-mix(in srgb, var(--text) 7%, var(--card));
 }
 .mkf.mf-forpop .mf-forpop-mi .ico {
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
   display: grid;
   place-items: center;
   flex: none;
   color: var(--mute);
 }
 .mkf.mf-forpop .mf-forpop-mi .ico img {
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
   object-fit: contain;
   image-rendering: pixelated;
   display: block;
