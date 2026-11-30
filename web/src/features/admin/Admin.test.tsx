@@ -3713,44 +3713,12 @@ describe('Admin area', { timeout: 20_000 }, () => {
     expect(sent.badges).toHaveLength(2);
   });
 
-  it('reorders, renames and hides home shelves', async () => {
-    const calls = setup();
-    msw.use(
-      http.get('*/api/admin/h0rizon/market/layout', () =>
-        HttpResponse.json({
-          layout: { shelves: [{ kind: 'featured' }, { kind: 'new' }], hero: { off: false } },
-        }),
-      ),
-      http.put('*/api/admin/h0rizon/market/layout', async ({ request }) => {
-        const body = await request.json();
-        calls.push({ method: 'PUT', path: '/layout', body });
-        return HttpResponse.json({ layout: body });
-      }),
-    );
+  it('redirects retired /manage/market/layout and /manage/market/featured routes to /market', async () => {
+    setup();
     renderApp('/manage/market/layout');
-    // shelves an older layout leaves out are listed too, after the saved ones
-    expect(await screen.findByLabelText('Title for Recently updated', {}, T)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Move New up' }));
-    await userEvent.type(screen.getByLabelText('Title for New'), 'Just out');
-    await userEvent.click(screen.getByRole('switch', { name: 'Show Popular' }));
-    await userEvent.click(screen.getByRole('switch', { name: 'Show the featured slideshow' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(calls.find((c) => c.path === '/layout')).toBeTruthy(), T);
-    const sent = calls.find((c) => c.path === '/layout')?.body as {
-      shelves: { kind: string; title: string | null; hidden: boolean }[];
-      hero: { off: boolean };
-    };
-    expect(sent.hero.off).toBe(true);
-    expect(sent.shelves.map((x) => x.kind)).toEqual([
-      'new',
-      'featured',
-      'trending',
-      'popular',
-      'presets',
-      'updated',
-    ]);
-    expect(sent.shelves[0]?.title).toBe('Just out');
-    expect(sent.shelves.find((x) => x.kind === 'popular')?.hidden).toBe(true);
+    expect(await screen.findByRole('heading', { name: 'Marketplace' }, T)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Home layout' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Featured' })).toBeNull();
   });
 
   it('makes an official preset from scratch: software, a plugin at a fitting version, settings', async () => {

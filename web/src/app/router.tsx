@@ -43,11 +43,9 @@ const DatabaseAgents = lazyRouteComponent(() => import('@/features/admin/Databas
 const BackupPolicies = lazyRouteComponent(() => import('@/features/admin/BackupPolicies'), 'BackupPolicies');
 const SystemHealth = lazyRouteComponent(() => import('@/features/admin/System'), 'SystemHealth');
 const LocationList = lazyRouteComponent(() => import('@/features/admin/Locations'), 'LocationList');
-const MarketFeatured = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketFeatured');
 const MarketFlags = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketFlags');
 const MarketSources = lazyRouteComponent(() => import('@/features/admin/MarketCuration'), 'MarketSources');
 const MarketBadges = lazyRouteComponent(() => import('@/features/admin/MarketShowcase'), 'MarketBadges');
-const MarketLayout = lazyRouteComponent(() => import('@/features/admin/MarketShowcase'), 'MarketLayout');
 const OfficialPresets = lazyRouteComponent(
   () => import('@/features/admin/OfficialPresets'),
   'OfficialPresets',
@@ -370,10 +368,14 @@ const manageSelfServe = createRoute({
   path: '/selfserve',
   component: SelfServe,
 });
+// Superseded by the live in-page Edit Discover editor on /market
 const manageFeatured = createRoute({
   getParentRoute: () => manage,
   path: '/market/featured',
-  component: MarketFeatured,
+  beforeLoad: () => {
+    throw redirect({ to: '/market', replace: true });
+  },
+  component: () => null,
 });
 const manageFlags = createRoute({
   getParentRoute: () => manage,
@@ -395,10 +397,14 @@ const manageOfficial = createRoute({
   path: '/market/presets',
   component: OfficialPresets,
 });
+// Superseded by the live in-page Edit Discover editor on /market
 const manageLayout = createRoute({
   getParentRoute: () => manage,
   path: '/market/layout',
-  component: MarketLayout,
+  beforeLoad: () => {
+    throw redirect({ to: '/market', replace: true });
+  },
+  component: () => null,
 });
 const manageEggs = createRoute({ getParentRoute: () => manage, path: '/eggs', component: EggList });
 const manageEgg = createRoute({

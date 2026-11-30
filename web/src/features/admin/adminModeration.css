@@ -208,7 +208,8 @@
   background: var(--w1);
 }
 
-.amx-tab[aria-selected="true"] {
+.amx-tab[aria-selected="true"],
+.amx-tab[aria-pressed="true"] {
   color: var(--text);
   background: var(--card);
   border-color: var(--w3);

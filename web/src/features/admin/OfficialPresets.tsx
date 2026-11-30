@@ -1,12 +1,9 @@
-// Admin › Marketplace › Official presets (round 4, owner answer 3): presets the panel's admins stand behind. Two ways to
-// make one, picked from two big cards at the top: **Start from scratch** opens a builder on the page itself (software,
-// version, projects found in the catalog, a few game settings, with the card it will become beside it), and **Copy a
-// server** picks a server or instance and opens the same Publish wizard players use. Either way the new preset is
-// approved and marked Official straight away. Below, every public preset with an Official switch.
-// Extension [Verified: src/routes/presets.rs `admin::moderate`]: POST /api/admin/h0rizon/market/presets/{id}/{action}
-// {reason?} with approve, official, unofficial (official needs the round 4 extension install). Presets: core
-// marketCatalog `publishPreset` (POST …/presets + submit), manifest from `@h0/core/presetMaker`.
+// Admin › Marketplace › Official presets (Marketplace-matched `.amx` design with live `.dv-sc` mosaic cover
+// card preview, software logos, and elevated preset list). Lets admins build an Official preset from scratch,
+// copy an existing server/instance, or toggle Official status on public presets.
+// Extension [Verified: src/routes/presets.rs `admin::moderate`]: POST /api/admin/h0rizon/market/presets/{id}/{action}.
 
+import { softwareLogo } from '@h0/core/logos';
 import type { ProviderId } from '@h0/core/market';
 import {
   compactNumber,
@@ -16,7 +13,7 @@ import {
   publishPreset,
   searchCatalog,
 } from '@h0/core/marketCatalog';
-import { hueOf } from '@h0/core/marketCompat';
+import { softwareName } from '@h0/core/marketCompat';
 import { getTargets } from '@h0/core/marketEngine';
 import { listPresets } from '@h0/core/marketPresets';
 import { canAdmin } from '@h0/core/permissions';
@@ -48,9 +45,11 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { useEffect, useState } from 'react';
 import { useMcVersions } from '@/features/instances/mcjarsQueries';
 import { BadgeChip } from '@/features/market/Badges';
+import { ItemIcon, Mosaic } from '@/features/market/Fused';
 import { type PublishSource, PublishWizard } from '@/features/market/PublishWizard';
 import { h0json, useAdminServers } from './api';
 import { Shell } from './MarketCuration';
+import '@/features/market/discover.css';
 
 const A = '/api/admin/h0rizon/market/presets';
 const KIND_LABEL: Record<string, string> = { plugin: 'Plugins', mod: 'Mods', datapack: 'Data packs' };
@@ -59,7 +58,6 @@ const KIND_LABEL: Record<string, string> = { plugin: 'Plugins', mod: 'Mods', dat
 async function makeOfficial(id: string): Promise<string> {
   const e = encodeURIComponent(id);
   await h0json('POST', `${A}/${e}/approve`, {}).catch((err: Error) => {
-    // already public (approved earlier) is fine
     if (!/pending|status|conflict/i.test(err.message)) throw err;
   });
   await h0json('POST', `${A}/${e}/official`, {});
@@ -82,6 +80,7 @@ function Scratch({ onDone }: { onDone: () => void }) {
     Object.fromEntries(SCRATCH_PROPERTIES.map((p) => [p.key, p.def])),
   );
   const [busy, setBusy] = useState(false);
+
   const versions = useMcVersions(sw.toUpperCase());
   const mcList = (versions.data ?? []).filter((v) => !v.snapshot).slice(0, 40);
   const mcInfo = mcList.find((v) => v.id === mc);
@@ -92,6 +91,7 @@ function Scratch({ onDone }: { onDone: () => void }) {
     const t = setTimeout(() => setDq(q.trim()), 300);
     return () => clearTimeout(t);
   }, [q]);
+
   const results = useQuery({
     queryKey: ['admin', 'scratch', 'search', kind, sw, mc, dq],
     queryFn: ({ signal }) =>
@@ -111,12 +111,13 @@ function Scratch({ onDone }: { onDone: () => void }) {
     retry: false,
     staleTime: 60_000,
   });
+
   const chooseSw = (s: ScratchSoftware) => {
     setSw(s);
     setKind(addableKinds(s)[0] ?? 'datapack');
-    // picks for another loader wouldn't install; keep data packs, they run anywhere
     setPicks((p) => p.filter((x) => x.kind === 'datapack'));
   };
+
   const add = async (l: Listing) => {
     setAdding(l.project_id);
     try {
@@ -148,10 +149,12 @@ function Scratch({ onDone }: { onDone: () => void }) {
       setAdding(null);
     }
   };
+
   const nameOk = name.trim().length >= 3 && name.trim().length <= 48;
   const verOk = /^\d+\.\d+\.\d+$/.test(version.trim());
   const ready =
     nameOk && verOk && !!mc && summary.trim().length <= 120 && (picks.length > 0 || sw !== 'vanilla');
+
   const publish = async () => {
     setBusy(true);
     try {
@@ -185,12 +188,14 @@ function Scratch({ onDone }: { onDone: () => void }) {
       setBusy(false);
     }
   };
+
   const has = (l: Listing) => picks.some((p) => p.project === l.project_id);
   const swLabel = SCRATCH_SOFTWARE.find((s) => s.id === sw)?.label ?? sw;
+
   return (
-    <section className="h0-pm" aria-label="New preset from scratch">
-      <div className="h0-pm-form">
-        <div className="acard h0-pm-sec">
+    <section className="amx-pmgrid" aria-label="New preset from scratch">
+      <div className="amx-pmform">
+        <div className="amx-pmsec">
           <h3>
             <span className="n">1</span>About it
           </h3>
@@ -224,23 +229,30 @@ function Scratch({ onDone }: { onDone: () => void }) {
             )}
           </Field>
         </div>
-        <div className="acard h0-pm-sec">
+
+        <div className="amx-pmsec">
           <h3>
             <span className="n">2</span>Runs on
           </h3>
-          <div className="h0-pm-sw" role="radiogroup" aria-label="Software">
-            {SCRATCH_SOFTWARE.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                role="radio"
-                aria-checked={sw === s.id}
-                onClick={() => chooseSw(s.id)}
-              >
-                <b>{s.label}</b>
-                <small>{s.sub}</small>
-              </button>
-            ))}
+          <div className="amx-pmsw" role="radiogroup" aria-label="Software">
+            {SCRATCH_SOFTWARE.map((s) => {
+              const sLogo = softwareLogo(s.id);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={sw === s.id}
+                  onClick={() => chooseSw(s.id)}
+                >
+                  {sLogo ? <img src={sLogo} alt="" width={24} height={24} /> : <Icon name="box" size={18} />}
+                  <span>
+                    <b>{s.label}</b>
+                    <small>{s.sub}</small>
+                  </span>
+                </button>
+              );
+            })}
           </div>
           <Field label="Minecraft version">
             {({ id }) => (
@@ -254,7 +266,8 @@ function Scratch({ onDone }: { onDone: () => void }) {
             )}
           </Field>
         </div>
-        <div className="acard h0-pm-sec">
+
+        <div className="amx-pmsec">
           <h3>
             <span className="n">3</span>What it comes with
           </h3>
@@ -282,13 +295,7 @@ function Scratch({ onDone }: { onDone: () => void }) {
             ) : (
               (results.data?.hits ?? []).slice(0, 8).map((l) => (
                 <li key={l.project_id}>
-                  <span className="tile" style={{ ['--h' as string]: hueOf(l.title) }}>
-                    {httpsOnly(l.icon_url) ? (
-                      <img src={httpsOnly(l.icon_url) ?? ''} alt="" width={28} height={28} loading="lazy" />
-                    ) : (
-                      <Icon name="plug" size={16} />
-                    )}
-                  </span>
+                  <ItemIcon title={l.title} url={httpsOnly(l.icon_url)} size="sm" />
                   <span className="grow h0-bw-nm">
                     <b>{l.title}</b>
                     <small className="mute">
@@ -296,14 +303,15 @@ function Scratch({ onDone }: { onDone: () => void }) {
                     </small>
                   </span>
                   {has(l) ? (
-                    <span className="h0-pm-in">
-                      <Icon name="check" size={13} />
+                    <span className="amx-pill ok">
+                      <Icon name="check" size={12} />
                       Added
                     </span>
                   ) : (
                     <Button
                       variant="outline"
                       icon="plus"
+                      size="sm"
                       busy={adding === l.project_id}
                       disabled={!!adding}
                       onClick={() => void add(l)}
@@ -320,7 +328,8 @@ function Scratch({ onDone }: { onDone: () => void }) {
             ) : null}
           </ul>
         </div>
-        <div className="acard h0-pm-sec">
+
+        <div className="amx-pmsec">
           <h3>
             <span className="n">4</span>Game settings
           </h3>
@@ -356,31 +365,45 @@ function Scratch({ onDone }: { onDone: () => void }) {
           </div>
         </div>
       </div>
-      <aside className="h0-pm-side" aria-label="Preview">
-        <article className="pc h0-pm-card">
-          <span className="cov" style={{ ['--h' as string]: hueOf(name || 'preset') }}>
-            {['layers', 'store', 'star', 'plug'].map((m) => (
-              <span className="mini" key={m}>
-                <Icon name={m as 'plug'} size={16} />
+
+      <aside className="amx-pmside" aria-label="Preview">
+        <div className="mkf">
+          <article className="dv-sc">
+            <div className="dv-cv mf-mosaic">
+              <Mosaic seed={name.trim() || 'Official preset'} cols={26} rows={8} />
+              <span className="dv-ico">
+                <ItemIcon title={name.trim() || 'Preset'} />
               </span>
-            ))}
-          </span>
-          <div className="pc-b">
-            <b>{name.trim() || 'Your preset'}</b>
-            <small>by your panel</small>
-            <span className="h0-bdgs">
-              <BadgeChip small b={{ name: 'Official', color: 'accent', icon: 'shield' }} />
-            </span>
-            <small>{summary.trim() || `${picks.length} things on ${swLabel} ${mc}`}</small>
-          </div>
-        </article>
-        <div className="acard h0-pm-list">
-          <div className="h0-pm-lh">
+              <span className="dv-kt">
+                <Icon name="layers" size={12} />
+                Preset
+              </span>
+            </div>
+            <div className="dv-bd">
+              <b>{name.trim() || 'Your preset'}</b>
+              <p>{summary.trim() || `${picks.length} add-ons on ${swLabel} ${mc}`}</p>
+              <span className="h0-bdgs">
+                <BadgeChip small b={{ name: 'Official', color: 'accent', icon: 'shield' }} />
+              </span>
+              <div className="dv-ft">
+                <span className="amx-pill">
+                  {softwareLogo(sw) ? (
+                    <img src={softwareLogo(sw) ?? ''} alt="" width={12} height={12} />
+                  ) : null}
+                  {swLabel} {mc}
+                </span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div className="amx-pmsec">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <b>In this preset</b>
-            <span className="mute">{picks.length}</span>
+            <span className="amx-pill">{picks.length}</span>
           </div>
           {picks.length ? (
-            <ul>
+            <ul className="amx-bitems">
               {picks.map((p) => (
                 <li key={`${p.provider}:${p.project}`}>
                   <span className="grow h0-bw-nm">
@@ -396,16 +419,16 @@ function Scratch({ onDone }: { onDone: () => void }) {
               ))}
             </ul>
           ) : (
-            <p className="mute">
+            <p className="mute" style={{ margin: 0, fontSize: 13 }}>
               {sw === 'vanilla'
                 ? 'Add at least one data pack.'
-                : 'Just the server so far. Add plugins from the search.'}
+                : 'Just the server so far. Add plugins or mods from the search.'}
             </p>
           )}
           <Button variant="primary" size="lg" busy={busy} disabled={!ready} onClick={() => void publish()}>
             Publish as Official
           </Button>
-          <small className="mute">Goes live straight away. You can turn Official off below.</small>
+          <small className="mute">Goes live straight away. You can toggle Official off below anytime.</small>
         </div>
       </aside>
     </section>
@@ -437,9 +460,10 @@ function CopyServer({ onDone }: { onDone: () => void }) {
           version: t?.version ?? null,
         }
       : null;
+
   return (
-    <section className="acard h0-pm-copy" aria-label="New preset from a server">
-      <p className="mute">
+    <section className="amx-pmsec" aria-label="New preset from a server">
+      <p className="mute" style={{ margin: 0, fontSize: 13 }}>
         Its plugins, mods and settings are copied (never passwords or player data). Pick a server, then which
         part of it.
       </p>
@@ -471,7 +495,7 @@ function CopyServer({ onDone }: { onDone: () => void }) {
           }
         />
       </div>
-      <div className="h0-pm-go">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 10 }}>
         {targets.isFetching ? <Spinner size={16} /> : null}
         <Button variant="primary" icon="arrr" disabled={!source} onClick={() => setOpen(true)}>
           Continue
@@ -499,6 +523,7 @@ export function OfficialPresets() {
   const ro = !canAdmin('settings.update');
   const [mode, setMode] = useState<'scratch' | 'copy' | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+
   const list = useQuery({
     queryKey: ['market', 'presets', 'list', 'admin-official'],
     queryFn: () => listPresets({ sort: 'popular' }),
@@ -506,6 +531,7 @@ export function OfficialPresets() {
   });
   const presets = list.data?.presets ?? [];
   const official = presets.filter((p) => p.official).length;
+
   const toggle = async (id: string, name: string, on: boolean) => {
     setBusy(id);
     try {
@@ -518,17 +544,23 @@ export function OfficialPresets() {
       setBusy(null);
     }
   };
+
   return (
     <Shell
       crumb="Official presets"
       title="Official presets"
-      sub="Whole servers your panel stands behind. They wear an Official tag in the marketplace."
+      sub="Curated server setups your panel stands behind. They wear an Official badge across the marketplace."
     >
       {ro ? null : (
-        <div className="h0-pm-pick" role="radiogroup" aria-label="Make a preset">
+        <div className="amx-pmpick" role="radiogroup" aria-label="Make a preset">
           {(
             [
-              ['scratch', 'spark', 'Start from scratch', 'Pick the software, plugins and settings here'],
+              [
+                'scratch',
+                'spark',
+                'Start from scratch',
+                'Pick the software, add-ons, and game settings here',
+              ],
               ['copy', 'copy', 'Copy a server', 'Turn a server or instance you already run into a preset'],
             ] as const
           ).map(([m, icon, title, sub]) => (
@@ -550,59 +582,72 @@ export function OfficialPresets() {
           ))}
         </div>
       )}
+
       {mode === 'scratch' ? <Scratch onDone={() => setMode(null)} /> : null}
       {mode === 'copy' ? <CopyServer onDone={() => setMode(null)} /> : null}
-      <div className="h0-pm-h">
-        <h3>In the marketplace</h3>
-        <span className="mute">{presets.length ? `${official} of ${presets.length} official` : null}</span>
-      </div>
-      <div
-        className="acard atb"
-        style={{ ['--cols' as string]: 'minmax(0,1.6fr) minmax(0,1fr) 120px 90px 110px' }}
-      >
-        <div className="r h">
-          <span>Preset</span>
-          <span className="x">By</span>
-          <span className="x">Runs on</span>
-          <span className="x">Installs</span>
-          <span>Official</span>
+
+      <div className="amx-bar">
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>In the marketplace</h3>
+          {presets.length ? (
+            <span className="mute" style={{ fontSize: 12.5 }}>
+              {official} of {presets.length} official
+            </span>
+          ) : null}
         </div>
-        {list.isPending ? (
-          <Skeleton w="100%" h={120} />
-        ) : list.isError ? (
-          <div className="erow">
-            <b>Presets aren’t available</b>
+      </div>
+
+      {list.isPending ? (
+        <Skeleton w="100%" h={140} />
+      ) : list.isError ? (
+        <div className="acard">
+          <EmptyState icon="layers" title="Presets aren’t available">
             {(list.error as Error).message}
-          </div>
-        ) : presets.length ? (
-          presets.map((p) => (
-            <div className="r" key={p.id}>
-              <span className="h0-bw-nm">
-                <b>{p.name}</b>
-                <small className="mute">{p.summary || p.slug}</small>
-              </span>
-              <span className="x">{p.publisher.name}</span>
-              <span className="x">
-                {p.software[0]?.toUpperCase()}
-                {p.software.slice(1)} {p.version}
-              </span>
-              <span className="x">{compactNumber(p.downloads)}</span>
-              <span>
+          </EmptyState>
+        </div>
+      ) : presets.length ? (
+        <div className="amx-list">
+          {presets.map((p) => {
+            const sLogo = softwareLogo(p.software);
+            return (
+              <div key={p.id} className="amx-prow">
+                <ItemIcon title={p.name} url={httpsOnly(p.cover_url)} />
+                <div className="amx-prow-info">
+                  <div className="amx-prow-top">
+                    <b>{p.name}</b>
+                    {p.official ? (
+                      <BadgeChip small b={{ name: 'Official', color: 'accent', icon: 'shield' }} />
+                    ) : null}
+                    <span className="amx-pill">
+                      {sLogo ? <img src={sLogo} alt="" width={13} height={13} /> : null}
+                      {softwareName(p.software)} {p.version}
+                    </span>
+                  </div>
+                  <div className="amx-prow-meta">
+                    <span>{p.summary || p.slug}</span>
+                    <span>·</span>
+                    <span>by {p.publisher.name}</span>
+                    <span>·</span>
+                    <span>{compactNumber(p.downloads)} installs</span>
+                  </div>
+                </div>
                 <Switch
                   label={`${p.name} is Official`}
                   checked={!!p.official}
                   disabled={ro || busy === p.id}
                   onChange={(on) => void toggle(p.id, p.name, on)}
                 />
-              </span>
-            </div>
-          ))
-        ) : (
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="acard">
           <EmptyState icon="layers" title="No presets yet">
-            Make the first one above.
+            Make the first official preset using the cards above.
           </EmptyState>
-        )}
-      </div>
+        </div>
+      )}
     </Shell>
   );
 }

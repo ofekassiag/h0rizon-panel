@@ -19,6 +19,7 @@ import { Button, EmptyState, Field, Icon, Input, RichDialog, Select, Skeleton, t
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
+import { itemRouteId } from './Fused';
 
 const REASONS: { value: ReportReason; label: string }[] = [
   { value: 'broken', label: 'It doesn’t work' },
@@ -165,7 +166,7 @@ export function AlternativesPanel({
                 <Link
                   className="lnk"
                   to="/market/$provider/$id"
-                  params={{ provider, id: h.slug || h.project_id }}
+                  params={{ provider, id: itemRouteId(provider, h.project_id, h.slug) }}
                   search={{ category } as never}
                 >
                   <b>{h.title}</b>

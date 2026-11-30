@@ -548,7 +548,7 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
-  min-width: 960px;
+  min-width: 100%;
 }
 .mkf .mf-g th {
   position: sticky;
@@ -591,6 +591,11 @@
 }
 .mkf .mf-g th.ac {
   width: 1%;
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: var(--mf-head);
+  padding-right: 12px;
 }
 .mkf .mf-g td {
   padding: var(--rowpad, 9px) 10px;
@@ -603,12 +608,22 @@
 }
 .mkf .mf-g td.ac {
   text-align: right;
+  position: sticky;
+  right: 0;
+  background: var(--card);
+  padding-right: 12px;
 }
 .mkf .mf-g tr.r.mf-pick td {
   background: color-mix(in srgb, var(--accent) 7%, transparent);
 }
+.mkf .mf-g tr.r.mf-pick td.ac {
+  background: color-mix(in srgb, var(--accent) 7%, var(--card));
+}
 .mkf .mf-g tr.r.kb td {
   box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--text) 3.5%, transparent);
+}
+.mkf .mf-g tr.r.kb td.ac {
+  background: color-mix(in srgb, var(--text) 3.5%, var(--card));
 }
 .mkf .mf-g tr.r.kb td:first-child {
   box-shadow:
@@ -618,6 +633,9 @@
 @media (hover: hover) {
   .mkf .mf-g tr.r:hover td {
     background: color-mix(in srgb, var(--text) 2.5%, transparent);
+  }
+  .mkf .mf-g tr.r:hover td.ac {
+    background: color-mix(in srgb, var(--text) 2.5%, var(--card));
   }
 }
 .mkf .mf-g .ckw {
@@ -644,24 +662,38 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 230px;
+  min-width: 200px;
+  max-width: clamp(220px, 26vw, 340px);
 }
 .mkf .mf-g .mf-who .mf-ico.sm {
   width: 30px;
   height: 30px;
+  flex-shrink: 0;
 }
 .mkf .mf-g .mf-who .wt {
+  flex: 1;
   min-width: 0;
+  overflow: hidden;
 }
 .mkf .mf-g .mf-who b {
   font-weight: 600;
   display: flex;
   gap: 6px;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.mkf .mf-g .mf-who b > :not(a) {
+  flex-shrink: 0;
 }
 .mkf .mf-g .mf-who b a {
   color: var(--text);
   text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 0 1 auto;
 }
 .mkf .mf-g .mf-who b a:hover {
   text-decoration: underline;
@@ -670,7 +702,7 @@
   display: block;
   color: var(--mf-dim);
   font-size: 11.5px;
-  max-width: 34ch;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -694,20 +726,32 @@
   font-size: 11px;
   color: var(--mute);
 }
-.mkf .mf-dlbar {
-  display: inline-block;
-  width: 46px;
-  height: 4px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--text) 12%, transparent);
-  vertical-align: middle;
-  margin-right: 8px;
-  overflow: hidden;
+.mkf .mf-dl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
-.mkf .mf-dlbar i {
-  display: block;
-  height: 100%;
-  background: color-mix(in srgb, var(--text) 82%, transparent);
+.mkf .mf-dl svg {
+  flex: none;
+  color: var(--mf-dim);
+}
+.mkf .mf-dl.mega {
+  color: var(--text);
+  font-weight: 600;
+}
+.mkf .mf-dl.mega svg {
+  color: var(--accent-text);
+}
+.mkf .mf-dl.high {
+  color: var(--text);
+  font-weight: 500;
+}
+.mkf .mf-dl.std {
+  color: var(--mute);
+  font-weight: 400;
 }
 .mkf .mf-old {
   color: var(--warn);

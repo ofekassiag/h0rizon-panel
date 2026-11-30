@@ -18,7 +18,7 @@ import { BadgeTags } from './Badges';
 import { Browse } from './Browse';
 import { compat, useChecks } from './checked';
 import { Discover } from './Discover';
-import { ItemIcon, Mosaic, Verdict } from './Fused';
+import { ItemIcon, itemRouteId, Mosaic, Verdict } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { CATS, isSoon, useWorldsOn } from './MarketShell';
 import { VoteWidget } from './SocialParts';
@@ -50,7 +50,7 @@ export function MarketPage() {
   const open = (l: Listing, c: CategoryId) =>
     void navigate({
       to: '/market/$provider/$id',
-      params: { provider: l.provider ?? 'modrinth', id: l.slug || l.project_id },
+      params: { provider: l.provider ?? 'modrinth', id: itemRouteId(l.provider, l.project_id, l.slug) },
       search: { category: c } as never,
     });
   const act = (l: Listing, c: CategoryId) => {

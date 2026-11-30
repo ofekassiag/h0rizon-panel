@@ -27,8 +27,8 @@ import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useMcVersions } from '@/features/instances/mcjarsQueries';
 import { BadgeTags } from './Badges';
 import { compat } from './checked';
-import { cmpMc, ItemIcon, KIND_LOOK, loadersOf, Mosaic, mcRange, Verdict } from './Fused';
-import { JarStack } from './JarStack';
+import { cmpMc, ItemIcon, itemRouteId, KIND_LOOK, loadersOf, Mosaic, mcRange, Verdict } from './Fused';
+import { JarStack, jarCategoryOf } from './JarStack';
 import { TYPE } from './MarketShell';
 import { SavePop, VoteWidget, WatchStar } from './SocialParts';
 import { keyOf, socialKey, useSocialBatch, useWatches, watchesKey } from './social';
@@ -387,7 +387,7 @@ function Sources({ l }: { l: Fused }) {
 
 const itemLink = (l: Listing, cat: CategoryId) => ({
   to: '/market/$provider/$id' as const,
-  params: { provider: l.provider ?? 'modrinth', id: l.slug || l.project_id },
+  params: { provider: l.provider ?? 'modrinth', id: itemRouteId(l.provider, l.project_id, l.slug) },
   search: { category: cat } as never,
 });
 
@@ -413,8 +413,11 @@ export function Browse({
     typeof url.loader === 'string' && /^[a-z0-9_-]{1,32}$/.test(url.loader) ? url.loader : null;
   const urlGenre = typeof url.genre === 'string' && /^[a-z0-9_-]{1,48}$/.test(url.genre) ? url.genre : null;
   const fits = loadersFor(cat, target?.software ?? null);
-  // null until picked: Works on my server once a target is known, else Everything
-  const [picked0, setView] = useState<ViewId | null>(null);
+  // null until picked: Works on my server once a target is known, else Everything;
+  // when navigated via ?loader= for a loader that doesn't match the target server, show Everything so results appear
+  const [picked0, setView] = useState<ViewId | null>(
+    urlLoader && fits && !fits.includes(urlLoader) ? 'all' : null,
+  );
   const view: ViewId = picked0 ?? (target ? 'works' : 'all');
   const onlyOk = view === 'works' && !!target;
   const [ver, setVer] = useState<string>('');
@@ -646,7 +649,9 @@ export function Browse({
       n.has(id) ? n.delete(id) : n.add(id);
       return n;
     });
-  const cols = COL_IDS.filter((c) => prefs.cols.includes(c) && (c !== 'votes' || votesOn));
+  const hasLoaders = cat === 'plugin' || cat === 'mod' || cat === 'modpack';
+  const availCols = COL_IDS.filter((c) => (c !== 'jars' || hasLoaders) && (c !== 'votes' || votesOn));
+  const cols = availCols.filter((c) => prefs.cols.includes(c));
   const verdictOf = (l: Listing) => compat(l, cat, target);
   const act = (l: Listing) => onAct(l, cat);
   const canAct = (l: Listing) => {
@@ -823,7 +828,21 @@ export function Browse({
             l={l}
             first={target?.software}
             activeLoaders={picked ?? undefined}
+            currentCategory={cat}
             onPickLoader={(id) => {
+              const dest = jarCategoryOf(id);
+              const sameSection = dest === cat || (cat === 'modpack' && dest === 'mod');
+              if (!sameSection) {
+                void navigate({
+                  to: '/market',
+                  search: {
+                    category: dest,
+                    loader: dest === 'datapack' ? undefined : id,
+                    q: q || undefined,
+                  } as never,
+                });
+                return;
+              }
               setPicked((cur) => {
                 const next = toggle(cur ?? [], id);
                 return next.length ? next : null;
@@ -835,14 +854,19 @@ export function Browse({
       case 'mc':
         return <span className="mf-mcv mc">{mcRange(l.versions)}</span>;
       case 'dl': {
-        const w = l.downloads > 0 ? Math.max(4, ((Math.log10(l.downloads) / 8.5) * 100 - 30) * 1.4) : 4;
+        const n = l.downloads || 0;
+        const tier = n >= 10_000_000 ? 'mega' : n >= 1_000_000 ? 'high' : 'std';
+        const tip = [
+          `${n.toLocaleString('en')} downloads`,
+          l.follows ? `${l.follows.toLocaleString('en')} followers` : null,
+        ]
+          .filter(Boolean)
+          .join(' · ');
         return (
-          <>
-            <span className="mf-dlbar" aria-hidden="true">
-              <i style={{ width: `${Math.min(100, w)}%` }} />
-            </span>
-            {compactNumber(l.downloads)}
-          </>
+          <span className={`mf-dl ${tier}`} title={tip}>
+            <Icon name="download" size={12} />
+            <span className="val">{compactNumber(n)}</span>
+          </span>
         );
       }
       case 'votes':
@@ -1265,7 +1289,7 @@ export function Browse({
                 }
                 items={[
                   { kind: 'label', label: 'Show columns' },
-                  ...COL_IDS.map((c) => ({
+                  ...availCols.map((c) => ({
                     kind: 'check' as const,
                     label: COLS[c],
                     checked: prefs.cols.includes(c),
@@ -1398,7 +1422,9 @@ export function Browse({
                             />
                             <div className="wt">
                               <b>
-                                <Link {...itemLink(l, cat)}>{l.title}</Link>
+                                <Link {...itemLink(l, cat)} title={l.title}>
+                                  {l.title}
+                                </Link>
                                 <WatchStar
                                   k={keyOf(l.provider, l.project_id)}
                                   meta={{ category: cat, title: l.title, icon_url: l.icon_url }}
@@ -1715,11 +1741,12 @@ function Expand({
   ]);
   const genres = (l.categories ?? []).filter((c) => !LOADERS.has(c));
   const anyJar = !loadersOf(l).length;
+  const rowsJ = js.length ? js : anyJar ? ['any'] : [];
   return (
     <div className="mf-xbody">
       <div>
         <h4>Where it runs{target ? ` · white box is ${target.serverName}` : ''}</h4>
-        {mcs.length && js.length ? (
+        {mcs.length && rowsJ.length ? (
           <div className="mf-heat" style={{ gridTemplateColumns: `96px repeat(${mcs.length}, 1fr)` }}>
             <span />
             {mcs.map((m) => (
@@ -1727,11 +1754,13 @@ function Expand({
                 {m}
               </span>
             ))}
-            {js.map((j) => (
+            {rowsJ.map((j) => (
               <Fragment key={j}>
                 <span className="lj">
-                  {softwareLogo(j) ? <img src={softwareLogo(j) ?? ''} alt="" width={14} height={14} /> : null}
-                  {softwareName(j)}
+                  {j !== 'any' && softwareLogo(j) ? (
+                    <img src={softwareLogo(j) ?? ''} alt="" width={14} height={14} />
+                  ) : null}
+                  {j === 'any' ? 'Any server' : softwareName(j)}
                 </span>
                 {mcs.map((m) => {
                   const ok = (anyJar || loadersOf(l).includes(j)) && rel.includes(m);
@@ -1740,7 +1769,7 @@ function Expand({
                     <i
                       key={m}
                       className={`${ok ? 'y' : ''}${here ? ' t' : ''}`}
-                      title={`${softwareName(j)} ${m}: ${ok ? 'listed' : 'not listed'}`}
+                      title={`${j === 'any' ? 'Any server' : softwareName(j)} ${m}: ${ok ? 'listed' : 'not listed'}`}
                     />
                   );
                 })}
@@ -1855,12 +1884,16 @@ function Compare({
     ],
     ['Minecraft', (r) => mcRange(r.l.versions), null, null],
     ['Newest Minecraft', (r) => newest(r) || '—', null, null],
-    [
-      'Runs on',
-      (r) => <JarStack l={r.l} first={target?.software} n={8} />,
-      (r) => loadersOf(r.l).length,
-      'max',
-    ],
+    ...(cat === 'plugin' || cat === 'mod' || cat === 'modpack'
+      ? ([
+          [
+            'Runs on',
+            (r) => <JarStack l={r.l} first={target?.software} n={8} />,
+            (r) => loadersOf(r.l).length,
+            'max',
+          ],
+        ] as Line[])
+      : []),
     ['License', (r) => r.l.license || '—', null, null],
     [
       'Published on',

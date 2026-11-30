@@ -1,47 +1,33 @@
-// Admin › Marketplace › Featured, Flags and Sources (the AdminSidebar's Marketplace sub-pages; T1 lists + T3 rows).
-// Extension routes [Verified: extension src/routes/admin.rs `market_featured`, `market_flags`, `curseforge`;
-// src/market/curation.rs]: GET/PUT /api/admin/h0rizon/market/featured {items: [{section, provider, project_id,
-// position, note}]} (PUT replaces the list, ≤100), GET/PUT …/flags {items: [{provider, project_id, version_id|null,
-// level: malicious|vulnerable|deprecated, note}]} (≤500, a note each), GET/PUT …/curseforge {api_key|null} → {configured}
-// (the key is never returned). Providers: modrinth, hangar, curseforge.
+// Admin › Marketplace › Flags and Sources (Marketplace-matched `.amx` design; shared `Shell` also used by
+// Badges and Official presets). Legacy `MarketFeatured` was removed — Discover curation lives directly in the
+// in-page Edit Discover editor on `/market`.
+// Extension routes [Verified: extension src/routes/admin.rs `market_flags`, `curseforge`]:
+// GET/PUT /api/admin/h0rizon/market/flags, GET/PUT …/curseforge {api_key|null} → {configured, accepted?}.
+
+import { platformLogo } from '@h0/core/logos';
 import { canAdmin } from '@h0/core/permissions';
-import {
-  Button,
-  EmptyState,
-  Field,
-  Icon,
-  IconButton,
-  Input,
-  RichDialog,
-  Select,
-  Skeleton,
-  toast,
-} from '@h0/ds';
+import { Button, EmptyState, Field, Icon, Input, RichDialog, Select, Skeleton, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { h0json } from './api';
+import './adminMarket.css';
 
 const PROVIDERS = [
   { value: 'modrinth', label: 'Modrinth' },
   { value: 'hangar', label: 'Hangar' },
   { value: 'curseforge', label: 'CurseForge' },
 ];
+
 const LEVELS = [
-  { value: 'malicious', label: 'Malicious', sub: 'Install is blocked for everyone', dot: 'error' },
-  { value: 'vulnerable', label: 'Vulnerable', sub: 'Install warns first', dot: 'starting' },
-  { value: 'deprecated', label: 'Deprecated', sub: 'Shown with a note', dot: '' },
+  { value: 'malicious', label: 'Malicious', sub: 'Install is blocked for everyone', tone: 'bad' as const },
+  { value: 'vulnerable', label: 'Vulnerable', sub: 'Install warns first', tone: 'warn' as const },
+  { value: 'deprecated', label: 'Deprecated', sub: 'Shown with a note', tone: '' as const },
 ];
+
 const A = '/api/admin/h0rizon/market';
 const pname = (p: string) => PROVIDERS.find((x) => x.value === p)?.label ?? p;
 
-interface Featured {
-  section: string;
-  provider: string;
-  project_id: string;
-  position: number;
-  note: string | null;
-}
 interface Flag {
   provider: string;
   project_id: string;
@@ -72,14 +58,22 @@ export function Shell({
         <Icon name="chevr" size={14} />
         <span>{crumb}</span>
       </nav>
-      <div className="scr-h">
-        <div className="grow">
-          <h2>{title}</h2>
-          <p>{sub}</p>
+      <div className="amx">
+        <div className="amx-head">
+          <div>
+            <h2>{title}</h2>
+            <p className="amx-sub">{sub}</p>
+          </div>
+          <div className="acts">
+            <Link className="btn out" to="/market">
+              <Icon name="out" size={14} />
+              Open Marketplace
+            </Link>
+            {action}
+          </div>
         </div>
-        {action}
+        {children}
       </div>
-      {children}
     </div>
   );
 }
@@ -92,214 +86,13 @@ function useList<T>(path: string) {
   });
 }
 
-export function MarketFeatured() {
-  const qc = useQueryClient();
-  const q = useList<Featured>('featured');
-  const cats = useQuery({
-    queryKey: ['market', 'categories'],
-    queryFn: () =>
-      h0json<{ categories: { id: string; label: string }[] }>(
-        'GET',
-        '/api/client/h0rizon/market/categories',
-      ).then((d) => d.categories),
-    retry: false,
-  });
-  const ro = !canAdmin('settings.update');
-  const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState<Featured>({
-    section: 'featured',
-    provider: 'modrinth',
-    project_id: '',
-    position: 0,
-    note: null,
-  });
-  const [busy, setBusy] = useState(false);
-  const sections = [
-    { value: 'featured', label: 'Every home page' },
-    ...(cats.data ?? []).map((c) => ({ value: c.id, label: c.label })),
-  ];
-  const sname = (s: string) => sections.find((x) => x.value === s)?.label ?? s;
-  const put = async (items: Featured[]) => {
-    setBusy(true);
-    try {
-      await h0json('PUT', `${A}/featured`, { items: items.map((x, i) => ({ ...x, position: i })) });
-      await qc.invalidateQueries({ queryKey: ['admin', 'market', 'featured'] });
-      return true;
-    } catch (e) {
-      toast({ title: 'Couldn’t save the list', description: (e as Error).message, tone: 'error' });
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-  const list = [...(q.data ?? [])].sort(
-    (a, b) => a.section.localeCompare(b.section) || a.position - b.position,
-  );
-  const move = (i: number, d: -1 | 1) => {
-    const a = list[i];
-    const b = list[i + d];
-    if (!a || !b || a.section !== b.section) return;
-    const next = [...list];
-    next[i] = b;
-    next[i + d] = a;
-    void put(next);
-  };
-  return (
-    <Shell
-      crumb="Featured"
-      title="Featured"
-      sub="Hand-picked projects at the top of the marketplace home and its category pages."
-      action={
-        ro ? null : (
-          <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
-            Feature a project
-          </Button>
-        )
-      }
-    >
-      <div
-        className="acard atb"
-        style={{ ['--cols' as string]: 'minmax(0,1fr) 110px minmax(0,1.2fr) minmax(0,1.4fr) 104px' }}
-      >
-        <div className="r h">
-          <span>Shows on</span>
-          <span className="x">Source</span>
-          <span>Project</span>
-          <span className="x">Note</span>
-          <span />
-        </div>
-        {q.isPending ? (
-          <Skeleton w="100%" h={100} />
-        ) : q.isError ? (
-          <div className="erow">
-            <b>The featured list isn’t available</b>
-            {(q.error as Error).message}
-          </div>
-        ) : list.length ? (
-          list.map((f, i) => (
-            <div className="r" key={`${f.section}:${f.provider}:${f.project_id}`}>
-              <span>{sname(f.section)}</span>
-              <span className="x">{pname(f.provider)}</span>
-              <span className="mono" style={{ fontSize: 12.5 }}>
-                {f.project_id}
-              </span>
-              <span className="x mute">{f.note ?? '—'}</span>
-              <span className="acts">
-                {ro ? null : (
-                  <>
-                    <IconButton
-                      icon="up"
-                      label={`Move ${f.project_id} up`}
-                      disabled={busy || list[i - 1]?.section !== f.section}
-                      onClick={() => move(i, -1)}
-                    />
-                    <IconButton
-                      icon="chev"
-                      label={`Move ${f.project_id} down`}
-                      disabled={busy || list[i + 1]?.section !== f.section}
-                      onClick={() => move(i, 1)}
-                    />
-                    <IconButton
-                      icon="x"
-                      label={`Remove ${f.project_id}`}
-                      disabled={busy}
-                      onClick={() => void put(list.filter((_, j) => j !== i))}
-                    />
-                  </>
-                )}
-              </span>
-            </div>
-          ))
-        ) : (
-          <EmptyState icon="star" title="Nothing featured">
-            The home page shows what’s popular until you pick something.
-          </EmptyState>
-        )}
-      </div>
-      <RichDialog
-        open={adding}
-        onOpenChange={setAdding}
-        size="sm"
-        icon="star"
-        title="Feature a project"
-        description="It goes last in its section; move it up after."
-        footer={
-          <>
-            <Button variant="outline" size="lg" onClick={() => setAdding(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              size="lg"
-              busy={busy}
-              disabled={!draft.project_id.trim()}
-              onClick={async () => {
-                if (
-                  await put([
-                    ...list,
-                    { ...draft, project_id: draft.project_id.trim(), note: draft.note?.trim() || null },
-                  ])
-                ) {
-                  toast({ title: 'Featured', tone: 'ok' });
-                  setAdding(false);
-                  setDraft({ ...draft, project_id: '', note: null });
-                }
-              }}
-            >
-              Feature
-            </Button>
-          </>
-        }
-      >
-        <Field label="Shows on">
-          {({ id }) => (
-            <Select
-              id={id}
-              value={draft.section}
-              onChange={(section) => setDraft({ ...draft, section })}
-              options={sections}
-            />
-          )}
-        </Field>
-        <Field label="Source">
-          {({ id }) => (
-            <Select
-              id={id}
-              value={draft.provider}
-              onChange={(provider) => setDraft({ ...draft, provider })}
-              options={PROVIDERS}
-            />
-          )}
-        </Field>
-        <Field label="Project id or slug" hint="From the project’s address, like “essentialsx”.">
-          {({ id }) => (
-            <Input
-              id={id}
-              mono
-              value={draft.project_id}
-              onChange={(e) => setDraft({ ...draft, project_id: e.target.value })}
-            />
-          )}
-        </Field>
-        <Field label="Note" hint="Optional; shown on the card.">
-          {({ id }) => (
-            <Input
-              id={id}
-              value={draft.note ?? ''}
-              onChange={(e) => setDraft({ ...draft, note: e.target.value })}
-            />
-          )}
-        </Field>
-      </RichDialog>
-    </Shell>
-  );
-}
-
 export function MarketFlags() {
   const qc = useQueryClient();
   const q = useList<Flag>('flags');
   const ro = !canAdmin('settings.update');
   const [adding, setAdding] = useState(false);
+  const [levelFilter, setLevelFilter] = useState<string>('all');
+  const [find, setFind] = useState('');
   const [draft, setDraft] = useState<Flag>({
     provider: 'modrinth',
     project_id: '',
@@ -308,6 +101,7 @@ export function MarketFlags() {
     note: '',
   });
   const [busy, setBusy] = useState(false);
+
   const put = async (items: Flag[]) => {
     setBusy(true);
     try {
@@ -321,12 +115,32 @@ export function MarketFlags() {
       setBusy(false);
     }
   };
+
   const list = q.data ?? [];
+  const malicious = list.filter((f) => f.level === 'malicious').length;
+  const vulnerable = list.filter((f) => f.level === 'vulnerable').length;
+  const deprecated = list.filter((f) => f.level === 'deprecated').length;
+
+  const shown = useMemo(() => {
+    const needle = find.trim().toLowerCase();
+    return list
+      .map((f, idx) => ({ f, idx }))
+      .filter(({ f }) => {
+        if (levelFilter !== 'all' && f.level !== levelFilter) return false;
+        if (
+          needle &&
+          !`${f.project_id} ${f.provider} ${f.version_id ?? ''} ${f.note}`.toLowerCase().includes(needle)
+        )
+          return false;
+        return true;
+      });
+  }, [list, levelFilter, find]);
+
   return (
     <Shell
       crumb="Flags"
-      title="Flags"
-      sub="Warn about, or block, projects and versions people shouldn’t install."
+      title="Security flags"
+      sub="Warn server owners about, or block, projects and versions that shouldn’t be installed."
       action={
         ro ? null : (
           <Button variant="primary" icon="plus" onClick={() => setAdding(true)}>
@@ -335,60 +149,181 @@ export function MarketFlags() {
         )
       }
     >
-      <div
-        className="acard atb"
-        style={{ ['--cols' as string]: '130px 110px minmax(0,1.2fr) minmax(0,1.6fr) 40px' }}
-      >
-        <div className="r h">
-          <span>Level</span>
-          <span className="x">Source</span>
-          <span>Project</span>
-          <span className="x">Note</span>
-          <span />
-        </div>
-        {q.isPending ? (
-          <Skeleton w="100%" h={100} />
-        ) : q.isError ? (
-          <div className="erow">
-            <b>Flags aren’t available</b>
-            {(q.error as Error).message}
+      <div className="amx-kpis" role="group" aria-label="Flag counts">
+        <button
+          type="button"
+          className="amx-kpi"
+          aria-pressed={levelFilter === 'all'}
+          onClick={() => setLevelFilter('all')}
+        >
+          <div className="amx-kpi-top">
+            <span className="amx-kpi-lbl">All flags</span>
+            <span className="amx-kpi-ico">
+              <Icon name="shield" size={14} />
+            </span>
           </div>
-        ) : list.length ? (
-          list.map((f, i) => {
-            const lv = LEVELS.find((l) => l.value === f.level);
-            return (
-              <div className="r" key={`${f.provider}:${f.project_id}:${f.version_id}`}>
-                <span className="chip">
-                  <span className={`dot ${lv?.dot ?? ''}`} />
-                  {lv?.label ?? f.level}
-                </span>
-                <span className="x">{pname(f.provider)}</span>
-                <span className="nm">
-                  <b className="mono" style={{ fontSize: 12.5 }}>
-                    {f.project_id}
-                  </b>
-                  <small>{f.version_id ? `Version ${f.version_id}` : 'Every version'}</small>
-                </span>
-                <span className="x">{f.note}</span>
-                <span className="acts">
-                  {ro ? null : (
-                    <IconButton
-                      icon="x"
-                      label={`Remove flag on ${f.project_id}`}
-                      disabled={busy}
-                      onClick={() => void put(list.filter((_, j) => j !== i))}
-                    />
-                  )}
-                </span>
-              </div>
-            );
-          })
-        ) : (
-          <EmptyState icon="check" title="Nothing flagged">
-            Flag a project or one version when it’s malicious, has a known hole, or is abandoned.
-          </EmptyState>
-        )}
+          <b className="amx-kpi-val">{list.length}</b>
+          <span className="amx-kpi-sub">Active rules</span>
+        </button>
+
+        <button
+          type="button"
+          className={`amx-kpi tone-bad${malicious ? ' has-items' : ''}`}
+          aria-pressed={levelFilter === 'malicious'}
+          onClick={() => setLevelFilter((cur) => (cur === 'malicious' ? 'all' : 'malicious'))}
+        >
+          <div className="amx-kpi-top">
+            <span className="amx-kpi-lbl">Malicious</span>
+            <span className="amx-kpi-ico">
+              <Icon name="lock" size={14} />
+            </span>
+          </div>
+          <b className="amx-kpi-val">{malicious}</b>
+          <span className="amx-kpi-sub">Blocked from installs</span>
+        </button>
+
+        <button
+          type="button"
+          className={`amx-kpi tone-warn${vulnerable ? ' has-items' : ''}`}
+          aria-pressed={levelFilter === 'vulnerable'}
+          onClick={() => setLevelFilter((cur) => (cur === 'vulnerable' ? 'all' : 'vulnerable'))}
+        >
+          <div className="amx-kpi-top">
+            <span className="amx-kpi-lbl">Vulnerable</span>
+            <span className="amx-kpi-ico">
+              <Icon name="help" size={14} />
+            </span>
+          </div>
+          <b className="amx-kpi-val">{vulnerable}</b>
+          <span className="amx-kpi-sub">Warns before install</span>
+        </button>
+
+        <button
+          type="button"
+          className="amx-kpi"
+          aria-pressed={levelFilter === 'deprecated'}
+          onClick={() => setLevelFilter((cur) => (cur === 'deprecated' ? 'all' : 'deprecated'))}
+        >
+          <div className="amx-kpi-top">
+            <span className="amx-kpi-lbl">Deprecated</span>
+            <span className="amx-kpi-ico">
+              <Icon name="clock" size={14} />
+            </span>
+          </div>
+          <b className="amx-kpi-val">{deprecated}</b>
+          <span className="amx-kpi-sub">Shown with notice</span>
+        </button>
       </div>
+
+      {list.length > 0 ? (
+        <div className="amx-bar">
+          <div className="amx-tabs" role="group" aria-label="Filter by severity">
+            {(
+              [
+                ['all', 'All', list.length],
+                ['malicious', 'Malicious', malicious],
+                ['vulnerable', 'Vulnerable', vulnerable],
+                ['deprecated', 'Deprecated', deprecated],
+              ] as const
+            ).map(([id, label, count]) => (
+              <button
+                key={id}
+                type="button"
+                className="amx-tab"
+                aria-pressed={levelFilter === id}
+                onClick={() => setLevelFilter(id)}
+              >
+                {label}
+                <span
+                  className={`amx-tab-cnt${id === 'malicious' && count ? ' hot' : id === 'vulnerable' && count ? ' warm' : ''}`}
+                >
+                  {count}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="amx-search">
+            <Icon name="search" size={14} />
+            <input
+              placeholder="Filter flagged projects…"
+              aria-label="Filter flags"
+              value={find}
+              onChange={(e) => setFind(e.target.value)}
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {q.isPending ? (
+        <Skeleton w="100%" h={140} />
+      ) : q.isError ? (
+        <div className="acard">
+          <EmptyState icon="x" title="Flags aren’t available">
+            {(q.error as Error).message}
+          </EmptyState>
+        </div>
+      ) : shown.length ? (
+        <div className="amx-list">
+          {shown.map(({ f, idx }) => {
+            const lv = LEVELS.find((l) => l.value === f.level);
+            const logo = platformLogo(f.provider);
+            return (
+              <article
+                key={`${f.provider}:${f.project_id}:${f.version_id ?? ''}`}
+                className={`amx-card${f.level === 'malicious' ? ' flagged' : ''}`}
+              >
+                <div className="amx-card-top">
+                  <div className="amx-card-id">
+                    <span className={`amx-tile ${f.level === 'malicious' ? 'tone-bad' : 'tone-warn'}`}>
+                      <Icon name={f.level === 'malicious' ? 'lock' : 'shield'} size={18} />
+                    </span>
+                    <div className="amx-card-title">
+                      <div className="amx-card-h">
+                        <Link
+                          to="/market/$provider/$id"
+                          params={{ provider: f.provider, id: f.project_id }}
+                          className="mono"
+                        >
+                          {f.project_id}
+                        </Link>
+                        <span className={`amx-pill ${lv?.tone ?? ''}`}>{lv?.label ?? f.level}</span>
+                        <span className="amx-pill">
+                          {logo ? <img src={logo} alt="" width={12} height={12} /> : null}
+                          {pname(f.provider)}
+                        </span>
+                        <span className="amx-pill">
+                          {f.version_id ? `Version ${f.version_id}` : 'Every version'}
+                        </span>
+                      </div>
+                      <p className="amx-body">{f.note}</p>
+                    </div>
+                  </div>
+                  {ro ? null : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      aria-label={`Remove flag on ${f.project_id}`}
+                      onClick={() => void put(list.filter((_, j) => j !== idx))}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="acard">
+          <EmptyState icon="check" title={list.length ? 'No flags match this filter' : 'Nothing flagged'}>
+            {list.length
+              ? 'Try clearing the search or picking All flags.'
+              : 'Flag a project or version when it’s malicious, has a known vulnerability, or is abandoned.'}
+          </EmptyState>
+        </div>
+      )}
+
       <RichDialog
         open={adding}
         onOpenChange={setAdding}
@@ -480,18 +415,51 @@ export function MarketFlags() {
   );
 }
 
+const BUILTIN_SOURCES = [
+  {
+    id: 'modrinth',
+    name: 'Modrinth',
+    kind: 'Plugins, mods, modpacks, datapacks, resource packs',
+    desc: 'Primary open catalog for modern Minecraft add-ons. Always on; no API key required.',
+  },
+  {
+    id: 'hangar',
+    name: 'Hangar',
+    kind: 'Paper & Velocity plugins',
+    desc: 'PaperMC’s official plugin repository, fused seamlessly with Modrinth rows. Always on.',
+  },
+  {
+    id: 'spigot',
+    name: 'SpigotMC',
+    kind: 'Spigot & Paper plugins',
+    desc: 'Classic Bukkit/Spigot plugin catalog fetched via Spiget. Direct jar downloads into plugins/.',
+  },
+  {
+    id: 'ftb',
+    name: 'FTB',
+    kind: 'Modpacks',
+    desc: 'Feed The Beast official modpacks available in Browse and Create server. Always on.',
+  },
+  {
+    id: 'atlauncher',
+    name: 'ATLauncher',
+    kind: 'Modpacks',
+    desc: 'Community modpacks available for one-click server instances. Always on.',
+  },
+] as const;
+
 export function MarketSources() {
   const qc = useQueryClient();
   const ro = !canAdmin('settings.update');
   const q = useQuery({
     queryKey: ['admin', 'market', 'curseforge'],
-    // accepted: whether CurseForge takes the stored key (false = refused, null = unknown)
     queryFn: () => h0json<{ configured: boolean; accepted?: boolean | null }>('GET', `${A}/curseforge`),
     retry: false,
   });
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
+
   const put = async (api_key: string | null) => {
     setBusy(true);
     try {
@@ -516,88 +484,89 @@ export function MarketSources() {
       setBusy(false);
     }
   };
+
   const on = !!q.data?.configured;
   const refused = on && q.data?.accepted === false;
+  const cfLogo = platformLogo('curseforge');
+
   return (
     <Shell
       crumb="Sources"
-      title="Sources"
-      sub="Where the marketplace finds plugins, mods, modpacks and worlds."
+      title="Catalog sources"
+      sub="Where the marketplace discovers plugins, mods, modpacks, resource packs, and worlds."
     >
-      <div className="aset solo">
-        <div className="acol">
-          <div className="acard">
-            <div className="frow">
-              <div className="fl2">
-                <b>Modrinth</b>
-                <small>Plugins, mods, modpacks, datapacks and shaders. Always on; no key needed.</small>
-              </div>
-              <div className="ctl">
-                <span className="chip">
-                  <span className="dot running" />
-                  On
-                </span>
-              </div>
+      <div className="amx-sgrid">
+        <article className={`amx-scard${refused ? ' is-err' : ''}`}>
+          <div className="amx-scard-top">
+            <span className="amx-slogo">
+              {cfLogo ? <img src={cfLogo} alt="" width={24} height={24} /> : <Icon name="store" size={18} />}
+            </span>
+            <div className="amx-scard-h">
+              <b>CurseForge</b>
+              <small>Mods, modpacks, and Marketplace Worlds</small>
             </div>
-            <div className="frow">
-              <div className="fl2">
-                <b>Hangar</b>
-                <small>Paper plugins. Always on; no key needed.</small>
-              </div>
-              <div className="ctl">
-                <span className="chip">
-                  <span className="dot running" />
-                  On
-                </span>
-              </div>
-            </div>
-            <div className="frow">
-              <div className="fl2">
-                <b>CurseForge</b>
-                <small>
-                  Needs an API key from console.curseforge.com. Stored encrypted, never shown again.
-                </small>
-              </div>
-              <div className="ctl">
-                {q.isError ? (
-                  <span className="mute">Needs the H0rizon extension</span>
-                ) : (
-                  <div className="secret">
-                    {refused ? (
-                      <span className="st" style={{ color: 'var(--bad)' }}>
-                        Refused by CurseForge
-                      </span>
-                    ) : (
-                      <span className="st">
-                        {on ? <Icon name="check" size={13} /> : null}
-                        {on ? 'Set' : 'Not set'}
-                      </span>
-                    )}
-                    {ro ? null : (
-                      <>
-                        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-                          {on ? 'Replace' : 'Set'}
-                        </Button>
-                        {on ? (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            busy={busy}
-                            onClick={() => void put(null)}
-                            style={{ color: 'var(--bad)' }}
-                          >
-                            Remove
-                          </Button>
-                        ) : null}
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
+            {q.isError ? (
+              <span className="amx-pill">Unavailable</span>
+            ) : refused ? (
+              <span className="amx-pill bad">Refused by CurseForge</span>
+            ) : on ? (
+              <span className="amx-pill ok">
+                <Icon name="check" size={12} />
+                Set
+              </span>
+            ) : (
+              <span className="amx-pill warn">Not set</span>
+            )}
           </div>
-        </div>
+          <p className="amx-scard-desc">
+            Requires an API key from console.curseforge.com. Stored encrypted and never shown again; enables
+            CurseForge search and the Worlds category.
+          </p>
+          <div className="amx-scard-ft">
+            <span className="hint">
+              {q.isError ? 'Needs the H0rizon extension' : on ? 'API key configured' : 'Optional catalog'}
+            </span>
+            {ro || q.isError ? null : (
+              <div className="amx-acts">
+                <Button variant={on ? 'outline' : 'primary'} size="sm" onClick={() => setOpen(true)}>
+                  {on ? 'Replace' : 'Set'}
+                </Button>
+                {on ? (
+                  <Button variant="danger" size="sm" busy={busy} onClick={() => void put(null)}>
+                    Remove
+                  </Button>
+                ) : null}
+              </div>
+            )}
+          </div>
+        </article>
+
+        {BUILTIN_SOURCES.map((src) => {
+          const logo = platformLogo(src.id);
+          return (
+            <article key={src.id} className="amx-scard">
+              <div className="amx-scard-top">
+                <span className="amx-slogo">
+                  {logo ? <img src={logo} alt="" width={24} height={24} /> : <Icon name="store" size={18} />}
+                </span>
+                <div className="amx-scard-h">
+                  <b>{src.name}</b>
+                  <small>{src.kind}</small>
+                </div>
+                <span className="amx-pill ok">
+                  <Icon name="check" size={12} />
+                  On
+                </span>
+              </div>
+              <p className="amx-scard-desc">{src.desc}</p>
+              <div className="amx-scard-ft">
+                <span className="hint">Built-in · no API key needed</span>
+              </div>
+            </article>
+          );
+        })}
       </div>
+
       <RichDialog
         open={open}
         onOpenChange={(o) => {

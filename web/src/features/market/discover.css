@@ -441,24 +441,27 @@
 .mkf .dv-jars {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 4px;
   padding: 14px;
 }
 .mkf .dv-jars .dv-grp {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 8px;
-  padding: 0 10px;
+  padding: 0 12px;
 }
 .mkf .dv-jars .dv-grp + .dv-grp {
   border-left: 1px solid var(--mf-bd);
 }
 .mkf .dv-jars .dv-grp .dv-eyebrow {
-  padding-left: 4px;
+  padding-left: 0;
 }
 .mkf .dv-jars .dv-row {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 2px;
 }
 .mkf .dv-jt {
