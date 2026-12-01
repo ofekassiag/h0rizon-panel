@@ -8,6 +8,9 @@ The full target list, mapped to the design system, is the parity inventory in
 `/home/ubuntu/h0rizon-v1/docs/FEATURES.md` and is only a reference for behaviour to port.
 
 ## Built in the new app (live on panel.ofekassiag.com since 2026-11-15)
+- **Design system site (D-047, 2026-11-30)**: `/design` is a public viewer of `design-system/`: every component's
+  preview (with states) in Dark, Light and Charcoal at Fit, 1024 or phone width, its README, the colour tokens and
+  icons. The Marketplace components are captures of the live app.
 - **Foundations (M0, 2026-11-15)**: npm workspaces `packages/core`, `packages/ds`, `web/`.
   - `packages/core`: v1's tested pure logic (Minecraft parsers, console, startup rules, schedules, firewall,
     permissions `can()`, WebSocket client, marketplace helpers, typed client from the live spec) plus `status.ts`

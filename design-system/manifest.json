@@ -6,17 +6,29 @@
     "assets/Icons/README.md",
     "components/AccountMenu/README.md",
     "components/ActivityHeatmap/README.md",
+    "components/AdminAnnouncements/README.md",
+    "components/AdminBackups/README.md",
     "components/AdminCreateServer/README.md",
     "components/AdminDialogs/README.md",
+    "components/AdminEggs/README.md",
+    "components/AdminLocations/README.md",
+    "components/AdminMarketCuration/README.md",
     "components/AdminModeration/README.md",
+    "components/AdminNodes/README.md",
     "components/AdminOverview/README.md",
+    "components/AdminResources/README.md",
+    "components/AdminRoles/README.md",
     "components/AdminSearch/README.md",
+    "components/AdminSelfServe/README.md",
     "components/AdminServerDetail/README.md",
     "components/AdminServerList/README.md",
     "components/AdminSettings/README.md",
     "components/AdminSidebar/README.md",
+    "components/AdminSignInProviders/README.md",
     "components/AdminStates/README.md",
     "components/AdminStatusBadges/README.md",
+    "components/AdminSystem/README.md",
+    "components/AdminUsers/README.md",
     "components/Alert/README.md",
     "components/AppShell/README.md",
     "components/AreaChart/README.md",
@@ -51,8 +63,15 @@
     "components/List/README.md",
     "components/LoginPage/README.md",
     "components/Marker/README.md",
+    "components/MarketBrowse/README.md",
     "components/MarketCard/README.md",
+    "components/MarketCollections/README.md",
+    "components/MarketCreator/README.md",
     "components/MarketItemPage/README.md",
+    "components/MarketJarStack/README.md",
+    "components/MarketLibrary/README.md",
+    "components/MarketPresets/README.md",
+    "components/MarketWatching/README.md",
     "components/MarketplaceHome/README.md",
     "components/Menu/README.md",
     "components/Menubar/README.md",
@@ -100,8 +119,10 @@
     "components/UsageChart/README.md",
     "components/Wizard/README.md",
     "components/Worlds/README.md",
+    "components/admin.css",
     "components/bundle.css",
     "components/bundle.js",
+    "components/market.css",
     "tokens.css"
   ],
   "libraries": [],
@@ -117,49 +138,99 @@
       "summary": "When people play: a weekday × hour grid in five strengths of chart-3 (players; sequential: one hue, light to strong), for picking restart and backup times."
     },
     {
+      "name": "AdminAnnouncements",
+      "group": "Admin",
+      "summary": "Admin › Announcements and one announcement."
+    },
+    {
+      "name": "AdminBackups",
+      "group": "Admin",
+      "summary": "Admin › Backups: backup storage targets, one target, and backup policies."
+    },
+    {
       "name": "AdminCreateServer",
       "group": "Admin",
-      "summary": "The admin create-server flow (dialog template D2, stepper), shown on step 3, Placement."
+      "summary": "Create server: a seven-step wizard, one question per step (name, kind, owner, node, allocation, resources, review), with Back and Enter to continue."
     },
     {
       "name": "AdminDialogs",
       "group": "Admin",
-      "summary": "The admin dialog templates that the panel didn't have yet."
+      "summary": "The admin's create and edit dialogs: user, mount, database host, device, egg, import egg, egg repository, sign-in provider, backup storage, Wings connect and enroll."
+    },
+    {
+      "name": "AdminEggs",
+      "group": "Admin",
+      "summary": "Admin › Software: eggs by nest, bulk select, an egg (settings, variables, files), egg repositories and egg configurations."
+    },
+    {
+      "name": "AdminLocations",
+      "group": "Admin",
+      "summary": "Admin › Infrastructure › Locations."
+    },
+    {
+      "name": "AdminMarketCuration",
+      "group": "Marketplace",
+      "summary": "Admin › Marketplace curation: security flags, sources, badges and official presets, in the Marketplace look."
     },
     {
       "name": "AdminModeration",
+      "group": "Marketplace",
+      "summary": "Admin › Marketplace › Moderation: submissions (flag scan, J/K/A review), reports, blocked and the audit log."
+    },
+    {
+      "name": "AdminNodes",
       "group": "Admin",
-      "summary": "Marketplace moderation: a queue page in the admin shell, and a review dialog you move through with the keyboard."
+      "summary": "Admin › Infrastructure › Nodes and a node: health, servers, allocations, backups, logs, databases, settings and its Wings configuration."
     },
     {
       "name": "AdminOverview",
       "group": "Admin",
-      "summary": "The admin area (/manage): one shell that stays mounted, with the Overview dashboard in it."
+      "summary": "The admin area (/manage) in the Inset shell, with the Overview dashboard: node health, what needs you, activity."
+    },
+    {
+      "name": "AdminResources",
+      "group": "Admin",
+      "summary": "Admin › Infrastructure: mounts (with where they may be used), database hosts, devices and assets."
+    },
+    {
+      "name": "AdminRoles",
+      "group": "Admin",
+      "summary": "Admin › Roles: roles with their member and permission counts."
     },
     {
       "name": "AdminSearch",
       "group": "Admin",
-      "summary": "Admin search (Ctrl K) and the alerts popover from the top bar."
+      "summary": "Admin search (Ctrl K) across servers, users, nodes and settings, and the Alerts popover from the top bar."
+    },
+    {
+      "name": "AdminSelfServe",
+      "group": "Admin",
+      "summary": "Admin › Self-serve: what people may create on their own, with limits."
     },
     {
       "name": "AdminServerDetail",
       "group": "Admin",
-      "summary": "Admin detail page (template T2), shown for a server: the Calagopus side and the H0rizon side as tabs on one page."
+      "summary": "Admin › a server: header, power, the Calagopus and H0rizon sides as tabs on one page, and the danger zone."
     },
     {
       "name": "AdminServerList",
       "group": "Admin",
-      "summary": "Admin list page (template T1), shown for Servers."
+      "summary": "Admin › Servers: the sentence summary with a status bar, search, Filter, Group and Sort, the table, the floating selection bar and transfers."
     },
     {
       "name": "AdminSettings",
       "group": "Admin",
-      "summary": "Admin settings page (template T3), shown for Settings › Email."
+      "summary": "Admin › Settings: email, servers, rate limits, storage, accounts, branding, email templates and players, each a form page with a save bar."
     },
     {
       "name": "AdminSidebar",
       "group": "Admin",
-      "summary": "The admin area's one navigation, under the panel toolbar."
+      "summary": "The Inset sidebar: the panel switcher, node health, Overview · Alerts · Activity, then Manage, H0rizon and Platform groups with counts, and the account; icons only with Ctrl B."
+    },
+    {
+      "name": "AdminSignInProviders",
+      "group": "Admin",
+      "summary": "Admin › Sign-in providers (OAuth / OpenID Connect), a provider and its role mapping."
     },
     {
       "name": "AdminStates",
@@ -170,6 +241,16 @@
       "name": "AdminStatusBadges",
       "group": "Admin",
       "summary": "One badge for every value the admin shows (values from Calagopus 1.2.9 and H0rizon)."
+    },
+    {
+      "name": "AdminSystem",
+      "group": "Admin",
+      "summary": "Admin › System: version and health, extensions and database agents."
+    },
+    {
+      "name": "AdminUsers",
+      "group": "Admin",
+      "summary": "Admin › Users: the user table with search, roles, two-step and status."
     },
     {
       "name": "Alert",
@@ -342,19 +423,54 @@
       "summary": "Inline notes inside a feed, after shadcn's Marker: a status line, a system note, a bordered row, or a labelled separator."
     },
     {
+      "name": "MarketBrowse",
+      "group": "Marketplace",
+      "summary": "Marketplace › Browse: the console table with server-software, source and category filters, verdicts, votes, bulk select and compare."
+    },
+    {
       "name": "MarketCard",
       "group": "Marketplace",
       "summary": "A marketplace item, shaped like the server cards on the home page: a tinted icon tile, name and author, a status chip on the right, two lines of description, t…"
     },
     {
+      "name": "MarketCollections",
+      "group": "Marketplace",
+      "summary": "Collections (yours, followed, staff picks) and a collection's page with notes."
+    },
+    {
+      "name": "MarketCreator",
+      "group": "Marketplace",
+      "summary": "A creator's page: profile header, their presets and add-ons, and stats."
+    },
+    {
       "name": "MarketItemPage",
-      "group": "Screens",
-      "summary": "A marketplace item page, laid out like the live H0rizon page: header with icon, title, summary and stats; tabs; the content on the left; an Install card, a Det…"
+      "group": "Marketplace",
+      "summary": "An add-on's page: banner, verdict for your server, description, versions, dependencies, votes, Watch and Save, and the install flow."
+    },
+    {
+      "name": "MarketJarStack",
+      "group": "Marketplace",
+      "summary": "The \"Runs on\" jar stack: loader icons fanned out, and on hover a grouped compatibility deck that marks your server's software and filters Browse on click."
+    },
+    {
+      "name": "MarketLibrary",
+      "group": "Marketplace",
+      "summary": "Marketplace › My library: KPI filter tiles, every add-on across your servers with updates and security flags, history and your presets."
+    },
+    {
+      "name": "MarketPresets",
+      "group": "Marketplace",
+      "summary": "Marketplace › Presets: preset cards with mosaic covers, and the publish wizard that captures a server into a preset."
+    },
+    {
+      "name": "MarketWatching",
+      "group": "Marketplace",
+      "summary": "Marketplace › Watching: add-ons you follow and what changed in them."
     },
     {
       "name": "MarketplaceHome",
-      "group": "Screens",
-      "summary": "The marketplace home: a storefront for finding things to install."
+      "group": "Marketplace",
+      "summary": "Marketplace › Discover: the pixel-mosaic hero, kind tiles, the Jars strip, Trending this week and curated sections, with the admin editor."
     },
     {
       "name": "Menu",
@@ -399,7 +515,7 @@
     {
       "name": "PermissionMatrix",
       "group": "Admin",
-      "summary": "The permission matrix for roles (Admin › Roles › a role › Admin permissions / Server permissions): groups of permissions with a group select-all and a search."
+      "summary": "Admin › Roles › a role: the admin and server permission groups with select-all per group."
     },
     {
       "name": "Players",

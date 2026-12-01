@@ -9,6 +9,9 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 - **Dependencies a provider can't list (2026-12-01, built, not deployed):** a known list (Vault for EssentialsX),
   hints read from descriptions, and missing-dependency names from the crash log with "Find <name>". Needs
   `deploy/deploy-panel.sh` (owner approval); then `npm run gen:api` (CHANGELOG 2026-12-01).
+- **Design system at /design (D-047, live as `d75beda24a6d`, 2026-11-30):** https://panel.ofekassiag.com/design shows every design-system
+  component, now including the live Marketplace (11) and Admin (20) captured from the app. Re-capture after Marketplace
+  changes: `tools/ds-site/from-app.mjs` (header has the steps).
 - **Marketplace one-to-one with the prototype (D-046 phase 4, live as `6c56323cc777`, 2026-11-30):** every
   Marketplace page rebuilt to `fused.html`; votes, Watching (new-version alerts), Collections tab and page, Installed
   together (migration `20261202000000_h0_market_social`). What still differs: DESIGN_GAPS D-046 "Phase 4". Not

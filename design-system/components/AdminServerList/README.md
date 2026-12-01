@@ -1,10 +1,9 @@
-Admin list page (template T1), shown for Servers. Users, nodes, eggs, mounts, backups and activity use the same parts.
+Admin › Servers: the sentence summary with a status bar, search, Filter, Group and Sort, the table, the floating selection bar and transfers.
 
-**Built from:** page header (`h2` with a muted count, one-line description, Import as outline, **Create server** as the one white button) → toolbar `.atool` (SearchPill, `.fchip` removable filter chips with their own ×, `.fchip.add` "+ Filter" opening the filter builder, view Select on the right) → `.acard.atb` table (`--cols` sets the columns; header row `.r.h`; Checkbox, status chip first, name + mono short id, owner `.who` with `.ava`, node, egg, mono address, memory `.mtr`, H0 tags `.atag`, row menu) → `.pgft` footer with "Showing 1–25 of 61" and Pagination → the floating `.selpop` bulk bar when rows are selected.
+- Title with **Create server**, then a sentence summary ("6 servers on 3 nodes. 2 are running, 1 is stopped and 3 need you.") whose parts are links, over a bar coloured by status.
+- Search, Filter, Group and Sort; the table with checkbox, server (avatar, name, id, node), status badge, software chip, players, owner, address with copy, memory bar and a row menu; pagination.
+- Selecting rows shows a floating selection bar (start, restart, stop, suspend, transfer, delete, more). **Transfer** picks a node in a dialog and then shows progress per server.
 
-**Consumer provides:** columns, rows, active filters, sort, selection, page, and handlers. Row click opens the detail page; the ⋯ menu holds Open, Open as owner in panel, Power ▸, Suspend, Transfer…, Delete….
+**States:** Default, Selection bar, Transfer, Transfer progress.
 
-- Status leads every row (status first); conditions (Install failed, Suspended, Transferring) override the power state.
-- Bulk actions: Power, Suspend, Transfer to node, Delete (typed confirm). Bulk delete is red and last.
-- Nodes and Eggs add a card-grid view in the view Select.
-- Phones: rows stack to status + name + menu; `.x` cells hide; long-press selects.
+**Source:** captured from the live app with mocked data by `tools/ds-site/from-app.mjs` (D-047). The admin is the "Inset" shell (D-041) built on shadcn/ui and ReUI parts (D-038, D-039) restyled with design-system tokens; its styles are in `components/admin.css`, which the viewer loads after `bundle.css` (in the `components` layer, as in the app) for cards that say `css="admin"`. To change it, change the app and capture again; don't edit the preview by hand.

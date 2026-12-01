@@ -16,6 +16,8 @@ RUN npm ci --no-audit --no-fund
 COPY tsconfig*.json biome.json* ./
 COPY packages packages
 COPY web web
+# the /design site (web/ds-site/build.mjs, D-047) copies the design system into dist
+COPY design-system design-system
 RUN npm run build
 
 # --- 2. The panel binary ------------------------------------------------------------------------------

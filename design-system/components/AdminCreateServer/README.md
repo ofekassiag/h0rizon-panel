@@ -1,9 +1,8 @@
-The admin create-server flow (dialog template D2, stepper), shown on step 3, Placement. Add node, backup policy and node maintenance use the same stepper.
+Create server: a seven-step wizard, one question per step (name, kind, owner, node, allocation, resources, review), with Back and Enter to continue.
 
-**Built from:** Dialog header (`.dd-hd` with an `.acc` tile, title, subtitle, meta) → `.wzst` Steps (Start from, Owner, Placement, Software, Limits, Review) → `.rdlg-body` (location `.tg.ol` radiogroup; node rows `.pick-r[role=radio]` with free memory and disk `.mtr` meters and a Maintenance chip on disabled nodes; primary allocation Select; "+ Extra allocation") → divider footer with the step count, Back and Continue.
+- A dialog with a segmented progress bar and "n of 7": one question per step, a large serif question, a hint, the answer, then Back, `↵` continue and **Continue**.
+- Steps: name, kind, owner (search and pick), node, allocation, resources, review.
 
-**Consumer provides:** locations, nodes with capacity and state, allocations per node, and the values from earlier steps (shown in Review, each step editable from there).
+**States:** Default, Step 2, Step 3, owner.
 
-- Step 1 suggests the H0rizon multi-instance egg and offers a preset.
-- Limits come prefilled from the egg or the self-serve plan.
-- After Create, the dialog turns into progress rows (install started → done / failed) and links to the new server.
+**Source:** captured from the live app with mocked data by `tools/ds-site/from-app.mjs` (D-047). The admin is the "Inset" shell (D-041) built on shadcn/ui and ReUI parts (D-038, D-039) restyled with design-system tokens; its styles are in `components/admin.css`, which the viewer loads after `bundle.css` (in the `components` layer, as in the app) for cards that say `css="admin"`. To change it, change the app and capture again; don't edit the preview by hand.

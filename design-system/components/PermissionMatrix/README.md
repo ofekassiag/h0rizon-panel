@@ -1,9 +1,7 @@
-The permission matrix for roles (Admin › Roles › a role › Admin permissions / Server permissions): groups of permissions with a group select-all and a search.
+Admin › Roles › a role: the admin and server permission groups with select-all per group.
 
-**Built from:** `.acard` → `.acard-h` (title, "24 of 61 allowed", SearchPill, Expand all) → `.pm-g` groups: `.pm-gh` header (chevron, group Checkbox `on` / `mix` / off, name, "3 of 5") → `.pm-r` rows (Checkbox, mono key, what it allows) → `.savebar` on change.
+- A role's admin and server permissions in groups, each with a select-all and a count, and a description per permission.
 
-**Consumer provides:** the permission catalog from Calagopus (admin and server sets), the role's grants, and save.
+**States:** Default.
 
-- Searching filters rows and opens matching groups; the count says how many match.
-- A group Checkbox is mixed when some of its permissions are on; clicking it turns all on.
-- Dangerous permissions (`*.delete`, `users.impersonate`) carry a `bad` icon in the description, never color alone.
+**Source:** captured from the live app with mocked data by `tools/ds-site/from-app.mjs` (D-047). The admin is the "Inset" shell (D-041) built on shadcn/ui and ReUI parts (D-038, D-039) restyled with design-system tokens; its styles are in `components/admin.css`, which the viewer loads after `bundle.css` (in the `components` layer, as in the app) for cards that say `css="admin"`. To change it, change the app and capture again; don't edit the preview by hand.

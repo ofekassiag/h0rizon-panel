@@ -23,6 +23,33 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   noted in FORK_PATCHES), so the change is only in the compiled copy. `schema.d.ts` was edited by hand for the three
   new `Dependency` fields; run `npm run gen:api` after the deploy.
 
+## 2026-11-30: the design system's Admin brought up to date (D-047, live as `d75beda24a6d`)
+- Owner: "AdminCreateServer and AdminDialogs and AdminSidebar and alot of the admin is not updated."
+- **Updated from the app:** AdminOverview, AdminSidebar, AdminSearch, AdminServerList, AdminServerDetail,
+  AdminCreateServer (now the seven-step wizard), AdminSettings, AdminDialogs, PermissionMatrix. **New:** AdminUsers,
+  AdminRoles, AdminNodes, AdminLocations, AdminResources, AdminEggs, AdminBackups, AdminAnnouncements,
+  AdminSignInProviders, AdminSelfServe, AdminSystem. 20 components with 59 states; styles in `components/admin.css`.
+  AdminStates and AdminStatusBadges are unchanged (no single page to capture).
+- `tools/ds-site/market.mjs` is now `tools/ds-site/from-app.mjs` (both sets), `assets/market/` is `assets/app/`;
+  `capture.mjs` also saves the whole app frame for shell previews; new checks `admincreate-s2`, `admincreate-s3`.
+- The viewer and `ref.mjs` load `bundle.css` in the `components` cascade layer for captured cards, as the app does,
+  so Tailwind utilities win as they do live.
+
+## 2026-11-30: the design system at /design, with the live Marketplace (D-047, live as `037d7694eb56`)
+- Owner: put the design system at https://panel.ofekassiag.com/design and update it with the latest Marketplace.
+- **Site:** `/design` (and `/design/`) opens `/design/index.html`, a viewer for every design-system component: grouped
+  nav with search, Overview, Colour tokens, Icons; each component's preview in an iframe the way the DS viewer builds
+  it (tokens.css + bundle.css + bundle.js + the preview's script), with Dark / Light / Charcoal, Fit / 1024 / Phone
+  and a state picker, and its README. Files: `web/ds-site/{index.html,viewer.css,viewer.js,build.mjs}`, the `dsSite`
+  plugin in `web/vite.config.ts`, `COPY design-system` in `deploy/image/Dockerfile`, the `/design` route in
+  `web/src/app/router.tsx`.
+- **Design system, Marketplace:** MarketplaceHome, MarketItemPage and AdminModeration now show the live pages;
+  MarketBrowse, MarketJarStack, MarketPresets, MarketCreator, MarketLibrary, MarketCollections, MarketWatching and
+  AdminMarketCuration are new, 11 components with 17 states, captured from the app by `tools/ds-site/from-app.mjs`
+  (`CAPTURE=<dir>` in `tools/visual/app.mjs`; new checks `marketpresets`, `marketjars`, `marketlib`). Styles in
+  `components/market.css`; logos, Monocraft/Fraunces fonts and pixel covers in `assets/app/`. `ref.mjs` loads
+  market.css for these cards.
+
 ## 2026-11-30: Marketplace one-to-one with the prototype, votes, Watching and Collections (D-046 phase 4, live as `6c56323cc777`)
 - Owner: "i want the marketplace and all the pages to be exactly the same as the prototype" (every Marketplace page,
   `tools/prototypes/market/fused.html`). Rebuilt to its markup and sizes, each page in its own file and stylesheet:
