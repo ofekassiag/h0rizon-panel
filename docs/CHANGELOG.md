@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-12-01: "Install on" uses the nav bar's server picker; Spigot "Tested on" wraps
+## 2026-12-01: "Install on" uses the nav bar's server picker; Spigot "Tested on" wraps (live as `1b56412bf626`)
 - Owner: the dropdown on plugin/mod pages should be the same as in the nav bar. The market bar's "For …" picker moved
   to `ForPicker.tsx` (variants `nav` and `field`); the add-on page and the SpigotMC page now use the `field` variant
   for "Install on" instead of a native `<select>` (same server/instance list, jar logos, versions, check mark; no
