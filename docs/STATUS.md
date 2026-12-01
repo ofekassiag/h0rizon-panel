@@ -8,7 +8,7 @@ and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
 - **Dependencies a provider can't list (2026-12-01, live as `5e3312e3ae95`):** a known list (Vault for EssentialsX),
   hints read from descriptions, and missing-dependency names from the crash log with "Find <name>".
-  Details: CHANGELOG 2026-12-01. `main` lacks it and the D-048 server pages (live from their own branch) until merged.
+  Details: CHANGELOG 2026-12-01. Merged into `main` (with the D-048 server pages, live as `35d5aabd1f8d`) on 2026-12-01.
 - **Design system at /design (D-047, live as `d75beda24a6d`, 2026-11-30):** https://panel.ofekassiag.com/design shows every design-system
   component, now including the live Marketplace (11) and Admin (20) captured from the app. Re-capture after Marketplace
   changes: `tools/ds-site/from-app.mjs` (header has the steps).
