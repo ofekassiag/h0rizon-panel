@@ -742,8 +742,10 @@
   font:
     11px / 19px "Monocraft",
     var(--font-mono);
-  white-space: nowrap;
-  overflow-wrap: normal;
+  /* Spigot lists a dozen versions: wrap them inside the panel instead of spilling out of it */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
 .mkf.mf-item .mf-ikv dd.src {
   display: flex;

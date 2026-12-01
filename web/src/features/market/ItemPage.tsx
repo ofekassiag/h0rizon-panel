@@ -39,13 +39,14 @@ import { Markdown } from '@/shell/Markdown';
 import { BadgeTags } from './Badges';
 import { ReportDialog, type ReportTarget } from './Community';
 import { compat, useChecks } from './checked';
+import { ForPicker } from './ForPicker';
 import { itemRouteId, KIND_LOOK, Mosaic, mcRange, Verdict } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
 import { modKey } from './modCount';
 import { SavePop, VoteWidget, WatchButton } from './SocialParts';
 import { SpigotItemPage } from './Spigot';
 import { useSocialBatch } from './social';
-import { targetLabel, useMarketTarget } from './target';
+import { useMarketTarget } from './target';
 import './item.css';
 
 const KIND_NAME: Record<string, string> = {
@@ -539,7 +540,7 @@ function ProviderItemPage() {
             <label className="l" htmlFor="mf-isrv">
               Install on
             </label>
-            <TargetSelect t={t} />
+            <ForPicker t={t} variant="field" id="mf-isrv" />
             <div className="mf-iverd">
               <Verdict v={v} installed={!!mine} />
               {v.tone === 'ok' || v.unchecked || mine ? (
@@ -654,40 +655,6 @@ function ProviderItemPage() {
       <InstallDialog item={install} onClose={() => setInstall(null)} />
       <ReportDialog target={reporting} onClose={() => setReporting(null)} />
     </div>
-  );
-}
-
-/** "Install on": every server you can install on, and the chosen server's instances. */
-function TargetSelect({ t }: { t: ReturnType<typeof useMarketTarget> }) {
-  const opts: { value: string; label: string }[] = [];
-  for (const s of t.servers) {
-    if (s.uuid_short === t.server?.uuid_short && t.targets.length)
-      for (const x of t.targets)
-        opts.push({ value: `${s.uuid_short}|${x.instance ?? ''}`, label: targetLabel(x) });
-    else opts.push({ value: `${s.uuid_short}|`, label: s.name });
-  }
-  const value = t.target ? `${t.target.server}|${t.target.instance ?? ''}` : (opts[0]?.value ?? '');
-  return (
-    <select
-      id="mf-isrv"
-      className="mf-isel"
-      value={value}
-      disabled={!opts.length}
-      onChange={(e) => {
-        const [server = '', instance = ''] = e.target.value.split('|');
-        t.set({ server, instance: instance || null });
-      }}
-    >
-      {opts.length ? (
-        opts.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))
-      ) : (
-        <option value="">{t.loading ? 'Loading servers…' : 'No server you can install on'}</option>
-      )}
-    </select>
   );
 }
 

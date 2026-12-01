@@ -19,6 +19,7 @@ import { Markdown } from '@/shell/Markdown';
 import { ReportDialog, type ReportTarget } from './Community';
 import { hueFor, Px } from './CreatorPage';
 import { compat, useChecks } from './checked';
+import { ForPicker } from './ForPicker';
 import { Mosaic, Verdict } from './Fused';
 import { SavePop, VoteWidget, WatchButton } from './SocialParts';
 import { targetLabel, useMarketTarget } from './target';
@@ -172,15 +173,6 @@ export function SpigotItemPage() {
       toast({ title: 'Couldn’t copy the link', description: window.location.href, tone: 'error' });
     }
   };
-  const opts: { value: string; label: string }[] = [];
-  for (const s of t.servers) {
-    if (s.uuid_short === t.server?.uuid_short && t.targets.length)
-      for (const x of t.targets)
-        opts.push({ value: `${s.uuid_short}|${x.instance ?? ''}`, label: targetLabel(x) });
-    else opts.push({ value: `${s.uuid_short}|`, label: s.name });
-  }
-  const targetVal = t.target ? `${t.target.server}|${t.target.instance ?? ''}` : (opts[0]?.value ?? '');
-
   return (
     <div className="scr mkf mf-item">
       <button type="button" className="mf-back" onClick={back}>
@@ -244,26 +236,7 @@ export function SpigotItemPage() {
             <label className="l" htmlFor="mf-sp-srv">
               Install on
             </label>
-            <select
-              id="mf-sp-srv"
-              className="mf-isel"
-              value={targetVal}
-              disabled={!opts.length}
-              onChange={(e) => {
-                const [server = '', instance = ''] = e.target.value.split('|');
-                t.set({ server, instance: instance || null });
-              }}
-            >
-              {opts.length ? (
-                opts.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))
-              ) : (
-                <option value="">{t.loading ? 'Loading servers…' : 'No server you can install on'}</option>
-              )}
-            </select>
+            <ForPicker t={t} variant="field" id="mf-sp-srv" />
             <div className="mf-iverd">
               <Verdict v={v} />
               {v.tone === 'ok' || v.unchecked ? <span>{v.text}</span> : null}
