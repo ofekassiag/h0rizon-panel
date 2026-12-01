@@ -144,7 +144,11 @@ pub async fn versions(
         Provider::CurseForge | Provider::Ftb | Provider::Atlauncher => market::curseforge::parse_files(b),
     })
     .await?;
-    Ok(v.map(|v| market::restrict_files(v, category, p)))
+    Ok(v.map(|v| {
+        let mut v = market::restrict_files(v, category, p);
+        market::known_deps::apply(p, project, &mut v);
+        v
+    }))
 }
 
 /* ---------------- FTB and ATLauncher (modpacks only, no key) ---------------- */

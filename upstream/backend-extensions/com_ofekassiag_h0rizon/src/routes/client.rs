@@ -593,7 +593,8 @@ mod market {
         else {
             return ApiResponse::error("project not found").with_status(StatusCode::NOT_FOUND).ok();
         };
-        let versions = market::restrict_files(versions, category, p);
+        let mut versions = market::restrict_files(versions, category, p);
+        market::known_deps::apply(p, &project, &mut versions);
         ApiResponse::new_serialized(VersionsResponse { versions }).ok()
     }
 

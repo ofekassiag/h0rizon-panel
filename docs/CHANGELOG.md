@@ -3,6 +3,26 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-12-01: Dependencies a provider can't list (not deployed yet)
+- Owner: EssentialsX's page lists LuckPerms (optional) but Modrinth's own text says you also need Vault, which is on
+  SpigotMC and so not in Modrinth's dependency data. Three layers now cover it:
+  - **Known list** (`market/known_deps.rs`, in `upstream/backend-extensions/`): requirements read from a project's own
+    page, added to its versions as `source: "known"` dependencies with a `note` and an https `url`. First entries:
+    Vault for EssentialsX and EssentialsX Chat. The resolver turns a required one into the existing
+    `external_dependency` warning (now with the note and link) and an optional one into `known_dependency`. A
+    provider's own entry for the same name wins.
+  - **Description hints** (`packages/core/src/requirements.ts`): reads "you also need **X**", "requires X", "X needs to
+    be installed", "we recommend X" and "Dependencies: …" from the description. Shown on the item page's Dependencies tab
+    and in the Install dialog as "mentioned in the description" (needed or recommended), never installed from.
+    Checked on 100 real Modrinth plugin pages; skips platforms, Java, Discord/help links, domains and struck-through text.
+  - **Crash log** (`engine/diagnose.rs` + Content page "Problems › Check the log"): the crash detective's
+    `missing_dependency` finding now carries the names (`missing`), read from Paper, Bukkit and Fabric Loader lines, and the
+    Content page offers "Find <name>" to the marketplace search. It runs only on a click (the route counts a crash on
+    a preset's server each time it finds one).
+- Needs a deploy (`deploy/deploy-panel.sh`, owner approval). `extension/com_ofekassiag_h0rizon/` is stale (drift
+  noted in FORK_PATCHES), so the change is only in the compiled copy. `schema.d.ts` was edited by hand for the three
+  new `Dependency` fields; run `npm run gen:api` after the deploy.
+
 ## 2026-11-30: Marketplace one-to-one with the prototype, votes, Watching and Collections (D-046 phase 4, live as `6c56323cc777`)
 - Owner: "i want the marketplace and all the pages to be exactly the same as the prototype" (every Marketplace page,
   `tools/prototypes/market/fused.html`). Rebuilt to its markup and sizes, each page in its own file and stylesheet:

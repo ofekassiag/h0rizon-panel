@@ -437,7 +437,8 @@ The full target list, mapped to the design system, is the parity inventory in
   …, Fabric only, Installs as a new instance), and Browse (CATEGORY genres from the extension's `categories`
   (v1.3: any ticked one matches; a source that can't filter by a ticked genre is not asked, SpigotMC never while
   one is ticked), loader from the target, Minecraft version, Only compatible, inner search, sort, pages of 20). MarketItemPage: header, Overview (safe Markdown), Gallery, Versions,
-  Dependencies, Install card with the verdict, Details. InstallDialog: Install into, the engine's plan as the
+  Dependencies (the provider's list, requirements from our own known list such as Vault for EssentialsX, and names the
+  description mentions, marked as read from the text), Install card with the verdict, Details. InstallDialog: Install into, the engine's plan as the
   verdict (blocked, incompatible, conflicts, dependencies, warnings), required and optional dependencies, Install
   starts the job and follows it. Content's Browse marketplace opens it. Creator pages (2026-11-17,
   `/market/creators/<provider>/<id>`, CreatorProfile): banner, avatar, name with Verified, bio, Projects and Downloads,
@@ -451,7 +452,8 @@ The full target list, mapped to the design system, is the parity inventory in
   Remove). Filter, Status and Source facets, Update all (dialog with each version jump), pages of 25. Updates and
   removes run as marketplace plans and jobs (restore point first). Remove lists dependants. Upload jar, Check for
   updates. Side: restart Alert for changes since the last start, Health (loaded count, flagged items, errors,
-  updates), Dependencies (from `required_by`), Recently changed. Instance servers use the active instance.
+  updates), Problems ("Check the log": known failures from the end of `logs/latest.log`, with "Find <name>" for a missing
+  dependency), Dependencies (from `required_by`), Recently changed. Instance servers use the active instance.
 - **Instances (M4, 2026-11-16)** (`web/src/features/instances/`, `/servers/:id/instances`, NavBar Instances with
   the count): the Instances preview for servers on the H0rizon egg (others get an explanation). Active instance card
   (software, build, Java, folder, worlds, plugins or mods, size, players now, active since, Files), other instances

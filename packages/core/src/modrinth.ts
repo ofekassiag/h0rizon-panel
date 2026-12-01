@@ -51,6 +51,12 @@ export type Version = {
     dependency_type: string;
     /** display name (Hangar, via extension v0.5) */
     name?: string | null;
+    /** why it is needed, only for entries from the extension's own list (`source: 'known'`) */
+    note?: string | null;
+    /** `known` = added from H0rizon's list of requirements a provider can't express; absent = the provider said so */
+    source?: string | null;
+    /** where to get it when it isn't on the provider (https) */
+    url?: string | null;
   }[];
   /** why nothing is installable (extension v0.5) */
   unavailable?: string | null;

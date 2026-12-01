@@ -9,6 +9,7 @@ import type { CategoryId } from '@h0/core/marketCatalog';
 import { compactNumber } from '@h0/core/marketCatalog';
 import type { MarketTarget } from '@h0/core/marketCompat';
 import { getJob, isFinal, type Plan, planInstall, startJob } from '@h0/core/marketEngine';
+import type { Mention } from '@h0/core/requirements';
 import { Button, Checkbox, Field, Icon, Input, Menu, RichDialog, ToggleGroup, toast } from '@h0/ds';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -24,7 +25,12 @@ export interface InstallItem {
   downloads?: number;
   version_id?: string | null;
   icon?: string | null;
+  /** Names the description says it needs (a hint from the text, see core/requirements). */
+  mentions?: Mention[];
 }
+
+/** Plan warnings about something the user has to get themselves (not on the provider, or only worth having). */
+const NOTE_CODES = new Set(['external_dependency', 'known_dependency']);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -103,6 +109,15 @@ export function InstallDialog({ item, onClose }: { item: InstallItem | null; onC
         text: 'The world can only be replaced while the server is stopped. This checks again on its own.',
       }
     : verdictOf(p, plan.error as Error | null, !!target, deps.length);
+  // the verdict already prints plain warnings; these notes need their own place when it shows something else
+  const notes = (p?.warnings ?? []).filter((w) => NOTE_CODES.has(w.code));
+  const showNotes = notes.length > 0 && verdict.title !== 'Compatible, with a note';
+  const planned = new Set((p?.items ?? []).map((i) => (i.title ?? '').toLowerCase()));
+  const mentioned = (item?.mentions ?? []).filter(
+    (m) =>
+      !planned.has(m.name.toLowerCase()) &&
+      !notes.some((w) => w.text.toLowerCase().includes(m.name.toLowerCase())),
+  );
   const ck = item ? checkKey(item.project_id, target) : null;
   // the engine's answer is what the cards show from now on
   useEffect(() => {
@@ -369,6 +384,40 @@ export function InstallDialog({ item, onClose }: { item: InstallItem | null; onC
                 </div>
               </div>
             ))}
+        </div>
+      ) : null}
+      {showNotes || mentioned.length ? (
+        <div className="lst">
+          {showNotes
+            ? notes.map((w) => (
+                <div className="lr" key={`${w.code}${w.text}`}>
+                  <div className="grow">
+                    <b>Get this yourself</b>
+                    <small>{w.text}</small>
+                  </div>
+                </div>
+              ))
+            : null}
+          {mentioned.map((m) => (
+            <div className="lr" key={m.name}>
+              <div className="grow">
+                <b>{m.name}</b>
+                <small>
+                  {m.strength === 'needs'
+                    ? 'The description says it is needed'
+                    : 'The description recommends it'}
+                  {m.url ? (
+                    <>
+                      {' · '}
+                      <a className="lnk" href={m.url} target="_blank" rel="noopener noreferrer">
+                        Open
+                      </a>
+                    </>
+                  ) : null}
+                </small>
+              </div>
+            </div>
+          ))}
         </div>
       ) : null}
     </RichDialog>

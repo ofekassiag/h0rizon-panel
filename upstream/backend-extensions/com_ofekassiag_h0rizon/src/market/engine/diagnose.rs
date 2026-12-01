@@ -16,6 +16,8 @@ pub struct Finding {
     pub text: String,
     pub path: Option<String>,
     pub project_id: Option<String>,
+    /// For `missing_dependency`: names the log says are missing (e.g. `Vault`), so the app can offer to find them.
+    pub missing: Vec<String>,
 }
 
 /// Java major version for a class file version (`class file version 65.0` → 21).
@@ -59,13 +61,63 @@ fn match_item<'a>(line: &str, items: &'a [Item]) -> Option<&'a Item> {
     })
 }
 
+/// A plugin or mod name from a log line: letters, digits, space and `_ - . +`, 2 to 64 characters.
+fn clean_name(s: &str) -> Option<String> {
+    let n = s.trim().trim_matches(|c: char| matches!(c, '\'' | '"' | '`' | '[' | ']' | ',' | '.' | ';' | ':' | '!')).trim();
+    let ok = (2..=64).contains(&n.chars().count()) && n.chars().all(|c| c.is_alphanumeric() || matches!(c, ' ' | '_' | '-' | '.' | '+'));
+    ok.then(|| n.to_string())
+}
+
+/// Names a log line says are missing:
+/// Paper `Unknown/missing dependency plugins: [Vault, ProtocolLib]. Please download ...`,
+/// Bukkit `Unknown dependency Vault. Please download and install Vault to run this plugin.`,
+/// Fabric Loader `... requires any version of fabric-api, which is missing!` (or `... or later of mod Y (y), which ...`).
+fn missing_names(line: &str) -> Vec<String> {
+    let mut raw: Vec<String> = vec![];
+    if let Some(i) = line.find("dependency plugins:") {
+        let rest = &line[i + "dependency plugins:".len()..];
+        if let (Some(a), Some(b)) = (rest.find('['), rest.find(']')) {
+            if a < b {
+                raw.extend(rest[a + 1..b].split(',').map(str::to_string));
+            }
+        }
+    } else if let Some(i) = line.find("Unknown dependency ") {
+        let rest = &line[i + "Unknown dependency ".len()..];
+        raw.push(rest.split(". Please").next().unwrap_or(rest).split_whitespace().next().unwrap_or("").to_string());
+    } else if let Some(i) = line.find(", which is missing") {
+        let head = &line[..i];
+        if let Some(j) = head.rfind(" of ") {
+            let name = head[j + 4..].trim();
+            let name = name.strip_prefix("mod ").unwrap_or(name);
+            raw.push(name.split(" (").next().unwrap_or(name).to_string());
+        }
+    }
+    let mut out: Vec<String> = vec![];
+    for n in raw.iter().filter_map(|n| clean_name(n)) {
+        if !out.iter().any(|o| o.eq_ignore_ascii_case(&n)) {
+            out.push(n);
+        }
+    }
+    out
+}
+
 fn push(out: &mut Vec<Finding>, kind: &str, text: String, item: Option<&Item>, path: Option<String>) {
+    push_with(out, kind, text, item, path, vec![]);
+}
+
+fn push_with(out: &mut Vec<Finding>, kind: &str, text: String, item: Option<&Item>, path: Option<String>, missing: Vec<String>) {
     let path = item.map(|i| i.path.clone()).or(path);
-    if out.iter().any(|f| f.kind == kind && f.path == path && (path.is_some() || f.text == text)) {
+    if let Some(f) = out.iter_mut().find(|f| f.kind == kind && f.path == path && (path.is_some() || f.text == text)) {
+        // the same finding seen again (a plugin lists several missing names on separate lines): keep every name
+        for m in missing {
+            if !f.missing.iter().any(|x| x.eq_ignore_ascii_case(&m)) {
+                f.missing.push(m);
+            }
+        }
         return;
     }
     if out.len() < MAX_FINDINGS {
-        out.push(Finding { kind: kind.into(), text, project_id: item.map(|i| i.project_id.clone()), path });
+        out.push(Finding { kind: kind.into(), text, project_id: item.map(|i| i.project_id.clone()), path, missing });
     }
 }
 
@@ -97,7 +149,7 @@ pub fn analyze(log: &str, items: &[Item], java: Option<i64>) -> Vec<Finding> {
             push(&mut out, "plugin_load_failed", format!("{name} failed to load: {}", line.trim().chars().take(300).collect::<String>()), item, p);
         } else if line.contains("Unknown dependency") || line.contains("Unknown/missing dependency") || (line.contains(" requires ") && (line.contains("which is missing") || line.contains("version"))) {
             let item = match_item(line, items);
-            push(&mut out, "missing_dependency", format!("A dependency is missing: {}", line.trim().chars().take(300).collect::<String>()), item, jar_in(line));
+            push_with(&mut out, "missing_dependency", format!("A dependency is missing: {}", line.trim().chars().take(300).collect::<String>()), item, jar_in(line), missing_names(line));
         } else if line.contains("Mixin apply failed") || line.contains("Incompatible mod set") || line.contains("Mixin apply for mod") {
             let item = match_item(line, items);
             push(&mut out, "mod_conflict", format!("Mods conflict: {}", line.trim().chars().take(300).collect::<String>()), item, None);
@@ -133,6 +185,16 @@ mod tests {
     }
 
     #[test]
+    fn missing_names_from_each_loader() {
+        assert_eq!(missing_names("Unknown/missing dependency plugins: [Vault, ProtocolLib]. Please download and install these plugins to run 'X'."), ["Vault", "ProtocolLib"]);
+        assert_eq!(missing_names("[Server] Unknown dependency PlaceholderAPI. Please download and install PlaceholderAPI to run this plugin."), ["PlaceholderAPI"]);
+        assert_eq!(missing_names("Mod 'Sodium' (sodium) 0.5.0 requires any version of fabric-api, which is missing!"), ["fabric-api"]);
+        assert_eq!(missing_names("Mod 'X' (x) 1.0 requires version 0.5.0 or later of mod Fabric API (fabric-api), which is missing!"), ["Fabric API"]);
+        assert!(missing_names("Unknown dependency ../../etc/passwd<script>. Please").is_empty());
+        assert!(missing_names("something else entirely").is_empty());
+    }
+
+    #[test]
     fn known_patterns() {
         let items = vec![item("plugins/EssentialsX-2.21.0.jar", "hXiIvTyT"), item("mods/sodium-0.6.jar", "AANobbMI")];
         let log = "[12:00:00 ERROR]: Could not load 'plugins/EssentialsX-2.21.0.jar' in folder 'plugins'\n\
@@ -145,6 +207,8 @@ mod tests {
         let kinds: Vec<&str> = f.iter().map(|f| f.kind.as_str()).collect();
         assert!(kinds.contains(&"plugin_load_failed"));
         assert!(kinds.contains(&"missing_dependency"));
+        let md = f.iter().find(|f| f.kind == "missing_dependency").unwrap();
+        assert_eq!(md.missing, vec!["Vault".to_string()]);
         assert!(kinds.contains(&"mod_conflict"));
         assert!(kinds.contains(&"missing_class"));
         let j = f.iter().find(|f| f.kind == "java_too_old").unwrap();
