@@ -3,6 +3,14 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-12-01: "Install on" uses the nav bar's server picker; Spigot "Tested on" wraps (live as `1b56412bf626`)
+- Owner: the dropdown on plugin/mod pages should be the same as in the nav bar. The market bar's "For …" picker moved
+  to `ForPicker.tsx` (variants `nav` and `field`); the add-on page and the SpigotMC page now use the `field` variant
+  for "Install on" instead of a native `<select>` (same server/instance list, jar logos, versions, check mark; no
+  "Publish preset" row there). The menu opens at the field's width.
+- Owner screenshot of `/market/spigot/9089`: the "Tested on" list (a dozen versions) was `nowrap` and spilled out of
+  the details panel; it now wraps (`item.css` `.mf-ikv dd.mcv`).
+
 ## 2026-12-01: Dependencies a provider can't list (live as `5e3312e3ae95`)
 - Owner: EssentialsX's page lists LuckPerms (optional) but Modrinth's own text says you also need Vault, which is on
   SpigotMC and so not in Modrinth's dependency data. Three layers now cover it:

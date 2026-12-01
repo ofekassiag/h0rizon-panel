@@ -461,6 +461,20 @@
 .mf-for[aria-expanded="true"] > svg:last-child {
   transform: rotate(180deg);
 }
+/* "Install on" field on an item page: the same picker, full width */
+.mf-for.field {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 13.5px;
+}
+.mf-for.field bdi {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
 /* Prototype .pop server picker (fused.html lines 108-114 & 1395) */
 .mkf.mf-forpop {
   position: fixed;
