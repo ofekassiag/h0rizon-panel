@@ -259,16 +259,27 @@
       });
   }
 
+  let activeGroup = 'All';
   function showOverview() {
     const groups = [...new Set(data.components.map((c) => c.group))].sort((a, b) =>
       a === 'Marketplace' ? -1 : b === 'Marketplace' ? 1 : a.localeCompare(b),
     );
+    const visible = activeGroup === 'All' ? groups : groups.filter((g) => g === activeGroup);
     $('#main').innerHTML =
       `<div class="v-head"><div><h1>${esc(data.name)}</h1><p>${data.components.length} components. Latest: ${esc(data.lastChange)}</p></div><span class="v-grow"></span>${seg('theme', THEMES, theme)}</div>
-${groups
+<div class="v-bar" style="flex-wrap:wrap;gap:6px"><div class="v-seg" role="group" aria-label="Filter by group" style="flex-wrap:wrap">${[
+        'All',
+        ...groups,
+      ]
+        .map(
+          (g) =>
+            `<button type="button" data-group="${esc(g)}" aria-pressed="${g === activeGroup}">${esc(g)}</button>`,
+        )
+        .join('')}</div></div>
+${visible
   .map(
     (g) =>
-      `<h2>${esc(g)}</h2><div class="v-cards">${data.components
+      `<h2>${esc(g)} <span class="v-mute" style="font-weight:400">(${data.components.filter((c) => c.group === g).length})</span></h2><div class="v-cards">${data.components
         .filter((c) => c.group === g)
         .map(
           (c) =>
@@ -278,6 +289,14 @@ ${groups
   )
   .join('')}
 <article class="v-doc">${md(data.readme)}</article>`;
+    $('#main')
+      .querySelectorAll('[data-group]')
+      .forEach((b) => {
+        b.onclick = () => {
+          activeGroup = b.dataset.group;
+          showOverview();
+        };
+      });
     bindBar(showOverview);
   }
 
@@ -285,8 +304,24 @@ ${groups
     const m = await (await fetch('manifest.json')).json();
     const icons = m.assetGroups.flatMap((g) => g.order.map((f) => `assets/${g.name}/${f}`));
     $('#main').innerHTML =
-      `<div class="v-head"><div><h1>Icons</h1><p>${icons.length} icons, 24px grid, 1.6px stroke, drawn in the text colour.</p></div><span class="v-grow"></span>${seg('theme', THEMES, theme)}</div>
-<div class="v-icons">${icons.map((p) => `<figure><img src="${p}" alt=""><figcaption>${esc(p.split('/').pop().replace('.svg', ''))}</figcaption></figure>`).join('')}</div>`;
+      `<div class="v-head"><div><h1>Icons</h1><p>${icons.length} icons, 24px grid, 1.6px stroke. Click any icon to copy its name.</p></div><span class="v-grow"></span>${seg('theme', THEMES, theme)}</div>
+<div class="v-icons">${icons
+        .map((p) => {
+          const nm = p.split('/').pop().replace('.svg', '');
+          return `<figure data-copy="${esc(nm)}" style="cursor:pointer" title="Click to copy ${esc(nm)}"><img src="${p}" alt=""><figcaption>${esc(nm)}</figcaption></figure>`;
+        })
+        .join('')}</div>`;
+    $('#main')
+      .querySelectorAll('[data-copy]')
+      .forEach((el) => {
+        el.onclick = () => {
+          navigator.clipboard?.writeText(el.dataset.copy);
+          const cap = el.querySelector('figcaption');
+          const orig = el.dataset.copy;
+          cap.textContent = 'Copied!';
+          setTimeout(() => (cap.textContent = orig), 900);
+        };
+      });
     bindBar(showIcons);
   }
 
@@ -297,8 +332,19 @@ ${groups
       ? toks
       : Object.entries(toks).map(([name, v]) => ({ name, ...(typeof v === 'object' ? v : { value: v }) }));
     $('#main').innerHTML =
-      `<div class="v-head"><div><h1>Colour tokens</h1><p>Every colour is a token; components only read tokens, so the same markup works in every theme.</p></div><span class="v-grow"></span>${seg('theme', THEMES, theme)}</div>
-<div class="v-sw">${list.map((k) => `<div><i style="background:var(--${esc(k.name)})"></i><span><b>${esc(k.name)}</b>${k.usage ? `<br><small class="v-mute">${esc(k.usage)}</small>` : ''}</span></div>`).join('')}</div>`;
+      `<div class="v-head"><div><h1>Colour tokens</h1><p>Every colour is a token. Click any swatch to copy <code>var(--name)</code>.</p></div><span class="v-grow"></span>${seg('theme', THEMES, theme)}</div>
+<div class="v-sw">${list.map((k) => `<div data-copy="var(--${esc(k.name)})" style="cursor:pointer" title="Click to copy var(--${esc(k.name)})"><i style="background:var(--${esc(k.name)})"></i><span><b>${esc(k.name)}</b>${k.usage ? `<br><small class="v-mute">${esc(k.usage)}</small>` : ''}</span></div>`).join('')}</div>`;
+    $('#main')
+      .querySelectorAll('[data-copy]')
+      .forEach((el) => {
+        el.onclick = () => {
+          navigator.clipboard?.writeText(el.dataset.copy);
+          const b = el.querySelector('b');
+          const orig = b.textContent;
+          b.textContent = 'Copied!';
+          setTimeout(() => (b.textContent = orig), 900);
+        };
+      });
     bindBar(showTokens);
   }
 

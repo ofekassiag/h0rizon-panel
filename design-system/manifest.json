@@ -152,12 +152,12 @@
     {
       "name": "AdminAnnouncements",
       "group": "Admin",
-      "summary": "Admin › Announcements and one announcement."
+      "summary": "Admin › Announcements: global panel banners with tone, schedule, and live preview."
     },
     {
       "name": "AdminBackups",
       "group": "Admin",
-      "summary": "Admin › Backups: backup storage targets, one target, and backup policies."
+      "summary": "Admin › Backups: S3 & local storage targets with quota bars and automated retention policies."
     },
     {
       "name": "AdminCreateServer",
@@ -167,47 +167,47 @@
     {
       "name": "AdminDialogs",
       "group": "Admin",
-      "summary": "The admin's create and edit dialogs: user, mount, database host, device, egg, import egg, egg repository, sign-in provider, backup storage, Wings connect and enroll."
+      "summary": "Admin create/edit dialogs (New user, Add database host, Connect Wings) in the Create Server Fraunces frame."
     },
     {
       "name": "AdminEggs",
       "group": "Admin",
-      "summary": "Admin › Software: eggs by nest, bulk select, an egg (settings, variables, files), egg repositories and egg configurations."
+      "summary": "Admin › Software: nests & eggs with loader logos, bulk actions, repositories, and egg configs."
     },
     {
       "name": "AdminLocations",
       "group": "Admin",
-      "summary": "Admin › Infrastructure › Locations."
+      "summary": "Admin › Infrastructure › Locations: datacenter regions with node counts and active server allocation."
     },
     {
       "name": "AdminMarketCuration",
       "group": "Marketplace",
-      "summary": "Admin › Marketplace curation: security flags, sources, badges and official presets, in the Marketplace look."
+      "summary": "Admin › Marketplace curation: enable/disable switches for all 6 catalog sources, Official Presets, and security flags."
     },
     {
       "name": "AdminModeration",
       "group": "Marketplace",
-      "summary": "Admin › Marketplace › Moderation: submissions (flag scan, J/K/A review), reports, blocked and the audit log."
+      "summary": "Admin › Marketplace › Moderation: status hero, 5 KPI tiles, FleetTable queue with J/K/A review, Flags & Sources."
     },
     {
       "name": "AdminNodes",
       "group": "Admin",
-      "summary": "Admin › Infrastructure › Nodes and a node: health, servers, allocations, backups, logs, databases, settings and its Wings configuration."
+      "summary": "Admin › Infrastructure › Nodes: live Wings health, latency, memory/disk mini-bars, and node configuration."
     },
     {
       "name": "AdminOverview",
       "group": "Admin",
-      "summary": "The admin area (/manage) in the Inset shell, with the Overview dashboard: node health, what needs you, activity."
+      "summary": "Admin › Overview: cluster status hero, 4 KPI tiles, fleet sentence & segment bar, node health, and attention queue."
     },
     {
       "name": "AdminResources",
       "group": "Admin",
-      "summary": "Admin › Infrastructure: mounts (with where they may be used), database hosts, devices and assets."
+      "summary": "Admin › Infrastructure: shared mounts, database hosts, passthrough devices, and brand assets."
     },
     {
       "name": "AdminRoles",
       "group": "Admin",
-      "summary": "Admin › Roles: roles with their member and permission counts."
+      "summary": "Admin › Roles: role list with member counts, permission counts, and quick actions."
     },
     {
       "name": "AdminSearch",
@@ -217,12 +217,12 @@
     {
       "name": "AdminSelfServe",
       "group": "Admin",
-      "summary": "Admin › Self-serve: what people may create on their own, with limits."
+      "summary": "Admin › Self-serve: per-user server creation quotas, resource caps, and allowed software loaders."
     },
     {
       "name": "AdminServerDetail",
       "group": "Admin",
-      "summary": "Admin › a server: header, power, the Calagopus and H0rizon sides as tabs on one page, and the danger zone."
+      "summary": "Admin › a server: header, power controls, Calagopus & H0rizon tabs on one page, and danger zone."
     },
     {
       "name": "AdminServerList",
@@ -232,7 +232,7 @@
     {
       "name": "AdminSettings",
       "group": "Admin",
-      "summary": "Admin › Settings: email, servers, rate limits, storage, accounts, branding, email templates and players, each a form page with a save bar."
+      "summary": "Admin › Settings: tabbed platform configuration (General, Branding, Servers, Email, Rate limits) with save bar."
     },
     {
       "name": "AdminSidebar",
@@ -242,7 +242,7 @@
     {
       "name": "AdminSignInProviders",
       "group": "Admin",
-      "summary": "Admin › Sign-in providers (OAuth / OpenID Connect), a provider and its role mapping."
+      "summary": "Admin › Sign-in providers: OAuth / OIDC connections (Discord, GitHub) with role mapping switches."
     },
     {
       "name": "AdminStates",
@@ -257,12 +257,12 @@
     {
       "name": "AdminSystem",
       "group": "Admin",
-      "summary": "Admin › System: version and health, extensions and database agents."
+      "summary": "Admin › System: Calagopus version, compiled H0rizon extension status, migrations, and database agents."
     },
     {
       "name": "AdminUsers",
       "group": "Admin",
-      "summary": "Admin › Users: the user table with search, roles, two-step and status."
+      "summary": "Admin › Users: sentence summary, search/role/2FA toolbar, and dense user table."
     },
     {
       "name": "Alert",
@@ -547,7 +547,7 @@
     {
       "name": "PermissionMatrix",
       "group": "Admin",
-      "summary": "Admin › Roles › a role: the admin and server permission groups with select-all per group."
+      "summary": "Admin › Roles › a role: grouped admin & server permissions with per-group select-all checkboxes."
     },
     {
       "name": "Players",

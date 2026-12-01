@@ -4,6 +4,7 @@
 // Usage: node tools/ds-site/redesign-all.mjs
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { ADMIN_PAGES } from './redesign/admin-pages.mjs';
 import { DATA_CHARTS } from './redesign/data-charts.mjs';
 import { FORMS } from './redesign/forms.mjs';
 import { MISSING_APP } from './redesign/missing-app.mjs';
@@ -14,7 +15,7 @@ import { SCREENS } from './redesign/screens.mjs';
 const ROOT = new URL('../../', import.meta.url).pathname;
 const DS = join(ROOT, 'design-system/');
 
-const ALL = { ...PRIMITIVES, ...FORMS, ...DATA_CHARTS, ...OVERLAYS_FLOWS, ...SCREENS, ...MISSING_APP };
+const ALL = { ...PRIMITIVES, ...FORMS, ...DATA_CHARTS, ...OVERLAYS_FLOWS, ...SCREENS, ...MISSING_APP, ...ADMIN_PAGES };
 
 const pre = (t) => (t === 'ui' ? 'h0r' : `h0r-${t}`);
 const prefixHtml = (h) =>
