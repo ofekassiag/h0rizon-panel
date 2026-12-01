@@ -33,6 +33,14 @@
     'AdminSignInProviders',
     'AdminSelfServe',
     'AdminSystem',
+    'AccountPage',
+    'ActivityLog',
+    'ServerDatabases',
+    'ServerNetworking',
+    'AllServers',
+    'FocusSheet',
+    'ForPicker',
+    'PublicPages',
   ]);
   const UPDATED = new Set([
     'MarketplaceHome',
@@ -155,7 +163,7 @@
         .filter((g) => groups.has(g))
         .map(
           (g) =>
-            `<h2>${esc(g)}</h2>${groups
+            `<h2>${esc(g)} <span class="v-mute" style="font-weight:400">(${groups.get(g).length})</span></h2>${groups
               .get(g)
               .map((c) => {
                 const tag = NEW.has(c.name)
@@ -190,11 +198,15 @@
     if (!c) return showOverview();
     const states = [{ label: 'Default', file: c.preview }, ...c.states];
     const st = states[Math.min(Number(stateIx) || 0, states.length - 1)];
+    const ix = data.components.indexOf(c);
+    const prev = ix > 0 ? data.components[ix - 1] : null;
+    const next = ix < data.components.length - 1 ? data.components[ix + 1] : null;
     $('#main').innerHTML =
       `<div class="v-head"><div><h1>${esc(c.name)}</h1><p>${esc(c.summary)}</p></div></div>
 <div class="v-bar">${states.length > 1 ? `<div class="v-seg" role="group" aria-label="State">${states.map((s, i) => `<button type="button" data-state="${i}" aria-pressed="${s === st}">${esc(s.label)}</button>`).join('')}</div>` : ''}
 <span class="v-grow"></span>${seg('width', WIDTHS, width)}${seg('theme', THEMES, theme)}</div>
 <div class="v-frame" style="max-width:${width === 'fill' ? '100%' : `${width}px`}"><iframe style="${width === 'fill' && c.width ? `width:${c.width}px` : ''}" title="${esc(c.name)} preview, ${esc(st.label)}" loading="lazy"></iframe></div>
+<div style="display:flex;align-items:center;gap:12px;margin:18px 0 24px;padding-top:14px;border-top:1px solid var(--w1);font-size:13px">${prev ? `<a href="#/c/${prev.name}">← ${esc(prev.name)}</a>` : '<span></span>'}<span style="flex:1"></span>${next ? `<a href="#/c/${next.name}">${esc(next.name)} →</a>` : ''}</div>
 <article class="v-doc">${md(c.readme)}</article>`;
     const frame = $('.v-frame iframe');
     frame.style.height = `${c.height}px`;
@@ -309,6 +321,20 @@ ${groups
       $('#q').addEventListener('input', () =>
         nav(location.hash.replace(/^#\/?/, '').split('/').slice(0, 2).join('/')),
       );
+      document.addEventListener('keydown', (e) => {
+        if (
+          (e.key === '/' && document.activeElement !== $('#q')) ||
+          ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')
+        ) {
+          e.preventDefault();
+          $('#q').focus();
+          $('#q').select();
+        } else if (e.key === 'Escape' && document.activeElement === $('#q')) {
+          $('#q').value = '';
+          $('#q').blur();
+          nav(location.hash.replace(/^#\/?/, '').split('/').slice(0, 2).join('/'));
+        }
+      });
       addEventListener('hashchange', route);
       route();
     })

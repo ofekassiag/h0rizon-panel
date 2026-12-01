@@ -111,6 +111,23 @@ export const SCREENS = {
         </div>
       </div>
     `),
+    states: [
+      [
+        'Empty fleet',
+        wrap(`
+          <div class="row">
+            <div><div class="cap">H0rizon Panel</div><h1 class="serif" style="margin:4px 0 0;font-size:32px">Welcome, Ofek</h1></div>
+            <button class="btn pri" style="margin-left:auto">${ic('plus', 15)} Create first server</button>
+          </div>
+          <div class="empty" style="padding:56px 28px">
+            <div class="ico-ring">${ic('layers', 22)}</div>
+            <h3>No servers yet</h3>
+            <p>Launch a Paper, Fabric, or Velocity server in under a minute — or pick a ready-made preset from the Marketplace.</p>
+            <div class="row sm" style="margin-top:8px"><button class="btn pri">New server</button><button class="btn">Browse presets</button></div>
+          </div>
+        `),
+      ],
+    ],
   }),
 
   CreatorProfile: () => ({
@@ -202,6 +219,22 @@ export const SCREENS = {
         </div>
       </div>
     `, 'stage'),
+    states: [
+      [
+        'Validation error',
+        wrap(`
+          <div class="dlg sm" role="dialog" aria-label="Sign in error">
+            <div class="top"><div class="grow"><div class="cap">H0rizon Panel</div><h2 class="q">Sign in to your account</h2></div></div>
+            <div class="bd">
+              <div class="alert no">${ic('ban', 17)}<div class="grow"><b>Invalid email or password</b><p>Check your credentials or reset your password below.</p></div></div>
+              <div class="fld"><label>Username or email</label><div class="inp err"><span>ofek@ofekassiag.com</span></div></div>
+              <div class="fld"><label>Password</label><div class="inp err"><span>••••••••</span></div></div>
+              <button class="btn pri lg" style="width:100%">Try again</button>
+            </div>
+          </div>
+        `, 'stage'),
+      ],
+    ],
   }),
 
   TwoFactorStep: () => ({

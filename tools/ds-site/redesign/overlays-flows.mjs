@@ -30,7 +30,97 @@ const dlg = ({ step, of, kick, q, hint, body, left, back = 'Cancel', next = 'Con
 };
 
 export const OVERLAYS_FLOWS = {
-  // ── Overlays (11) ────────────────────────────────────────────────────────────
+  // ── Overlays (12) ────────────────────────────────────────────────────────────
+  AdminSearch: () => ({
+    group: 'Admin',
+    width: 960,
+    height: 540,
+    summary: 'Admin search (Ctrl K) across servers, users, nodes and settings, plus the top-bar Alerts popover.',
+    main: wrap(`
+      <div class="dlg" role="dialog" aria-modal="true" aria-label="Admin search" style="max-width:640px">
+        <div class="row" style="padding:14px 18px;border-bottom:1px solid var(--r-sep)">
+          ${ic('search', 16)}<span style="font-size:14.5px">10.0</span>
+          <div class="row sm" style="margin-left:auto">
+            <span class="chip solid mc">6 matches</span>
+            <span class="kbd sm">Esc</span>
+          </div>
+        </div>
+        <div class="col sm" style="padding:10px 12px">
+          <div class="cap" style="padding:4px 10px">Servers · 3</div>
+          <div class="mit on">
+            ${grass(26, 6)}
+            <div class="grow"><b>Halevi · Survival</b> <span class="mc dim" style="font-size:11.5px">10.0.1.4:25565 · eu-central-1</span></div>
+            <span class="chip ok"><span class="dot ok pulse"></span> Running</span>
+            <span class="chip solid mc">${logo('paper', 'logo')} Paper</span>
+          </div>
+          <div class="mit">
+            ${grass(26, 6)}
+            <div class="grow"><b>Cobblemon SMP</b> <span class="mc dim" style="font-size:11.5px">10.0.1.4:25568 · eu-central-1</span></div>
+            <span class="chip ok"><span class="dot ok"></span> Running</span>
+            <span class="chip solid mc">${logo('fabric', 'logo')} Fabric</span>
+          </div>
+          <div class="mit">
+            ${grass(26, 6)}
+            <div class="grow"><b>lobby-2</b> <span class="mc dim" style="font-size:11.5px">10.0.2.4:25568 · eu-west-2</span></div>
+            <span class="chip no">Install failed</span>
+            <span class="chip solid mc">${logo('paper', 'logo')} Paper</span>
+          </div>
+          <div class="cap" style="padding:8px 10px 4px">Nodes &amp; Users</div>
+          <div class="mit">
+            ${ic('layers', 15)}
+            <div class="grow"><b>node1 · Frankfurt</b> <span class="mc dim" style="font-size:11.5px">10.0.1.4 · 44.7 / 64 GiB</span></div>
+            <span class="chip ok mc">18 ms</span>
+          </div>
+          <div class="mit">
+            ${head('Ofek', 24)}
+            <div class="grow"><b>ofekassiag</b> <span class="dim" style="font-size:12px">ofek@ofekassiag.com</span></div>
+            <span class="chip solid">Root Admin</span>
+          </div>
+        </div>
+        <div class="ft">
+          <span class="row sm"><span class="kbd sm">↑</span><span class="kbd sm">↓</span> move</span>
+          <span class="row sm"><span class="kbd sm">↵</span> open</span>
+          <span class="row sm" style="margin-left:auto"><span class="kbd sm">Ctrl</span><span class="kbd sm">K</span> toggle</span>
+        </div>
+      </div>
+    `, 'stage'),
+    states: [
+      [
+        'Alerts',
+        wrap(`
+          <div class="pop" style="width:430px">
+            <div class="row" style="padding:13px 16px;border-bottom:1px solid var(--r-sep)">
+              <b>Admin alerts</b>
+              <span class="chip no mc">3 unread</span>
+              <button class="btn ghost sm" style="margin-left:auto">Mark all read</button>
+            </div>
+            <div class="kv">
+              <div style="align-items:flex-start">
+                <span class="dot no" style="margin-top:6px"></span>
+                <div class="grow"><b>node3 is unreachable</b><div class="dim" style="font-size:12px">Helsinki · 1 server affected · heartbeat missed 4m ago</div></div>
+                <button class="btn sm">Inspect</button>
+              </div>
+              <div style="align-items:flex-start">
+                <span class="dot no" style="margin-top:6px"></span>
+                <div class="grow"><b>Install failed on lobby-2</b><div class="dim" style="font-size:12px">Paper 1.21.4 on node2 · exit code 1</div></div>
+                <button class="btn sm">Logs</button>
+              </div>
+              <div style="align-items:flex-start">
+                <span class="dot wn" style="margin-top:6px"></span>
+                <div class="grow"><b>7 marketplace items waiting</b><div class="dim" style="font-size:12px">5 preset submissions · 2 community reports</div></div>
+                <button class="btn pri sm">Review</button>
+              </div>
+            </div>
+            <div class="row" style="padding:10px 16px;border-top:1px solid var(--r-sep);font-size:12.5px">
+              <span class="dim">Auto-refreshes every 30s</span>
+              <a href="#" style="margin-left:auto;font-weight:500">All alerts ${ic('arr', 12)}</a>
+            </div>
+          </div>
+        `, 'stage'),
+      ],
+    ],
+  }),
+
   CommandPalette: () => ({
     group: 'Overlays',
     width: 820,
@@ -59,8 +149,8 @@ export const OVERLAYS_FLOWS = {
   Dialog: () => ({
     group: 'Overlays',
     width: 820,
-    height: 420,
-    summary: 'Standard confirmation and form dialog in the Fraunces-heading / Enter-to-continue frame.',
+    height: 440,
+    summary: 'Standard confirmation, destructive, and form dialogs in the Fraunces-heading / Enter-to-continue frame.',
     main: wrap(
       dlg({
         size: 'sm',
@@ -73,6 +163,24 @@ export const OVERLAYS_FLOWS = {
       }),
       'stage',
     ),
+    states: [
+      [
+        'Destructive',
+        wrap(
+          dlg({
+            size: 'sm',
+            kick: 'Danger zone · Permanent',
+            q: 'Delete Creative Build?',
+            hint: 'All worlds, plugins, and 3 local backups will be wiped from eu-west-2 immediately.',
+            body: `<div class="fld"><label>Type <span class="mc">creative-build</span> to confirm</label><div class="inp err"><span>creative-build</span></div></div>`,
+            back: 'Cancel',
+            next: 'Delete forever',
+            nextCls: 'bad-solid',
+          }),
+          'stage',
+        ),
+      ],
+    ],
   }),
 
   DetailDialog: () => ({
@@ -280,6 +388,51 @@ export const OVERLAYS_FLOWS = {
       }),
       'stage',
     ),
+    states: [
+      [
+        'Step 6 · Size',
+        wrap(
+          dlg({
+            step: 6,
+            of: 7,
+            kick: 'Create server · Size',
+            q: 'How much memory and CPU?',
+            hint: 'Paper 1.21.4 with 25–40 players runs smoothly on 8–12 GiB RAM.',
+            body: `
+              <div class="grid3">
+                <div class="rc"><b>Starter</b><span class="mc" style="font-size:16px">4 GiB</span><small>2 vCPU · 20 GiB NVMe</small></div>
+                <div class="rc on"><div class="row sm"><b>Standard</b><span class="chip ok mc" style="margin-left:auto">Best fit</span></div><span class="mc" style="font-size:16px">12 GiB</span><small>4 vCPU · 50 GiB NVMe</small></div>
+                <div class="rc"><b>Heavy Modded</b><span class="mc" style="font-size:16px">24 GiB</span><small>6 vCPU · 100 GiB NVMe</small></div>
+              </div>`,
+            back: 'Back',
+            next: 'Review',
+          }),
+          'stage',
+        ),
+      ],
+      [
+        'Step 7 · Review',
+        wrap(
+          dlg({
+            step: 7,
+            of: 7,
+            kick: 'Create server · Final check',
+            q: 'Ready to create Halevi?',
+            hint: 'Wings will allocate port 25565 on eu-central-1 and download Paper 1.21.4 automatically.',
+            body: `
+              <div class="box"><div class="kv">
+                <div><span>Name</span><b>Halevi · Survival</b></div>
+                <div><span>Software</span><span class="row sm">${logo('paper', 'logo')}<b>Paper 1.21.4</b></span></div>
+                <div><span>Node</span><span class="mc">eu-central-1 · Frankfurt</span></div>
+                <div><span>Resources</span><span class="mc">12 GiB RAM · 4 vCPU · 50 GiB NVMe</span></div>
+              </div></div>`,
+            back: 'Back',
+            next: 'Create server',
+          }),
+          'stage',
+        ),
+      ],
+    ],
   }),
 
   // ── Flows (5) ────────────────────────────────────────────────────────────────

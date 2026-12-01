@@ -176,6 +176,21 @@ proxies:
         <div class="foot"><span>1 selected</span><span style="margin-left:auto" class="mc">3 of 1,240</span></div>
       </div>
     `),
+    states: [
+      [
+        'Bulk selection bar',
+        wrap(`
+          <div class="tbl"><table>
+            <thead><tr><th style="width:36px"><span class="cb on">${ic('check', 12)}</span></th><th>Plugin</th><th>Verdict</th><th class="r">Downloads</th></tr></thead>
+            <tbody>
+              <tr class="sel"><td><span class="cb on">${ic('check', 12)}</span></td><td><b>EssentialsX</b> <span class="mc dim">2.21.0</span></td><td><span class="chip ok">Compatible</span></td><td class="r mc">18.4M</td></tr>
+              <tr class="sel"><td><span class="cb on">${ic('check', 12)}</span></td><td><b>LuckPerms</b> <span class="mc dim">5.4.145</span></td><td><span class="chip ok">Compatible</span></td><td class="r mc">24.1M</td></tr>
+            </tbody>
+          </table></div>
+          <div class="selbar"><b>2 selected</b><button class="btn pri sm">${ic('download', 13)} Install both</button><button class="btn sm">Compare</button><button class="btn ghost sm">Clear</button></div>
+        `),
+      ],
+    ],
   }),
 
   // ── Charts (8) ───────────────────────────────────────────────────────────────

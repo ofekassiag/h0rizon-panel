@@ -135,9 +135,19 @@
       "summary": "Sidebar account trigger and floating profile popover with theme switcher and panel jump."
     },
     {
+      "name": "AccountPage",
+      "group": "Screens",
+      "summary": "User account hub: profile, Security & 2FA, API & SSH keys, command snippets, and account activity."
+    },
+    {
       "name": "ActivityHeatmap",
       "group": "Charts",
       "summary": "Player and server activity contribution grid across 14 weeks with Monocraft legend."
+    },
+    {
+      "name": "ActivityLog",
+      "group": "Data",
+      "summary": "Filterable audit & activity log table recording power events, Marketplace installs, and file edits."
     },
     {
       "name": "AdminAnnouncements",
@@ -202,7 +212,7 @@
     {
       "name": "AdminSearch",
       "group": "Admin",
-      "summary": "Admin search (Ctrl K) across servers, users, nodes and settings, and the Alerts popover from the top bar."
+      "summary": "Admin search (Ctrl K) across servers, users, nodes and settings, plus the top-bar Alerts popover."
     },
     {
       "name": "AdminSelfServe",
@@ -258,6 +268,11 @@
       "name": "Alert",
       "group": "Feedback",
       "summary": "Inline callout banners for EULA notices, maintenance warnings, security flags, and confirmations."
+    },
+    {
+      "name": "AllServers",
+      "group": "Screens",
+      "summary": "Consumer /servers fleet page matching /manage/servers: interactive sentence summary, thin hover segment bar, and dense table."
     },
     {
       "name": "AppShell",
@@ -337,7 +352,7 @@
     {
       "name": "Dialog",
       "group": "Overlays",
-      "summary": "Standard confirmation and form dialog in the Fraunces-heading / Enter-to-continue frame."
+      "summary": "Standard confirmation, destructive, and form dialogs in the Fraunces-heading / Enter-to-continue frame."
     },
     {
       "name": "EmptyState",
@@ -363,6 +378,16 @@
       "name": "FileTree",
       "group": "Navigation",
       "summary": "Hierarchical server directory tree with Monocraft file counts and active folder indicator."
+    },
+    {
+      "name": "FocusSheet",
+      "group": "Overlays",
+      "summary": "Right-hand slide-over detail drawer used on /manage/servers and Admin › Marketplace › Moderation."
+    },
+    {
+      "name": "ForPicker",
+      "group": "Marketplace",
+      "summary": "Marketplace top-bar & Install-on target server picker popover (\"Check everything against\")."
     },
     {
       "name": "HealthScore",
@@ -550,6 +575,11 @@
       "summary": "Single-track resource bars and Admin-style proportional multi-segment fleet bars."
     },
     {
+      "name": "PublicPages",
+      "group": "Screens",
+      "summary": "Public cluster Status page (live node uptime & maintenance) and clean System 404 / Maintenance screens."
+    },
+    {
       "name": "Questionnaire",
       "group": "Flows",
       "summary": "Guided recommendation flow picking the ideal Minecraft software and preset for a new server."
@@ -595,9 +625,19 @@
       "summary": "Home page server card with pixel icon, live status badge, 3-column meters, and quick power triggers."
     },
     {
+      "name": "ServerDatabases",
+      "group": "Server",
+      "summary": "Server database instances (MySQL/MariaDB) with credentials copy, remote host rules, and inline SQL explorer."
+    },
+    {
       "name": "ServerDialogs",
       "group": "Overlays",
       "summary": "Server lifecycle modals (Kill confirmation, Transfer node, Change owner) in the unified dialog frame."
+    },
+    {
+      "name": "ServerNetworking",
+      "group": "Server",
+      "summary": "Server ports, primary allocation, SRV custom domain, and tunnel/proxy routing rules."
     },
     {
       "name": "ServerOverview",
