@@ -383,7 +383,7 @@ pub(crate) mod tests {
     }
 
     pub fn dep(project: &str, ty: &str) -> Dependency {
-        Dependency { project_id: Some(project.into()), version_id: None, dependency_type: ty.into(), name: None }
+        Dependency { project_id: Some(project.into()), version_id: None, dependency_type: ty.into(), name: None, ..Default::default() }
     }
 
     pub fn profile(software: &str, version: &str) -> Profile {

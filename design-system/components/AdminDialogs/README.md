@@ -1,7 +1,8 @@
-The admin dialog templates that the panel didn't have yet. All use the Dialog parts (icon tile header, ringed groups, divider footer with keyboard hints).
+The admin's create and edit dialogs: user, mount, database host, device, egg, import egg, egg repository, sign-in provider, backup storage, Wings connect and enroll.
 
-- **Picker (D3):** choose a user, node, egg, mount, device or preset. SearchPill, then `.pick-r` rows (avatar or icon, name, subtitle, meta, radio or Checkbox), a selection count in the footer.
-- **Secret, reveal once (D6):** a node token or API key shown one time in a CodeBlock with Copy, a warn Alert, and an "I've saved it" Checkbox that enables Done. Entering a secret (SMTP password, OAuth secret, CurseForge key) uses a masked `.inp` and "Stored encrypted and never shown again".
-- **Import (D7):** `.rtabs` Upload / Paste, `.trdrop` drop zone, then a preview `dl.sum` of what will be created and a warn Alert for conflicts.
-- **Progress tray (D8):** `.tray` glass panel for bulk work (mass transfer, egg sync): title and count, minimise and close, an `accent` overall bar, and per-item rows with a Spinner, a check or an x and a reason. Minimised, it sits in the bottom-right corner over every admin page.
-- **Typed confirm (D5)** is the Dialog's delete example; **Confirm (D4)** is its Stop example.
+- Create and edit dialogs share one shape: title, one-line description, fields with hints and errors under them, and Cancel plus one primary action.
+- States: Create user (default), New mount, Add database host, New device, New egg, Import egg, New repository, New sign-in provider, Edit backup storage, Connect Wings, Enrollment command.
+
+**States:** Default, New mount, Add database host, New device, New egg, Import egg, New repository, New sign-in provider, Edit backup storage, Connect Wings, Enrollment command.
+
+**Source:** captured from the live app with mocked data by `tools/ds-site/from-app.mjs` (D-047). The admin is the "Inset" shell (D-041) built on shadcn/ui and ReUI parts (D-038, D-039) restyled with design-system tokens; its styles are in `components/admin.css`, which the viewer loads after `bundle.css` (in the `components` layer, as in the app) for cards that say `css="admin"`. To change it, change the app and capture again; don't edit the preview by hand.

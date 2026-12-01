@@ -25,6 +25,7 @@ pub mod categories;
 pub mod curation;
 pub mod detail;
 pub mod engine;
+pub mod known_deps;
 pub mod ftb;
 pub mod community;
 pub mod presets;
@@ -225,7 +226,7 @@ pub struct VersionFile {
     pub hashes: Hashes,
 }
 
-#[derive(ToSchema, Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(ToSchema, Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
 pub struct Dependency {
     pub project_id: Option<String>,
     pub version_id: Option<String>,
@@ -233,6 +234,16 @@ pub struct Dependency {
     pub dependency_type: String,
     /// Display name when the provider gives one (Hangar, which often links outside Hangar).
     pub name: Option<String>,
+    /// Why it is needed, only for entries from our own list (`source = "known"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    /// `known` = added from H0rizon's list of requirements a provider can't express (see `market::known_deps`);
+    /// absent = the provider said so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    /// Where to get it when it isn't on the provider (https only, from our own list).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
 }
 
 #[derive(ToSchema, Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -651,6 +662,7 @@ pub mod modrinth {
                             version_id: d.version_id,
                             dependency_type: d.dependency_type,
                             name: None,
+                            ..Default::default()
                         })
                         .collect(),
                 }
@@ -968,6 +980,7 @@ pub mod hangar {
                             version_id: None,
                             dependency_type: if d.required { "required" } else { "optional" }.into(),
                             name: Some(d.name),
+                            ..Default::default()
                         })
                         .collect(),
                 }
@@ -1293,6 +1306,7 @@ pub mod curseforge {
                             }
                             .into(),
                             name: None,
+                            ..Default::default()
                         })
                         .collect(),
                 }

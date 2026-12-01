@@ -5,6 +5,7 @@
 import type { InstalledView } from '@h0/core/content';
 import type { ProviderId } from '@h0/core/market';
 import { getDetail } from '@h0/core/marketCatalog';
+import type { Finding } from '@h0/core/marketEngine';
 import { platform } from '@h0/core/platform';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { files, listAll } from '@/features/files/queries';
@@ -81,6 +82,10 @@ export function useDisabled(id: string, root: string | null, dirs: string[], ena
     retry: false,
   });
 }
+
+/** The crash detective: the end of `logs/latest.log` matched against known failures (GET S/diagnose, needs `files.read-content`). */
+export const fetchDiagnosis = (id: string, target: string | null) =>
+  ext<{ findings: Finding[]; rollback_job?: string | null }>(id, 'GET', 'diagnose', target);
 
 export const checkUpdates = (id: string, target: string | null) =>
   ext<{ updates: { path: string; from: string; to_version_number: string }[] }>(

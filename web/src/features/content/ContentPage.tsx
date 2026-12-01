@@ -16,6 +16,7 @@ import {
 } from '@h0/core/content';
 import { changeText, recentChanges } from '@h0/core/contentChanges';
 import { bytes } from '@h0/core/format';
+import type { Finding } from '@h0/core/marketEngine';
 import { parseProperties, toRecord } from '@h0/core/minecraft/properties';
 import { detectSoftware } from '@h0/core/minecraft/software';
 import { can } from '@h0/core/permissions';
@@ -52,6 +53,7 @@ import { useConsole } from '@/features/server/socket';
 import { Announcements } from '@/shell/Announcements';
 import {
   checkUpdates,
+  fetchDiagnosis,
   installVersion,
   moveJar,
   removeItems,
@@ -764,6 +766,12 @@ function Content({ s }: { s: ApiServer }) {
                   </button>
                 ) : null}
               </div>
+              <Problems
+                key={target ?? ''}
+                id={id}
+                target={target}
+                enabled={readable && can(s, 'files.read-content')}
+              />
               {deps.length ? (
                 <>
                   <div className="side-h">
@@ -929,5 +937,85 @@ function ResourcePack({ url, id }: { url: string; id: string }) {
       Players get the game’s own textures. Set a pack’s download link as{' '}
       <code className="mono">resource-pack</code> in server.properties.
     </EmptyState>
+  );
+}
+
+/**
+ * "Check the log": reads the end of the server log for known failures (a plugin that didn't load, Java too old, a
+ * missing dependency). A missing dependency names what is missing and links to a marketplace search for it. It runs
+ * only when asked: the extension counts a crash on a preset's server each time it finds one.
+ */
+function Problems({ id, target, enabled }: { id: string; target: string | null; enabled: boolean }) {
+  const navigate = useNavigate();
+  const [found, setFound] = useState<Finding[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!enabled) return null;
+  const check = async () => {
+    setBusy(true);
+    try {
+      setFound((await fetchDiagnosis(id, target)).findings);
+    } catch (e) {
+      toast({ title: 'Couldn’t read the log', description: (e as Error).message, tone: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="side-h">
+        <h3>Problems</h3>
+        <Button variant="outline" size="sm" icon="refresh" busy={busy} onClick={() => void check()}>
+          Check the log
+        </Button>
+      </div>
+      {found ? (
+        <div className="igrp">
+          {found.length ? (
+            found.map((f) => (
+              <div className="irow sm" key={`${f.kind}${f.path ?? ''}${f.text}`}>
+                <span className="irow-m bad">
+                  <Icon name="shield" size={14} />
+                </span>
+                <span className="irow-c">
+                  <b>{f.text}</b>
+                  {f.missing?.length ? (
+                    <small>
+                      {f.missing.map((m) => (
+                        <button
+                          type="button"
+                          className="lnk"
+                          key={m}
+                          onClick={() =>
+                            void navigate({
+                              to: '/market',
+                              search: {
+                                category: f.path?.startsWith('mods/') ? 'mod' : 'plugin',
+                                q: m,
+                              } as never,
+                            })
+                          }
+                        >
+                          Find {m}
+                        </button>
+                      ))}
+                    </small>
+                  ) : null}
+                </span>
+              </div>
+            ))
+          ) : (
+            <div className="irow sm">
+              <span className="irow-m ok">
+                <Icon name="check" size={14} />
+              </span>
+              <span className="irow-c">
+                <b>Nothing it knows about</b>
+                <small>The end of the latest log has none of the failures this check looks for.</small>
+              </span>
+            </div>
+          )}
+        </div>
+      ) : null}
+    </>
   );
 }

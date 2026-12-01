@@ -11,6 +11,67 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
 - Owner screenshot of `/market/spigot/9089`: the "Tested on" list (a dozen versions) was `nowrap` and spilled out of
   the details panel; it now wraps (`item.css` `.mf-ikv dd.mcv`).
 
+## 2026-12-01: Dependencies a provider can't list (live as `5e3312e3ae95`)
+- Owner: EssentialsX's page lists LuckPerms (optional) but Modrinth's own text says you also need Vault, which is on
+  SpigotMC and so not in Modrinth's dependency data. Three layers now cover it:
+  - **Known list** (`market/known_deps.rs`, in `upstream/backend-extensions/`): requirements read from a project's own
+    page, added to its versions as `source: "known"` dependencies with a `note` and an https `url`. First entries:
+    Vault for EssentialsX and EssentialsX Chat. The resolver turns a required one into the existing
+    `external_dependency` warning (now with the note and link) and an optional one into `known_dependency`. A
+    provider's own entry for the same name wins.
+  - **Description hints** (`packages/core/src/requirements.ts`): reads "you also need **X**", "requires X", "X needs to
+    be installed", "we recommend X" and "Dependencies: …" from the description. Shown on the item page's Dependencies tab
+    and in the Install dialog as "mentioned in the description" (needed or recommended), never installed from.
+    Checked on 100 real Modrinth plugin pages; skips platforms, Java, Discord/help links, domains and struck-through text.
+  - **Crash log** (`engine/diagnose.rs` + Content page "Problems › Check the log"): the crash detective's
+    `missing_dependency` finding now carries the names (`missing`), read from Paper, Bukkit and Fabric Loader lines, and the
+    Content page offers "Find <name>" to the marketplace search. It runs only on a click (the route counts a crash on
+    a preset's server each time it finds one).
+- Deployed 2026-12-01 as `5e3312e3ae95` (image checks passed, backup `20261201-194947`). It was built from this branch
+  merged with `origin/main` and with the live commit `35d5aabd1f8d` (the D-048 design-system server pages, still on
+  `claude/design-system-marketplace-redesign-e7d034`, not on main), so nothing live was dropped. The live openapi.json has
+  the three new `Dependency` fields. `extension/com_ofekassiag_h0rizon/` is stale (drift noted in FORK_PATCHES), so the
+  change is only in the compiled copy. `schema.d.ts` has the three fields added by hand: a full `npm run gen:api` now
+  changes ~2,900 lines (the committed file is far behind the live API), so regenerating is its own task.
+
+## 2026-11-30: the design system's server pages in the Marketplace look (D-048, not deployed)
+- Owner: "redesign everything you think is not like MarketBrowse MarketCreator MarketItemPage MarketJarStack
+  MarketplaceHome and the New server dialog in admin (all of its steps)". Owner chose: design system only (the app is
+  unchanged), the admin New server dialog is a reference, server pages first.
+- **Redesigned previews:** NewServerDialog, InstanceWizard (the admin wizard's frame and its jar-logo software step),
+  SoftwarePicker, ServerOverview (MarketItemPage-style mosaic hero), Console, Backups, FileManager, Players, Schedules,
+  ServerSettings, Content, Instances; 4 new states. Built by `tools/ds-site/server-pages.mjs` from
+  `tools/ds-site/server/{pages,parts}.mjs` and `server.css` (written to `components/server.css`, classes `h0sv-`).
+- **AdminCreateServer** shows all seven steps (new checks `admincreate-s4`…`-s7` in `tools/visual/app.mjs`;
+  `ONLY=<Comp>` in `tools/ds-site/from-app.mjs` rebuilds one component and appends the rules it needs).
+
+## 2026-11-30: the design system's Admin brought up to date (D-047, live as `d75beda24a6d`)
+- Owner: "AdminCreateServer and AdminDialogs and AdminSidebar and alot of the admin is not updated."
+- **Updated from the app:** AdminOverview, AdminSidebar, AdminSearch, AdminServerList, AdminServerDetail,
+  AdminCreateServer (now the seven-step wizard), AdminSettings, AdminDialogs, PermissionMatrix. **New:** AdminUsers,
+  AdminRoles, AdminNodes, AdminLocations, AdminResources, AdminEggs, AdminBackups, AdminAnnouncements,
+  AdminSignInProviders, AdminSelfServe, AdminSystem. 20 components with 59 states; styles in `components/admin.css`.
+  AdminStates and AdminStatusBadges are unchanged (no single page to capture).
+- `tools/ds-site/market.mjs` is now `tools/ds-site/from-app.mjs` (both sets), `assets/market/` is `assets/app/`;
+  `capture.mjs` also saves the whole app frame for shell previews; new checks `admincreate-s2`, `admincreate-s3`.
+- The viewer and `ref.mjs` load `bundle.css` in the `components` cascade layer for captured cards, as the app does,
+  so Tailwind utilities win as they do live.
+
+## 2026-11-30: the design system at /design, with the live Marketplace (D-047, live as `037d7694eb56`)
+- Owner: put the design system at https://panel.ofekassiag.com/design and update it with the latest Marketplace.
+- **Site:** `/design` (and `/design/`) opens `/design/index.html`, a viewer for every design-system component: grouped
+  nav with search, Overview, Colour tokens, Icons; each component's preview in an iframe the way the DS viewer builds
+  it (tokens.css + bundle.css + bundle.js + the preview's script), with Dark / Light / Charcoal, Fit / 1024 / Phone
+  and a state picker, and its README. Files: `web/ds-site/{index.html,viewer.css,viewer.js,build.mjs}`, the `dsSite`
+  plugin in `web/vite.config.ts`, `COPY design-system` in `deploy/image/Dockerfile`, the `/design` route in
+  `web/src/app/router.tsx`.
+- **Design system, Marketplace:** MarketplaceHome, MarketItemPage and AdminModeration now show the live pages;
+  MarketBrowse, MarketJarStack, MarketPresets, MarketCreator, MarketLibrary, MarketCollections, MarketWatching and
+  AdminMarketCuration are new, 11 components with 17 states, captured from the app by `tools/ds-site/from-app.mjs`
+  (`CAPTURE=<dir>` in `tools/visual/app.mjs`; new checks `marketpresets`, `marketjars`, `marketlib`). Styles in
+  `components/market.css`; logos, Monocraft/Fraunces fonts and pixel covers in `assets/app/`. `ref.mjs` loads
+  market.css for these cards.
+
 ## 2026-11-30: Marketplace one-to-one with the prototype, votes, Watching and Collections (D-046 phase 4, live as `6c56323cc777`)
 - Owner: "i want the marketplace and all the pages to be exactly the same as the prototype" (every Marketplace page,
   `tools/prototypes/market/fused.html`). Rebuilt to its markup and sizes, each page in its own file and stylesheet:

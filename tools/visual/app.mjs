@@ -2,6 +2,7 @@
 // width: screenshots + axe with colour contrast + no horizontal scroll. Usage: ./run.sh app.mjs out/
 import { mkdir } from 'node:fs/promises';
 import { chromium } from 'playwright';
+import { capture } from './capture.mjs';
 import { axe, open, ORIGIN, serve, SIZES, SIZES3, THEMES } from './lib.mjs';
 
 const out = process.argv[2] ?? 'out';
@@ -336,6 +337,8 @@ async function check(name, routes, path, theme, [width, height, tag], act) {
   // an open dialog is shot at viewport size, after its enter animation: a full-page shot can catch it half-faded
   const dlgOpen = await page.locator('[role=dialog]').count() > 0;
   if (dlgOpen) await page.waitForTimeout(500);
+  // CAPTURE=<dir> saves the page as a design-system preview source (capture.mjs, tools/ds-site/from-app.mjs)
+  if (process.env.CAPTURE && tag === 'desktop') await capture(page, process.env.CAPTURE, name);
   // VIEWPORT=1 shoots only what fits on the screen, as a person sees it
   const vp = !!process.env.VIEWPORT;
   if (tag === 'desktop' && !vp && !name.startsWith('frame') && !dlgOpen)
@@ -805,6 +808,31 @@ await check('marketbrowse-cards', marketRoutes, '/market?category=plugin', 'ligh
   await p.getByRole('button', { name: 'Cards' }).click();
   await p.locator('.mf-sc').first().waitFor();
 });
+// Presets browse, the jar deck (hover a "Runs on" stack) and My library (D-046 phase 4)
+await check('marketpresets', marketRoutes, '/market?category=preset', 'dark', SIZES[0], (p) => p.getByText('Cozy Survival').first().waitFor());
+await check('marketjars', marketRoutes, '/market?category=plugin', 'dark', SIZES[0], async (p) => {
+  await p.locator('[aria-label^="Runs on"]').first().hover();
+  await p.locator('.mf-jpop').waitFor();
+  await p.waitForTimeout(400);
+});
+const libItem = (o) => ({ category: 'plugin', provider: 'modrinth', version_id: 'v', path: 'plugins/x.jar', update: false, flag: null, server: '10000000-0000-0000-0000-000000000000', server_name: 'survival-smp', instance: null, icon_url: null, ...o });
+const libRoutes = [
+  [/^\/api\/client\/h0rizon\/market\/library$/, { items: [
+    libItem({ project_id: 'luckperms', title: 'LuckPerms', version_number: '5.4.141', latest_version_number: '5.4.145', update: true }),
+    libItem({ project_id: 'luckperms', title: 'LuckPerms', version_number: '5.4.141', server: '20000000-0000-0000-0000-000000000000', server_name: 'creative-plots' }),
+    libItem({ project_id: 'warpmaster', title: 'Warp Master', version_number: '2.4.1' }),
+    libItem({ project_id: 'chunky', title: 'Chunky', version_number: '1.4.16', instance: 'skyblock' }),
+    libItem({ project_id: 'freeranks', title: 'FreeRanks Pro', version_number: '0.9.2', flag: { level: 'warn', note: 'Adds a remote-code loader' } }),
+    libItem({ project_id: 'better-biomes', title: 'Better Biomes', category: 'datapack', version_number: '3.1.0', server: '20000000-0000-0000-0000-000000000000', server_name: 'creative-plots' }),
+  ] }],
+  [/^\/api\/client\/h0rizon\/market\/library\/history/, { events: [
+    { id: 3, at: new Date(Date.now() - 2 * 36e5).toISOString(), server_uuid: '10000000-0000-0000-0000-000000000000', action: 'install', subject: { kind: 'install', items: [{ title: 'Chunky' }] }, outcome: 'ok' },
+    { id: 2, at: new Date(Date.now() - 26 * 36e5).toISOString(), server_uuid: '10000000-0000-0000-0000-000000000000', action: 'update', subject: { kind: 'update', items: [{ title: 'Warp Master' }] }, outcome: 'ok' },
+    { id: 1, at: new Date(Date.now() - 5 * 864e5).toISOString(), server_uuid: '20000000-0000-0000-0000-000000000000', action: 'preset', subject: { kind: 'preset', items: [{ title: 'Cozy Survival' }] }, outcome: 'ok' },
+  ] }],
+  ...marketRoutes,
+];
+await check('marketlib', libRoutes, '/market/library', 'dark', SIZES[0], (p) => p.getByText('FreeRanks Pro').first().waitFor());
 // Social (D-046): the Collections and Watching tabs, a collection, the item page's Save popover
 for (const size of SIZES) {
   await check('marketcoll', marketRoutes, '/market/collections', 'dark', size, (p) => p.getByRole('heading', { name: 'Staff picks' }).waitFor());
@@ -998,6 +1026,20 @@ for (const size of SIZES)
     await d.getByRole('button', { name: 'Continue' }).click();
     await d.getByRole('radio', { name: /node1/ }).click();
     await d.getByText('Primary allocation').waitFor();
+  });
+// the 7-step Create server wizard, every step after the first (design-system previews, D-047, D-048)
+for (const n of [2, 3, 4, 5, 6, 7])
+  await check(`admincreate-s${n}`, adminRoutes, '/manage/servers', 'dark', SIZES[0], async (p) => {
+    await p.getByRole('button', { name: 'Create server' }).click();
+    const d = p.getByRole('dialog');
+    await d.getByRole('textbox').first().fill('survival');
+    // what each step needs picked before Continue (kind, owner, node); allocation and resources have defaults
+    const pick = { 2: /H0rizon multi-instance/, 3: /steve/, 4: /node1/ };
+    for (let i = 1; i < n; i++) {
+      if (pick[i]) await d.getByRole('radio', { name: pick[i] }).click();
+      await d.getByRole('button', { name: 'Continue' }).click();
+      await p.waitForTimeout(400);
+    }
   });
 await check('adminsearch', adminRoutes, '/manage', 'dark', SIZES[0], async (p) => {
   await p.getByText('Node health').first().waitFor();

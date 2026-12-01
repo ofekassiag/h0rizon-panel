@@ -127,6 +127,8 @@ export interface Finding {
   text: string;
   path?: string | null;
   project_id?: string | null;
+  /** `missing_dependency`: the names the log says are missing (e.g. `Vault`). */
+  missing?: string[];
 }
 
 export interface LibraryRow extends InstalledItem {

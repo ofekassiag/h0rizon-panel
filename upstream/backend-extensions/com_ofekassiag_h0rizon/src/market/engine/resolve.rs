@@ -244,10 +244,23 @@ pub async fn resolve(
                 ("required", None) => out.warnings.push((
                     "external_dependency".into(),
                     format!(
-                        "{} also needs {}, which isn't listed on {}; install it yourself.",
+                        "{} also needs {}{}, which isn't listed on {}; install it yourself.{}",
                         version.name,
                         d.name.clone().or_else(|| d.version_id.clone()).unwrap_or_else(|| "another project".into()),
-                        p.provider.name()
+                        d.note.as_deref().map(|n| format!(" ({})", n.trim_end_matches('.'))).unwrap_or_default(),
+                        p.provider.name(),
+                        d.url.as_deref().map(|u| format!(" Get it at {u}")).unwrap_or_default(),
+                    ),
+                )),
+                // an optional one from our own list has no project to offer in the dialog: say it as a note
+                ("optional", None) if d.source.as_deref() == Some("known") => out.warnings.push((
+                    "known_dependency".into(),
+                    format!(
+                        "{} works better with {}{}.{}",
+                        version.name,
+                        d.name.clone().unwrap_or_else(|| "another project".into()),
+                        d.note.as_deref().map(|n| format!(" ({})", n.trim_end_matches('.'))).unwrap_or_default(),
+                        d.url.as_deref().map(|u| format!(" Get it at {u}")).unwrap_or_default(),
                     ),
                 )),
                 ("optional", Some(dep)) => {
@@ -322,6 +335,34 @@ mod tests {
         let installed: Vec<(Provider, String)> = installed.iter().map(|i| (Provider::Modrinth, i.to_string())).collect();
         let optional: Vec<String> = optional.iter().map(|s| s.to_string()).collect();
         resolve(&src, reqs, &profile("paper", "1.21.4"), "s", &installed, &optional, false, DEADLINE).await
+    }
+
+    #[tokio::test]
+    async fn known_dependencies_without_a_project_only_warn() {
+        use crate::market::Dependency;
+        let mut v = plugin("a", &[]);
+        v[0].dependencies.push(Dependency {
+            name: Some("Vault".into()),
+            dependency_type: "required".into(),
+            note: Some("Needed for prefix and suffix support.".into()),
+            source: Some("known".into()),
+            url: Some("https://www.spigotmc.org/resources/vault.34315/".into()),
+            ..Default::default()
+        });
+        v[0].dependencies.push(Dependency {
+            name: Some("Extra".into()),
+            dependency_type: "optional".into(),
+            source: Some("known".into()),
+            ..Default::default()
+        });
+        let r = run(vec![("a", v)], &[req("a")], &[], &[]).await.unwrap();
+        // nothing is queued or blocked: only the plugin itself is installed
+        assert_eq!(r.nodes.len(), 1);
+        assert!(r.conflicts.is_empty() && r.incompatible.is_empty());
+        let w = |code: &str| r.warnings.iter().find(|(c, _)| c == code).map(|(_, t)| t.clone()).unwrap_or_default();
+        let ext = w("external_dependency");
+        assert!(ext.contains("Vault") && ext.contains("prefix and suffix support") && ext.contains("spigotmc.org"), "{ext}");
+        assert!(w("known_dependency").contains("Extra"));
     }
 
     #[tokio::test]

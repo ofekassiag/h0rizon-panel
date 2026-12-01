@@ -4,7 +4,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+// @ts-expect-error plain ESM build script, no types
+import { buildDsSite } from './ds-site/build.mjs';
 
 // Calagopus backend: same origin in production via Caddy (ADR 0001); proxied in dev.
 const CALAGOPUS = process.env.CALAGOPUS_URL ?? 'http://127.0.0.1:8000';
@@ -17,8 +19,18 @@ const pakoInflate = join(
   'dist/browser/pako_inflate.umd.min.js',
 );
 
+/** The design system site at /design (D-047): design-system/ plus the viewer, written into dist after the build. */
+const dsSite = (): Plugin => ({
+  name: 'h0-ds-site',
+  apply: 'build',
+  async closeBundle() {
+    const n = await buildDsSite(fileURLToPath(new URL('./dist/', import.meta.url)));
+    console.log(`design system site: ${n} components in dist/design/`);
+  },
+});
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), dsSite()],
   resolve: {
     alias: [
       { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },

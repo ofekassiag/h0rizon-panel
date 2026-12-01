@@ -1,5 +1,8 @@
-Admin search (Ctrl K) and the alerts popover from the top bar.
+Admin search (Ctrl K) across servers, users, nodes and settings, and the Alerts popover from the top bar.
 
-**Search:** the CommandPalette with admin groups: Servers (name, short id, IP:port), Users (name, email), Nodes, Eggs, Pages ("Settings › Email"). Each `.pi` row: icon, title, muted subtitle, a `.tt2` type tag on the right. `.pfoot` shows the keys. Results respect permissions.
+- `Ctrl` `K` opens one search across servers, users, nodes and settings, grouped, with keyboard navigation.
+- The bell opens **Alerts**: unread first, Mark all read.
 
-**Alerts:** a `.pop.alr` popover (glass menu surface): header with Mark all read, then rows with a severity `.aic` tile, text, time and an unread `accent` dot; each row links to its page. Severities: info (`accent`), warning (`warn`), critical (`bad`).
+**States:** Default, Alerts.
+
+**Source:** captured from the live app with mocked data by `tools/ds-site/from-app.mjs` (D-047). The admin is the "Inset" shell (D-041) built on shadcn/ui and ReUI parts (D-038, D-039) restyled with design-system tokens; its styles are in `components/admin.css`, which the viewer loads after `bundle.css` (in the `components` layer, as in the app) for cards that say `css="admin"`. To change it, change the app and capture again; don't edit the preview by hand.

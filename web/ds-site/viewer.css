@@ -1,0 +1,316 @@
+/* The /design viewer: only design-system tokens (tokens.css), no colours of its own. */
+@import url("https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&display=swap");
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px / 1.5 "Open Sans",
+    system-ui,
+    sans-serif;
+}
+.h0-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+a {
+  color: var(--accent-text);
+}
+.v {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  height: 100%;
+}
+.v-nav {
+  background: var(--dock);
+  border-inline-end: 1px solid var(--w1);
+  overflow-y: auto;
+  padding: 16px 12px 32px;
+}
+.v-brand {
+  display: block;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 16px;
+  padding: 4px 8px 12px;
+}
+.v-search input {
+  width: 100%;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--w2);
+  background: var(--input);
+  color: var(--text);
+  padding: 0 10px;
+  font: inherit;
+}
+.v-search input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.v-nav h2 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+  margin: 18px 8px 4px;
+}
+.v-nav a.it {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 13px;
+}
+.v-nav a.it:hover {
+  background: var(--w1);
+}
+.v-nav a.it[aria-current="page"] {
+  background: var(--w2);
+}
+.v-nav .new {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--accent-text);
+  border: 1px solid var(--w2);
+  border-radius: 99px;
+  padding: 0 6px;
+}
+.v-main {
+  overflow-y: auto;
+  padding: 28px 36px 64px;
+  outline: none;
+}
+.v-main > * {
+  max-width: 1480px;
+}
+.v-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 24px;
+  margin-bottom: 16px;
+}
+.v-head h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+}
+.v-head p {
+  margin: 4px 0 0;
+  color: var(--mute);
+  max-width: 760px;
+}
+.v-mute {
+  color: var(--mute);
+}
+.v-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0;
+}
+.v-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--w1);
+}
+.v-seg button {
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.v-seg button:hover {
+  color: var(--text);
+}
+.v-seg button[aria-pressed="true"] {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--w2);
+}
+.v-seg button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.v-grow {
+  flex: 1;
+}
+.v-frame {
+  border: 1px solid var(--w2);
+  border-radius: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--bg);
+  margin: 0 auto;
+  transition: max-width 0.2s ease;
+}
+.v-frame iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  min-height: 200px;
+}
+.v-doc {
+  margin-top: 28px;
+  max-width: 860px;
+}
+.v-doc h1,
+.v-doc h2,
+.v-doc h3 {
+  font-weight: 600;
+  margin: 24px 0 8px;
+}
+.v-doc h1 {
+  font-size: 22px;
+}
+.v-doc h2 {
+  font-size: 18px;
+}
+.v-doc h3 {
+  font-size: 15px;
+}
+.v-doc code {
+  font-family: ui-monospace, monospace;
+  font-size: 12.5px;
+  background: var(--w1);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.v-doc pre {
+  background: var(--card);
+  border: 1px solid var(--w1);
+  border-radius: 8px;
+  padding: 12px;
+  overflow-x: auto;
+}
+.v-doc pre code {
+  background: none;
+  padding: 0;
+}
+.v-doc li {
+  margin: 3px 0;
+}
+.v-doc table {
+  border-collapse: collapse;
+}
+.v-doc td,
+.v-doc th {
+  border: 1px solid var(--w2);
+  padding: 4px 8px;
+  text-align: start;
+}
+.v-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.v-card {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--w1);
+  color: var(--text);
+  text-decoration: none;
+}
+.v-card:hover {
+  box-shadow: 0 0 0 1px var(--w3);
+}
+.v-card b {
+  display: block;
+  font-weight: 600;
+}
+.v-card small {
+  color: var(--mute);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.v-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 8px;
+}
+.v-icons figure {
+  margin: 0;
+  padding: 12px 4px 8px;
+  text-align: center;
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--w1);
+}
+.v-icons img {
+  width: 24px;
+  height: 24px;
+  filter: var(--v-icon, invert(1));
+}
+html[data-theme="light"] .v-icons img {
+  filter: none;
+}
+.v-icons figcaption {
+  font-size: 11px;
+  color: var(--mute);
+  margin-top: 6px;
+}
+.v-sw {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.v-sw div {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--w2);
+  overflow: hidden;
+  font-size: 12px;
+  background: var(--card);
+}
+.v-sw i {
+  display: block;
+  height: 44px;
+}
+.v-sw span {
+  display: block;
+  padding: 6px 8px;
+}
+@media (max-width: 860px) {
+  .v {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+  .v-nav {
+    max-height: 40vh;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--w1);
+  }
+  .v-main {
+    padding: 20px 14px 48px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v-frame {
+    transition: none;
+  }
+}

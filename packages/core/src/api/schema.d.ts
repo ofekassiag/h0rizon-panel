@@ -11162,6 +11162,13 @@ export interface components {
             dependency_type: string;
             /** @description Display name when the provider gives one (Hangar, which often links outside Hangar). */
             name?: string | null;
+            /** @description Why it is needed, only for entries from our own list (`source = "known"`). */
+            note?: string | null;
+            /** @description `known` = added from H0rizon's list of requirements a provider can't express (see `market::known_deps`);
+             *     absent = the provider said so. */
+            source?: string | null;
+            /** @description Where to get it when it isn't on the provider (https only, from our own list). */
+            url?: string | null;
         };
         DirectoryEntry: {
             name: string;

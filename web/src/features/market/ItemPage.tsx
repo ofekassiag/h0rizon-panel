@@ -27,6 +27,7 @@ import { fuse, PLATFORM } from '@h0/core/marketFuse';
 import { blockListing, getModeration, unblockListing } from '@h0/core/marketPresets';
 import { type AddonKey, getTogether } from '@h0/core/marketSocial';
 import { cleanDescription } from '@h0/core/marketText';
+import { descriptionRequirements, type Mention } from '@h0/core/requirements';
 import { searchSpigot, toListing } from '@h0/core/spiget';
 import { ago } from '@h0/core/time';
 import { EmptyState, Icon, Skeleton, toast } from '@h0/ds';
@@ -298,6 +299,8 @@ function ProviderItemPage() {
     return row?.sources ?? [];
   }, [d, provider, others]);
   const body = useMemo(() => (d ? cleanDescription(d.body || '', d.title, 20_000, { rich: true }) : ''), [d]);
+  // what the description says it needs (a hint: providers can't list things hosted elsewhere, like Vault)
+  const mentions = useMemo(() => (d ? descriptionRequirements(d.body || '', d.title) : []), [d]);
   // ?tab=changelog opens on that tab (Watching's Changelog)
   const [tab, setTab] = useState<Tab>(
     (['overview', 'changelog', 'deps', 'files'] as const).find((x) => x === search.tab) ?? 'overview',
@@ -366,6 +369,7 @@ function ProviderItemPage() {
       downloads: d.downloads,
       icon,
       version_id: picked && picked.id !== latest?.id ? picked.id : null,
+      mentions,
     });
   const share = async () => {
     try {
@@ -514,6 +518,7 @@ function ProviderItemPage() {
                 cat={cat}
                 title={d.title}
                 icon={icon}
+                mentions={mentions}
               />
             ) : (
               <Files cat={cat} version={picked} pending={versions.isPending} />
@@ -942,6 +947,7 @@ function Deps({
   cat,
   title,
   icon,
+  mentions,
 }: {
   provider: ProviderId;
   deps: Dep[];
@@ -949,6 +955,7 @@ function Deps({
   cat: string;
   title: string;
   icon: string | null;
+  mentions: Mention[];
 }) {
   const named = useQueries({
     queries: deps.map((x) => ({
@@ -965,12 +972,21 @@ function Deps({
     .sort(
       (a, b) => (a.x.dependency_type === 'required' ? 0 : 1) - (b.x.dependency_type === 'required' ? 0 : 1),
     );
+  // names already shown above, so the description's mentions only add what is new
+  const shown = new Set(
+    sorted.flatMap(({ x, d }) =>
+      [x.name, d?.title, d?.slug].filter(Boolean).map((n) => (n as string).toLowerCase()),
+    ),
+  );
+  const more = mentions.filter((m) => !shown.has(m.name.toLowerCase()));
   return (
     <>
       <p className="mf-ilead">
         {deps.length
-          ? `What ${title} needs. Required ones install with it.`
-          : `${title} needs nothing else: it works on its own.`}
+          ? `What ${title} needs. Required ones from the marketplace install with it.`
+          : more.length
+            ? `${title} lists nothing it needs, but its description mentions something (below).`
+            : `${title} needs nothing else: it works on its own.`}
       </p>
       <ul className="mf-tree">
         <li>
@@ -1002,7 +1018,23 @@ function Deps({
                         name
                       )}
                       <span className={`mf-chip xs${req ? ' in' : ''}`}>{req ? 'Required' : 'Optional'}</span>
-                      <small>{req ? 'Comes along' : 'Your choice'}</small>
+                      <small>
+                        {x.project_id
+                          ? req
+                            ? 'Comes along'
+                            : 'Your choice'
+                          : (x.note ?? (req ? 'Install it yourself' : 'Your choice'))}
+                      </small>
+                      {!x.project_id && x.url && httpsOnly(x.url) ? (
+                        <a
+                          className="lnk"
+                          href={httpsOnly(x.url) as string}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Get it
+                        </a>
+                      ) : null}
                     </span>
                   </li>
                 );
@@ -1011,6 +1043,39 @@ function Deps({
           ) : null}
         </li>
       </ul>
+      {more.length ? (
+        <>
+          <p className="mf-ilead">
+            Also mentioned in the description. This is read from the text, so check it before relying on it.
+          </p>
+          <ul className="mf-tree">
+            <li>
+              <span className="node">
+                <Icon name="chev" size={14} />
+                {title}
+              </span>
+              <ul>
+                {more.map((m) => (
+                  <li key={m.name}>
+                    <span className="node">
+                      <span className="tw" />
+                      {m.url ? (
+                        <a className="lnk" href={m.url} target="_blank" rel="noopener noreferrer">
+                          {m.name}
+                        </a>
+                      ) : (
+                        m.name
+                      )}
+                      <span className="mf-chip xs">{m.strength === 'needs' ? 'Needed' : 'Recommended'}</span>
+                      <small>{m.reason}</small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          </ul>
+        </>
+      ) : null}
     </>
   );
 }
