@@ -50,8 +50,8 @@ export const COMPONENTS = [
       main: 'adminservers', states: [['Selection bar', 'adminselbar'], ['Transfer', 'admintransfer'], ['Transfer progress', 'admintransfertray']] },
     { name: 'AdminServerDetail', summary: 'Admin › a server: header, power, the Calagopus and H0rizon sides as tabs on one page, and the danger zone.',
       main: 'adminserver', states: [['Network', 'adminsrv-network'], ['Backups', 'adminsrv-backups'], ['Content', 'adminsrv-content'], ['Preset', 'adminsrv-preset'], ['Databases', 'adminsrv-databases'], ['Egg', 'adminsrv-egg'], ['Mounts & devices', 'adminsrv-mounts-devices'], ['Activity', 'adminsrv-activity'], ['Change owner', 'adminowner']] },
-    { name: 'AdminCreateServer', summary: 'Create server: a seven-step wizard, one question per step (name, kind, owner, node, allocation, resources, review), with Back and Enter to continue.',
-      main: 'admincreate', states: [['Step 2', 'admincreate-s2'], ['Step 3, owner', 'admincreate-s3']] },
+    { name: 'AdminCreateServer', summary: 'Create server: a seven-step wizard, one question per step (name, kind, owner, node, software, size, review), with Back and Enter to continue.',
+      main: 'admincreate', states: [['Step 2, kind', 'admincreate-s2'], ['Step 3, owner', 'admincreate-s3'], ['Step 4, node', 'admincreate-s4'], ['Step 5, software', 'admincreate-s5'], ['Step 6, size', 'admincreate-s6'], ['Step 7, review', 'admincreate-s7']] },
     { name: 'AdminSettings', summary: 'Admin › Settings: email, servers, rate limits, storage, accounts, branding, email templates and players, each a form page with a save bar.',
       main: 'adminsettings', states: [['Servers', 'adminsettings-servers'], ['Rate limits', 'adminsettings-rates'], ['Storage', 'adminsettings-storage'], ['Accounts', 'adminsettings-acct'], ['Branding', 'adminsettings-brand'], ['Email templates', 'adminsettings-email-tpl'], ['Players', 'adminplayers']] },
     { name: 'AdminDialogs', summary: 'The admin\'s create and edit dialogs: user, mount, database host, device, egg, import egg, egg repository, sign-in provider, backup storage, Wings connect and enroll.',
@@ -77,13 +77,20 @@ export const COMPONENTS = [
   ].map((c) => ({ ...c, group: 'Admin', css: 'admin' })),
 ];
 
+// ONLY=<Comp,…> rebuilds just those components and adds the rules they need to the existing css files, so one
+// component can be re-captured without capturing everything again (D-048).
+const ONLY = process.env.ONLY?.split(',');
+const BUILD = ONLY ? COMPONENTS.filter((c) => ONLY.includes(c.name)) : COMPONENTS;
+if (ONLY && BUILD.length !== ONLY.length) throw new Error(`unknown component in ONLY=${process.env.ONLY}`);
 const SHEETS = ['index', 'MarketShell', 'MarketPage', 'social', 'ItemPage', 'CreatorPage', 'Library', 'Moderation'];
 const load = async (n) => JSON.parse(await readFile(join(capDir, `${n}.json`), 'utf8'));
 
 // --- assets: logos, fonts, generated cover images ---------------------------------------------------------------
 const assets = join(DS, 'assets/app/');
-await rm(join(DS, 'assets/market/'), { recursive: true, force: true }); // the old name, before Admin joined
-await rm(assets, { recursive: true, force: true });
+if (!ONLY) {
+  await rm(join(DS, 'assets/market/'), { recursive: true, force: true }); // the old name, before Admin joined
+  await rm(assets, { recursive: true, force: true });
+}
 await mkdir(join(assets, 'covers'), { recursive: true });
 await mkdir(join(assets, 'logos'), { recursive: true });
 await mkdir(join(assets, 'fonts'), { recursive: true });
@@ -137,7 +144,7 @@ async function page(cap, only, c) {
 }
 const header = (c, n, h) =>
   `<!-- @dsCard group="${c.group ?? 'Marketplace'}" height=${h} width=1440 css="${c.css ?? 'market'}" -->\n<!-- Captured from the live app (${c.name}${n ? `, ${n}` : ''}) by tools/ds-site/from-app.mjs; edit the app, then capture again. -->\n`;
-for (const c of COMPONENTS) {
+for (const c of BUILD) {
   const dir = join(DS, 'components', c.name);
   await mkdir(dir, { recursive: true });
   await rm(join(dir, 'states'), { recursive: true, force: true });
@@ -153,7 +160,7 @@ for (const c of COMPONENTS) {
 // --- manifest.json: groups, summaries and files for the captured components -------------------------------------
 const manifestPath = join(DS, 'manifest.json');
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-for (const c of COMPONENTS) {
+for (const c of BUILD) {
   const entry = { name: c.name, group: c.group ?? 'Marketplace', summary: c.summary };
   const at = manifest.components.findIndex((x) => x.name === c.name);
   if (at >= 0) manifest.components[at] = entry;
@@ -174,7 +181,9 @@ const TITLES = {
 };
 let ruleCount = 0;
 for (const [name, map] of used) {
+const kept = ONLY ? await readFile(join(DS, `components/${name}.css`), 'utf8') : '';
 const rules = [...map.values()]
+  .filter((u) => !kept.includes(u.css))
   .filter((u) => !/^@font-face\s*\{[^}]*font-family:\s*"Open Sans"/.test(u.css)) // bundle.css loads Open Sans
   .sort((a, b) => {
     const sa = SHEETS.indexOf(a.sheet), sb = SHEETS.indexOf(b.sheet);
@@ -195,7 +204,8 @@ for (const r of rules) {
   })}\n`;
 }
 css += '}\n'.repeat(open.length);
-await writeFile(
+if (ONLY) await writeFile(join(DS, `components/${name}.css`), `${kept}${css}`);
+else await writeFile(
   join(DS, `components/${name}.css`),
   `/* ${TITLES[name] ?? name} that bundle.css does not already have,\n   captured from the live app by tools/ds-site/from-app.mjs. Load it after tokens.css and bundle.css, only for\n   previews whose @dsCard says css="${name}". Fonts resolve against components/. Do not edit by hand. */\n${css}`,
 );
@@ -210,5 +220,5 @@ for (const [name, prefix] of fonts) {
 }
 for (const f of logos) await copyFile(join(PUBLIC, 'logos', f), join(assets, 'logos', f));
 await copyFile(join(ROOT, 'web/src/fonts/Monocraft-OFL.txt'), join(assets, 'fonts/Monocraft-OFL.txt'));
-console.log(`${COMPONENTS.length} components, ${ruleCount} rules, ${covers.size} covers, ${logos.size} logos, ${fonts.size} fonts`);
+console.log(`${BUILD.length} components, ${ruleCount} rules, ${covers.size} covers, ${logos.size} logos, ${fonts.size} fonts`);
 console.log(`files: ${basename(capDir)}`);

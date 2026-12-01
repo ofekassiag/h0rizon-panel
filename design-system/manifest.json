@@ -123,6 +123,7 @@
     "components/bundle.css",
     "components/bundle.js",
     "components/market.css",
+    "components/server.css",
     "tokens.css"
   ],
   "libraries": [],
@@ -150,7 +151,7 @@
     {
       "name": "AdminCreateServer",
       "group": "Admin",
-      "summary": "Create server: a seven-step wizard, one question per step (name, kind, owner, node, allocation, resources, review), with Back and Enter to continue."
+      "summary": "Create server: a seven-step wizard, one question per step (name, kind, owner, node, software, size, review), with Back and Enter to continue."
     },
     {
       "name": "AdminDialogs",
@@ -269,8 +270,8 @@
     },
     {
       "name": "Backups",
-      "group": "Screens",
-      "summary": "Backups, now a tab of Files (Files › Browse · Backups · Trash): the server's snapshots with slots and storage at a glance, the live progress of a running backu…"
+      "group": "Server",
+      "summary": "Files › Backups in the Marketplace look: slot pips, storage and next run as kind tiles, the backup table with locks, a live progress row and Restore, and the automatic schedule."
     },
     {
       "name": "BarChart",
@@ -309,13 +310,13 @@
     },
     {
       "name": "Console",
-      "group": "Data",
-      "summary": "The server console, exactly as on ServerOverview: one card that holds the toolbar, the log and the command line, so there is a single console design everywhere…"
+      "group": "Server",
+      "summary": "The console in the Marketplace look: level pills with Monocraft counts, the log in Monocraft on a near-black panel, and the command line with a white send."
     },
     {
       "name": "Content",
-      "group": "Screens",
-      "summary": "The server's Content page (NavBar Content): everything installed — plugins or mods, datapacks and the resource pack — with status, updates and dependencies in…"
+      "group": "Server",
+      "summary": "Content in the Marketplace look: kind pills for Plugins, Datapacks, Resource pack and Updates, a Browse-style table with pixel icons, sources with logos, status chips and updates, and health and dependencies on the side."
     },
     {
       "name": "CreatorProfile",
@@ -344,8 +345,8 @@
     },
     {
       "name": "FileManager",
-      "group": "Screens",
-      "summary": "The server's files, inside the AppShell (NavBar on Files)."
+      "group": "Server",
+      "summary": "Files › Browse in the Marketplace look: a Monocraft path strip, a Browse-style table with type badges and who changed what, a floating selection bar, and storage, quick access, changes and SFTP on the side."
     },
     {
       "name": "FileManagerAdvanced",
@@ -389,13 +390,13 @@
     },
     {
       "name": "InstanceWizard",
-      "group": "Flows",
-      "summary": "New instance on a server."
+      "group": "Server",
+      "summary": "New instance: the shared software step, then name, folder and what to copy, then review with the install queue, in the Create server wizard's frame."
     },
     {
       "name": "Instances",
-      "group": "Screens",
-      "summary": "Instances (NavBar Instances, with the count): one server, several installs side by side — each with its own software, worlds and plugins — and exactly one runn…"
+      "group": "Server",
+      "summary": "Instances in the Marketplace look: the active instance as a mosaic hero with Monocraft figures, other instances as shelf cards with jar tags and Switch to, and how switching works, storage and history on the side."
     },
     {
       "name": "Item",
@@ -499,8 +500,8 @@
     },
     {
       "name": "NewServerDialog",
-      "group": "Flows",
-      "summary": "Making a new server."
+      "group": "Server",
+      "summary": "New server: one software step (the jar logos, versions with Releases / Snapshots), then name and place, then review, in the Create server wizard's frame."
     },
     {
       "name": "NotificationCenter",
@@ -519,8 +520,8 @@
     },
     {
       "name": "Players",
-      "group": "Screens",
-      "summary": "The Players page: who is online now, plus the whitelist, operators and bans, with a detail card for the selected player."
+      "group": "Server",
+      "summary": "Players in the Marketplace look: pixel heads, names in Monocraft, kind-pill tabs with counts, ping bars with the number, and a player card on a mosaic strip with quick actions."
     },
     {
       "name": "Popover",
@@ -564,8 +565,8 @@
     },
     {
       "name": "Schedules",
-      "group": "Screens",
-      "summary": "Schedules: timed chains of steps (a command, a wait, a power action, a backup) with a 24-hour timeline, so you can see when things will happen before they do."
+      "group": "Server",
+      "summary": "Schedules in the Marketplace look: a 24-hour timeline with a lane per schedule, the quiet window and a Minecraft-green Now line, then schedule cards with Monocraft step chains, last runs and next run."
     },
     {
       "name": "SearchPill",
@@ -594,13 +595,13 @@
     },
     {
       "name": "ServerOverview",
-      "group": "Screens",
-      "summary": "The server's main page: header with identity, status, address and power; four stat tiles; the console with the usage chart under it; and a side column for soft…"
+      "group": "Server",
+      "summary": "The server's main page in the Marketplace look: a mosaic banner with the server icon, the power group and address, kind-tile stats with Monocraft numbers, the console and usage chart, and a side column of instance, health, players, activity and events."
     },
     {
       "name": "ServerSettings",
-      "group": "Screens",
-      "summary": "The server's Settings page (NavBar Settings): every server-level choice on one scrolling page, indexed by a sticky vertical Tabs list."
+      "group": "Server",
+      "summary": "Settings in the Marketplace look: a Browse-style sticky index, sections as boxes of label-and-control rows, the software with its jar logo and update chip, the startup command in Monocraft, and the danger zone."
     },
     {
       "name": "SetupProgress",
@@ -614,8 +615,8 @@
     },
     {
       "name": "SoftwarePicker",
-      "group": "Forms",
-      "summary": "The compact form of the shared software step (InstanceWizard and NewServerDialog use the full form)."
+      "group": "Server",
+      "summary": "The compact software step as a popover: type icons, the software list with jar logos, versions with Releases / Snapshots, build, and a primary that names the result."
     },
     {
       "name": "Spinner",

@@ -23,6 +23,17 @@ Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `d
   noted in FORK_PATCHES), so the change is only in the compiled copy. `schema.d.ts` was edited by hand for the three
   new `Dependency` fields; run `npm run gen:api` after the deploy.
 
+## 2026-11-30: the design system's server pages in the Marketplace look (D-048, not deployed)
+- Owner: "redesign everything you think is not like MarketBrowse MarketCreator MarketItemPage MarketJarStack
+  MarketplaceHome and the New server dialog in admin (all of its steps)". Owner chose: design system only (the app is
+  unchanged), the admin New server dialog is a reference, server pages first.
+- **Redesigned previews:** NewServerDialog, InstanceWizard (the admin wizard's frame and its jar-logo software step),
+  SoftwarePicker, ServerOverview (MarketItemPage-style mosaic hero), Console, Backups, FileManager, Players, Schedules,
+  ServerSettings, Content, Instances; 4 new states. Built by `tools/ds-site/server-pages.mjs` from
+  `tools/ds-site/server/{pages,parts}.mjs` and `server.css` (written to `components/server.css`, classes `h0sv-`).
+- **AdminCreateServer** shows all seven steps (new checks `admincreate-s4`…`-s7` in `tools/visual/app.mjs`;
+  `ONLY=<Comp>` in `tools/ds-site/from-app.mjs` rebuilds one component and appends the rules it needs).
+
 ## 2026-11-30: the design system's Admin brought up to date (D-047, live as `d75beda24a6d`)
 - Owner: "AdminCreateServer and AdminDialogs and AdminSidebar and alot of the admin is not updated."
 - **Updated from the app:** AdminOverview, AdminSidebar, AdminSearch, AdminServerList, AdminServerDetail,

@@ -1027,13 +1027,16 @@ for (const size of SIZES)
     await d.getByRole('radio', { name: /node1/ }).click();
     await d.getByText('Primary allocation').waitFor();
   });
-// the 7-step Create server wizard, steps 2 and 3 (design-system previews, D-047)
-for (const n of [2, 3])
+// the 7-step Create server wizard, every step after the first (design-system previews, D-047, D-048)
+for (const n of [2, 3, 4, 5, 6, 7])
   await check(`admincreate-s${n}`, adminRoutes, '/manage/servers', 'dark', SIZES[0], async (p) => {
     await p.getByRole('button', { name: 'Create server' }).click();
     const d = p.getByRole('dialog');
     await d.getByRole('textbox').first().fill('survival');
+    // what each step needs picked before Continue (kind, owner, node); allocation and resources have defaults
+    const pick = { 2: /H0rizon multi-instance/, 3: /steve/, 4: /node1/ };
     for (let i = 1; i < n; i++) {
+      if (pick[i]) await d.getByRole('radio', { name: pick[i] }).click();
       await d.getByRole('button', { name: 'Continue' }).click();
       await p.waitForTimeout(400);
     }
