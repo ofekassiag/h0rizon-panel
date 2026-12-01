@@ -1,23 +1,14 @@
-<!-- @dsCard group="Forms" height=400 -->
-
-<div class="pv" style="display:flex;flex-direction:column;gap:22px">
- <div class="ex" style="gap:20px">
-  <div class="tg" role="radiogroup" aria-label="View"><button role="radio" aria-checked="true" aria-label="Grid"><svg class="i i-panel" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="16" height="16" rx="3"/><path d="M9 4v16"/></svg></button><button role="radio" aria-checked="false" aria-label="List"><svg class="i i-list" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button></div>
-  <div class="tg ol" role="radiogroup" aria-label="View"><button role="radio" aria-checked="false" aria-label="Grid"><svg class="i i-panel" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="16" height="16" rx="3"/><path d="M9 4v16"/></svg></button><button role="radio" aria-checked="true" aria-label="List"><svg class="i i-list" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button></div>
-  <div class="tg ol tg-sm" role="radiogroup" aria-label="Range"><button role="radio" aria-checked="false">1h</button><button role="radio" aria-checked="true">24h</button><button role="radio" aria-checked="false">7d</button><button role="radio" aria-checked="false">30d</button></div>
- </div>
- <div class="ex" style="gap:12px"><span class="mute" style="font-size:13px">Console shows</span>
-  <div class="tg tgm" aria-label="Log levels"><button aria-pressed="true"><span class="dot"></span>Info <span class="n">1.2K</span></button><button aria-pressed="true"><span class="dot starting"></span>Warn <span class="n">14</span></button><button aria-pressed="true"><span class="dot" style="background:var(--bad)"></span>Error <span class="n">2</span></button><button aria-pressed="false"><svg class="i i-at" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 005 0V12a9 9 0 10-3.5 7"/></svg>Chat <span class="n">310</span></button></div>
- </div>
- <div class="ex" style="gap:12px"><span class="mute" style="font-size:13px">Chart</span>
-  <div class="tg ol tgm" aria-label="Series"><button aria-pressed="true">CPU</button><button aria-pressed="true">Memory</button><button aria-pressed="false">Disk</button><button aria-pressed="false">Network</button></div>
-  <div class="tg tg-lg" role="radiogroup" aria-label="Sort"><button role="radio" aria-checked="true"><svg class="i i-up" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Newest</button><button role="radio" aria-checked="false"><svg class="i i-star" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>Top rated</button><button role="radio" aria-checked="false" disabled><svg class="i i-download" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Most installed</button></div>
- </div>
-</div>
-<script>
-
-document.querySelectorAll('.tg').forEach(function(g){g.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||b.disabled)return;
- if(b.hasAttribute('aria-pressed')){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');}
- else{g.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',x===b);});}});});
-
-</script>
+<!-- @dsCard group="Forms" height=320 width=960 css="redesign" -->
+<!-- Built by tools/ds-site/redesign-all.mjs (ToggleGroup); edit tools/ds-site/redesign/, then run again. -->
+<div class="h0r">
+      <div class="h0r-sec"><h2>ToggleGroup</h2><span>Multi-select filter chips used in MarketBrowse and Console log filters</span></div>
+      <div class="h0r-box h0r-pad h0r-col">
+        <div class="h0r-cap">Catalog sources</div>
+        <div class="h0r-kinds">
+          <button class="h0r-kind h0r-on"><img class="h0r-logo" src="assets/app/logos/modrinth.svg" alt=""> Modrinth</button>
+          <button class="h0r-kind h0r-on"><img class="h0r-logo" src="assets/app/logos/hangar.png" alt=""> Hangar</button>
+          <button class="h0r-kind"><img class="h0r-logo" src="assets/app/logos/curseforge.svg" alt=""> CurseForge</button>
+          <button class="h0r-kind"><img class="h0r-logo" src="assets/app/logos/spigot.png" alt=""> SpigotMC</button>
+        </div>
+      </div>
+    </div>

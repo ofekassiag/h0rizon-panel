@@ -1,9 +1,46 @@
-<!-- @dsCard group="Status" height=330 -->
-
-<div class="pv"><dl class="vmx">
- <div><dt>Running</dt><dd style="display:block"><div class="pgb" style="--v:62%"><div class="top"><svg class="spn s16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" role="status" aria-label="Downloading"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>Downloading Paper 1.21.4<small>62 % · 18 s left</small></div><i></i><span class="hint">30 of 48 MB from papermc.io</span></div></dd></div>
- <div><dt>Unknown length</dt><dd style="display:block"><div class="pgb ind"><div class="top">Reading the instance<small>Checking files…</small></div><i></i></div></dd></div>
- <div><dt>Done</dt><dd style="display:block"><div class="pgb done" style="--v:100%"><div class="top"><span style="color:var(--ok);display:inline-flex"><svg class="i i-check" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>Backup “nightly-1113” finished<small>412 MB</small></div><i></i></div></dd></div>
- <div><dt>Failed</dt><dd style="display:block"><div class="pgb err" style="--v:40%"><div class="top"><span style="color:var(--bad);display:inline-flex"><svg class="i i-x" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>Transfer to node1 stopped<small>40 %</small></div><i></i><span class="hint">No free allocation on node1. <a class="lnk" href="#">Pick another node</a></span></div></dd></div>
-</dl></div>
-<script></script>
+<!-- @dsCard group="Status" height=440 width=960 css="redesign" -->
+<!-- Built by tools/ds-site/redesign-all.mjs (ProgressBar); edit tools/ds-site/redesign/, then run again. -->
+<div class="h0r">
+      <div class="h0r-sec"><h2>ProgressBar</h2><span>Resource meters (Home) and proportional status bars (Admin › Servers)</span></div>
+      <div class="h0r-grid2">
+        <div class="h0r-box h0r-pad h0r-col">
+          <div class="h0r-cap">Single meters</div>
+          <div class="h0r-col h0r-sm">
+            <div class="h0r-row"><span class="h0r-dim">Memory</span><span class="h0r-mc h0r-num h0r-grow" style="text-align:right">6.8 / 12 GiB</span></div>
+            <div class="h0r-bar h0r-in"><i style="width:57%"></i></div>
+          </div>
+          <div class="h0r-col h0r-sm">
+            <div class="h0r-row"><span class="h0r-dim">CPU load</span><span class="h0r-mc h0r-num h0r-grow" style="text-align:right">82%</span></div>
+            <div class="h0r-bar h0r-wn"><i style="width:82%"></i></div>
+          </div>
+          <div class="h0r-col h0r-sm">
+            <div class="h0r-row"><span class="h0r-dim">Disk quota</span><span class="h0r-mc h0r-num h0r-grow" style="text-align:right">94%</span></div>
+            <div class="h0r-bar h0r-no"><i style="width:94%"></i></div>
+          </div>
+        </div>
+        <div class="h0r-box h0r-pad h0r-col">
+          <div class="h0r-cap">Segmented fleet &amp; storage bars</div>
+          <div class="h0r-col h0r-sm">
+            <div class="h0r-row"><span style="font-weight:600">12 servers</span><span class="h0r-dim">8 online · 2 starting · 1 offline · 1 crashed</span></div>
+            <div class="h0r-segbar">
+              <i style="flex:8;background:var(--ok)"></i>
+              <i style="flex:2;background:var(--warn)"></i>
+              <i style="flex:1;background:var(--mute)"></i>
+              <i style="flex:1;background:var(--bad)"></i>
+            </div>
+          </div>
+          <div class="h0r-col h0r-sm">
+            <div class="h0r-row"><span style="font-weight:600">Wizard step progress</span><span class="h0r-mc h0r-dim" style="margin-left:auto">4 of 7</span></div>
+            <div class="h0r-row h0r-sm">
+              <i style="flex:1;height:4px;border-radius:2px;background:var(--text)"></i>
+              <i style="flex:1;height:4px;border-radius:2px;background:var(--text)"></i>
+              <i style="flex:1;height:4px;border-radius:2px;background:var(--text)"></i>
+              <i style="flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,var(--text) 55%,transparent)"></i>
+              <i style="flex:1;height:4px;border-radius:2px;background:var(--r-bd2)"></i>
+              <i style="flex:1;height:4px;border-radius:2px;background:var(--r-bd2)"></i>
+              <i style="flex:1;height:4px;border-radius:2px;background:var(--r-bd2)"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>

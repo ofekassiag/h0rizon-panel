@@ -1,12 +1,15 @@
-<!-- @dsCard group="Charts" height=330 -->
-
-<div class="pv"><div class="ccard">
- <div class="ccard-h"><div class="grow"><h3>Network</h3><small>Last hour · KB/s</small></div><div class="lg"><button aria-pressed="true"><i class="k c4"></i>In</button><button aria-pressed="true"><i class="k c5 kd"></i>Out</button></div></div>
- <div id="nc"></div>
-</div></div>
-<script>
-
-var C=MinecraftPanel.charts,r=C.rng(5),a=[],b=[],t=[];for(var i=0;i<60;i++){a.push(12+Math.sin(i/6)*6+r()*6);b.push(30+Math.sin(i/9+1)*12+r()*10);t.push('18:'+(i<10?'0':'')+i);}
-C.timeseries({el:'nc',height:180,label:'Network in and out, last hour',series:[{name:'In',c:4,values:a,kind:'line',max:60,fmt:function(v){return Math.round(v)+' KB/s'}},{name:'Out',c:5,values:b,kind:'dash',max:60,fmt:function(v){return Math.round(v)+' KB/s'}}],labels:['18:00','18:15','18:30','18:45','19:00'],times:t,rightAxis:['60','0']});
-
-</script>
+<!-- @dsCard group="Charts" height=340 width=1020 css="redesign" -->
+<!-- Built by tools/ds-site/redesign-all.mjs (NetworkChart); edit tools/ds-site/redesign/, then run again. -->
+<div class="h0r">
+      <div class="h0r-box">
+        <div class="h0r-hd">
+          <h3>Network I/O</h3>
+          <span class="h0r-chip h0r-in h0r-mc">↓ 4.2 MB/s</span>
+          <span class="h0r-chip h0r-vio h0r-mc">↑ 11.8 MB/s</span>
+        </div>
+        <div class="h0r-bd h0r-col h0r-sm">
+          <svg class="h0r-spark" viewBox="0 0 920 72" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 41.2L15.3 39.0L30.7 37.6L46.0 34.2L61.3 33.6L76.7 31.4L92.0 30.2L107.3 27.3L122.7 29.1L138.0 33.3L153.3 38.5L168.7 34.5L184.0 32.3L199.3 37.8L214.7 38.3L230.0 34.7L245.3 36.3L260.7 36.9L276.0 42.3L291.3 43.6L306.7 47.7L322.0 48.8L337.3 46.8L352.7 44.3L368.0 40.8L383.3 37.8L398.7 36.4L414.0 38.3L429.3 34.2L444.7 35.4L460.0 31.4L475.3 27.1L490.7 21.8L506.0 25.2L521.3 28.6L536.7 22.7L552.0 24.3L567.3 25.5L582.7 25.2L598.0 27.9L613.3 30.1L628.7 25.4L644.0 19.9L659.3 18.7L674.7 13.6L690.0 15.3L705.3 13.2L720.7 11.0L736.0 11.6L751.3 15.4L766.7 17.9L782.0 19.4L797.3 19.6L812.7 18.5L828.0 23.3L843.3 18.5L858.7 20.6L874.0 19.5L889.3 18.7L904.7 20.6L920.0 15.6L920 72L0 72Z" fill="var(--chart-1)" fill-opacity=".18"/><path d="M0.0 41.2L15.3 39.0L30.7 37.6L46.0 34.2L61.3 33.6L76.7 31.4L92.0 30.2L107.3 27.3L122.7 29.1L138.0 33.3L153.3 38.5L168.7 34.5L184.0 32.3L199.3 37.8L214.7 38.3L230.0 34.7L245.3 36.3L260.7 36.9L276.0 42.3L291.3 43.6L306.7 47.7L322.0 48.8L337.3 46.8L352.7 44.3L368.0 40.8L383.3 37.8L398.7 36.4L414.0 38.3L429.3 34.2L444.7 35.4L460.0 31.4L475.3 27.1L490.7 21.8L506.0 25.2L521.3 28.6L536.7 22.7L552.0 24.3L567.3 25.5L582.7 25.2L598.0 27.9L613.3 30.1L628.7 25.4L644.0 19.9L659.3 18.7L674.7 13.6L690.0 15.3L705.3 13.2L720.7 11.0L736.0 11.6L751.3 15.4L766.7 17.9L782.0 19.4L797.3 19.6L812.7 18.5L828.0 23.3L843.3 18.5L858.7 20.6L874.0 19.5L889.3 18.7L904.7 20.6L920.0 15.6" fill="none" stroke="var(--chart-1)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+          <svg class="h0r-spark" viewBox="0 0 920 72" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 29.8L15.3 30.0L30.7 29.0L46.0 27.6L61.3 28.6L76.7 31.7L92.0 26.9L107.3 28.7L122.7 27.2L138.0 29.9L153.3 31.3L168.7 33.7L184.0 30.0L199.3 33.7L214.7 31.0L230.0 31.4L245.3 27.8L260.7 32.0L276.0 32.4L291.3 35.1L306.7 39.5L322.0 34.8L337.3 39.6L352.7 35.0L368.0 40.2L383.3 41.2L398.7 43.2L414.0 38.1L429.3 38.2L444.7 43.0L460.0 44.4L475.3 39.6L490.7 37.1L506.0 34.4L521.3 38.5L536.7 43.8L552.0 45.8L567.3 43.9L582.7 42.0L598.0 44.1L613.3 39.5L628.7 38.5L644.0 39.8L659.3 43.3L674.7 40.3L690.0 42.3L705.3 47.2L720.7 47.5L736.0 43.6L751.3 45.2L766.7 49.8L782.0 47.4L797.3 46.2L812.7 42.6L828.0 41.8L843.3 43.9L858.7 46.5L874.0 51.4L889.3 50.0L904.7 49.2L920.0 52.7L920 72L0 72Z" fill="var(--chart-4)" fill-opacity=".18"/><path d="M0.0 29.8L15.3 30.0L30.7 29.0L46.0 27.6L61.3 28.6L76.7 31.7L92.0 26.9L107.3 28.7L122.7 27.2L138.0 29.9L153.3 31.3L168.7 33.7L184.0 30.0L199.3 33.7L214.7 31.0L230.0 31.4L245.3 27.8L260.7 32.0L276.0 32.4L291.3 35.1L306.7 39.5L322.0 34.8L337.3 39.6L352.7 35.0L368.0 40.2L383.3 41.2L398.7 43.2L414.0 38.1L429.3 38.2L444.7 43.0L460.0 44.4L475.3 39.6L490.7 37.1L506.0 34.4L521.3 38.5L536.7 43.8L552.0 45.8L567.3 43.9L582.7 42.0L598.0 44.1L613.3 39.5L628.7 38.5L644.0 39.8L659.3 43.3L674.7 40.3L690.0 42.3L705.3 47.2L720.7 47.5L736.0 43.6L751.3 45.2L766.7 49.8L782.0 47.4L797.3 46.2L812.7 42.6L828.0 41.8L843.3 43.9L858.7 46.5L874.0 51.4L889.3 50.0L904.7 49.2L920.0 52.7" fill="none" stroke="var(--chart-4)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+        </div>
+      </div>
+    </div>

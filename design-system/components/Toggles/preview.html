@@ -1,16 +1,21 @@
-<!-- @dsCard group="Forms" height=420 -->
-
-<div class="pv"><dl class="vmx">
- <div><dt>Switch</dt><dd><button role="switch" aria-checked="false" aria-label="Off"><span class="sw"><i></i></span></button><button role="switch" aria-checked="true" aria-label="On"><span class="sw on"><i></i></span></button><button role="switch" aria-checked="true" aria-label="Disabled" disabled style="opacity:.4"><span class="sw on"><i></i></span></button></dd></div>
- <div><dt>Switch rows</dt><dd style="display:block"><div class="lst">
-  <div class="swr" style="box-shadow:none"><div class="grow"><b>Auto-start</b><small class="hint" style="display:block">Starts the server when the node boots.</small></div><button role="switch" aria-checked="true" aria-label="Auto-start"><span class="sw on"><i></i></span></button></div>
-  <div class="swr"><div class="grow"><b>PvP</b><small class="hint" style="display:block">Players can hurt each other.</small></div><button role="switch" aria-checked="false" aria-label="PvP"><span class="sw"><i></i></span></button></div>
-  <div class="swr"><div class="grow"><b>Command blocks</b><small class="hint" style="display:block">Locked by your plan.</small></div><button role="switch" aria-checked="false" aria-label="Command blocks" disabled style="opacity:.4"><span class="sw"><i></i></span></button></div>
- </div></dd></div>
- <div><dt>Radio</dt><dd style="display:block"><div class="lst" role="radiogroup" aria-label="Difficulty">
-  <div class="lr" role="radio" aria-checked="false" tabindex="-1"><div class="grow"><b>Peaceful</b><small>No hostile mobs.</small></div><span class="rad"></span></div>
-  <div class="lr on" role="radio" aria-checked="true" tabindex="0"><div class="grow"><b>Normal</b><small>The usual game.</small></div><span class="rad on"></span></div>
-  <div class="lr" role="radio" aria-checked="false" tabindex="-1"><div class="grow"><b>Hard</b><small>More damage, hunger hurts.</small></div><span class="rad"></span></div>
- </div></dd></div>
-</dl></div>
-<script></script>
+<!-- @dsCard group="Forms" height=380 width=960 css="redesign" -->
+<!-- Built by tools/ds-site/redesign-all.mjs (Toggles); edit tools/ds-site/redesign/, then run again. -->
+<div class="h0r">
+      <div class="h0r-sec"><h2>Toggles</h2><span>Accessible switches and radio rows with Monocraft status tags</span></div>
+      <div class="h0r-box">
+        <div class="h0r-kv">
+          <div>
+            <div class="h0r-col h0r-sm" style="gap:2px"><b>Modrinth catalog source</b><span class="h0r-dim" style="font-size:12px">Include Modrinth plugins, mods, datapacks, and resource packs in Browse</span></div>
+            <span class="h0r-sw h0r-on"></span>
+          </div>
+          <div>
+            <div class="h0r-col h0r-sm" style="gap:2px"><b>Whitelist enforcement</b><span class="h0r-dim" style="font-size:12px">Only allow listed UUIDs to connect to Halevi</span></div>
+            <span class="h0r-sw h0r-on"></span>
+          </div>
+          <div>
+            <div class="h0r-col h0r-sm" style="gap:2px"><b>Allow Nether dimension</b><span class="h0r-dim" style="font-size:12px">Disabled during seasonal spawn events</span></div>
+            <span class="h0r-sw"></span>
+          </div>
+        </div>
+      </div>
+    </div>

@@ -1,12 +1,14 @@
-<!-- @dsCard group="Charts" height=200 -->
-
-<div class="pv"><div class="ccard">
- <div class="ccard-h"><div class="grow"><h3>Uptime</h3><small>Last 90 days · 99.4 % online</small></div></div>
- <div id="ub"></div>
- <div class="ex" style="justify-content:space-between"><div class="ulg"><span><i style="background:var(--ok)"></i>Online</span><span><i style="background:var(--warn)"></i>Restarted</span><span><i style="background:var(--bad)"></i>Offline</span><span><i style="background:var(--w2)"></i>No data</span></div><span class="hint">90 days ago · Today</span></div>
-</div></div>
-<script>
-
-var s=[];for(var i=0;i<90;i++)s.push(i<6?null:i===41?'down':(i%13===0?'part':'up'));MinecraftPanel.charts.uptime('ub',s,{label:'Uptime last 90 days: one outage 49 days ago'});
-
-</script>
+<!-- @dsCard group="Charts" height=300 width=980 css="redesign" -->
+<!-- Built by tools/ds-site/redesign-all.mjs (UptimeBar); edit tools/ds-site/redesign/, then run again. -->
+<div class="h0r">
+      <div class="h0r-box h0r-pad h0r-col">
+        <div class="h0r-row">
+          <div class="h0r-row h0r-sm"><span class="h0r-dot h0r-ok h0r-pulse"></span><b>eu-central-1 · Frankfurt</b><span class="h0r-chip h0r-ok h0r-mc">99.94%</span></div>
+          <span class="h0r-dim" style="margin-left:auto;font-size:12px">Last 30 days</span>
+        </div>
+        <div class="h0r-uptime">
+          <i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="h0r-wn"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class="h0r-no"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i>
+        </div>
+        <div class="h0r-row"><span class="h0r-mc h0r-dim" style="font-size:11px">30 days ago</span><span class="h0r-dim" style="font-size:12px;margin:0 auto">1 brief restart (4m) · 1 maintenance window</span><span class="h0r-mc h0r-dim" style="font-size:11px">Today</span></div>
+      </div>
+    </div>

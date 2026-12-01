@@ -1,11 +1,11 @@
-<!-- @dsCard group="Feedback" height=600 -->
-
-<div class="pv" style="display:flex;flex-direction:column;gap:12px;max-width:620px">
- <div class="alert"><svg class="i i-bulb" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0012 3z"/></svg><div class="at">Tip: presets keep your world</div><div class="ad">Installing a preset replaces plugins and configs. Worlds stay unless you choose otherwise.</div></div>
- <div class="alert info"><svg class="i i-refresh" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6"/></svg><div class="at">Paper 1.21.4 build 232 is out</div><div class="ad">Fixes a chunk-loading crash. Restart to update.</div><div class="aa"><button class="pbtn ol">Update</button></div></div>
- <div class="alert ok"><svg class="i i-check" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><div class="at">Backups are on</div><div class="ad">Nightly at 03:00, keeping the last 3.</div></div>
- <div class="alert warn"><svg class="i i-gauge" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17a8 8 0 1116 0"/><path d="M12 17l4-5"/></svg><div class="at">Memory is at 92 %</div><div class="ad">The server may lag or crash when more players join.</div><div class="aa"><button class="pbtn ol">Add memory</button></div></div>
- <div class="alert err"><svg class="i i-x" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><div class="at">The server crashed on start</div><div class="ad">Two plugins failed to load:<ul><li>WorldGuard 7.0.9 needs WorldEdit</li><li>EssentialsX 2.19 does not support 1.21.4</li></ul></div><div class="aa"><button class="pbtn ol">Open log</button></div></div>
- <div class="alert noic"><div class="at">Maintenance on Node 2</div><div class="ad">Sunday 02:00–03:00. Servers on Node 2 restart once.</div></div>
-</div>
-<script></script>
+<!-- @dsCard group="Feedback" height=480 width=980 css="redesign" -->
+<!-- Built by tools/ds-site/redesign-all.mjs (Alert); edit tools/ds-site/redesign/, then run again. -->
+<div class="h0r">
+      <div class="h0r-sec"><h2>Alert</h2><span>Tinted 1px hairline callouts with structured title, detail copy, and inline action</span></div>
+      <div class="h0r-col">
+        <div class="h0r-alert h0r-in"><svg class="h0r-i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><div class="h0r-grow"><b>Planned maintenance on eu-central-1</b><p>Kernel security reboot scheduled for Sunday 03:00 UTC. Active servers will save and restart automatically.</p></div><button class="h0r-btn h0r-sm">Details</button></div>
+        <div class="h0r-alert h0r-ok"><svg class="h0r-i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><div class="h0r-grow"><b>All 14 plugins are compatible with Paper 1.21.4</b><p>Checked 2 minutes ago against Modrinth and Hangar release metadata.</p></div></div>
+        <div class="h0r-alert h0r-wn"><svg class="h0r-i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17v.5"/></svg><div class="h0r-grow"><b>Minecraft EULA not accepted yet</b><p>This server cannot boot until you accept Mojang's End User License Agreement.</p></div><button class="h0r-btn h0r-pri h0r-sm">Accept EULA</button></div>
+        <div class="h0r-alert h0r-no"><svg class="h0r-i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg><div class="h0r-grow"><b>Flagged build blocked</b><p>FastCraft 1.9.2 has an active security advisory and cannot be installed on managed servers.</p></div></div>
+      </div>
+    </div>

@@ -1,12 +1,26 @@
-<!-- @dsCard group="Status" height=96 -->
-
-<div class="pv">
-  <div class="ex">
-    <span class="chip"><span class="dot running"></span>Running</span>
-    <span class="chip"><span class="dot starting"></span>Starting</span>
-    <span class="chip"><span class="dot"></span>Offline</span>
-    <span class="chip"><span class="dot error"></span>Crashed</span>
-  </div>
-  <div class="ex"><span class="chip">Paper</span><span class="chip">1.21.4</span><span class="chip">12 / 40 players</span><kbd>Ctrl+K</kbd></div>
-</div>
-<script></script>
+<!-- @dsCard group="Status" height=360 width=980 css="redesign" -->
+<!-- Built by tools/ds-site/redesign-all.mjs (StatusChip); edit tools/ds-site/redesign/, then run again. -->
+<div class="h0r">
+      <div class="h0r-sec"><h2>StatusChip</h2><span>Live server states, Marketplace verdicts, and Monocraft metadata chips</span></div>
+      <div class="h0r-box h0r-pad h0r-col">
+        <div class="h0r-cap">Server &amp; node states</div>
+        <div class="h0r-row h0r-wrap">
+          <span class="h0r-chip h0r-ok"><span class="h0r-dot h0r-ok h0r-pulse"></span> Online</span>
+          <span class="h0r-chip h0r-wn"><span class="h0r-dot h0r-wn"></span> Starting</span>
+          <span class="h0r-chip h0r-no"><span class="h0r-dot h0r-no"></span> Crashed</span>
+          <span class="h0r-chip"><span class="h0r-dot"></span> Offline</span>
+          <span class="h0r-chip h0r-in"><span class="h0r-dot h0r-in"></span> Installing</span>
+          <span class="h0r-chip h0r-vio"><span class="h0r-dot" style="background:var(--chart-4)"></span> Transferring</span>
+        </div>
+        <div class="h0r-hr"></div>
+        <div class="h0r-cap">Marketplace verdicts &amp; tags</div>
+        <div class="h0r-row h0r-wrap">
+          <span class="h0r-chip h0r-ok"><svg class="h0r-i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg> Compatible · 1.21.4</span>
+          <span class="h0r-chip h0r-wn"><svg class="h0r-i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17v.5"/></svg> Needs dependency</span>
+          <span class="h0r-chip h0r-no"><svg class="h0r-i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg> Blocked · security flag</span>
+          <span class="h0r-chip h0r-mc"><img class="h0r-logo" src="assets/app/logos/paper.png" alt=""> Paper</span>
+          <span class="h0r-chip h0r-mc"><img class="h0r-logo" src="assets/app/logos/fabric.png" alt=""> Fabric</span>
+          <span class="h0r-chip h0r-solid">Official</span>
+        </div>
+      </div>
+    </div>

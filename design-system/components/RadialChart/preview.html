@@ -1,11 +1,34 @@
-<!-- @dsCard group="Charts" height=220 -->
-
-<div class="pv"><div class="g g2">
- <div class="ccard"><div class="ringrow"><div id="r1"></div><div><h3>Disk</h3><div class="mute">2.9 of 10 GiB used</div><div class="hint" style="margin-top:6px">Worlds 2.1 GiB · Backups excluded</div></div></div></div>
- <div class="ccard"><div class="ringrow"><div id="r2"></div><div><h3>Backup slots</h3><div class="mute">3 of 3 used</div><div class="hint" style="margin-top:6px">Almost full: delete one to make a new backup</div></div></div></div>
-</div></div>
-<script>
-
-MinecraftPanel.charts.ring('r1',2.9,10,'Disk','of 10 GiB',1);MinecraftPanel.charts.ring('r2',3,3,'Backup slots','3 of 3',5);
-
-</script>
+<!-- @dsCard group="Charts" height=340 width=980 css="redesign" -->
+<!-- Built by tools/ds-site/redesign-all.mjs (RadialChart); edit tools/ds-site/redesign/, then run again. -->
+<div class="h0r">
+      <div class="h0r-grid3">
+        
+          <div class="h0r-box h0r-pad h0r-col" style="align-items:center;text-align:center">
+            <svg width="104" height="104" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--r-bd)" stroke-width="10"/>
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--chart-1)" stroke-width="10" stroke-linecap="round" stroke-dasharray="172 300" transform="rotate(-90 60 60)"/>
+              <text x="60" y="65" text-anchor="middle" fill="var(--text)" style="font-family:Monocraft,monospace;font-size:20px">57%</text>
+            </svg>
+            <b>Memory</b>
+            <span class="h0r-mc h0r-dim" style="font-size:11.5px">6.8 / 12 GiB</span>
+          </div>
+          <div class="h0r-box h0r-pad h0r-col" style="align-items:center;text-align:center">
+            <svg width="104" height="104" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--r-bd)" stroke-width="10"/>
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--chart-2)" stroke-width="10" stroke-linecap="round" stroke-dasharray="102 300" transform="rotate(-90 60 60)"/>
+              <text x="60" y="65" text-anchor="middle" fill="var(--text)" style="font-family:Monocraft,monospace;font-size:20px">34%</text>
+            </svg>
+            <b>CPU Load</b>
+            <span class="h0r-mc h0r-dim" style="font-size:11.5px">1.36 / 4 vCPU</span>
+          </div>
+          <div class="h0r-box h0r-pad h0r-col" style="align-items:center;text-align:center">
+            <svg width="104" height="104" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--r-bd)" stroke-width="10"/>
+              <circle cx="60" cy="60" r="46" fill="none" stroke="var(--chart-4)" stroke-width="10" stroke-linecap="round" stroke-dasharray="246 300" transform="rotate(-90 60 60)"/>
+              <text x="60" y="65" text-anchor="middle" fill="var(--text)" style="font-family:Monocraft,monospace;font-size:20px">82%</text>
+            </svg>
+            <b>Backup Quota</b>
+            <span class="h0r-mc h0r-dim" style="font-size:11.5px">16.4 / 20 GiB</span>
+          </div>
+      </div>
+    </div>

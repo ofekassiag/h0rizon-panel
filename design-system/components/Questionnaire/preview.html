@@ -1,26 +1,28 @@
-<!-- @dsCard group="Flows" height=520 -->
-
-<div class="pv"><div class="qcard"><form class="qn" onsubmit="return false" id="qn">
- <div class="qn-prog"><span id="qp">Question 1 of 3</span><div class="bar" role="progressbar" aria-label="Progress"><i id="qb" style="width:33%"></i></div></div>
- <div id="qbody"></div>
- <div class="ferr" id="qe" hidden>Pick one to continue.</div>
- <div class="qn-act"><button class="pbtn ol" id="qback" type="button">Back</button><span class="grow"></span><button class="pbtn" id="qskip" type="button">Skip</button><button class="pbtn wh" id="qnext" type="button">Next</button></div>
-</form></div></div>
-<script>
-
-var Q=[{t:'What kind of server is this?',d:'We pick the software and defaults for you. You can change it later.',multi:false,req:true,c:[['Survival with friends','Vanilla gameplay with a few quality-of-life plugins'],['Minigames or a network','Several game modes behind one address'],['Modded','Fabric or NeoForge mods and modpacks']],free:'Something else…'},
-{t:'Which features do you want?',d:'Select all that apply.',multi:true,req:false,c:[['Land claims','Players protect their builds'],['Economy and shops','Money, /pay and chest shops'],['Voice chat','Proximity voice for Java players'],['Bedrock players','Let phones and consoles join']]},
-{t:'Who will play?',d:'Sets the whitelist and max players.',multi:false,req:true,c:[['Just me','Whitelist on, 5 slots'],['Friends','Whitelist on, 20 slots'],['Anyone','Public, 50 slots']]}],i=0,A=[[0],[0,2],[]];
-var body=document.getElementById('qbody');
-function draw(){var q=Q[i],h='<fieldset><legend>'+q.t+'</legend><p class="qd">'+q.d+'</p>';
-q.c.forEach(function(c,k){var on=A[i].indexOf(k)>=0;h+='<button type="button" class="qc'+(on?' on':'')+'" role="'+(q.multi?'checkbox':'radio')+'" aria-checked="'+on+'" data-k="'+k+'"><span class="'+(q.multi?'cb'+(on?' on':''):'rad'+(on?' on':''))+'"></span><span><b>'+c[0]+'</b><small>'+c[1]+'</small></span><kbd>'+(k+1)+'</kbd></button>';});
-if(q.free)h+='<label class="qin"><input placeholder="'+q.free+'" aria-label="Another answer"><kbd>'+(q.c.length+1)+'</kbd></label>';
-body.innerHTML=h+'</fieldset>';body.firstChild.classList.add('tpanel');
-document.getElementById('qp').textContent='Question '+(i+1)+' of '+Q.length;document.getElementById('qb').style.width=((i+1)/Q.length*100)+'%';
-document.getElementById('qback').disabled=i===0;document.getElementById('qskip').hidden=q.req;document.getElementById('qnext').textContent=i===Q.length-1?'Submit':'Next';document.getElementById('qe').hidden=true;
-body.querySelectorAll('.qc').forEach(function(b){b.onclick=function(){var k=+b.dataset.k;if(q.multi){var p=A[i].indexOf(k);p>=0?A[i].splice(p,1):A[i].push(k);}else A[i]=[k];draw();};});}
-document.getElementById('qnext').onclick=function(){if(Q[i].req&&!A[i].length){document.getElementById('qe').hidden=false;return;}if(i<Q.length-1){i++;draw();}};
-document.getElementById('qskip').onclick=function(){if(i<Q.length-1){i++;draw();}};document.getElementById('qback').onclick=function(){if(i>0){i--;draw();}};
-draw();
-
-</script>
+<!-- @dsCard group="Flows" height=540 width=920 css="redesign" -->
+<!-- Built by tools/ds-site/redesign-all.mjs (Questionnaire); edit tools/ds-site/redesign/, then run again. -->
+<div class="h0r h0r-stage"><div class="h0r-dlg" role="dialog" aria-modal="true">
+    <div class="h0r-prog"><i class="h0r-a"></i><i class=""></i><i class=""></i><i class=""></i></div>
+    <div class="h0r-top">
+      <div class="h0r-grow">
+        <div class="h0r-cap">Server recommender</div>
+        <h2 class="h0r-q">What kind of server are you building?</h2>
+        <p class="h0r-hint">We will pick the best software, JVM flags, and starter plugins for your playstyle.</p>
+      </div>
+      <span class="h0r-mc h0r-dim" style="font-size:11px;padding-top:4px;white-space:nowrap">1 of 4</span>
+      <span class="h0r-x"><svg class="h0r-i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+    </div>
+    <div class="h0r-bd">
+          <div class="h0r-grid2">
+            <div class="h0r-rc h0r-on"><b>Vanilla+ Survival SMP</b><small>Paper or Purpur with quality-of-life plugins, claims, and voice chat.</small></div>
+            <div class="h0r-rc"><b>Modded Adventure</b><small>Fabric or NeoForge with Create, Cobblemon, or custom modpacks.</small></div>
+            <div class="h0r-rc"><b>Minigames &amp; Lobby</b><small>Velocity proxy linking multiple lightweight Paper instances.</small></div>
+            <div class="h0r-rc"><b>Private Friends World</b><small>Pure vanilla feel with automatic backups and zero setup.</small></div>
+          </div></div>
+    <div class="h0r-ft">
+      <span class="h0r-kbd h0r-sm">↵</span> continue
+      <span class="h0r-acts">
+        <button class="h0r-btn">Skip</button>
+        <button class="h0r-btn h0r-pri">Continue</button>
+      </span>
+    </div>
+  </div></div>

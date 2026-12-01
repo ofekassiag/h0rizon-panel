@@ -123,6 +123,7 @@
     "components/bundle.css",
     "components/bundle.js",
     "components/market.css",
+    "components/redesign.css",
     "components/server.css",
     "tokens.css"
   ],
@@ -131,12 +132,12 @@
     {
       "name": "AccountMenu",
       "group": "Navigation",
-      "summary": "The account menu, opened from the avatar: in the admin sidebar's account row and from the account button in the panel."
+      "summary": "Sidebar account trigger and floating profile popover with theme switcher and panel jump."
     },
     {
       "name": "ActivityHeatmap",
       "group": "Charts",
-      "summary": "When people play: a weekday × hour grid in five strengths of chart-3 (players; sequential: one hue, light to strong), for picking restart and backup times."
+      "summary": "Player and server activity contribution grid across 14 weeks with Monocraft legend."
     },
     {
       "name": "AdminAnnouncements",
@@ -236,12 +237,12 @@
     {
       "name": "AdminStates",
       "group": "Admin",
-      "summary": "The shared states every admin list, card and tab needs (§5 of the admin spec), drawn once."
+      "summary": "Admin Inset page states: loading, empty fleet, node unreachable warning, and read-only lock."
     },
     {
       "name": "AdminStatusBadges",
       "group": "Admin",
-      "summary": "One badge for every value the admin shows (values from Calagopus 1.2.9 and H0rizon)."
+      "summary": "Admin fleet badges for server lifecycle, node health, suspension, transfer, and role flags."
     },
     {
       "name": "AdminSystem",
@@ -256,17 +257,17 @@
     {
       "name": "Alert",
       "group": "Feedback",
-      "summary": "A callout inside a page or dialog, after shadcn's Alert: icon, bold title, a muted description, and optionally one action on the right."
+      "summary": "Inline callout banners for EULA notices, maintenance warnings, security flags, and confirmations."
     },
     {
       "name": "AppShell",
       "group": "Screens",
-      "summary": "The whole frame of the panel, in three layers: 1."
+      "summary": "Full Inset application chrome combining the sidebar switcher, node health, top search bar, and content canvas."
     },
     {
       "name": "AreaChart",
       "group": "Data",
-      "summary": "Addition."
+      "summary": "Filled area chart for memory, CPU, or player history with gridlines and time range switcher."
     },
     {
       "name": "Backups",
@@ -276,37 +277,37 @@
     {
       "name": "BarChart",
       "group": "Charts",
-      "summary": "Bars for counts per period, such as peak players per day, backups per week, or crashes per day."
+      "summary": "Vertical Monocraft-labeled bar chart for daily installs, backups, or player peaks."
     },
     {
       "name": "Button",
       "group": "Actions",
-      "summary": "Buttons for every action, after shadcn's Button: one variant per job, three sizes, the same shapes everywhere."
+      "summary": "Primary, secondary, ghost, semantic and sized buttons in the Home & Marketplace look."
     },
     {
       "name": "Captcha",
       "group": "Forms",
-      "summary": "A reserved slot for Cloudflare Turnstile on sign-up, sign-in (after failed attempts) and password reset."
+      "summary": "Turnstile / anti-bot verification widget container styled to match LoginPage and sign-up forms."
     },
     {
       "name": "Checkbox",
       "group": "Forms",
-      "summary": "A checkbox, after shadcn's Checkbox: 16px box with a 5px radius, an accent fill with a check when on, a dash when mixed, a red ring when invalid."
+      "summary": "Crisp 17px checkboxes with checked, indeterminate (table select-all), and labeled row states."
     },
     {
       "name": "CodeBlock",
       "group": "Data",
-      "summary": "A read-only code block after shadcn's CodeBlock: an optional header with a title (filename or \"Terminal\") and actions (copy, wrap), the code in mono with optio…"
+      "summary": "Dark Monocraft code surface for YAML configs, startup flags, and Wings enrollment snippets."
     },
     {
       "name": "CommandInput",
       "group": "Forms",
-      "summary": "The command line of the Console."
+      "summary": "Monocraft console command bar with prompt glyph, slash-autocomplete hint, and send trigger."
     },
     {
       "name": "CommandPalette",
       "group": "Overlays",
-      "summary": "Ctrl K: one box to go anywhere or do anything."
+      "summary": "Global Ctrl K command palette jumping across servers, Marketplace plugins, and Admin pages."
     },
     {
       "name": "Console",
@@ -319,29 +320,34 @@
       "summary": "Content in the Marketplace look: kind pills for Plugins, Datapacks, Resource pack and Updates, a Browse-style table with pixel icons, sources with logos, status chips and updates, and health and dependencies on the side."
     },
     {
+      "name": "Cover",
+      "group": "Basics",
+      "summary": "H0rizon Design System cover banner showcasing the unified Marketplace, Home, Admin, and Create-Server visual language."
+    },
+    {
       "name": "CreatorProfile",
       "group": "Screens",
-      "summary": "A marketplace author's public page: who they are and everything they publish (plugins, presets, worlds, modpacks, datapacks)."
+      "summary": "Marketplace Creator Studio & public profile with pixel-mosaic banner, KPI strip, and upload cards."
     },
     {
       "name": "DetailDialog",
       "group": "Overlays",
-      "summary": "The detail dialog for a modpack, preset, world or plugin."
+      "summary": "Structured inspection modal for backups, plugin builds, or audit log entries."
     },
     {
       "name": "Dialog",
       "group": "Overlays",
-      "summary": "Small dialogs for confirms and one-question prompts, built like DetailDialog and FileManagerAdvanced: a 44px icon tile beside the title, a muted line and a met…"
+      "summary": "Standard confirmation and form dialog in the Fraunces-heading / Enter-to-continue frame."
     },
     {
       "name": "EmptyState",
       "group": "Feedback",
-      "summary": "What a list, card or page shows when it has nothing in it, in four sizes."
+      "summary": "Dashed-border zero-data panels with icon badge, concise guidance, and primary CTA."
     },
     {
       "name": "Field",
       "group": "Forms",
-      "summary": "A labelled input: muted label above, a 40px recessed field (input fill, w1 ring, 10px radius), and one line under it that is either help, success or an error."
+      "summary": "Structured form fields with labels, helper copy, focus ring, validation errors, and suffix units."
     },
     {
       "name": "FileManager",
@@ -351,42 +357,42 @@
     {
       "name": "FileManagerAdvanced",
       "group": "Screens",
-      "summary": "The advanced file manager, inside the AppShell (NavBar on Files, the same header as FileManager with Advanced chosen), an editor layout after VS Code and shadc…"
+      "summary": "Split-pane server file browser with directory tree, bulk selection bar, and inline YAML editor."
     },
     {
       "name": "FileTree",
       "group": "Navigation",
-      "summary": "A collapsible file tree after shadcn's Collapsible file-tree example: folders with a rotating chevron, files with a small type badge, hairline indent guides, a…"
+      "summary": "Hierarchical server directory tree with Monocraft file counts and active folder indicator."
     },
     {
       "name": "HealthScore",
       "group": "Charts",
-      "summary": "The server's health as one number from 0 to 100, drawn as a 270° gauge: a ticked arc that runs from bad through warn to ok, a marker at the score, the number i…"
+      "summary": "Composite server health score ring with TPS, GC pause, and plugin compatibility breakdown."
     },
     {
       "name": "HealthScoreDialog",
       "group": "Overlays",
-      "summary": "Opens from the Health card on ServerOverview: the score drawn large, and a ranked list of what to do about it."
+      "summary": "Detailed server health diagnostics modal breaking down TPS, GC pauses, and plugin warnings."
     },
     {
       "name": "Hebrew",
       "group": "Basics",
-      "summary": "Hebrew is a right-to-left language, so in Hebrew the whole panel mirrors: the rail sits on the right, the NavBar's context starts at the right and More and sea…"
+      "summary": "RTL Hebrew layout and mixed LTR technical values (addresses, versions, Monocraft chips)."
     },
     {
       "name": "HomeOverview",
       "group": "Screens",
-      "summary": "The home page, inside the AppShell: what is happening across all your servers, and what needs you."
+      "summary": "Home dashboard (/) with status hero, 4 metric KPI tiles, server cards with 3-column meters, and Marketplace Spotlight."
     },
     {
       "name": "IconButton",
       "group": "Actions",
-      "summary": "Icon-only buttons: the Button variants and sizes, square."
+      "summary": "Square icon-only controls for toolbars, table rows, console headers, and power strips."
     },
     {
       "name": "InstallDialog",
       "group": "Flows",
-      "summary": "Install one marketplace item into a server or instance, with the compatibility verdict and required dependencies."
+      "summary": "Marketplace install modal picking target server, version build, and auto-resolved dependencies."
     },
     {
       "name": "InstanceWizard",
@@ -401,27 +407,27 @@
     {
       "name": "Item",
       "group": "Data",
-      "summary": "The one row shape behind every list in the panel, after shadcn's Item: a media tile, a title with one muted line, and something at the end (meta, a chip, actio…"
+      "summary": "Dense horizontal entity row with pixel identicon/avatar, title, subtitle, and trailing controls."
     },
     {
       "name": "Kbd",
       "group": "Basics",
-      "summary": "Keyboard keys, after shadcn's Kbd: a 20px key on w2 with a faint bottom edge, grouped with KbdGroup for combinations."
+      "summary": "Monocraft keycaps for command palette shortcuts, dialog enter hints, and table navigation."
     },
     {
       "name": "List",
       "group": "Data",
-      "summary": "A rounded grouped list with hairline separators, for installed items, settings and radio choices."
+      "summary": "Hairline-separated key-value and activity list used in ServerOverview, AdminServerDetail, and Home."
     },
     {
       "name": "LoginPage",
       "group": "Screens",
-      "summary": "Sign in, as a split page: a brand panel on the left that shows what the panel is for, and the form on the right."
+      "summary": "Sign-in screen with pixel-mosaic brand header, live cluster status pill, password form, and OAuth."
     },
     {
       "name": "Marker",
       "group": "Feedback",
-      "summary": "Inline notes inside a feed, after shadcn's Marker: a status line, a system note, a bordered row, or a labelled separator."
+      "summary": "Inline attention dots, notification counters, and step badges."
     },
     {
       "name": "MarketBrowse",
@@ -431,7 +437,7 @@
     {
       "name": "MarketCard",
       "group": "Marketplace",
-      "summary": "A marketplace item, shaped like the server cards on the home page: a tinted icon tile, name and author, a status chip on the right, two lines of description, t…"
+      "summary": "Pixel-mosaic Marketplace card with identicon, loader logos, verdict chip, and Monocraft metrics."
     },
     {
       "name": "MarketCollections",
@@ -476,27 +482,27 @@
     {
       "name": "Menu",
       "group": "Overlays",
-      "summary": "The one menu used everywhere (⋯ actions, context menus, the account menu, menubar menus, Select lists), built from the same parts as the rest: a glass pop card…"
+      "summary": "Solid-surface context and row action menu with keyboard hints and destructive footer."
     },
     {
       "name": "Menubar",
       "group": "Navigation",
-      "summary": "The title strip across the very top of the window, edge to edge like a desktop app's title bar: the Horizon mark, back and forward, the menus, the command sear…"
+      "summary": "Top horizontal action bar for editors, file managers, and console views."
     },
     {
       "name": "Mobile",
       "group": "Screens",
-      "summary": "The panel on phones (under 860px)."
+      "summary": "360px phone layout with compact server cards, touch power controls, and 4-tab bottom navigation."
     },
     {
       "name": "NavBar",
       "group": "Navigation",
-      "summary": "The panel's navigation: the rail down the side and the bar across the top, fused into one dock shape under the title strip (see Menubar)."
+      "summary": "Top navigation chrome with brand mark, primary routes, search pill, alerts bell, and account avatar."
     },
     {
       "name": "NetworkChart",
       "group": "Charts",
-      "summary": "Two lines on one scale, such as network in (solid) and out (dashed), or TPS against MSPT."
+      "summary": "Dual inbound/outbound network throughput chart with tabular Monocraft byte rates."
     },
     {
       "name": "NewServerDialog",
@@ -506,12 +512,12 @@
     {
       "name": "NotificationCenter",
       "group": "Overlays",
-      "summary": "The bell in the NavBar opens this panel: crashes, invites, updates, finished backups and maintenance, newest first, with the one or two actions each needs righ…"
+      "summary": "Top-bar alerts popover listing setup completions, security flags, schedules, and maintenance."
     },
     {
       "name": "Pagination",
       "group": "Navigation",
-      "summary": "Page navigation, after shadcn's Pagination, plus the compact forms used in cards and the data-table footer."
+      "summary": "Console-table footer pagination with Monocraft range readout and compact page buttons."
     },
     {
       "name": "PermissionMatrix",
@@ -526,42 +532,42 @@
     {
       "name": "Popover",
       "group": "Overlays",
-      "summary": "A small floating panel anchored to a button, after shadcn's Popover: a title, a muted line, then a few quick fields."
+      "summary": "Anchored solid var(--card) popover for filter builders, jar compatibility decks, and quick edits."
     },
     {
       "name": "PresetApplyDialog",
       "group": "Flows",
-      "summary": "Install a preset: choose to replace the current instance or create a new one, see exactly what changes, then apply."
+      "summary": "Apply a Marketplace preset to an existing server with safety backup and conflict preview."
     },
     {
       "name": "PresetPublishWizard",
       "group": "Flows",
-      "summary": "Publish a server preset to the marketplace: a live MarketCard preview on the left, the steps on the right (Details → Contents → Review → Submitted)."
+      "summary": "Three-step wizard capturing a live server into a shareable Marketplace preset."
     },
     {
       "name": "ProgressBar",
       "group": "Status",
-      "summary": "Progress for downloads, installs, backups and transfers: a label row with the percent or time left, a 6px track, and a muted line under it when there's more to…"
+      "summary": "Single-track resource bars and Admin-style proportional multi-segment fleet bars."
     },
     {
       "name": "Questionnaire",
       "group": "Flows",
-      "summary": "One question at a time, after shadcn's Questionnaire: progress (\"Question 2 of 4\"), a title and description, choices as selectable cards with key shortcuts, an…"
+      "summary": "Guided recommendation flow picking the ideal Minecraft software and preset for a new server."
     },
     {
       "name": "RadialChart",
       "group": "Charts",
-      "summary": "A ring for one share of a limit, such as disk or memory, with the percent and what it is in the middle."
+      "summary": "Compact donut gauges for RAM, CPU, and backup quota utilization."
     },
     {
       "name": "RangeControl",
       "group": "Forms",
-      "summary": "Addition."
+      "summary": "Resource sliders for RAM, CPU cores, disk quota, and player slots with Monocraft value readouts."
     },
     {
       "name": "RichDialog",
       "group": "Overlays",
-      "summary": "The panel's standard dialog for every pick-and-do flow: bold left-aligned title with an X, a muted description, an optional tab bar, sections of labelled field…"
+      "summary": "Two-column dialog with mosaic hero preview card pinned on the right (Create Server / Preset style)."
     },
     {
       "name": "Schedules",
@@ -571,27 +577,27 @@
     {
       "name": "SearchPill",
       "group": "Forms",
-      "summary": "The search and filter field: a 40px recessed field with a search icon, optional / hint, a clear button once there's text, and a Spinner while results load."
+      "summary": "Rounded search input with live top-matches dropdown (Marketplace header & Admin toolbar)."
     },
     {
       "name": "Segmented",
       "group": "Forms",
-      "summary": "A short choice inside a form (memory size, difficulty), shown all at once."
+      "summary": "Compact high-contrast segmented switchers for view modes, time ranges, and tabs."
     },
     {
       "name": "Select",
       "group": "Forms",
-      "summary": "One value (or a few) from a list, in the shared menu surface."
+      "summary": "Solid-surface dropdown picker modeled after the Marketplace \"For\" server selector."
     },
     {
       "name": "ServerCard",
       "group": "Data",
-      "summary": "A dashboard card for one server: monogram tile, name, software and node, status chip, players and a power action."
+      "summary": "Home page server card with pixel icon, live status badge, 3-column meters, and quick power triggers."
     },
     {
       "name": "ServerDialogs",
       "group": "Overlays",
-      "summary": "The dialogs behind the server's big actions, all built on Dialog (icon tile, title, one line, meta; body in ringed groups; footer with keys, Cancel and one pri…"
+      "summary": "Server lifecycle modals (Kill confirmation, Transfer node, Change owner) in the unified dialog frame."
     },
     {
       "name": "ServerOverview",
@@ -606,12 +612,12 @@
     {
       "name": "SetupProgress",
       "group": "Flows",
-      "summary": "First-run setup and long installs: a locked Dialog that shows where it is, how long is left, and what to do if it stops."
+      "summary": "Live provisioning tracker showing Wings download, jar verification, plugin install, and first boot."
     },
     {
       "name": "Skeleton",
       "group": "Feedback",
-      "summary": "Loading placeholders that are the real layout with the content taken out: the same header, StatTiles, console card and Item rows as ServerOverview, with shimme…"
+      "summary": "Low-contrast shimmer placeholders matching ServerCard, KPI tile, and table row geometry."
     },
     {
       "name": "SoftwarePicker",
@@ -621,87 +627,87 @@
     {
       "name": "Spinner",
       "group": "Feedback",
-      "summary": "The busy indicator, after shadcn's Spinner: a 270° arc that rotates, inheriting the text color, in 12, 16, 24 and 32px."
+      "summary": "Crisp border-ring spinners for buttons, inline fetches, and full-card loading states."
     },
     {
       "name": "StatCard",
       "group": "Data",
-      "summary": "A total or quota in the same tile shape as StatTiles (.st2), after shadcn's dashboard section cards: a muted label with a trend chip, a 20px figure with its li…"
+      "summary": "Ambient-glow KPI card with Monocraft metric, delta chip, and mini sparkline."
     },
     {
       "name": "StatTiles",
       "group": "Charts",
-      "summary": "The four stat tiles across the top of a server: CPU and memory with a live sparkline, disk with a usage bar, uptime with a small 24-hour uptime strip."
+      "summary": "Four-up live telemetry strip from ServerOverview and Home with glow accents and sparklines."
     },
     {
       "name": "StatusChip",
       "group": "Status",
-      "summary": "A chip that labels a server state, version or count; a status always pairs a dot with a word."
+      "summary": "Compact status, compatibility verdict, and software badges used across Home, Browse, and Admin."
     },
     {
       "name": "Steps",
       "group": "Navigation",
-      "summary": "Named wizard steps and compact progress dots."
+      "summary": "Segmented wizard progress bar and numbered vertical checklist (Create Server & Setup flows)."
     },
     {
       "name": "Table",
       "group": "Data",
-      "summary": "The data table, after shadcn's data table: a toolbar (filter, faceted filters, column view), a card with sortable headers, rich cells and a row menu, and a foo…"
+      "summary": "Dense console-grade data table modeled after MarketBrowse and AdminServerList FleetTable."
     },
     {
       "name": "Tabs",
       "group": "Navigation",
-      "summary": "Tabs in four looks, each with one job."
+      "summary": "Underline page tabs (MarketItemPage / AdminServerDetail) and pill kind tabs (MarketBrowse)."
     },
     {
       "name": "ThemePicker",
       "group": "Forms",
-      "summary": "Choose the color theme: Dark (OLED), Light, or Charcoal."
+      "summary": "Three-theme visual selector (Dark, Light, Charcoal) using AdminCreateServer choice cards."
     },
     {
       "name": "Toast",
       "group": "Status",
-      "summary": "Short confirmations after an action, after shadcn's Sonner: a glass card (pop, 14px radius, shadow-float) with a status icon, a title, an optional line, an opt…"
+      "summary": "Elevated floating notifications for server actions, installs, and undoable operations."
     },
     {
       "name": "ToggleGroup",
       "group": "Forms",
-      "summary": "A set of toggle buttons, after shadcn's ToggleGroup."
+      "summary": "Multi-select filter pills for server loaders, catalog sources, and log levels."
     },
     {
       "name": "Toggles",
       "group": "Forms",
-      "summary": "Switches and radios."
+      "summary": "Switch rows and radio options used in Admin › Sources, ServerSettings, and Schedules."
     },
     {
       "name": "Tooltip",
       "group": "Overlays",
-      "summary": "A short label for an icon-only control, after shadcn's Tooltip: inverted (text fill, bg label), 8px radius, an arrow, and a 300ms open delay."
+      "summary": "High-contrast inverted tooltips with optional Monocraft shortcut keycaps."
     },
     {
       "name": "TwoFactorStep",
       "group": "Screens",
-      "summary": "The second sign-in step."
+      "summary": "Six-digit TOTP authenticator challenge step in the Fraunces dialog frame with recovery fallback."
     },
     {
       "name": "UptimeBar",
       "group": "Charts",
-      "summary": "Online history as segments, one per hour or day: green Online, amber Restarted, red Offline, and w2 for no data."
+      "summary": "30-day block uptime ribbon for nodes and servers with incident highlights."
     },
     {
       "name": "UsageChart",
       "group": "Charts",
-      "summary": "The server's usage over time: memory and CPU as a percent of the limits, players as a dashed line on its own scale, offline time as a hatched band, and a hover…"
+      "summary": "Combined 24-hour Memory, CPU, and Players overlay chart with offline hatched gap."
     },
     {
       "name": "Wizard",
       "group": "Overlays",
-      "summary": "The pattern for any task that takes a few steps: a Dialog with a step rail on the left and one question per step on the right."
+      "summary": "Reusable multi-step wizard frame matching /manage/servers Create Server (segmented bar, Fraunces question, ↵ continue)."
     },
     {
       "name": "Worlds",
       "group": "Screens",
-      "summary": "The worlds this server can load."
+      "summary": "Server Worlds manager with pixel-mosaic dimension cards, seed copy, border/gamerule chips, and backup CTA."
     }
   ],
   "assetGroups": [

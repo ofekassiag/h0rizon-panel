@@ -1,26 +1,18 @@
-<!-- @dsCard group="Forms" height=520 -->
-
-<div class="pv" style="display:flex;flex-direction:column;gap:22px;max-width:640px">
- <div class="ex" style="gap:18px">
-  <button class="cb" role="checkbox" aria-checked="false" aria-label="Off"></button>
-  <button class="cb on" role="checkbox" aria-checked="true" aria-label="On"></button>
-  <button class="cb mix" role="checkbox" aria-checked="mixed" aria-label="Mixed"></button>
-  <button class="cb" role="checkbox" aria-checked="false" aria-invalid="true" aria-label="Invalid"></button>
-  <button class="cb on" role="checkbox" aria-checked="true" disabled aria-label="Disabled"></button>
- </div>
- <div style="display:flex;flex-direction:column;gap:14px" class="ckl">
-  <label class="ckf"><button class="cb on" role="checkbox" aria-checked="true"></button><span><b>Accept the Minecraft EULA</b><small>Required to start the server. Read it at aka.ms/MinecraftEULA.</small></span></label>
-  <label class="ckf"><button class="cb" role="checkbox" aria-checked="false"></button><span><b>Delete old world files</b><small>Removes world, world_nether and world_the_end.</small></span></label>
-  <label class="ckf dis"><button class="cb" role="checkbox" aria-checked="false" disabled></button><span><b>Enable online mode</b><small>Locked by your host.</small></span></label>
- </div>
- <div class="ckgrid ckl">
-  <label class="ckf ckcard"><button class="cb on" role="checkbox" aria-checked="true"></button><span><b>Plugins</b><small>9 jars · 24 MB</small></span></label>
-  <label class="ckf ckcard"><button class="cb on" role="checkbox" aria-checked="true"></button><span><b>Configs</b><small>bukkit.yml, paper-global.yml</small></span></label>
-  <label class="ckf ckcard"><button class="cb" role="checkbox" aria-checked="false"></button><span><b>World</b><small>148 MB</small></span></label>
- </div>
-</div>
-<script>
-
-document.querySelectorAll('.ckl .ckf:not(.dis)').forEach(function(l){l.addEventListener('click',function(e){e.preventDefault();var b=l.querySelector('.cb');var on=!b.classList.contains('on');b.classList.toggle('on',on);b.setAttribute('aria-checked',on);});});
-
-</script>
+<!-- @dsCard group="Forms" height=360 width=860 css="redesign" -->
+<!-- Built by tools/ds-site/redesign-all.mjs (Checkbox); edit tools/ds-site/redesign/, then run again. -->
+<div class="h0r">
+      <div class="h0r-sec"><h2>Checkbox</h2><span>High-contrast selection boxes used in MarketBrowse, AdminServerList, and PermissionMatrix</span></div>
+      <div class="h0r-box h0r-pad h0r-col">
+        <div class="h0r-row h0r-wrap h0r-lg">
+          <div class="h0r-row h0r-sm"><span class="h0r-cb"></span><span>Unchecked</span></div>
+          <div class="h0r-row h0r-sm"><span class="h0r-cb h0r-on"><svg class="h0r-i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span>Checked</span></div>
+          <div class="h0r-row h0r-sm"><span class="h0r-cb h0r-ind"><span style="width:8px;height:2px;background:var(--bg);border-radius:1px"></span></span><span>Indeterminate (3 of 12)</span></div>
+          <div class="h0r-row h0r-sm" style="opacity:.45"><span class="h0r-cb"></span><span>Disabled</span></div>
+        </div>
+        <div class="h0r-hr"></div>
+        <div class="h0r-rc h0r-on h0r-row" style="flex-direction:row;align-items:flex-start;gap:12px">
+          <span class="h0r-cb h0r-on" style="margin-top:2px"><svg class="h0r-i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>
+          <div class="h0r-col h0r-sm h0r-grow" style="gap:2px"><b>Auto-update compatible minor releases</b><small>Only installs builds verified for Paper 1.21.4 on Modrinth or Hangar.</small></div>
+        </div>
+      </div>
+    </div>
