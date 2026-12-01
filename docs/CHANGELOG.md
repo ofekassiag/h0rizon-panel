@@ -3,7 +3,7 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
-## 2026-11-30: the design system's server pages in the Marketplace look (D-048, not deployed)
+## 2026-11-30: the design system's server pages in the Marketplace look (D-048, live at /design as 35d5aabd1f8d)
 - Owner: "redesign everything you think is not like MarketBrowse MarketCreator MarketItemPage MarketJarStack
   MarketplaceHome and the New server dialog in admin (all of its steps)". Owner chose: design system only (the app is
   unchanged), the admin New server dialog is a reference, server pages first.
