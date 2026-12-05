@@ -50,6 +50,8 @@ pub struct Overview {
     /// Rules the current pools and exceptions want, against the panel's cap.
     max_rules: usize,
     denied_ports: &'static [i32],
+    /// Privileged ports an exception may still open (TCP only).
+    mail_ports: &'static [i32],
 }
 
 #[utoipa::path(get, path = "/", responses(
@@ -67,6 +69,7 @@ pub async fn overview(state: GetState, permissions: GetPermissionManager) -> Api
         rules: networking::rules(&state.database).await?,
         max_rules: networking::MAX_RULES,
         denied_ports: networking::DENIED_PORTS,
+        mail_ports: networking::MAIL_PORTS,
     })
     .ok()
 }
@@ -298,7 +301,7 @@ pub async fn create_exception(
     };
     let detail = serde_json::json!({ "exception": uuid, "node": data.node_uuid, "ip": data.ip.trim(), "port": data.port, "reason": data.reason });
     activity_logger.log("h0rizon:networking.exception.create", detail.clone()).await;
-    networking::event(&state.database, "info", format!("Exception asked for: port {} (TCP and UDP)", data.port), detail).await;
+    networking::event(&state.database, "info", format!("Exception asked for: port {} ({})", data.port, if networking::MAIL_PORTS.contains(&data.port) { "TCP" } else { "TCP and UDP" }), detail).await;
     networking::WAKE.notify_one();
     ApiResponse::new_serialized(ExceptionCreated { uuid }).ok()
 }

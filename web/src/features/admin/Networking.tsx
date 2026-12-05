@@ -86,6 +86,7 @@ interface Overview {
   rules: Rule[];
   max_rules: number;
   denied_ports: number[];
+  mail_ports: number[];
 }
 interface Step {
   name: string;
@@ -134,11 +135,16 @@ export function checkRange(start: number, end: number, denied: number[]): string
 }
 
 /** The TCP and UDP rules standing for a port range, as one state. */
-export function rangeState(rules: Rule[], a: number, b: number): 'active' | 'pending' | 'failed' | 'none' {
+export function rangeState(
+  rules: Rule[],
+  a: number,
+  b: number,
+  needed = 2,
+): 'active' | 'pending' | 'failed' | 'none' {
   const mine = rules.filter((r) => r.port_start === a && r.port_end === b);
   if (!mine.length) return 'none';
   if (mine.some((r) => r.status === 'failed')) return 'failed';
-  if (mine.length >= 2 && mine.every((r) => r.status === 'active')) return 'active';
+  if (mine.length >= needed && mine.every((r) => r.status === 'active')) return 'active';
   return 'pending';
 }
 
@@ -841,8 +847,8 @@ function Exceptions({ d }: { d: Overview }) {
   const ip = draft?.ip || ipOf.data || '';
   const portErr = !draft
     ? null
-    : draft.port < 1024 || draft.port > 65_535
-      ? 'Ports below 1024 are never opened.'
+    : (draft.port < 1024 && !d.mail_ports.includes(draft.port)) || draft.port > 65_535
+      ? `Ports below 1024 are never opened, except ${d.mail_ports.join(', ')} (mail).`
       : d.denied_ports.includes(draft.port)
         ? `Port ${draft.port} belongs to the panel or the host.`
         : (() => {
@@ -890,8 +896,9 @@ function Exceptions({ d }: { d: Overview }) {
     <>
       <div className="atool">
         <span className="hint" style={{ flex: 1 }}>
-          A single port outside every pool, opened for TCP and UDP on request. Ports below 1024 and the
-          panel’s own ports ({d.denied_ports.join(', ')}) are refused.
+          A single port outside every pool, opened for TCP and UDP on request (the mail ports{' '}
+          {d.mail_ports.join(', ')}: TCP only). Other ports below 1024 and the panel’s own ports (
+          {d.denied_ports.join(', ')}) are refused.
         </span>
         {write ? (
           <Button
@@ -934,7 +941,10 @@ function Exceptions({ d }: { d: Overview }) {
                 )}
               </span>
               <span className="x">
-                <FirewallChip off={off} state={rangeState(d.rules, x.port, x.port)} />
+                <FirewallChip
+                  off={off}
+                  state={rangeState(d.rules, x.port, x.port, d.mail_ports.includes(x.port) ? 1 : 2)}
+                />
               </span>
               <span className="acts">
                 {write ? (

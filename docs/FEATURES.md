@@ -543,7 +543,7 @@ The full target list, mapped to the design system, is the parity inventory in
   of 100, free pool ports; settings: switch, NSG OCID, sign-in method, region, who may connect; **Test** signs in,
   reads the NSG and lists its rules without changing anything), **Pools** (table with ports in use and the TCP+UDP
   rule state, on/off switch, New pool dialog with the node's IP prefilled, Edit, Delete with the count of unused
-  ports removed), **Exceptions** (Open a port: refuses pool ports, ports below 1024 and the panel's ports; removal
+  ports removed), **Exceptions** (Open a port: refuses pool ports, ports below 1024 (except mail ports 25, 465, 587, 993, TCP only) and the panel's ports; removal
   refused while a server uses it), **Firewall rules** (the panel's own rules: Open, Waiting for OCI, Failed) and
   **Activity** (newest first, Show older). Sync now in the header.
 - Create server's Address preselects a random free pool port and says it's open for TCP and UDP; a node without

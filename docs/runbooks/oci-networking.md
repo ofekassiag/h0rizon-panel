@@ -15,9 +15,9 @@ the only gate.
 - The panel only removes rules whose description is exactly `h0rizon:<uuid>` **and** whose uuid is in its own
   table `h0_firewall_rules`. Every other rule (yours, other tools') is counted as "other rules" and never touched.
 - Security Lists are never read or changed. Only the one NSG you name.
-- Ports below 1024 and 22, 80, 443, 2022, 5432, 6379, 8000, 8080 are never opened or pooled.
+- Ports below 1024 (except the mail ports 25, 465, 587, 993, which an exception opens for TCP only) and 22, 80, 443, 2022, 5432, 6379, 8000, 8080 are never opened or pooled.
 - Switching the firewall off stops all OCI calls and leaves existing rules in place.
-- The panel keeps to 100 of the NSG's 120 rules (2 per pool, 2 per exception).
+- The panel keeps to 100 of the NSG's 120 rules (2 per pool, 2 per exception; a mail-port exception uses 1, but is counted as 2).
 
 ## 1. Create the NSG and attach it (console)
 1. Networking › Virtual cloud networks › the panel's VCN › **Network security groups** › Create.

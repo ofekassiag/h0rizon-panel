@@ -228,6 +228,7 @@ const NET = {
   rules: [],
   max_rules: 100,
   denied_ports: [22, 80, 443, 2022, 5432, 6379, 8000, 8080],
+  mail_ports: [25, 465, 587, 993],
 };
 
 function setup() {
@@ -3859,6 +3860,7 @@ describe('Admin › Networking', () => {
     expect(rangeState([], 20000, 30000)).toBe('none');
     expect(rangeState([rule('tcp', 'active')], 20000, 30000)).toBe('pending');
     expect(rangeState([rule('tcp', 'active'), rule('udp', 'active')], 20000, 30000)).toBe('active');
+    expect(rangeState([rule('tcp', 'active')], 20000, 30000, 1)).toBe('active');
     expect(rangeState([rule('tcp', 'active'), rule('udp', 'failed')], 20000, 30000)).toBe('failed');
   });
 
@@ -3909,6 +3911,12 @@ describe('Admin › Networking', () => {
     await userEvent.type(port, '8080');
     expect(within(dlg).getByText(/belongs to the panel/)).toBeInTheDocument();
     expect(within(dlg).getByRole('button', { name: 'Open' })).toBeDisabled();
+    await userEvent.clear(port);
+    await userEvent.type(port, '24');
+    expect(within(dlg).getByText(/never opened, except 25, 465, 587, 993/)).toBeInTheDocument();
+    await userEvent.clear(port);
+    await userEvent.type(port, '587');
+    await waitFor(() => expect(within(dlg).getByRole('button', { name: 'Open' })).toBeEnabled(), T);
     await userEvent.clear(port);
     await userEvent.type(port, '35000');
     await waitFor(() => expect(within(dlg).getByRole('button', { name: 'Open' })).toBeEnabled(), T);

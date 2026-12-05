@@ -4,8 +4,8 @@
 //! - **Pools** are port ranges on a node and IP. Making one fills core's `node_allocations` with every port in the
 //!   range (`NodeAllocation::create_many`, which skips ports that already exist), so the admin wizard and self-serve
 //!   pick from them like any allocation. Wings publishes each port as TCP and UDP, so a pool wants two firewall rules.
-//! - **Exceptions** are single ports outside every pool that an admin asks to open. Ports below 1024 and the panel's
-//!   own ports (`DENIED_PORTS`) are refused.
+//! - **Exceptions** are single ports outside every pool that an admin asks to open. Ports below 1024 (except the mail
+//!   ports in `MAIL_PORTS`, opened for TCP only) and the panel's own ports (`DENIED_PORTS`) are refused.
 //! - **The firewall** (OCI network security group) is driven toward what pools and exceptions want by `sync`: from the
 //!   background task every 10 minutes, after every change, and from "Sync now". Only rules tagged with a ledger uuid
 //!   are ever removed (`reconcile`). A rule counts as open only once OCI lists it; a server counts as ready only when
@@ -31,6 +31,9 @@ use self::provider::{FirewallProvider, Protocol, RemoteRule, RuleSpec, parse_tag
 
 /// Never opened, never pooled: SSH, HTTP(S), Wings SFTP, Postgres, Redis/Valkey, the panel and Wings' API.
 pub const DENIED_PORTS: &[i32] = &[22, 80, 443, 2022, 5432, 6379, 8000, 8080];
+/// Privileged ports an exception may open despite the 1024 floor (self-hosted mail: SMTP, SMTPS, submission, IMAPS).
+/// Mail needs no UDP, so these open TCP only.
+pub const MAIL_PORTS: &[i32] = &[25, 465, 587, 993];
 /// OCI allows 120 rules per NSG (ingress + egress) [Verified: docs.oracle.com servicelimits]; the panel keeps to 100
 /// so the owner's own rules still fit.
 pub const MAX_RULES: usize = 100;
@@ -43,8 +46,8 @@ static NSG_ID: LazyLock<regex::Regex> = LazyLock::new(|| {
 type Db = shared::database::Database;
 
 pub fn port_problem(port: i32) -> Option<String> {
-    if !(1024..=65_535).contains(&port) {
-        return Some("ports must be between 1024 and 65535".into());
+    if !(1024..=65_535).contains(&port) && !MAIL_PORTS.contains(&port) {
+        return Some("ports must be between 1024 and 65535, except the mail ports 25, 465, 587 and 993".into());
     }
     if DENIED_PORTS.contains(&port) {
         return Some(format!("port {port} belongs to the panel or the host and is never opened"));
@@ -751,7 +754,13 @@ async fn desired(db: &Db) -> Result<Vec<(Protocol, i32, i32)>, sqlx::Error> {
     )
     .fetch_all(db.read())
     .await?;
-    Ok(ranges.into_iter().flat_map(|(s, e)| [(Protocol::Tcp, s, e), (Protocol::Udp, s, e)]).collect())
+    Ok(ranges
+        .into_iter()
+        .flat_map(|(s, e)| {
+            let udp = (s != e || !MAIL_PORTS.contains(&s)).then_some((Protocol::Udp, s, e));
+            [Some((Protocol::Tcp, s, e)), udp].into_iter().flatten()
+        })
+        .collect())
 }
 
 /// One ledger row with what the plan needs and the rule it stands for.
@@ -1073,7 +1082,13 @@ mod tests {
     #[test]
     fn port_rules() {
         assert!(port_problem(1023).is_some());
+        assert!(port_problem(24).is_some());
         assert!(port_problem(22).is_some());
+        assert!(port_problem(80).is_some());
+        assert!(port_problem(443).is_some());
+        for p in [25, 465, 587, 993] {
+            assert!(port_problem(p).is_none(), "{p}");
+        }
         assert!(port_problem(8080).is_some());
         assert!(port_problem(2022).is_some());
         assert!(port_problem(65_536).is_some());
