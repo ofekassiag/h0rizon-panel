@@ -7,7 +7,7 @@ import { ApiError } from '@h0/core/api/client';
 import type { ApiServer } from '@h0/core/api/types';
 import { bytes, uptime } from '@h0/core/format';
 import { hue } from '@h0/core/hue';
-import { hasAdmin } from '@h0/core/permissions';
+import { can, hasAdmin } from '@h0/core/permissions';
 import { platform } from '@h0/core/platform';
 import {
   Button,
@@ -48,6 +48,7 @@ import { clearRemember, sessionShouldEnd } from '@/features/auth/remember';
 import { useLogout } from '@/features/auth/session';
 import { useBackups } from '@/features/home/insights';
 import { NewServerDialog, openNewServer, useNewServerOpener } from '@/features/home/NewServerDialog';
+import { useInstallJobMonitor } from '@/features/market/InstallJobs';
 import { PowerGroup } from '@/features/server/PowerGroup';
 import { accountMenuItems, editMenuItems, profilesMenuItems } from './accountMenu';
 import { CommandPalette, usePaletteHotkey } from './CommandPalette';
@@ -300,7 +301,7 @@ function NavBar({
   const slide = useSlider<HTMLElement>(`${place}|${loc.pathname}`, 'nav');
   useHoverGlide(slide, 'a', 0);
   return (
-    <header className="tnav dk-bar">
+    <div className="tnav dk-bar">
       {ctx ? (
         <>
           {ctx}
@@ -360,7 +361,7 @@ function NavBar({
         </span>
       ) : null}
       {end ? <span className="h0-dact">{end}</span> : null}
-    </header>
+    </div>
   );
 }
 
@@ -1026,6 +1027,12 @@ export function AppShell() {
   const fleet = useFleet(servers.data ?? []);
   const live = useLiveState();
   const list = servers.data ?? [];
+  useInstallJobMonitor(
+    list
+      .filter((server) => can(server, 'files.read') && !server.is_suspended)
+      .map((server) => server.uuid_short),
+    account.data?.uuid,
+  );
   const current = sid ? list.find((x) => x.uuid_short === sid || x.uuid === sid) : undefined;
   const market = /^\/market(\/|$)/.test(loc.pathname);
   const bar = useBarMotion(market || !!current, shell);
@@ -1064,7 +1071,12 @@ export function AppShell() {
       />
       {market ? (
         // the marketplace's own bar is portalled in here (MarketShell › InDock)
-        <header className="tnav dk-bar h0-mkdock" ref={setDock} />
+        <div
+          className="tnav dk-bar h0-mkdock"
+          role="region"
+          aria-label="Marketplace controls"
+          ref={setDock}
+        />
       ) : current ? (
         <NavBar
           {...serverLinks(

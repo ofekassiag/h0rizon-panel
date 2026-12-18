@@ -179,6 +179,13 @@ sudo grep -vE 'token|password|key' /etc/calagopus-wings/config.yml
 | D-025 | **New app live at M1** (owner, 2026-11-15, "Yes, at M1"): panel. serves the new app from milestone M1; pages not built yet hand off to the classic panel on old. | 2026-11-15 | n/a |
 | D-006 | First-run setup gate is **backend-enforced by core's own install lock** (`status` installing/install_failed → 409 on every client server route) [Verified: source 1.2.9]; **no suspension** (revised 2026-11-12). Extension v0.4 adds the setup-state and retry routes for self-serve servers only; the SPA shows a setup screen. Installed and deployed 2026-11-12. | 2026-11-09, revised 2026-11-12 | [0006](decisions/0006-setup-gate.md) |
 
+**D-046 audit follow-up (2026-12-18).** The owner approved the Marketplace fixes and deployment. The app uses
+the existing extension catalog and install-job routes. Because each provider paginates and ranks its own catalog,
+Browse reports the exact deduplicated loaded results and expands the search window rather than presenting a
+fictional unique global total. Unsupported catalog fields are identified for installed/watched records. The
+selected target and short-lived compatibility results are browser-side; the engine remains authoritative for
+plans and jobs. [Verified: packages/core/src/marketBrowse.ts, web/src/features/market/{Browse,MarketShell,InstallJobs}.tsx, target.ts and checked.ts.]
+
 Decisions not yet made are listed in [REBUILD_PLAN.md §9](../REBUILD_PLAN.md#9-open-questions).
 
 ---

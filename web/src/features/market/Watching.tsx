@@ -10,10 +10,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { AddonIcon, addonLink } from './Collections';
+import { useMarketCopy } from './i18n';
 import { socialKey, useWatches, watchesKey } from './social';
 import './social.css';
 
 export function WatchingList() {
+  const copy = useMarketCopy();
   const q = useWatches();
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
@@ -36,7 +38,15 @@ export function WatchingList() {
   };
   const list = q.data ?? [];
   if (q.isPending) return <Skeleton w="100%" h={200} />;
-  if (q.isError) return <div className="mf-empty">{(q.error as Error).message}</div>;
+  if (q.isError)
+    return (
+      <div className="mf-empty">
+        {q.error.message}{' '}
+        <button type="button" className="mf-btn" onClick={() => void q.refetch()}>
+          {copy('Retry', 'נסה שוב')}
+        </button>
+      </div>
+    );
   if (q.data === null) return <div className="mf-empty">Watching isn’t available on this panel yet.</div>;
   if (!list.length)
     return <div className="mf-empty">Nothing yet. Press Watch or the star on any add-on.</div>;
@@ -53,7 +63,7 @@ export function WatchingList() {
             : `Watching since ${ago(w.created)} · first check within 6 hours`;
         const name = (
           <>
-            <b>
+            <b dir="auto">
               {title}
               {w.latest_version_number ? <span className="v"> {w.latest_version_number}</span> : null}
             </b>
@@ -80,9 +90,9 @@ export function WatchingList() {
                   className="mf-btn xs"
                   {...link}
                   search={{ category: w.category, tab: 'changelog' } as never}
-                  aria-label={`Changelog of ${title}`}
+                  aria-label={`${w.provider === 'local' ? copy('View details', 'פרטים') : copy('Changelog of', 'יומן שינויים של')} ${title}`}
                 >
-                  Changelog
+                  {w.provider === 'local' ? copy('View details', 'פרטים') : copy('Changelog', 'יומן שינויים')}
                 </Link>
               ) : null}
               <button
@@ -92,7 +102,7 @@ export function WatchingList() {
                 aria-label={`Stop watching ${title}`}
                 onClick={() => void stop(w)}
               >
-                Stop
+                {copy('Stop', 'הפסקת מעקב')}
               </button>
             </span>
           </div>

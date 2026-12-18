@@ -6,29 +6,39 @@
 // marketFuse. Styles in browse.css.
 
 import { platformLogo, softwareLogo } from '@h0/core/logos';
+import type { ProviderId } from '@h0/core/market';
+import {
+  type BrowseSearch,
+  listingKey,
+  loadBrowseWindow,
+  matchesBrowseGenre,
+  sortBrowse,
+} from '@h0/core/marketBrowse';
 import {
   type CategoryId,
+  catalogProviders,
   compactNumber,
-  getCategories,
-  getDisabledSources,
+  getCatalogRegistry,
   type Listing,
   SORTS,
   type SortId,
   searchCatalog,
 } from '@h0/core/marketCatalog';
 import { loadersFor, type QuickCompat, softwareName } from '@h0/core/marketCompat';
-import { type Fused, fuse, PLATFORM } from '@h0/core/marketFuse';
+import { getInstalled } from '@h0/core/marketEngine';
+import { asFused, type Fused, PLATFORM } from '@h0/core/marketFuse';
 import { type Social, watch } from '@h0/core/marketSocial';
 import { getSpigotAuthor, searchSpigot, toListing } from '@h0/core/spiget';
 import { ago } from '@h0/core/time';
 import { Icon, type IconName, Menu, Popover, Select, Skeleton, toast } from '@h0/ds';
-import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { useMcVersions } from '@/features/instances/mcjarsQueries';
 import { BadgeTags } from './Badges';
 import { compat } from './checked';
 import { cmpMc, ItemIcon, itemRouteId, KIND_LOOK, loadersOf, Mosaic, mcRange, Verdict } from './Fused';
+import { useMarketCopy } from './i18n';
 import { JarStack, jarCategoryOf } from './JarStack';
 import { TYPE } from './MarketShell';
 import { SavePop, VoteWidget, WatchStar } from './SocialParts';
@@ -43,7 +53,12 @@ const PER = 20;
 /** Hangar's platform names (it has no Purpur/Spigot/Folia tags). */
 const HANGAR_LOADERS = ['paper', 'velocity', 'waterfall'];
 const MOD_ALL = ['fabric', 'forge', 'neoforge', 'quilt'];
-const SOURCES = ['modrinth', 'hangar', 'spigot'] as const;
+const SOURCES = ['modrinth', 'hangar', 'spigot', 'curseforge', 'ftb', 'atlauncher'] as const;
+const ALL_CATEGORIES: CategoryId[] = ['plugin', 'mod', 'modpack', 'datapack', 'resourcepack', 'world'];
+const WINDOW_PAGES = 2;
+const MAX_WINDOW_PAGES = 451; // extension's documented maximum offset is 9,000
+const kindOf = (l: Listing, fallback: CategoryId | 'all'): CategoryId =>
+  l.category ?? (fallback === 'all' ? 'plugin' : fallback);
 const DAY = 86_400_000;
 
 /** Icons for the CATEGORY (genre) rows; ids come from the extension's `categories` (v1.3). */
@@ -175,7 +190,7 @@ const FIELDS: Record<
     label: 'Downloads',
     ops: ['≥', '≤'],
     num: true,
-    get: (r) => r.l.downloads || 0,
+    get: (r) => r.l.downloads ?? null,
     show: (v) => compactNumber(Number(v)),
     presets: [1e5, 1e6, 1e7],
   },
@@ -191,7 +206,7 @@ const FIELDS: Record<
     label: 'Updated',
     ops: ['within', 'older than'],
     num: true,
-    get: (r) => daysAgo(r.l.date_modified),
+    get: (r) => (r.l.date_modified ? daysAgo(r.l.date_modified) : null),
     show: (v) => `${v} days`,
     presets: [7, 30, 180],
   },
@@ -283,21 +298,37 @@ function ActBtn({
   label: string;
   external?: boolean;
 }) {
+  const copy = useMarketCopy();
   if (v.action === 'none' && v.tone === 'no') return null;
   if (external)
     return (
-      <button type="button" className="mf-btn sm" onClick={onClick} aria-label={`View ${label}`}>
-        View
+      <button
+        type="button"
+        className="mf-btn sm"
+        onClick={onClick}
+        aria-label={copy(`View ${label}`, `צפייה ב־${label}`)}
+      >
+        {copy('View', 'צפייה')}
       </button>
     );
   return v.action === 'setup' ? (
-    <button type="button" className="mf-btn sm" onClick={onClick} aria-label={`Set up ${label}`}>
-      Set up
+    <button
+      type="button"
+      className="mf-btn sm"
+      onClick={onClick}
+      aria-label={copy(`Set up ${label}`, `הגדרת ${label}`)}
+    >
+      {copy('Set up', 'הגדרה')}
     </button>
   ) : (
-    <button type="button" className="mf-btn sm" onClick={onClick} aria-label={`Install ${label}`}>
+    <button
+      type="button"
+      className="mf-btn sm"
+      onClick={onClick}
+      aria-label={copy(`Install ${label}`, `התקנת ${label}`)}
+    >
       <Icon name="plus" size={12} />
-      Install
+      {copy('Install', 'התקנה')}
     </button>
   );
 }
@@ -318,6 +349,7 @@ function FBox({
   onClear?: () => void;
   children: ReactNode;
 }) {
+  const copy = useMarketCopy();
   return (
     <section className={`mf-fbox${closed ? ' closed' : ''}`} aria-label={title}>
       <header>
@@ -331,8 +363,13 @@ function FBox({
           {title}
         </button>
         {onClear ? (
-          <button type="button" className="clr" onClick={onClear} aria-label={`Clear ${title}`}>
-            Clear
+          <button
+            type="button"
+            className="clr"
+            onClick={onClear}
+            aria-label={copy(`Clear ${title}`, `ניקוי ${title}`)}
+          >
+            {copy('Clear', 'ניקוי')}
           </button>
         ) : null}
         <button type="button" className="chev" aria-hidden="true" tabIndex={-1} onClick={() => onFold(id)}>
@@ -396,29 +433,32 @@ export function Browse({
   cat,
   q,
   target,
+  targetLoading = false,
   full,
   has,
   onAct,
 }: {
-  cat: CategoryId;
+  cat: CategoryId | 'all';
   q: string;
   target: T;
+  targetLoading?: boolean;
   full: boolean;
   has: (l: Listing) => boolean;
   onAct: Act;
 }) {
   const navigate = useNavigate();
+  const copy = useMarketCopy();
+  const qc = useQueryClient();
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   // Discover's "Find by server software" and "Popular categories" open Browse with ?loader= or ?genre=
   const url = useSearch({ strict: false }) as { loader?: unknown; genre?: unknown };
   const urlLoader =
     typeof url.loader === 'string' && /^[a-z0-9_-]{1,32}$/.test(url.loader) ? url.loader : null;
   const urlGenre = typeof url.genre === 'string' && /^[a-z0-9_-]{1,48}$/.test(url.genre) ? url.genre : null;
-  const fits = loadersFor(cat, target?.software ?? null);
+  const fits = cat === 'all' ? null : loadersFor(cat, target?.software ?? null);
   // null until picked: Works on my server once a target is known, else Everything;
   // when navigated via ?loader= for a loader that doesn't match the target server, show Everything so results appear
-  const [picked0, setView] = useState<ViewId | null>(
-    urlLoader && fits && !fits.includes(urlLoader) ? 'all' : null,
-  );
+  const [picked0, setView] = useState<ViewId | null>(q || cat === 'all' || urlLoader ? 'all' : null);
   const view: ViewId = picked0 ?? (target ? 'works' : 'all');
   const onlyOk = view === 'works' && !!target;
   const [ver, setVer] = useState<string>('');
@@ -426,19 +466,25 @@ export function Browse({
   const [sort, setSort] = useState<SortId>(q ? 'relevance' : 'downloads');
   const [vsort, setVsort] = useState(false);
   const [page, setPage] = useState(0);
+  const [windowPages, setWindowPages] = useState(WINDOW_PAGES);
   // Loader: the server's loaders, ticked, while Works on my server is on; otherwise every loader, none ticked (= any)
   const [picked, setPicked] = useState<string[] | null>(urlLoader ? [urlLoader] : null);
   // Source facet: the ticked ones, none ticked = every enabled source (as the prototype's facets)
   const disabledSrcQ = useQuery({
-    queryKey: ['market', 'disabled-sources'],
-    queryFn: ({ signal }) => getDisabledSources(signal),
-    staleTime: 300_000,
+    queryKey: ['market', 'categories'],
+    queryFn: ({ signal }) => getCatalogRegistry(signal),
+    staleTime: 600_000,
     retry: false,
   });
-  const disabledSet = new Set(disabledSrcQ.data ?? []);
-  const enabledSources = SOURCES.filter((s) => !disabledSet.has(s));
+  const registry = disabledSrcQ.data;
+  const availableCategories = cat === 'all' ? ALL_CATEGORIES : [cat];
+  const enabledSources = SOURCES.filter((source) =>
+    availableCategories.some((c) => catalogProviders(c, registry).includes(source)),
+  );
   const [srcPick, setSrcPick] = useState<string[]>([]);
-  const plats: string[] = (srcPick.length ? srcPick : enabledSources).filter((s) => !disabledSet.has(s));
+  const plats: string[] = (srcPick.length ? srcPick : enabledSources).filter((s) =>
+    enabledSources.some((source) => source === s),
+  );
   const [closed, setClosed] = useState<Set<string>>(new Set());
   const [filters, setFilters] = useState<Filter[]>([]);
   const [join, setJoin] = useState<'all' | 'any'>('all');
@@ -455,28 +501,55 @@ export function Browse({
   // CATEGORY facet: genres from the extension's registry (v1.3; none before), any picked one matches
   const cats = useQuery({
     queryKey: ['market', 'categories'],
-    queryFn: ({ signal }) => getCategories(signal),
+    queryFn: ({ signal }) => getCatalogRegistry(signal),
+    select: (registry) => registry?.categories ?? null,
     staleTime: 600_000,
     retry: false,
   });
-  const genreRows = cats.data?.find((c) => c.id === cat)?.genres ?? [];
+  const genreRows = [
+    ...new Map(
+      (cats.data?.filter((c) => cat === 'all' || c.id === cat).flatMap((c) => c.genres ?? []) ?? []).map(
+        (g) => [g.id, g],
+      ),
+    ).values(),
+  ];
   const [genres, setGenres] = useState<string[]>(urlGenre ? [urlGenre] : []);
   // a new ?loader= / ?genre= (Discover again, back/forward) replaces the pick
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only the address drives this
-  useEffect(() => {
-    if (urlLoader) setPicked([urlLoader]);
-  }, [urlLoader]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only the address drives this
-  useEffect(() => {
-    if (urlGenre) setGenres([urlGenre]);
-  }, [urlGenre]);
+  const [lastAddress, setLastAddress] = useState({ loader: urlLoader, genre: urlGenre });
+  if (lastAddress.loader !== urlLoader || lastAddress.genre !== urlGenre) {
+    setLastAddress({ loader: urlLoader, genre: urlGenre });
+    setPicked(urlLoader ? [urlLoader] : null);
+    setGenres(urlGenre ? [urlGenre] : []);
+    if (urlLoader) setView('all');
+    setPage(0);
+    setWindowPages(WINDOW_PAGES);
+  }
   const [ex, setEx] = useState<string[]>([]);
   const [snaps, setSnaps] = useState(false);
   // a source is asked only when it can filter by at least one picked genre (SpigotMC search can't filter at all)
-  const genreOk = (p: string) =>
-    !genres.length || genreRows.some((g) => genres.includes(g.id) && (g.providers as string[]).includes(p));
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new search starts on page one
-  useEffect(() => setPage(0), [q]);
+  const genreOk = (p: string, c: CategoryId) =>
+    !genres.length ||
+    cats.data
+      ?.find((row) => row.id === c)
+      ?.genres?.some((g) => genres.includes(g.id) && (g.providers as string[]).includes(p));
+  const [lastQuery, setLastQuery] = useState(q);
+  if (lastQuery !== q) {
+    setLastQuery(q);
+    setPage(0);
+    setWindowPages(WINDOW_PAGES);
+    setVsort(false);
+    setSort(q ? 'relevance' : 'downloads');
+    setSel(new Map());
+  }
+  const targetKey = `${target?.server ?? ''}:${target?.instance ?? ''}:${target?.software ?? ''}:${target?.version ?? ''}`;
+  const [lastTarget, setLastTarget] = useState(targetKey);
+  if (lastTarget !== targetKey) {
+    setLastTarget(targetKey);
+    setPage(0);
+    setWindowPages(WINDOW_PAGES);
+    setSel(new Map());
+    setCmp(null);
+  }
   const loaders = picked ?? (onlyOk && fits?.length ? fits : []);
   const toggle = (list: string[], x: string) =>
     list.includes(x) ? list.filter((y) => y !== x) : [...list, x];
@@ -486,124 +559,208 @@ export function Browse({
   const mcList = mcAll.length ? mcAll : FALLBACK_MC;
   const snapSet = new Set((mc.data ?? []).filter((v) => v.snapshot).map((v) => v.id));
   const gameVersion = ver || (onlyOk ? (target?.version ?? '') : '');
+  const localView = view === 'watch' || view === 'installed';
+  const sortForSearch = sort;
+  const selectedCats =
+    cat === 'all'
+      ? ALL_CATEGORIES.filter(
+          (c) => c !== 'world' || cats.data?.some((row) => row.id === c && row.providers.length),
+        )
+      : [cat];
   const res = useQuery({
-    // a genre picked from the address waits for the genre registry (which sources can filter by it)
     queryKey: [
       'market',
-      'search',
-      cat,
+      'browse-window',
+      selectedCats,
       q,
       loaders,
       gameVersion,
-      sort,
-      page,
+      sortForSearch,
+      windowPages,
       plats,
       onlyOk,
       genres,
-      genreRows.length,
+      cats.data?.map((c) => c.genres),
+      target?.software,
+      target?.version,
     ],
     queryFn: async ({ signal }) => {
-      const words = q;
-      const base = {
-        category: cat,
-        q: words,
-        gameVersion: gameVersion || undefined,
-        sort,
-        offset: page * PER,
-        genres: genres.length ? genres : undefined,
-      };
-      const filtered = loaders.length ? loaders : undefined;
-      // worlds come from CurseForge only (the extension's one world catalog)
-      if (cat === 'world') {
-        const w = await searchCatalog('curseforge', base, signal);
-        return {
-          hits: fuse([
-            ((w?.hits ?? []) as Listing[]).map((x) => ({ ...x, provider: 'curseforge' as const })),
-          ]),
-          authors: {} as Record<string, number>,
-          total: w?.total_hits ?? 0,
-          platforms: ['curseforge'],
+      const searches: BrowseSearch[] = [];
+      for (const c of selectedCats) {
+        const registry = cats.data?.find((row) => row.id === c);
+        const categoryGenres = genres.filter((g) => registry?.genres?.some((row) => row.id === g));
+        if (genres.length && !categoryGenres.length) continue;
+        const categoryFits = loadersFor(c, target?.software ?? null);
+        if (onlyOk && categoryFits && !categoryFits.length) continue;
+        const allowed =
+          c === 'plugin'
+            ? ['paper', 'purpur', 'folia', 'spigot', 'bukkit', 'velocity', 'bungeecord', 'waterfall']
+            : c === 'mod' || c === 'modpack'
+              ? MOD_ALL
+              : [];
+        const selected = cat === 'all' && onlyOk && picked === null ? (categoryFits ?? []) : loaders;
+        const filtered = selected.filter((loader) => allowed.includes(loader));
+        if (selected.length && !filtered.length) continue;
+        const base = {
+          category: c,
+          q,
+          gameVersion: gameVersion || undefined,
+          sort: sortForSearch,
+          genres: categoryGenres.length ? categoryGenres : undefined,
         };
+        const add = (provider: ProviderId, providerLoaders: string[]) => {
+          if (!plats.includes(provider) || !genreOk(provider, c)) return;
+          if (!catalogProviders(c, disabledSrcQ.data).includes(provider)) return;
+          searches.push({
+            provider,
+            fetch: (n) =>
+              qc.fetchQuery({
+                queryKey: ['market', 'browse-provider', provider, base, providerLoaders, n],
+                staleTime: 300_000,
+                retry: false,
+                queryFn: async ({ signal: requestSignal }) => {
+                  const page = await searchCatalog(
+                    provider,
+                    { ...base, loaders: providerLoaders, offset: n * PER },
+                    requestSignal,
+                  );
+                  if (!page) throw new Error(`${PLATFORM[provider]} search is unavailable`);
+                  return {
+                    hits: page.hits
+                      .filter(
+                        (l) =>
+                          (provider !== 'ftb' && provider !== 'atlauncher') ||
+                          ((!providerLoaders.length ||
+                            (l.categories ?? []).some((loader) => providerLoaders.includes(loader))) &&
+                            (!gameVersion ||
+                              (l.versions ?? []).some(
+                                (version) => version === gameVersion || gameVersion.startsWith(`${version}.`),
+                              ))),
+                      )
+                      .map((l) => ({ ...l, provider, category: c })),
+                    hasMore: n * PER + page.hits.length < page.total_hits && page.hits.length > 0,
+                  };
+                },
+              }),
+          });
+        };
+        for (const provider of catalogProviders(c, disabledSrcQ.data)) {
+          if (provider === 'spigot') continue;
+          const providerLoaders =
+            provider === 'hangar' ? filtered.filter((l) => HANGAR_LOADERS.includes(l)) : filtered;
+          if (provider === 'hangar' && filtered.length && !providerLoaders.length) continue;
+          add(provider, providerLoaders);
+        }
+        if (c !== 'plugin') continue;
+        if (
+          !plats.includes('spigot') ||
+          genres.length ||
+          (filtered.length &&
+            !filtered.some((l) => ['paper', 'spigot', 'bukkit', 'bungeecord', 'waterfall'].includes(l)))
+        )
+          continue;
+        searches.push({
+          provider: 'spigot',
+          fetch: (n) =>
+            qc.fetchQuery({
+              queryKey: ['market', 'browse-provider', 'spigot', q, sortForSearch, filtered, gameVersion, n],
+              staleTime: 300_000,
+              retry: false,
+              queryFn: async ({ signal: requestSignal }) => {
+                const result = await searchSpigot(
+                  { q, sort: sortForSearch, page: n, size: PER },
+                  requestSignal,
+                );
+                const hits = result.hits.filter((r) => {
+                  if (
+                    filtered.length &&
+                    !filtered.some((l) =>
+                      r.proxy
+                        ? ['bungeecord', 'waterfall'].includes(l)
+                        : ['paper', 'spigot', 'bukkit'].includes(l),
+                    )
+                  )
+                    return false;
+                  return (
+                    !gameVersion || r.tested.some((v) => v === gameVersion || gameVersion.startsWith(`${v}.`))
+                  );
+                });
+                return {
+                  hits: hits.map((r) => toListing(r)),
+                  hasMore: result.hasMore,
+                  authors: Object.fromEntries(hits.map((r) => [String(r.id), r.author])),
+                };
+              },
+            }),
+        });
       }
-      // plugins live on Modrinth, Hangar and SpigotMC: ask the ticked ones, then merge the same project into one row
-      const plugins = cat === 'plugin';
-      const hangarLoaders = filtered?.filter((x) => HANGAR_LOADERS.includes(x));
-      const wantSpigot =
-        plugins &&
-        !genres.length &&
-        plats.includes('spigot') &&
-        (!filtered || filtered.some((x) => ['paper', 'spigot', 'bukkit', 'bungeecord'].includes(x)));
-      const [m, h, sp] = await Promise.all([
-        (!plugins || plats.includes('modrinth')) && genreOk('modrinth')
-          ? searchCatalog('modrinth', { ...base, loaders: filtered })
-          : null,
-        plugins && plats.includes('hangar') && genreOk('hangar') && (!filtered || hangarLoaders?.length)
-          ? searchCatalog('hangar', { ...base, loaders: hangarLoaders }).catch(() => null)
-          : null,
-        wantSpigot ? searchSpigot({ q: words, sort, page, size: PER }, signal).catch(() => null) : null,
-      ]);
-      const proxyOnly = !!filtered && !filtered.some((x) => ['paper', 'spigot', 'bukkit'].includes(x));
-      const spHits = (sp?.hits ?? []).filter((r) => (proxyOnly ? r.proxy : !filtered || !r.proxy));
-      const spList = spHits
-        .map((r) => toListing(r))
-        // without a version filter on Spiget, leave out what clearly doesn't fit when Works on my server is on
-        .filter((l) => !onlyOk || compat(l, 'plugin', target).tone !== 'no');
-      const hits = fuse([
-        (m?.hits ?? []) as Listing[],
-        ((h?.hits ?? []) as Listing[]).map((x) => ({ ...x, provider: 'hangar' as const })),
-        spList,
-      ]);
-      const authors = Object.fromEntries(spHits.map((r) => [String(r.id), r.author]));
-      return {
-        hits,
-        authors,
-        total: (m?.total_hits ?? 0) + (h?.total_hits ?? 0) + (sp?.total ?? 0),
-        platforms: [m ? 'modrinth' : null, h ? 'hangar' : null, sp ? 'spigot' : null].filter(
-          Boolean,
-        ) as string[],
-      };
+      return loadBrowseWindow(searches, windowPages, sortForSearch, signal);
     },
-    enabled: view !== 'watch' && (!genres.length || !cats.isPending),
-    placeholderData: keepPreviousData,
+    enabled: !localView && !targetLoading && !disabledSrcQ.isPending && !cats.isPending,
     retry: false,
   });
-  // SpigotMC searches don't name authors: look up the ones on screen (cached)
-  const spigotOnly = (res.data?.hits ?? []).filter((l) => l.provider === 'spigot');
-  const names = useQueries({
-    queries: spigotOnly.map((l) => {
-      const a = res.data?.authors[l.project_id] ?? null;
-      return {
-        queryKey: ['market', 'spigot', 'author', a],
-        queryFn: ({ signal }: { signal: AbortSignal }) => getSpigotAuthor(a ?? 0, signal),
-        enabled: !!a,
-        staleTime: 3_600_000,
-        retry: false,
-      };
-    }),
+  // Watchlist and installed content are authoritative personal lists, independent of the public search ranking.
+  const watches = useWatches(view === 'watch');
+  const installed = useQuery({
+    queryKey: ['server', target?.server, 'content', 'market-installed', target?.instance ?? null],
+    queryFn: () => getInstalled(target?.server ?? '', target?.instance ?? null),
+    enabled: view === 'installed' && !!target,
+    staleTime: 60_000,
+    retry: false,
   });
-  const authorOf = (l: Listing) => {
-    const k = spigotOnly.findIndex((x) => x.project_id === l.project_id);
-    return k >= 0 ? (names[k]?.data ?? 'a SpigotMC author') : l.author;
-  };
-  // Watchlist: the add-ons you watch of this kind (GET watches), instead of the search
-  const watches = useWatches();
-  const watched: Fused[] = (watches.data ?? [])
-    .filter((w) => w.category === cat && w.provider !== 'local')
+  const watched = (watches.data ?? [])
+    .filter((w) => (cat === 'all' || w.category === cat) && w.provider !== 'local')
     .map((w) => ({
       provider: w.provider as Exclude<typeof w.provider, 'local'>,
-      sources: [],
+      category: w.category as CategoryId,
       project_id: w.project_id,
       slug: w.project_id,
       title: w.title || w.project_id,
-      description: w.latest_version_number ? `Newest seen: ${w.latest_version_number}` : '',
+      description: w.latest_version_number
+        ? copy(`Newest seen: ${w.latest_version_number}`, `הגרסה האחרונה שנמצאה: ${w.latest_version_number}`)
+        : '',
       author: '',
       downloads: 0,
       icon_url: w.icon_url,
-    }));
-  const source: Fused[] = view === 'watch' ? watched : (res.data?.hits ?? []);
-  // votes and watches for the page on screen, in one request; the Votes column, filter and sort read them
-  const sKeys = source.map((l) => keyOf(l.provider, l.project_id));
-  const social = useSocialBatch(sKeys);
+    }))
+    .map(asFused);
+  const installedItems = (installed.data?.items ?? [])
+    .filter((i) => cat === 'all' || i.category === cat)
+    .map((i) => ({
+      provider: i.provider,
+      category: i.category,
+      project_id: i.project_id,
+      slug: i.project_id,
+      title: i.title || i.project_id,
+      description: i.version_number,
+      author: '',
+      downloads: 0,
+      icon_url: i.icon_url,
+    }))
+    .map(asFused);
+  const source: Fused[] = localView
+    ? [...new Map((view === 'watch' ? watched : installedItems).map((l) => [listingKey(l), l])).values()]
+    : (res.data?.hits ?? []);
+  // Author names and vote scores that participate in a filter/sort must be loaded before pagination.
+  const nameFilter = filters.some((f) => f.f === 'name');
+  const voteFilter = filters.some((f) => f.f === 'votes') || vsort;
+  const spigotOnly = source.filter((l) => l.provider === 'spigot' && res.data?.authors[l.project_id]);
+  const names = useQueries({
+    queries: spigotOnly.map((l) => ({
+      queryKey: ['market', 'spigot', 'author', res.data?.authors[l.project_id]],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        getSpigotAuthor(res.data?.authors[l.project_id] ?? 0, signal),
+      enabled: nameFilter,
+      staleTime: 3_600_000,
+      retry: false,
+    })),
+  });
+  const authorOf = (l: Listing) => {
+    const k = l.provider === 'spigot' ? spigotOnly.findIndex((x) => listingKey(x) === listingKey(l)) : -1;
+    return k >= 0 ? (names[k]?.data ?? l.author) : l.author;
+  };
+  const sKeys = (voteFilter ? source : []).map((l) => keyOf(l.provider, l.project_id));
+  const filterSocial = useSocialBatch(sKeys);
   const socials = useQueries({
     queries: sKeys.map((k) => ({
       queryKey: socialKey(k),
@@ -612,37 +769,145 @@ export function Browse({
       staleTime: Number.POSITIVE_INFINITY,
     })),
   });
-  const scoreOf = (n: number) => (socials[n]?.data as Social | null | undefined)?.score ?? null;
-  const votesOn = social.available !== false;
-  // Views, excluded categories and Add filter work on the page the sources sent (their searches can't)
   const rows0: Row[] = source
-    .map((l, n) => ({ l, n }))
+    .map((l, n) => ({
+      l,
+      author: authorOf(l),
+      votes: (socials[n]?.data as Social | null | undefined)?.score ?? null,
+    }))
     .filter(
       ({ l }) =>
-        !ex.some((g) => (l.categories ?? []).includes(g)) &&
-        (view !== 'installed' || has(l)) &&
-        (view !== 'fresh' || daysAgo(l.date_modified) <= 7),
+        !ex.some((g) => matchesBrowseGenre(l, g)) &&
+        (view !== 'fresh' || daysAgo(l.date_modified) <= 7) &&
+        (!onlyOk || compat(l, kindOf(l, cat), target).tone !== 'no') &&
+        (!localView ||
+          ((!q || `${l.title} ${l.description}`.toLowerCase().includes(q.toLowerCase())) &&
+            (!srcPick.length || l.sources.some((s) => srcPick.includes(s.provider))) &&
+            (!genres.length || genres.some((g) => l.categories?.includes(g))) &&
+            (!loaders.length || loaders.some((loader) => l.categories?.includes(loader))) &&
+            (!gameVersion || l.versions?.includes(gameVersion)))),
     )
-    .map(({ l, n }) => ({ l, author: authorOf(l), votes: scoreOf(n) }))
     .filter((r) => {
       if (!filters.length) return true;
       const ok = filters.map((f) => passFilter(r, f));
       return join === 'all' ? ok.every(Boolean) : ok.some(Boolean);
     });
-  // the sources can't sort by votes: the Votes header sorts the page on screen
-  const rows = vsort
+  const sorted = vsort
     ? [...rows0].sort((a, b) => (b.votes ?? Number.NEGATIVE_INFINITY) - (a.votes ?? Number.NEGATIVE_INFINITY))
-    : rows0;
-  const total = view === 'watch' ? watched.length : (res.data?.total ?? 0);
-  const pages = view === 'watch' ? 1 : Math.max(1, Math.ceil(total / PER));
-  const about = view !== 'watch' && (res.data?.platforms.length ?? 0) > 1;
-  const label = `${TYPE[cat]?.toLowerCase() ?? 'item'}s`;
-  const kindOne = TYPE[cat] ?? 'Item';
+    : localView
+      ? sortBrowse(
+          rows0.map((r) => r.l),
+          sort,
+        ).map((l) => rows0.find((r) => r.l === l) as Row)
+      : rows0;
+  const total = sorted.length;
+  const pages = Math.max(1, Math.ceil(total / PER));
+  const currentPage = Math.min(page, pages - 1);
+  const rowsOnPage = sorted.slice(currentPage * PER, (currentPage + 1) * PER);
+  const visibleSpigot = rowsOnPage.filter(
+    (r) => r.l.provider === 'spigot' && res.data?.authors[r.l.project_id],
+  );
+  const visibleNames = useQueries({
+    queries: visibleSpigot.map(({ l }) => ({
+      queryKey: ['market', 'spigot', 'author', res.data?.authors[l.project_id]],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        getSpigotAuthor(res.data?.authors[l.project_id] ?? 0, signal),
+      staleTime: 3_600_000,
+      retry: false,
+    })),
+  });
+  const social = useSocialBatch(rowsOnPage.map(({ l }) => keyOf(l.provider, l.project_id)));
+  const visibleVotes = useQueries({
+    queries: rowsOnPage.map(({ l }) => ({
+      queryKey: socialKey(keyOf(l.provider, l.project_id)),
+      queryFn: () => null as Social | null,
+      enabled: false,
+      staleTime: Number.POSITIVE_INFINITY,
+    })),
+  });
+  const rows = rowsOnPage.map((r, n) => {
+    const sp = visibleSpigot.findIndex((x) => listingKey(x.l) === listingKey(r.l));
+    return {
+      ...r,
+      author: sp >= 0 ? (visibleNames[sp]?.data ?? r.author) : r.author,
+      votes: r.votes ?? visibleVotes[n]?.data?.score ?? null,
+    };
+  });
+  const votesOn = social.available !== false && filterSocial.available !== false;
+  const about = !localView && !!res.data?.hasMore;
+  const failures = !localView ? (res.data?.failed ?? []) : [];
+  const hasIncompleteResults = about || failures.length > 0;
+  const totalFailure = !localView && (!!res.error || (failures.length > 0 && !res.data?.succeeded));
+  const sourcePending = localView
+    ? view === 'watch'
+      ? watches.isPending
+      : !!target && installed.isPending
+    : res.isPending;
+  const fieldsPending =
+    (voteFilter && filterSocial.pending) || (nameFilter && names.some((n) => n.isPending));
+  const pending = sourcePending || fieldsPending;
+  const localError =
+    localView &&
+    (view === 'watch'
+      ? watches.isError || watches.data === null
+      : installed.isError || installed.data === null);
+  const retry = () => {
+    if (view === 'watch') void watches.refetch();
+    else if (view === 'installed') void installed.refetch();
+    else void res.refetch();
+  };
+  const kinds: Record<string, string> = {
+    plugin: 'תוסף',
+    mod: 'מוד',
+    modpack: 'חבילת מודים',
+    datapack: 'חבילת נתונים',
+    resourcepack: 'חבילת משאבים',
+    world: 'עולם',
+  };
+  const plurals: Record<string, string> = {
+    plugin: 'תוספים',
+    mod: 'מודים',
+    modpack: 'חבילות מודים',
+    datapack: 'חבילות נתונים',
+    resourcepack: 'חבילות משאבים',
+    world: 'עולמות',
+  };
+  const label = copy(
+    cat === 'all' ? 'items' : `${TYPE[cat]?.toLowerCase() ?? 'item'}s`,
+    plurals[cat] ?? 'פריטים',
+  );
+  const kindOne = copy(TYPE[cat] ?? 'Item', kinds[cat] ?? 'פריט');
+  const colLabel = (c: ColId) =>
+    copy(
+      COLS[c],
+      {
+        verdict: 'תאימות',
+        jars: 'פועל על',
+        mc: 'Minecraft',
+        dl: 'הורדות',
+        votes: 'הצבעות',
+        upd: 'עודכן',
+        license: 'רישיון',
+        src: 'מקור',
+      }[c],
+    );
+  const viewLabel = (v: ViewId) =>
+    copy(
+      VIEWS.find((row) => row.id === v)?.label ?? '',
+      {
+        all: 'הכול',
+        works: 'תואם לשרת שלי',
+        installed: 'מותקן כאן',
+        watch: 'רשימת מעקב',
+        fresh: 'עודכן השבוע',
+      }[v],
+    );
   const groups =
-    cat === 'plugin'
+    cat === 'plugin' || cat === 'all'
       ? [
           { name: 'Plugins', ids: ['paper', 'purpur', 'folia', 'spigot', 'bukkit'] },
           { name: 'Proxy', ids: ['velocity', 'bungeecord', 'waterfall'] },
+          ...(cat === 'all' ? [{ name: 'Mods', ids: MOD_ALL }] : []),
         ]
       : cat === 'mod' || cat === 'modpack'
         ? [{ name: 'Mods', ids: MOD_ALL }]
@@ -650,6 +915,7 @@ export function Browse({
   const genreName = (id: string) => genreRows.find((g) => g.id === id)?.label ?? id;
   const resetPage = () => {
     setPage(0);
+    setWindowPages(WINDOW_PAGES);
     setKb(-1);
   };
   const fold = (id: string) =>
@@ -658,11 +924,16 @@ export function Browse({
       n.has(id) ? n.delete(id) : n.add(id);
       return n;
     });
-  const hasLoaders = cat === 'plugin' || cat === 'mod' || cat === 'modpack';
-  const availCols = COL_IDS.filter((c) => (c !== 'jars' || hasLoaders) && (c !== 'votes' || votesOn));
+  const hasLoaders = cat === 'all' || cat === 'plugin' || cat === 'mod' || cat === 'modpack';
+  const availCols = COL_IDS.filter(
+    (c) =>
+      (!localView || ['verdict', 'votes', 'src'].includes(c)) &&
+      (c !== 'jars' || hasLoaders) &&
+      (c !== 'votes' || votesOn),
+  );
   const cols = availCols.filter((c) => prefs.cols.includes(c));
-  const verdictOf = (l: Listing) => compat(l, cat, target);
-  const act = (l: Listing) => onAct(l, cat);
+  const verdictOf = (l: Listing) => compat(l, kindOf(l, cat), target);
+  const act = (l: Listing) => onAct(l, kindOf(l, cat));
   const canAct = (l: Listing) => {
     const v = verdictOf(l);
     return !has(l) && !(v.action === 'none' && v.tone === 'no');
@@ -670,7 +941,7 @@ export function Browse({
   const toggleSel = (r: Row) =>
     setSel((m) => {
       const n = new Map(m);
-      n.has(r.l.project_id) ? n.delete(r.l.project_id) : n.set(r.l.project_id, r);
+      n.has(listingKey(r.l)) ? n.delete(listingKey(r.l)) : n.set(listingKey(r.l), r);
       return n;
     });
   const toggleExp = (id: string) =>
@@ -685,7 +956,7 @@ export function Browse({
     if (!next) return;
     setSel((m) => {
       const n = new Map(m);
-      n.delete(next.l.project_id);
+      n.delete(listingKey(next.l));
       return n;
     });
     act(next.l);
@@ -713,8 +984,9 @@ export function Browse({
     if (e.key === 'j') setKb(Math.min(rows.length - 1, kb + 1));
     else if (e.key === 'k') setKb(Math.max(0, kb - 1));
     else if (e.key === 'x' && cur) toggleSel(cur);
-    else if (e.key === 'o' && cur) toggleExp(cur.l.project_id);
-    else if (e.key === 'Enter' && cur && el === document.body) void navigate(itemLink(cur.l, cat));
+    else if (e.key === 'o' && cur) toggleExp(listingKey(cur.l));
+    else if (e.key === 'Enter' && cur && el === document.body)
+      void navigate(itemLink(cur.l, kindOf(cur.l, cat)));
     else if (e.key === 'i' && (sel.size || cur)) {
       if (sel.size) installNext();
       else if (cur && canAct(cur.l)) act(cur.l);
@@ -769,7 +1041,7 @@ export function Browse({
       off: () => setEx(ex.filter((x) => x !== g)),
     })),
     ...(ver ? [{ key: 'ver', f: 'Minecraft', o: 'is', v: ver, off: () => setVer('') }] : []),
-    ...(cat === 'plugin'
+    ...(cat === 'plugin' || cat === 'all' || cat === 'world'
       ? srcPick.map((p) => ({
           key: `s${p}`,
           f: 'Source',
@@ -792,8 +1064,11 @@ export function Browse({
           <button
             type="button"
             className="hs"
-            title="Sorts the page on screen (the sources can’t sort by votes)"
-            onClick={() => setVsort(!vsort)}
+            title={copy('Sorts the loaded results by votes', 'מיון התוצאות שנטענו לפי הצבעות')}
+            onClick={() => {
+              setVsort(!vsort);
+              setPage(0);
+            }}
           >
             {text}
             {vsort ? <G n="chevD" size={12} /> : null}
@@ -837,7 +1112,7 @@ export function Browse({
             l={l}
             first={target?.software}
             activeLoaders={picked ?? undefined}
-            currentCategory={cat}
+            currentCategory={kindOf(l, cat)}
             onPickLoader={(id) => {
               const dest = jarCategoryOf(id);
               const sameSection = dest === cat || (cat === 'modpack' && dest === 'mod');
@@ -888,10 +1163,14 @@ export function Browse({
         return <Sources l={l} />;
     }
   };
-  const allSel = rows.length > 0 && rows.every((r) => sel.has(r.l.project_id));
+  const allSel = rows.length > 0 && rows.every((r) => sel.has(listingKey(r.l)));
   const actCell = (l: Listing) =>
-    has(l) ? (
-      <Link className="mf-btn sm ok" {...itemLink(l, cat)} aria-label={`Installed: open ${l.title}`}>
+    view === 'installed' || has(l) ? (
+      <Link
+        className="mf-btn sm ok"
+        {...itemLink(l, kindOf(l, cat))}
+        aria-label={`Installed: open ${l.title}`}
+      >
         <Icon name="check" size={12} />
         Installed
       </Link>
@@ -907,11 +1186,26 @@ export function Browse({
   return (
     <section
       className="mkf mf-blay"
-      aria-label={`Browse ${label}`}
+      aria-label={copy(`Browse ${label}`, `עיון ב${label}`)}
       style={full ? { minHeight: '60vh' } : undefined}
     >
-      <aside className="mf-facets" aria-label="Filters">
-        <FBox id="views" title="Views" closed={closed.has('views')} onFold={fold}>
+      <button
+        className="mf-facet-toggle mf-btn"
+        type="button"
+        aria-expanded={mobileFiltersOpen}
+        aria-controls="mf-facet-controls"
+        onClick={() => setMobileFiltersOpen((open) => !open)}
+      >
+        <G n="filter" size={14} /> {copy('Filters', 'מסננים')}
+        {busy ? ` (${filters.length + chips.length})` : ''}
+      </button>
+      <aside
+        id="mf-facet-controls"
+        className="mf-facets"
+        aria-label={copy('Filters', 'מסננים')}
+        data-open={mobileFiltersOpen}
+      >
+        <FBox id="views" title={copy('Views', 'תצוגות')} closed={closed.has('views')} onFold={fold}>
           {VIEWS.map((v) => (
             <button
               key={v.id}
@@ -924,18 +1218,30 @@ export function Browse({
               onClick={() => {
                 setView(v.id);
                 if (v.id === 'works' || view === 'works') setPicked(null);
+                if (v.id === 'fresh') {
+                  setSort('updated');
+                  setVsort(false);
+                }
+                if (v.id === 'installed' || v.id === 'watch') {
+                  setFilters((current) => current.filter((f) => f.f === 'name' || f.f === 'votes'));
+                  setPicked([]);
+                  setGenres([]);
+                  setEx([]);
+                  setVer('');
+                  setSort('relevance');
+                }
                 resetPage();
               }}
             >
               {v.icon}
-              {v.label}
+              {viewLabel(v.id)}
             </button>
           ))}
         </FBox>
-        {groups.length ? (
+        {groups.length && !localView ? (
           <FBox
             id="jar"
-            title="Server software"
+            title={copy('Server software', 'תוכנת שרת')}
             closed={closed.has('jar')}
             onFold={fold}
             onClear={
@@ -984,10 +1290,10 @@ export function Browse({
             ))}
           </FBox>
         ) : null}
-        {cat === 'plugin' && enabledSources.length > 0 ? (
+        {(cat === 'all' || enabledSources.length > 1) && enabledSources.length > 0 ? (
           <FBox
             id="src"
-            title="Source"
+            title={copy('Source', 'מקור')}
             closed={closed.has('src')}
             onFold={fold}
             onClear={
@@ -1026,10 +1332,10 @@ export function Browse({
             })}
           </FBox>
         ) : null}
-        {genreRows.length ? (
+        {genreRows.length && !localView ? (
           <FBox
             id="cat"
-            title="Category"
+            title={copy('Category', 'קטגוריה')}
             closed={closed.has('cat')}
             onFold={fold}
             onClear={
@@ -1085,75 +1391,80 @@ export function Browse({
             })}
           </FBox>
         ) : null}
-        <FBox
-          id="ver"
-          title="Game version"
-          closed={closed.has('ver')}
-          onFold={fold}
-          onClear={
-            ver
-              ? () => {
-                  setVer('');
-                  resetPage();
-                }
-              : undefined
-          }
-        >
-          <label className="mf-vfield">
-            <Icon name="search" size={14} />
-            <input
-              value={verQ}
-              onChange={(e) => setVerQ(e.target.value)}
-              placeholder="Search…"
-              autoComplete="off"
-              aria-label="Search versions"
-            />
-          </label>
-          <div className="mf-verlist">
-            {mcList
-              .filter((v) => !verQ.trim() || v.includes(verQ.trim()))
-              .map((v) => {
-                const on = v === gameVersion;
-                return (
-                  <button
-                    key={v}
-                    type="button"
-                    className={`mf-fopt${on ? ' in' : ''}${snapSet.has(v) ? ' snap' : ''}`}
-                    aria-pressed={on}
-                    onClick={() => {
-                      setVer(v === ver ? '' : v);
-                      resetPage();
-                    }}
-                  >
-                    <span className="lab2">
-                      {v}
-                      {v === target?.version ? <span className="yours"> YOURS</span> : null}
-                    </span>
-                    <span className="tk" aria-hidden="true">
-                      {on ? <Icon name="check" size={14} /> : null}
-                    </span>
-                  </button>
-                );
-              })}
-            {mcList.some((v) => !verQ.trim() || v.includes(verQ.trim())) ? null : (
-              <div className="mf-vnone">No version matches</div>
-            )}
-          </div>
-          <label className="mf-check">
-            <input type="checkbox" checked={snaps} onChange={(e) => setSnaps(e.target.checked)} />
-            Show all versions
-          </label>
-        </FBox>
+        {!localView ? (
+          <FBox
+            id="ver"
+            title={copy('Game version', 'גרסת המשחק')}
+            closed={closed.has('ver')}
+            onFold={fold}
+            onClear={
+              ver
+                ? () => {
+                    setVer('');
+                    resetPage();
+                  }
+                : undefined
+            }
+          >
+            <label className="mf-vfield">
+              <Icon name="search" size={14} />
+              <input
+                value={verQ}
+                onChange={(e) => setVerQ(e.target.value)}
+                placeholder="Search…"
+                autoComplete="off"
+                aria-label={copy('Search versions', 'חיפוש גרסאות')}
+              />
+            </label>
+            <div className="mf-verlist">
+              {mcList
+                .filter((v) => !verQ.trim() || v.includes(verQ.trim()))
+                .map((v) => {
+                  const on = v === gameVersion;
+                  return (
+                    <button
+                      key={v}
+                      type="button"
+                      className={`mf-fopt${on ? ' in' : ''}${snapSet.has(v) ? ' snap' : ''}`}
+                      aria-pressed={on}
+                      onClick={() => {
+                        setVer(v === ver ? '' : v);
+                        resetPage();
+                      }}
+                    >
+                      <span className="lab2">
+                        {v}
+                        {v === target?.version ? <span className="yours"> YOURS</span> : null}
+                      </span>
+                      <span className="tk" aria-hidden="true">
+                        {on ? <Icon name="check" size={14} /> : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              {mcList.some((v) => !verQ.trim() || v.includes(verQ.trim())) ? null : (
+                <div className="mf-vnone">{copy('No version matches', 'אין גרסה מתאימה')}</div>
+              )}
+            </div>
+            <label className="mf-check">
+              <input type="checkbox" checked={snaps} onChange={(e) => setSnaps(e.target.checked)} />
+              {copy('Show all versions', 'הצגת כל הגרסאות')}
+            </label>
+          </FBox>
+        ) : null}
       </aside>
       <div className="mf-bmain">
-        <div className="mf-qbar" role="group" aria-label="Active filters">
+        <div className="mf-qbar" role="group" aria-label={copy('Active filters', 'מסננים פעילים')}>
           {filters.map((f, i) => (
             <Fragment key={f.id}>
               {i ? (
                 <button
                   type="button"
                   className="mf-join"
-                  onClick={() => setJoin(join === 'all' ? 'any' : 'all')}
+                  onClick={() => {
+                    setJoin(join === 'all' ? 'any' : 'all');
+                    setPage(0);
+                  }}
                   aria-label={`Match ${join === 'all' ? 'all' : 'any'} filters, switch`}
                 >
                   {join === 'all' ? 'AND' : 'OR'}
@@ -1162,7 +1473,11 @@ export function Browse({
               <span className="mf-fchip">
                 <AddFilter
                   existing={f}
-                  onSave={(nf) => setFilters(filters.map((x) => (x.id === f.id ? { ...nf, id: f.id } : x)))}
+                  localView={localView}
+                  onSave={(nf) => {
+                    setFilters(filters.map((x) => (x.id === f.id ? { ...nf, id: f.id } : x)));
+                    setPage(0);
+                  }}
                   trigger={
                     <button
                       type="button"
@@ -1176,7 +1491,10 @@ export function Browse({
                 <button
                   type="button"
                   aria-label={`Remove filter ${FIELDS[f.f].label}`}
-                  onClick={() => setFilters(filters.filter((x) => x.id !== f.id))}
+                  onClick={() => {
+                    setFilters(filters.filter((x) => x.id !== f.id));
+                    setPage(0);
+                  }}
                 >
                   <Icon name="x" size={12} />
                 </button>
@@ -1204,21 +1522,26 @@ export function Browse({
             </button>
           ))}
           <AddFilter
+            localView={localView}
             onSave={(f) => {
               setFilters([...filters, { ...f, id: Date.now() }]);
-              resetPage();
+              setPage(0);
             }}
             trigger={
               <button type="button" className="mf-btn sm ghost">
                 <G n="filter" size={13} />
-                Add filter
+                {copy('Add filter', 'הוספת מסנן')}
               </button>
             }
           />
-          {busy ? null : <span className="mf-qhint">Pick filters on the left, or add one on any column</span>}
+          {busy ? null : (
+            <span className="mf-qhint">
+              {copy('Choose a filter or add one for a column', 'בחרו מסנן או הוסיפו מסנן לעמודה')}
+            </span>
+          )}
           {busy ? (
             <button type="button" className="mf-btn sm ghost mf-clrall" onClick={clearAll}>
-              Clear all
+              {copy('Clear all', 'ניקוי הכול')}
             </button>
           ) : null}
         </div>
@@ -1226,11 +1549,8 @@ export function Browse({
           <span className="grow">
             {total ? (
               <>
-                <b className="num">
-                  {about ? 'About ' : ''}
-                  {compactNumber(total)}
-                </b>{' '}
-                {label}
+                <b className="num">{compactNumber(total)}</b> {label}
+                {hasIncompleteResults ? copy(' in loaded results', ' בתוצאות שנטענו') : ''}
                 {q ? ` for “${q}”` : ''}
               </>
             ) : (
@@ -1239,24 +1559,34 @@ export function Browse({
             {target && onlyOk ? ` · checked against ${target.serverName}` : ''}
           </span>
           <Select
-            label="Sort by"
+            label={copy('Sort by', 'מיון לפי')}
             value={vsort ? 'votes' : sort}
             onChange={(v) => {
-              if (v === 'votes') return setVsort(true);
+              if (v === 'votes') {
+                setVsort(true);
+                setPage(0);
+                return;
+              }
               setVsort(false);
               setSort(v as SortId);
               resetPage();
             }}
             options={[
-              ...SORTS.map((s) => ({ value: s.id, label: `Sort: ${s.label}` })),
-              ...(votesOn ? [{ value: 'votes', label: 'Sort: Votes (this page)' }] : []),
+              ...SORTS.filter((s) => !localView || s.id === 'relevance').map((s) => ({
+                value: s.id,
+                label: copy(
+                  `Sort: ${s.label}`,
+                  `מיון: ${{ relevance: 'רלוונטיות', downloads: 'הורדות', follows: 'עוקבים', newest: 'החדשים ביותר', updated: 'עדכון אחרון' }[s.id]}`,
+                ),
+              })),
+              ...(votesOn ? [{ value: 'votes', label: copy('Sort: Votes', 'מיון: הצבעות') }] : []),
             ]}
           />
-          <div className="mf-seg" role="group" aria-label="Layout">
+          <div className="mf-seg" role="group" aria-label={copy('Layout', 'פריסה')}>
             <button
               type="button"
               aria-pressed={prefs.layout === 'table'}
-              aria-label="Table"
+              aria-label={copy('Table', 'טבלה')}
               onClick={() => setPrefs({ layout: 'table' })}
             >
               <Icon name="list" size={14} />
@@ -1264,7 +1594,7 @@ export function Browse({
             <button
               type="button"
               aria-pressed={prefs.layout === 'cards'}
-              aria-label="Cards"
+              aria-label={copy('Cards', 'כרטיסים')}
               onClick={() => setPrefs({ layout: 'cards' })}
             >
               <G n="grid" size={14} />
@@ -1272,20 +1602,20 @@ export function Browse({
           </div>
           {prefs.layout === 'table' ? (
             <>
-              <div className="mf-seg" role="group" aria-label="Density">
+              <div className="mf-seg" role="group" aria-label={copy('Density', 'צפיפות')}>
                 <button
                   type="button"
                   aria-pressed={prefs.density === 'normal'}
                   onClick={() => setPrefs({ density: 'normal' })}
                 >
-                  Comfortable
+                  {copy('Comfortable', 'מרווח')}
                 </button>
                 <button
                   type="button"
                   aria-pressed={prefs.density === 'compact'}
                   onClick={() => setPrefs({ density: 'compact' })}
                 >
-                  Compact
+                  {copy('Compact', 'צפוף')}
                 </button>
               </div>
               <Menu
@@ -1293,14 +1623,14 @@ export function Browse({
                 trigger={
                   <button type="button" className="mf-btn sm">
                     <G n="columns" size={13} />
-                    Columns
+                    {copy('Columns', 'עמודות')}
                   </button>
                 }
                 items={[
-                  { kind: 'label', label: 'Show columns' },
+                  { kind: 'label', label: copy('Show columns', 'הצגת עמודות') },
                   ...availCols.map((c) => ({
                     kind: 'check' as const,
-                    label: COLS[c],
+                    label: colLabel(c),
                     checked: prefs.cols.includes(c),
                     onCheckedChange: (on: boolean) =>
                       setPrefs({ cols: on ? [...prefs.cols, c] : prefs.cols.filter((x) => x !== c) }),
@@ -1310,13 +1640,53 @@ export function Browse({
             </>
           ) : null}
         </div>
-        {(view === 'watch' ? watches.isPending : res.isPending) ? (
+        {ex.length && !localView ? (
+          <p className="mf-qhint">
+            {copy(
+              'Category exclusions use the tags listed by each source.',
+              'החרגת קטגוריות משתמשת בתגיות המופיעות בכל מקור.',
+            )}
+          </p>
+        ) : null}
+        {voteFilter && !fieldsPending && filterSocial.available !== true && source.length > 0 ? (
+          <div role="status" className="mf-empty">
+            {copy(
+              'Votes could not be loaded; vote filters may omit items.',
+              'לא ניתן היה לטעון הצבעות. מסנני הצבעות עשויים להשמיט פריטים.',
+            )}
+          </div>
+        ) : null}
+        {localView ? (
+          <p className="mf-qhint">
+            {copy(
+              'Showing your saved item records. Catalog statistics and compatibility filters are unavailable here.',
+              'מוצגים הפריטים השמורים שלך. נתוני הקטלוג ומסנני התאימות אינם זמינים כאן.',
+            )}
+          </p>
+        ) : null}
+        {failures.length && !totalFailure && !pending ? (
+          <div className="mf-empty" role="status">
+            {copy('Some sources could not be loaded:', 'לא ניתן היה לטעון חלק מהמקורות:')}{' '}
+            {failures.map((p) => PLATFORM[p] ?? p).join(', ')}{' '}
+            <button type="button" className="mf-btn sm" onClick={retry}>
+              {copy('Retry', 'ניסיון חוזר')}
+            </button>
+          </div>
+        ) : null}
+        {pending ? (
           <Skeleton w="100%" h={240} />
-        ) : view !== 'watch' && res.isError ? (
-          <div className="mf-empty">Search failed: {(res.error as Error).message}</div>
+        ) : totalFailure || localError ? (
+          <div className="mf-empty" role="alert">
+            {copy('Search failed. Try again.', 'החיפוש נכשל. נסו שוב.')}{' '}
+            <button type="button" className="mf-btn sm" onClick={retry}>
+              {copy('Retry', 'ניסיון חוזר')}
+            </button>
+          </div>
         ) : !rows.length ? (
           <div className="mf-empty big">
-            Nothing matches these filters.{' '}
+            {hasIncompleteResults
+              ? copy('No matches in the loaded results.', 'אין התאמות בתוצאות שנטענו.')
+              : copy('Nothing matches these filters.', 'אין התאמות למסננים אלה.')}{' '}
             {busy || view !== 'all' ? (
               <button
                 type="button"
@@ -1326,29 +1696,33 @@ export function Browse({
                   setView('all');
                 }}
               >
-                Clear all
+                {copy('Clear all', 'ניקוי הכול')}
               </button>
             ) : null}
           </div>
         ) : prefs.layout === 'cards' ? (
           <div className="mf-bgrid">
             {rows.map((r) => (
-              <article key={r.l.project_id} className={`mf-sc${sel.has(r.l.project_id) ? ' queued' : ''}`}>
+              <article key={listingKey(r.l)} className={`mf-sc${sel.has(listingKey(r.l)) ? ' queued' : ''}`}>
                 <div className="mf-cv">
                   <Mosaic seed={r.l.title} cols={24} rows={9} />
                   <span className="ico">
-                    <ItemIcon title={r.l.title} url={r.l.icon_url} icon={KIND_LOOK[cat]?.icon ?? 'plug'} />
+                    <ItemIcon
+                      title={r.l.title}
+                      url={r.l.icon_url}
+                      icon={KIND_LOOK[kindOf(r.l, cat)]?.icon ?? 'plug'}
+                    />
                   </span>
                   <span className="kt mf-pxchip">
-                    <Icon name={KIND_LOOK[cat]?.icon ?? 'plug'} size={12} />
-                    {kindOne}
+                    <Icon name={KIND_LOOK[kindOf(r.l, cat)]?.icon ?? 'plug'} size={12} />
+                    {copy(TYPE[kindOf(r.l, cat)] ?? kindOne, kinds[kindOf(r.l, cat)] ?? 'פריט')}
                   </span>
                 </div>
                 <div className="mf-bd">
-                  <Link {...itemLink(r.l, cat)} className="nm">
+                  <Link {...itemLink(r.l, kindOf(r.l, cat))} className="nm" dir="auto">
                     {r.l.title}
                   </Link>
-                  <p>{r.l.description}</p>
+                  <p dir="auto">{r.l.description}</p>
                   <div className="mf-ft">
                     <VoteWidget k={keyOf(r.l.provider, r.l.project_id)} name={r.l.title} row />
                     {votesOn && social.available ? null : (
@@ -1375,32 +1749,32 @@ export function Browse({
                   <th className="ck" scope="col">
                     <input
                       type="checkbox"
-                      aria-label="Select page"
+                      aria-label={copy('Select page', 'בחירת העמוד')}
                       checked={allSel}
                       onChange={(e) =>
                         setSel((m) => {
                           const n = new Map(m);
                           for (const r of rows)
-                            e.target.checked ? n.set(r.l.project_id, r) : n.delete(r.l.project_id);
+                            e.target.checked ? n.set(listingKey(r.l), r) : n.delete(listingKey(r.l));
                           return n;
                         })
                       }
                     />
                   </th>
                   {sortHead('name', kindOne)}
-                  {cols.map((c) => sortHead(c, COLS[c]))}
+                  {cols.map((c) => sortHead(c, colLabel(c)))}
                   <th className="ac" scope="col">
-                    <span className="h0-sr">Actions</span>
+                    <span className="h0-sr">{copy('Actions', 'פעולות')}</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r, n) => {
                   const l = r.l;
-                  const open = exp.has(l.project_id);
-                  const on = sel.has(l.project_id);
+                  const open = exp.has(listingKey(l));
+                  const on = sel.has(listingKey(l));
                   return (
-                    <Fragment key={l.project_id}>
+                    <Fragment key={listingKey(l)}>
                       <tr className={`r${on ? ' mf-pick' : ''}${kb === n ? ' kb' : ''}`}>
                         <td className="ck">
                           <span className="ckw">
@@ -1415,7 +1789,7 @@ export function Browse({
                               className="exp"
                               aria-expanded={open}
                               aria-label={`Details for ${l.title}`}
-                              onClick={() => toggleExp(l.project_id)}
+                              onClick={() => toggleExp(listingKey(l))}
                             >
                               <G n="chevR" size={14} />
                             </button>
@@ -1426,24 +1800,24 @@ export function Browse({
                             <ItemIcon
                               title={l.title}
                               url={l.icon_url}
-                              icon={cat === 'world' ? 'globe' : (KIND_LOOK[cat]?.icon ?? 'plug')}
+                              icon={cat === 'world' ? 'globe' : (KIND_LOOK[kindOf(r.l, cat)]?.icon ?? 'plug')}
                               size="sm"
                             />
                             <div className="wt">
                               <b>
-                                <Link {...itemLink(l, cat)} title={l.title}>
+                                <Link {...itemLink(l, kindOf(l, cat))} title={l.title} dir="auto">
                                   {l.title}
                                 </Link>
                                 <WatchStar
                                   k={keyOf(l.provider, l.project_id)}
-                                  meta={{ category: cat, title: l.title, icon_url: l.icon_url }}
+                                  meta={{ category: kindOf(l, cat), title: l.title, icon_url: l.icon_url }}
                                 />
                                 {l.provider === 'spigot' && l.external ? (
                                   <span className="mf-paid">Elsewhere</span>
                                 ) : null}
                                 <BadgeTags item={`${l.provider ?? 'modrinth'}:${l.project_id}`} small />
                               </b>
-                              <small>
+                              <small dir="auto">
                                 {r.author} · {l.description}
                               </small>
                             </div>
@@ -1463,14 +1837,14 @@ export function Browse({
                               r={r}
                               target={target}
                               link={
-                                <Link className="mf-btn sm" {...itemLink(l, cat)}>
-                                  Open page
+                                <Link className="mf-btn sm" {...itemLink(l, kindOf(l, cat))}>
+                                  {copy('Open page', 'פתיחת עמוד')}
                                 </Link>
                               }
                               onCompare={() => {
                                 const others = rows.filter(
                                   (x) =>
-                                    x.l.project_id !== l.project_id &&
+                                    listingKey(x.l) !== listingKey(l) &&
                                     (x.l.categories ?? []).some((c) => (l.categories ?? []).includes(c)),
                                 );
                                 setCmp([r, ...others.slice(0, 2)]);
@@ -1492,25 +1866,22 @@ export function Browse({
             · <kbd>i</kbd> install · <kbd>Ctrl K</kbd> commands
           </span>
           <span className="pg">
-            {total ? (
+            {!pending && rows.length ? (
               <span className="cnt">
-                {page * PER + 1}–
-                {page * PER + (view === 'watch' ? watched.length : (res.data?.hits.length ?? 0))} of{' '}
-                {about ? 'about ' : ''}
+                {currentPage * PER + 1}–{currentPage * PER + rows.length} {copy('of', 'מתוך')}{' '}
                 {total.toLocaleString('en')}
               </span>
             ) : null}
             <span>
-              Page {page + 1} of {about ? '~' : ''}
-              {pages.toLocaleString('en')}
+              {copy('Page', 'עמוד')} {currentPage + 1} {copy('of', 'מתוך')} {pages.toLocaleString('en')}
             </span>
             <button
               type="button"
               className="mf-btn xs icon"
-              aria-label="Previous page"
-              disabled={page === 0}
+              aria-label={copy('Previous page', 'העמוד הקודם')}
+              disabled={pending || currentPage === 0}
               onClick={() => {
-                setPage(page - 1);
+                setPage(currentPage - 1);
                 setKb(-1);
               }}
             >
@@ -1519,29 +1890,47 @@ export function Browse({
             <button
               type="button"
               className="mf-btn xs icon"
-              aria-label="Next page"
-              disabled={(page + 1) * PER >= total}
+              aria-label={copy('Next page', 'העמוד הבא')}
+              disabled={pending || currentPage + 1 >= pages}
               onClick={() => {
-                setPage(page + 1);
+                setPage(currentPage + 1);
                 setKb(-1);
               }}
             >
               <G n="chevR" size={13} />
             </button>
+            {about && !pending && windowPages >= MAX_WINDOW_PAGES ? (
+              <span>
+                {copy('Search limit reached. Refine your filters.', 'הגעתם למגבלת החיפוש. צמצמו את המסננים.')}
+              </span>
+            ) : null}
+            {about && !pending && windowPages < MAX_WINDOW_PAGES ? (
+              <button
+                type="button"
+                className="mf-btn sm"
+                onClick={() => {
+                  setWindowPages((n) => Math.min(MAX_WINDOW_PAGES, n + WINDOW_PAGES));
+                  setPage(0);
+                  setKb(-1);
+                }}
+              >
+                {copy('Load more results', 'טעינת תוצאות נוספות')}
+              </button>
+            ) : null}
           </span>
         </div>
       </div>
       <div
         className={`mf-bulk${sel.size ? ' on' : ''}`}
         role="region"
-        aria-label="Selection"
+        aria-label={copy('Selection', 'בחירה')}
         inert={!sel.size}
       >
         {sel.size ? (
           <>
             <span className="stack" aria-hidden="true">
               {[...sel.values()].slice(0, 4).map((r) => (
-                <ItemIcon key={r.l.project_id} title={r.l.title} url={r.l.icon_url} size="sm" />
+                <ItemIcon key={listingKey(r.l)} title={r.l.title} url={r.l.icon_url} size="sm" />
               ))}
             </span>
             <b>{sel.size}</b> selected
@@ -1553,7 +1942,7 @@ export function Browse({
               onClick={() => setCmp([...sel.values()])}
             >
               <G n="compare" size={13} />
-              Compare
+              {copy('Compare', 'השוואה')}
             </button>
             {votesOn ? (
               <>
@@ -1561,14 +1950,14 @@ export function Browse({
                   align="start"
                   items={[...sel.values()].map((r) => ({
                     ...keyOf(r.l.provider, r.l.project_id),
-                    category: cat,
+                    category: kindOf(r.l, cat),
                     title: r.l.title,
                     icon_url: r.l.icon_url,
                   }))}
                   trigger={
                     <button type="button" className="mf-btn sm">
                       <Bookmark />
-                      Save
+                      {copy('Save', 'שמירה')}
                     </button>
                   }
                 />
@@ -1588,7 +1977,7 @@ export function Browse({
             <button
               type="button"
               className="mf-btn sm icon ghost"
-              aria-label="Clear selection"
+              aria-label={copy('Clear selection', 'ניקוי הבחירה')}
               onClick={() => setSel(new Map())}
             >
               <Icon name="x" size={14} />
@@ -1603,7 +1992,7 @@ export function Browse({
         has={has}
         onClose={() => setCmp(null)}
         onRemove={(id) => {
-          const n = (cmp ?? []).filter((x) => x.l.project_id !== id);
+          const n = (cmp ?? []).filter((x) => listingKey(x.l) !== id);
           setCmp(n.length < 2 ? null : n);
         }}
         action={actCell}
@@ -1615,19 +2004,24 @@ export function Browse({
 /** Add filter / edit filter (fused.html filterPop): field, operator, value, quick presets. */
 function AddFilter({
   existing,
+  localView = false,
   onSave,
   trigger,
 }: {
   existing?: Filter;
+  localView?: boolean;
   onSave: (f: Omit<Filter, 'id'>) => void;
   trigger: ReactNode;
 }) {
+  const copy = useMarketCopy();
   const [open, setOpen] = useState(false);
-  const [f, setF] = useState<FieldId>(existing?.f ?? 'dl');
-  const [o, setO] = useState<Op>(existing?.o ?? '≥');
+  const [f, setF] = useState<FieldId>(existing?.f ?? (localView ? 'name' : 'dl'));
+  const [o, setO] = useState<Op>(existing?.o ?? (localView ? 'contains' : '≥'));
   const [v, setV] = useState(String(existing?.v ?? ''));
   const [bad, setBad] = useState(false);
-  const fields = Object.keys(FIELDS) as FieldId[];
+  const fields = (Object.keys(FIELDS) as FieldId[]).filter(
+    (k) => !localView || k === 'name' || k === 'votes',
+  );
   const save = () => {
     const raw = v.trim();
     const num = Number.parseFloat(raw);
@@ -1646,7 +2040,7 @@ function AddFilter({
         setOpen(x);
         setBad(false);
       }}
-      label={existing ? 'Edit filter' : 'Add filter'}
+      label={existing ? copy('Edit filter', 'עריכת מסנן') : copy('Add filter', 'הוספת מסנן')}
       className="mkf mf-afpop"
       trigger={trigger}
     >
@@ -1657,9 +2051,11 @@ function AddFilter({
           save();
         }}
       >
-        <div className="t">{existing ? 'Edit filter' : 'Add filter'}</div>
+        <div className="t">
+          {existing ? copy('Edit filter', 'עריכת מסנן') : copy('Add filter', 'הוספת מסנן')}
+        </div>
         <Select
-          label="Field"
+          label={copy('Field', 'שדה')}
           value={f}
           onChange={(x) => {
             const k = x as FieldId;
@@ -1671,14 +2067,14 @@ function AddFilter({
         />
         <div className="rw">
           <Select
-            label="Operator"
+            label={copy('Operator', 'תנאי')}
             width={96}
             value={o}
             onChange={(x) => setO(x as Op)}
             options={FIELDS[f].ops.map((x) => ({ value: x, label: x }))}
           />
           <input
-            aria-label="Value"
+            aria-label={copy('Value', 'ערך')}
             aria-invalid={bad || undefined}
             className={bad ? 'mf-bad' : undefined}
             value={v}
@@ -1700,10 +2096,10 @@ function AddFilter({
         ) : null}
         <div className="rw end">
           <button type="button" className="mf-btn sm ghost" onClick={() => setOpen(false)}>
-            Cancel
+            {copy('Cancel', 'ביטול')}
           </button>
           <button type="submit" className="mf-btn sm pri">
-            {existing ? 'Save' : 'Add'}
+            {existing ? copy('Save', 'שמירה') : copy('Add', 'הוספה')}
           </button>
         </div>
       </form>
@@ -1838,7 +2234,7 @@ function Compare({
 }: {
   rows: Row[] | null;
   target: T;
-  cat: CategoryId;
+  cat: CategoryId | 'all';
   has: (l: Listing) => boolean;
   onClose: () => void;
   onRemove: (id: string) => void;
@@ -1856,7 +2252,7 @@ function Compare({
   const its = (rows ?? []).slice(0, 4);
   const vOrder = (r: Row) => {
     if (has(r.l)) return 1;
-    const v = compat(r.l, cat, target);
+    const v = compat(r.l, kindOf(r.l, cat), target);
     return v.tone === 'ok' ? 0 : v.tone === 'no' ? 5 : 3;
   };
   const newest = (r: Row) => {
@@ -1867,7 +2263,7 @@ function Compare({
   const lines: Line[] = [
     [
       target ? `Verdict on ${target.serverName}` : 'Verdict',
-      (r) => <Verdict v={compat(r.l, cat, target)} installed={has(r.l)} />,
+      (r) => <Verdict v={compat(r.l, kindOf(r.l, cat), target)} installed={has(r.l)} />,
       vOrder,
       'min',
     ],
@@ -1943,7 +2339,7 @@ function Compare({
                 <tr>
                   <td />
                   {its.map((r) => (
-                    <th key={r.l.project_id} scope="col">
+                    <th key={listingKey(r.l)} scope="col">
                       <div className="mf-chead">
                         <ItemIcon title={r.l.title} url={r.l.icon_url} />
                         <b>{r.l.title}</b>
@@ -1953,7 +2349,7 @@ function Compare({
                           <button
                             type="button"
                             className="mf-btn sm ghost"
-                            onClick={() => onRemove(r.l.project_id)}
+                            onClick={() => onRemove(listingKey(r.l))}
                             aria-label={`Remove ${r.l.title} from the comparison`}
                           >
                             Remove
@@ -1977,7 +2373,7 @@ function Compare({
                       <th scope="row">{lab}</th>
                       {its.map((r, n) => (
                         <td
-                          key={r.l.project_id}
+                          key={listingKey(r.l)}
                           className={goal !== null && !same && vals[n] === goal ? 'best' : undefined}
                         >
                           {show(r)}
@@ -2014,7 +2410,7 @@ function Bookmark() {
 }
 
 /** The bulk bar's Watch: watches every selected add-on (the ones already watched stay as they are). */
-function WatchAll({ rows, cat }: { rows: Row[]; cat: CategoryId }) {
+function WatchAll({ rows, cat }: { rows: Row[]; cat: CategoryId | 'all' }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   return (
@@ -2030,7 +2426,7 @@ function WatchAll({ rows, cat }: { rows: Row[]; cat: CategoryId }) {
             const k = keyOf(r.l.provider, r.l.project_id);
             if (qc.getQueryData<Social | null>(socialKey(k))?.watching) continue;
             const s = await watch(k.provider, k.project_id, {
-              category: cat,
+              category: kindOf(r.l, cat),
               title: r.l.title,
               icon_url: r.l.icon_url ?? null,
             });

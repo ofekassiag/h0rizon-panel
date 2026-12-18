@@ -15,6 +15,7 @@ export interface Source {
   slug: string;
   downloads: number;
   page_url?: string | null;
+  categories?: string[];
 }
 
 export interface Fused extends Listing {
@@ -46,9 +47,13 @@ const sourceOf = (l: Listing): Source => ({
   slug: l.slug || l.project_id,
   downloads: l.downloads || 0,
   page_url: l.page_url ?? null,
+  categories: l.categories,
 });
 
+export const asFused = (l: Listing): Fused => ({ ...l, sources: [sourceOf(l)] });
+
 function same(a: Listing, b: Listing): boolean {
+  if (a.category && b.category && a.category !== b.category) return false;
   if (nameKey(a.title) !== nameKey(b.title) || nameKey(a.title).length < 3) return false;
   if ((a.provider ?? 'modrinth') === (b.provider ?? 'modrinth')) return false;
   if (a.provider === 'spigot' || b.provider === 'spigot') return true;
@@ -70,9 +75,13 @@ export function fuse(lists: Listing[][]): Fused[] {
         (f) => !f.sources.some((s) => s.provider === (l.provider ?? 'modrinth')) && same(f, l),
       );
       if (!hit) {
-        out.push({ ...l, sources: [sourceOf(l)] });
+        out.push(asFused(l));
         continue;
       }
+      const latest =
+        (Date.parse(l.date_modified ?? '') || 0) > (Date.parse(hit.date_modified ?? '') || 0)
+          ? l.date_modified
+          : hit.date_modified;
       const src = sourceOf(l);
       hit.sources = [...hit.sources, src].sort((a, b) => rank(a.provider) - rank(b.provider));
       hit.downloads = (hit.downloads || 0) + (l.downloads || 0);
@@ -87,6 +96,7 @@ export function fuse(lists: Listing[][]): Fused[] {
         hit.date_modified = hit.date_modified || l.date_modified;
         if (!hit.versions?.length && l.versions?.length) hit.versions = l.versions;
       }
+      hit.date_modified = latest || hit.date_modified;
     }
   return out;
 }

@@ -8,7 +8,7 @@ import { bytes } from '@h0/core/format';
 import type { SoftwareKind } from '@h0/core/instances';
 import { javaFor, memoryNeedMiB, memoryWarning } from '@h0/core/instances';
 import { softwareLogo } from '@h0/core/logos';
-import { listPresets, type PresetCard } from '@h0/core/marketPresets';
+import { getPreset, listPresets, type PresetCard } from '@h0/core/marketPresets';
 import { Button, CheckField, Icon, type IconName, Segmented, Select } from '@h0/ds';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -171,12 +171,21 @@ export function useSoftwareChoice(
   const newestRel = allVers.find((v) => !v.snapshot)?.id;
   const presets = useQuery({
     queryKey: ['market', 'presets', 'wizard'],
-    queryFn: () => listPresets({ sort: 'popular' }),
+    queryFn: () => listPresets({ kind: 'preset', sort: 'popular' }),
     enabled: open && fromPreset,
     staleTime: 60_000,
     retry: false,
   });
-  const presetList = (presets.data?.presets ?? []).filter((p) => p.kind === 'preset');
+  const linkedPreset = useQuery({
+    queryKey: ['market', 'presets', 'detail', o.presetSlug],
+    queryFn: () => getPreset(o.presetSlug ?? ''),
+    enabled: open && fromPreset && !!o.presetSlug,
+    staleTime: 60_000,
+    retry: false,
+  });
+  const listed = (presets.data?.presets ?? []).filter((p) => p.kind === 'preset');
+  const linked = linkedPreset.data ?? listed.find((p) => p.slug === o.presetSlug);
+  const presetList = linked ? [linked, ...listed.filter((p) => p.slug !== linked.slug)] : listed;
   const onPreset = useRef(o.onPreset);
   onPreset.current = o.onPreset;
   const pickPreset = (p: PresetCard) => {
@@ -569,7 +578,7 @@ export function SoftwareMain({
         </div>
         {c.presets.isPending ? (
           <span className="hint">Loading presets…</span>
-        ) : c.presets.isError || c.presets.data === null ? (
+        ) : (c.presets.isError || c.presets.data === null) && !c.presetList.length ? (
           <span className="hint">
             Presets need the marketplace on this panel. Pick a server type instead.
           </span>

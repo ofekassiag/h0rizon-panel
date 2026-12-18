@@ -2,7 +2,8 @@
    (D-046). Scoped under .mkf with mf- names; every colour is a theme token so dark, light and charcoal work. */
 
 .mkf.mf-blay,
-.mkf.mf-afpop {
+.mkf.mf-afpop,
+.mkf.mf-cmp {
   /* dim text in the prototype fails contrast on our themes: muted is the dimmest text here */
   --mf-dim: var(--mute);
   --mf-line: var(--w2);
@@ -16,7 +17,7 @@
   gap: 22px;
   align-items: start;
 }
-:is(.mf-blay, .mf-afpop) .mf-dimc {
+:is(.mf-blay, .mf-afpop, .mf-cmp) .mf-dimc {
   color: var(--mf-dim);
 }
 :is(.mf-blay, .mf-afpop) .mf-btn.xs {
@@ -81,7 +82,7 @@
   color: var(--mute);
   background: color-mix(in srgb, var(--text) 3%, transparent);
 }
-:is(.mf-blay, .mf-afpop) .mf-check {
+:is(.mf-blay, .mf-afpop, .mf-cmp) .mf-check {
   display: inline-flex;
   gap: 8px;
   align-items: center;
@@ -90,11 +91,11 @@
   user-select: none;
   cursor: pointer;
 }
-:is(.mf-blay, .mf-afpop) .mf-check input,
+:is(.mf-blay, .mf-afpop, .mf-cmp) .mf-check input,
 .mkf .mf-g input[type="checkbox"] {
   accent-color: var(--accent);
-  width: 15px;
-  height: 15px;
+  width: 24px;
+  height: 24px;
   margin: 0;
 }
 
@@ -107,7 +108,7 @@
   gap: 12px;
   max-height: calc(100vh - 120px);
   overflow: auto;
-  padding-right: 4px;
+  padding-inline-end: 4px;
   scrollbar-width: thin;
 }
 .mkf .mf-fbox {
@@ -130,7 +131,7 @@
   font-weight: 600;
   color: var(--text);
   flex: 1;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 .mkf .mf-fbox > header .clr {
@@ -172,7 +173,7 @@
   font: inherit;
   font-size: 13px;
   color: var(--mute);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 .mkf .mf-view[aria-current="true"] {
@@ -206,7 +207,7 @@
   font-size: 13px;
   font-weight: 600;
   color: color-mix(in srgb, var(--text) 72%, transparent);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   position: relative;
   transition:
@@ -261,16 +262,18 @@
 }
 .mkf .mf-frow {
   position: relative;
-  padding-right: 28px;
+  padding-inline-end: 30px;
 }
 .mkf .mf-excl {
   position: absolute;
-  right: 2px;
+  inset-inline-end: 2px;
   top: 50%;
   transform: translateY(-50%);
   border: 0;
   background: none;
   color: var(--mf-dim);
+  min-width: 26px;
+  min-height: 26px;
   padding: 3px;
   border-radius: 6px;
   opacity: 0;
@@ -372,7 +375,7 @@
   padding: 0 6px;
 }
 .mkf .mf-clrall {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .mkf .mf-fchip {
   display: inline-flex;
@@ -403,7 +406,7 @@
 }
 .mkf .mf-fchip > button + button,
 .mkf .mf-fchip.one > .p + .p {
-  border-left: 1px solid var(--mf-line);
+  border-inline-start: 1px solid var(--mf-line);
 }
 .mkf .mf-fchip.one {
   cursor: pointer;
@@ -500,7 +503,7 @@
   flex-wrap: wrap;
 }
 .mkf .mf-gridbar .grow {
-  margin-right: auto;
+  margin-inline-end: auto;
 }
 .mkf .mf-gridbar .grow b {
   color: var(--text);
@@ -555,7 +558,7 @@
   top: 0;
   z-index: 1;
   background: var(--mf-head);
-  text-align: left;
+  text-align: start;
   font-weight: 500;
   color: var(--mf-dim);
   font-size: 12px;
@@ -571,7 +574,7 @@
   border: 0;
   background: none;
   color: inherit;
-  padding: 10px;
+  padding: 8px 6px;
   font: inherit;
 }
 .mkf .mf-g th button.hs {
@@ -586,19 +589,19 @@
 }
 .mkf .mf-g th.ck,
 .mkf .mf-g td.ck {
-  width: 68px;
-  padding-left: 12px;
+  width: 62px;
+  padding-inline-start: 8px;
 }
 .mkf .mf-g th.ac {
   width: 1%;
   position: sticky;
-  right: 0;
-  z-index: 2;
+  inset-inline-end: 0;
+  z-index: 3;
   background: var(--mf-head);
-  padding-right: 12px;
+  padding-inline-end: 8px;
 }
 .mkf .mf-g td {
-  padding: var(--rowpad, 9px) 10px;
+  padding: var(--rowpad, 9px) 6px;
   border-bottom: 1px solid var(--mf-line);
   vertical-align: middle;
   white-space: nowrap;
@@ -607,11 +610,12 @@
   border-bottom: 0;
 }
 .mkf .mf-g td.ac {
-  text-align: right;
+  text-align: end;
   position: sticky;
-  right: 0;
+  inset-inline-end: 0;
+  z-index: 2;
   background: var(--card);
-  padding-right: 12px;
+  padding-inline-end: 8px;
 }
 .mkf .mf-g tr.r.mf-pick td {
   background: color-mix(in srgb, var(--accent) 7%, transparent);
@@ -640,7 +644,7 @@
 }
 .mkf .mf-g .ckw {
   display: flex;
-  gap: 6px;
+  gap: 3px;
   align-items: center;
 }
 .mkf .mf-g .exp {
@@ -649,6 +653,8 @@
   border: 0;
   background: none;
   color: var(--mf-dim);
+  min-width: 24px;
+  min-height: 24px;
   padding: 2px;
   border-radius: 5px;
   cursor: pointer;
@@ -662,8 +668,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 200px;
-  max-width: clamp(220px, 26vw, 340px);
+  min-width: 160px;
+  max-width: clamp(185px, 16vw, 280px);
 }
 .mkf .mf-g .mf-who .mf-ico.sm {
   width: 30px;
@@ -714,7 +720,7 @@
   border-radius: 6px;
   font-size: 10.5px;
   font-weight: 400;
-  color: var(--warn);
+  color: color-mix(in srgb, var(--warn) 62%, var(--text));
   background: color-mix(in srgb, var(--warn) 8%, transparent);
   border: 1px solid color-mix(in srgb, var(--warn) 20%, transparent);
 }
@@ -966,7 +972,7 @@
   flex-wrap: wrap;
 }
 .mkf .mf-gfoot .pg {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: flex;
   gap: 4px;
   align-items: center;
@@ -1078,7 +1084,7 @@
 .mkf .mf-ct td {
   padding: 10px;
   border-bottom: 1px solid var(--w2);
-  text-align: left;
+  text-align: start;
   vertical-align: top;
 }
 .mkf .mf-ct thead th,
@@ -1087,15 +1093,16 @@
   top: 0;
   background: color-mix(in srgb, var(--text) 2.5%, var(--card));
   padding-top: 16px;
+  z-index: 1;
 }
 .mkf .mf-ct tbody th {
-  color: var(--mf-dim);
+  color: var(--mute);
   font-weight: 400;
   width: 150px;
   white-space: nowrap;
 }
 .mkf .mf-ct td.best {
-  color: var(--ok);
+  color: color-mix(in srgb, var(--ok) 62%, var(--text));
 }
 .mkf .mf-ct td.best::after {
   content: " ★";
@@ -1110,10 +1117,25 @@
 .mkf .mf-ct .mf-chead b {
   font-weight: 600;
   font-size: 14px;
+  overflow-wrap: anywhere;
 }
 .mkf .mf-ct .mf-chead .hb {
   display: flex;
   gap: 6px;
+}
+
+/* The desktop facets remain visible; narrow windows expose them with a disclosure. */
+.mkf .mf-facet-toggle {
+  display: none;
+}
+.mkf .mf-g .mf-vote.vrow {
+  gap: 2px;
+}
+.mkf .mf-g .mf-vote b {
+  min-width: 24px;
+}
+.mkf .mf-g .mf-vote button {
+  z-index: auto;
 }
 
 /* ── Narrow windows and phones ── */
@@ -1121,9 +1143,21 @@
   .mkf.mf-blay {
     grid-template-columns: minmax(0, 1fr);
   }
+  .mkf.mf-blay {
+    gap: 12px;
+  }
+  .mkf .mf-facet-toggle {
+    display: flex;
+    min-height: 40px;
+    width: fit-content;
+  }
   .mkf .mf-facets {
     position: static;
-    max-height: none;
+    max-height: 50dvh;
+    overflow-y: auto;
+  }
+  .mkf .mf-facets[data-open="false"] {
+    display: none;
   }
   .mkf .mf-xbody {
     grid-template-columns: minmax(0, 1fr);
@@ -1131,6 +1165,30 @@
   }
 }
 @media (max-width: 760px) {
+  .mkf .mf-gridbar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mkf .mf-qbar {
+    min-height: 38px;
+    margin-bottom: 8px;
+    padding: 4px;
+  }
+  .mkf .mf-qhint {
+    display: none;
+  }
+  .mkf .mf-gridbar .grow {
+    flex-basis: 100%;
+  }
+  .mkf .mf-gridbar .mf-seg button {
+    padding-inline: 6px;
+  }
+  .mkf .mf-g .mf-who {
+    max-width: 185px;
+  }
+  .mkf .mf-gfoot {
+    flex-wrap: wrap;
+  }
   .mkf .mf-bulk {
     max-width: calc(100vw - 16px);
     flex-wrap: wrap;
@@ -1141,6 +1199,23 @@
   .mkf .mf-bulk .sepv,
   .mkf .mf-gfoot .keys {
     display: none;
+  }
+}
+@media (max-width: 360px) {
+  .mkf .mf-g th.ck,
+  .mkf .mf-g td.ck {
+    width: 52px;
+    padding-inline-start: 4px;
+    padding-inline-end: 2px;
+  }
+  .mkf .mf-g .mf-who {
+    gap: 6px;
+    min-width: 145px;
+    max-width: 160px;
+  }
+  .mkf .mf-g .mf-who .mf-ico.sm {
+    width: 24px;
+    height: 24px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

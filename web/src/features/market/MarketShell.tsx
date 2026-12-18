@@ -4,18 +4,28 @@
 
 import { softwareLogo } from '@h0/core/logos';
 import type { CategoryId, Listing } from '@h0/core/marketCatalog';
-import { compactNumber, getCategories, httpsOnly, searchCatalog } from '@h0/core/marketCatalog';
+import {
+  catalogProviders,
+  compactNumber,
+  getCatalogRegistry,
+  httpsOnly,
+  searchCatalog,
+} from '@h0/core/marketCatalog';
 import { softwareName } from '@h0/core/marketCompat';
-import { fuse } from '@h0/core/marketFuse';
+import { fuse, PLATFORM } from '@h0/core/marketFuse';
 import { listPresets } from '@h0/core/marketPresets';
+import { can } from '@h0/core/permissions';
+import { searchSpigot, toListing } from '@h0/core/spiget';
 import { Icon, type IconName } from '@h0/ds';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Outlet, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useAccount, useServers } from '@/api/queries';
 import { InDock } from '@/shell/dockSlot';
-import { itemRouteId, KIND_LOOK } from './Fused';
+import { itemRouteId, KIND_LOOK, MarketImage } from './Fused';
+import { InstallJobs } from './InstallJobs';
+import { useMarketCopy } from './i18n';
 import './market.css';
-import { useAllCollections, useWatches } from './social';
 import './social.css';
 import { ForPicker } from './ForPicker';
 import { PublishWizard } from './PublishWizard';
@@ -86,7 +96,8 @@ const COUNTED = CATS.filter((c) => c.id !== 'discover');
 export function useWorldsOn() {
   const cats = useQuery({
     queryKey: ['market', 'categories'],
-    queryFn: ({ signal }) => getCategories(signal),
+    queryFn: ({ signal }) => getCatalogRegistry(signal),
+    select: (registry) => registry?.categories ?? null,
     staleTime: 600_000,
     retry: false,
   });
@@ -97,46 +108,60 @@ export function useWorldsOn() {
 export const isSoon = (id: string, worlds: boolean) =>
   id === 'world' ? !worlds : !!CATS.find((c) => c.id === id)?.soon;
 
-/** Pill counts: one tiny search per category (cached for an hour). */
-export function useCatCounts() {
-  const worlds = useWorldsOn();
+/** Only show a count when the catalog has one source or a preset total. Merged catalogs have no unique total. */
+export function useCatCounts(enabled = true) {
+  const categories = useQuery({
+    queryKey: ['market', 'categories'],
+    queryFn: ({ signal }) => getCatalogRegistry(signal),
+    select: (registry) => registry?.categories ?? null,
+    staleTime: 600_000,
+    retry: false,
+  });
   const counts = useQueries({
-    queries: COUNTED.map((c) => ({
-      queryKey: ['market', 'count', c.id],
-      queryFn: async () =>
-        c.id === 'preset'
-          ? ((await listPresets({}))?.total ?? null)
-          : ((
-              await searchCatalog(c.id === 'world' ? 'curseforge' : 'modrinth', {
-                category: c.id as CategoryId,
-                q: '',
-                offset: 0,
-              })
-            )?.total_hits ?? null),
-      enabled: c.id !== 'world' || worlds,
-      staleTime: 3_600_000,
-      retry: false,
-    })),
+    queries: COUNTED.map((c) => {
+      const providers = categories.data?.find((category) => category.id === c.id)?.providers ?? [];
+      const provider = c.id === 'plugin' || providers.length !== 1 ? undefined : providers[0];
+      return {
+        queryKey: ['market', 'count', c.id, provider],
+        queryFn: async ({ signal }: { signal: AbortSignal }) =>
+          c.id === 'preset'
+            ? ((await listPresets({}))?.total ?? null)
+            : provider
+              ? ((await searchCatalog(provider, { category: c.id as CategoryId, q: '', offset: 0 }, signal))
+                  ?.total_hits ?? null)
+              : null,
+        enabled: enabled && (c.id === 'preset' || !!provider),
+        staleTime: 3_600_000,
+        retry: false,
+      };
+    }),
   });
   return (id: string) => {
     const n = counts[COUNTED.findIndex((c) => c.id === id)]?.data;
-    return typeof n === 'number' && n > 0 ? compactNumber(n) : null;
+    return typeof n === 'number' ? compactNumber(n) : null;
   };
 }
 
 export function MarketShell() {
+  const copy = useMarketCopy();
+  const listId = useId();
   const loc = useLocation();
   const search = useSearch({ strict: false }) as Search;
   const navigate = useNavigate();
   const t = useMarketTarget();
+  const accountId = useAccount().data?.uuid;
+  const allServers = useServers().data ?? [];
   const target = t.target;
   const [pub, setPub] = useState(false);
   const home = loc.pathname === '/market';
   const worlds = useWorldsOn();
   // on an item page the pill of its category stays lit; the search box starts empty there
-  const cat = (CATS.find((c) => c.id === search.category && !isSoon(c.id, worlds))?.id ??
-    (home ? 'discover' : null)) as CategoryId | 'discover' | null;
-  const countOf = useCatCounts();
+  const cat =
+    search.category === 'all' || (home && !search.category && !!search.q)
+      ? 'all'
+      : ((CATS.find((c) => c.id === search.category && !isSoon(c.id, worlds))?.id ??
+          (home ? 'discover' : null)) as CategoryId | 'discover' | 'all' | null);
+  const countOf = useCatCounts(home);
   const [q, setQ] = useState(home ? (search.q ?? '') : '');
   const [dq, setDq] = useState('');
   const [suggOpen, setSuggOpen] = useState(false);
@@ -148,7 +173,13 @@ export function MarketShell() {
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
-      if (e.key === '/' && !/INPUT|TEXTAREA/.test(el.tagName) && !el.isContentEditable) {
+      if (
+        e.key === '/' &&
+        !e.defaultPrevented &&
+        !/INPUT|TEXTAREA/.test(el.tagName) &&
+        !el.isContentEditable &&
+        !el.closest('[role=dialog],[role=menu]')
+      ) {
         e.preventDefault();
         box.current?.focus();
       }
@@ -189,9 +220,15 @@ export function MarketShell() {
   };
   const searchScope: CategoryId | 'all' = cat && cat !== 'discover' ? cat : 'all';
   const primaryKind = defaultKind(target?.software);
+  const registry = useQuery({
+    queryKey: ['market', 'categories'],
+    queryFn: ({ signal }) => getCatalogRegistry(signal),
+    staleTime: 600_000,
+    retry: false,
+  });
   const live = useQuery({
-    queryKey: ['market', 'quick-search', searchScope, primaryKind, dq],
-    queryFn: async ({ signal }): Promise<LiveHit[]> => {
+    queryKey: ['market', 'quick-search', searchScope, primaryKind, worlds, registry.data, dq],
+    queryFn: async ({ signal }): Promise<{ hits: LiveHit[]; failed: string[] }> => {
       const toHit = (l: Listing, c: CategoryId): LiveHit => {
         const prov = l.provider ?? 'modrinth';
         return {
@@ -205,119 +242,109 @@ export function MarketShell() {
           routeId: itemRouteId(prov, l.project_id, l.slug),
         };
       };
-      if (searchScope === 'preset') {
-        const ps = await listPresets({ q: dq }).catch(() => null);
-        return (ps?.presets ?? []).slice(0, 6).map((p) => ({
-          key: `preset:${p.id}`,
-          title: p.name,
-          sub: p.summary || `by ${p.publisher.name}`,
-          icon: httpsOnly(p.cover_url),
-          cat: 'preset',
-          downloads: p.downloads || 0,
-          provider: 'local',
-          routeId: p.slug,
-          presetQuery: p.name,
-        }));
-      }
-      if (searchScope === 'world') {
-        const w = await searchCatalog(
-          'curseforge',
-          { category: 'world', q: dq, sort: 'relevance', offset: 0 },
-          signal,
-        ).catch(() => null);
-        return ((w?.hits ?? []) as Listing[])
-          .slice(0, 6)
-          .map((x) => toHit({ ...x, provider: 'curseforge' }, 'world'));
-      }
-      if (searchScope === 'plugin') {
-        const [m, h] = await Promise.all([
-          searchCatalog(
-            'modrinth',
-            { category: 'plugin', q: dq, sort: 'relevance', offset: 0 },
-            signal,
-          ).catch(() => null),
-          searchCatalog('hangar', { category: 'plugin', q: dq, sort: 'relevance', offset: 0 }, signal).catch(
-            () => null,
-          ),
-        ]);
-        return fuse([
-          (m?.hits ?? []) as Listing[],
-          ((h?.hits ?? []) as Listing[]).map((x) => ({ ...x, provider: 'hangar' as const })),
-        ])
-          .slice(0, 6)
-          .map((x) => toHit(x, 'plugin'));
-      }
-      if (searchScope !== 'all') {
-        const m = await searchCatalog(
-          'modrinth',
-          { category: searchScope, q: dq, sort: 'relevance', offset: 0 },
-          signal,
-        ).catch(() => null);
-        return ((m?.hits ?? []) as Listing[]).slice(0, 6).map((x) => toHit(x, searchScope));
-      }
-      // Global dropdown (Discover / other pages): blend top plugins, mods, and presets with server's kind first
       const secondaryKind: CategoryId = primaryKind === 'mod' ? 'plugin' : 'mod';
-      const [first, second, presets] = await Promise.all([
-        searchCatalog(
-          'modrinth',
-          { category: primaryKind, q: dq, sort: 'relevance', offset: 0 },
-          signal,
-        ).catch(() => null),
-        searchCatalog(
-          'modrinth',
-          { category: secondaryKind, q: dq, sort: 'relevance', offset: 0 },
-          signal,
-        ).catch(() => null),
-        listPresets({ q: dq }).catch(() => null),
-      ]);
-      const a = ((first?.hits ?? []) as Listing[]).slice(0, 4).map((x) => toHit(x, primaryKind));
-      const b = ((second?.hits ?? []) as Listing[]).slice(0, 3).map((x) => toHit(x, secondaryKind));
-      const p: LiveHit[] = (presets?.presets ?? []).slice(0, 2).map((x) => ({
-        key: `preset:${x.id}`,
-        title: x.name,
-        sub: x.summary || `by ${x.publisher.name}`,
-        icon: httpsOnly(x.cover_url),
-        cat: 'preset',
-        downloads: x.downloads || 0,
-        provider: 'local',
-        routeId: x.slug,
-        presetQuery: x.name,
-      }));
-      // Deduplicate cross-listed Modrinth projects (e.g. Voice Chat in both plugins and mods)
+      const categories: CategoryId[] =
+        searchScope === 'all'
+          ? [
+              primaryKind,
+              secondaryKind,
+              'modpack',
+              'datapack',
+              'resourcepack',
+              ...(worlds ? ['world' as const] : []),
+            ]
+          : searchScope === 'preset'
+            ? []
+            : [searchScope];
+      const failed = new Set<string>();
+      const categoryLists = categories.map(async (category) => {
+        const providers = catalogProviders(category, registry.data);
+        const resultLists = await Promise.all(
+          providers.map(async (provider): Promise<Listing[]> => {
+            try {
+              if (provider === 'spigot') {
+                const result = await searchSpigot({ q: dq, sort: 'relevance', page: 0, size: 10 }, signal);
+                return result.hits.map((r) => ({ ...toListing(r), category }));
+              }
+              const result = await searchCatalog(provider, { category, q: dq, sort: 'relevance' }, signal);
+              if (!result) throw new Error('Catalog unavailable');
+              return result.hits.map((l) => ({ ...l, provider, category }));
+            } catch (error) {
+              if (signal.aborted) throw error;
+              failed.add(provider);
+              return [];
+            }
+          }),
+        );
+        const hits = fuse(resultLists);
+        // A preview ranks exact and prefix matches before the provider's general results.
+        const needle = dq.toLowerCase();
+        const relevance = (hit: Listing) =>
+          hit.title.toLowerCase() === needle ? 2 : hit.title.toLowerCase().startsWith(needle) ? 1 : 0;
+        return hits.sort((a, b) => relevance(b) - relevance(a)).map((l) => toHit(l, category));
+      });
+      const presetList =
+        searchScope === 'all' || searchScope === 'preset'
+          ? listPresets({ q: dq, limit: 8 })
+              .then((result): LiveHit[] => {
+                if (!result) throw new Error('Presets unavailable');
+                return result.presets.map((p) => ({
+                  key: `preset:${p.id}`,
+                  title: p.name,
+                  sub: p.summary || p.publisher.name,
+                  icon: httpsOnly(p.cover_url),
+                  cat: 'preset',
+                  downloads: p.downloads ?? 0,
+                  provider: 'local',
+                  routeId: p.slug,
+                  presetQuery: p.slug,
+                }));
+              })
+              .catch((): LiveHit[] => {
+                failed.add('local');
+                return [];
+              })
+          : Promise.resolve([]);
+      const lists = await Promise.all([...categoryLists, presetList]);
       const seen = new Set<string>();
-      const merged: LiveHit[] = [];
-      for (const hit of [...a.slice(0, 3), ...b.slice(0, 2), ...a.slice(3), ...b.slice(2), ...p]) {
-        const dupKey = `${hit.provider}:${hit.routeId}`;
-        if (seen.has(dupKey)) continue;
-        seen.add(dupKey);
-        merged.push(hit);
-        if (merged.length >= 6) break;
+      const hits: LiveHit[] = [];
+      for (let index = 0; index < 8 && hits.length < 8; index++) {
+        for (const list of lists) {
+          const hit = list[index];
+          if (!hit || seen.has(hit.key)) continue;
+          seen.add(hit.key);
+          hits.push(hit);
+          if (hits.length === 8) break;
+        }
       }
-      return merged;
+      return { hits, failed: [...failed] };
     },
-    enabled: suggOpen && dq.length >= 2,
+    enabled: suggOpen && dq.length >= 2 && !registry.isPending,
     staleTime: 60_000,
     retry: false,
   });
 
-  const browse = cat && cat !== 'discover' && cat !== 'preset' ? cat : null;
+  const browse = cat && cat !== 'discover' && cat !== 'preset' && cat !== 'all' ? cat : null;
+  const browseCount = browse ? countOf(browse) : null;
+  const browseType = browse ? (TYPE[browse] ?? 'item').toLowerCase() : 'item';
+  const browsePlaceholder = `Search ${browseCount ? `${browseCount} ` : ''}${browseType}${browseCount === '1' ? '' : 's'}`;
   const profPage = loc.pathname === '/market/profile';
   const colls =
     loc.pathname === '/market/collections' ||
     loc.pathname.startsWith('/market/collections/') ||
     loc.pathname === '/market/watching';
-  const tab = profPage
-    ? 'profile'
-    : colls
-      ? 'collections'
-      : home && cat && cat !== 'discover'
-        ? 'browse'
-        : home
-          ? 'discover'
-          : null;
-  const collCount = useAllCollections().list.length;
-  const watches = useWatches().data;
-  const savedCount = collCount + (watches?.length ?? 0);
+  const tab =
+    loc.pathname === '/market/library'
+      ? 'library'
+      : profPage
+        ? 'profile'
+        : colls
+          ? 'collections'
+          : home && cat && cat !== 'discover'
+            ? 'browse'
+            : home
+              ? 'discover'
+              : null;
   const needle = q.trim().toLowerCase();
   const typing = needle.length >= 2;
   const matchedRecent = needle ? recent.filter((x) => x.toLowerCase().includes(needle)) : recent;
@@ -327,7 +354,8 @@ export function MarketShell() {
         5,
       )
     : QUICK_JUMPS.slice(0, 5);
-  const liveHits = typing ? (live.data ?? []) : [];
+  const liveHits = typing && dq === q.trim() ? (live.data?.hits ?? []) : [];
+  const failedQuickSources = dq === q.trim() ? (live.data?.failed ?? []) : [];
   type SuggItem =
     | { kind: 'hit'; hit: LiveHit }
     | { kind: 'submit'; query: string }
@@ -342,14 +370,16 @@ export function MarketShell() {
         ...matchedRecent.map((term) => ({ kind: 'recent' as const, term })),
         ...matchedJumps.map((jump) => ({ kind: 'jump' as const, jump })),
       ];
-  const browseTargetCat: CategoryId = cat && cat !== 'discover' ? cat : primaryKind;
+  const browseTargetCat: CategoryId | 'all' = cat && cat !== 'discover' ? cat : 'all';
+  const showSuggestions = suggOpen && (suggItems.length > 0 || typing);
+  const activeOption = showSuggestions && suggItems[suggIdx] ? `${listId}-${suggIdx}` : undefined;
   const pickSugg = (it: SuggItem) => {
     if (it.kind === 'hit') {
       if (q.trim()) setRecent(saveRecent(q));
       setSuggOpen(false);
       setSuggIdx(-1);
       if (it.hit.presetQuery) {
-        go('preset', it.hit.presetQuery);
+        void navigate({ to: '/market/presets/$slug', params: { slug: it.hit.routeId } });
         return;
       }
       void navigate({
@@ -374,8 +404,8 @@ export function MarketShell() {
       <InDock>
         <div className="h0-mkbar">
           <div className="mkf mf-bar">
-            <h2>Marketplace</h2>
-            <nav className="mf-tabs" aria-label="Marketplace">
+            <h1>{copy('Marketplace', 'חנות התוספים')}</h1>
+            <nav className="mf-tabs" aria-label={copy('Marketplace', 'חנות התוספים')}>
               <button
                 type="button"
                 className="mf-tab"
@@ -385,7 +415,7 @@ export function MarketShell() {
                   go(undefined);
                 }}
               >
-                Discover
+                {copy('Discover', 'גילוי')}
               </button>
               <button
                 type="button"
@@ -393,7 +423,7 @@ export function MarketShell() {
                 aria-current={tab === 'browse' ? 'page' : undefined}
                 onClick={() => go(cat && cat !== 'discover' ? cat : defaultKind(target?.software))}
               >
-                Browse
+                {copy('Browse', 'עיון')}
               </button>
               <button
                 type="button"
@@ -401,8 +431,15 @@ export function MarketShell() {
                 aria-current={tab === 'collections' ? 'page' : undefined}
                 onClick={() => void navigate({ to: '/market/collections' })}
               >
-                Collections
-                {savedCount ? <small className="mf-tabc num">{savedCount}</small> : null}
+                {copy('Collections', 'אוספים')}
+              </button>
+              <button
+                type="button"
+                className="mf-tab"
+                aria-current={tab === 'library' ? 'page' : undefined}
+                onClick={() => void navigate({ to: '/market/library' })}
+              >
+                {copy('Installed', 'מותקנים')}
               </button>
               <button
                 type="button"
@@ -410,52 +447,75 @@ export function MarketShell() {
                 aria-current={tab === 'profile' ? 'page' : undefined}
                 onClick={() => void navigate({ to: '/market/profile' })}
               >
-                Profile
+                {copy('Profile', 'פרופיל')}
               </button>
             </nav>
             <form
               className="mf-search"
               role="search"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setSuggOpen(false);
+                  setSuggIdx(-1);
+                }
+              }}
               onSubmit={(e) => {
                 e.preventDefault();
                 if (suggOpen && suggIdx >= 0 && suggItems[suggIdx]) {
                   pickSugg(suggItems[suggIdx]);
                   return;
                 }
-                go(browseTargetCat, q);
+                go(
+                  q.trim() ? browseTargetCat : cat && cat !== 'discover' && cat !== 'all' ? cat : primaryKind,
+                  q,
+                );
               }}
             >
               <Icon name="search" size={16} />
               <input
                 ref={box}
                 placeholder={
-                  browse
-                    ? `Search ${countOf(browse) ?? ''} ${(TYPE[browse] ?? 'item').toLowerCase()}s`.replace(
-                        '  ',
-                        ' ',
-                      )
-                    : 'Search plugins, mods, datapacks and presets'
+                  cat === 'preset'
+                    ? copy('Search presets and bundles', 'חיפוש תבניות וחבילות')
+                    : browse
+                      ? copy(browsePlaceholder, 'חיפוש בקטגוריה')
+                      : copy(
+                          'Search plugins, mods, datapacks and presets',
+                          'חיפוש תוספים, מודים, חבילות ותבניות',
+                        )
                 }
-                aria-label="Search the marketplace"
+                aria-label={copy('Search the marketplace', 'חיפוש בחנות התוספים')}
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded={showSuggestions}
+                aria-controls={showSuggestions ? listId : undefined}
+                aria-activedescendant={activeOption}
                 value={q}
                 onFocus={() => setSuggOpen(true)}
-                onBlur={() => window.setTimeout(() => setSuggOpen(false), 140)}
                 onChange={(e) => {
                   setQ(e.target.value);
                   setSuggOpen(true);
                   setSuggIdx(-1);
                 }}
                 onKeyDown={(e) => {
-                  if (!suggOpen || !suggItems.length) return;
+                  if (e.key === 'Escape' && suggOpen) {
+                    e.preventDefault();
+                    setSuggOpen(false);
+                    setSuggIdx(-1);
+                    return;
+                  }
+                  if (!suggOpen && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                    e.preventDefault();
+                    setSuggOpen(true);
+                    return;
+                  }
+                  if (!suggItems.length) return;
                   if (e.key === 'ArrowDown') {
                     e.preventDefault();
                     setSuggIdx((i) => (i + 1) % suggItems.length);
                   } else if (e.key === 'ArrowUp') {
                     e.preventDefault();
                     setSuggIdx((i) => (i <= 0 ? suggItems.length - 1 : i - 1));
-                  } else if (e.key === 'Escape') {
-                    setSuggOpen(false);
-                    setSuggIdx(-1);
                   }
                 }}
               />
@@ -463,7 +523,7 @@ export function MarketShell() {
                 <button
                   type="button"
                   className="mf-search-clr"
-                  aria-label="Clear search"
+                  aria-label={copy('Clear search', 'ניקוי החיפוש')}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setQ('');
@@ -478,22 +538,49 @@ export function MarketShell() {
               ) : (
                 <kbd>/</kbd>
               )}
-              {suggOpen && (suggItems.length > 0 || typing) ? (
-                <div className="mf-sugg" role="listbox" aria-label="Search suggestions">
+              {showSuggestions ? (
+                <div
+                  id={listId}
+                  className="mf-sugg"
+                  role="listbox"
+                  aria-label={copy('Search suggestions', 'הצעות חיפוש')}
+                >
                   {typing ? (
                     <>
                       <div className="mf-sugg-h">
                         <span>
                           {searchScope === 'all'
-                            ? 'Most relevant'
+                            ? copy('Most relevant', 'התוצאות הרלוונטיות ביותר')
                             : `Matching ${(TYPE[searchScope] ?? searchScope).toLowerCase()}s`}
                         </span>
                         {live.isFetching || dq !== q.trim() ? (
-                          <span className="mf-sugg-st">Searching…</span>
+                          <span className="mf-sugg-st" role="status">
+                            {copy('Searching…', 'מחפש…')}
+                          </span>
                         ) : null}
                       </div>
-                      {!liveHits.length && dq === q.trim() && !live.isFetching ? (
-                        <div className="mf-sugg-empty">No quick matches for “{q.trim()}”</div>
+                      {failedQuickSources.length ? (
+                        <div className="mf-sugg-empty" role="status">
+                          {copy('Some sources are unavailable', 'חלק מהמקורות אינם זמינים')}:{' '}
+                          {failedQuickSources
+                            .map((provider) =>
+                              provider === 'local'
+                                ? copy('Presets', 'תבניות')
+                                : (PLATFORM[provider] ?? provider),
+                            )
+                            .join(', ')}
+                        </div>
+                      ) : null}
+                      {!liveHits.length &&
+                      !failedQuickSources.length &&
+                      dq === q.trim() &&
+                      !live.isFetching ? (
+                        <div className="mf-sugg-empty">
+                          {copy(
+                            `No quick matches for “${q.trim()}”`,
+                            `לא נמצאו תוצאות מהירות עבור “${q.trim()}”`,
+                          )}
+                        </div>
                       ) : null}
                       {suggItems.map((it, idx) => {
                         if (it.kind === 'hit') {
@@ -504,6 +591,8 @@ export function MarketShell() {
                               key={h.key}
                               type="button"
                               role="option"
+                              id={`${listId}-${idx}`}
+                              tabIndex={-1}
                               aria-selected={suggIdx === idx}
                               className={`mf-sugg-r mf-sugg-hit${suggIdx === idx ? ' on' : ''}`}
                               onMouseDown={(e) => e.preventDefault()}
@@ -512,7 +601,13 @@ export function MarketShell() {
                             >
                               <span className="mf-sugg-ico" aria-hidden="true">
                                 {h.icon ? (
-                                  <img src={h.icon} alt="" width={28} height={28} />
+                                  <MarketImage
+                                    src={h.icon}
+                                    alt=""
+                                    width={28}
+                                    height={28}
+                                    fallback={<Icon name={KIND_LOOK[h.cat]?.icon ?? 'plug'} size={14} />}
+                                  />
                                 ) : (
                                   <Icon name={KIND_LOOK[h.cat]?.icon ?? 'plug'} size={14} />
                                 )}
@@ -541,6 +636,8 @@ export function MarketShell() {
                               key="submit"
                               type="button"
                               role="option"
+                              id={`${listId}-${idx}`}
+                              tabIndex={-1}
                               aria-selected={suggIdx === idx}
                               className={`mf-sugg-r mf-sugg-all${suggIdx === idx ? ' on' : ''}`}
                               onMouseDown={(e) => e.preventDefault()}
@@ -551,7 +648,7 @@ export function MarketShell() {
                               <span className="lbl">
                                 Search{' '}
                                 {searchScope === 'all'
-                                  ? 'Browse'
+                                  ? copy('all categories', 'בכל הקטגוריות')
                                   : `all ${(TYPE[searchScope] ?? searchScope).toLowerCase()}s`}{' '}
                                 for <b>“{it.query}”</b>
                               </span>
@@ -566,7 +663,7 @@ export function MarketShell() {
                     <>
                       {matchedRecent.length ? (
                         <div className="mf-sugg-h">
-                          <span>Recent</span>
+                          <span>{copy('Recent', 'חיפושים אחרונים')}</span>
                           <button
                             type="button"
                             onMouseDown={(e) => e.preventDefault()}
@@ -579,7 +676,7 @@ export function MarketShell() {
                               }
                             }}
                           >
-                            Clear
+                            {copy('Clear', 'ניקוי')}
                           </button>
                         </div>
                       ) : null}
@@ -592,12 +689,14 @@ export function MarketShell() {
                           <div key={it.kind === 'recent' ? `r:${it.term}` : `j:${it.jump.label}`}>
                             {isFirstJump ? (
                               <div className="mf-sugg-h">
-                                <span>Quick jump</span>
+                                <span>{copy('Quick jump', 'מעבר מהיר')}</span>
                               </div>
                             ) : null}
                             <button
                               type="button"
                               role="option"
+                              id={`${listId}-${idx}`}
+                              tabIndex={-1}
                               aria-selected={suggIdx === idx}
                               className={`mf-sugg-r${suggIdx === idx ? ' on' : ''}`}
                               onMouseDown={(e) => e.preventDefault()}
@@ -608,7 +707,7 @@ export function MarketShell() {
                                 <>
                                   <Icon name="clock" size={14} />
                                   <span className="lbl">{it.term}</span>
-                                  <small>Search</small>
+                                  <small>{copy('Search', 'חיפוש')}</small>
                                 </>
                               ) : (
                                 <>
@@ -631,6 +730,13 @@ export function MarketShell() {
               ) : null}
             </form>
             <ForPicker t={t} onPublish={() => setPub(true)} />
+            <InstallJobs
+              allowedServers={allServers
+                .filter((server) => can(server, 'files.read') && !server.is_suspended)
+                .map((server) => server.uuid_short)}
+              actionServers={t.servers.map((server) => server.uuid_short)}
+              accountId={accountId}
+            />
           </div>
         </div>
       </InDock>
@@ -655,8 +761,7 @@ export function MarketShell() {
           worlds={worlds}
           countOf={countOf}
           onPick={(id) => {
-            setQ('');
-            go(id);
+            go(id, search.q);
           }}
         />
       ) : null}
@@ -683,8 +788,21 @@ function CatPills({
   countOf: (id: string) => string | null;
   onPick: (id: string) => void;
 }) {
+  const copy = useMarketCopy();
+  const labels: Record<string, string> = {
+    plugin: 'תוספים',
+    mod: 'מודים',
+    modpack: 'חבילות מודים',
+    datapack: 'חבילות נתונים',
+    resourcepack: 'חבילות משאבים',
+    preset: 'תבניות',
+    world: 'עולמות',
+  };
   return (
-    <nav className="mf-kinds" aria-label="Kinds">
+    <nav className="mf-kinds" aria-label={copy('Kinds', 'סוגים')}>
+      <button type="button" className="mf-kind" aria-pressed={cat === 'all'} onClick={() => onPick('all')}>
+        {copy('All categories', 'כל הקטגוריות')}
+      </button>
       {CATS.filter((c) => c.id !== 'discover').map((c) => (
         <button
           key={c.id}
@@ -695,8 +813,12 @@ function CatPills({
           onClick={() => onPick(c.id)}
         >
           <Icon name={c.icon} size={16} />
-          {c.label}
-          {isSoon(c.id, worlds) ? <small>soon</small> : countOf(c.id) ? <small>{countOf(c.id)}</small> : null}
+          {copy(c.label, labels[c.id] ?? c.label)}
+          {isSoon(c.id, worlds) ? (
+            <small>{copy('soon', 'בקרוב')}</small>
+          ) : countOf(c.id) ? (
+            <small>{countOf(c.id)}</small>
+          ) : null}
         </button>
       ))}
     </nav>

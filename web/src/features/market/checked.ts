@@ -1,67 +1,74 @@
-// What real install checks found (owner 2026-11-17: cards said "Should work" on things that didn't). The install
-// dialog records the engine's plan verdict, and a failed install job records "no"; cards pass it to quickCompat.
-// Kept per browser (localStorage `h0:compat`, at most 400 entries); it's a hint, the engine still decides.
-import type { CategoryId, Listing } from '@h0/core/marketCatalog';
-import { quickCompat } from '@h0/core/marketCompat';
-import type { EngineTarget } from '@h0/core/marketEngine';
+// Short-lived, target-specific results from the engine's compatibility plan.
+import type { CategoryId, Listing, SourceId } from '@h0/core/marketCatalog';
+import { type MarketTarget, quickCompat } from '@h0/core/marketCompat';
+import type { Plan } from '@h0/core/marketEngine';
+import { storage } from '@h0/core/storage';
 import { useSyncExternalStore } from 'react';
 
 type Verdict = 'ok' | 'no';
-const KEY = 'h0:compat';
+type Entry = { verdict: Verdict; expires: number };
+const KEY = 'h0:compat:v2';
+const TTL = 5 * 60_000;
 const MAX = 400;
-let map: Map<string, Verdict> | null = null;
+const map = new Map<string, Entry>();
 let tick = 0;
+let loaded = false;
 const subs = new Set<() => void>();
 
-function load(): Map<string, Verdict> {
-  if (map) return map;
-  map = new Map();
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as [string, Verdict][];
-    for (const [k, v] of raw) if (v === 'ok' || v === 'no') map.set(k, v);
-  } catch {
-    /* private mode or bad data: start empty */
+function load() {
+  if (!loaded) {
+    loaded = true;
+    const entries = storage.json<[string, Entry][]>(KEY, []);
+    for (const row of Array.isArray(entries) ? entries : []) {
+      if (!Array.isArray(row)) continue;
+      const [key, entry] = row;
+      if (entry?.expires > Date.now() && ['ok', 'no'].includes(entry.verdict)) map.set(key, entry);
+    }
   }
   return map;
 }
 
-/** One item on one kind of target (software + Minecraft version); the platform is left out so merged rows match. */
-export function checkKey(id: string, t: EngineTarget | null): string | null {
+/** Provider, project, category and exact target are all part of a compatibility result. */
+export function checkKey(
+  provider: SourceId,
+  id: string,
+  category: CategoryId,
+  t: MarketTarget | null,
+): string | null {
   if (!t) return null;
-  return [id, t.software ?? '', t.version ?? ''].join('|');
+  return JSON.stringify([provider, id, category, t.server, t.instance, t.software, t.version]);
 }
 
-/** quickCompat with what a real check found for this item. */
-export function compat(l: Listing, c: CategoryId, t: EngineTarget | null) {
-  return quickCompat(l, c, t, checked(checkKey(l.project_id, t)));
+export function compat(l: Listing, c: CategoryId, t: MarketTarget | null) {
+  return quickCompat(l, c, t, checked(checkKey(l.provider ?? 'modrinth', l.project_id, c, t)));
 }
 
-export function rememberCheck(key: string | null, v: Verdict) {
-  if (!key) return;
-  const m = load();
-  if (m.get(key) === v) return;
-  m.delete(key);
-  m.set(key, v);
-  while (m.size > MAX) m.delete(m.keys().next().value as string);
-  try {
-    localStorage.setItem(KEY, JSON.stringify([...m]));
-  } catch {
-    /* storage full or blocked: keep it for this tab */
-  }
+/** Only a fresh plan for the default version establishes listing compatibility. */
+export function rememberPlan(key: string | null, plan: Plan, project: string, explicitVersion: boolean) {
+  if (!key || explicitVersion) return;
+  const incompatible = plan.incompatible?.some((i) => i.project_id === project);
+  const verdict = incompatible ? 'no' : plan.blocked || plan.incompatible?.length ? null : 'ok';
+  const entries = load();
+  if (!verdict && !entries.has(key)) return;
+  entries.delete(key);
+  if (verdict) entries.set(key, { verdict, expires: Date.now() + TTL });
+  for (const [id, entry] of entries) if (entry.expires <= Date.now()) entries.delete(id);
+  while (entries.size > MAX) entries.delete(entries.keys().next().value as string);
+  storage.setJson(KEY, [...entries]);
   tick++;
-  for (const f of subs) f();
+  for (const listener of subs) listener();
 }
 
 export function checked(key: string | null): Verdict | null {
-  return key ? (load().get(key) ?? null) : null;
+  const entry = key ? load().get(key) : undefined;
+  return entry && entry.expires > Date.now() ? entry.verdict : null;
 }
 
-/** Re-render when a check is recorded (call once per page that draws cards). */
 export function useChecks(): number {
   return useSyncExternalStore(
-    (f) => {
-      subs.add(f);
-      return () => subs.delete(f);
+    (listener) => {
+      subs.add(listener);
+      return () => subs.delete(listener);
     },
     () => tick,
   );

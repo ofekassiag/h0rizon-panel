@@ -92,6 +92,7 @@
   font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
 }
 
 .mkf .mf-prof-ver {
@@ -113,6 +114,7 @@
   font-size: 13.5px;
   color: var(--mute);
   max-width: 62ch;
+  overflow-wrap: anywhere;
 }
 
 .mkf .mf-prof-links {

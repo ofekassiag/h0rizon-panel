@@ -52,6 +52,10 @@ export function loadersFor(category: CategoryId, software: string | null): strin
   return null;
 }
 
+/** Providers may advertise a major.minor release covering every patch within it. */
+export const gameVersionMatches = (listed: string, target: string) =>
+  listed === target || target.startsWith(`${listed}.`);
+
 export interface QuickCompat {
   tone: 'ok' | 'wn' | 'no';
   text: string;
@@ -91,7 +95,7 @@ export function quickCompat(
   }
   // "1.21" (Hangar, SpigotMC) covers 1.21.4
   const tv = t.version;
-  if (tv && l.versions?.length && !l.versions.some((v) => v === tv || tv.startsWith(`${v}.`)))
+  if (tv && l.versions?.length && !l.versions.some((v) => gameVersionMatches(v, tv)))
     return { tone: 'wn', text: `Not marked for ${t.version}`, action: 'install' };
   if (known === 'ok')
     return { tone: 'ok', text: t.version ? `Works on ${t.version}` : 'Compatible', action: 'install' };

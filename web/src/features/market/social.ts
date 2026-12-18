@@ -145,8 +145,8 @@ export function useWatch(k: AddonKey, meta: WatchMeta) {
 }
 
 /** Your watched add-ons (null on a panel without the route). */
-export const useWatches = () =>
-  useQuery({ queryKey: watchesKey, queryFn: listWatches, staleTime: 60_000, retry: false });
+export const useWatches = (enabled = true) =>
+  useQuery({ queryKey: watchesKey, queryFn: listWatches, enabled, staleTime: 60_000, retry: false });
 
 /** Your collections and the public ones (the Collections tab), yours first. */
 export function useAllCollections() {

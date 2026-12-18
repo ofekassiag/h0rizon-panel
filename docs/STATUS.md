@@ -1,11 +1,15 @@
 # H0rizon Panel: status at a glance
 
-For the owner. Updated 2026-11-21. Details: what changed is in [CHANGELOG.md](CHANGELOG.md), the plan is
+For the owner. Updated 2026-12-18. Details: what changed is in [CHANGELOG.md](CHANGELOG.md), the plan is
 [REBUILD_PLAN.md](../REBUILD_PLAN.md), how the system fits together is [HOW_IT_WORKS.md](HOW_IT_WORKS.md), and facts
 and decisions are in [SOURCE_OF_TRUTH.md](SOURCE_OF_TRUTH.md).
 
 ## Right now
 <!-- Keep this section current state only, ~25 lines. History belongs in CHANGELOG.md. -->
+- **Marketplace audit fixes (2026-12-18):** shared target and job tracking, provider-safe catalog browsing,
+  cross-category search, preset details and pagination, restored Installed library, and responsive/accessibility
+  improvements. Source backup verified; the owner approved deployment through the normal release checks.
+
 - **Dependencies a provider can't list (2026-12-01, live as `5e3312e3ae95`):** a known list (Vault for EssentialsX),
   hints read from descriptions, and missing-dependency names from the crash log with "Find <name>".
   Details: CHANGELOG 2026-12-01. Merged into `main` (with the D-048 server pages, live as `35d5aabd1f8d`) on 2026-12-01.

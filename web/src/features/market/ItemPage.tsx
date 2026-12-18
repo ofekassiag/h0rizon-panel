@@ -1,3 +1,4 @@
+import { can } from '@h0/core/permissions';
 // A marketplace add-on (`/market/:provider/:id`), built to the prototype's item page (D-046,
 // tools/prototypes/market/fused.html `itemPage()`): Back, a pixel banner, the 112px icon on a ring, the title with the
 // newest version in blue, a meta row (kind, creator with a hover card, rating, downloads, tags); then tabs (Overview,
@@ -21,12 +22,13 @@ import {
   providerPage,
   searchCatalog,
 } from '@h0/core/marketCatalog';
-import { hueOf, loadersFor, softwareName } from '@h0/core/marketCompat';
+import { gameVersionMatches, hueOf, loadersFor, softwareName } from '@h0/core/marketCompat';
 import { getInstalled } from '@h0/core/marketEngine';
 import { fuse, PLATFORM } from '@h0/core/marketFuse';
 import { blockListing, getModeration, unblockListing } from '@h0/core/marketPresets';
 import { type AddonKey, getTogether } from '@h0/core/marketSocial';
 import { cleanDescription } from '@h0/core/marketText';
+import { isMultiInstance } from '@h0/core/minecraft/gameRoot';
 import { descriptionRequirements, type Mention } from '@h0/core/requirements';
 import { searchSpigot, toListing } from '@h0/core/spiget';
 import { ago } from '@h0/core/time';
@@ -41,8 +43,9 @@ import { BadgeTags } from './Badges';
 import { ReportDialog, type ReportTarget } from './Community';
 import { compat, useChecks } from './checked';
 import { ForPicker } from './ForPicker';
-import { itemRouteId, KIND_LOOK, Mosaic, mcRange, Verdict } from './Fused';
+import { itemRouteId, KIND_LOOK, MarketImage, Mosaic, mcRange, Verdict } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
+import { useMarketCopy } from './i18n';
 import { modKey } from './modCount';
 import { SavePop, VoteWidget, WatchButton } from './SocialParts';
 import { SpigotItemPage } from './Spigot';
@@ -184,7 +187,15 @@ function Ico({
 }) {
   const img = httpsOnly(url);
   return img ? (
-    <img className="mf-px" src={img} alt="" width={size} height={size} style={{ borderRadius: radius }} />
+    <MarketImage
+      className="mf-px"
+      src={img}
+      alt=""
+      width={size}
+      height={size}
+      style={{ borderRadius: radius }}
+      fallback={<PixelIcon seed={title} size={size} radius={radius} />}
+    />
   ) : (
     <PixelIcon seed={title} size={size} radius={radius} />
   );
@@ -240,6 +251,7 @@ export function ItemPage() {
 }
 
 function ProviderItemPage() {
+  const copy = useMarketCopy();
   const { provider, id } = useParams({ strict: false }) as { provider: ProviderId; id: string };
   const search = useSearch({ strict: false }) as { category?: string; tab?: string };
   const navigate = useNavigate();
@@ -325,13 +337,25 @@ function ProviderItemPage() {
   if (!d)
     return (
       <div className="scr">
-        <EmptyState icon="store" title="This item couldn’t be loaded">
+        <EmptyState
+          icon="store"
+          title={copy('This item couldn’t be loaded', 'טעינת הפריט נכשלה')}
+          actions={
+            detail.isError ? (
+              <button type="button" className="mf-btn" onClick={() => void detail.refetch()}>
+                {copy('Retry', 'נסה שוב')}
+              </button>
+            ) : null
+          }
+        >
           {detail.error ? (detail.error as Error).message : 'It may have been removed from the provider.'}
         </EmptyState>
       </div>
     );
   const v = compat(
     {
+      provider,
+      category: cat,
       project_id: d.project_id,
       slug: d.slug,
       title: d.title,
@@ -346,14 +370,29 @@ function ProviderItemPage() {
   );
   const vs = (versions.data ?? []) as ListingVersion[];
   const latest = vs.find((x) => x.files.length) ?? vs[0];
-  const picked = vs.find((x) => x.id === pick) ?? latest;
-  const recommended = vs.find((x) => !x.version_type || x.version_type === 'release') ?? vs[0];
+  const compatible = target?.version
+    ? vs.filter((x) => x.game_versions.some((version) => gameVersionMatches(version, target.version ?? '')))
+    : vs;
+  const recommended =
+    compatible.find((x) => x.files.length && (!x.version_type || x.version_type === 'release')) ??
+    compatible.find((x) => x.files.length);
+  const picked = vs.find((x) => x.id === pick) ?? recommended ?? latest;
+  const pickedFits =
+    !target?.version ||
+    !picked?.game_versions?.length ||
+    picked.game_versions.some((version) => gameVersionMatches(version, target.version ?? ''));
+  const multiServer =
+    t.server &&
+    can(t.server, 'settings.install') &&
+    (isMultiInstance(t.server) || t.targets.some((x) => x.instance))
+      ? t.server
+      : undefined;
   const deps = (latest?.dependencies ?? []).filter(
     (x) => x.dependency_type === 'required' || x.dependency_type === 'optional',
   );
   const icon = httpsOnly(d.icon_url);
   const mine = (installed.data?.items ?? []).find(
-    (x) => x.provider === provider && x.project_id === d.project_id,
+    (x) => x.provider === provider && x.project_id === d.project_id && x.category === cat,
   );
   const back = () => {
     if (window.history.length > 1) window.history.back();
@@ -368,7 +407,7 @@ function ProviderItemPage() {
       author: d.authors[0]?.name,
       downloads: d.downloads,
       icon,
-      version_id: picked && picked.id !== latest?.id ? picked.id : null,
+      version_id: picked && pickedFits && (pick || recommended) ? picked.id : null,
       mentions,
     });
   const share = async () => {
@@ -380,10 +419,10 @@ function ProviderItemPage() {
     }
   };
   const tabs: [Tab, string, number | undefined][] = [
-    ['overview', 'Overview', undefined],
-    ['changelog', 'Changelog', vs.length || undefined],
-    ['deps', 'Dependencies', deps.length],
-    ['files', 'Files', undefined],
+    ['overview', copy('Overview', 'סקירה'), undefined],
+    ['changelog', copy('Changelog', 'יומן שינויים'), vs.length || undefined],
+    ['deps', copy('Dependencies', 'תלויות'), deps.length],
+    ['files', copy('Files', 'קבצים'), undefined],
   ];
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
@@ -421,7 +460,7 @@ function ProviderItemPage() {
     <div className="scr mkf mf-item">
       <button type="button" className="mf-back" onClick={back}>
         <Icon name="arrl" size={14} />
-        Back
+        {copy('Back', 'חזרה')}
       </button>
       <div className="mf-banner" aria-hidden="true">
         <Mosaic seed={`${d.title}b`} cols={48} rows={9} />
@@ -431,7 +470,7 @@ function ProviderItemPage() {
           <Ico title={d.title} url={icon} size={112} radius={22} />
         </span>
         <div className="t">
-          <h1 className="mf-big">
+          <h1 className="mf-big" dir="auto">
             {d.title}
             {latest ? <span className="v"> {latest.version_number}</span> : null}
           </h1>
@@ -439,6 +478,10 @@ function ProviderItemPage() {
             <span className="mf-chip">
               <Icon name={KIND_LOOK[cat]?.icon ?? 'plug'} size={12} />
               {KIND_NAME[cat] ?? 'Add-on'}
+            </span>
+            <span className="mf-chip">
+              <MarketImage src={platformLogo(provider) ?? undefined} alt="" width={13} height={13} />
+              {PLATFORM[provider] ?? provider}
             </span>
             {meta.map((m, i) => (
               <span key={(m as { key: string }).key} className="mf-mi">
@@ -461,11 +504,139 @@ function ProviderItemPage() {
       </div>
 
       <div className="mf-ilayout">
+        <aside className="mf-ibox" aria-label={copy('Install', 'התקנה')}>
+          <div className="mf-ipan">
+            <label className="l" htmlFor="mf-isrv">
+              {copy('Install on', 'התקנה על')}
+            </label>
+            <ForPicker t={t} variant="field" id="mf-isrv" />
+            <div className="mf-iverd">
+              <Verdict v={v} installed={!!mine} />
+              {v.tone === 'ok' || v.unchecked || mine ? (
+                <span>{mine ? `${mine.version_number} is on this server` : v.text}</span>
+              ) : null}
+            </div>
+            {vs.length ? (
+              <>
+                <span className="l" id="mf-ivl">
+                  {copy('Version', 'גרסה')}
+                </span>
+                <div className="mf-vpick" role="radiogroup" aria-labelledby="mf-ivl">
+                  {vs.slice(0, 30).map((x) => (
+                    <button
+                      key={x.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={x.id === picked?.id}
+                      disabled={
+                        !!target?.version &&
+                        !!x.game_versions.length &&
+                        !x.game_versions.some((version) => gameVersionMatches(version, target.version ?? ''))
+                      }
+                      onClick={() => setPick(x.id)}
+                    >
+                      <span className="vn">{x.version_number}</span>
+                      {x.version_type && x.version_type !== 'release' ? (
+                        <span className="mf-chip wn xs">{x.version_type === 'beta' ? 'Beta' : 'Alpha'}</span>
+                      ) : null}
+                      {x.id === recommended?.id ? <span className="mf-chip in xs">Recommended</span> : null}
+                      <small>
+                        {[newestMc(x.game_versions), daysAgo(x.date_published)].filter(Boolean).join(' · ')}
+                      </small>
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : versions.isPending ? (
+              <Skeleton w="100%" h={80} />
+            ) : null}
+            {mine ? (
+              <button type="button" className="mf-btn mf-ibig ok" disabled>
+                <Icon name="check" size={16} />
+                Installed {mine.version_number}
+              </button>
+            ) : v.action === 'install' && target ? (
+              <button
+                type="button"
+                className="mf-btn pri mf-ibig"
+                disabled={t.loading || (!!pick && !pickedFits)}
+                onClick={doInstall}
+              >
+                {copy('Install', 'התקנה')}
+                {picked && pickedFits ? ` ${picked.version_number}` : ''}
+              </button>
+            ) : v.action === 'install' ? (
+              <button type="button" className="mf-btn mf-ibig" disabled>
+                {copy('Pick a server first', 'בחר שרת תחילה')}
+              </button>
+            ) : v.action === 'setup' &&
+              multiServer &&
+              (provider === 'modrinth' ||
+                provider === 'curseforge' ||
+                provider === 'ftb' ||
+                provider === 'atlauncher') ? (
+              <Link
+                className="mf-btn pri mf-ibig"
+                to="/servers/$id/instances"
+                params={{ id: multiServer.uuid_short }}
+                search={{ modpack: `${provider}/${d.project_id}` } as never}
+              >
+                {copy('Start as a new instance', 'יצירת מופע חדש')}
+              </Link>
+            ) : (
+              <button type="button" className="mf-btn mf-ibig" disabled>
+                {v.action === 'setup'
+                  ? t.server && !can(t.server, 'settings.install')
+                    ? copy('Instance installation permission required', 'נדרשת הרשאת התקנת מופעים')
+                    : copy('Choose a server with instances', 'בחר שרת עם מופעים')
+                  : `${copy('Doesn’t run on', 'לא פועל על')} ${softwareName(target?.software)}`}
+              </button>
+            )}
+            {size ? (
+              <div className="mf-isize">
+                {fileSize(size)} download{plugish ? ' · restart after' : ''}
+              </div>
+            ) : null}
+          </div>
+          <div className="mf-irow">
+            <WatchButton
+              k={{ provider, project_id: d.project_id }}
+              meta={{ category: cat, title: d.title, icon_url: icon }}
+              className="mf-btn sm"
+            />
+            <SavePop
+              items={[{ provider, project_id: d.project_id, category: cat, title: d.title, icon_url: icon }]}
+              trigger={
+                <button type="button" className="mf-btn sm">
+                  <Glyph name="bookmark" />
+                  {copy('Save', 'שמירה')}
+                </button>
+              }
+            />
+            <button type="button" className="mf-btn sm" onClick={share}>
+              <Glyph name="link" />
+              {copy('Share', 'שיתוף')}
+            </button>
+            <button
+              type="button"
+              className="mf-btn sm icon"
+              aria-label={`Report ${d.title}`}
+              title="Report"
+              onClick={() =>
+                setReporting({ kind: 'listing', ref: `${provider}/${d.project_id}`, name: d.title })
+              }
+            >
+              <Glyph name="flag" />
+            </button>
+          </div>
+          <AdminPanel provider={provider} d={d} />
+          <Details d={d} provider={provider} cat={cat} sources={sources} id={id} />
+        </aside>
         <div className="mf-imain">
           <div
             className="mf-itabs"
             role="tablist"
-            aria-label="About this add-on"
+            aria-label={copy('About this add-on', 'מידע על התוסף')}
             tabIndex={-1}
             onKeyDown={onTabKey}
           >
@@ -496,7 +667,7 @@ function ProviderItemPage() {
               <>
                 <Gallery d={d} onOpen={setShot} />
                 <div className="mf-prose">
-                  {body ? <Markdown text={body} rich /> : <p>{d.description}</p>}
+                  {body ? <Markdown text={body} rich /> : <p dir="auto">{d.description}</p>}
                 </div>
               </>
             ) : tab === 'changelog' ? (
@@ -539,122 +710,6 @@ function ProviderItemPage() {
             }
           />
         </div>
-
-        <aside className="mf-ibox" aria-label="Install">
-          <div className="mf-ipan">
-            <label className="l" htmlFor="mf-isrv">
-              Install on
-            </label>
-            <ForPicker t={t} variant="field" id="mf-isrv" />
-            <div className="mf-iverd">
-              <Verdict v={v} installed={!!mine} />
-              {v.tone === 'ok' || v.unchecked || mine ? (
-                <span>{mine ? `${mine.version_number} is on this server` : v.text}</span>
-              ) : null}
-            </div>
-            {vs.length ? (
-              <>
-                <span className="l" id="mf-ivl">
-                  Version
-                </span>
-                <div className="mf-vpick" role="radiogroup" aria-labelledby="mf-ivl">
-                  {vs.slice(0, 30).map((x) => (
-                    <button
-                      key={x.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={x.id === picked?.id}
-                      onClick={() => setPick(x.id)}
-                    >
-                      <span className="vn">{x.version_number}</span>
-                      {x.version_type && x.version_type !== 'release' ? (
-                        <span className="mf-chip wn xs">{x.version_type === 'beta' ? 'Beta' : 'Alpha'}</span>
-                      ) : null}
-                      {x.id === recommended?.id ? <span className="mf-chip in xs">Recommended</span> : null}
-                      <small>
-                        {[newestMc(x.game_versions), daysAgo(x.date_published)].filter(Boolean).join(' · ')}
-                      </small>
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : versions.isPending ? (
-              <Skeleton w="100%" h={80} />
-            ) : null}
-            {mine ? (
-              <button type="button" className="mf-btn mf-ibig ok" disabled>
-                <Icon name="check" size={16} />
-                Installed {mine.version_number}
-              </button>
-            ) : v.action === 'install' && target ? (
-              <button type="button" className="mf-btn pri mf-ibig" onClick={doInstall}>
-                Install{picked ? ` ${picked.version_number}` : ''}
-              </button>
-            ) : v.action === 'install' ? (
-              <button type="button" className="mf-btn mf-ibig" disabled>
-                Pick a server first
-              </button>
-            ) : v.action === 'setup' &&
-              target &&
-              (provider === 'modrinth' ||
-                provider === 'curseforge' ||
-                provider === 'ftb' ||
-                provider === 'atlauncher') ? (
-              <Link
-                className="mf-btn pri mf-ibig"
-                to="/servers/$id/instances"
-                params={{ id: target.server }}
-                search={{ modpack: `${provider}/${d.project_id}` } as never}
-              >
-                Start as a new instance
-              </Link>
-            ) : (
-              <button type="button" className="mf-btn mf-ibig" disabled>
-                {v.action === 'setup'
-                  ? 'Pick a server to set it up on'
-                  : `Doesn’t run on ${softwareName(target?.software)}`}
-              </button>
-            )}
-            {size ? (
-              <div className="mf-isize">
-                {fileSize(size)} download{plugish ? ' · restart after' : ''}
-              </div>
-            ) : null}
-          </div>
-          <div className="mf-irow">
-            <WatchButton
-              k={{ provider, project_id: d.project_id }}
-              meta={{ category: cat, title: d.title, icon_url: icon }}
-              className="mf-btn sm"
-            />
-            <SavePop
-              items={[{ provider, project_id: d.project_id, category: cat, title: d.title, icon_url: icon }]}
-              trigger={
-                <button type="button" className="mf-btn sm">
-                  <Glyph name="bookmark" />
-                  Save
-                </button>
-              }
-            />
-            <button type="button" className="mf-btn sm" onClick={share}>
-              <Glyph name="link" />
-              Share
-            </button>
-            <button
-              type="button"
-              className="mf-btn sm icon"
-              aria-label={`Report ${d.title}`}
-              title="Report"
-              onClick={() =>
-                setReporting({ kind: 'listing', ref: `${provider}/${d.project_id}`, name: d.title })
-              }
-            >
-              <Glyph name="flag" />
-            </button>
-          </div>
-          <AdminPanel provider={provider} d={d} />
-          <Details d={d} provider={provider} cat={cat} sources={sources} id={id} />
-        </aside>
       </div>
       {shot !== null ? <Lightbox d={d} at={shot} onAt={setShot} onClose={() => setShot(null)} /> : null}
       <InstallDialog item={install} onClose={() => setInstall(null)} />
@@ -746,7 +801,12 @@ function Gallery({ d, onOpen }: { d: ListingDetail; onOpen: (n: number) => void 
           onClick={() => onOpen(n)}
           aria-label={`Open screenshot ${n + 1}${g.title ? `: ${g.title}` : ''}`}
         >
-          <img src={httpsOnly(g.url) ?? ''} alt="" loading="lazy" />
+          <MarketImage
+            src={httpsOnly(g.url) ?? undefined}
+            alt=""
+            loading="lazy"
+            fallback={<span>{g.title || 'Screenshot unavailable'}</span>}
+          />
           {g.title ? <span className="cap">{g.title}</span> : null}
           {n === 2 && shots.length > 3 ? <span className="more">+{shots.length - 3} more</span> : null}
         </button>
@@ -806,7 +866,11 @@ function Lightbox({
         >
           <Icon name="arrl" size={16} />
         </button>
-        <img src={httpsOnly(g.url) ?? ''} alt={g.title ?? `Screenshot ${at + 1}`} />
+        <MarketImage
+          src={httpsOnly(g.url) ?? undefined}
+          alt={g.title ?? `Screenshot ${at + 1}`}
+          fallback={<span>{g.title || 'Screenshot unavailable'}</span>}
+        />
         <button
           type="button"
           className="mf-btn icon"
@@ -826,7 +890,12 @@ function Lightbox({
             aria-label={`Screenshot ${i + 1}`}
             onClick={() => onAt(i)}
           >
-            <img src={httpsOnly(s.url) ?? ''} alt="" loading="lazy" />
+            <MarketImage
+              src={httpsOnly(s.url) ?? undefined}
+              alt=""
+              loading="lazy"
+              fallback={<span>{s.title || 'Unavailable'}</span>}
+            />
           </button>
         ))}
       </div>
@@ -1222,6 +1291,8 @@ function Details({
                 );
               })}
             </span>
+          ) : cat === 'plugin' || cat === 'mod' || cat === 'modpack' ? (
+            'Not specified'
           ) : (
             'Any server'
           )}

@@ -4,14 +4,14 @@
 // software, Popular categories, Recommended for <server>, Creators to follow, Resource packs your players will see,
 // Collections and Start fresh. Cards are the prototype's `.sc` cover cards. Styles in discover.css (scoped .mkf).
 
-import { softwareLogo } from '@h0/core/logos';
+import { platformLogo, softwareLogo } from '@h0/core/logos';
 import {
   type CategoryId,
   compactNumber,
   DEFAULT_LAYOUT,
   DEFAULT_TREND,
   fillTitle,
-  getCategories,
+  getCatalogRegistry,
   getCreator,
   getHome,
   type HomeLayout,
@@ -28,12 +28,13 @@ import {
   type TrendConf,
 } from '@h0/core/marketCatalog';
 import { hueOf, loadersFor, type QuickCompat, softwareName } from '@h0/core/marketCompat';
+import { PLATFORM } from '@h0/core/marketFuse';
 import { type Collection, listCollections, listPresets, type PresetCard } from '@h0/core/marketPresets';
 import type { AddonKey } from '@h0/core/marketSocial';
 import { EmptyState, Icon, type IconName, Skeleton, toast } from '@h0/ds';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Fragment, type ReactNode, useMemo, useRef, useState } from 'react';
+import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useFollow, useSetFollow } from '@/api/extras';
 import { useAccount } from '@/api/queries';
 import { h0json } from '@/features/admin/api';
@@ -49,7 +50,8 @@ import {
   SectionDialog,
   TrendDialog,
 } from './DiscoverEditor';
-import { KIND_LOOK, Verdict } from './Fused';
+import { KIND_LOOK, MarketImage, Verdict } from './Fused';
+import { useMarketCopy } from './i18n';
 import { CATS, isSoon, TYPE, useCatCounts, useWorldsOn } from './MarketShell';
 import { recListing, useRecommendations } from './recommend';
 import { VoteWidget } from './SocialParts';
@@ -153,11 +155,11 @@ function coverUri(name: string, hue: number, w: number, rows: number) {
 /** The item's own icon when it has one, else its pixel identicon. */
 function Ico({ name, url, size, r }: { name: string; url?: string | null; size: number; r: number }) {
   const img = httpsOnly(url);
-  if (!img) return <Pixel name={name} hue={hueOf(name)} size={size} r={r} />;
   return (
-    <img
+    <MarketImage
+      fallback={<Pixel name={name} hue={hueOf(name)} size={size} r={r} />}
       className="dv-img"
-      src={img}
+      src={img ?? undefined}
       alt=""
       width={size}
       height={size}
@@ -183,7 +185,7 @@ function SecHead({
 }) {
   return (
     <div className="dv-sec">
-      <h3 className={mc ? 'mc' : undefined}>{title}</h3>
+      <h2 className={mc ? 'mc' : undefined}>{title}</h2>
       {sub ? <p>{sub}</p> : null}
       {children ? <span className="dv-more">{children}</span> : null}
     </div>
@@ -206,6 +208,7 @@ function ActBtn({
   onAct: () => void;
   onOpen: () => void;
 }) {
+  const copy = useMarketCopy();
   if (mine)
     return (
       <button
@@ -215,13 +218,13 @@ function ActBtn({
         aria-label={`Installed: open ${label}`}
       >
         <Icon name="check" size={12} />
-        Installed
+        {copy('Installed', 'מותקן')}
       </button>
     );
   if (external || (v.action !== 'install' && v.action !== 'setup') || v.tone === 'no')
     return (
       <button type="button" className="mf-btn dv-xs" onClick={onOpen} aria-label={`View ${label}`}>
-        View
+        {copy('View', 'הצגה')}
       </button>
     );
   if (v.action === 'setup')
@@ -239,7 +242,7 @@ function ActBtn({
   return (
     <button type="button" className="mf-btn dv-xs" onClick={onAct} aria-label={`Install ${label}`}>
       <Icon name="plus" size={12} />
-      Install
+      {copy('Install', 'התקנה')}
     </button>
   );
 }
@@ -276,11 +279,13 @@ function CoverCard({
     <article className="dv-sc">
       <button type="button" className="mf-cardbtn" aria-label={openLabel} onClick={onOpen} />
       <div className="dv-cv">
-        {img ? (
-          <img className="dv-cvimg" src={img} alt="" loading="lazy" />
-        ) : (
-          <Cover name={name} hue={hueOf(name)} w={24} h={9} />
-        )}
+        <MarketImage
+          className="dv-cvimg"
+          src={img ?? undefined}
+          alt=""
+          loading="lazy"
+          fallback={<Cover name={name} hue={hueOf(name)} w={24} h={9} />}
+        />
         <span className="dv-ico">
           <Ico name={name} url={icon} size={44} r={11} />
         </span>
@@ -290,9 +295,9 @@ function CoverCard({
         </span>
       </div>
       <div className="dv-bd">
-        <b>{name}</b>
+        <b dir="auto">{name}</b>
         {badges}
-        <p>{body}</p>
+        <p dir="auto">{body}</p>
         {note ? <p className="dv-note">“{note}”</p> : null}
         <div className="dv-ft">
           {foot}
@@ -340,6 +345,8 @@ function ListingCard({
 }) {
   const v = compat(l, c, target);
   const mine = has(l);
+  const provider = l.provider ?? 'modrinth';
+  const logo = platformLogo(provider);
   return (
     <CoverCard
       name={l.title}
@@ -347,7 +354,13 @@ function ListingCard({
       kind={c}
       onOpen={() => onOpen(l, c)}
       openLabel={`Open ${l.title}`}
-      badges={<BadgeTags item={`${l.provider ?? 'modrinth'}:${l.project_id}`} small />}
+      badges={
+        <span className="dv-dl" dir="auto">
+          {logo ? <img src={logo} alt="" width={13} height={13} loading="lazy" /> : null}
+          {PLATFORM[provider] ?? provider}
+          {l.author ? ` · ${l.author}` : ''}
+        </span>
+      }
       body={l.description}
       note={note}
       foot={
@@ -379,7 +392,7 @@ function ListingCard({
 export function presetFit(p: PresetCard, target: T): QuickCompat {
   const name = `${p.software[0]?.toUpperCase() ?? ''}${p.software.slice(1)} ${p.version}`;
   if (target?.software === p.software && target?.version === p.version)
-    return { tone: 'ok', text: `Works on ${name}`, action: 'install' };
+    return { tone: 'ok', text: `Works on ${name}`, action: 'setup' };
   return { tone: 'wn', text: `Sets up ${name} as a new instance`, action: 'setup' };
 }
 
@@ -393,6 +406,7 @@ function PresetCoverCard({
   onPreset: (p: PresetCard) => void;
 }) {
   const v = presetFit(p, target);
+  const copy = useMarketCopy();
   return (
     <CoverCard
       name={p.name}
@@ -417,10 +431,10 @@ function PresetCoverCard({
           type="button"
           className="mf-btn dv-xs"
           onClick={() => onPreset(p)}
-          aria-label={`New instance from ${p.name}`}
+          aria-label={`${copy('View details', 'פרטים')} ${p.name}`}
         >
           <Icon name="layers" size={12} />
-          New instance
+          {copy('View details', 'פרטים')}
         </button>
       }
     />
@@ -429,8 +443,8 @@ function PresetCoverCard({
 
 const usePresets = (q: string, enabled = true) =>
   useQuery({
-    queryKey: ['market', 'presets', 'list', q],
-    queryFn: () => listPresets({ q: q || undefined, sort: 'popular' }),
+    queryKey: ['market', 'presets', 'discover', q],
+    queryFn: () => listPresets({ q: q || undefined, kind: 'preset', sort: 'popular' }),
     staleTime: 5 * 60_000,
     retry: false,
     enabled,
@@ -463,12 +477,6 @@ export function Discover({
   onSeeAll: (c: CategoryId) => void;
   onPreset: (p: PresetCard) => void;
 }) {
-  const home = useQuery({
-    queryKey: ['market', 'home', cat],
-    queryFn: () => getHome(cat),
-    staleTime: 5 * 60_000,
-    retry: false,
-  });
   const layout = useHomeLayout();
   const admin = useAccount().data?.admin ?? false;
   const qc = useQueryClient();
@@ -482,6 +490,19 @@ export function Discover({
   const [trendDlg, setTrendDlg] = useState(false);
   const [heroDlg, setHeroDlg] = useState(false);
   const L = editing && draft ? draft : live;
+  const copy = useMarketCopy();
+  const activeShelves = L.shelves.filter((x) => editing || !x.hidden);
+  const needHome =
+    (!L.hero.off && !L.hero.picks?.length) ||
+    activeShelves.some((x) => ['featured', 'popular', 'new', 'updated', 'creators'].includes(x.kind));
+  const home = useQuery({
+    queryKey: ['market', 'home', cat],
+    queryFn: () => getHome(cat),
+    staleTime: 5 * 60_000,
+    retry: false,
+    enabled: !layout.isPending && needHome,
+  });
+
   const dirty = editing && !!draft && JSON.stringify(draft) !== JSON.stringify(live);
   const setShelves = (shelves: ShelfConf[]) => draft && setDraft({ ...draft, shelves });
   const publish = async () => {
@@ -509,12 +530,22 @@ export function Discover({
   const worlds = useWorldsOn();
   const countOf = useCatCounts();
   const all = (home.data ?? []).filter((s) => s.items.length);
+  const rank = (items: Listing[]) =>
+    target
+      ? [...items].sort((a, b) => {
+          const priority = (l: Listing) => {
+            const v = compat(l, l.category || cat, target);
+            return Number(!has(l)) * 3 + (v.tone === 'ok' ? 2 : v.tone === 'wn' ? 1 : 0);
+          };
+          return priority(b) - priority(a);
+        })
+      : items;
   // Browse opened with a server-software or category filter (Browse reads `loader` / `genre` from the URL)
   const browse = (category: CategoryId, extra: { loader?: string; genre?: string }) =>
     void navigate({ to: '/market', search: { category, ...extra } as never });
   // The hero shows the admin's slides, or a server preset (official first, then most installed) and the first
   // non-empty shelf's top items.
-  const presetQ = usePresets('', !L.hero.off && !L.hero.picks?.length);
+  const presetQ = usePresets('', !layout.isPending && !L.hero.off && !L.hero.picks?.length);
   const featPreset = (presetQ.data?.presets ?? [])
     .filter((p) => p.kind === 'preset')
     .sort((a, b) => Number(!!b.official) - Number(!!a.official) || b.downloads - a.downloads)[0];
@@ -529,19 +560,44 @@ export function Discover({
         }))
       : [
           ...(featPreset ? [{ preset: featPreset } as Slide] : []),
-          ...(all[0]?.items ?? []).map((l) => ({ l }) as Slide),
+          ...rank(all[0]?.items ?? []).map((l) => ({ l }) as Slide),
         ].slice(0, 4);
-  const shelves = L.shelves.filter((x) => editing || !x.hidden);
+  const defaultOrder = JSON.stringify(L.shelves) === JSON.stringify(completeLayout(DEFAULT_LAYOUT).shelves);
+  const prioritized = ['kinds', 'recommended', 'top_for', 'featured', 'trending'];
+  const shelves =
+    !editing && defaultOrder && target
+      ? [...activeShelves].sort((a, b) => {
+          const position = (kind: string) => {
+            const i = prioritized.indexOf(kind);
+            return i < 0 ? prioritized.length : i;
+          };
+          return position(a.kind) - position(b.kind);
+        })
+      : activeShelves;
+  // Automatic catalog shelves share a source, so reserve each project for its first visible section.
+  // Admin-curated picks and explicit custom shelf rules are shown as configured.
+  const seen = new Set<string>();
+  const uniqueCatalog = new Map<string, Listing[]>();
+  for (const sc of shelves) {
+    if (!['popular', 'new', 'updated'].includes(sc.kind)) continue;
+    const sec = all.find((x) => x.id === sc.kind);
+    const unique = rank(sec?.items ?? [])
+      .filter((l) => !seen.has(`${l.provider ?? 'modrinth'}:${l.project_id}`))
+      .slice(0, 12);
+    for (const l of unique) seen.add(`${l.provider ?? 'modrinth'}:${l.project_id}`);
+    uniqueCatalog.set(sc.kind, unique);
+  }
   const firstShelf = shelves.findIndex(
     (x) => x.kind === 'featured' || x.kind === 'popular' || x.kind === 'new' || x.kind === 'updated',
   );
-  if (home.isPending) return <Skeleton w="100%" h={360} />;
-  if (home.data === null)
+  if (layout.isPending || (needHome && home.isPending)) return <Skeleton w="100%" h={360} />;
+  if (needHome && home.data === null && !layout.data)
     return (
       <EmptyState icon="store" title="The marketplace isn’t set up">
         The H0rizon extension on this panel doesn’t serve the catalog yet.
       </EmptyState>
     );
+  const homeFailure = needHome && home.isError && !home.data;
   const kindsNav = (
     <nav className="mf-tiles" aria-label="Kinds">
       {CATS.filter((c) => c.id !== 'discover').map((c) => (
@@ -562,6 +618,17 @@ export function Discover({
   );
   return (
     <>
+      {homeFailure ? (
+        <EmptyState
+          icon="store"
+          title={copy('Couldn’t load featured add-ons', 'טעינת תוספים מומלצים נכשלה')}
+          actions={
+            <button type="button" className="mf-btn" onClick={() => void home.refetch()}>
+              {copy('Retry', 'נסה שוב')}
+            </button>
+          }
+        />
+      ) : null}
       {admin && editing ? (
         <EditBar
           dirty={dirty}
@@ -645,6 +712,10 @@ export function Discover({
         const subText = sc.sub?.trim() ? fill(sc.sub.trim()) : undefined;
         const label = t ?? SHELF_KINDS.find((x) => x.kind === sc.kind)?.title ?? sc.kind;
         const sec = all.find((x) => x.id === sc.kind);
+        const items =
+          !editing && uniqueCatalog.has(sc.kind)
+            ? (uniqueCatalog.get(sc.kind) ?? [])
+            : rank(sec?.items ?? []);
         const body =
           sc.kind === 'kinds' ? (
             kindsNav
@@ -732,14 +803,14 @@ export function Discover({
               onOpen={onOpen}
               onAct={onAct}
             />
-          ) : sec ? (
+          ) : sec && items.length ? (
             <Shelf
               title={t || sec.title}
               hint={
                 subText ||
                 (sc.kind === 'new' ? 'Fresh releases' : k === firstShelf ? 'Most downloaded' : undefined)
               }
-              items={sec.items}
+              items={items}
               cat={cat}
               target={target}
               has={has}
@@ -750,7 +821,12 @@ export function Discover({
           ) : editing ? (
             <p className="mf-dim">Nothing in this shelf for {TYPE[cat]?.toLowerCase()}s right now.</p>
           ) : null;
-        if (!editing) return <Fragment key={shelfKey(sc)}>{body}</Fragment>;
+        if (!editing)
+          return (
+            <DeferredShelf key={shelfKey(sc)} defer={k > 3}>
+              {body}
+            </DeferredShelf>
+          );
         return (
           <Fragment key={shelfKey(sc)}>
             <AddSlot onAdd={() => setSecDlg({ at: k, conf: null })} />
@@ -813,6 +889,26 @@ export function Discover({
   );
 }
 
+function DeferredShelf({ defer, children }: { defer: boolean; children: ReactNode }) {
+  const [ready, setReady] = useState(() => !defer || typeof IntersectionObserver === 'undefined');
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!defer || ready || !ref.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setReady(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '700px' },
+    );
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [defer, ready]);
+  return !defer || ready ? children : <div ref={ref} aria-hidden="true" style={{ minHeight: 180 }} />;
+}
+
 /* ───────── featured slides ───────── */
 
 function Hero({
@@ -832,6 +928,7 @@ function Hero({
   onAct: Act;
   onPreset: (p: PresetCard) => void;
 }) {
+  const copy = useMarketCopy();
   const [i0, setI] = useState(0);
   const [hold, setHold] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -916,17 +1013,17 @@ function Hero({
                 {p ? (
                   <button type="button" className="mf-btn pri" onClick={() => onPreset(p)}>
                     <Icon name="layers" size={14} />
-                    Start new instance
+                    {copy('View preset', 'הצגת תבנית')}
                   </button>
                 ) : l && !mine && target && fit?.tone !== 'no' && fit?.action === 'install' ? (
                   <button type="button" className="mf-btn pri" onClick={() => onAct(l, c)}>
                     <Icon name="plus" size={14} />
-                    Install on {target.serverName}
+                    {copy('Install on', 'התקנה על')} {target.serverName}
                   </button>
                 ) : null}
                 {l ? (
                   <button type="button" className="mf-btn" onClick={() => onOpen(l, c)}>
-                    Learn more
+                    {copy('Learn more', 'מידע נוסף')}
                   </button>
                 ) : null}
               </div>
@@ -1208,7 +1305,8 @@ function Genres({
 }) {
   const cats = useQuery({
     queryKey: ['market', 'categories'],
-    queryFn: ({ signal }) => getCategories(signal),
+    queryFn: ({ signal }) => getCatalogRegistry(signal),
+    select: (registry) => registry?.categories ?? null,
     staleTime: 600_000,
     retry: false,
   });
@@ -1349,7 +1447,14 @@ function CreatorCard({ s }: { s: CreatorSeed }) {
       </div>
       <span className="dv-crav">
         {avatar ? (
-          <img src={avatar} alt="" width={52} height={52} loading="lazy" />
+          <MarketImage
+            src={avatar}
+            alt=""
+            width={52}
+            height={52}
+            loading="lazy"
+            fallback={<Pixel name={name} hue={hue} size={52} r={13} />}
+          />
         ) : (
           <Pixel name={name} hue={hue} size={52} r={13} />
         )}

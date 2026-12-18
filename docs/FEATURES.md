@@ -433,6 +433,14 @@ The full target list, mapped to the design system, is the parity inventory in
   checked every 6 h; list in the Watching tab and Browse's Watchlist view), Save add-ons into collections (Collections
   tab and page), and see what is often installed together on their servers. Browse adds filters, columns, cards,
   compact rows, selection with Compare, and keyboard keys.
+- **Marketplace reliability audit (2026-12-18):** Marketplace search covers all add-on categories and presets; Browse
+  paginates the deduplicated, sorted loaded result window and can expand it as needed. Healthy providers remain
+  usable when another provider fails. Installed and watched add-ons come from their records, with availability and
+  retry feedback. The server selection is shared everywhere and compatibility is short-lived and target-specific.
+  Server presets have details, filters and page navigation; the Installed tab shows installed content, updates
+  and history across servers. Install jobs show live progress, restart requirements and recovery actions, and
+  keep updating across navigation. Discover defers lower shelves. The mobile filter disclosure, mobile Install
+  actions, contrast, image fallback, keyboard search/picker, and Hebrew/RTL primary navigation were improved.
 - **Marketplace (M4, 2026-11-16)** (`web/src/features/market/`, `/market`, `/market/:provider/:id`, side rail
   Marketplace): MarketplaceHome with search (`/` focuses it), Install into (servers and their instances, from the
   engine's targets, remembered per browser), category pills, a featured hero (rotates every 7 s, pauses on hover and

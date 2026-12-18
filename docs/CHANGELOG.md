@@ -3,6 +3,13 @@
 Everything is deployed to https://panel.ofekassiag.com, since 2026-11-21 with `deploy/deploy-panel.sh` (before: `deploy-frontend.sh`). Each completed task is committed and pushed to the private GitHub repo (CLAUDE.md rule 9).
 "Live" means deployed and covered by tests. It has **not** been clicked through in a real browser unless stated.
 
+## 2026-12-18: Marketplace reliability, responsive layout and accessibility audit
+- The selected server and instance are shared across Marketplace, the item pages, Home, and the installation dialog. A missing selected target requires a new selection. Plan compatibility is scoped to the provider, category and exact target and expires; a failed install job does not mark the add-on incompatible.
+- Browse merges provider result windows before sorting and pagination, shows the exact loaded counts, offers Load more results up to the provider limit, and preserves healthy sources during outages. Installed here and Watchlist use their respective records. The global search opens cross-category results including presets and bundles.
+- Presets have their own details and filterable, paginated catalog; the New instance wizard can resolve a linked preset directly. Installed add-ons and activity are available again under Marketplace › Installed. Started installation jobs remain visible with progress, restart guidance, cancel and restore actions where the engine permits them, even after navigation.
+- Discover prioritizes the selected server and defers lower shelves while preserving the admin's configured layout. Mobile Browse uses collapsible filters and reachable actions, item installation stays prominent, comparison contrast and missing images are handled, and the server picker and search support keyboard navigation. Primary controls also have Hebrew copy and RTL layouts.
+- Source and existing working-tree backup: `/home/ubuntu/h0rizon-backups/marketplace-before-fixes-20261218-115129`; production backup `20261218-130008` verified before the release, and the switch uses the standard deployment backup and rollback procedure.
+
 ## 2026-12-05: Port opener accepts the mail ports 25, 465, 587, 993 (not deployed yet)
 - Admin › Networking › Exceptions can open 25, 465, 587 and 993 (`MAIL_PORTS` in `networking/mod.rs`, TCP only);
   the 1024 floor and `DENIED_PORTS` stay for everything else. New migration `20261204000000_h0_mail_ports` relaxes the

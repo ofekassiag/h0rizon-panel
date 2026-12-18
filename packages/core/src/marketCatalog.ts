@@ -169,6 +169,37 @@ const arr = <T>(b: unknown, key: string): T[] | undefined => {
   return Array.isArray(v) ? (v as T[]) : undefined;
 };
 
+export interface CatalogRegistry {
+  categories: Category[];
+  disabledSources: string[];
+}
+
+/** All enabled sources for a category, including the browser's SpigotMC catalog. */
+export function catalogProviders(category: CategoryId, registry?: CatalogRegistry | null): SourceId[] {
+  if (category === 'preset') return [];
+  const registered = registry?.categories.find((c) => c.id === category)?.providers;
+  const fallback: ProviderId[] =
+    category === 'plugin' ? ['modrinth', 'hangar'] : category === 'world' ? [] : ['modrinth'];
+  const providers: SourceId[] = (registered ?? fallback).filter(isProvider);
+  if (category === 'plugin') providers.push('spigot');
+  return [...new Set(providers)].filter((provider) => !registry?.disabledSources.includes(provider));
+}
+
+/** One response carries both category metadata and disabled provider IDs. */
+export function getCatalogRegistry(signal?: AbortSignal) {
+  return get<CatalogRegistry>(
+    `${BASE}/categories`,
+    (b) => {
+      const categories = arr<Category>(b, 'categories');
+      if (!categories) return undefined;
+      const disabled = arr<unknown>(b, 'disabled_sources') ?? [];
+      return { categories, disabledSources: disabled.filter((x): x is string => typeof x === 'string') };
+    },
+    'categories',
+    signal,
+  );
+}
+
 export const getCategories = (signal?: AbortSignal) =>
   get(`${BASE}/categories`, (b) => arr<Category>(b, 'categories'), 'categories', signal);
 

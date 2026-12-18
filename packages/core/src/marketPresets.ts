@@ -206,6 +206,7 @@ export function listPresets(
     version?: string;
     sort?: string;
     offset?: number;
+    limit?: number;
   } = {},
 ) {
   const u = new URLSearchParams();

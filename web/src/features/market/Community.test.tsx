@@ -255,7 +255,7 @@ describe('Marketplace community', { timeout: 30_000 }, () => {
     const hero = await screen.findByRole('region', { name: 'Featured' }, T);
     expect(within(hero).getByText(/featured preset/i)).toBeInTheDocument();
     expect(within(hero).getAllByText(/2\.1K installs/).length).toBeGreaterThan(0);
-    expect(within(hero).getByRole('button', { name: 'Start new instance' })).toBeInTheDocument();
+    expect(within(hero).getByRole('button', { name: 'View preset' })).toBeInTheDocument();
   });
 
   it('creator page: on your servers, compatibility, Install, and the flag › Report', async () => {
@@ -308,7 +308,7 @@ describe('Marketplace community', { timeout: 30_000 }, () => {
     );
     renderApp('/market/creators/modrinth/nova');
     expect(await screen.findByText('1 on your servers', {}, T)).toBeInTheDocument();
-    expect(screen.getByText('Installed')).toBeInTheDocument();
+    expect(screen.getByText('Installed', { selector: '.mf-crp *' })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Install Warp Master' }, T)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Install NovaShops' })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Report creator' }));

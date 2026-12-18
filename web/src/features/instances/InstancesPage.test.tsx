@@ -503,132 +503,154 @@ describe('Instances', { timeout: 20_000 }, () => {
     expect(within(dlg).getByText('Nothing, the zip brings its own')).toBeInTheDocument();
   });
 
-  it('starts an instance from a preset: MCJars software first, then the preset as a job', async () => {
-    const calls = setup();
-    const rec = async (request: Request) => {
-      const u = new URL(request.url);
-      calls.push({ method: request.method, path: u.pathname, body: await request.json() });
-      return null;
-    };
-    const card = {
-      id: 'p1',
-      slug: 'skyblock-classic',
-      name: 'Skyblock Classic',
-      summary: 'One island and a shop.',
-      tags: [],
-      kind: 'preset',
-      software: 'paper',
-      version: '1.21.4',
-      publisher: { uuid: 'u1', name: 'steve', verified: true },
-      downloads: 2100,
-      rating: { avg: null, count: 0 },
-      health: null,
-      verified_build: true,
-      cover_url: null,
-      updated_at: '2026-11-01T00:00:00Z',
-    };
-    msw.use(
-      http.get('https://mcjars.app/api/v2/types', () =>
-        HttpResponse.json({
-          success: true,
-          types: { recommended: { PAPER: { name: 'Paper', categories: ['plugins'] } } },
+  it.each([false, true])(
+    'starts an instance from a preset (deep link: %s): MCJars software first, then the preset as a job',
+    async (deepLink) => {
+      const calls = setup();
+      const rec = async (request: Request) => {
+        const u = new URL(request.url);
+        calls.push({ method: request.method, path: u.pathname, body: await request.json() });
+        return null;
+      };
+      const card = {
+        id: 'p1',
+        slug: 'skyblock-classic',
+        name: 'Skyblock Classic',
+        summary: 'One island and a shop.',
+        tags: [],
+        kind: 'preset',
+        software: 'paper',
+        version: '1.21.4',
+        publisher: { uuid: 'u1', name: 'steve', verified: true },
+        downloads: 2100,
+        rating: { avg: null, count: 0 },
+        health: null,
+        verified_build: true,
+        cover_url: null,
+        updated_at: '2026-11-01T00:00:00Z',
+      };
+      msw.use(
+        http.get('https://mcjars.app/api/v2/types', () =>
+          HttpResponse.json({
+            success: true,
+            types: { recommended: { PAPER: { name: 'Paper', categories: ['plugins'] } } },
+          }),
+        ),
+        http.get('https://mcjars.app/api/v2/builds/PAPER', () =>
+          HttpResponse.json({
+            success: true,
+            builds: {
+              '1.21.4': { type: 'RELEASE', java: 21, created: '2024-12-03T00:00:00', latest: { id: 9 } },
+              '1.21.10': { type: 'RELEASE', java: 21, created: '2025-10-07T00:00:00', latest: { id: 10 } },
+            },
+          }),
+        ),
+        http.get('https://mcjars.app/api/v2/builds/PAPER/:ver', ({ params }) =>
+          HttpResponse.json({
+            success: true,
+            builds: [{ id: params.ver === '1.21.4' ? 232 : 50, name: '#232', buildNumber: 232 }],
+          }),
+        ),
+        http.get('https://mcjars.app/api/v1/build/232', () =>
+          HttpResponse.json({
+            success: true,
+            build: {
+              id: 232,
+              name: '#232',
+              versionId: '1.21.4',
+              installation: [
+                [{ type: 'download', url: 'https://fill-data.papermc.io/p.jar', file: 'server.jar' }],
+              ],
+            },
+          }),
+        ),
+        http.get('*/api/client/h0rizon/market/presets', () =>
+          HttpResponse.json({ presets: deepLink ? [] : [card], total: deepLink ? 0 : 1 }),
+        ),
+        http.get('*/api/client/h0rizon/market/presets/skyblock-classic', () =>
+          HttpResponse.json({ preset: card }),
+        ),
+        http.post('*/api/client/servers/:id/files/pull', async ({ request }) => {
+          await rec(request);
+          return HttpResponse.json({});
         }),
-      ),
-      http.get('https://mcjars.app/api/v2/builds/PAPER', () =>
-        HttpResponse.json({
-          success: true,
-          builds: {
-            '1.21.4': { type: 'RELEASE', java: 21, created: '2024-12-03T00:00:00', latest: { id: 9 } },
-            '1.21.10': { type: 'RELEASE', java: 21, created: '2025-10-07T00:00:00', latest: { id: 10 } },
-          },
+        http.post('*/api/client/servers/:id/h0rizon/market/presets/plan', async ({ request }) => {
+          await rec(request);
+          return HttpResponse.json({
+            plan: {
+              sha256: 'abc',
+              blocked: null,
+              items: [],
+              ops: [],
+              warnings: [],
+              conflicts: [],
+              summary: { adds: 3 },
+            },
+            diff: {},
+          });
         }),
-      ),
-      http.get('https://mcjars.app/api/v2/builds/PAPER/:ver', ({ params }) =>
-        HttpResponse.json({
-          success: true,
-          builds: [{ id: params.ver === '1.21.4' ? 232 : 50, name: '#232', buildNumber: 232 }],
+        http.post('*/api/client/servers/:id/h0rizon/market/jobs', async ({ request }) => {
+          await rec(request);
+          return HttpResponse.json({ job: { id: 'j1', state: 'succeeded' } });
         }),
-      ),
-      http.get('https://mcjars.app/api/v1/build/232', () =>
-        HttpResponse.json({
-          success: true,
-          build: {
-            id: 232,
-            name: '#232',
-            versionId: '1.21.4',
-            installation: [
-              [{ type: 'download', url: 'https://fill-data.papermc.io/p.jar', file: 'server.jar' }],
-            ],
-          },
-        }),
-      ),
-      http.get('*/api/client/h0rizon/market/presets', () => HttpResponse.json({ presets: [card], total: 1 })),
-      http.post('*/api/client/servers/:id/files/pull', async ({ request }) => {
-        await rec(request);
-        return HttpResponse.json({});
-      }),
-      http.post('*/api/client/servers/:id/h0rizon/market/presets/plan', async ({ request }) => {
-        await rec(request);
-        return HttpResponse.json({
-          plan: {
-            sha256: 'abc',
-            blocked: null,
-            items: [],
-            ops: [],
-            warnings: [],
-            conflicts: [],
-            summary: { adds: 3 },
-          },
-          diff: {},
-        });
-      }),
-      http.post('*/api/client/servers/:id/h0rizon/market/jobs', async ({ request }) => {
-        await rec(request);
-        return HttpResponse.json({ job: { id: 'j1', state: 'succeeded' } });
-      }),
-    );
-    renderApp('/servers/a4ed0a21/instances');
-    await userEvent.click(
-      (await screen.findAllByRole('button', { name: /New instance/ }, T))[0] as HTMLElement,
-    );
-    const dlg = await screen.findByRole('dialog', { name: 'New instance' });
-    await userEvent.click(within(dlg).getByRole('radio', { name: /A preset/ }));
-    await userEvent.click(await within(dlg).findByRole('radio', { name: /Skyblock Classic/ }, T));
-    const cont = within(dlg).getByRole('button', { name: 'Continue' });
-    await waitFor(() => expect(cont).not.toBeDisabled(), T);
-    await userEvent.click(cont);
-    // the preset's name is suggested
-    expect(within(dlg).getByRole('textbox', { name: 'Instance name' })).toHaveValue('Skyblock Classic');
-    await userEvent.click(within(dlg).getByRole('button', { name: 'Continue' }));
-    expect(within(dlg).getByText(/Skyblock Classic · by steve/)).toBeInTheDocument();
-    await userEvent.click(within(dlg).getByRole('button', { name: 'Create instance' }));
-    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/market/jobs'))).toBe(true), T);
-    const order = calls
-      .map((c) =>
-        c.path.endsWith('/files/pull')
-          ? 'p'
-          : c.path.endsWith('/presets/plan')
-            ? 'l'
-            : c.path.endsWith('/jobs')
-              ? 'j'
-              : '',
-      )
-      .join('');
-    expect(order).toBe('plj');
-    // the preset's own version, not the newest
-    expect(calls.find((c) => c.path.endsWith('/files/pull'))?.body).toMatchObject({
-      root: '/instances/skyblock-classic',
-    });
-    expect(calls.find((c) => c.path.endsWith('/presets/plan'))?.body).toMatchObject({
-      preset: 'skyblock-classic',
-      mode: 'replace',
-      target: 'skyblock-classic',
-    });
-    expect(calls.find((c) => c.path.endsWith('/market/jobs'))?.body).toMatchObject({
-      plan_sha256: 'abc',
-      confirm: { accept_destructive: true, typed: 'Skyblock Classic' },
-    });
-  });
+      );
+      renderApp(
+        deepLink ? '/servers/a4ed0a21/instances?preset=skyblock-classic' : '/servers/a4ed0a21/instances',
+      );
+      if (!deepLink)
+        await userEvent.click(
+          (await screen.findAllByRole('button', { name: /New instance/ }, T))[0] as HTMLElement,
+        );
+      const dlg = await screen.findByRole('dialog', { name: 'New instance' });
+      if (!deepLink) {
+        await userEvent.click(within(dlg).getByRole('radio', { name: /A preset/ }));
+        await userEvent.click(await within(dlg).findByRole('radio', { name: /Skyblock Classic/ }, T));
+      } else {
+        await waitFor(
+          () =>
+            expect(within(dlg).getByRole('radio', { name: /Skyblock Classic/ })).toHaveAttribute(
+              'aria-checked',
+              'true',
+            ),
+          T,
+        );
+      }
+      const cont = within(dlg).getByRole('button', { name: 'Continue' });
+      await waitFor(() => expect(cont).not.toBeDisabled(), T);
+      await userEvent.click(cont);
+      // the preset's name is suggested
+      expect(within(dlg).getByRole('textbox', { name: 'Instance name' })).toHaveValue('Skyblock Classic');
+      await userEvent.click(within(dlg).getByRole('button', { name: 'Continue' }));
+      expect(within(dlg).getByText(/Skyblock Classic · by steve/)).toBeInTheDocument();
+      await userEvent.click(within(dlg).getByRole('button', { name: 'Create instance' }));
+      await waitFor(() => expect(calls.some((c) => c.path.endsWith('/market/jobs'))).toBe(true), T);
+      const order = calls
+        .map((c) =>
+          c.path.endsWith('/files/pull')
+            ? 'p'
+            : c.path.endsWith('/presets/plan')
+              ? 'l'
+              : c.path.endsWith('/jobs')
+                ? 'j'
+                : '',
+        )
+        .join('');
+      expect(order).toBe('plj');
+      // the preset's own version, not the newest
+      expect(calls.find((c) => c.path.endsWith('/files/pull'))?.body).toMatchObject({
+        root: '/instances/skyblock-classic',
+      });
+      expect(calls.find((c) => c.path.endsWith('/presets/plan'))?.body).toMatchObject({
+        preset: 'skyblock-classic',
+        mode: 'replace',
+        target: 'skyblock-classic',
+      });
+      expect(calls.find((c) => c.path.endsWith('/market/jobs'))?.body).toMatchObject({
+        plan_sha256: 'abc',
+        confirm: { accept_destructive: true, typed: 'Skyblock Classic' },
+      });
+    },
+  );
 
   it('explains instances on a server without the H0rizon egg', async () => {
     setup({ startup: 'java -jar server.jar' });

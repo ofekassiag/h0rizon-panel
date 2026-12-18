@@ -13,7 +13,7 @@
   height: 100%;
 }
 .mkf .dv-eyebrow {
-  font-family: "Monocraft", var(--font-mono);
+  font-family: "Monocraft", ui-monospace, Menlo, Consolas, var(--mf-script-fonts), monospace;
   font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -242,8 +242,8 @@
   font-size: 19px;
   font-weight: 600;
 }
-.mkf .dv-sec h3.mc {
-  font-family: "Monocraft", var(--font-mono);
+.mkf .dv-sec :is(h2, h3).mc {
+  font-family: "Monocraft", ui-monospace, Menlo, Consolas, var(--mf-script-fonts), monospace;
   font-weight: 400;
 }
 .mkf .dv-sec p {
@@ -252,7 +252,7 @@
   color: var(--mute);
 }
 .mkf .dv-sec .dv-more {
-  margin-left: auto;
+  margin-inline-start: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -302,7 +302,7 @@
 }
 .mkf .dv-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
   gap: 12px;
 }
 .mkf .dv-sc {
@@ -358,7 +358,7 @@
   border-radius: 6px;
   background: rgb(0 0 0 / 0.6);
   color: #e4e4e7;
-  font-family: "Monocraft", var(--font-mono);
+  font-family: "Monocraft", ui-monospace, Menlo, Consolas, var(--mf-script-fonts), monospace;
   font-size: 10.5px;
   white-space: nowrap;
 }
@@ -394,6 +394,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
   min-width: 0;
   margin-top: auto;
   padding-top: 6px;
@@ -401,7 +402,7 @@
   color: var(--mute);
 }
 .mkf .dv-sc .dv-ft > .mf-chip {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
 }
 .mkf .dv-sc .dv-ft .dv-dl {
@@ -411,7 +412,7 @@
   flex: none;
 }
 .mkf .dv-sc .dv-ft .dv-act {
-  margin-left: auto;
+  margin-inline-start: auto;
   flex: none;
 }
 @media (hover: hover) {
@@ -488,7 +489,7 @@
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .mkf .dv-jt span {
-  font-family: "Monocraft", var(--font-mono);
+  font-family: "Monocraft", ui-monospace, Menlo, Consolas, var(--mf-script-fonts), monospace;
   font-size: 10px;
   color: var(--mute);
   white-space: nowrap;
@@ -549,7 +550,7 @@
   font-weight: 600;
 }
 .mkf .dv-jgrp {
-  font-family: "Monocraft", var(--font-mono);
+  font-family: "Monocraft", ui-monospace, Menlo, Consolas, var(--mf-script-fonts), monospace;
   font-size: 9.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -756,7 +757,7 @@
   color: var(--mute);
 }
 .mkf .dv-coll .dv-ft .mf-chip {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 /* ── widths ── */
@@ -776,6 +777,9 @@
 @media (max-width: 760px) {
   .mkf .dv-hero {
     height: 400px;
+  }
+  .mkf .dv-sc .dv-ft > .mf-btn {
+    min-height: 36px;
   }
   .mkf .dv-copy {
     padding: 40px 20px;

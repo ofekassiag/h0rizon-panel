@@ -119,7 +119,8 @@ async function get(path: string, signal?: AbortSignal): Promise<{ body: unknown;
   // Spiget answers 404 for a search without matches
   if (r.status === 404) return { body: [], pages: 0 };
   if (!r.ok) throw new Error(`SpigotMC answered HTTP ${r.status}.`);
-  return { body: await r.json(), pages: num(Number(r.headers.get('x-page-count'))) };
+  const header = r.headers.get('x-page-count');
+  return { body: await r.json(), pages: header == null ? null : num(Number(header)) };
 }
 
 const SORT: Record<string, string> = {
@@ -134,7 +135,7 @@ const SORT: Record<string, string> = {
 export async function searchSpigot(
   p: { q?: string; sort?: string; page: number; size: number },
   signal?: AbortSignal,
-): Promise<{ hits: SpigotResource[]; total: number }> {
+): Promise<{ hits: SpigotResource[]; total: number; hasMore: boolean }> {
   const u = new URLSearchParams({
     size: String(Math.min(Math.max(p.size, 1), 50)),
     page: String(Math.max(p.page, 0) + 1),
@@ -150,7 +151,10 @@ export async function searchSpigot(
   const hits = (Array.isArray(body) ? body : [])
     .map((x) => parseResource(x as Record<string, unknown>))
     .filter((x): x is SpigotResource => !!x);
-  return { hits, total: pages ? pages * p.size : hits.length };
+  const size = Math.min(Math.max(p.size, 1), 50);
+  const count = Array.isArray(body) ? body.length : 0;
+  const hasMore = count > 0 && (pages == null ? count === size : p.page + 1 < pages);
+  return { hits, total: hasMore && pages ? pages * size : p.page * size + hits.length, hasMore };
 }
 
 export async function getSpigot(id: number, signal?: AbortSignal) {

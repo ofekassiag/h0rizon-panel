@@ -338,6 +338,14 @@ Spec: `docs/superpowers/specs/2026-11-24-dialog-shell-design.md`.
   the bottom; this was the same before the shell (compared against a `main` build, 2026-11-24).
 
 ## Deliberate fixes (common sense over pixel-copying, owner rule 2026-11-16)
+
+2026-12-18 Marketplace: The approved audit fixes collapse mobile filters behind a disclosure, maintain the
+installation action at the logical end of the table in both layout directions, bring the item-install panel forward
+on narrow screens, improve comparison contrast, and replace failed provider images with a fallback. The Marketplace
+search is a combobox and the target picker supports arrow and Escape navigation. The Installed tab and preset
+detail page support the existing Marketplace API. The merged catalog reports loaded results with an explicit
+Load more action because a unique provider-wide total is unavailable.
+
 - LoginPage footer "Old panel" (2026-11-21, A10): left out here and on the public pages; the owner decided the app
   hands nothing off to the classic panel (D-034). With password sign-in off, the box keeps only the passkey row (with
   the username it needs) and the provider rows, as the stock Login does.

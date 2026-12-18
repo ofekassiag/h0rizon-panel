@@ -4,7 +4,7 @@ import { softwareLogo } from '@h0/core/logos';
 import { httpsOnly, type Listing } from '@h0/core/marketCatalog';
 import { hueOf, type QuickCompat, softwareName } from '@h0/core/marketCompat';
 import { Icon, type IconName } from '@h0/ds';
-import { useMemo } from 'react';
+import { type ComponentPropsWithoutRef, type ReactNode, useMemo, useState } from 'react';
 
 /** A small seeded random generator, so one item always draws the same mosaic. */
 function rng(seed: string) {
@@ -47,6 +47,38 @@ export function Mosaic({ seed, cols = 40, rows = 12 }: { seed: string; cols?: nu
   );
 }
 
+/** Remote covers and icons can disappear after a catalog response has been cached. */
+export function MarketImage({
+  fallback,
+  src,
+  alt = '',
+  onError,
+  ...props
+}: ComponentPropsWithoutRef<'img'> & { fallback?: ReactNode }) {
+  const [failedSrc, setFailedSrc] = useState<string | undefined>(undefined);
+  if (!src || failedSrc === src) {
+    return (
+      fallback ??
+      (alt ? (
+        <span role="img" aria-label={alt}>
+          {alt}
+        </span>
+      ) : null)
+    );
+  }
+  return (
+    <img
+      {...props}
+      src={src}
+      alt={alt}
+      onError={(event) => {
+        setFailedSrc(src);
+        onError?.(event);
+      }}
+    />
+  );
+}
+
 /** An item's icon, or a coloured square with a fallback icon. */
 export function ItemIcon({
   title,
@@ -62,7 +94,12 @@ export function ItemIcon({
   const img = httpsOnly(url);
   return (
     <span className={`mf-ico${size ? ` ${size}` : ''}`} style={{ ['--h' as string]: hueOf(title) }}>
-      {img ? <img src={img} alt="" loading="lazy" /> : <Icon name={icon} size={size === 'sm' ? 16 : 24} />}
+      <MarketImage
+        src={img ?? undefined}
+        alt=""
+        loading="lazy"
+        fallback={<Icon name={icon} size={size === 'sm' ? 16 : 24} />}
+      />
     </span>
   );
 }

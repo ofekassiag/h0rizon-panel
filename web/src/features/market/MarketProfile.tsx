@@ -45,7 +45,8 @@ import { useAccount } from '@/api/queries';
 import { uploadTransport } from '@/features/files/queries';
 import { useMcVersions } from '@/features/instances/mcjarsQueries';
 import { hueFor, Px } from './CreatorPage';
-import { ItemIcon, Mosaic } from './Fused';
+import { ItemIcon, MarketImage, Mosaic } from './Fused';
+import { useMarketCopy } from './i18n';
 import { PublishWizard } from './PublishWizard';
 import { useMarketTarget } from './target';
 import './profile.css';
@@ -118,6 +119,7 @@ const BUNDLE_KINDS: { value: CategoryId; label: string }[] = [
 ];
 
 export function MarketProfilePage() {
+  const copy = useMarketCopy();
   const me = useAccount().data;
   const qc = useQueryClient();
   const t = useMarketTarget();
@@ -195,7 +197,13 @@ export function MarketProfilePage() {
           <div className="mf-prof-who">
             <span className="mf-prof-av">
               {avatar ? (
-                <img src={avatar} alt="" width={72} height={72} />
+                <MarketImage
+                  src={avatar}
+                  alt=""
+                  width={72}
+                  height={72}
+                  fallback={<Px name={displayName} hue={hueFor(displayName)} size={72} r={14} />}
+                />
               ) : (
                 <Px name={displayName} hue={hueFor(displayName)} size={72} r={14} />
               )}
@@ -216,9 +224,13 @@ export function MarketProfilePage() {
             </div>
           </div>
           <div className="mf-prof-acts">
+            <Link className="mf-btn sm" to="/market/library">
+              <Icon name="layers" size={13} />
+              {copy('My library', 'הספרייה שלי')}
+            </Link>
             <button type="button" className="mf-btn sm" onClick={() => setEditOpen(true)}>
               <Icon name="edit" size={13} />
-              Edit profile
+              {copy('Edit profile', 'עריכת פרופיל')}
             </button>
             {me?.uuid ? (
               <Link
@@ -226,7 +238,7 @@ export function MarketProfilePage() {
                 to="/market/creators/$provider/$id"
                 params={{ provider: 'h0rizon', id: me.uuid }}
               >
-                Public page
+                {copy('Public page', 'עמוד ציבורי')}
                 <Icon name="arrr" size={13} />
               </Link>
             ) : null}
@@ -234,19 +246,19 @@ export function MarketProfilePage() {
         </div>
         <div className="mf-prof-kpis">
           <div className="mf-prof-kpi">
-            <span>Published</span>
+            <span>{copy('Published', 'פורסם')}</span>
             <b>{publishedCount}</b>
           </div>
           <div className="mf-prof-kpi">
-            <span>Pending review</span>
+            <span>{copy('Pending review', 'ממתין לבדיקה')}</span>
             <b>{pendingCount}</b>
           </div>
           <div className="mf-prof-kpi">
-            <span>Total installs</span>
+            <span>{copy('Total installs', 'סך ההתקנות')}</span>
             <b>{compactNumber(totalInstalls)}</b>
           </div>
           <div className="mf-prof-kpi">
-            <span>Total submissions</span>
+            <span>{copy('Total submissions', 'סך ההגשות')}</span>
             <b>{presets.length}</b>
           </div>
         </div>
@@ -254,7 +266,7 @@ export function MarketProfilePage() {
 
       <section aria-label="Upload and publish">
         <div className="mf-studio-h">
-          <h2>Upload &amp; Publish</h2>
+          <h2>{copy('Upload & Publish', 'העלאה ופרסום')}</h2>
           <p>
             Share server setups and curated bundles on the marketplace, or upload custom files to a server
           </p>
@@ -269,7 +281,7 @@ export function MarketProfilePage() {
             <span className="mf-studio-ico">
               <Icon name="layers" size={18} />
             </span>
-            <b>Publish Server Preset</b>
+            <b>{copy('Publish Server Preset', 'פרסום תבנית שרת')}</b>
             <p>
               Snapshot an existing server or instance (software, plugins/mods, and configs) and publish it to
               the marketplace.
@@ -288,7 +300,7 @@ export function MarketProfilePage() {
             <span className="mf-studio-ico">
               <Icon name="box" size={18} />
             </span>
-            <b>Create Add-on Bundle</b>
+            <b>{copy('Create Add-on Bundle', 'יצירת חבילת תוספים')}</b>
             <p>
               Package plugins, mods, worlds, datapacks, or resource packs from the catalog into a one-click
               marketplace bundle.
@@ -322,7 +334,7 @@ export function MarketProfilePage() {
       <section aria-label="My submissions">
         <div className="mf-sub-bar">
           <div className="mf-studio-h" style={{ marginBottom: 0 }}>
-            <h2>My submissions</h2>
+            <h2>{copy('My submissions', 'ההגשות שלי')}</h2>
             <p>{presets.length ? `${presets.length} presets & bundles` : 'Nothing published yet'}</p>
           </div>
           {presets.length > 0 ? (
@@ -351,6 +363,20 @@ export function MarketProfilePage() {
 
         {mine.isPending ? (
           <Skeleton w="100%" h={140} />
+        ) : mine.isError ? (
+          <EmptyState
+            icon="layers"
+            title={copy('Couldn’t load submissions', 'טעינת ההגשות נכשלה')}
+            actions={
+              <button type="button" className="mf-btn" onClick={() => void mine.refetch()}>
+                {copy('Retry', 'נסה שוב')}
+              </button>
+            }
+          >
+            {mine.error.message}
+          </EmptyState>
+        ) : mine.data === null ? (
+          <EmptyState icon="layers" title={copy('Submissions aren’t available', 'ההגשות לא זמינות')} />
         ) : visiblePresets.length === 0 ? (
           <EmptyState
             icon="layers"
@@ -369,7 +395,11 @@ export function MarketProfilePage() {
                   <ItemIcon title={p.name} url={p.cover_url} icon={p.kind === 'bundle' ? 'box' : 'layers'} />
                   <div className="mf-sub-main">
                     <div className="mf-sub-top">
-                      <b>{p.name}</b>
+                      <b dir="auto">
+                        <Link to="/market/presets/$slug" params={{ slug: p.slug }}>
+                          {p.name}
+                        </Link>
+                      </b>
                       <span className="mf-sub-ver">v{p.version}</span>
                       <span className={`mf-sub-st ${st}`}>{STATUS_LABEL[st] ?? st}</span>
                     </div>

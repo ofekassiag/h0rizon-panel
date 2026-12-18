@@ -37,6 +37,22 @@ function setup() {
   msw.use(
     http.get('*/api/settings', () => HttpResponse.json(settings)),
     http.get('*/api/client/account', () => HttpResponse.json({ user })),
+    http.get('https://api.spiget.org/v2/search/resources/:q', () => HttpResponse.json([])),
+    http.get('*/api/client/servers/:id/h0rizon/market/jobs/:job', ({ params }) =>
+      HttpResponse.json({
+        job: {
+          id: params.job,
+          kind: 'install',
+          state: 'succeeded',
+          step: 1,
+          total: 1,
+          created_at: '',
+          updated_at: '',
+          can_cancel: false,
+          can_rollback: false,
+        },
+      }),
+    ),
     http.get('*/api/announcements', () => HttpResponse.json({ announcements: [] })),
     http.get('*/api/client/servers', () =>
       HttpResponse.json({ servers: { total: 1, per_page: 100, page: 1, data: [server()] } }),
@@ -210,6 +226,46 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     });
     expect(calls.find((c) => c.path.endsWith('/market/jobs'))?.body).toMatchObject({ plan_sha256: 'p1' });
   });
+  it('tracks a running installation and its eventual completion after closing the install dialog', async () => {
+    setup();
+    let complete = false;
+    const job = () => ({
+      id: 'job-progress-regression',
+      kind: 'install',
+      state: complete ? 'succeeded' : 'running',
+      step: complete ? 2 : 1,
+      total: 2,
+      created_at: '',
+      updated_at: '',
+      can_cancel: !complete,
+      can_rollback: complete,
+    });
+    msw.use(
+      http.post('*/api/client/servers/:id/h0rizon/market/jobs', () => HttpResponse.json({ job: job() })),
+      http.get('*/api/client/servers/:id/h0rizon/market/jobs/job-progress-regression', () =>
+        HttpResponse.json({ job: job() }),
+      ),
+    );
+    renderApp('/market');
+    await userEvent.click(await screen.findByRole('button', { name: 'Install EssentialsX' }, T));
+    const dlg = await screen.findByRole('dialog', { name: 'Install EssentialsX' });
+    await userEvent.click(await within(dlg).findByRole('button', { name: 'Install 2 items' }, T));
+    await waitFor(
+      () => expect(screen.queryByRole('dialog', { name: 'Install EssentialsX' })).not.toBeInTheDocument(),
+      T,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Installation jobs' }, T));
+    const jobs = await screen.findByRole('dialog', { name: 'Installation jobs' });
+    expect(within(jobs).getByRole('progressbar', { name: 'Installation progress' })).toHaveAttribute(
+      'value',
+      '1',
+    );
+    complete = true;
+    await waitFor(() => expect(within(jobs).queryByRole('progressbar')).not.toBeInTheDocument(), T);
+    expect(within(jobs).getAllByText(/survival-smp · Complete/).length).toBeGreaterThan(0);
+    expect(within(jobs).getAllByText('Restart required').length).toBeGreaterThan(0);
+  });
+
   it('merges a plugin across Modrinth, Hangar and SpigotMC and installs a SpigotMC-only one directly', async () => {
     const calls = setup();
     msw.use(
@@ -301,7 +357,7 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     expect(await screen.findByText('LuckPerms', {}, T)).toBeInTheDocument();
     expect(
       screen
-        .queryAllByRole('textbox')
+        .queryAllByRole('combobox')
         .filter(
           (x) =>
             /search/i.test(x.getAttribute('aria-label') ?? '') &&
@@ -319,13 +375,50 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     // Source facet: ticking Modrinth alone leaves SpigotMC out (none ticked = every source)
     await userEvent.click(screen.getByRole('checkbox', { name: 'Modrinth' }));
     // Typing opens live dropdown suggestions without instant-searching Browse; Enter submits to Browse
-    const box = screen.getByRole('textbox', { name: 'Search the marketplace' });
+    const box = screen.getByRole('combobox', { name: 'Search the marketplace' });
     await userEvent.type(box, 'perms');
     const sugg = await screen.findByRole('listbox', { name: 'Search suggestions' }, T);
     expect(await within(sugg).findByText('LuckPerms', {}, T)).toBeInTheDocument();
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(calls.at(-1)?.path).toContain('q=perms'), T);
     expect(spiget).toBe(before);
+  });
+
+  it('offers Hangar and Spigot matches in the quick search when Modrinth is unavailable', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/client/h0rizon/market/modrinth/search', () =>
+        HttpResponse.json({ errors: ['offline'] }, { status: 503 }),
+      ),
+      http.get('*/api/client/h0rizon/market/hangar/search', () =>
+        HttpResponse.json({
+          hits: [
+            hit({ project_id: 'hangar-only', slug: 'hangar-only', title: 'Hangar only', provider: 'hangar' }),
+          ],
+          total_hits: 1,
+          offset: 0,
+        }),
+      ),
+      http.get('https://api.spiget.org/v2/search/resources/:q', () =>
+        HttpResponse.json([
+          {
+            id: 81534,
+            name: 'Spigot only',
+            tag: 'Spigot plugin',
+            author: { id: 1 },
+            downloads: 12,
+            testedVersions: ['1.21'],
+          },
+        ]),
+      ),
+    );
+    renderApp('/market?category=plugin');
+    const search = await screen.findByRole('combobox', { name: 'Search the marketplace' }, T);
+    await userEvent.type(search, 'only');
+    const suggestions = await screen.findByRole('listbox', { name: 'Search suggestions' }, T);
+    expect(await within(suggestions).findByText('Hangar only', {}, T)).toBeInTheDocument();
+    expect(await within(suggestions).findByText('Spigot only', {}, T)).toBeInTheDocument();
+    expect(within(suggestions).getByText(/Some sources are unavailable/)).toBeInTheDocument();
   });
 
   it('filters by genre: any ticked one matches, and only sources that can filter by it are asked', async () => {
@@ -398,7 +491,8 @@ describe('Marketplace', { timeout: 20_000 }, () => {
       'aria-checked',
       'mixed',
     );
-    await waitFor(() => expect(asked.length).toBeGreaterThan(m), T);
+    // The Protection-only window was already fetched; excluding Economy reuses it and filters locally.
+    expect(asked).toHaveLength(m);
   });
 
   it('browses as a console: Add filter, row details, selection with Compare, cards and columns', async () => {
@@ -526,43 +620,149 @@ describe('Marketplace', { timeout: 20_000 }, () => {
     expect(screen.getByText('Required')).toBeInTheDocument();
   });
 
-  it('shows server presets and opens New instance on one', async () => {
+  it('opens preset details before setup and requires a server that supports instances', async () => {
     setup();
+    const card = {
+      id: 'p1',
+      slug: 'skyblock-classic',
+      name: 'Skyblock Classic',
+      summary: '9 plugins and a world',
+      tags: [],
+      kind: 'preset',
+      software: 'paper',
+      version: '1.21.4',
+      publisher: { uuid: 'u', name: 'steve', verified: true },
+      downloads: 2100,
+      rating: { avg: null, count: 0 },
+      health: null,
+      verified_build: true,
+      cover_url: null,
+      updated_at: '',
+    };
     msw.use(
-      http.get('*/api/client/h0rizon/market/presets', () =>
+      http.get('*/api/client/h0rizon/market/presets', () => HttpResponse.json({ presets: [card], total: 1 })),
+      http.get('*/api/client/h0rizon/market/presets/skyblock-classic', () =>
         HttpResponse.json({
-          presets: [
-            {
-              id: 'p1',
-              slug: 'skyblock-classic',
-              name: 'Skyblock Classic',
-              summary: '9 plugins and a world',
-              tags: [],
-              kind: 'preset',
-              software: 'paper',
-              version: '1.21.4',
-              publisher: { uuid: 'u', name: 'steve', verified: true },
-              downloads: 2100,
-              rating: { avg: null, count: 0 },
-              health: null,
-              verified_build: true,
-              cover_url: null,
-              updated_at: '',
+          preset: {
+            ...card,
+            status: 'published',
+            current_version: '1.0',
+            body: 'Build an island.',
+            gallery: [],
+            versions: [],
+            manifest: {
+              schema: 'h0preset/1',
+              name: card.name,
+              version: '1.0',
+              game: 'minecraft-java',
+              software: { id: card.software, version: card.version },
+              components: [
+                {
+                  id: 'plugin',
+                  title: 'WorldEdit',
+                  category: 'plugin',
+                  provider: 'modrinth',
+                  project: 'edit',
+                  version: '1.0',
+                  required: true,
+                },
+              ],
             },
-          ],
-          total: 1,
+          },
         }),
       ),
     );
     renderApp('/market');
-    // the layout's presets section is the prototype's "Start fresh" shelf of cover cards
     const shelf = await screen.findByRole('region', { name: 'Start fresh' }, T);
     expect(within(shelf).getByText(/Works on Paper 1\.21\.4/)).toBeInTheDocument();
     expect(within(shelf).getByText('Preset')).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: /Presets\s*1/ }, T)).toBeInTheDocument();
-    // this target has no instances, so the preset can't be set up here
-    await userEvent.click(within(shelf).getByRole('button', { name: 'New instance from Skyblock Classic' }));
-    expect(await screen.findByText('Presets need a server with instances', {}, T)).toBeInTheDocument();
+    await userEvent.click(within(shelf).getByRole('button', { name: 'View details Skyblock Classic' }));
+    expect(await screen.findByRole('heading', { name: /Skyblock Classic/ }, T)).toBeInTheDocument();
+    expect(screen.getByText('WorldEdit')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Presets need a server with instances' })).toBeDisabled();
+  });
+
+  it('pages preset results and sends kind filters to the catalog', async () => {
+    setup();
+    const calls: URLSearchParams[] = [];
+    msw.use(
+      http.get('*/api/client/h0rizon/market/presets', ({ request }) => {
+        const p = new URL(request.url).searchParams;
+        calls.push(p);
+        const offset = Number(p.get('offset') ?? 0);
+        return HttpResponse.json({
+          presets: [
+            {
+              id: `p${offset}`,
+              slug: `preset-${offset}`,
+              name: `Preset ${offset}`,
+              summary: '',
+              tags: [],
+              kind: p.get('kind') || 'preset',
+              software: 'paper',
+              version: '1.21.4',
+              publisher: { uuid: 'u', name: 'steve', verified: true },
+              downloads: 0,
+              cover_url: null,
+            },
+          ],
+          total: p.get('kind') === 'bundle' ? 1 : 21,
+        });
+      }),
+    );
+    renderApp('/market?category=preset');
+    expect(await screen.findByRole('button', { name: 'View details Preset 0' }, T)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByRole('button', { name: 'View details Preset 20' }, T)).toBeInTheDocument();
+    expect(calls.some((p) => p.get('offset') === '20' && p.get('limit') === '20')).toBe(true);
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Kind' }), 'bundle');
+    expect(await screen.findByRole('button', { name: 'View details Preset 0' }, T)).toBeInTheDocument();
+    expect(calls.some((p) => p.get('kind') === 'bundle' && p.get('offset') === '0')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+  });
+
+  it('shows installed projects and versions across servers and filters updates', async () => {
+    setup();
+    msw.use(
+      http.get('*/api/client/h0rizon/market/library', () =>
+        HttpResponse.json({
+          items: [
+            {
+              category: 'plugin',
+              provider: 'modrinth',
+              project_id: 'lp',
+              title: 'LuckPerms',
+              path: 'plugins/lp.jar',
+              version_number: '5.0',
+              latest_version_number: '5.1',
+              update: true,
+              server: 'first',
+              server_name: 'First server',
+              instance: 'survival',
+            },
+            {
+              category: 'plugin',
+              provider: 'modrinth',
+              project_id: 'lp',
+              title: 'LuckPerms',
+              path: 'plugins/lp.jar',
+              version_number: '5.1',
+              server: 'second',
+              server_name: 'Second server',
+              instance: null,
+            },
+          ],
+        }),
+      ),
+    );
+    renderApp('/market/library');
+    expect(await screen.findByRole('link', { name: 'LuckPerms' }, T)).toBeInTheDocument();
+    expect(screen.getByText(/First server › survival · 5.0/)).toBeInTheDocument();
+    expect(screen.getByText(/Second server · 5.1/)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Filter by server' }), 'second');
+    expect(screen.queryByText(/First server › survival · 5.0/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Second server · 5.1/)).toBeInTheDocument();
   });
 
   it('votes on a Discover card with the pixel arrows', async () => {

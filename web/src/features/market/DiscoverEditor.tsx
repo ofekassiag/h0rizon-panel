@@ -6,7 +6,7 @@
 import {
   type CategoryId,
   DEFAULT_TREND,
-  getCategories,
+  getCatalogRegistry,
   type HeroPick,
   type HomeLayout,
   type Listing,
@@ -373,7 +373,8 @@ export function SectionDialog({
   }, [open, init]);
   const cats = useQuery({
     queryKey: ['market', 'categories'],
-    queryFn: ({ signal }) => getCategories(signal),
+    queryFn: ({ signal }) => getCatalogRegistry(signal),
+    select: (registry) => registry?.categories ?? null,
     staleTime: 600_000,
     retry: false,
     enabled: open && custom,

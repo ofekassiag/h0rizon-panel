@@ -80,6 +80,8 @@ const FilesPage = lazyRouteComponent(() => import('@/features/files/FilesPage'),
 const PlayersPage = lazyRouteComponent(() => import('@/features/players/PlayersPage'), 'PlayersPage');
 const WorldsPage = lazyRouteComponent(() => import('@/features/worlds/WorldsPage'), 'WorldsPage');
 const MarketPage = lazyRouteComponent(() => import('@/features/market/MarketPage'), 'MarketPage');
+const PresetPage = lazyRouteComponent(() => import('@/features/market/PresetPage'), 'PresetPage');
+const LibraryPage = lazyRouteComponent(() => import('@/features/market/Library'), 'LibraryPage');
 const ItemPage = lazyRouteComponent(() => import('@/features/market/ItemPage'), 'ItemPage');
 const MarketShell = lazyRouteComponent(() => import('@/features/market/MarketShell'), 'MarketShell');
 const CreatorPage = lazyRouteComponent(() => import('@/features/market/CreatorPage'), 'CreatorPage');
@@ -205,14 +207,10 @@ const home = createRoute({ getParentRoute: () => app, path: '/', component: Home
 /** The marketplace frame (MarketShell): its bar stays while you move between Discover, item and creator pages. */
 const marketShell = createRoute({ getParentRoute: () => app, id: 'market-shell', component: MarketShell });
 const market = createRoute({ getParentRoute: () => marketShell, path: '/market', component: MarketPage });
-// My Library retired in favor of Profile & Upload Studio
 const marketLibrary = createRoute({
   getParentRoute: () => marketShell,
   path: '/market/library',
-  beforeLoad: () => {
-    throw redirect({ to: '/market/profile', replace: true });
-  },
-  component: () => null,
+  component: LibraryPage,
 });
 const marketProfile = createRoute({
   getParentRoute: () => marketShell,
@@ -251,6 +249,11 @@ const marketCreator = createRoute({
   getParentRoute: () => marketShell,
   path: '/market/creators/$provider/$id',
   component: CreatorPage,
+});
+const marketPreset = createRoute({
+  getParentRoute: () => marketShell,
+  path: '/market/presets/$slug',
+  component: PresetPage,
 });
 const marketItem = createRoute({
   getParentRoute: () => marketShell,
@@ -617,6 +620,7 @@ export const routeTree = root.addChildren([
       marketCollection,
       marketWatching,
       marketCreator,
+      marketPreset,
       marketItem,
     ]),
     server.addChildren([

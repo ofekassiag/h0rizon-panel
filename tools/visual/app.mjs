@@ -673,9 +673,24 @@ await check('instswitch', instRoutes, '/servers/10000000/instances', 'dark', SIZ
 for (const theme of ['dark', 'light'])
   for (const size of SIZES)
     await check('content', [[/^\/api\/client\/servers\/10000000\/files\/list$/, (req) => new URL(req.url()).searchParams.get('directory') === '/plugins/.disabled' ? { entries: { total: 1, per_page: 500, page: 1, data: [{ name: 'WorldEdit-7.3.6.jar', file: true, directory: false, size: 3_100_000 }] } } : files(req)], ...serverRoutes], '/servers/10000000/content', theme, size, (p) => p.getByText('Warp Master').first().waitFor());
+// Discover shelves mount as they approach the viewport. Visit them through the real scrolling surface.
+async function revealMarketplaceShelves(page) {
+  await page.getByRole('heading', { name: 'Marketplace', exact: true }).waitFor();
+  for (let i = 0; i < 16; i++) {
+    if (await page.getByText('New this week', { exact: true }).first().count()) break;
+    await page.evaluate(() => {
+      const main = document.getElementById('main');
+      if (main && main.scrollHeight > main.clientHeight) main.scrollBy(0, 550);
+      else window.scrollBy(0, 550);
+    });
+    await page.waitForTimeout(180);
+  }
+  await page.getByText('New this week', { exact: true }).first().waitFor();
+  await page.evaluate(() => { document.getElementById('main')?.scrollTo(0, 0); window.scrollTo(0, 0); });
+}
 for (const theme of ['dark', 'light'])
   for (const size of SIZES)
-    await check('market', [homeMarket.find(([r]) => String(r).includes('recommendations')), ...marketRoutes], '/market', theme, size, (p) => p.getByText('New this week').waitFor());
+    await check('market', [homeMarket.find(([r]) => String(r).includes('recommendations')), ...marketRoutes], '/market', theme, size, revealMarketplaceShelves);
 const creatorRoutes = [
   [/^\/api\/client\/h0rizon\/market\/publishers\/[^/]+$/, { publisher: { uuid: 'u1', name: 'NovaDev', bio: 'We build small, fast presets for survival and skyblock servers.', verified: true, joined: '2024-03-02T00:00:00Z' }, presets: [
     { id: 'p1', slug: 'skyblock', name: 'Skyblock Classic', summary: 'One island, challenges and a shop, ready in one click.', downloads: 2100, updated_at: new Date().toISOString() },
@@ -779,7 +794,7 @@ await check('marketitem-deps', marketRoutes, '/market/modrinth/warpmaster?catego
 });
 // no server picked: every card and row shows the long "Pick a server to check" chip (owner's 1920 photos, 2026-11-30)
 const noTarget = [[/^\/api\/client\/servers(\?.*)?$/, { servers: { total: 0, per_page: 100, page: 1, data: [] } }], ...marketRoutes];
-await check('marketnt', noTarget, '/market', 'dark', SIZES[0], (p) => p.getByText('New this week').waitFor());
+await check('marketnt', noTarget, '/market', 'dark', SIZES[0], revealMarketplaceShelves);
 await check('marketbrowsent', noTarget, '/market?category=plugin', 'dark', SIZES[0], (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
 await check('marketbrowse', marketRoutes, '/market?category=plugin', 'dark', SIZES[0], (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
 // Browse console states (fused.html browse): expanded row + bulk bar, compare drawer, Add filter, cards, light theme
@@ -1398,7 +1413,14 @@ for (const size of SIZES3) {
     await p.waitForTimeout(300);
   });
   await check('r4-schedempty', [[/^\/api\/client\/servers\/10000000\/schedules(\?.*)?$/, { schedules: { total: 0, per_page: 100, page: 1, data: [] } }], ...serverRoutes], '/servers/10000000/schedules', 'dark', size, (p) => p.getByText('Put your server on autopilot').waitFor());
-  await check('r4-marketbrowse', marketRoutes, '/market?category=plugin', 'dark', size, (p) => p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor());
+  await check('r4-marketbrowse', marketRoutes, '/market?category=plugin', 'dark', size, async (p) => {
+    if (size[2] === 'phone') {
+      await p.getByRole('link', { name: 'LuckPerms', exact: true }).first().waitFor();
+      await p.getByRole('button', { name: /^Filters/ }).click();
+      await p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor();
+      await p.getByRole('button', { name: /^Filters/ }).click();
+    } else await p.getByRole('checkbox', { name: 'SpigotMC' }).waitFor();
+  });
   await check('r4-marketitem', marketRoutes, '/market/modrinth/warpmaster?category=plugin', 'dark', size, (p) => p.getByText('Restart the server after installing.').waitFor());
   await check('r4-adminrole', roleRoutes, '/manage/roles/r1', 'dark', size, (p) => p.getByText('Admin permissions').first().waitFor());
   await check('r4-admin', adminRoutes, '/manage', 'dark', size, (p) => p.getByText('Setup checklist').first().waitFor());
@@ -1607,7 +1629,7 @@ for (const size of SIZES3) {
   });
   // the frame stays: scroll the content (desktop) or the window (phone) to the bottom, chrome must still show
   await check('frame-market', marketRoutes, '/market', 'dark', size, async (p) => {
-    await p.getByText('New this week').waitFor();
+    await revealMarketplaceShelves(p);
     await p.evaluate(() => { document.getElementById('main')?.scrollTo(0, 99999); window.scrollTo(0, 99999); });
     await p.waitForTimeout(500);
   });

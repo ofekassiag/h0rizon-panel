@@ -14,8 +14,9 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { hueFor, Px } from './CreatorPage';
-import { itemRouteId } from './Fused';
+import { itemRouteId, MarketImage } from './Fused';
 import { InstallDialog, type InstallItem } from './InstallDialog';
+import { useMarketCopy } from './i18n';
 import { TYPE } from './MarketShell';
 import { collectionsKey, useAllCollections, useWatches } from './social';
 import { useMarketTarget } from './target';
@@ -39,7 +40,15 @@ export function AddonIcon({
 }) {
   const img = httpsOnly(url);
   return img ? (
-    <img src={img} alt="" width={size} height={size} loading="lazy" style={{ borderRadius: r }} />
+    <MarketImage
+      src={img}
+      alt=""
+      width={size}
+      height={size}
+      loading="lazy"
+      style={{ borderRadius: r }}
+      fallback={<Px name={title} hue={hueFor(title)} size={size} r={r} />}
+    />
   ) : (
     <Px name={title} hue={hueFor(title)} size={size} r={r} />
   );
@@ -47,7 +56,7 @@ export function AddonIcon({
 
 /** Where an add-on's page is, if it has one. */
 export function addonLink(provider: string, id: string, category: string) {
-  if (provider === 'local') return null;
+  if (provider === 'local') return { to: '/market/presets/$slug' as const, params: { slug: id } };
   return {
     to: '/market/$provider/$id' as const,
     params: { provider, id: itemRouteId(provider, id) },
@@ -82,28 +91,30 @@ const collQuery = (id: string) => ({
 });
 
 export function CollectionsPage() {
+  const copy = useMarketCopy();
   const search = useSearch({ strict: false }) as { tab?: string };
   const navigate = useNavigate();
   const watches = useWatches();
-  const watchesOn = watches.data !== null;
-  const tab: 'collections' | 'watching' = search.tab === 'watching' && watchesOn ? 'watching' : 'collections';
+  const tab: 'collections' | 'watching' = search.tab === 'watching' ? 'watching' : 'collections';
   const all = useAllCollections();
   // the list has no items: read the first cards' items for their mosaics (a collection's page reads the same)
-  const full = useQueries({ queries: all.list.slice(0, 12).map((c) => collQuery(c.id)) });
+  const full = useQueries({
+    queries: tab === 'collections' ? all.list.slice(0, 12).map((c) => collQuery(c.id)) : [],
+  });
   const watchCount = watches.data?.length ?? 0;
 
   return (
     <div className="scr mkf mf-socp">
       <div className="mf-sec mf-soc-head">
         <div>
-          <h1>{tab === 'watching' ? 'Watching' : 'Collections'}</h1>
+          <h1>{tab === 'watching' ? copy('Watching', 'במעקב') : copy('Collections', 'אוספים')}</h1>
           <p>
             {tab === 'watching'
               ? 'You get a bell when these release a new version'
               : 'Sets of add-ons you can share and install in one go'}
           </p>
         </div>
-        {watchesOn ? (
+        {
           <div className="mf-seg" role="tablist" aria-label="Saved marketplace items">
             <button
               type="button"
@@ -111,7 +122,7 @@ export function CollectionsPage() {
               aria-selected={tab === 'collections'}
               onClick={() => void navigate({ to: '/market/collections', search: {} as never, replace: true })}
             >
-              Collections
+              {copy('Collections', 'אוספים')}
               {all.list.length ? <small className="mf-tabc num">{all.list.length}</small> : null}
             </button>
             <button
@@ -126,11 +137,11 @@ export function CollectionsPage() {
                 })
               }
             >
-              Watching
+              {copy('Watching', 'במעקב')}
               {watchCount ? <small className="mf-tabc num">{watchCount}</small> : null}
             </button>
           </div>
-        ) : null}
+        }
       </div>
       {tab === 'watching' ? (
         <WatchingList />
@@ -176,7 +187,7 @@ function CollCard({ c }: { c: Collection }) {
     <Link className="mf-coll" to="/market/collections/$id" params={{ id: c.id }}>
       <Mosaic c={c} n={8} size={40} r={9} />
       <div>
-        <h2>{c.name}</h2>
+        <h2 dir="auto">{c.name}</h2>
         {c.description ? <p>{c.description}</p> : null}
       </div>
       <div className="cfoot">
@@ -350,7 +361,7 @@ export function CollectionPage() {
         <Mosaic c={c} n={9} size={40} r={8} />
         <div className="chd">
           <span className="mf-eyebrow">Collection · by {c.mine ? 'you' : c.owner_name}</span>
-          <h1>{c.name}</h1>
+          <h1 dir="auto">{c.name}</h1>
           {c.description ? <p>{c.description}</p> : null}
         </div>
         <div className="acts">
